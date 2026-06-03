@@ -84,7 +84,7 @@ export const pricingRulesAPI = {
 
   async getAllDays(mediaType: MediaType = "newsagency"): Promise<DailyPricing[]> {
     try {
-      const res = await apiClient.get('/api/newspaper/ad-day/', {
+      const res = await apiClient.get('/api/hoarding/ad-day/', {
         params: { media_type: mediaType, page_size: 100 }
       }) as any;
       
@@ -122,7 +122,7 @@ export const pricingRulesAPI = {
       media_type: mediaType,
     };
 
-    const res = await apiClient.post('/api/newspaper/ad-day/', body) as any;
+    const res = await apiClient.post('/api/hoarding/ad-day/', body) as any;
     const result = res.data || res;
 
     return {
@@ -134,7 +134,7 @@ export const pricingRulesAPI = {
   },
 
   async updateDay(id: string, multiplier: number): Promise<DailyPricing> {
-    const res = await apiClient.patch(`/api/newspaper/ad-day/${id}/`, {
+    const res = await apiClient.patch(`/api/hoarding/ad-day/${id}/`, {
       price_multiplier: multiplier,
     }) as any;
     const result = res.data || res;
@@ -159,14 +159,14 @@ export const pricingRulesAPI = {
   },
 
   async deleteDay(id: string): Promise<void> {
-    await apiClient.delete(`/api/newspaper/ad-day/${id}/`);
+    await apiClient.delete(`/api/hoarding/ad-day/${id}/`);
   },
 
   /* ------------------- FESTIVAL PERIODS ------------------- */
 
   async getAllSpecialDays(mediaType: MediaType = "newsagency"): Promise<FestivalPeriod[]> {
     try {
-      const res = await apiClient.get('/api/newspaper/ad-special-day/', {
+      const res = await apiClient.get('/api/hoarding/ad-special-day/', {
         params: { media_type: mediaType, page_size: 100 }
       }) as any;
       
@@ -183,7 +183,7 @@ export const pricingRulesAPI = {
   },
 
   async createFestivalPeriod(specialDay: FestivalPeriodCreate, mediaType: MediaType = "newsagency") {
-    const res = await apiClient.post('/api/newspaper/ad-special-day/', {
+    const res = await apiClient.post('/api/hoarding/ad-special-day/', {
       name: specialDay.name,
       start_date: specialDay.start_date,
       end_date: specialDay.end_date,
@@ -201,16 +201,16 @@ export const pricingRulesAPI = {
     if (specialDay.price_increase !== undefined)
       body.price_multiplier = 1 + specialDay.price_increase / 100;
 
-    const res = await apiClient.patch(`/api/newspaper/ad-special-day/${id}/`, body) as any;
+    const res = await apiClient.patch(`/api/hoarding/ad-special-day/${id}/`, body) as any;
     return res.data || res;
   },
 
   async toggleFestivalPeriod(id: string | number, active: boolean) {
-    const res = await apiClient.patch(`/api/newspaper/ad-special-day/${id}/`, { active }) as any;
+    const res = await apiClient.patch(`/api/hoarding/ad-special-day/${id}/`, { active }) as any;
     return res.data || res;
   },
 
   async deleteFestivalPeriod(id: string | number) {
-    await apiClient.delete(`/api/newspaper/ad-special-day/${id}/`);
+    await apiClient.delete(`/api/hoarding/ad-special-day/${id}/`);
   },
 };

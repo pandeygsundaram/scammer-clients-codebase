@@ -192,40 +192,6 @@ export const PUBLICATION_SCHEDULE_OPTIONS = [
     description: "Special or event-based publication schedule",
   },
 ] as const;
-export const NEWSPAPER_SCHEDULE_OPTIONS = [
-  {
-    value: "daily",
-    label: "Daily",
-    desc: "365 issues/year",
-    description: "Published every day",
-  },
-  {
-    value: "weekly",
-    label: "Weekly",
-    desc: "52 issues/year",
-    description: "52 issues per year, every 7 days",
-  },
-  {
-    value: "bi_weekly",
-    label: "Bi-Weekly",
-    desc: "26 issues/year",
-    description: "26 issues per year, every 14 days",
-  },
-  {
-    value: "fortnightly",
-    label: "Fortnightly",
-    desc: "24 issues/year",
-    description: "24 issues per year, every 15 days",
-  },
-  {
-    value: "monthly",
-    label: "Monthly",
-    desc: "12 issues/year",
-    description: "12 issues per year, one per calendar month",
-  },
-
-
-] as const;
 
 export type PublicationSchedule =
   (typeof PUBLICATION_SCHEDULE_OPTIONS)[number]["value"];

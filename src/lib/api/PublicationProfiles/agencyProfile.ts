@@ -7,15 +7,9 @@ export interface Language {
 }
 
 export type MediaType = "newsagency" | "magazine";
-export interface CityItem {
-  id: string;
-  name: string;
-}
-
 export interface LocationItem {
   id: string;
   name: string;
-  cities?: CityItem[];
 }
 export interface AgencyProfile {
   id: string;
@@ -60,17 +54,26 @@ export interface UpdateProfilePayload {
 }
 
 export const agencyProfileAPI = {
-getStates: async function (): Promise<LocationItem[]> {
-  try {
-    const res = await apiClient.get('/api/hoarding/state-list/') as any;
-    const json = res.data || res;
-
-    return json?.data?.results || json?.results || [];
-  } catch (error) {
-    console.error("Error fetching states:", error);
-    return [];
-  }
-},
+  getStates: async function (): Promise<LocationItem[]> {
+    try {
+      const res = await apiClient.get('/api/hoarding/state-list/') as any;
+      const json = res.data || res;
+      return json?.data?.results || [];
+    } catch (error) {
+      console.error("Error fetching states:", error);
+      return [];
+    }
+  },
+  getCities: async function (): Promise<LocationItem[]> {
+    try {
+      const res = await apiClient.get('/api/hoarding/city-list/') as any;
+      const json = res.data || res;
+      return json?.data?.results || json?.results || json?.data || [];
+    } catch (error) {
+      console.error("Error fetching cities:", error);
+      return [];
+    }
+  },
   getProfile: async function (
     mediaType: MediaType = "newsagency"
   ): Promise<AgencyProfile | null> {
@@ -137,7 +140,10 @@ Object.entries(bodyPayload).forEach(([key, value]) => {
   }
 });
 
-
+    // Debug FormData values
+    for (const [key, value] of formData.entries()) {
+      console.log("FormData:", key, value);
+    }
 
     const res = (await apiClient.post(
       "/api/newspaper/agency-profile/",

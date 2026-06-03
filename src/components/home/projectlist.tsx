@@ -14,6 +14,7 @@ export default function RecentProjectList() {
       <input
         placeholder="Search projects"
         className="w-full bg-gray-100 rounded-lg px-3 py-2 mb-4 text-sm outline-none"
+        suppressHydrationWarning
       />
       <ul className="space-y-2">
         {list.map((item) => (

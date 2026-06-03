@@ -60,7 +60,7 @@ export default function AdFormatList({ refreshTrigger,  mediaType = "newsagency"
       //console.log("AdFormatList: Loading formats...");
       setLoading(true);
 
-const data = await adFormatsAPI.getRecent(10,mediaType);
+const data = await adFormatsAPI.getRecent(10);
 
 const filtered = data.filter(
   (f) => (f.media_type || "newsagency") === mediaType
@@ -197,7 +197,7 @@ const filtered = data.filter(
             // ✅ KEPT: All format type logic preserved
             // ═══════════════════════════════════════
             const isCustom = format.format_type?.toLowerCase() === "custom";
-            const formatType = categoryDisplay;
+            const formatType = isCustom ? "Custom" : "Standard";
 
             let displayName = "Unnamed Format";
             if (isCustom) {

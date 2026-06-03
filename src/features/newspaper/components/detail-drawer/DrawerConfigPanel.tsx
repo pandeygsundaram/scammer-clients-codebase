@@ -48,14 +48,6 @@ import {
 import { MagazineIssuePricing } from "../../useDetailsDrawer";
 //import { AvailabilityCalendar } from './AvailabilityCalendar';
 
-type PriceSummaryItem = {
-  id: string;
-  title: string;
-  amount: number;
-  badges: string[];
-  onRemove: () => void;
-};
-
 export function DrawerConfigPanel({
   isLoading,
   isCustomSelected,
@@ -115,55 +107,9 @@ export function DrawerConfigPanel({
   onToggleIssue?: (issueId: string) => void;
   getIssuePrice?: (issueId: string) => { price: number; multiplier: number };
 }) {
-  const formatLabel =
-    isCustomSelected && selectedCustomDim
-      ? `${parseFloat(String(selectedCustomDim.length)) || 0} × ${
-          parseFloat(String(selectedCustomDim.width)) || 0
-        } cm`
-      : selectedFormatData
-        ? getFormatDisplayName(selectedFormatData)
-        : "";
-
-  const positionLabel = selectedPositionData?.name || "Main";
-
-  const priceSummaryItems: PriceSummaryItem[] =
-    mediaType === "magazine"
-      ? ((selectedIssueIds ?? [])
-          .map((issueId) => {
-            const issue = issuePricing?.find((item) => item.id === issueId);
-            if (!issue) return null;
-
-            return {
-              id: issue.id,
-              title: issue.name,
-              amount: getIssuePrice?.(issue.id).price ?? 0,
-              badges: [formatLabel, positionLabel],
-              onRemove: () => onToggleIssue?.(issue.id),
-            };
-          })
-          .filter(Boolean) as PriceSummaryItem[])
-      : selectedBookingDates.map((bookingDate) => {
-          const date = parseLocalDate(bookingDate);
-
-          const dayName = date.toLocaleDateString("en-US", {
-            weekday: "long",
-          });
-
-          const title = date.toLocaleDateString("en-GB", {
-            weekday: "long",
-            day: "numeric",
-            month: "short",
-            year: "numeric",
-          });
-
-          return {
-            id: bookingDate,
-            title,
-            amount: getDayPrice(dayName).price,
-            badges: [formatLabel, positionLabel],
-            onRemove: () => onToggleBookingDate(date),
-          };
-        });
+  const selectedMagazineIssueNames = issuePricing
+    ?.filter((issue) => selectedIssueIds?.includes(issue.id))
+    .map((issue) => issue.name);
   return (
     <div className="flex-1 overflow-y-auto">
       <div className="p-5 space-y-5 bg-slate-50 min-h-full">
@@ -226,7 +172,15 @@ export function DrawerConfigPanel({
               selectedFormatData &&
               (!isCustomSelected || selectedCustomDim) && (
                 <PriceSummaryCard
-                  items={priceSummaryItems}
+                  selectedFormatData={selectedFormatData}
+                  selectedCustomDim={selectedCustomDim}
+                  isCustomSelected={isCustomSelected}
+                  selectedPositionData={selectedPositionData}
+                  selectedDays={
+                    mediaType == "magazine"
+                      ? selectedMagazineIssueNames
+                      : selectedBookingDates
+                  }
                   priceSummary={priceSummary}
                 />
               )}
@@ -715,7 +669,7 @@ function AvailabilityCalendar({
 
       {open && (
         <div className="fixed inset-0 z-[9999] bg-slate-950/50 backdrop-blur-sm flex items-center justify-center p-10 ">
-          <div className="w-full max-w-[520px] h-auto   rounded-2xl border border-slate-200 bg-white shadow-2xl overflow-hidden">
+          <div className="w-full max-w-[520px] h-[90%]   rounded-2xl border border-slate-200 bg-white shadow-2xl overflow-hidden">
             <div className="flex items-center justify-between px-3 py-2 border-b border-slate-100">
               <div className="flex items-center gap-1">
                 <div className="h-5 w-5 rounded-lg bg-[#4880FF]/10 text-[#4880FF] flex items-center justify-center">
@@ -891,61 +845,36 @@ function AvailabilityCalendar({
   );
 }
 function PriceSummaryCard({
-  items,
+  selectedFormatData,
+  selectedCustomDim,
+  isCustomSelected,
+  selectedPositionData,
+  selectedDays,
   priceSummary,
 }: {
-  items: PriceSummaryItem[];
+  selectedFormatData: EnrichedAdFormat;
+  selectedCustomDim: CustomDimension | null;
+  isCustomSelected: boolean;
+  selectedPositionData?: AdPosition;
+  selectedDays: string[];
   priceSummary: PriceSummary;
 }) {
   return (
     <div className="bg-white rounded-xl border border-[#4880FF]/20 shadow-sm overflow-hidden relative">
       <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-[#4880FF] to-[#3870EF]" />
-
       <div className="p-3 space-y-3">
-        <div className="space-y-2">
-          {items.map((item) => (
-            <div
-              key={item.id}
-              className="rounded-xl border border-[#4880FF/10] bg-[#4880FF/30] px-[10px] py-[8px]"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="text-[11px] font-bold text-[#1D293D]  font-inter leading-5">
-                    {item.title}
-                  </p>
-
-                  <div className="mt-1 flex flex-wrap gap-1.5">
-                    {item.badges.map((badge, index) => (
-                      <span
-                        key={`${badge}-${index}`}
-                        className={
-                          index === 0
-                            ? "rounded border border-[#BFD4FF] bg-[#EEF4FF] px-2 py-0.5 text-[10px] font-medium leading-4 text-[#4880FF]"
-                            : "rounded border border-[#CBD5E1] bg-[#F1F5F9] px-2 py-0.5 text-[10px] font-medium leading-4 text-[#64748B]"
-                        }
-                      >
-                        {badge}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="shrink-0 text-right">
-                  <p className="text-[14px] font-bold leading-5 text-[#4880FF]">
-                    ₹{item.amount.toLocaleString("en-IN")}
-                  </p>
-
-                  <button
-                    type="button"
-                    onClick={item.onRemove}
-                    className="mt-1 rounded border border-red-200 bg-red-50 px-2 py-0.5 text-[10px] font-medium text-red-500 hover:bg-red-100mt-1 rounded border border-[#FFB8B8] bg-[#FFF1F1] px-2 py-0.5 text-[10px] font-medium leading-4 text-[#FF4D4F]"
-                  >
-                    Remove
-                  </button>
-                </div>
-              </div>
-            </div>
-          ))}
+        <div className="flex flex-wrap gap-1.5">
+          <div className="px-2 py-0.5 rounded text-[11px] font-medium bg-[#4880FF]/5 text-[#4880FF] border border-[#4880FF]/20">
+            {isCustomSelected && selectedCustomDim
+              ? `${parseFloat(String(selectedCustomDim.length)) || 0} × ${parseFloat(String(selectedCustomDim.width)) || 0} cm`
+              : getFormatDisplayName(selectedFormatData)}
+          </div>
+          <div className="px-2 py-0.5 rounded text-[11px] font-medium bg-[#4880FF]/5 text-[#4880FF] border border-[#4880FF]/20">
+            {selectedPositionData?.name || "Main"}
+          </div>
+          <div className="px-2 py-0.5 rounded text-[11px] font-medium bg-[#4880FF]/5 text-[#4880FF] border border-[#4880FF]/20">
+            {selectedDays.length} {selectedDays.length === 1 ? "day" : "days"}
+          </div>
         </div>
 
         <div className="space-y-1.5">
@@ -955,7 +884,6 @@ function PriceSummaryCard({
               ₹{priceSummary.baseAmount.toLocaleString("en-IN")}
             </span>
           </div>
-
           <div className="flex items-center justify-between text-xs text-slate-500">
             <span>GST (18%)</span>
             <span className="font-medium text-slate-700">
@@ -973,8 +901,7 @@ function PriceSummaryCard({
             </p>
             <p className="text-[10px] text-slate-400">Inc. of all taxes</p>
           </div>
-
-          <div className="text-xl font-bold text-[#4880FF] tracking-tight">
+          <div className="text-xl font-bold text-black tracking-tight">
             ₹{priceSummary.totalWithGst.toLocaleString("en-IN")}
           </div>
         </div>

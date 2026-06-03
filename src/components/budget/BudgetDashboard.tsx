@@ -7,7 +7,7 @@ import { useSelectedMovieId } from "@/hooks/useSelectedMovieId";
 import BudgetHomeCards from "./BudgetHomeCards";
 import LineItemsView from "./LineItemsView";
 import DayWiseView from "./DayWiseView";
-import TalentDatabase from "@/features/audition/components/TalentDB/TalentDatabase";
+import CastCrewPanel from "./CastCrewPanel";
 import MarketingPanel from "./MarketingPanel";
 import RentalPanel from "./RentalPanel";
 import BudgetComparisonView from "./BudgetComparisonView";
@@ -71,13 +71,7 @@ export default function BudgetDashboard() {
       case "day-wise":
         return <DayWiseView />;
       case "cast-crew":
-        // Canonical talent UI from the Audition feature — same backend
-        // endpoint as the old `CastCrewPanel`, same data shape, just a
-        // dramatically more complete implementation (server-driven
-        // filters, infinite scroll, profile sheet with the booking /
-        // offer / cart / budget actions). The "Budget List" CTA inside
-        // `TalentProfile` is now wired to `addCastCrewToBudget`.
-        return <TalentDatabase />;
+        return <CastCrewPanel />;
       case "marketing":
         return <MarketingPanel />;
       case "rental":

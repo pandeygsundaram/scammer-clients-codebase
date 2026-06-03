@@ -38,7 +38,7 @@ export default function AdFormatForm({
 }: AdFormatFormProps) {
   const [categories, setCategories] = useState<Category[]>([]);
   const [formData, setFormData] = useState({
-    format_type: "regular" as "regular" | "custom",
+    format_type: "standard" as "standard" | "custom",
     name: "",
     tagline: "",
     length_cm: "",
@@ -75,7 +75,7 @@ export default function AdFormatForm({
       categoryId = editingFormat.category;
     }
 
-    const ftype = (editingFormat.format_type || "").toLowerCase() as "regular" | "custom";
+    const ftype = (editingFormat.format_type || "").toLowerCase() as "standard" | "custom";
 
     // Pre-populate existing image URLs so user sees them (and we keep them if no new upload)
     const existingImgs: string[] = [];
@@ -86,9 +86,9 @@ export default function AdFormatForm({
     }
     setExistingImageUrls(existingImgs);
 
-    if (ftype === "regular") {
+    if (ftype === "standard") {
       setFormData({
-        format_type: "regular",
+        format_type: "standard",
         name: editingFormat.name || "",
         tagline: (editingFormat as any).tagline || "",
         length_cm: editingFormat.length_cm?.toString() || "",
@@ -153,7 +153,7 @@ export default function AdFormatForm({
 
 
   useEffect(() => {
-    if (formData.format_type === "regular") {
+    if (formData.format_type === "standard") {
       const l = parseFloat(formData.length_cm) || 0;
       const w = parseFloat(formData.width_cm) || 0;
       setArea(l * w);
@@ -220,7 +220,7 @@ export default function AdFormatForm({
 
   const resetForm = () => {
     setFormData({
-      format_type: "regular",
+      format_type: "standard",
       name: "",
       tagline: "",
       length_cm: "",
@@ -244,10 +244,10 @@ export default function AdFormatForm({
     setLoading(true);
 
     try {
-      const ftype = formData.format_type.toLowerCase() as "regular" | "custom";
+      const ftype = formData.format_type.toLowerCase() as "standard" | "custom";
 
       if (editingFormat) {
-        if (ftype === "regular") {
+        if (ftype === "standard") {
           const length = parseFloat(formData.length_cm);
           const width = parseFloat(formData.width_cm);
           const price = parseFloat(formData.base_price);
@@ -264,7 +264,7 @@ export default function AdFormatForm({
           fd.append("dimensions", `${length}*${width}`);
           fd.append("area_sq_cm", (length * width).toString());
           fd.append("price", price.toString());
-          fd.append("format_type", "regular");
+          fd.append("format_type", "standard");
           fd.append("media_type", mediaType);
 
           if (formData.images.length > 0) {
@@ -317,26 +317,26 @@ export default function AdFormatForm({
         setTimeout(() => onSuccess?.(), 500);
 
       } else {
-        if (ftype === "regular") {
+        if (ftype === "standard") {
           if (!formData.category || !formData.name || !formData.base_price) {
             toast.error("Please fill all required fields");
             return;
           }
 
           await adFormatsAPI.create({
-            format_type: "regular",
+            format_type: "standard",
             name: formData.name,
             tagline: formData.tagline || undefined,
             category: formData.category,
             dimensions: `${formData.length_cm}*${formData.width_cm}`,
             area_sq_cm: parseFloat(formData.length_cm) * parseFloat(formData.width_cm),
-            price: formData.base_price,
+            price: parseFloat(formData.base_price),
             images: formData.images.length > 0 ? formData.images : [],
           });
 
           toast.success("Format added successfully!");
           setFormData({
-            format_type: "regular",
+            format_type: "standard",
             name: "",
             tagline: "",
             length_cm: "",
@@ -416,7 +416,7 @@ export default function AdFormatForm({
   };
 
 
-  const isRegular = formData.format_type.toLowerCase() === "regular";
+  const isStandard = formData.format_type.toLowerCase() === "standard";
   const priceNum = parseFloat(customPrice) || 0;
 
   // ── Reusable multi-image uploader ─────────────────────────────────────────────
@@ -543,7 +543,7 @@ export default function AdFormatForm({
               onChange={(e) => setFormData({ ...formData, format_type: e.target.value as any })}
               className="flex h-11 w-full rounded-md border-0 bg-slate-100 px-3 py-2 text-sm text-slate-900 focus:bg-white focus:ring-2 focus:ring-[#4880FF] transition-all cursor-pointer appearance-none font-normal"
             >
-              <option value="regular">Regular Format</option>
+              <option value="standard">Standard Format</option>
               <option value="custom">Custom Dimensions</option>
             </select>
             <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-slate-500">
@@ -555,9 +555,9 @@ export default function AdFormatForm({
         </div>
 
         <AnimatePresence mode="wait">
-          {isRegular ? (
-            /* ─────────────────── REGULAR ─────────────────── */
-            <motion.div key="regular" initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 20 }} className="space-y-4">
+          {isStandard ? (
+            /* ─────────────────── STANDARD ─────────────────── */
+            <motion.div key="standard" initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 20 }} className="space-y-4">
               <div className="space-y-2">
                 <label className="block text-sm font-semibold text-slate-800">Format Name</label>
                 <input
@@ -839,7 +839,7 @@ export default function AdFormatForm({
         </AnimatePresence>
 
         {/* Category — standard only */}
-        {isRegular && (
+        {isStandard && (
           <div className="space-y-2">
             <label className="block text-sm font-semibold text-slate-700">Category</label>
             <div className="relative">
@@ -887,7 +887,7 @@ export default function AdFormatForm({
             ) : (
               <>
                 <Plus className="w-4 h-4" />
-                {!isRegular
+                {!isStandard
                   ? `Add ${customDimensions.length} Custom Dimension${customDimensions.length !== 1 ? "s" : ""}`
                   : "Add Format"}
               </>

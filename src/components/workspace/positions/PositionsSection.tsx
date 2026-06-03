@@ -7,7 +7,6 @@ import { motion } from "motion/react";
 import { Plus, Edit2, Trash2, MapPin, X, Save, Info } from "lucide-react";
 import { adPositionsAPI, AdPosition } from "@/lib/api/adPositions";
 import toast from "react-hot-toast";
-import { Button } from "@/components/ui/button";
 
 type MediaType = "newsagency" | "magazine";
 
@@ -34,17 +33,6 @@ export default function PositionsSection({
     price_multiplier: "1.0",
   });
   const [loading, setLoading] = useState(false);
-  const [deleteDialog, setDeleteDialog] = useState<{
-  open: boolean;
-  positionId: string | null;
-  positionName: string;
-}>({
-  open: false,
-  positionId: null,
-  positionName: "",
-});
-
-const [isDeleting, setIsDeleting] = useState(false);
 
   useEffect(() => {
     loadPositions();
@@ -53,7 +41,7 @@ const [isDeleting, setIsDeleting] = useState(false);
   const loadPositions = async () => {
     try {
      const data = await adPositionsAPI.getAll(mediaType);
-     
+      console.log("Loaded positions:", data);
       setPositions(data);
     } catch (error) {
       console.error("Error loading positions:", error);
@@ -82,7 +70,7 @@ const [isDeleting, setIsDeleting] = useState(false);
       const multiplier = parseFloat(formData.price_multiplier);
       const autoLabel = generateLabel(multiplier);
 
-     
+      console.log("Creating position with multiplier:", multiplier, "label:", autoLabel);
 
      await adPositionsAPI.create(
   {
@@ -144,46 +132,22 @@ const [isDeleting, setIsDeleting] = useState(false);
     }
   };
 
-const openDeleteDialog = (position: AdPosition) => {
-  setDeleteDialog({
-    open: true,
-    positionId: position.id,
-    positionName: position.name,
-  });
-};
+  const handleDelete = async (id: string) => {
+    if (!confirm("Are you sure you want to delete this position?")) return;
 
-const closeDeleteDialog = () => {
-  if (isDeleting) return;
-
-  setDeleteDialog({
-    open: false,
-    positionId: null,
-    positionName: "",
-  });
-};
-
-const handleDelete = async () => {
-  if (!deleteDialog.positionId) return;
-
-  setIsDeleting(true);
-
-  try {
-    await adPositionsAPI.delete(deleteDialog.positionId);
-    toast.success("Position deleted");
-    closeDeleteDialog();
-    await loadPositions();
-  } catch (error: any) {
-    console.error(error);
-
-    if (error.message?.includes("marketingcart")) {
-      toast.error("Cannot delete: Position is being used in campaigns");
-    } else {
-      toast.error("Failed to delete position");
+    try {
+      await adPositionsAPI.delete(id);
+      toast.success("Position deleted");
+      await loadPositions();
+    } catch (error: any) {
+      console.error(error);
+      if (error.message?.includes("marketingcart")) {
+        toast.error("Cannot delete: Position is being used in campaigns");
+      } else {
+        toast.error("Failed to delete position");
+      }
     }
-  } finally {
-    setIsDeleting(false);
-  }
-};
+  };
 
   const basePrice = 100000;
   const multiplier = parseFloat(formData.price_multiplier) || 1;
@@ -323,27 +287,9 @@ const handleDelete = async () => {
 
               <div className="space-y-2">
                 {/* ✅ FIXED: Inline fontWeight style */}
-                <div className="flex items-center justify-between">
-                   <label className="block text-sm text-slate-700" style={{ fontWeight: 600 }}>
+                <label className="block text-sm text-slate-700" style={{ fontWeight: 600 }}>
                   Price Multiplier
                 </label>
-<p
-  className={`text-xs font-normal ${
-    multiplier === 1.0
-      ? "w-fit rounded-[8px] bg-[#F8FAFC] px-2 py-1 text-[11px] font-[500] text-[#62748E] border border-[#E2E8F0]"
-      : Number(increase) >= 0
-   ? "w-fit rounded-[8px] bg-[#ECFDF5] px-2 py-1 text-[11px] font-[500] text-[#009966] border border-[#A4F4CF]"
-                      : "w-fit rounded-[8px]  px-2 py-1 border border-[#FEE685] font-[400] bg-[#FFFBEBB2] text-[12px] text-[#973C00]"
-  }`}
->
-  {multiplier === 1.0
-    ? "Standard pricing (no change)"
-    : `${Number(increase) >= 0 ? "+" : ""}${increase}% ${
-        Number(increase) < 0 ? "decrease" : "price increase"
-      }`}
-</p>
-                </div>
-               
                 <input
                   type="number"
                   step="0.1"
@@ -359,7 +305,13 @@ const handleDelete = async () => {
                   className="flex h-11 w-full rounded-md border-0 bg-slate-100 px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:bg-white focus:ring-2 focus:ring-[#4880FF] focus:outline-none focus:ring-offset-0 transition-all font-normal"
                   required
                 />
-
+                <p className="text-xs text-slate-500 font-normal">
+                  {multiplier === 1.0
+                    ? "Standard pricing (no change)"
+                    : `${Number(increase) >= 0 ? "+" : ""}${increase}% ${
+                        Number(increase) < 0 ? "decrease" : "price increase"
+                      }`}
+                </p>
               </div>
 
               <div className="bg-[#F0F5FF] p-4 rounded-lg border border-[#D6E4FF]">
@@ -450,13 +402,13 @@ const handleDelete = async () => {
                           >
                             <Edit2 className="w-4 h-4" />
                           </button>
-<button
-  onClick={() => openDeleteDialog(position)}
-  className="p-1.5 text-slate-400 hover:text-red-600 transition-colors rounded-lg"
-  title="Delete"
->
-  <Trash2 className="w-4 h-4" />
-</button>
+                          <button
+                            onClick={() => handleDelete(position.id)}
+                            className="p-1.5 text-slate-400 hover:text-red-600 transition-colors rounded-lg"
+                            title="Delete"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
                         </div>
                       </div>
                     </div>
@@ -480,80 +432,6 @@ const handleDelete = async () => {
           )}
         </div>
       </div>
-{deleteDialog.open && (
-  <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60">
-    <motion.div
-      initial={{ opacity: 0, scale: 0.95 }}
-      animate={{ opacity: 1, scale: 1 }}
-      className="relative w-full max-w-[465px] rounded-[10px] bg-white shadow-2xl border border-gray-200 overflow-hidden"
-    >
-      {/* Close */}
-      <button
-        type="button"
-        onClick={closeDeleteDialog}
-        disabled={isDeleting}
-        className="absolute right-6 top-7 text-gray-500 hover:text-gray-800 transition disabled:opacity-50"
-      >
-        <X className="w-7 h-7" />
-      </button>
-
-      <div className="px-6 py-6">
-        <div className="flex items-start gap-4">
-          {/* Icon */}
-          <div className="w-[44px] h-[44px] rounded-full bg-red-50 border border-red-100 flex items-center justify-center flex-shrink-0">
-            <Trash2 className="w-5 h-5 text-red-600" />
-          </div>
-
-          <div className="flex-1">
-            <h3 className="text-[24px] leading-tight font-semibold text-[#0A0A0A]">
-              Delete Ad Position
-            </h3>
-
-            <p className="mt-4 text-[14px] leading-[22.75px] text-[#717182]">
-              Are you sure you want to delete this{" "}
-              <span className="font-semibold text-gray-950">
-                {deleteDialog.positionName || "Ad position"}
-              </span>{" "}
-              ?
-              <br />
-              All associated data will be permanently removed.
-            </p>
-
-            <div className="mt-6 flex items-center justify-end mr-6 gap-6">
-              <Button
-              
-                variant="outline"
-                onClick={closeDeleteDialog}
-                disabled={isDeleting}
-                className="h-[36px] rounded-[14px] border-gray-200 bg-white px-4 py-[8px] text-[14px] font-medium text-gray-950 shadow-md hover:bg-gray-50"
-              >
-                Cancel
-              </Button>
-
-              <Button
-                onClick={handleDelete}
-                disabled={isDeleting}
-                className="h-[36px] rounded-[14px] bg-[#ff8a92] px-4 py-[8px] text-[14px] font-medium text-white shadow-none hover:bg-[#ff7b84] disabled:opacity-70"
-              >
-                {isDeleting ? (
-                  <>
-                    <div className="w-5 h-5 border-2 border-white/40 border-t-white rounded-full animate-spin mr-2" />
-                    Deleting...
-                  </>
-                ) : (
-                  <>
-                    <Trash2 className="w-5 h-5 mr-1" />
-                    Delete Item
-                  </>
-                )}
-              </Button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </motion.div>
-  </div>
-)}
     </div>
   );
 }

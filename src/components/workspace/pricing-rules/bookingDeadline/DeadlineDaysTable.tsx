@@ -50,7 +50,7 @@ export function DeadlineDaysTable({
               onChange={(e) =>
                 onUpdateDeadline(day.key, "lead_time", e.target.value)
               }
-              className="h-9 w-[74px] rounded-[8px] border border-[#DCE6F5] bg-[#F8FAFC] p-2 text-[13px] outline-none disabled:opacity-60"
+              className="h-9 w-[88px] rounded-[8px] border border-[#DCE6F5] bg-[#F8FAFC] px-2 text-[13px] outline-none disabled:opacity-60"
             >
               {LEAD_TIME_OPTIONS.map((option) => (
                 <option key={option.value} value={option.value}>
@@ -66,7 +66,7 @@ export function DeadlineDaysTable({
               onChange={(e) =>
                 onUpdateDeadline(day.key, "cutoff_time", e.target.value)
               }
-              className="h-9 w-[82px] rounded-[8px] border border-[#DCE6F5] bg-[#F8FAFC] p-1 text-[13px] outline-none disabled:opacity-60"
+              className="h-9 w-[88px] rounded-[8px] border border-[#DCE6F5] bg-[#F8FAFC] px-2 text-[13px] outline-none disabled:opacity-60"
             />
 
             <div className="text-right text-[13px] font-[600] text-[#172554]">

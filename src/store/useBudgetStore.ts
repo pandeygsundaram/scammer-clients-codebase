@@ -6,6 +6,7 @@ import type {
   ShootingDay,
   DayResource,
   BudgetView,
+  CastCrewMember,
   RentalListing,
   SeoListing,
   CallSheet,
@@ -32,15 +33,12 @@ function normaliseStatus(raw: unknown): BudgetList["status"] {
 interface BudgetStore {
   lists: BudgetList[];
   activeListId: string | null;
-  // The last `movieId` passed to `fetchLists`. Stored so add-to-budget
-  // actions can auto-refresh the lists (and the backend-computed totals
-  // on each card) without each caller needing to thread movieId through.
-  lastFetchedMovieId: string | null;
   lineItems: LineItem[];
   shootingDays: ShootingDay[];
   dayItems: Record<string, DayItem[]>;
   callSheets: CallSheet[];
   breakdownScenes: BreakdownScene[];
+  castCrew: CastCrewMember[];
   rentals: RentalListing[];
   seoItems: SeoListing[];
   currentView: BudgetView;
@@ -77,17 +75,13 @@ interface BudgetStore {
   ) => Promise<string>;
   updateShootingDay: (id: string, updates: Partial<ShootingDay>) => Promise<void>;
 
+  fetchCastCrew: () => Promise<void>;
   fetchRentals: () => Promise<void>;
   fetchSeoItems: () => Promise<void>;
 
   addRentalToBudget: (rentalItemId: string) => Promise<boolean>;
   addSeoToBudget: (seoServiceId: string, addons?: { add_on: string; quantity: number }[]) => Promise<boolean>;
-  addCastCrewToBudget: (
-    userId: string,
-    billingRateId: string,
-    listId?: string,
-    opts?: { duration?: number; quantity?: number },
-  ) => Promise<boolean>;
+  addCastCrewToBudget: (userId: string, billingRateId: string) => Promise<boolean>;
 
   addResourceToDay: (dayId: string, resource: Omit<DayResource, "id">) => Promise<void>;
   updateResource: (dayId: string, resourceId: string, updates: Partial<DayResource>) => void;
@@ -100,12 +94,12 @@ interface BudgetStore {
 export const useBudgetStore = create<BudgetStore>((set, get) => ({
   lists: [],
   activeListId: null,
-  lastFetchedMovieId: null,
   lineItems: [],
   shootingDays: [],
   dayItems: {},
   callSheets: [],
   breakdownScenes: [],
+  castCrew: [],
   rentals: [],
   seoItems: [],
   currentView: "home",
@@ -166,7 +160,6 @@ export const useBudgetStore = create<BudgetStore>((set, get) => ({
       set((s) => ({
         lists,
         activeListId: s.activeListId ?? (lists[0]?.id ?? null),
-        lastFetchedMovieId: movieId,
         loading: false,
       }));
     } catch (e: any) {
@@ -503,6 +496,49 @@ export const useBudgetStore = create<BudgetStore>((set, get) => ({
     }
   },
 
+  async fetchCastCrew() {
+    try {
+      const res: any = await apiClient.get(DJANGO_BUDGET_V2.talentDatabase());
+      const results: any[] = res?.data?.results ?? res?.results ?? [];
+      const castCrew: CastCrewMember[] = results.map((m: any) => {
+        const rawRates = m.payment_details?.bill_rates;
+        const ratesArr = Array.isArray(rawRates) ? rawRates : rawRates ? [rawRates] : [];
+        return {
+          id: String(m.id),
+          userId: String(m.user?.id ?? ""),
+          name: m.screen_name ?? m.user?.email ?? "Unknown",
+          type: m.user_type === "cast" ? "Cast" : "Crew",
+          department: m.user?.department ?? "",
+          role: m.user?.sub_department ?? m.user?.department ?? "",
+          location: m.city ?? "",
+          pincode: m.pincode ?? "",
+          about: m.about_user ?? "",
+          imageUrl: m.image ?? "",
+          contactPerson: m.contact_person ?? "",
+          ethnicity: m.ethnicity ?? "",
+          playingAgeMin: m.playing_age_min ?? null,
+          playingAgeMax: m.playing_age_max ?? null,
+          experienceLevel: m.cast_experiences?.experience_level ?? "",
+          totalExperience: m.cast_experiences?.total_experience ?? null,
+          actingLevel: m.cast_experiences?.acting_level ?? [],
+          languageSkills: m.skills?.language_skill ?? [],
+          specialSkills: m.skills?.special_skills ?? {},
+          billRates: ratesArr.map((r: any) => ({
+            id: String(r.id),
+            billingType: r.billing_type ?? "",
+            dailyRate: r.daily_rate ? parseFloat(r.daily_rate) : null,
+            totalProjectFee: r.total_project_fee ? parseFloat(r.total_project_fee) : null,
+            durationDays: r.duration_days ?? null,
+            dailyAllowance: r.daily_allowance ? parseFloat(r.daily_allowance) : null,
+          })),
+        };
+      });
+      set({ castCrew });
+    } catch {
+      // keep existing
+    }
+  },
+
   async fetchRentals() {
     try {
       const res: any = await apiClient.get(DJANGO_BUDGET_V2.rentalListing());
@@ -560,10 +596,6 @@ export const useBudgetStore = create<BudgetStore>((set, get) => ({
       if (!cartItemId) return false;
       await apiClient.post(DJANGO_BUDGET_V2.marketingBudget(), { cartitem: cartItemId, budget: budgetId });
       await get().fetchLineItems(budgetId);
-      // Refresh the lists so the dashboard cards show the new totals
-      // (rental_budget, total_budget, total_items) for this budget.
-      const movieId = get().lastFetchedMovieId;
-      if (movieId) await get().fetchLists(movieId);
       return true;
     } catch {
       return false;
@@ -583,18 +615,14 @@ export const useBudgetStore = create<BudgetStore>((set, get) => ({
       if (!cartItemId) return false;
       await apiClient.post(DJANGO_BUDGET_V2.marketingBudget(), { cartitem: cartItemId, budget: budgetId });
       await get().fetchLineItems(budgetId);
-      const movieId = get().lastFetchedMovieId;
-      if (movieId) await get().fetchLists(movieId);
       return true;
     } catch {
       return false;
     }
   },
 
-  async addCastCrewToBudget(userId, billingRateId, listId, opts) {
-    // Caller can target a specific budget list; otherwise we fall back to
-    // whichever list is currently active in the store (the prior behaviour).
-    const budgetId = listId ?? get().activeListId;
+  async addCastCrewToBudget(userId, billingRateId) {
+    const budgetId = get().activeListId;
     if (!budgetId) return false;
     try {
       await apiClient.post(DJANGO_BUDGET_V2.marketingBudget(), {
@@ -602,16 +630,11 @@ export const useBudgetStore = create<BudgetStore>((set, get) => ({
           user: userId,
           billing_rate: billingRateId,
           is_custom: false,
-          quantity: opts?.quantity ?? 1,
-          duration: opts?.duration ?? 1,
+          quantity: 1,
+          duration: 1,
         },
         budget: budgetId,
       });
-      // Refresh the lists so the dashboard cards reflect the new
-      // backend-computed totals (crew_budget, total_budget, total_items).
-      // Without this the user sees the old amounts until a hard reload.
-      const movieId = get().lastFetchedMovieId;
-      if (movieId) await get().fetchLists(movieId);
       return true;
     } catch {
       return false;

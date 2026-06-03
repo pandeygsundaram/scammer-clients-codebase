@@ -41,18 +41,18 @@ export function usePublicationWorkspace({ mediaType, syncSessionToken = false }:
     if (token) localStorage.setItem("cineartery_auth_token", token);
   }, [session, status, syncSessionToken]);
 
-const loadLocations = useCallback(async () => {
-  try {
-    const statesRes = await agencyProfileAPI.getStates();
-
-    setStates(statesRes);
-
-    // keep all cities only for header selectedCityNames
-    setCities(statesRes.flatMap((state) => state.cities || []));
-  } catch (error) {
-    console.error("Error loading states:", error);
-  }
-}, []);
+  const loadLocations = useCallback(async () => {
+    try {
+      const [statesRes, citiesRes] = await Promise.all([
+        agencyProfileAPI.getStates(),
+        agencyProfileAPI.getCities(),
+      ]);
+      setStates(statesRes);
+      setCities(citiesRes);
+    } catch (error) {
+      console.error("Error loading states & cities:", error);
+    }
+  }, []);
 
   const loadPublicationProfile = useCallback(async () => {
     try {
@@ -136,7 +136,7 @@ const loadLocations = useCallback(async () => {
   }, []);
 
   const handleGSTSave = (gstRate: number) => {
-   
+    console.log("GST Rate saved:", gstRate);
     toast.success("GST configuration saved successfully");
   };
 
