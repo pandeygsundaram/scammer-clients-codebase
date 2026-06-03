@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Search,
   Filter,
@@ -786,15 +786,6 @@ export function MarketplaceView({ onProductSelect }: MarketplaceViewProps) {
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [searchQuery, setSearchQuery] = useState("");
   const [listings, setListings] = useState<Item[]>([]);
-  // Infinite-scroll pagination state. `page` is the last loaded page;
-  // `hasMore` reflects whether the DRF envelope still has a `next` URL.
-  // `loadingRef` guards against the observer firing again while a fetch
-  // is in-flight (which would double-load the same page).
-  const [page, setPage] = useState(1);
-  const [hasMore, setHasMore] = useState(true);
-  const [isLoading, setIsLoading] = useState(false);
-  const loadingRef = useRef(false);
-  const sentinelRef = useRef<HTMLDivElement | null>(null);
   const [sortOption, setSortOption] = useState<
     "default" | "name-asc" | "name-desc" | "price-low" | "price-high" | "rating"
   >("default");
@@ -816,62 +807,20 @@ export function MarketplaceView({ onProductSelect }: MarketplaceViewProps) {
     }));
   };
 
-  // Fetch a specific page and either replace (page 1) or append the
-  // results. Caller guards against re-entry via `loadingRef`. The
-  // response envelope comes back already-unwrapped by apiClient's
-  // interceptor, so `results` / `next` sit at the top level.
-  const loadPage = useCallback(async (pageToLoad: number) => {
-    if (loadingRef.current) return;
-    loadingRef.current = true;
-    setIsLoading(true);
-    try {
-      const response: any = await getAssetsListingProducer({
-        page: pageToLoad,
-      });
-      // The rental endpoint sometimes returns DRF's flat envelope
-      // `{ results, next }` and sometimes a nested `{ data: { results,
-      // next } }` wrapper depending on the backend version. Probe both
-      // shapes (mirrors `useBudgetStore.fetchRentals`).
-      const results = response?.data?.results ?? response?.results ?? [];
-      const next = response?.data?.next ?? response?.next ?? null;
-      const newItems = transformData(results) ?? [];
-      setListings((prev) =>
-        pageToLoad === 1 ? newItems : [...prev, ...newItems],
-      );
-      setHasMore(!!next);
-      setPage(pageToLoad);
-    } catch {
-      if (pageToLoad === 1) setListings([]);
-      setHasMore(false);
-    } finally {
-      loadingRef.current = false;
-      setIsLoading(false);
-    }
+  useEffect(() => {
+    (async () => {
+      try {
+        const response = await getAssetsListingProducer();
+        console.log(
+          transformData(response?.data?.results),
+          "Response from API",
+        );
+        setListings(transformData(response?.data?.results) || []);
+      } catch (error) {
+        setListings([]);
+      }
+    })();
   }, []);
-
-  // Initial load — page 1.
-  useEffect(() => {
-    loadPage(1);
-  }, [loadPage]);
-
-  // Infinite scroll. When the sentinel at the bottom of the listings
-  // becomes visible (within 200px of viewport edge), fetch the next
-  // page. The observer is rebuilt whenever `page` / `hasMore` change
-  // so a freshly-loaded page advances the cursor correctly.
-  useEffect(() => {
-    const el = sentinelRef.current;
-    if (!el || !hasMore) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries[0].isIntersecting && !loadingRef.current && hasMore) {
-          loadPage(page + 1);
-        }
-      },
-      { rootMargin: "200px" },
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [page, hasMore, loadPage]);
 
   const currentFilters =
     activeSubCategory !== "All"
@@ -2055,25 +2004,6 @@ export function MarketplaceView({ onProductSelect }: MarketplaceViewProps) {
                     </div>
                   </div>
                 ))}
-              </div>
-            )}
-
-            {/* Infinite-scroll sentinel. The IntersectionObserver up in
-                the effect block watches this row and triggers the next
-                page fetch when it scrolls into view. When the backend
-                reports no more pages, the sentinel unmounts and the
-                footer below acts as the natural end of the list. */}
-            {hasMore && (
-              <div
-                ref={sentinelRef}
-                className="flex items-center justify-center py-10"
-              >
-                {isLoading && (
-                  <div className="flex items-center gap-3 text-sm text-zinc-500">
-                    <div className="w-5 h-5 rounded-full border-2 border-zinc-200 border-t-zinc-500 animate-spin" />
-                    Loading more listings...
-                  </div>
-                )}
               </div>
             )}
 

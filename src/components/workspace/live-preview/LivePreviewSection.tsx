@@ -201,7 +201,8 @@ export default function LivePreviewSection({
   const PreviewCard = () => {
     if (!selectedFormat) return null;
     const price = selectedPosition ? calculateTotalForDays(selectedFormat, selectedPosition, selectedDays) : 0;
-    const previewImg = (selectedFormat as any).ad_format_image[0]?.image || (selectedFormat as any).image_url || (selectedFormat as any).imageUrl || null;
+    const previewImg = (selectedFormat as any).image || (selectedFormat as any).image_url || (selectedFormat as any).imageUrl || null;
+
     return (
       <div className="bg-white dark:bg-gray-900 rounded-xl border border-slate-200 dark:border-gray-800 overflow-hidden">
         <div className="flex flex-col sm:flex-row">
@@ -560,8 +561,8 @@ export default function LivePreviewSection({
               <Separator className="bg-[#4880FF]/10" />
 
               {/* Total + Button row */}
-              <div className="flex flex-col-reverse sm:flex-row items-center justify-end gap-3">
-                {/* <motion.button
+              <div className="flex flex-col-reverse sm:flex-row items-center justify-between gap-3">
+                <motion.button
                   whileHover={{ scale: 1.01 }}
                   whileTap={{ scale: 0.99 }}
                   onClick={() => toast.success(`Added ₹${Math.round(totalPayable).toLocaleString("en-IN")} to cart!`)}
@@ -570,7 +571,7 @@ export default function LivePreviewSection({
                 >
                   <Plus className="w-4 h-4" />
                   Add to Plan
-                </motion.button> */}
+                </motion.button>
 
                 <div className="text-right w-full sm:w-auto">
                   <p className="text-[12px] text-slate-500 dark:text-gray-400 uppercase font-bold tracking-wide">Total Pay</p>

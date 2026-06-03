@@ -27,7 +27,7 @@ import { useCartStore } from "@/store/useCartStore";
 import { format, addDays } from "date-fns";
 import { cn } from "@/lib/utils";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { useBudgetStore } from "@/store/useBudgetStore";
+import { useBudgetDetails, useAddToBudget } from "@/features/budget/rental/api/queries";
 
 export default function Business({ 
   userData, 
@@ -41,14 +41,8 @@ export default function Business({
   const { addCastCrewToCart } = useCartStore();
   const [isAddingToCart, setIsAddingToCart] = useState<"daily" | "monthly" | "project" | null>(null);
 
-  // Budget lists come from the shared store (same data the sidebar /
-  // dashboard cards / TalentProfile picker use). Previously this used the
-  // legacy `useBudgetDetails` hook which hit `/api/budget/` and returned a
-  // different shape — that surfaced as "dummy" / stale data in the popover.
-  const { lists: budgetLists, addCastCrewToBudget } = useBudgetStore();
-  // Per-card pending state: only the popover whose action is in-flight
-  // shows "Adding...". Mirrors the existing pattern for `isAddingToCart`.
-  const [isAddingToBudget, setIsAddingToBudget] = useState<"daily" | "monthly" | "project" | null>(null);
+  const { data: budgetData, isLoading: isLoadingBudgets } = useBudgetDetails();
+  const { mutate: addToBudget, isPending: isAddingToBudget } = useAddToBudget();
   const [budgetPopoverOpen, setBudgetPopoverOpen] = useState<"daily" | "monthly" | "project" | null>(null);
 
   const handleAddToCartDirect = async (type: "daily" | "monthly" | "project") => {
@@ -126,67 +120,44 @@ export default function Business({
     },
   );
 
-  // Talents with `user: null` exist in the talent database but have no
-  // linked User account, so the marketing-budget POST has no valid UUID
-  // to send for `cast_crew.user`. Disable the Add-to-Budget actions for
-  // these records — backend would reject anyway.
-  const hasLinkedUser = !!userData?.user?.id;
-
-  const handleAddToBudgetDirect = async (
-    type: "daily" | "monthly" | "project",
-    list: { id: string; name: string },
-  ) => {
+  const handleAddToBudgetDirect = async (type: "daily" | "monthly" | "project", list: any) => {
     const rateId = userData?.payment_details?.bill_rates?.find((r: any) => {
-      if (type === "daily") return r.billing_type === "per_day";
-      if (type === "monthly") return r.billing_type === "per_month";
-      if (type === "project") return r.billing_type === "per_project";
-      return false;
+        if (type === "daily") return r.billing_type === "per_day";
+        if (type === "monthly") return r.billing_type === "per_month";
+        if (type === "project") return r.billing_type === "per_project";
+        return false;
     })?.id;
 
     if (!rateId) {
-      toast.error(`This talent has no ${type} rate configured`);
+      toast.error("Billing rate not found");
       return;
     }
-
-    const userId = userData?.user?.id;
-    if (!userId) {
-      toast.error(
-        "This talent isn't linked to a registered user yet — can't add to a budget list",
-      );
-      return;
-    }
-
-    // Duration defaults match the card type — daily=1, monthly=~30,
-    // project=~45 — unless the rate explicitly carries a `duration_days`
-    // value, in which case we honour it (same logic the legacy mutation
-    // had inline; preserved here so behaviour doesn't drift).
-    const duration =
-      type === "daily"
-        ? 1
-        : type === "monthly"
-          ? normalizedRates?.monthly?.days || 30
-          : normalizedRates?.project?.days || 45;
 
     setBudgetPopoverOpen(null);
-    setIsAddingToBudget(type);
     const toastId = toast.loading("Adding to budget list...");
-
+    
     try {
-      const ok = await addCastCrewToBudget(
-        String(userId),
-        String(rateId),
-        String(list.id),
-        { duration },
-      );
-      if (ok) {
-        toast.success(`Successfully added to ${list.name}`, { id: toastId });
-      } else {
-        toast.error("Failed to add to budget list", { id: toastId });
-      }
-    } catch {
+      const payload = {
+        "cast_crew": {
+          "user": userData?.user_account_id || userData?.id,
+          "billing_rate": rateId,
+          "is_custom": false,
+          "quantity": 1,
+          "duration": type === "daily" ? 1 : type === "monthly" ? (normalizedRates?.monthly?.days || 30) : (normalizedRates?.project?.days || 45)
+        },
+        "budget": list.id
+      };
+      
+      addToBudget(payload, {
+        onSuccess: () => {
+          toast.success(`Successfully added to ${list.title}`, { id: toastId });
+        },
+        onError: () => {
+          toast.error("Failed to add to budget list", { id: toastId });
+        }
+      });
+    } catch (error) {
       toast.error("An unexpected error occurred", { id: toastId });
-    } finally {
-      setIsAddingToBudget(null);
     }
   };
 
@@ -314,22 +285,9 @@ export default function Business({
               </Button>
               <Popover open={budgetPopoverOpen === "daily"} onOpenChange={(open) => setBudgetPopoverOpen(open ? "daily" : null)}>
                 <PopoverTrigger asChild>
-                  {/* Disabled when this talent doesn't have a `per_day`
-                      billing rate — otherwise the click would silently
-                      bail in the handler since there's no rateId to send. */}
-                  <Button
-                    disabled={!!isAddingToBudget || !normalizedRates?.daily || !hasLinkedUser}
-                    variant="outline"
-                    className="w-full h-12 border-zinc-300 text-zinc-500 hover:bg-zinc-50 rounded-xl font-bold text-sm gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
+                  <Button disabled={isAddingToBudget} variant="outline" className="w-full h-12 border-zinc-300 text-zinc-500 hover:bg-zinc-50 rounded-xl font-bold text-sm gap-2">
                     <List className="w-4 h-4" />
-                    {isAddingToBudget === "daily"
-                      ? "Adding..."
-                      : !hasLinkedUser
-                        ? "Talent not linked to a user"
-                        : !normalizedRates?.daily
-                          ? "No daily rate set"
-                          : "Add to Budget List"}
+                    {isAddingToBudget && budgetPopoverOpen === "daily" ? "Adding..." : "Add to Budget List"}
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent align="start" side="top" className="w-[320px] p-4 rounded-xl shadow-xl border-zinc-100 bg-white">
@@ -337,19 +295,17 @@ export default function Business({
                     <div className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest block">
                       Select Budget List
                     </div>
-                    {budgetLists.length === 0 ? (
-                      <div className="text-sm text-zinc-400 p-2 text-center">
-                        No budget lists for this project yet
-                      </div>
+                    {isLoadingBudgets ? (
+                      <div className="text-sm text-zinc-500 p-2 text-center">Loading budgets...</div>
                     ) : (
                       <div className="space-y-1">
-                        {budgetLists.map((list) => (
+                        {budgetData?.data?.map((list: any) => (
                           <div
-                            key={list.id}
-                            onClick={() => handleAddToBudgetDirect("daily", { id: list.id, name: list.name })}
+                            key={list?.id}
+                            onClick={() => handleAddToBudgetDirect("daily", list)}
                             className="flex items-center justify-between p-3 rounded-lg cursor-pointer transition-all hover:bg-zinc-50 text-zinc-900 group"
                           >
-                            <span className="text-sm font-bold">{list.name}</span>
+                            <span className="text-sm font-bold">{list?.title}</span>
                             <Plus className="h-4 w-4 text-emerald-600 opacity-0 group-hover:opacity-100 transition-opacity" />
                           </div>
                         ))}
@@ -422,19 +378,9 @@ export default function Business({
               </Button>
               <Popover open={budgetPopoverOpen === "monthly"} onOpenChange={(open) => setBudgetPopoverOpen(open ? "monthly" : null)}>
                 <PopoverTrigger asChild>
-                  <Button
-                    disabled={!!isAddingToBudget || !normalizedRates?.monthly || !hasLinkedUser}
-                    variant="outline"
-                    className="w-full h-12 border-zinc-300 text-zinc-500 hover:bg-zinc-50 rounded-xl font-bold text-sm gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
+                  <Button disabled={isAddingToBudget} variant="outline" className="w-full h-12 border-zinc-300 text-zinc-500 hover:bg-zinc-50 rounded-xl font-bold text-sm gap-2">
                     <List className="w-4 h-4" />
-                    {isAddingToBudget === "monthly"
-                      ? "Adding..."
-                      : !hasLinkedUser
-                        ? "Talent not linked to a user"
-                        : !normalizedRates?.monthly
-                          ? "No monthly rate set"
-                          : "Add to Budget List"}
+                    {isAddingToBudget && budgetPopoverOpen === "monthly" ? "Adding..." : "Add to Budget List"}
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent align="start" side="top" className="w-[320px] p-4 rounded-xl shadow-xl border-zinc-100 bg-white">
@@ -442,19 +388,17 @@ export default function Business({
                     <div className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest block">
                       Select Budget List
                     </div>
-                    {budgetLists.length === 0 ? (
-                      <div className="text-sm text-zinc-400 p-2 text-center">
-                        No budget lists for this project yet
-                      </div>
+                    {isLoadingBudgets ? (
+                      <div className="text-sm text-zinc-500 p-2 text-center">Loading budgets...</div>
                     ) : (
                       <div className="space-y-1">
-                        {budgetLists.map((list) => (
+                        {budgetData?.data?.map((list: any) => (
                           <div
-                            key={list.id}
-                            onClick={() => handleAddToBudgetDirect("monthly", { id: list.id, name: list.name })}
+                            key={list?.id}
+                            onClick={() => handleAddToBudgetDirect("monthly", list)}
                             className="flex items-center justify-between p-3 rounded-lg cursor-pointer transition-all hover:bg-zinc-50 text-zinc-900 group"
                           >
-                            <span className="text-sm font-bold">{list.name}</span>
+                            <span className="text-sm font-bold">{list?.title}</span>
                             <Plus className="h-4 w-4 text-emerald-600 opacity-0 group-hover:opacity-100 transition-opacity" />
                           </div>
                         ))}
@@ -527,19 +471,9 @@ export default function Business({
               </Button>
               <Popover open={budgetPopoverOpen === "project"} onOpenChange={(open) => setBudgetPopoverOpen(open ? "project" : null)}>
                 <PopoverTrigger asChild>
-                  <Button
-                    disabled={!!isAddingToBudget || !normalizedRates?.project || !hasLinkedUser}
-                    variant="outline"
-                    className="w-full h-12 border-zinc-300 text-zinc-500 hover:bg-zinc-50 rounded-xl font-bold text-sm gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
+                  <Button disabled={isAddingToBudget} variant="outline" className="w-full h-12 border-zinc-300 text-zinc-500 hover:bg-zinc-50 rounded-xl font-bold text-sm gap-2">
                     <List className="w-4 h-4" />
-                    {isAddingToBudget === "project"
-                      ? "Adding..."
-                      : !hasLinkedUser
-                        ? "Talent not linked to a user"
-                        : !normalizedRates?.project
-                          ? "No project rate set"
-                          : "Add to Budget List"}
+                    {isAddingToBudget && budgetPopoverOpen === "project" ? "Adding..." : "Add to Budget List"}
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent align="start" side="top" className="w-[320px] p-4 rounded-xl shadow-xl border-zinc-100 bg-white">
@@ -547,19 +481,17 @@ export default function Business({
                     <div className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest block">
                       Select Budget List
                     </div>
-                    {budgetLists.length === 0 ? (
-                      <div className="text-sm text-zinc-400 p-2 text-center">
-                        No budget lists for this project yet
-                      </div>
+                    {isLoadingBudgets ? (
+                      <div className="text-sm text-zinc-500 p-2 text-center">Loading budgets...</div>
                     ) : (
                       <div className="space-y-1">
-                        {budgetLists.map((list) => (
+                        {budgetData?.data?.map((list: any) => (
                           <div
-                            key={list.id}
-                            onClick={() => handleAddToBudgetDirect("project", { id: list.id, name: list.name })}
+                            key={list?.id}
+                            onClick={() => handleAddToBudgetDirect("project", list)}
                             className="flex items-center justify-between p-3 rounded-lg cursor-pointer transition-all hover:bg-zinc-50 text-zinc-900 group"
                           >
-                            <span className="text-sm font-bold">{list.name}</span>
+                            <span className="text-sm font-bold">{list?.title}</span>
                             <Plus className="h-4 w-4 text-emerald-600 opacity-0 group-hover:opacity-100 transition-opacity" />
                           </div>
                         ))}

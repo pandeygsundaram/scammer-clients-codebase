@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { DAYS_OF_WEEK } from "../pricing.constants";
 import { MediaType } from "@/lib/api/bookingDeadline";
@@ -10,10 +10,8 @@ import {
 
 import type { DailyPricing, DayKey } from "../pricing.types";
 import { dailyPricingAPI } from "@/lib/api/dailyPricing";
-const AUTO_SAVE_DELAY = 700;
 
 export function useDailyPricing(mediaType: MediaType = "newsagency") {
-  const autoSaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [pricingMap, setPricingMap] = useState<Record<DayKey, DailyPricing>>(
     buildDefaultDailyPricingMap(),
   );
@@ -79,40 +77,11 @@ export function useDailyPricing(mediaType: MediaType = "newsagency") {
         })),
       });
 
-      setPricingMap((prev) => {
-        const updated = { ...prev };
-
-        DAYS_OF_WEEK.forEach((day) => {
-          updated[day.key] = {
-            ...updated[day.key],
-            price_multiplier: draft[day.key] ?? 1,
-          };
-        });
-
-        return updated;
-      });
+      await loadPricing();
     } finally {
       setSaving(false);
     }
   };
-
-  useEffect(() => {
-    if (!isDirty || loading || saving) return;
-
-    if (autoSaveTimer.current) {
-      clearTimeout(autoSaveTimer.current);
-    }
-
-    autoSaveTimer.current = setTimeout(() => {
-      handleSave();
-    }, AUTO_SAVE_DELAY);
-
-    return () => {
-      if (autoSaveTimer.current) {
-        clearTimeout(autoSaveTimer.current);
-      }
-    };
-  }, [draft, isDirty, loading]);
 
   return {
     pricingMap,

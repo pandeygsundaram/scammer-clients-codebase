@@ -70,7 +70,6 @@ import Business from "./TalentProfile/Business";
 import Review from "./TalentProfile/Review";
 import BookingModal from "./TalentProfile/BookingModal";
 import { useAuditionStore } from "@/store/useAuditionStore";
-import { useBudgetStore } from "@/store/useBudgetStore";
 import { cartAPI } from "@/lib/api/cart";
 import { useCartStore } from "@/store/useCartStore";
 import { format, addDays } from "date-fns";
@@ -94,77 +93,6 @@ export default function TalentProfile({
   const [isBookingModalOpen, setIsBookingModalOpen] = useState(false);
   const [selectedBookingType, setSelectedBookingType] = useState<"daily" | "monthly" | "project">("daily");
   const [selectedRateData, setSelectedRateData] = useState<any>(null);
-
-  // Budget-list integration. The picker dialog opens when the "Budget
-  // List" CTA is clicked; the user picks a budget list AND a billing
-  // rate, then we POST to the marketing-budget endpoint via the shared
-  // store action. The previous implementation here was a `toast.success`
-  // stub; before that it implicitly used the store's `activeListId`.
-  const {
-    addCastCrewToBudget,
-    lists: budgetLists,
-    activeListId: activeBudgetId,
-  } = useBudgetStore();
-  const [isAddToBudgetOpen, setIsAddToBudgetOpen] = useState(false);
-  const [selectedBudgetRateId, setSelectedBudgetRateId] = useState<string>("");
-  // Which budget list to add this talent to. Defaults to whatever's
-  // active in the store (so the previous one-click flow still works),
-  // but the dialog now exposes a dropdown so the user can pick any of
-  // the project's budget lists explicitly.
-  const [selectedBudgetListId, setSelectedBudgetListId] = useState<string>("");
-  const [isAddingToBudget, setIsAddingToBudget] = useState(false);
-
-  // Reset / pre-fill the budget-list selection whenever the dialog opens.
-  // Default order: active list first, else the first list returned by
-  // the store. If neither exists the Add button stays disabled.
-  useEffect(() => {
-    if (!isAddToBudgetOpen) return;
-    const defaultId =
-      activeBudgetId ?? budgetLists[0]?.id ?? "";
-    setSelectedBudgetListId(defaultId);
-  }, [isAddToBudgetOpen, activeBudgetId, budgetLists]);
-
-  const selectedBudgetName =
-    budgetLists.find((l) => l.id === selectedBudgetListId)?.name ?? "";
-
-  async function handleConfirmAddToBudget() {
-    const userId = userData?.user?.id;
-    const rates = userData?.payment_details?.bill_rates ?? [];
-    const rateId = selectedBudgetRateId || rates[0]?.id;
-    if (!userId) {
-      toast.error(
-        "This talent isn't linked to a registered user yet — can't add to a budget list",
-      );
-      return;
-    }
-    if (!rateId) {
-      toast.error("This talent has no billing rates configured");
-      return;
-    }
-    if (!selectedBudgetListId) {
-      toast.error("Pick a budget list first");
-      return;
-    }
-    setIsAddingToBudget(true);
-    try {
-      const ok = await addCastCrewToBudget(
-        String(userId),
-        String(rateId),
-        selectedBudgetListId,
-      );
-      if (ok) {
-        toast.success(
-          `${userData?.user?.full_name || userData?.screen_name || "Talent"} added to ${selectedBudgetName || "budget"}`,
-        );
-        setIsAddToBudgetOpen(false);
-        setSelectedBudgetRateId("");
-      } else {
-        toast.error("Failed to add to budget. Please try again.");
-      }
-    } finally {
-      setIsAddingToBudget(false);
-    }
-  }
 
   const normalizedRates = React.useMemo(() => {
     if (!userData?.payment_details?.bill_rates) return {};
@@ -709,19 +637,12 @@ export default function TalentProfile({
         <div className="px-8 py-4">
           <div className="flex items-center gap-4 w-full">
             <Button
-              className="flex-1 h-12 text-sm font-bold bg-[#007FFF] hover:bg-[#0066CC] text-white rounded-xl shadow-sm transition-all whitespace-nowrap disabled:opacity-60 disabled:cursor-not-allowed"
-              onClick={() => setIsAddToBudgetOpen(true)}
-              // Disabled when there are no project budgets to pick from,
-              // OR when the talent isn't linked to a registered user
-              // (no `user.id` to send to the budget endpoint).
-              disabled={budgetLists.length === 0 || !userData?.user?.id}
-              title={
-                !userData?.user?.id
-                  ? "This talent isn't linked to a registered user yet"
-                  : budgetLists.length === 0
-                    ? "No budget lists for this project yet"
-                    : undefined
-              }
+              className="flex-1 h-12 text-sm font-bold bg-[#007FFF] hover:bg-[#0066CC] text-white rounded-xl shadow-sm transition-all whitespace-nowrap"
+              onClick={() => {
+                toast.success(
+                  `${userData?.user?.full_name || userData?.screen_name || "Unnamed Talent"} added to Budget list`,
+                );
+              }}
             >
               Budget List
             </Button>
@@ -769,132 +690,6 @@ export default function TalentProfile({
           bookingType={selectedBookingType}
           rateData={selectedRateData}
         />
-
-        {/* Bill-rate picker that opens when the user clicks "Budget List".
-            Ported from the now-removed `CastCrewProfileOverlay.Rates` tab,
-            but inline as a Dialog so the canonical TalentProfile UX stays
-            consistent with the rest of its action buttons. */}
-        <Dialog open={isAddToBudgetOpen} onOpenChange={setIsAddToBudgetOpen}>
-          <DialogContent className="max-w-md">
-            <DialogHeader>
-              <DialogTitle>Add to Budget List</DialogTitle>
-              <DialogDescription className="text-xs text-zinc-500">
-                Pick which budget list to add this talent to, then choose
-                the billing rate to record against the list.
-              </DialogDescription>
-            </DialogHeader>
-
-            {/* Budget-list picker. Populated from `useBudgetStore.lists`
-                which the BudgetDashboard fetches on mount, so by the
-                time the user gets here the project's lists are loaded. */}
-            <div className="mt-2 flex flex-col gap-2">
-              <p className="text-[11px] font-semibold text-zinc-500 uppercase tracking-wide">
-                Budget List
-              </p>
-              {budgetLists.length === 0 ? (
-                <p className="text-sm text-zinc-400 px-3 py-2 rounded-lg border border-dashed border-zinc-200">
-                  No budget lists for this project yet. Create one first.
-                </p>
-              ) : (
-                <Select
-                  value={selectedBudgetListId}
-                  onValueChange={setSelectedBudgetListId}
-                >
-                  <SelectTrigger className="w-full h-11">
-                    <SelectValue placeholder="Select a budget list" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {budgetLists.map((l) => (
-                      <SelectItem key={l.id} value={l.id}>
-                        {l.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-            </div>
-
-            <p className="mt-4 text-[11px] font-semibold text-zinc-500 uppercase tracking-wide">
-              Billing Rate
-            </p>
-            {(userData?.payment_details?.bill_rates ?? []).length === 0 ? (
-              <p className="text-sm text-zinc-400 text-center py-8">
-                No billing rates configured for this talent
-              </p>
-            ) : (
-              <div className="flex flex-col gap-2 mt-1 max-h-80 overflow-y-auto">
-                {(userData?.payment_details?.bill_rates ?? []).map((rate: any) => {
-                  const id = String(rate.id);
-                  const fallbackId = String(
-                    userData?.payment_details?.bill_rates?.[0]?.id ?? "",
-                  );
-                  const isPicked =
-                    (selectedBudgetRateId || fallbackId) === id;
-                  const priceLabel = rate.daily_rate
-                    ? `₹${Number(rate.daily_rate).toLocaleString("en-IN")} / day`
-                    : rate.monthly_rate
-                      ? `₹${Number(rate.monthly_rate).toLocaleString("en-IN")} / month`
-                      : rate.total_project_fee
-                        ? `₹${Number(rate.total_project_fee).toLocaleString("en-IN")} / project`
-                        : "—";
-                  return (
-                    <button
-                      key={rate.id}
-                      type="button"
-                      onClick={() => setSelectedBudgetRateId(id)}
-                      className={`w-full text-left px-4 py-3 rounded-xl border transition cursor-pointer ${
-                        isPicked
-                          ? "border-blue-500 bg-blue-50"
-                          : "border-zinc-200 hover:border-zinc-300"
-                      }`}
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-semibold text-zinc-700 capitalize">
-                          {(rate.billing_type ?? "").replace(/_/g, " ")}
-                        </span>
-                        <span className="text-sm font-bold text-zinc-900">
-                          {priceLabel}
-                        </span>
-                      </div>
-                      {rate.duration_days != null && (
-                        <p className="text-xs text-zinc-400 mt-0.5">
-                          {rate.duration_days} days
-                        </p>
-                      )}
-                      {rate.daily_allowance != null && (
-                        <p className="text-xs text-zinc-400">
-                          + ₹{Number(rate.daily_allowance).toLocaleString("en-IN")} daily allowance
-                        </p>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-
-            <div className="flex gap-3 mt-4">
-              <Button
-                variant="outline"
-                onClick={() => setIsAddToBudgetOpen(false)}
-                disabled={isAddingToBudget}
-                className="flex-1"
-              >
-                Cancel
-              </Button>
-              <Button
-                onClick={handleConfirmAddToBudget}
-                disabled={
-                  isAddingToBudget ||
-                  !userData?.payment_details?.bill_rates?.length ||
-                  !selectedBudgetListId
-                }
-                className="flex-1 bg-blue-600 hover:bg-blue-700"
-              >
-                {isAddingToBudget ? "Adding..." : "Add to Budget"}
-              </Button>
-            </div>
-          </DialogContent>
-        </Dialog>
     </div>
   );
 }

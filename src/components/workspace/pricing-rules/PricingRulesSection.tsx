@@ -220,7 +220,7 @@ useEffect(() => {
       <DailyPricingCalendar/>
       <BookingDeadline/>
 
-
+      <div className="space-y-6">
         <FestivalPeriodForm
           editingFestival={editingFestival}
           festivalForm={festivalForm}
@@ -236,7 +236,7 @@ useEffect(() => {
           onToggle={handleToggleFestival}
           onDelete={handleDeleteFestival}
         />
-      
+      </div>
     </div>
   );
 }

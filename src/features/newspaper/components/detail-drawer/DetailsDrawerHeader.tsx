@@ -19,19 +19,17 @@ export function DetailsDrawerHeader({
   onCompare: () => void;
   onSave: () => void;
 }) {
-  const lang = newspaperDetails?.language || (newspaper as any).languages[0]?.name;
-  const format = newspaperDetails?.format || (newspaper as any).schedule;
+  const lang = newspaperDetails?.language || (newspaper as any).language;
+  const format = newspaperDetails?.format || (newspaper as any).format;
   const readership = newspaperDetails?.readership || (newspaper as any).readership;
   const circulation = newspaperDetails?.circulation || (newspaper as any).circulation;
-  const establishedYear = (newspaperDetails as any)?.established_year || (newspaper as any).estd_year;
+  const establishedYear = (newspaperDetails as any)?.established_year || (newspaper as any).established_year;
   const editions = (newspaperDetails as any)?.editions || (newspaper as any).editions;
 
-  const badge = 'flex items-center gap-[6px] group bg-[#F1F5F9] rounded-[8px] border border-[#E2E8F0] px-[6px] py-[2px] ';
+  const badge = 'flex items-center gap-2 group bg-[#F1F5F9] rounded-[8px] border border-[#E2E8F0] px-2 py-1 ';
   const icon = 'p-1 rounded-full bg-slate-100 group-hover:bg-[#4880FF]/10 transition-colors flex items-center justify-center';
   const iconClass = 'w-3.5 h-3.5 text-slate-500 group-hover:text-[#4880FF]';
-  const label = 'text-[12px] font-semibold text-[#314158]';
-
-  console.log('Newspaper Details:', newspaper);
+  const label = 'text-[12px] font-medium text-[#314158]';
 
   return (
     <div className="p-4  border-b border-border bg-white flex-shrink-0">
@@ -52,10 +50,9 @@ export function DetailsDrawerHeader({
             </div>
           )}
 
-          <div className="flex flex-wrap items-center gap-x-1 gap-y-1.5 pt-0.5">
-            
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 pt-0.5">
             {lang && <div className={badge}><div className={icon}><Languages className={iconClass} /></div><span className={label}>{lang}</span></div>}
-            {format && <div className={badge}><div className={icon}><Clock className={iconClass} /></div><span className={label}>{format.split("_").map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(" ")}</span></div>}
+            {format && <div className={badge}><div className={icon}><Clock className={iconClass} /></div><span className={label}>{format}</span></div>}
             {readership && <div className={badge}><div className={icon}><Users className={iconClass} /></div><span className={label}>{readership} Readership</span></div>}
             {circulation && <div className={badge}><div className={icon}><NewspaperIcon className={iconClass} /></div><span className={label}>{circulation} Circulation</span></div>}
             {editions && <div className={badge}><div className={icon}><Globe className={iconClass} /></div><span className={label}>{editions} Edition{Number(editions) !== 1 ? 's' : ''}</span></div>}
