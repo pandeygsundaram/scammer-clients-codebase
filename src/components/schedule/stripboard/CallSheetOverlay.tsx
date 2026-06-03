@@ -200,7 +200,7 @@ export default function CallSheetOverlay({
   const [deptNotes, setDeptNotes] = useState<Record<string, string>>(
     cached?.deptNotes ?? Object.fromEntries(DEPT_NOTES.map((d) => [d, ""]))
   );
-  const [customDepts, setCustomDepts] = useState<string[]>([]);
+  const [customDepts, setCustomDepts] = useState<string[]>(cached?.customDepts ?? []);
   const [addingDept, setAddingDept] = useState(false);
   const [newDeptName, setNewDeptName] = useState("");
   const [deptAttachments, setDeptAttachments] = useState<Record<string, string[]>>({});
@@ -262,8 +262,16 @@ export default function CallSheetOverlay({
   function commitNewDept() {
     const name = newDeptName.trim();
     if (name && !allDepts.includes(name)) {
-      setCustomDepts(prev => [...prev, name]);
-      setDeptNotes(prev => ({ ...prev, [name]: "" }));
+      const nextCustomDepts = [...customDepts, name];
+      const nextDeptNotes = { ...deptNotes, [name]: "" };
+      setCustomDepts(nextCustomDepts);
+      setDeptNotes(nextDeptNotes);
+      saveCallSheetForm(currentDay.id, {
+        location, locationDetail, generalCall, readyToShoot,
+        lunchStart, lunchEnd, estWrap, castRows, crewRows, generalNotes,
+        deptNotes: nextDeptNotes,
+        customDepts: nextCustomDepts,
+      });
     }
     setAddingDept(false);
     setNewDeptName("");
@@ -382,7 +390,7 @@ export default function CallSheetOverlay({
     setPublishing(true);
     saveCallSheetForm(currentDay.id, {
       location, locationDetail, generalCall, readyToShoot,
-      lunchStart, lunchEnd, estWrap, castRows, crewRows, generalNotes, deptNotes,
+      lunchStart, lunchEnd, estWrap, castRows, crewRows, generalNotes, deptNotes, customDepts,
     });
     const dayOk = await publishDay(currentDay.id);
     // Only call publishStripboard when we have a real call-sheet UUID (not a local fallback ID)

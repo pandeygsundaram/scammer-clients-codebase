@@ -154,6 +154,7 @@ export interface CallSheetFormData {
   crewRows: CallSheetCrewRow[];
   generalNotes: string;
   deptNotes: Record<string, string>;
+  customDepts?: string[];
 }
 
 // ── Store interface ────────────────────────────────────────────────────────────
