@@ -239,11 +239,15 @@ export const DJANGO_STRIPBOARD = {
 
   // Scene drag-drop
   dragScene: () => `${DJANGO_BASE}/api/stripboard/drag-scene/`,
-  dragSceneDetail: (id: string) => `${DJANGO_BASE}/api/stripboard/drag-scene/${id}/`,
   dragSceneDelete: (id: string) => `${DJANGO_BASE}/api/stripboard/drag-scene/${id}/`,
+  switchScene: () => `${DJANGO_BASE}/api/stripboard/switch-scene/`,
 
   // Preview / publish
   preview: () => `${DJANGO_BASE}/api/stripboard/schedule-preview/`,
+  previewV2: () => `${DJANGO_BASE}/api/stripboard/schedule-preview/v2/`,
+  previewV2ByStripboard: (stripboardMasterId: string) =>
+    `${DJANGO_BASE}/api/stripboard/schedule-preview/v2/?stripboard=${stripboardMasterId}`,
+  publish: () => `${DJANGO_BASE}/api/stripboard/striboard/publish/`,
 
   // Shooting days
   shootingDays: () => `${DJANGO_BASE}/api/stripboard/shooting-days/`,
@@ -252,6 +256,22 @@ export const DJANGO_STRIPBOARD = {
 
   // Location
   location: () => `${DJANGO_BASE}/api/stripboard/stripboard-location/`,
+
+  // Cast, crew, and talent
+  userList: (userType: string) => `${DJANGO_BASE}/api/stripboard/user-list/?user_type=${userType}`,
+  stripboardCast: () => `${DJANGO_BASE}/api/stripboard/striboard-cast/`,
+  crewElements: (callSheetId: string) => `${DJANGO_BASE}/api/stripboard/crew-elements/?callsheet=${callSheetId}`,
+  stripboardCrew: () => `${DJANGO_BASE}/api/stripboard/striboard-crew/`,
+
+  // Budget import
+  budgetListing: (budgetId: string) => `${DJANGO_BASE}/api/stripboard/budget-listing/?budget=${budgetId}`,
+  budgetStripboard: () => `${DJANGO_BASE}/api/stripboard/budget-stripboard/`,
+
+  // Rentals, attachments, notes, and departments
+  agencyListing: () => `${DJANGO_BASE}/api/accounts/agency-listing/`,
+  stripboardRental: () => `${DJANGO_BASE}/api/stripboard/striboard-rental/`,
+  stripboardAttachment: () => `${DJANGO_BASE}/api/stripboard/striboard-attachment/`,
+  stripboardDepartments: () => `${DJANGO_BASE}/api/stripboard/striboard-departments/`,
 
   // Tracking
   track: () => `${DJANGO_BASE}/api/stripboard/track-stripboards/`,
