@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Plus, Paperclip, Clock, FileText, Users, ArrowRight } from "lucide-react";
+import { Plus, Paperclip, Clock, FileText, Users, ArrowRight, ChevronDown } from "lucide-react";
 import type { StripboardDay, CallSheetCastRow, CallSheetCrewRow } from "@/store/useStripBoardStore";
 import { useStripBoardStore } from "@/store/useStripBoardStore";
 import { format, parseISO } from "date-fns";
@@ -90,23 +90,38 @@ export default function CallSheetOverlay({
   onNext,
   showSuccessOnPublished = true,
 }: Props) {
-  const { activeStripboardId, publishDay, publishStripboard, callSheetForms, saveCallSheetForm } = useStripBoardStore();
+  const {
+    activeStripboardId,
+    stripboardMasters,
+    timelineShootingDays,
+    publishDay,
+    publishStripboard,
+    callSheetForms,
+    saveCallSheetForm,
+    switchSceneCallSheet,
+  } = useStripBoardStore();
+  const currentDay =
+    stripboardMasters
+      .find((master) => master.id === activeStripboardId)
+      ?.stripboard.find((stripDay) => stripDay.id === day.id) ??
+    timelineShootingDays.find((stripDay) => stripDay.id === day.id) ??
+    day;
 
-  const cached = callSheetForms[day.id];
+  const cached = callSheetForms[currentDay.id];
 
   function defaultCall() {
     if (cached?.generalCall) return cached.generalCall;
-    const t = day.call_sheets[0]?.from_time?.slice(0, 5);
+    const t = currentDay.call_sheets[0]?.from_time?.slice(0, 5);
     return t ? `${t} ${parseInt(t) < 12 ? "AM" : "PM"}` : "07:00 AM";
   }
   function defaultWrap() {
     if (cached?.estWrap) return cached.estWrap;
-    const t = day.call_sheets[0]?.to_time?.slice(0, 5);
+    const t = currentDay.call_sheets[0]?.to_time?.slice(0, 5);
     return t ? `${t} ${parseInt(t) < 12 ? "AM" : "PM"}` : "06:00 PM";
   }
 
   const [publishing, setPublishing] = useState(false);
-  const [published, setPublished] = useState(showSuccessOnPublished && day.status === "completed");
+  const [published, setPublished] = useState(showSuccessOnPublished && currentDay.status === "completed");
   const [location, setLocation] = useState(cached?.location ?? "Film City");
   const [locationDetail, setLocationDetail] = useState(cached?.locationDetail ?? "Goregaon East\nMumbai, Maharashtra");
   const [locationModalOpen, setLocationModalOpen] = useState(false);
@@ -123,7 +138,8 @@ export default function CallSheetOverlay({
   const [lunchStart] = useState(cached?.lunchStart ?? "01:00 PM");
   const [lunchEnd] = useState(cached?.lunchEnd ?? "02:00 PM");
   const [estWrap, setEstWrap] = useState(defaultWrap);
-  const [activeCallSheetId, setActiveCallSheetId] = useState("regular-call");
+  const initialCallSheetId = currentDay.call_sheets[0]?.id ?? DEFAULT_CALL_SHEETS[0].id;
+  const [activeCallSheetId, setActiveCallSheetId] = useState(initialCallSheetId);
 
   const [castRows, setCastRows] = useState<CastRow[]>(cached?.castRows ?? []);
   const [crewRows, setCrewRows] = useState<CrewRow[]>(cached?.crewRows ?? []);
@@ -138,6 +154,7 @@ export default function CallSheetOverlay({
   const [crewPickerOpen, setCrewPickerOpen] = useState(false);
   const [crewElementOpen, setCrewElementOpen] = useState(false);
   const [crewElementSearch, setCrewElementSearch] = useState("");
+  const [switchMenuPlacementId, setSwitchMenuPlacementId] = useState<string | null>(null);
   function handlePickedTalents(toAdd: PickedTalent[]) {
     if (toAdd.length > 0) {
       const castAdds = toAdd.filter((t) => t.user_type !== "crew");
@@ -264,7 +281,7 @@ export default function CallSheetOverlay({
     const win = window.open("", "_blank", "width=900,height=700");
     if (!win) return;
     win.document.write(`
-      <html><head><title>Call Sheet – Day ${day.day}</title>
+      <html><head><title>Call Sheet – Day ${currentDay.day}</title>
       <style>
         body { font-family: sans-serif; padding: 24px; color: #111; font-size: 13px; }
         table { width: 100%; border-collapse: collapse; margin-bottom: 16px; }
@@ -284,17 +301,17 @@ export default function CallSheetOverlay({
 
   async function handlePublish() {
     setPublishing(true);
-    saveCallSheetForm(day.id, {
+    saveCallSheetForm(currentDay.id, {
       location, locationDetail, generalCall, readyToShoot,
       lunchStart, lunchEnd, estWrap, castRows, crewRows, generalNotes, deptNotes,
     });
-    const dayOk = await publishDay(day.id);
+    const dayOk = await publishDay(currentDay.id);
     if (activeStripboardId) {
       const deptReqs = Object.entries(deptNotes)
         .filter(([, desc]) => desc.trim())
         .map(([name, description]) => ({ name, description }));
       const payload = [{
-        id: day.id,
+        id: currentDay.id,
         note: generalNotes,
         interval: { title: "Lunch", time: `${lunchStart} to ${lunchEnd}` },
         casts: castRows.map((c) => ({
@@ -323,22 +340,48 @@ export default function CallSheetOverlay({
     }
   }
 
-  const enabledBlocks = day.call_sheets ?? [];
-  const callSheetOptions = [
-    ...DEFAULT_CALL_SHEETS,
-    ...enabledBlocks.filter((cs) => {
-      const normalizedName = cs.name.trim().toLowerCase();
-      return normalizedName !== "regular" && normalizedName !== "night";
-    }),
-  ];
+  const enabledBlocks = currentDay.call_sheets ?? [];
+  const callSheetOptions = enabledBlocks.length > 0 ? enabledBlocks : DEFAULT_CALL_SHEETS;
   const activeCallSheet = callSheetOptions.find((cs) => cs.id === activeCallSheetId) ?? callSheetOptions[0];
   const activeGeneralCall = formatCallTime(activeCallSheet?.from_time) || generalCall;
   const activeEstWrap = formatCallTime(activeCallSheet?.to_time) || estWrap;
+  const fallbackCallSheetId = callSheetOptions[0]?.id ?? DEFAULT_CALL_SHEETS[0].id;
+
+  function getPlacementCallSheetId(placement: StripboardDay["scenes"][number]) {
+    const raw = placement.call_sheet;
+    if (typeof raw === "string") return raw;
+    return raw?.id ?? fallbackCallSheetId;
+  }
+
+  const activeScenePlacements = currentDay.scenes.filter((placement) => getPlacementCallSheetId(placement) === (activeCallSheet?.id ?? fallbackCallSheetId));
+  const inactiveCallSheetOptions = callSheetOptions.filter((cs) => cs.id !== (activeCallSheet?.id ?? activeCallSheetId));
+  const activeSheetSceneCount = activeScenePlacements.length;
+  const otherSheetSceneCount = currentDay.scenes.length - activeScenePlacements.length;
+
+  async function handleSwitchScene(placementId: string, targetCallSheetId: string) {
+    setSwitchMenuPlacementId(null);
+    const targetCallSheet = callSheetOptions.find((cs) => cs.id === targetCallSheetId);
+    const ok = await switchSceneCallSheet(placementId, currentDay.id, targetCallSheetId);
+    if (ok) {
+      toast.success(`Scene moved to ${targetCallSheet?.name ?? "selected"} call`);
+    } else {
+      toast.error("Failed to switch scene call sheet");
+    }
+  }
+
+  function handleSwitchClick(placementId: string) {
+    if (inactiveCallSheetOptions.length === 0) return;
+    if (callSheetOptions.length <= 2) {
+      handleSwitchScene(placementId, inactiveCallSheetOptions[0].id);
+      return;
+    }
+    setSwitchMenuPlacementId((id) => (id === placementId ? null : placementId));
+  }
   const castElements = [
     // Characters extracted from the day's scenes
     ...Array.from(
       new Set(
-        day.scenes.flatMap((placement) => placement.breakdown?.characters ?? [])
+        currentDay.scenes.flatMap((placement) => placement.breakdown?.characters ?? [])
           .map((character) => character.trim())
           .filter(Boolean)
       )
@@ -351,8 +394,8 @@ export default function CallSheetOverlay({
       group.members.map((m) => ({ id: m.id, character: m.name, imageUrl: m.imageUrl }))
     ),
   ];
-  const dateLabel = format(parseISO(day.date), "EEEE, d MMM yyyy").toUpperCase();
-  const totalPages = day.scenes.reduce((acc, p) => {
+  const dateLabel = format(parseISO(currentDay.date), "EEEE, d MMM yyyy").toUpperCase();
+  const totalPages = currentDay.scenes.reduce((acc, p) => {
     const n = parseFloat(p.breakdown?.pages ?? "0");
     return acc + (isNaN(n) ? 0 : n);
   }, 0);
@@ -361,7 +404,7 @@ export default function CallSheetOverlay({
   if (published) {
     return (
       <CallSheetSuccessView
-        day={day}
+        day={currentDay}
         dayIndex={dayIndex}
         castCount={castRows.length}
         crewCount={crewRows.length}
@@ -382,7 +425,7 @@ export default function CallSheetOverlay({
 
       <div className="w-full sm:max-w-[960px] h-full bg-[#F9FAFB] flex flex-col text-gray-900 border-l border-gray-200 shadow-2xl overflow-hidden relative">
         <CallSheetHeader
-          date={day.date}
+          date={currentDay.date}
           dayIndex={dayIndex}
           totalDays={totalDays}
           onClose={onClose}
@@ -530,10 +573,12 @@ export default function CallSheetOverlay({
                 <div className="flex items-center gap-3">
                   <p className="text-sm font-black uppercase tracking-widest text-gray-900">Shooting Schedule</p>
                   <span className="text-[10px] font-bold bg-gray-100 text-gray-500 px-2 py-0.5 rounded-full">
-                    {day.scenes.length} scene{day.scenes.length !== 1 ? "s" : ""}
+                    {activeSheetSceneCount} scene{activeSheetSceneCount !== 1 ? "s" : ""}
                   </span>
                 </div>
-                <span className="text-[10px] font-medium text-gray-400 italic">0 scenes on Night Call</span>
+                <span className="text-[10px] font-medium text-gray-400 italic">
+                  {otherSheetSceneCount} scene{otherSheetSceneCount !== 1 ? "s" : ""} on other call sheets
+                </span>
               </div>
               <div className="border border-gray-800 rounded-none overflow-hidden bg-white shadow-none">
                 <table className="w-full text-sm border-collapse">
@@ -545,12 +590,12 @@ export default function CallSheetOverlay({
                     </tr>
                   </thead>
                   <tbody>
-                    {day.scenes.length === 0 ? (
+                    {activeScenePlacements.length === 0 ? (
                       <tr>
-                        <td colSpan={6} className="px-3 py-4 text-center text-gray-400">No scenes scheduled</td>
+                        <td colSpan={6} className="px-3 py-4 text-center text-gray-400">No scenes scheduled for this call</td>
                       </tr>
                     ) : (
-                      day.scenes.map((placement) => {
+                      activeScenePlacements.map((placement) => {
                         const sc = placement.breakdown;
                         if (!sc) return null;
                         return (
@@ -564,11 +609,35 @@ export default function CallSheetOverlay({
                             <td className="border-b border-r border-gray-800 px-3 py-3 text-xs font-mono text-gray-600">
                               {(sc.characters ?? []).length > 0 ? (sc.characters ?? []).join(", ") : "1, 2"}
                             </td>
-                            <td className="border-b border-gray-800 px-2 py-2 text-center">
-                              <button type="button" title="Move to Night Call" className="p-1 rounded hover:bg-gray-100 text-gray-400 hover:text-[#4880FF] flex flex-col items-center gap-0.5 mx-auto transition-colors">
-                                <ArrowRight className="w-2.5 h-2.5" />
+                            <td className="border-b border-gray-800 px-2 py-2 text-center relative">
+                              <button
+                                type="button"
+                                title={callSheetOptions.length <= 2 ? `Move to ${inactiveCallSheetOptions[0]?.name ?? "next"} Call` : "Choose call sheet"}
+                                onClick={() => handleSwitchClick(placement.id)}
+                                disabled={inactiveCallSheetOptions.length === 0}
+                                className="p-1 rounded hover:bg-gray-100 text-gray-400 hover:text-[#4880FF] disabled:opacity-40 disabled:hover:text-gray-400 flex flex-col items-center gap-0.5 mx-auto transition-colors"
+                              >
+                                {callSheetOptions.length <= 2 ? (
+                                  <ArrowRight className="w-2.5 h-2.5" />
+                                ) : (
+                                  <ChevronDown className="w-2.5 h-2.5" />
+                                )}
                                 <span className="text-[8px] font-black uppercase tracking-wide whitespace-nowrap">Switch</span>
                               </button>
+                              {switchMenuPlacementId === placement.id && callSheetOptions.length > 2 && (
+                                <div className="absolute right-2 top-11 z-20 min-w-36 bg-white border border-gray-200 shadow-lg rounded-md py-1 text-left">
+                                  {inactiveCallSheetOptions.map((cs) => (
+                                    <button
+                                      key={cs.id}
+                                      type="button"
+                                      onClick={() => handleSwitchScene(placement.id, cs.id)}
+                                      className="w-full px-3 py-2 text-[11px] font-bold uppercase text-gray-600 hover:bg-gray-50 hover:text-[#4880FF] text-left"
+                                    >
+                                      {cs.name} Call
+                                    </button>
+                                  ))}
+                                </div>
+                              )}
                             </td>
                           </tr>
                         );
