@@ -39,6 +39,21 @@ function toPhaseKey(name: string): PhaseKey {
   return (match ?? name) as PhaseKey;
 }
 
+function phaseSortRank(phase: ApiPhase): number {
+  const canonicalIndex = PHASES.findIndex((name) => name.toLowerCase() === phase.name.toLowerCase());
+  return canonicalIndex >= 0 ? canonicalIndex : PHASES.length + (phase.order_index ?? 0);
+}
+
+function sortPhases(phases: ApiPhase[]): ApiPhase[] {
+  return [...phases].sort((a, b) => {
+    const rankDiff = phaseSortRank(a) - phaseSortRank(b);
+    if (rankDiff !== 0) return rankDiff;
+    const orderDiff = (a.order_index ?? 0) - (b.order_index ?? 0);
+    if (orderDiff !== 0) return orderDiff;
+    return a.name.localeCompare(b.name);
+  });
+}
+
 // Build a FormData from an event + resolved IDs
 function buildEventFormData(
   event: Omit<ScheduleEvent, "id">,
@@ -54,17 +69,25 @@ function buildEventFormData(
   fd.append("status", STATUS_TO_API[event.status] ?? "in_progress");
   fd.append("note", event.notes ?? "");
 
-  event.tasks.forEach((task, i) => {
+  event.tasks.filter((task) => task.text.trim()).forEach((task, i) => {
     // Note: API has a typo — "desciption" (missing 'r')
     fd.append(`tasks[${i}][desciption]`, task.text);
     fd.append(`tasks[${i}][is_completed]`, task.done ? "true" : "false");
   });
 
-  event.assignedMembers.forEach((memberId, i) => {
+  event.assignedMembers.filter((memberId) => isApiId(memberId)).forEach((memberId, i) => {
     fd.append(`members[${i}][member]`, memberId);
   });
 
   return fd;
+}
+
+function apiErrorDetail(e: any): any {
+  return e?.response?.data ?? e?.data ?? e?.message;
+}
+
+function isApiId(value: string): boolean {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value) || /^\d+$/.test(value);
 }
 
 // Parse a single event object from the API into our ScheduleEvent shape
@@ -151,7 +174,7 @@ export const useScheduleStore = create<ScheduleStore>()(
         const res: any = await apiClient.get(DJANGO_SCHEDULE.timelines(), {
           params: { movie: movieId, page },
         });
-        const payload = res?.data;
+        const payload = res?.data ?? res;
         const results: any[] = Array.isArray(payload)
           ? payload
           : Array.isArray(payload?.results)
@@ -221,16 +244,16 @@ export const useScheduleStore = create<ScheduleStore>()(
       // API wraps response: { status_code, status, message, data: { id, name, phases, ... } }
       const detail = res?.data?.data ?? res?.data ?? res;
       const rawPhases: any[] = detail?.phases ?? [];
-      const phases: ApiPhase[] = rawPhases.map((p: any) => ({
+      const phases: ApiPhase[] = sortPhases(rawPhases.map((p: any, index: number) => ({
         id: String(p.id),
         name: p.name ?? "",
-        order_index: p.order_index ?? 0,
+        order_index: p.order_index ?? index,
         categories: (p.categories ?? []).map((c: any) => ({
           id: String(c.id),
           name: c.name ?? "",
           order_index: c.order_index ?? 0,
         })),
-      }));
+      })));
       set((s) => ({
         timelines: s.timelines.map((t) => (t.id === id ? { ...t, phases } : t)),
       }));
@@ -249,6 +272,7 @@ export const useScheduleStore = create<ScheduleStore>()(
         });
       });
       set({ events: embeddedEvents, eventsLoading: false });
+      await get().fetchEvents(id, new Set(phases.map((p) => p.id)));
     } catch (e) {
       console.error("fetchTimelineDetail error:", e);
       set({ eventsLoading: false });
@@ -286,10 +310,11 @@ export const useScheduleStore = create<ScheduleStore>()(
       set((s) => ({
         timelines: s.timelines.map((t) =>
           t.id === timelineId
-            ? { ...t, phases: [...(t.phases ?? []), newPhase] }
+            ? { ...t, phases: sortPhases([...(t.phases ?? []), newPhase]) }
             : t
         ),
       }));
+      await get().fetchTimelineDetail(timelineId);
       return newPhase;
     } catch (e: any) {
       console.error("createPhase error:", e?.message);
@@ -411,7 +436,7 @@ export const useScheduleStore = create<ScheduleStore>()(
         const res: any = await apiClient.get(DJANGO_SCHEDULE.events(), {
           params: { page },
         });
-        const payload = res?.data;
+        const payload = res?.data ?? res;
         const results: any[] = Array.isArray(payload?.results)
           ? payload.results
           : Array.isArray(payload)
@@ -447,8 +472,9 @@ export const useScheduleStore = create<ScheduleStore>()(
     const apiPhase    = activeTimeline?.phases?.find((p) => p.name.toLowerCase() === event.phase.toLowerCase());
     const apiCategory = apiPhase?.categories.find((c) => c.name.toLowerCase() === event.category.toLowerCase());
 
-    const phaseId    = event.phaseId    ?? apiPhase?.id    ?? "";
-    const categoryId = event.categoryId ?? apiCategory?.id ?? "";
+    const phaseId = event.phaseId ?? apiPhase?.id ?? "";
+    let categoryId = event.categoryId ?? apiCategory?.id ?? "";
+    let categoryName = event.category.trim();
 
     // Optimistic local add so the Gantt updates immediately
     const tempId = uuid();
@@ -457,10 +483,44 @@ export const useScheduleStore = create<ScheduleStore>()(
     }));
 
     try {
-      const fd = buildEventFormData(event, phaseId, categoryId);
-      const res: any = await apiClient.post(DJANGO_SCHEDULE.events(), fd, {
-        headers: { "Content-Type": "multipart/form-data" },
-      });
+      if (!phaseId) throw new Error(`Missing phase id for "${event.phase}"`);
+      if (!categoryId) {
+        categoryName = categoryName || "General";
+        const categoryRes: any = await apiClient.post(DJANGO_SCHEDULE.categories(), {
+          phase: phaseId,
+          name: categoryName,
+        });
+        const rawCategory = categoryRes?.data?.data ?? categoryRes?.data ?? categoryRes;
+        categoryId = String(rawCategory?.id ?? "");
+        if (!categoryId) throw new Error(`Missing category id for "${categoryName}"`);
+        set((s) => ({
+          timelines: s.timelines.map((t) => ({
+            ...t,
+            phases: (t.phases ?? []).map((p) =>
+              p.id === phaseId
+                ? {
+                    ...p,
+                    categories: [
+                      ...p.categories,
+                      {
+                        id: categoryId,
+                        name: rawCategory?.name ?? categoryName,
+                        order_index: rawCategory?.order_index ?? p.categories.length,
+                      },
+                    ],
+                  }
+                : p
+            ),
+          })),
+          events: s.events.map((e) =>
+            e.id === tempId ? { ...e, category: categoryName, categoryId } : e
+          ),
+        }));
+      }
+
+      const eventPayload = { ...event, category: categoryName };
+      const fd = buildEventFormData(eventPayload, phaseId, categoryId);
+      const res: any = await apiClient.post(DJANGO_SCHEDULE.events(), fd);
       // API wraps: { status_code, status, message, data: { id, ... } }
       const realId = String(res?.data?.data?.id ?? res?.data?.id ?? res?.id ?? tempId);
       // Replace temp ID with the real server ID
@@ -469,9 +529,11 @@ export const useScheduleStore = create<ScheduleStore>()(
           e.id === tempId ? { ...e, id: realId } : e
         ),
       }));
+      await get().fetchTimelineDetail(timelineId);
       return realId;
     } catch (e: any) {
-      console.error("saveEvent API error:", e?.message);
+      console.error("saveEvent API error:", e?.message, apiErrorDetail(e));
+      set((s) => ({ events: s.events.filter((event) => event.id !== tempId) }));
       return tempId;
     }
   },
@@ -486,16 +548,33 @@ export const useScheduleStore = create<ScheduleStore>()(
     const activeTimeline = timelines.find((t) => t.id === activeTimelineId);
     const apiPhase    = activeTimeline?.phases?.find((p) => p.name.toLowerCase() === event.phase.toLowerCase());
     const apiCategory = apiPhase?.categories.find((c) => c.name.toLowerCase() === event.category.toLowerCase());
-    const phaseId    = event.phaseId    ?? apiPhase?.id    ?? "";
-    const categoryId = event.categoryId ?? apiCategory?.id ?? "";
+    const phaseId = event.phaseId ?? apiPhase?.id ?? "";
+    let categoryId = event.categoryId ?? apiCategory?.id ?? "";
+    let categoryName = event.category.trim();
 
     try {
-      const fd = buildEventFormData(event, phaseId, categoryId);
-      await apiClient.patch(DJANGO_SCHEDULE.event(id), fd, {
-        headers: { "Content-Type": "multipart/form-data" },
-      });
+      if (!phaseId) throw new Error(`Missing phase id for "${event.phase}"`);
+      if (!categoryId) {
+        categoryName = categoryName || "General";
+        const categoryRes: any = await apiClient.post(DJANGO_SCHEDULE.categories(), {
+          phase: phaseId,
+          name: categoryName,
+        });
+        const rawCategory = categoryRes?.data?.data ?? categoryRes?.data ?? categoryRes;
+        categoryId = String(rawCategory?.id ?? "");
+        if (!categoryId) throw new Error(`Missing category id for "${categoryName}"`);
+      }
+
+      const eventPayload = { ...event, category: categoryName };
+      const fd = buildEventFormData(eventPayload, phaseId, categoryId);
+      const savedEvent = { ...eventPayload, phaseId, categoryId };
+      set((s) => ({
+        events: s.events.map((e) => (e.id === id ? { ...e, ...savedEvent } : e)),
+      }));
+      await apiClient.patch(DJANGO_SCHEDULE.event(id), fd);
+      if (activeTimelineId) await get().fetchTimelineDetail(activeTimelineId);
     } catch (e: any) {
-      console.error("updateEventApi error:", e?.message);
+      console.error("updateEventApi error:", e?.message, apiErrorDetail(e));
     }
   },
 

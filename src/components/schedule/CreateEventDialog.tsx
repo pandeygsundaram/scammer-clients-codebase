@@ -120,6 +120,11 @@ function getBadgeColors(role: string): { bg: string; text: string } {
 
 const STATUSES: EventStatus[] = ["In Progress", "On Hold", "Needs Review", "Completed"];
 
+function phaseSortRank(phase: ApiPhase): number {
+  const canonicalIndex = PHASES.findIndex((name) => name.toLowerCase() === phase.name.toLowerCase());
+  return canonicalIndex >= 0 ? canonicalIndex : PHASES.length + (phase.order_index ?? 0);
+}
+
 const STATUS_ACTIVE = "bg-blue-500 text-white border-blue-500";
 const STATUS_IDLE = "bg-white text-gray-600 border-gray-200 hover:border-blue-300";
 
@@ -137,7 +142,7 @@ export default function CreateEventDialog({ open, onClose, onSave, initial, phas
   const [endDate, setEndDate] = useState(initial?.endDate ?? today);
   const [tasks, setTasks] = useState<ScheduleTask[]>(initial?.tasks ?? []);
   const [members, setMembers] = useState(initial?.assignedMembers ?? []);
-  const [memberDetails, setMemberDetails] = useState<Record<string, { avatar: string; role: string }>>({});
+  const [memberDetails, setMemberDetails] = useState<Record<string, { avatar: string; role: string; name: string }>>({});
   const [memberSearch, setMemberSearch] = useState("");
   const [showMemberDropdown, setShowMemberDropdown] = useState(false);
   const [memberRoleFilter, setMemberRoleFilter] = useState("All");
@@ -189,7 +194,13 @@ export default function CreateEventDialog({ open, onClose, onSave, initial, phas
 
   const hasApiPhases = phases.length > 0;
   const orderedApiPhases = useMemo(
-    () => [...phases].sort((a, b) => (a.order_index ?? 0) - (b.order_index ?? 0)),
+    () => [...phases].sort((a, b) => {
+      const rankDiff = phaseSortRank(a) - phaseSortRank(b);
+      if (rankDiff !== 0) return rankDiff;
+      const orderDiff = (a.order_index ?? 0) - (b.order_index ?? 0);
+      if (orderDiff !== 0) return orderDiff;
+      return a.name.localeCompare(b.name);
+    }),
     [phases]
   );
 
@@ -241,19 +252,21 @@ export default function CreateEventDialog({ open, onClose, onSave, initial, phas
   }
 
   function addMember(m: any) {
+    const memberId = String(m?.id ?? m?.user?.id ?? "");
+    if (!memberId) return;
     const label = m?.screen_name ?? m?.name ?? "Unnamed";
     const avatar = getMemberAvatar(m);
     const role = (m?.user?.department ?? m?.user_type ?? "").toString().trim();
-    setMembers((prev) => (prev.includes(label) ? prev : [...prev, label]));
-    setMemberDetails((prev) => ({ ...prev, [label]: { avatar, role } }));
+    setMembers((prev) => (prev.includes(memberId) ? prev : [...prev, memberId]));
+    setMemberDetails((prev) => ({ ...prev, [memberId]: { avatar, role, name: label } }));
     setShowMemberDropdown(false);
     setMemberSearch("");
     setMemberRoleFilter("All");
   }
 
-  function removeMember(name: string) {
-    setMembers((prev) => prev.filter((m) => m !== name));
-    setMemberDetails((prev) => { const next = { ...prev }; delete next[name]; return next; });
+  function removeMember(memberId: string) {
+    setMembers((prev) => prev.filter((m) => m !== memberId));
+    setMemberDetails((prev) => { const next = { ...prev }; delete next[memberId]; return next; });
   }
 
   useEffect(() => {
@@ -473,6 +486,7 @@ export default function CreateEventDialog({ open, onClose, onSave, initial, phas
                     const details = memberDetails[m];
                     const avatar = details?.avatar ?? "";
                     const role = details?.role ?? "";
+                    const displayName = details?.name ?? m;
                     return (
                       <div
                         key={m}
@@ -482,8 +496,8 @@ export default function CreateEventDialog({ open, onClose, onSave, initial, phas
                         {/* Avatar — 24×24, border-radius 12 */}
                         <div className="flex-shrink-0 overflow-hidden bg-gray-100 flex items-center justify-center" style={{ width: 24, height: 24, borderRadius: 12 }}>
                           {avatar
-                            ? <img src={avatar} alt={m} className="w-full h-full object-cover" />
-                            : <span className="text-[10px] font-semibold text-gray-500" style={{ lineHeight: 1 }}>{m[0]}</span>
+                            ? <img src={avatar} alt={displayName} className="w-full h-full object-cover" />
+                            : <span className="text-[10px] font-semibold text-gray-500" style={{ lineHeight: 1 }}>{displayName[0]}</span>
                           }
                         </div>
                         {/* Name — auto width, 16px tall, Inter 600 12px */}
@@ -491,7 +505,7 @@ export default function CreateEventDialog({ open, onClose, onSave, initial, phas
                           className="flex-shrink-0 flex items-center whitespace-nowrap text-[#2A3439]"
                           style={{ fontFamily: "Inter, sans-serif", fontWeight: 600, fontSize: 12, lineHeight: "16px", height: 16 }}
                         >
-                          {m}
+                          {displayName}
                         </span>
                         {/* Role badge — auto width, 10px tall, dynamic colors */}
                         {role && (() => {
@@ -618,9 +632,10 @@ export default function CreateEventDialog({ open, onClose, onSave, initial, phas
                       ) : (
                         filteredMemberResults.map((m) => {
                           const label = m?.screen_name ?? m?.name ?? "Unnamed";
+                          const memberId = String(m?.id ?? m?.user?.id ?? label);
                           const role = m?.user?.department ?? m?.user_type ?? "";
                           const avatar = getMemberAvatar(m);
-                          const isSelected = members.includes(label);
+                          const isSelected = members.includes(memberId);
                           return (
                             <div
                               key={String(m?.id ?? label)}
@@ -673,7 +688,7 @@ export default function CreateEventDialog({ open, onClose, onSave, initial, phas
                                 <div style={{ paddingLeft: 12 }}>
                                   <button
                                     type="button"
-                                    onClick={() => isSelected ? removeMember(label) : undefined}
+                                    onClick={() => isSelected ? removeMember(memberId) : undefined}
                                     style={{ cursor: isSelected ? "pointer" : "default", padding: 0, border: "none", background: "none", display: "flex", alignItems: "center", width: 13.33, height: 15 }}
                                   >
                                     <Trash2 style={{ width: 13.33, height: 15, color: isSelected ? "#EF4444" : "#D1D5DB" }} strokeWidth={1.5} />

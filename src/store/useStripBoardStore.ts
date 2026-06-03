@@ -168,6 +168,7 @@ interface StripBoardStore {
 
   // Cached call sheet form data, keyed by day ID
   callSheetForms: Record<string, CallSheetFormData>;
+  sceneCallSheetMap: Record<string, string>;
 
   // Shooting days page data
   scheduledDays: ShootingDayPageData[];
@@ -225,6 +226,32 @@ function parseBreakdownScene(s: any): BreakdownScene {
   };
 }
 
+function parseSceneCallSheet(value: any): ApiCallSheet | string | null {
+  const raw =
+    value?.call_sheet ??
+    value?.callSheet ??
+    value?.callsheet ??
+    value?.call_sheet_id ??
+    value?.callSheetId ??
+    value?.breakdown?.call_sheet ??
+    value?.breakdown?.callSheet ??
+    value?.breakdown?.callsheet ??
+    value?.breakdown?.call_sheet_id ??
+    null;
+
+  if (raw && typeof raw === "object" && "id" in raw) {
+    return {
+      id: String(raw.id),
+      name: raw.name ?? "",
+      code: raw.code,
+      from_time: raw.from_time ?? "",
+      to_time: raw.to_time ?? "",
+    };
+  }
+
+  return raw ? String(raw) : null;
+}
+
 function parseStripboardDay(d: any): StripboardDay {
   return {
     id: String(d.id),
@@ -242,7 +269,7 @@ function parseStripboardDay(d: any): StripboardDay {
     scenes: (d.scenes ?? []).map((sc: any) => ({
       id: String(sc.id),
       breakdown: parseBreakdownScene(sc.breakdown ?? sc),
-      call_sheet: sc.call_sheet ?? sc.callSheet ?? sc.callsheet ?? null,
+      call_sheet: parseSceneCallSheet(sc),
     })),
   };
 }
@@ -277,6 +304,7 @@ export const useStripBoardStore = create<StripBoardStore>()(
       callSheets: [],
       stripboardMasters: [],
       callSheetForms: {},
+      sceneCallSheetMap: {},
       scheduledDays: [],
       timelineShootingDays: [],
       timelineShootingDaysLoading: false,
@@ -473,8 +501,21 @@ export const useStripBoardStore = create<StripBoardStore>()(
           const res: any = await apiClient.get(DJANGO_STRIPBOARD.board(id));
           const raw = res?.data ?? res;
           const master = parseStripboardMaster(raw);
+          const sceneCallSheetMap = get().sceneCallSheetMap;
+          const masterWithStoredSceneSheets: StripboardMaster = {
+            ...master,
+            stripboard: master.stripboard.map((day) => ({
+              ...day,
+              scenes: day.scenes.map((scene) => {
+                const storedCallSheet = sceneCallSheetMap[scene.breakdown?.id];
+                return scene.call_sheet || !storedCallSheet
+                  ? scene
+                  : { ...scene, call_sheet: storedCallSheet };
+              }),
+            })),
+          };
           set((s) => ({
-            stripboardMasters: s.stripboardMasters.map((m) => (m.id === id ? master : m)),
+            stripboardMasters: s.stripboardMasters.map((m) => (m.id === id ? masterWithStoredSceneSheets : m)),
           }));
         } catch (e: any) {
           console.error("fetchStripboardDetail error:", e?.message);
@@ -680,7 +721,12 @@ export const useStripBoardStore = create<StripBoardStore>()(
           activeMaster?.stripboard.find((day) => day.id === dayId) ??
           currentState.timelineShootingDays.find((day) => day.id === dayId);
         const sourcePlacement = sourceDay?.scenes.find((sc) => sc.id === placementId);
-        const sourceIndex = sourceDay?.scenes.findIndex((sc) => sc.id === placementId) ?? -1;
+        const breakdownId = sourcePlacement?.breakdown?.id;
+
+        if (!breakdownId) {
+          console.error("switchSceneCallSheet error: missing breakdown id", { placementId, dayId, callSheetId });
+          return false;
+        }
 
         const applyCallSheet = (day: StripboardDay): StripboardDay =>
           day.id === dayId
@@ -699,38 +745,15 @@ export const useStripBoardStore = create<StripBoardStore>()(
               : m
           ),
           timelineShootingDays: s.timelineShootingDays.map(applyCallSheet),
+          sceneCallSheetMap: { ...s.sceneCallSheetMap, [breakdownId]: callSheetId },
         }));
 
         try {
-          const basePayload = {
-            breakdown: sourcePlacement?.breakdown?.id,
-            strip_board: dayId,
-            order: sourceIndex >= 0 ? sourceIndex + 1 : undefined,
-          };
-          const payloads = [
-            { ...basePayload, call_sheet: callSheetId },
-            { ...basePayload, call_sheet_id: callSheetId },
-            { ...basePayload, callsheet: callSheetId },
-            { ...basePayload, call_sheets: [callSheetId] },
-          ];
-
-          let lastError: any = null;
-          for (const payload of payloads) {
-            const cleanPayload = Object.fromEntries(Object.entries(payload).filter(([, value]) => value !== undefined));
-            try {
-              await apiClient.patch(DJANGO_STRIPBOARD.dragSceneDetail(placementId), cleanPayload);
-              return true;
-            } catch (e: any) {
-              lastError = e;
-            }
-            try {
-              await apiClient.put(DJANGO_STRIPBOARD.dragSceneDetail(placementId), cleanPayload);
-              return true;
-            } catch (e: any) {
-              lastError = e;
-            }
-          }
-          throw lastError;
+          await apiClient.post(DJANGO_STRIPBOARD.switchScene(), {
+            breakdown: breakdownId,
+            call_sheet: callSheetId,
+          });
+          return true;
         } catch (e: any) {
           const detail = e?.response?.data ?? e?.data;
           console.error("switchSceneCallSheet error:", e?.message, detail);
@@ -830,6 +853,7 @@ export const useStripBoardStore = create<StripBoardStore>()(
           stripboardMasters: [],
           activeStripboardId: null,
           breakdownScenes: [],
+          sceneCallSheetMap: {},
           hasBoard: false,
           currentMovieId: null,
         });
@@ -843,6 +867,7 @@ export const useStripBoardStore = create<StripBoardStore>()(
         callSheets: state.callSheets,
         screenplays: state.screenplays,
         callSheetForms: state.callSheetForms,
+        sceneCallSheetMap: state.sceneCallSheetMap,
       }),
     }
   )

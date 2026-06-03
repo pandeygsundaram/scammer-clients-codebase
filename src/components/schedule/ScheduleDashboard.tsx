@@ -14,7 +14,7 @@ import { useStripBoardStore } from "@/store/useStripBoardStore";
 import {
   PHASES, ROW_HEIGHT, HEADER_HEIGHT, VIEW_DAY_WIDTH, VIEW_TOTAL_DAYS,
 } from "./scheduleConstants";
-import type { PhaseKey, ScheduleEvent, ViewMode } from "./scheduleTypes";
+import type { ApiPhase, PhaseKey, ScheduleEvent, ViewMode } from "./scheduleTypes";
 
 import CreateEventDialog from "./CreateEventDialog";
 import EventDetailDialog from "./EventDetailDialog";
@@ -47,6 +47,11 @@ function normalizePhaseKey(name: string): PhaseKey {
   return (found ?? name) as PhaseKey;
 }
 
+function phaseSortRank(phase: ApiPhase): number {
+  const canonicalIndex = PHASES.findIndex((name) => name.toLowerCase() === phase.name.toLowerCase());
+  return canonicalIndex >= 0 ? canonicalIndex : PHASES.length + (phase.order_index ?? 0);
+}
+
 const LEFT_COL_WIDTH = 248;
 
 function ganttStartDefault() {
@@ -75,7 +80,7 @@ function WeekendBackgrounds({ dayWidth, totalDays, days }: { dayWidth: number; t
 
 export default function ScheduleDashboard() {
   const {
-    timelines, events, activeTimelineId, eventsLoading,
+    timelines, events, activeTimelineId,
     updateEvent, createTimeline, setActiveTimeline, fetchTimelines,
     saveEvent, updateEventApi, deleteEventApi, fetchTimelineDetail,
     createPhase, renamePhase, deletePhase,
@@ -549,7 +554,13 @@ export default function ScheduleDashboard() {
   const apiPhases = activeTimeline?.phases ?? [];
 
   const mappedApiPhases = [...apiPhases]
-    .sort((a, b) => (a.order_index ?? 0) - (b.order_index ?? 0))
+    .sort((a, b) => {
+      const rankDiff = phaseSortRank(a) - phaseSortRank(b);
+      if (rankDiff !== 0) return rankDiff;
+      const orderDiff = (a.order_index ?? 0) - (b.order_index ?? 0);
+      if (orderDiff !== 0) return orderDiff;
+      return a.name.localeCompare(b.name);
+    })
     .map((p, i) => ({
       key: p.id,
       name: p.name,
@@ -557,7 +568,7 @@ export default function ScheduleDashboard() {
       color: PHASE_PALETTE[i % PHASE_PALETTE.length].color,
       bg: PHASE_PALETTE[i % PHASE_PALETTE.length].bg,
       categories: (() => {
-        const apiNames = p.categories
+        const apiNames = [...p.categories]
           .sort((a, b) => (a.order_index ?? 0) - (b.order_index ?? 0))
           .map((c) => c.name);
         const apiNamesLower = new Set(apiNames.map((n) => n.toLowerCase()));
@@ -1141,15 +1152,6 @@ export default function ScheduleDashboard() {
             className="flex-1 overflow-auto relative"
             style={{ scrollbarWidth: "thin" }}
           >
-            {/* Events loading overlay */}
-            {eventsLoading && (
-              <div className="absolute inset-0 bg-white/60 z-20 flex items-center justify-center pointer-events-none">
-                <div className="flex items-center gap-2 bg-white border border-gray-200 rounded-xl px-4 py-2 shadow-sm">
-                  <div className="w-3.5 h-3.5 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
-                  <span className="text-xs font-medium text-gray-500">Loading events...</span>
-                </div>
-              </div>
-            )}
             <div style={{ width: totalWidth, minWidth: totalWidth, position: "relative", background: "#FBFBFC" }}>
               {/* Day grid columns */}
               {days.map((d, i) => (
