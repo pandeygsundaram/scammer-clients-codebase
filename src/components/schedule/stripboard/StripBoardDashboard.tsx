@@ -574,9 +574,6 @@ export default function StripBoardDashboard() {
                   Slugline
                 </span>
                 <div className="flex items-center gap-2 flex-shrink-0">
-                  <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
-                    PGS
-                  </span>
                   <button
                     onClick={() => setScriptBreakdownExpanded(true)}
                     className="p-0.5 rounded hover:bg-white text-gray-400 hover:text-indigo-600 transition-colors cursor-pointer"
@@ -726,13 +723,6 @@ export default function StripBoardDashboard() {
                               </span>
                             )}
                           </div>
-                          <span
-                            className={`text-[10px] font-medium ${
-                              scene.is_present ? "text-gray-400" : "text-gray-500"
-                            }`}
-                          >
-                            {scene.pages || ""}
-                          </span>
                         </div>
                       </div>
                     </div>
@@ -816,7 +806,6 @@ export default function StripBoardDashboard() {
                   key={day.id}
                   day={day}
                   totalDays={Math.max(1, shootingDays.length)}
-                  allScenes={breakdownScenes}
                   isDraggingOver={draggingOverDay === day.id}
                   onDragOver={(e) => {
                     e.preventDefault();
@@ -976,7 +965,6 @@ export default function StripBoardDashboard() {
 interface ColProps {
   day: StripboardDay;
   totalDays: number;
-  allScenes: BreakdownScene[];
   isDraggingOver: boolean;
   onDragOver: (e: React.DragEvent) => void;
   onDragLeave: () => void;
@@ -992,7 +980,6 @@ interface ColProps {
 function ShootingDayColumn({
   day,
   totalDays,
-  allScenes,
   isDraggingOver,
   onDragOver,
   onDragLeave,
@@ -1062,16 +1049,16 @@ function ShootingDayColumn({
             </div>
             <button
               onClick={onViewCallSheet}
-              className={`text-[8px] font-bold uppercase tracking-widest px-1.5 py-3 rounded-lg transition-all flex flex-col items-center justify-center gap-1 group/btn cursor-pointer ${
+              className={`text-[14px] font-black uppercase tracking-widest transition-all flex items-center justify-center gap-1.5 group/btn cursor-pointer ${
                 isPublished
-                  ? "text-green-600 bg-green-50 hover:bg-green-100"
-                  : "text-indigo-600 bg-indigo-50 hover:bg-indigo-100 hover:text-indigo-700"
+                  ? "text-green-600 hover:text-green-700"
+                  : "text-[#4880FF] hover:text-[#2f66e8]"
               }`}
               title="View Call Sheet Details"
               type="button"
             >
-              <span className="vertical-rl rotate-180 hidden">VIEW</span>
-              <FileText className={`w-3 h-3 ${isPublished ? "text-green-600" : "text-indigo-500 group-hover/btn:text-indigo-700"}`} />
+              <span>VIEW</span>
+              <FileText className={`w-4 h-4 ${isPublished ? "text-green-600 group-hover/btn:text-green-700" : "text-[#4880FF] group-hover/btn:text-[#2f66e8]"}`} />
             </button>
           </div>
         </div>
@@ -1087,8 +1074,6 @@ function ShootingDayColumn({
             {day.scenes.map((placement) => {
               const sc = placement.breakdown;
               if (!sc) return null;
-              const fullScene = allScenes.find((s) => s.id === sc.id) ?? sc;
-              const pages = sc.pages || fullScene.pages || "";
               const tags = getComboTag(sc.scene_label);
               const accentColor = tags ? (COMBO_ACCENT_COLORS[tags] ?? "#9CA3AF") : "#9CA3AF";
               const { locationLine, setting } = parseSceneLabel(sc.scene_label);
@@ -1097,9 +1082,13 @@ function ShootingDayColumn({
                   key={placement.id}
                   draggable
                   onDragStart={() => onSceneDragStart(sc, day.id, placement.id)}
-                  className={`relative flex flex-col p-2 mb-2 shadow-sm rounded-sm cursor-grab active:cursor-grabbing select-none transition-transform hover:scale-[1.01] group bg-white text-gray-900 border border-gray-200 border-l-[8px]${sc.is_present ? " opacity-70 grayscale" : ""}`}
-                  style={{ borderLeftColor: accentColor }}
+                  className="relative flex flex-col overflow-hidden p-2 pl-4 mb-2 shadow-sm rounded-lg cursor-grab active:cursor-grabbing select-none transition-transform hover:scale-[1.01] group bg-white text-gray-900 border border-gray-300"
                 >
+                  <div
+                    className="absolute left-0 top-0 bottom-0 w-3"
+                    style={{ backgroundColor: accentColor }}
+                    aria-hidden="true"
+                  />
                   <div className="flex items-start justify-between mb-2">
                     <div className="flex items-center gap-2 min-w-0">
                       <GripVertical className="w-3.5 h-3.5 text-gray-400 -ml-1 flex-shrink-0" />
@@ -1125,9 +1114,6 @@ function ShootingDayColumn({
                       >
                         <X className="w-3 h-3" />
                       </button>
-                      <span className="font-mono text-xs font-bold bg-white/50 px-1 rounded border border-black/10">
-                        {pages || "—"}
-                      </span>
                     </div>
                   </div>
                   <div className="text-[10px] leading-tight opacity-90 line-clamp-2 mb-2 font-medium">
