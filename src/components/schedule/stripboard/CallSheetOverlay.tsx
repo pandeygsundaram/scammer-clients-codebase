@@ -1,6 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { DJANGO_STRIPBOARD } from "@/lib/apiRoutes";
+import { api } from "@/lib/api/client";
 import { Plus, Paperclip, Clock, FileText, Users, ArrowRight, ChevronDown } from "lucide-react";
 import type { StripboardDay, CallSheetCastRow, CallSheetCrewRow } from "@/store/useStripBoardStore";
 import { useStripBoardStore } from "@/store/useStripBoardStore";
@@ -45,10 +47,17 @@ type PickedTalent = {
   };
 };
 const DEPT_NOTES = ["Direction", "Camera & Lighting", "Art & Set", "Costume & Makeup"];
-const DEFAULT_CALL_SHEETS = [
-  { id: "regular-call", name: "Regular", from_time: "07:00", to_time: "18:00" },
-  { id: "night-call", name: "Night", from_time: "19:00", to_time: "03:00" },
+const FALLBACK_CALL_SHEETS = [
+  { id: "regular-call", name: "Regular Call", from_time: "07:00", to_time: "18:00", label: "07:00 AM–06:00 PM" },
+  { id: "night-call", name: "Night Call", from_time: "19:00", to_time: "03:00", label: "07:00 PM–03:00 AM" },
 ];
+type CallSheetOption = {
+  id: string;
+  name: string;
+  from_time?: string;
+  to_time?: string;
+  label?: string;
+};
 type CrewGroupMember = { id: string; name: string; role: string; imageUrl?: string };
 const CREW_ELEMENT_GROUPS: { dept: string; label: string; members: CrewGroupMember[] }[] = [
   {
@@ -85,7 +94,6 @@ export default function CallSheetOverlay({
   dayIndex,
   totalDays,
   onClose,
-  onPublish,
   onPrev,
   onNext,
   showSuccessOnPublished = true,
@@ -119,6 +127,8 @@ export default function CallSheetOverlay({
     const t = currentDay.call_sheets[0]?.to_time?.slice(0, 5);
     return t ? `${t} ${parseInt(t) < 12 ? "AM" : "PM"}` : "06:00 PM";
   }
+  const rawCallSheetOptions: CallSheetOption[] =
+    currentDay.call_sheets.length > 0 ? currentDay.call_sheets : FALLBACK_CALL_SHEETS;
 
   const [publishing, setPublishing] = useState(false);
   const [published, setPublished] = useState(showSuccessOnPublished && currentDay.status === "completed");
@@ -138,7 +148,7 @@ export default function CallSheetOverlay({
   const [lunchStart] = useState(cached?.lunchStart ?? "01:00 PM");
   const [lunchEnd] = useState(cached?.lunchEnd ?? "02:00 PM");
   const [estWrap, setEstWrap] = useState(defaultWrap);
-  const initialCallSheetId = currentDay.call_sheets[0]?.id ?? DEFAULT_CALL_SHEETS[0].id;
+  const initialCallSheetId = rawCallSheetOptions[0]?.id ?? FALLBACK_CALL_SHEETS[0].id;
   const [activeCallSheetId, setActiveCallSheetId] = useState(initialCallSheetId);
 
   const [castRows, setCastRows] = useState<CastRow[]>(cached?.castRows ?? []);
@@ -190,6 +200,75 @@ export default function CallSheetOverlay({
   const [deptNotes, setDeptNotes] = useState<Record<string, string>>(
     cached?.deptNotes ?? Object.fromEntries(DEPT_NOTES.map((d) => [d, ""]))
   );
+  const [customDepts, setCustomDepts] = useState<string[]>([]);
+  const [addingDept, setAddingDept] = useState(false);
+  const [newDeptName, setNewDeptName] = useState("");
+  const [deptAttachments, setDeptAttachments] = useState<Record<string, string[]>>({});
+  const [generalAttachments, setGeneralAttachments] = useState<string[]>([]);
+
+  const generalFileRef = useRef<HTMLInputElement>(null);
+  const deptFileRefs = useRef<Record<string, HTMLInputElement | null>>({});
+
+  const allDepts = [...DEPT_NOTES, ...customDepts];
+
+  const isRealCallSheet = (id: string) =>
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+
+  async function handleGeneralAttach(files: FileList | null) {
+    if (!files || files.length === 0) return;
+    if (!isRealCallSheet(activeCallSheetId)) {
+      toast.error("Save the call sheet first before attaching files.");
+      return;
+    }
+    try {
+      const fd = new FormData();
+      fd.append("call_sheet", activeCallSheetId);
+      Array.from(files).forEach(f => fd.append("files", f));
+      await api.uploadFile(DJANGO_STRIPBOARD.stripboardAttachment(), fd);
+      const names = Array.from(files).map(f => f.name);
+      setGeneralAttachments(prev => [...prev, ...names]);
+      toast.success(`${files.length} file${files.length > 1 ? "s" : ""} attached`);
+    } catch {
+      toast.error("Failed to attach file.");
+    }
+  }
+
+  async function handleDeptAttach(dept: string, files: FileList | null) {
+    if (!files || files.length === 0) return;
+    if (!isRealCallSheet(activeCallSheetId)) {
+      toast.error("Save the call sheet first before attaching files.");
+      return;
+    }
+    try {
+      const fd = new FormData();
+      fd.append("call_sheet", activeCallSheetId);
+      fd.append("name", dept);
+      fd.append("description", deptNotes[dept] ?? "");
+      Array.from(files).forEach(f => fd.append("files", f));
+      await api.uploadFile(DJANGO_STRIPBOARD.stripboardDepartments(), fd);
+      const names = Array.from(files).map(f => f.name);
+      setDeptAttachments(prev => ({ ...prev, [dept]: [...(prev[dept] ?? []), ...names] }));
+      toast.success(`${files.length} file${files.length > 1 ? "s" : ""} attached to ${dept}`);
+    } catch {
+      toast.error("Failed to attach file.");
+    }
+  }
+
+  function handleAddDept() {
+    setAddingDept(true);
+    setNewDeptName("");
+  }
+
+  function commitNewDept() {
+    const name = newDeptName.trim();
+    if (name && !allDepts.includes(name)) {
+      setCustomDepts(prev => [...prev, name]);
+      setDeptNotes(prev => ({ ...prev, [name]: "" }));
+    }
+    setAddingDept(false);
+    setNewDeptName("");
+  }
+
   const activeCastNoteRow = castRows.find((row) => row.id === castNoteRowId) ?? null;
   const activeCrewNoteRow = crewRows.find((row) => row.id === crewNoteRowId) ?? null;
 
@@ -306,51 +385,94 @@ export default function CallSheetOverlay({
       lunchStart, lunchEnd, estWrap, castRows, crewRows, generalNotes, deptNotes,
     });
     const dayOk = await publishDay(currentDay.id);
-    if (activeStripboardId) {
+    // Only call publishStripboard when we have a real call-sheet UUID (not a local fallback ID)
+    const isRealUUID = (id: string) =>
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+
+    // Convert "10:00 AM" / "2:30 PM" → "10:00" / "14:30" for Django time fields
+    function toApiTime(t: string): string | undefined {
+      if (!t?.trim()) return undefined;
+      if (/^\d{2}:\d{2}(:\d{2})?$/.test(t)) return t.slice(0, 5);
+      const m = t.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)?$/i);
+      if (!m) return undefined;
+      let h = parseInt(m[1]);
+      const min = m[2];
+      const period = m[3]?.toUpperCase();
+      if (period === "PM" && h !== 12) h += 12;
+      if (period === "AM" && h === 12) h = 0;
+      return `${h.toString().padStart(2, "0")}:${min}`;
+    }
+
+    // Fire schedule-preview (PDF/email content) as a background task — its
+    // failure must not block the publish flow since publishDay already marks the
+    // day as completed.
+    if (activeStripboardId && isRealUUID(activeCallSheetId)) {
       const deptReqs = Object.entries(deptNotes)
         .filter(([, desc]) => desc.trim())
         .map(([name, description]) => ({ name, description }));
       const payload = [{
-        id: currentDay.id,
+        id: activeCallSheetId,
         note: generalNotes,
         interval: { title: "Lunch", time: `${lunchStart} to ${lunchEnd}` },
         casts: castRows.map((c) => ({
           character: c.character,
           artist: c.artist,
-          pickup_time: c.pickup,
-          onset_time: c.onSet,
+          ...(toApiTime(c.pickup) ? { pickup_time: toApiTime(c.pickup) } : {}),
+          ...(toApiTime(c.onSet) ? { onset_time: toApiTime(c.onSet) } : {}),
         })),
         crews: crewRows.map((c) => ({
           department: c.dept,
           role: c.role,
           name: c.name,
-          pickup_time: c.pickup,
-          onset_time: c.onSet,
+          ...(toApiTime(c.pickup) ? { pickup_time: toApiTime(c.pickup) } : {}),
+          ...(toApiTime(c.onSet) ? { onset_time: toApiTime(c.onSet) } : {}),
         })),
         department_requirements: deptReqs,
       }];
-      await publishStripboard(activeStripboardId, payload);
+      // Non-blocking — don't await so failures don't affect the success screen
+      publishStripboard(activeStripboardId, payload).catch(() => {});
     }
+
     setPublishing(false);
     if (dayOk) {
-      onPublish();
+      // Don't call onPublish() here — it closes the overlay before the user
+      // can see the success screen. The user exits via "Return to Dashboard".
       setPublished(true);
     } else {
       toast.error("Failed to publish call sheet. Please try again.");
     }
   }
 
-  const enabledBlocks = currentDay.call_sheets ?? [];
-  const callSheetOptions = enabledBlocks.length > 0 ? enabledBlocks : DEFAULT_CALL_SHEETS;
+  const callSheetOptions = rawCallSheetOptions.map((sheet, index) => ({
+    id: sheet.id || `call-sheet-${index}`,
+    name: sheet.name || `Call Sheet ${index + 1}`,
+    from_time: sheet.from_time,
+    to_time: sheet.to_time,
+    label: sheet.label,
+  }));
+  const enabledBlocks = callSheetOptions;
   const activeCallSheet = callSheetOptions.find((cs) => cs.id === activeCallSheetId) ?? callSheetOptions[0];
   const activeGeneralCall = formatCallTime(activeCallSheet?.from_time) || generalCall;
   const activeEstWrap = formatCallTime(activeCallSheet?.to_time) || estWrap;
-  const fallbackCallSheetId = callSheetOptions[0]?.id ?? DEFAULT_CALL_SHEETS[0].id;
+  const fallbackCallSheetId = callSheetOptions[0]?.id ?? FALLBACK_CALL_SHEETS[0].id;
+
+  function callSheetTimeLabel(callSheet: CallSheetOption) {
+    if (callSheet.label) return callSheet.label;
+    const from = formatCallTime(callSheet.from_time);
+    const to = formatCallTime(callSheet.to_time);
+    if (from && to) return `${from}–${to}`;
+    return from || to || "";
+  }
 
   function getPlacementCallSheetId(placement: StripboardDay["scenes"][number]) {
     const raw = placement.call_sheet;
-    if (typeof raw === "string") return raw;
-    return raw?.id ?? fallbackCallSheetId;
+    const rawId = typeof raw === "string" ? raw : raw?.id;
+    if (rawId && callSheetOptions.some((sheet) => sheet.id === rawId)) return rawId;
+    const label = placement.breakdown?.scene_label ?? "";
+    const nightSheet = callSheetOptions.find((sheet) => /night/i.test(sheet.name));
+    const daySheet = callSheetOptions.find((sheet) => /regular|day/i.test(sheet.name)) ?? callSheetOptions[0];
+    if (/\bNIGHT\b/i.test(label) && nightSheet) return nightSheet.id;
+    return daySheet?.id ?? fallbackCallSheetId;
   }
 
   const activeScenePlacements = currentDay.scenes.filter((placement) => getPlacementCallSheetId(placement) === (activeCallSheet?.id ?? fallbackCallSheetId));
@@ -400,30 +522,27 @@ export default function CallSheetOverlay({
     return acc + (isNaN(n) ? 0 : n);
   }, 0);
 
-  // ── Published success screen ──────────────────────────────────────────────
-  if (published) {
-    return (
-      <CallSheetSuccessView
-        day={currentDay}
-        dayIndex={dayIndex}
-        castCount={castRows.length}
-        crewCount={crewRows.length}
-        activeGeneralCall={activeGeneralCall}
-        location={location}
-        totalPages={totalPages}
-        enabledBlocks={enabledBlocks}
-        onClose={onClose}
-        onDownloadPDF={handleDownloadPDF}
-      />
-    );
-  }
-
-  // ── Main call sheet form ──────────────────────────────────────────────────
+  // ── Main overlay (success screen lives inside the same panel) ───────────────
   return (
-    <div className="fixed inset-0 z-50 flex h-screen">
+    <div className="fixed inset-0 z-50 flex h-screen" suppressHydrationWarning>
       <div className="flex-1 bg-black/40 h-full" onClick={onClose} />
 
       <div className="w-full sm:max-w-[960px] h-full bg-[#F9FAFB] flex flex-col text-gray-900 border-l border-gray-200 shadow-2xl overflow-hidden relative">
+        {published && (
+          <CallSheetSuccessView
+            day={currentDay}
+            dayIndex={dayIndex}
+            castCount={castRows.length}
+            crewCount={crewRows.length}
+            activeGeneralCall={activeGeneralCall}
+            location={location}
+            totalPages={totalPages}
+            enabledBlocks={enabledBlocks}
+            onClose={onClose}
+            onDownloadPDF={handleDownloadPDF}
+          />
+        )}
+        {!published && (<>
         <CallSheetHeader
           date={currentDay.date}
           dayIndex={dayIndex}
@@ -440,24 +559,36 @@ export default function CallSheetOverlay({
             <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-gray-900 via-gray-700 to-gray-900" />
 
             {/* Call sheet block selector */}
-            <div className="flex items-center gap-1 mb-3 bg-gray-100 rounded-lg p-1 w-fit">
+            <div className="inline-flex max-w-full items-center mb-3 p-1 gap-1 overflow-x-auto" style={{ background: "#F3F4F6", borderRadius: 10 }}>
               {callSheetOptions.map((cs) => {
                 const active = cs.id === (activeCallSheet?.id ?? activeCallSheetId);
-                const timeLabel = `${formatCallTime(cs.from_time)}–${formatCallTime(cs.to_time)}`;
                 return (
                   <button
                     key={cs.id}
                     type="button"
                     onClick={() => setActiveCallSheetId(cs.id)}
-                    className={`px-3 py-1.5 rounded-md text-[11px] font-black uppercase tracking-wide transition-all ${
-                      active
-                        ? "bg-white text-gray-900 shadow-sm"
-                        : "text-gray-400 hover:text-gray-600"
-                    }`}
+                    className="relative flex min-w-[194px] flex-none items-center justify-center px-3.5 transition-all cursor-pointer"
+                    style={{
+                      height: 28.5,
+                      borderRadius: 8,
+                      background: active ? "#FFFFFF" : "transparent",
+                      boxShadow: active ? "0px 1px 3px rgba(0,0,0,0.1), 0px 1px 2px -1px rgba(0,0,0,0.1)" : "none",
+                    }}
                   >
-                    {cs.name} Call
-                    <span className={`ml-1.5 text-[10px] font-medium normal-case tracking-normal ${active ? "text-gray-400" : "text-gray-300"}`}>
-                      {timeLabel}
+                    <span
+                      className="text-[11px] font-black uppercase tracking-[0.275px] leading-[16px] whitespace-nowrap"
+                      style={{
+                        fontFamily: "Inter, sans-serif",
+                        color: active ? "#101828" : "#99A1AF",
+                      }}
+                    >
+                      {cs.name}
+                      <span
+                        className="ml-1.5 text-[10px] font-medium normal-case tracking-normal"
+                        style={{ color: active ? "#6B7280" : "#99A1AF" }}
+                      >
+                        {callSheetTimeLabel(cs)}
+                      </span>
                     </span>
                   </button>
                 );
@@ -468,7 +599,7 @@ export default function CallSheetOverlay({
             <div className="flex justify-between items-end pb-5 border-b border-gray-200">
               <div className="flex-1">
                 <h1 className="text-2xl font-bold text-gray-900 uppercase tracking-tight leading-none">
-                  {activeCallSheet?.name ?? "Regular"} Call
+                  {activeCallSheet?.name ?? "Regular Call"}
                 </h1>
                 <div className="flex items-center gap-2 mt-2 text-sm font-medium text-gray-500">
                   <Clock className="w-3.5 h-3.5" />
@@ -633,7 +764,7 @@ export default function CallSheetOverlay({
                                       onClick={() => handleSwitchScene(placement.id, cs.id)}
                                       className="w-full px-3 py-2 text-[11px] font-bold uppercase text-gray-600 hover:bg-gray-50 hover:text-[#4880FF] text-left"
                                     >
-                                      {cs.name} Call
+                                      {cs.name}
                                     </button>
                                   ))}
                                 </div>
@@ -687,43 +818,125 @@ export default function CallSheetOverlay({
             <div>
               <div className="flex items-center justify-between mb-2">
                 <p className="text-xs font-bold text-gray-700 uppercase tracking-wide">General Notes / Agenda</p>
-                <button className="text-xs text-blue-500 flex items-center gap-1 cursor-pointer">
+                <button
+                  type="button"
+                  onClick={() => generalFileRef.current?.click()}
+                  className="text-xs text-blue-500 flex items-center gap-1 cursor-pointer hover:text-blue-700 transition"
+                >
                   <Paperclip className="w-3 h-3" /> Attach File
                 </button>
+                <input
+                  ref={generalFileRef}
+                  type="file"
+                  multiple
+                  className="hidden"
+                  onChange={(e) => handleGeneralAttach(e.target.files)}
+                />
               </div>
-            <textarea
-              value={generalNotes}
+              <textarea
+                value={generalNotes}
                 onChange={(e) => setGeneralNotes(e.target.value)}
                 placeholder="Enter general notes for the entire crew..."
                 rows={3}
-              className="w-full border border-gray-800 rounded-none px-4 py-3 text-xs text-gray-700 placeholder:text-gray-300 outline-none focus:border-[#4880FF] transition resize-none bg-white shadow-none"
+                className="w-full border border-gray-800 rounded-none px-4 py-3 text-xs text-gray-700 placeholder:text-gray-300 outline-none focus:border-[#4880FF] transition resize-none bg-white shadow-none"
               />
+              {generalAttachments.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 mt-1.5">
+                  {generalAttachments.map((name, i) => (
+                    <span key={i} className="flex items-center gap-1 text-[10px] bg-blue-50 text-blue-600 border border-blue-200 px-2 py-0.5 rounded">
+                      <Paperclip className="w-2.5 h-2.5" />{name}
+                    </span>
+                  ))}
+                </div>
+              )}
             </div>
 
             {/* Departmental Notes */}
             <div>
               <div className="flex items-center justify-between mb-3">
                 <p className="text-xs font-bold text-gray-700 uppercase tracking-wide">Departmental Requirements</p>
-                <button className="text-xs text-blue-500 flex items-center gap-1 cursor-pointer">
+                <button
+                  type="button"
+                  onClick={handleAddDept}
+                  className="text-xs text-blue-500 flex items-center gap-1 cursor-pointer hover:text-blue-700 transition"
+                >
                   <Plus className="w-3 h-3" /> ADD DEPT
                 </button>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-0 border border-gray-800 rounded-none overflow-hidden bg-white shadow-none">
-                {DEPT_NOTES.map((dept) => (
+                {allDepts.map((dept) => (
                   <div key={dept} className="border-r border-b border-gray-800 p-3 bg-white even:border-r-0 [&:nth-last-child(-n+2)]:border-b-0">
                     <div className="flex items-center justify-between mb-2">
                       <p className="text-xs font-bold text-gray-400 uppercase">{dept}</p>
-                      <Paperclip className="w-3.5 h-3.5 text-gray-300" />
+                      <button
+                        type="button"
+                        onClick={() => deptFileRefs.current[dept]?.click()}
+                        className="cursor-pointer hover:text-blue-500 transition"
+                        title="Attach file to this department"
+                      >
+                        <Paperclip className="w-3.5 h-3.5 text-gray-300 hover:text-blue-400" />
+                      </button>
+                      <input
+                        ref={el => { deptFileRefs.current[dept] = el; }}
+                        type="file"
+                        multiple
+                        className="hidden"
+                        onChange={(e) => handleDeptAttach(dept, e.target.files)}
+                      />
                     </div>
                     <textarea
-                      value={deptNotes[dept]}
+                      value={deptNotes[dept] ?? ""}
                       onChange={(e) => setDeptNotes((d) => ({ ...d, [dept]: e.target.value }))}
                       placeholder={`Notes for ${dept}...`}
                       rows={3}
                       className="w-full text-xs text-gray-600 placeholder:text-gray-300 outline-none resize-none bg-transparent"
                     />
+                    {(deptAttachments[dept] ?? []).length > 0 && (
+                      <div className="flex flex-wrap gap-1 mt-1">
+                        {deptAttachments[dept].map((name, i) => (
+                          <span key={i} className="flex items-center gap-1 text-[9px] bg-blue-50 text-blue-600 border border-blue-200 px-1.5 py-0.5 rounded">
+                            <Paperclip className="w-2 h-2" />{name}
+                          </span>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 ))}
+
+                {/* New dept inline card */}
+                {addingDept && (
+                  <div className="border-r border-b border-gray-800 p-3 bg-blue-50/30 even:border-r-0">
+                    <div className="flex items-center gap-1.5 mb-2">
+                      <input
+                        autoFocus
+                        type="text"
+                        value={newDeptName}
+                        onChange={(e) => setNewDeptName(e.target.value)}
+                        onBlur={commitNewDept}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") commitNewDept();
+                          if (e.key === "Escape") { setAddingDept(false); setNewDeptName(""); }
+                        }}
+                        placeholder="Department name..."
+                        className="flex-1 text-xs font-bold text-gray-700 uppercase outline-none border-b border-blue-400 focus:border-blue-600 bg-transparent placeholder:text-gray-300 placeholder:normal-case placeholder:font-normal"
+                      />
+                      <button
+                        type="button"
+                        onMouseDown={(e) => { e.preventDefault(); setAddingDept(false); setNewDeptName(""); }}
+                        className="text-gray-300 hover:text-gray-500 transition cursor-pointer shrink-0"
+                        title="Cancel"
+                      >
+                        <Plus className="w-3 h-3 rotate-45" />
+                      </button>
+                    </div>
+                    <textarea
+                      placeholder="Notes for this department..."
+                      rows={3}
+                      className="w-full text-xs text-gray-600 placeholder:text-gray-300 outline-none resize-none bg-transparent"
+                      disabled
+                    />
+                  </div>
+                )}
               </div>
             </div>
           </div>
@@ -770,6 +983,7 @@ export default function CallSheetOverlay({
           onClose={onClose}
           onPublish={handlePublish}
         />
+        </>)}
       </div>
     </div>
   );

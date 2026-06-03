@@ -187,6 +187,7 @@ export default function ScheduleDashboard() {
   const leftRef = useRef<HTMLDivElement>(null);
   const rightRef = useRef<HTMLDivElement>(null);
   const dateHeaderRef = useRef<HTMLDivElement>(null);
+  const phaseSubmitRef = useRef(false);
   const isSyncingLeft = useRef(false);
   const isSyncingRight = useRef(false);
 
@@ -287,28 +288,30 @@ export default function ScheduleDashboard() {
   }
 
   async function submitNewPhase() {
+    if (phaseSubmitRef.current) return;
     const name = newPhaseName.trim();
     if (!name) {
       setIsAddingPhase(false);
       return;
     }
-    // Optimistic local placeholder while the API call is in flight
-    const tempId = `local-phase-${Date.now()}`;
-    setLocalPhases((prev) => [...prev, { id: tempId, name, categories: [] }]);
-    setCollapsedPhases((prev) => {
-      const next = new Set(prev);
-      next.delete(tempId);
-      return next;
-    });
+    phaseSubmitRef.current = true;
     setIsAddingPhase(false);
     setNewPhaseName("");
 
-    if (activeTimelineId) {
-      const result = await createPhase(activeTimelineId, name);
-      // Remove the local placeholder — the store's optimistic update already surfaces the real phase
-      if (result) {
-        setLocalPhases((prev) => prev.filter((p) => p.id !== tempId));
+    try {
+      if (activeTimelineId) {
+        await createPhase(activeTimelineId, name);
+      } else {
+        const tempId = `local-phase-${Date.now()}`;
+        setLocalPhases((prev) => [...prev, { id: tempId, name, categories: [] }]);
+        setCollapsedPhases((prev) => {
+          const next = new Set(prev);
+          next.delete(tempId);
+          return next;
+        });
       }
+    } finally {
+      phaseSubmitRef.current = false;
     }
   }
 
@@ -569,7 +572,13 @@ export default function ScheduleDashboard() {
       bg: PHASE_PALETTE[i % PHASE_PALETTE.length].bg,
       categories: (() => {
         const apiNames = [...p.categories]
-          .sort((a, b) => (a.order_index ?? 0) - (b.order_index ?? 0))
+          .map((category, index) => ({ category, index }))
+          .sort((a, b) => {
+            const orderDiff = (a.category.order_index ?? a.index) - (b.category.order_index ?? b.index);
+            if (orderDiff !== 0) return orderDiff;
+            return a.index - b.index;
+          })
+          .map(({ category }) => category)
           .map((c) => c.name);
         const apiNamesLower = new Set(apiNames.map((n) => n.toLowerCase()));
         const localOnly = (localApiCategories[p.id] ?? []).filter(
@@ -1033,7 +1042,11 @@ export default function ScheduleDashboard() {
                     value={newPhaseName}
                     onChange={(e) => setNewPhaseName(e.target.value)}
                     onKeyDown={(e) => {
-                      if (e.key === "Enter") submitNewPhase();
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        submitNewPhase();
+                        e.currentTarget.blur();
+                      }
                       if (e.key === "Escape") {
                         setIsAddingPhase(false);
                         setNewPhaseName("");

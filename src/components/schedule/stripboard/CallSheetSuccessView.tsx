@@ -1,7 +1,17 @@
 "use client";
 
 import { format, parseISO } from "date-fns";
+import { ArrowRight, Bell, Check, CheckCheck, Clock, Download, Mail, MapPin, MessageCircle, Moon, Share2, Sun, Users, X } from "lucide-react";
+import { useState } from "react";
 import type { StripboardDay } from "@/store/useStripBoardStore";
+import TrackStatusModal from "./TrackStatusModal";
+
+interface CallSheet {
+  id: string;
+  name: string;
+  from_time?: string;
+  to_time?: string;
+}
 
 interface CallSheetSuccessViewProps {
   day: StripboardDay;
@@ -11,9 +21,23 @@ interface CallSheetSuccessViewProps {
   activeGeneralCall: string;
   location: string;
   totalPages: number;
-  enabledBlocks: { id: string; name: string }[];
+  enabledBlocks: CallSheet[];
   onClose: () => void;
   onDownloadPDF: () => void;
+}
+
+function parseSceneLabel(label: string): { locationLine: string } {
+  const match = label.match(/^(INT|EXT)[./\s-]+(.+?)(?:\s*[-–]\s*(DAY|NIGHT|DUSK|DAWN|CONTINUOUS|LATER|MORNING|EVENING))?$/i);
+  if (match) return { locationLine: `${match[2].trim()} - ${match[1].toUpperCase()}` };
+  return { locationLine: label };
+}
+
+function formatTime(t: string): string {
+  const [h, m] = t.split(":").map(Number);
+  if (isNaN(h)) return t;
+  const suffix = h >= 12 ? "PM" : "AM";
+  const display = h > 12 ? h - 12 : h === 0 ? 12 : h;
+  return `${display}:${m.toString().padStart(2, "0")} ${suffix}`;
 }
 
 export default function CallSheetSuccessView({
@@ -21,136 +45,334 @@ export default function CallSheetSuccessView({
   dayIndex,
   castCount,
   crewCount,
-  activeGeneralCall,
   location,
-  totalPages,
   enabledBlocks,
   onClose,
   onDownloadPDF,
 }: CallSheetSuccessViewProps) {
+  const [copied, setCopied] = useState(false);
+  const [showTrackStatus, setShowTrackStatus] = useState(false);
+
+  const callSheets = enabledBlocks.length > 0
+    ? enabledBlocks
+    : [{ id: "regular", name: "Regular", from_time: "07:00", to_time: "18:00" }];
+
+  const dateLabel = day.date ? format(parseISO(day.date), "MMM d, yyyy") : `Day ${dayIndex}`;
+  const locationCount = new Set(day.scenes.map((s) => s.breakdown?.shoot_location).filter(Boolean)).size || 1;
+
+  function handleShareLink() {
+    const url = typeof window !== "undefined" ? window.location.href : "";
+    navigator.clipboard.writeText(url).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
+    }).catch(() => {
+      const el = document.createElement("textarea");
+      el.value = url;
+      document.body.appendChild(el);
+      el.select();
+      document.execCommand("copy");
+      document.body.removeChild(el);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
+    });
+  }
+
   return (
-    <div className="fixed inset-0 z-50 flex h-screen">
-      <div className="flex-1 bg-black/40 h-full" onClick={onClose} />
-      <div className="w-[620px] h-full bg-white flex flex-col shadow-2xl overflow-hidden">
-        <div className="bg-[#4F6BF4] flex flex-col items-center justify-center px-8 py-10 flex-shrink-0">
-          <div className="w-14 h-14 rounded-full bg-white flex items-center justify-center mb-4 shadow-md">
-            <svg className="w-7 h-7 text-[#4F6BF4]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
-            </svg>
+    <div className="flex flex-col h-full bg-[#F9FAFB]">
+
+      {/* ── Blue header ── */}
+      <div className="relative bg-[#4880FF] text-white flex-shrink-0" style={{ height: 220 }}>
+        {/* Radial glow overlay */}
+        <div className="absolute inset-0 opacity-10 bg-[radial-gradient(ellipse_at_center,_white_0%,_transparent_70%)]" />
+
+        {/* Close button */}
+        <button
+          type="button"
+          onClick={onClose}
+          className="absolute z-20 flex items-center justify-center rounded-full bg-white/20 hover:bg-white/30 transition-all cursor-pointer"
+          style={{ top: 16, right: 16, width: 32, height: 32 }}
+          title="Close"
+        >
+          <X className="w-4 h-4 text-white" />
+        </button>
+
+        {/* Centered content */}
+        <div className="relative z-10 flex flex-col items-center justify-center h-full gap-0">
+          {/* Check icon */}
+          <div className="flex items-center justify-center bg-white rounded-full mb-6 shadow-[0_20px_25px_-5px_rgba(0,0,0,0.1),0_8px_10px_-6px_rgba(0,0,0,0.1)]"
+            style={{ width: 64, height: 64 }}>
+            <Check className="text-[#4880FF]" style={{ width: 32, height: 32, strokeWidth: "5.33px" }} />
           </div>
-          <h1 className="text-2xl font-black text-white uppercase tracking-widest">Call Sheet Published</h1>
-          <p className="text-sm text-blue-100 mt-1">
-            Day {dayIndex} · {format(parseISO(day.date), "MMM d, yyyy")} · {day.scenes.length} scene{day.scenes.length !== 1 ? "s" : ""} scheduled
+          <h1 className="text-[30px] font-black uppercase tracking-[1.5px] text-white leading-[36px] text-center mb-2">
+            Call Sheet Published
+          </h1>
+          <p className="text-[16px] font-semibold text-[#DBEAFE] text-center leading-[24px]">
+            Successfully distributed to all the recipients
           </p>
         </div>
+      </div>
 
-        <div className="flex-1 min-h-0 overflow-y-auto bg-gray-50">
-          <div id="call-sheet-printable" className="p-6 space-y-4">
-            <div className="bg-white rounded-2xl border border-gray-100 p-5">
-              <div className="flex items-center justify-between mb-4">
-                <p className="text-xs font-bold text-gray-500 uppercase tracking-widest">Distribution Report</p>
-                <span className="text-[10px] font-bold text-green-600 bg-green-50 border border-green-200 px-2 py-0.5 rounded-full uppercase">Success</span>
-              </div>
-              <div className="grid grid-cols-3 divide-x divide-gray-100 mb-4">
-                {[
-                  { value: String(castCount + crewCount), label: "Total Sent" },
-                  { value: String(crewCount), label: "Crew Members" },
-                  { value: String(castCount), label: "Cast & Talent" },
-                ].map((s) => (
-                  <div key={s.label} className="text-center px-4 first:pl-0 last:pr-0">
-                    <p className="text-3xl font-black text-gray-900">{s.value}</p>
-                    <p className="text-[10px] font-semibold text-gray-400 uppercase mt-0.5">{s.label}</p>
-                  </div>
-                ))}
-              </div>
-              <div className="flex items-center gap-4 pt-3 border-t border-gray-100">
-                {[
-                  { color: "text-blue-400", label: "App Notifications" },
-                  { color: "text-orange-400", label: "Email (PDF Attached)" },
-                  { color: "text-purple-400", label: "SMS Alerts" },
-                ].map((ch) => (
-                  <div key={ch.label} className="flex items-center gap-1.5">
-                    <div className={`w-3 h-3 rounded-full ${ch.color.replace("text-", "bg-")} opacity-70`} />
-                    <span className="text-xs text-gray-500">{ch.label}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
+      {/* ── Scrollable body ── */}
+      <div
+        id="call-sheet-printable"
+        className="flex-1 overflow-y-auto"
+        style={{ scrollbarWidth: "thin" }}
+      >
+        {/* Centered content wrapper — channels strip and card share the same 768px container */}
+        <div className="flex justify-center px-6 pb-8">
+          <div style={{ width: 768, maxWidth: "100%", paddingTop: 24 }}>
 
-            <div className="bg-white rounded-2xl border border-gray-100 p-4 flex items-start gap-4">
-              <div className="w-16 h-16 rounded-xl bg-gray-100 border border-gray-200 flex flex-col items-center justify-center flex-shrink-0">
-                <svg className="w-5 h-5 text-gray-400 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                </svg>
-                <span className="text-[9px] font-bold text-gray-400 uppercase">Preview</span>
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-bold text-gray-900 mb-1.5">Day {dayIndex} : {format(parseISO(day.date), "MMM d, yyyy")}</p>
-                <div className="flex items-center gap-3 text-xs text-gray-500 mb-2 flex-wrap">
-                  <span className="flex items-center gap-1">
-                    <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>
-                    </svg>
-                    Call: <span className="font-semibold text-gray-700">{activeGeneralCall}</span>
-                  </span>
-                  <span className="flex items-center gap-1">
-                    <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
-                    </svg>
-                    {location}
-                  </span>
-                  <span>{day.scenes.length} Scenes · {totalPages > 0 ? `${totalPages.toFixed(1)} Pages` : "—"}</span>
-                </div>
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  {enabledBlocks.map((cs) => (
-                    <span key={cs.id} className="text-[9px] font-semibold bg-gray-100 text-gray-500 px-2 py-0.5 rounded uppercase">
-                      {cs.name}
+            {/* Distribution channels strip */}
+            <div style={{
+              background: "#F9FAFB",
+              borderTop: "1px solid #F3F4F6",
+              padding: "16px 24px",
+              height: 57,
+              boxSizing: "border-box",
+            }}>
+              <div style={{ display: "flex", flexDirection: "row", alignItems: "flex-start", gap: 16 }}>
+                {[
+                  { label: "Web Notifications", bg: "#DBEAFE", Icon: Bell, color: "#4880FF" },
+                  { label: "Email (PDF Attached)", bg: "#F3E8FF", Icon: Mail, color: "#9810FA" },
+                  { label: "SMS Alerts", bg: "#FFEDD4", Icon: MessageCircle, color: "#F54900" },
+                  { label: "WhatsApp", bg: "#FFEDD4", Icon: MessageCircle, color: "#F54900" },
+                ].map(({ label, bg, Icon, color }) => (
+                  <div key={label} style={{ display: "flex", flexDirection: "row", alignItems: "center", gap: 8 }}>
+                    <div style={{ width: 24, height: 24, background: bg, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                      <Icon style={{ width: 12, height: 12, color }} />
+                    </div>
+                    <span style={{ fontFamily: "Poppins, Inter, sans-serif", fontWeight: 700, fontSize: 12, lineHeight: "16px", color: "#4A5565" }}>
+                      {label}
                     </span>
-                  ))}
-                </div>
+                  </div>
+                ))}
               </div>
             </div>
-          </div>
-        </div>
 
-        <div className="flex-shrink-0 bg-white border-t border-gray-100 p-4 space-y-3">
-          <div className="grid grid-cols-2 gap-3">
-            <button onClick={onDownloadPDF} className="flex items-center justify-center gap-2 border border-gray-200 rounded-xl py-3 text-sm font-semibold text-gray-700 hover:bg-gray-50 transition cursor-pointer">
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-              </svg>
-              Download PDF Report
-            </button>
-            <button className="flex items-center justify-center gap-2 border border-gray-200 rounded-xl py-3 text-sm font-semibold text-gray-700 hover:bg-gray-50 transition cursor-pointer">
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
-              </svg>
-              Share Report Link
-            </button>
-          </div>
-          <button
-            onClick={onClose}
-            className="w-full bg-[#4F6BF4] hover:bg-[#3d58e0] text-white font-black uppercase tracking-widest py-4 rounded-xl text-sm transition cursor-pointer flex items-center justify-center gap-2"
-          >
-            Shooting Days
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M13 7l5 5m0 0l-5 5m5-5H6" />
-            </svg>
-          </button>
-        </div>
+            {/* Day summary card */}
+            <div className="bg-white border border-[#F3F4F6] rounded-2xl overflow-hidden shadow-[0_4px_6px_-1px_rgba(0,0,0,0.1),0_2px_4px_-2px_rgba(0,0,0,0.1)]">
 
-        <div className="flex-shrink-0 border-t border-gray-200 bg-white px-6 py-4 flex justify-end">
-          <button
-            onClick={onClose}
-            className="text-sm font-semibold text-gray-500 hover:text-gray-700 transition cursor-pointer flex items-center gap-2"
-          >
-            Return to Dashboard
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
-            </svg>
-          </button>
+              {/* Card header */}
+              <div className="flex items-center justify-between border-b border-[#F3F4F6] px-7 py-4">
+                <div>
+                  <div className="text-[11px] font-semibold uppercase text-[#99A1AF] tracking-[1.65px] leading-[16px] mb-1">
+                    Shooting Day
+                  </div>
+                  <div className="text-[26px] font-extrabold text-[#101828] leading-[26px] tracking-[-0.65px]">
+                    Day {dayIndex}<span className="text-[#99A1AF] font-light mx-1">·</span>{dateLabel}
+                  </div>
+                </div>
+                <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[#B9F8CF] bg-[#F0FDF4]">
+                  <Check style={{ width: 10, height: 10, color: "#008236", strokeWidth: "2.5px" }} />
+                  <span className="text-[11px] font-bold uppercase tracking-[0.275px] text-[#008236] leading-[16px]">
+                    {callSheets.length} Published
+                  </span>
+                </div>
+              </div>
+
+              {/* Per call-sheet sections */}
+              {callSheets.map((cs, csIdx) => {
+                const isNight = /night/i.test(cs.name);
+                const accentColor = isNight ? "#615FFF" : "#FFB900";
+                const iconBg = isNight ? "#EEF2FF" : "#FFFBEB";
+                const iconColor = isNight ? "#615FFF" : "#FE9A00";
+                const from = formatTime(cs.from_time ?? (isNight ? "19:00" : "07:00"));
+                const to = formatTime(cs.to_time ?? (isNight ? "03:00" : "18:00"));
+                const scenes = day.scenes.filter((p) => {
+                  const isNightScene = /\bNIGHT\b/i.test(p.breakdown?.scene_label ?? "");
+                  return isNight ? isNightScene : !isNightScene;
+                });
+
+                return (
+                  <div
+                    key={cs.id}
+                    className={`flex${csIdx > 0 ? " border-t border-[#F3F4F6]" : ""}`}
+                  >
+                    {/* Colored left bar */}
+                    <div className="w-1 shrink-0 self-stretch" style={{ background: accentColor }} />
+
+                    {/* Content */}
+                    <div className="flex-1 px-6 py-4">
+                      {/* Call type + time + location row */}
+                      <div className="flex items-center gap-5 flex-wrap mb-3">
+                        <div className="flex items-center gap-2">
+                          <div className="flex items-center justify-center rounded-full shrink-0"
+                            style={{ width: 28, height: 28, background: iconBg }}>
+                            {isNight
+                              ? <Moon style={{ width: 14, height: 14, color: iconColor }} />
+                              : <Sun style={{ width: 14, height: 14, color: iconColor }} />}
+                          </div>
+                          <span className="text-[14px] font-bold text-[#101828] leading-[21px]">{cs.name}</span>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <Clock style={{ width: 13, height: 13, color: "#99A1AF", flexShrink: 0 }} />
+                          <span className="text-[13px] font-semibold text-[#364153] leading-[20px]">{from}</span>
+                          <span className="text-[13px] font-medium text-[#D1D5DC] leading-[20px]">→</span>
+                          <span className="text-[13px] font-semibold text-[#364153] leading-[20px]">{to}</span>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <MapPin style={{ width: 13, height: 13, color: "#99A1AF", flexShrink: 0 }} />
+                          <span className="text-[13px] font-medium text-[#6A7282] leading-[20px]">{location}</span>
+                        </div>
+                      </div>
+
+                      {/* Scene list */}
+                      {scenes.length > 0 && (
+                        <div>
+                          <div className="border border-[#F3F4F6] rounded-[10px] overflow-hidden">
+                            {scenes.slice(0, 5).map((placement, i) => {
+                              const sc = placement.breakdown;
+                              if (!sc) return null;
+                              const { locationLine } = parseSceneLabel(sc.scene_label);
+                              const isExt = /\bEXT\b/i.test(sc.scene_label);
+                              const isNightScene = /\bNIGHT\b/i.test(sc.scene_label);
+                              const numColor = isNightScene ? "#615FFF" : "#101828";
+                              const sceneCount = scenes.slice(0, 5).length;
+
+                              return (
+                                <div
+                                  key={placement.id}
+                                  className="flex items-center gap-2 px-[10px] py-[6px]"
+                                  style={{
+                                    background: i % 2 === 0 ? "#FFFFFF" : "rgba(249,250,251,0.6)",
+                                    borderBottom: i < sceneCount - 1 ? "1px solid #F3F4F6" : "none",
+                                    height: i === sceneCount - 1 ? 30 : 31,
+                                  }}
+                                >
+                                  {/* Scene number */}
+                                  <div className="flex items-center justify-center shrink-0 tabular-nums"
+                                    style={{ width: 20, height: 18 }}>
+                                    <span className="text-[12px] font-black text-center leading-[18px]"
+                                      style={{ color: numColor }}>{sc.scene_number}</span>
+                                  </div>
+                                  {/* Separator */}
+                                  <div className="shrink-0 bg-[#E5E7EB]" style={{ width: 1, height: 12 }} />
+                                  {/* Scene name */}
+                                  <span className="flex-1 min-w-0 truncate text-[12px] font-medium text-[#4A5565] leading-[18px]">
+                                    {locationLine}
+                                  </span>
+                                  {/* Badges */}
+                                  <div className="flex items-center gap-1 shrink-0">
+                                    <span className="text-[9px] font-bold leading-[14px] tracking-[0.225px] px-[6px] py-[2px] rounded"
+                                      style={{ background: "#F3F4F6", color: "#6A7282" }}>
+                                      {isExt ? "EXT" : "INT"}
+                                    </span>
+                                    <span className="text-[9px] font-bold leading-[14px] tracking-[0.225px] px-[6px] py-[2px] rounded"
+                                      style={isNightScene
+                                        ? { background: "#EEF2FF", color: "#615FFF" }
+                                        : { background: "#FFFBEB", color: "#E17100" }}>
+                                      {isNightScene ? "NIGHT" : "DAY"}
+                                    </span>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+
+                          {/* Cast & Locations chips */}
+                          <div className="flex items-center gap-2 mt-2">
+                            <div className="flex items-center gap-2 px-3 py-2 rounded-[10px] bg-[#F9FAFB]">
+                              <Users style={{ width: 12, height: 12, color: "#99A1AF", flexShrink: 0 }} />
+                              <span className="text-[11px] font-medium text-[#6A7282] leading-[16px]">Cast</span>
+                              <span className="text-[12px] font-bold text-[#101828] leading-[18px]">{castCount}</span>
+                            </div>
+                            <div className="flex items-center gap-2 px-3 py-2 rounded-[10px] bg-[#F9FAFB]">
+                              <MapPin style={{ width: 12, height: 12, color: "#99A1AF", flexShrink: 0 }} />
+                              <span className="text-[11px] font-medium text-[#6A7282] leading-[16px]">Locations</span>
+                              <span className="text-[12px] font-bold text-[#101828] leading-[18px]">{locationCount}</span>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Action buttons
+            <div className="relative flex mt-6" style={{ height: 58 }}>
+              <button
+                onClick={onDownloadPDF}
+                className="absolute flex items-center justify-center gap-2 bg-white border border-[#E5E7EB] rounded-[14px] shadow-[0_1px_3px_rgba(0,0,0,0.1),0_1px_2px_-1px_rgba(0,0,0,0.1)] hover:border-[#4880FF] hover:text-[#4880FF] transition-all cursor-pointer group"
+                style={{ left: 0, top: 0, width: 376, height: 58 }}
+              >
+                <Download style={{ width: 18, height: 18, color: "#99A1AF" }} className="group-hover:text-[#4880FF] transition-colors" />
+                <span className="text-[16px] font-bold text-[#364153] leading-[24px] group-hover:text-[#4880FF] transition-colors"
+                  style={{ fontFamily: "Poppins, Inter, sans-serif" }}>
+                  Download PDF Report
+                </span>
+              </button>
+              <button
+                onClick={handleShareLink}
+                className="absolute flex items-center justify-center gap-2 bg-white border border-[#E5E7EB] rounded-[14px] shadow-[0_1px_3px_rgba(0,0,0,0.1),0_1px_2px_-1px_rgba(0,0,0,0.1)] hover:border-[#4880FF] hover:text-[#4880FF] transition-all cursor-pointer group"
+                style={{ left: 392, top: 0, width: 376, height: 58 }}
+              >
+                {copied ? (
+                  <>
+                    <CheckCheck style={{ width: 18, height: 18, color: "#16A34A" }} />
+                    <span className="text-[16px] font-bold text-[#16A34A] leading-[24px]"
+                      style={{ fontFamily: "Poppins, Inter, sans-serif" }}>Copied!</span>
+                  </>
+                ) : (
+                  <>
+                    <Share2 style={{ width: 18, height: 18, color: "#99A1AF" }} className="group-hover:text-[#4880FF] transition-colors" />
+                    <span className="text-[16px] font-bold text-[#364153] leading-[24px] group-hover:text-[#4880FF] transition-colors"
+                      style={{ fontFamily: "Poppins, Inter, sans-serif" }}>
+                      Share Report Link
+                    </span>
+                  </>
+                )}
+              </button>
+            </div> */}
+
+            {/* Track Status button */}
+            <div className="flex justify-center mt-6 mb-2">
+              <button
+                onClick={() => setShowTrackStatus(true)}
+                className="flex items-center justify-center gap-3 text-white cursor-pointer transition-all active:scale-[0.99] w-full"
+                style={{
+                  height: 68,
+                  background: "#4880FF",
+                  boxShadow: "0px 10px 15px -3px rgba(190,219,255,0.5), 0px 4px 6px -4px rgba(190,219,255,0.5)",
+                  borderRadius: 14,
+                }}
+              >
+                <span className="text-[18px] font-bold uppercase tracking-[0.9px] leading-[28px]"
+                  style={{ fontFamily: "Poppins, Inter, sans-serif" }}>
+                  Track Status
+                </span>
+                <ArrowRight style={{ width: 20, height: 20, strokeWidth: "1.67px" }} />
+              </button>
+            </div>
+
+          </div>
         </div>
       </div>
+
+      {/* ── Fixed footer ── */}
+      <div className="flex-shrink-0 bg-white border-t border-[#E5E7EB] px-6 py-4">
+        <button
+          onClick={onClose}
+          className="flex items-center gap-2 cursor-pointer hover:opacity-80 transition-opacity"
+        >
+          <span className="text-[16px] font-extrabold text-[#6A7282] leading-[20px] text-center"
+            style={{ fontFamily: "Inter, sans-serif" }}>
+            Return to Dashboard
+          </span>
+          <ArrowRight style={{ width: 16, height: 16, color: "#6A7282", strokeWidth: "1.33px" }} />
+        </button>
+      </div>
+
+      {showTrackStatus && (
+        <TrackStatusModal
+          day={day}
+          dayIndex={dayIndex}
+          location={location}
+          onClose={() => setShowTrackStatus(false)}
+          onDownloadPDF={onDownloadPDF}
+        />
+      )}
     </div>
   );
 }
