@@ -41,6 +41,7 @@ export function TopbarRightControls({ fallbackName }: Props) {
   const { cartCount } = useCartStore();
   const inProject = useIsInProject();
   const displayRole = role || "User";
+  const injectedAttributeGuard = { suppressHydrationWarning: true };
 
   const onLogout = async () => {
     try {
@@ -56,6 +57,7 @@ export function TopbarRightControls({ fallbackName }: Props) {
     <div className="flex items-center gap-2">
       {/* FAQ */}
       <button
+        {...injectedAttributeGuard}
         onClick={() => router.push("/faq")}
         className="p-2 rounded-lg hover:bg-gray-100 transition"
         aria-label="Help / FAQ"
@@ -66,6 +68,7 @@ export function TopbarRightControls({ fallbackName }: Props) {
       {/* Comment — project only (UI placeholder, no click yet) */}
       {inProject && (
         <button
+          {...injectedAttributeGuard}
           className="p-2 rounded-lg hover:bg-gray-100 transition"
           aria-label="Comments"
         >
@@ -77,6 +80,7 @@ export function TopbarRightControls({ fallbackName }: Props) {
           where there is no project context to add items into. */}
       {inProject && (
         <button
+          {...injectedAttributeGuard}
           onClick={() => router.push("/cart")}
           className="relative flex items-center gap-2 px-4 py-1.5 mx-1 bg-indigo-600 text-white rounded-xl text-sm font-bold hover:bg-indigo-700 transition-all shadow-lg shadow-indigo-100 cursor-pointer group"
           aria-label="Cart"
@@ -93,6 +97,7 @@ export function TopbarRightControls({ fallbackName }: Props) {
 
       {/* Notifications */}
       <button
+        {...injectedAttributeGuard}
         className="relative p-2 rounded-lg hover:bg-gray-100 transition"
         aria-label="Notifications"
       >
@@ -102,6 +107,7 @@ export function TopbarRightControls({ fallbackName }: Props) {
 
       {/* Messages */}
       <button
+        {...injectedAttributeGuard}
         className="p-2 rounded-lg hover:bg-gray-100 transition"
         aria-label="Messages"
       >
@@ -111,6 +117,7 @@ export function TopbarRightControls({ fallbackName }: Props) {
       {/* Share — project only (UI placeholder, no click yet) */}
       {inProject && (
         <button
+          {...injectedAttributeGuard}
           className="ml-1 px-5 py-1.5 rounded-full bg-blue-500 hover:bg-blue-600 text-white text-sm font-semibold transition cursor-pointer"
           aria-label="Share"
         >
@@ -123,6 +130,7 @@ export function TopbarRightControls({ fallbackName }: Props) {
 
       {/* Profile pill — click goes to /settings (no dropdown) */}
       <button
+        {...injectedAttributeGuard}
         onClick={() => router.push("/settings")}
         className="flex items-center gap-2.5 pl-1.5 pr-3 py-1 rounded-2xl border border-gray-200 hover:bg-gray-50 transition cursor-pointer"
       >
@@ -156,6 +164,7 @@ export function TopbarRightControls({ fallbackName }: Props) {
 
       {/* Logout */}
       <button
+        {...injectedAttributeGuard}
         onClick={onLogout}
         className="p-2 rounded-lg hover:bg-red-50 transition group"
         aria-label="Logout"
