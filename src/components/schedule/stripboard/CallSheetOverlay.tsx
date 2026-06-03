@@ -719,7 +719,7 @@ export default function CallSheetOverlay({
                   {otherSheetSceneCount} scene{otherSheetSceneCount !== 1 ? "s" : ""} on other call sheets
                 </span>
               </div>
-              <div className="border border-gray-800 rounded-none overflow-hidden bg-white shadow-none">
+              <div className="border border-gray-800 rounded-none bg-white shadow-none">
                 <table className="w-full text-sm border-collapse">
                   <thead className="bg-gray-50 text-[10px] uppercase font-bold text-gray-600 tracking-wider">
                     <tr>
