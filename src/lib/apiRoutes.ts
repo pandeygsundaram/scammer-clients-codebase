@@ -239,6 +239,7 @@ export const DJANGO_STRIPBOARD = {
 
   // Scene drag-drop
   dragScene: () => `${DJANGO_BASE}/api/stripboard/drag-scene/`,
+  dragSceneDetail: (id: string) => `${DJANGO_BASE}/api/stripboard/drag-scene/${id}/`,
   dragSceneDelete: (id: string) => `${DJANGO_BASE}/api/stripboard/drag-scene/${id}/`,
 
   // Preview / publish

@@ -36,6 +36,7 @@ export interface BreakdownScene {
 export interface StripboardScenePlacement {
   id: string;          // placement ID (drag-scene id) — used for DELETE
   breakdown: BreakdownScene;
+  call_sheet?: ApiCallSheet | string | null;
 }
 
 export interface StripboardDay {
@@ -196,6 +197,7 @@ interface StripBoardStore {
   addDay: (stripboardMasterId: string, boards: BoardInput[]) => Promise<void>;
   dragScene: (breakdownId: string, stripBoardDayId: string, order: number, sceneData?: BreakdownScene) => Promise<void>;
   removeScene: (placementId: string, sceneId: string, dayId: string) => Promise<void>;
+  switchSceneCallSheet: (placementId: string, dayId: string, callSheetId: string) => Promise<boolean>;
   updateShootingDay: (dayId: string, payload: { shoot_date?: string; status?: string; locations?: { location_name: string; full_addres?: string; maplink?: string }[]; call_sheets?: string[]; scene?: string[] }) => Promise<boolean>;
   publishDay: (dayId: string) => Promise<boolean>;
   publishStripboard: (stripboardMasterId: string, payload?: any[]) => Promise<boolean>;
@@ -240,6 +242,7 @@ function parseStripboardDay(d: any): StripboardDay {
     scenes: (d.scenes ?? []).map((sc: any) => ({
       id: String(sc.id),
       breakdown: parseBreakdownScene(sc.breakdown ?? sc),
+      call_sheet: sc.call_sheet ?? sc.callSheet ?? sc.callsheet ?? null,
     })),
   };
 }
@@ -667,6 +670,72 @@ export const useStripBoardStore = create<StripBoardStore>()(
           await apiClient.delete(DJANGO_STRIPBOARD.dragSceneDelete(placementId));
         } catch (e: any) {
           console.error("removeScene error:", e?.message);
+        }
+      },
+
+      async switchSceneCallSheet(placementId, dayId, callSheetId) {
+        const currentState = get();
+        const activeMaster = currentState.stripboardMasters.find((m) => m.id === currentState.activeStripboardId);
+        const sourceDay =
+          activeMaster?.stripboard.find((day) => day.id === dayId) ??
+          currentState.timelineShootingDays.find((day) => day.id === dayId);
+        const sourcePlacement = sourceDay?.scenes.find((sc) => sc.id === placementId);
+        const sourceIndex = sourceDay?.scenes.findIndex((sc) => sc.id === placementId) ?? -1;
+
+        const applyCallSheet = (day: StripboardDay): StripboardDay =>
+          day.id === dayId
+            ? {
+                ...day,
+                scenes: day.scenes.map((sc) =>
+                  sc.id === placementId ? { ...sc, call_sheet: callSheetId } : sc
+                ),
+              }
+            : day;
+
+        set((s) => ({
+          stripboardMasters: s.stripboardMasters.map((m) =>
+            m.id === s.activeStripboardId
+              ? { ...m, stripboard: m.stripboard.map(applyCallSheet) }
+              : m
+          ),
+          timelineShootingDays: s.timelineShootingDays.map(applyCallSheet),
+        }));
+
+        try {
+          const basePayload = {
+            breakdown: sourcePlacement?.breakdown?.id,
+            strip_board: dayId,
+            order: sourceIndex >= 0 ? sourceIndex + 1 : undefined,
+          };
+          const payloads = [
+            { ...basePayload, call_sheet: callSheetId },
+            { ...basePayload, call_sheet_id: callSheetId },
+            { ...basePayload, callsheet: callSheetId },
+            { ...basePayload, call_sheets: [callSheetId] },
+          ];
+
+          let lastError: any = null;
+          for (const payload of payloads) {
+            const cleanPayload = Object.fromEntries(Object.entries(payload).filter(([, value]) => value !== undefined));
+            try {
+              await apiClient.patch(DJANGO_STRIPBOARD.dragSceneDetail(placementId), cleanPayload);
+              return true;
+            } catch (e: any) {
+              lastError = e;
+            }
+            try {
+              await apiClient.put(DJANGO_STRIPBOARD.dragSceneDetail(placementId), cleanPayload);
+              return true;
+            } catch (e: any) {
+              lastError = e;
+            }
+          }
+          throw lastError;
+        } catch (e: any) {
+          const detail = e?.response?.data ?? e?.data;
+          console.error("switchSceneCallSheet error:", e?.message, detail);
+          if (get().activeStripboardId) await get().fetchStripboardDetail(get().activeStripboardId!);
+          return false;
         }
       },
 
