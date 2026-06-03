@@ -96,11 +96,11 @@ export function PublicationResults({
     className={cn(
       effectiveView === "list"
         ? "flex flex-col gap-4"
-        : [
-            "grid gap-5 justify-center",
-            "[grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr))]",
-            "justify-items-center",
-          ],
+: [
+    "grid gap-5 justify-center",
+    "[grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),290px))]",
+    "justify-items-center",
+  ],
     )}
   >
     {filteredNewspapers.map((newspaper) => (
