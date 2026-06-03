@@ -116,7 +116,7 @@ export default function SyncScriptDialog({ open, onClose, onSync }: Props) {
                   <path d="M8.2033 12.6426C8.2033 13.7985 8.2033 14.9544 8.2033 16.1453C11.7662 16.1453 15.3291 16.1453 19 16.1453C19 16.6077 19 17.0701 19 17.5464C15.4371 17.5464 11.8742 17.5464 8.2033 17.5464C8.2033 18.7023 8.2033 19.8582 8.2033 21.0492C7.87878 20.771 7.87878 20.771 7.73152 20.6236C7.69819 20.5903 7.66485 20.557 7.6305 20.5227C7.57715 20.4691 7.57715 20.4691 7.52272 20.4145C7.48449 20.3763 7.44627 20.338 7.40688 20.2987C7.30285 20.1946 7.19895 20.0905 7.09507 19.9863C6.98619 19.8772 6.8772 19.7682 6.76822 19.6591C6.56222 19.453 6.35632 19.2468 6.15046 19.0405C5.91594 18.8055 5.68131 18.5707 5.44667 18.3358C4.96431 17.853 4.48211 17.3701 4 16.8871C4.06071 16.7467 4.13911 16.6553 4.24693 16.5475C4.28131 16.513 4.31569 16.4784 4.35112 16.4428C4.3889 16.4053 4.42669 16.3677 4.46562 16.329C4.50578 16.2888 4.54592 16.2486 4.58604 16.2084C4.69491 16.0993 4.80404 15.9905 4.91322 15.8817C5.02735 15.768 5.14126 15.654 5.2552 15.54C5.44646 15.3488 5.63787 15.1577 5.82939 14.9668C6.05112 14.7457 6.27262 14.5244 6.494 14.303C6.70676 14.0902 6.91963 13.8776 7.13257 13.665C7.22332 13.5744 7.31403 13.4837 7.40471 13.3931C7.51133 13.2865 7.61805 13.18 7.72485 13.0736C7.78296 13.0157 7.84097 12.9577 7.89898 12.8996C7.93324 12.8656 7.9675 12.8315 8.00281 12.7963C8.03275 12.7665 8.06269 12.7366 8.09353 12.7058C8.16209 12.6426 8.16209 12.6426 8.2033 12.6426Z" fill="black"/>
                   <path d="M14.7967 3C15.1212 3.27816 15.1212 3.27816 15.2685 3.42561C15.3018 3.45889 15.3351 3.49217 15.3695 3.52646C15.4229 3.58003 15.4229 3.58003 15.4773 3.63469C15.5155 3.67291 15.5537 3.71113 15.5931 3.75051C15.6971 3.85453 15.8011 3.95867 15.9049 4.06284C16.0138 4.17198 16.1228 4.28099 16.2318 4.39002C16.4378 4.59615 16.6437 4.80239 16.8495 5.00866C17.0841 5.24364 17.3187 5.4785 17.5533 5.71335C18.0357 6.19613 18.5179 6.67906 19 7.16209C18.9393 7.30244 18.8609 7.39388 18.7531 7.50163C18.7015 7.55346 18.7015 7.55346 18.6489 7.60633C18.6111 7.64389 18.5733 7.68144 18.5344 7.72014C18.4942 7.76034 18.4541 7.80056 18.414 7.84079C18.3051 7.94986 18.196 8.05868 18.0868 8.16744C17.9727 8.28121 17.8587 8.39519 17.7448 8.50914C17.5535 8.70036 17.3621 8.89142 17.1706 9.08238C16.9489 9.30345 16.7274 9.52474 16.506 9.74615C16.2932 9.95893 16.0804 10.1716 15.8674 10.3842C15.7767 10.4748 15.686 10.5654 15.5953 10.6561C15.4887 10.7627 15.382 10.8691 15.2751 10.9755C15.217 11.0335 15.159 11.0915 15.101 11.1495C15.0668 11.1836 15.0325 11.2177 14.9972 11.2528C14.9673 11.2827 14.9373 11.3126 14.9065 11.3433C14.8379 11.4066 14.8379 11.4066 14.7967 11.4066C14.7967 10.2507 14.7967 9.09478 14.7967 7.90385C11.2338 7.90385 7.67088 7.90385 4 7.90385C4 7.44148 4 6.97912 4 6.50275C7.56291 6.50275 11.1258 6.50275 14.7967 6.50275C14.7967 5.34684 14.7967 4.19093 14.7967 3Z" fill="black"/>
                 </svg>
-                <span style={{ fontFamily: "Inter, sans-serif", fontWeight: 500, fontSize: 14, lineHeight: "21px", letterSpacing: "0.3px", color: "#202224", whiteSpace: "nowrap" }}>
+                <span style={{ fontWeight: 500, fontSize: 14, lineHeight: "21px", letterSpacing: "0.3px", color: "#202224", whiteSpace: "nowrap" }}>
                   {screenplays[0]?.title ?? "Project Name"}
                 </span>
               </div>
@@ -133,7 +133,7 @@ export default function SyncScriptDialog({ open, onClose, onSync }: Props) {
                 {/* Frame 1321316688: 161×24, gap 10 */}
                 <div style={{ display: "flex", flexDirection: "row", alignItems: "center", gap: 10, width: 161, height: 24 }}>
                   {/* Label 127×21: Inter 400 14px #202224 */}
-                  <span style={{ fontFamily: "Inter, sans-serif", fontWeight: 400, fontSize: 14, lineHeight: "21px", letterSpacing: "0.3px", color: "#202224", width: 127, whiteSpace: "nowrap", overflow: "hidden" }}>
+                  <span style={{ fontWeight: 400, fontSize: 14, lineHeight: "21px", letterSpacing: "0.3px", color: "#202224", width: 127, whiteSpace: "nowrap", overflow: "hidden" }}>
                     Re-Sync Script
                   </span>
                   {/* Frame 1321316664: badge 24×24 #DEE6F6 radius 5 */}
@@ -142,7 +142,7 @@ export default function SyncScriptDialog({ open, onClose, onSync }: Props) {
                       position: "absolute",
                       width: 11, height: 11,
                       left: "calc(50% - 5.5px - 0.5px)", top: "calc(50% - 5.5px + 0.5px)",
-                      fontFamily: "Inter, sans-serif", fontWeight: 500, fontSize: 14,
+                      fontWeight: 500, fontSize: 14,
                       lineHeight: "12px", textAlign: "center", letterSpacing: "0.3px", color: "#4880FF",
                       display: "flex", alignItems: "center", justifyContent: "center",
                     }}>
@@ -164,7 +164,7 @@ export default function SyncScriptDialog({ open, onClose, onSync }: Props) {
                 {/* Frame 1321316687: 156×24, gap 10 */}
                 <div style={{ display: "flex", flexDirection: "row", alignItems: "center", gap: 10, width: 156, height: 24 }}>
                   {/* Label 122×21: Inter 400 14px #202224 */}
-                  <span style={{ fontFamily: "Inter, sans-serif", fontWeight: 400, fontSize: 14, lineHeight: "21px", letterSpacing: "0.3px", color: "#202224", width: 122, whiteSpace: "nowrap", overflow: "hidden" }}>
+                  <span style={{ fontWeight: 400, fontSize: 14, lineHeight: "21px", letterSpacing: "0.3px", color: "#202224", width: 122, whiteSpace: "nowrap", overflow: "hidden" }}>
                     Removed Scenes
                   </span>
                   {/* Frame 1321316664: badge 24×24 #DEE6F6 radius 5 */}
@@ -173,7 +173,7 @@ export default function SyncScriptDialog({ open, onClose, onSync }: Props) {
                       position: "absolute",
                       width: 11, height: 11,
                       left: "calc(50% - 5.5px - 0.5px)", top: "calc(50% - 5.5px + 0.5px)",
-                      fontFamily: "Inter, sans-serif", fontWeight: 500, fontSize: 14,
+                      fontWeight: 500, fontSize: 14,
                       lineHeight: "12px", textAlign: "center", letterSpacing: "0.3px", color: "#4880FF",
                       display: "flex", alignItems: "center", justifyContent: "center",
                     }}>
@@ -215,9 +215,9 @@ export default function SyncScriptDialog({ open, onClose, onSync }: Props) {
               {/* V1 label — aligned with left panel */}
               <div className="flex flex-row items-center" style={{ gap: 22, width: 560 }}>
                 <div className="flex items-center justify-center" style={{ width: 35.77, height: 35.77, background: "#DEE6F6", borderRadius: 7.45, flexShrink: 0 }}>
-                  <span style={{ fontFamily: "Inter, sans-serif", fontWeight: 500, fontSize: 14.9, letterSpacing: "0.447px", color: "#4880FF" }}>V1</span>
+                  <span style={{ fontWeight: 500, fontSize: 14.9, letterSpacing: "0.447px", color: "#4880FF" }}>V1</span>
                 </div>
-                <span style={{ fontFamily: "Inter, sans-serif", fontWeight: 400, fontSize: 14, lineHeight: "21px", letterSpacing: "0.447px", color: "#202224" }}>
+                <span style={{ fontWeight: 400, fontSize: 14, lineHeight: "21px", letterSpacing: "0.447px", color: "#202224" }}>
                   Current Script
                 </span>
               </div>
@@ -226,9 +226,9 @@ export default function SyncScriptDialog({ open, onClose, onSync }: Props) {
               {/* V2 label — aligned with right panel */}
               <div className="flex flex-row items-center" style={{ gap: 22, width: 560 }}>
                 <div className="flex items-center justify-center" style={{ width: 35.77, height: 35.77, background: "#C4E0E4", borderRadius: 7.45, flexShrink: 0 }}>
-                  <span style={{ fontFamily: "Inter, sans-serif", fontWeight: 500, fontSize: 14.9, letterSpacing: "0.447px", color: "#49A1C1" }}>V2</span>
+                  <span style={{ fontWeight: 500, fontSize: 14.9, letterSpacing: "0.447px", color: "#49A1C1" }}>V2</span>
                 </div>
-                <span style={{ fontFamily: "Inter, sans-serif", fontWeight: 400, fontSize: 14, lineHeight: "21px", letterSpacing: "0.447px", color: "#202224" }}>
+                <span style={{ fontWeight: 400, fontSize: 14, lineHeight: "21px", letterSpacing: "0.447px", color: "#202224" }}>
                   New Script
                 </span>
               </div>
@@ -401,7 +401,7 @@ export default function SyncScriptDialog({ open, onClose, onSync }: Props) {
                 }}
               >
                 {syncing && <RefreshCw style={{ width: 18, height: 18, color: "#F9F9FF", animation: "spin 1s linear infinite" }} />}
-                <span style={{ fontFamily: "Inter, sans-serif", fontWeight: 500, fontSize: 18, lineHeight: "27px", color: "#F9F9FF", whiteSpace: "nowrap" }}>
+                <span style={{ fontWeight: 500, fontSize: 18, lineHeight: "27px", color: "#F9F9FF", whiteSpace: "nowrap" }}>
                   {syncing ? "Syncing..." : "Sync Script"}
                 </span>
               </button>
