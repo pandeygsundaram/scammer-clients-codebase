@@ -7,18 +7,20 @@ import type { StripboardDay } from "@/store/useStripBoardStore";
 
 interface Props {
   day: StripboardDay;
+  onSelectDate?: (date: string) => void;
   onAddCustomCallSheet: (sheet: { name: string; from_time: string; to_time: string }) => void;
   onClose: () => void;
 }
 
-export default function CallTimePopup({ day, onAddCustomCallSheet, onClose }: Props) {
-  const [viewMonth, setViewMonth] = useState(new Date(day.date));
+export default function CallTimePopup({ day, onSelectDate, onAddCustomCallSheet, onClose }: Props) {
+  const initialDate = day.date ? new Date(day.date) : new Date();
+  const [viewMonth, setViewMonth] = useState(initialDate);
   const [showCustomForm, setShowCustomForm] = useState(false);
   const [customFormPosition, setCustomFormPosition] = useState<{ left?: string; right?: string; top: number }>({ left: "100%", top: 8 });
   const [customName, setCustomName] = useState("");
   const [customStart, setCustomStart] = useState("");
   const [customEnd, setCustomEnd] = useState("");
-  const selectedDate = new Date(day.date);
+  const selectedDate = day.date ? new Date(day.date) : initialDate;
 
   const monthStart = startOfMonth(viewMonth);
   const monthEnd = endOfMonth(viewMonth);
@@ -87,6 +89,8 @@ export default function CallTimePopup({ day, onAddCustomCallSheet, onClose }: Pr
             return (
               <button
                 key={d.toISOString()}
+                type="button"
+                onClick={() => onSelectDate?.(format(d, "yyyy-MM-dd"))}
                 className={`h-8 w-8 mx-auto flex items-center justify-center rounded-full text-sm font-medium transition cursor-pointer
                   ${isSelected ? "bg-gray-900 text-white" : "hover:bg-gray-100 text-gray-700"}
                   ${!isCurrentMonth ? "opacity-30" : ""}

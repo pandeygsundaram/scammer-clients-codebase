@@ -54,6 +54,39 @@ function sortPhases(phases: ApiPhase[]): ApiPhase[] {
   });
 }
 
+function categoryOrderKey(category: ApiCategory): string {
+  return category.id || category.name.toLowerCase();
+}
+
+function reorderAppendedCategories(
+  categories: ApiCategory[],
+  appendedKeys: string[] = []
+): ApiCategory[] {
+  if (appendedKeys.length === 0) return categories;
+
+  const appendedSet = new Set(appendedKeys.map((key) => key.toLowerCase()));
+  const regular = categories.filter((category) => {
+    const idKey = category.id.toLowerCase();
+    const nameKey = category.name.toLowerCase();
+    return !appendedSet.has(idKey) && !appendedSet.has(nameKey);
+  });
+  const appended = appendedKeys
+    .map((key) => {
+      const normalized = key.toLowerCase();
+      return categories.find(
+        (category) =>
+          category.id.toLowerCase() === normalized ||
+          category.name.toLowerCase() === normalized
+      );
+    })
+    .filter(Boolean) as ApiCategory[];
+
+  return [...regular, ...appended].map((category, index) => ({
+    ...category,
+    order_index: index,
+  }));
+}
+
 // Build a FormData from an event + resolved IDs
 function buildEventFormData(
   event: Omit<ScheduleEvent, "id">,
@@ -127,6 +160,7 @@ interface ScheduleStore {
   loading: boolean;
   eventsLoading: boolean;
   error: string | null;
+  categoryAppendOrder: Record<string, string[]>;
 
   // Timeline API
   fetchTimelines: (movieId: string) => Promise<void>;
@@ -162,6 +196,7 @@ export const useScheduleStore = create<ScheduleStore>()(
   loading: false,
   eventsLoading: false,
   error: null,
+  categoryAppendOrder: {},
 
   // ── Timelines ─────────────────────────────────────────────────────────────
 
@@ -244,15 +279,19 @@ export const useScheduleStore = create<ScheduleStore>()(
       // API wraps response: { status_code, status, message, data: { id, name, phases, ... } }
       const detail = res?.data?.data ?? res?.data ?? res;
       const rawPhases: any[] = detail?.phases ?? [];
+      const categoryAppendOrder = get().categoryAppendOrder;
       const phases: ApiPhase[] = sortPhases(rawPhases.map((p: any, index: number) => ({
         id: String(p.id),
         name: p.name ?? "",
         order_index: p.order_index ?? index,
-        categories: (p.categories ?? []).map((c: any) => ({
-          id: String(c.id),
-          name: c.name ?? "",
-          order_index: c.order_index ?? 0,
-        })),
+        categories: reorderAppendedCategories(
+          (p.categories ?? []).map((c: any, categoryIndex: number) => ({
+            id: String(c.id),
+            name: c.name ?? "",
+            order_index: c.order_index ?? categoryIndex,
+          })),
+          categoryAppendOrder[String(p.id)]
+        ),
       })));
       set((s) => ({
         timelines: s.timelines.map((t) => (t.id === id ? { ...t, phases } : t)),
@@ -300,10 +339,10 @@ export const useScheduleStore = create<ScheduleStore>()(
         id: String(raw.id),
         name: raw.name ?? name,
         order_index: raw.order_index ?? (maxOrderIndex + 1),
-        categories: (raw.categories ?? []).map((c: any) => ({
+        categories: (raw.categories ?? []).map((c: any, categoryIndex: number) => ({
           id: String(c.id),
           name: c.name ?? "",
-          order_index: c.order_index ?? 0,
+          order_index: c.order_index ?? categoryIndex,
         })),
       };
       // Optimistic: append phase to the matching timeline
@@ -332,13 +371,26 @@ export const useScheduleStore = create<ScheduleStore>()(
       const maxCatIndex = existingCats.length > 0
         ? Math.max(...existingCats.map((c) => c.order_index ?? 0))
         : -1;
+      const rawOrderIndex =
+        typeof raw.order_index === "number" && raw.order_index > maxCatIndex
+          ? raw.order_index
+          : undefined;
       const newCat: ApiCategory = {
         id: String(raw.id),
         name: raw.name ?? name,
-        order_index: raw.order_index ?? (maxCatIndex + 1),
+        order_index: rawOrderIndex ?? (maxCatIndex + 1),
       };
       // Optimistic: append category to the matching phase in every timeline
       set((s) => ({
+        categoryAppendOrder: {
+          ...s.categoryAppendOrder,
+          [phaseId]: [
+            ...(s.categoryAppendOrder[phaseId] ?? []).filter(
+              (key) => key.toLowerCase() !== categoryOrderKey(newCat).toLowerCase()
+            ),
+            categoryOrderKey(newCat),
+          ],
+        },
         timelines: s.timelines.map((t) => ({
           ...t,
           phases: (t.phases ?? []).map((p) =>
@@ -408,6 +460,12 @@ export const useScheduleStore = create<ScheduleStore>()(
   async deleteCategory(categoryId, phaseId) {
     // Optimistic
     set((s) => ({
+      categoryAppendOrder: {
+        ...s.categoryAppendOrder,
+        [phaseId]: (s.categoryAppendOrder[phaseId] ?? []).filter(
+          (key) => key.toLowerCase() !== categoryId.toLowerCase()
+        ),
+      },
       timelines: s.timelines.map((t) => ({
         ...t,
         phases: (t.phases ?? []).map((p) =>
@@ -493,7 +551,17 @@ export const useScheduleStore = create<ScheduleStore>()(
         const rawCategory = categoryRes?.data?.data ?? categoryRes?.data ?? categoryRes;
         categoryId = String(rawCategory?.id ?? "");
         if (!categoryId) throw new Error(`Missing category id for "${categoryName}"`);
+        const newCategoryKey = categoryId || categoryName.toLowerCase();
         set((s) => ({
+          categoryAppendOrder: {
+            ...s.categoryAppendOrder,
+            [phaseId]: [
+              ...(s.categoryAppendOrder[phaseId] ?? []).filter(
+                (key) => key.toLowerCase() !== newCategoryKey.toLowerCase()
+              ),
+              newCategoryKey,
+            ],
+          },
           timelines: s.timelines.map((t) => ({
             ...t,
             phases: (t.phases ?? []).map((p) =>
@@ -563,6 +631,18 @@ export const useScheduleStore = create<ScheduleStore>()(
         const rawCategory = categoryRes?.data?.data ?? categoryRes?.data ?? categoryRes;
         categoryId = String(rawCategory?.id ?? "");
         if (!categoryId) throw new Error(`Missing category id for "${categoryName}"`);
+        const newCategoryKey = categoryId || categoryName.toLowerCase();
+        set((s) => ({
+          categoryAppendOrder: {
+            ...s.categoryAppendOrder,
+            [phaseId]: [
+              ...(s.categoryAppendOrder[phaseId] ?? []).filter(
+                (key) => key.toLowerCase() !== newCategoryKey.toLowerCase()
+              ),
+              newCategoryKey,
+            ],
+          },
+        }));
       }
 
       const eventPayload = { ...event, category: categoryName };
@@ -603,6 +683,7 @@ export const useScheduleStore = create<ScheduleStore>()(
         timelines:       state.timelines,
         activeTimelineId: state.activeTimelineId,
         currentMovieId:  state.currentMovieId,
+        categoryAppendOrder: state.categoryAppendOrder,
       }),
     }
   )

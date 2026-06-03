@@ -53,6 +53,24 @@ function getComboTag(label: string): string | null {
   return null;
 }
 
+// Parses screenplay sluglines like "INT - DESERT HWY - DAY" or "EXT. COFFEE SHOP - NIGHT"
+// Returns { locationLine: "DESERT HWY - INT", setting: "INT • DAY" }
+function parseSceneLabel(label: string): { locationLine: string; setting: string | null } {
+  const match = label.match(
+    /^(INT|EXT)[./\s-]+(.+?)(?:\s*[-–]\s*(DAY|NIGHT|DUSK|DAWN|CONTINUOUS|LATER|MORNING|EVENING))?$/i
+  );
+  if (match) {
+    const intExt = match[1].toUpperCase();
+    const location = match[2].trim();
+    const dayNight = match[3]?.toUpperCase() ?? null;
+    return {
+      locationLine: `${location} - ${intExt}`,
+      setting: dayNight ? `${intExt} • ${dayNight}` : null,
+    };
+  }
+  return { locationLine: label, setting: null };
+}
+
 const TAB_FILTERS = ["ALL", "PENDING", "SHOT"] as const;
 type TabFilter = (typeof TAB_FILTERS)[number];
 
@@ -145,6 +163,7 @@ export default function StripBoardDashboard() {
     fetchScreenplays,
     dragScene,
     removeScene,
+    updateShootingDay,
     addDay,
     publishDay,
     addCustomCallSheetToDay,
@@ -153,7 +172,7 @@ export default function StripBoardDashboard() {
   const activeBoard: StripboardMaster | undefined = stripboardMasters.find(
     (m) => m.id === activeStripboardId
   );
-  const shootingDays: StripboardDay[] = activeBoard?.stripboard ?? [];
+  const shootingDays: StripboardDay[] = [...(activeBoard?.stripboard ?? [])].sort((a, b) => a.day - b.day);
   const displayDays: StripboardDay[] =
     shootingDays.length > 0
       ? shootingDays
@@ -340,6 +359,14 @@ export default function StripBoardDashboard() {
       toast.error("Failed to add day. Check console for details.");
     } finally {
       setAddingDay(false);
+    }
+  }
+
+  async function handleDayDateChange(dayId: string, dateValue: string) {
+    if (!dateValue || dayId === "placeholder-day-1") return;
+    const ok = await updateShootingDay(dayId, { shoot_date: dateValue });
+    if (!ok) {
+      toast.error("Failed to update shooting day date.");
     }
   }
 
@@ -535,14 +562,7 @@ export default function StripBoardDashboard() {
                 <span>Location</span>
                 <div className="flex items-center justify-end gap-1.5">
                   <span>Cast ID</span>
-                  <button
-                    onClick={() => setScriptBreakdownExpanded(false)}
-                    className="p-0.5 rounded hover:bg-white text-gray-400 hover:text-indigo-600 transition-colors cursor-pointer"
-                    title="Collapse Preview"
-                    type="button"
-                  >
-                    <Minimize2 className="w-[10px] h-[10px]" />
-                  </button>
+                  
                 </div>
               </div>
             ) : (
@@ -592,11 +612,7 @@ export default function StripBoardDashboard() {
                 ]
                   .filter(Boolean)
                   .join(" - ") || (comboTag ? comboTag.replace(" / ", " - ") : "—");
-                const location =
-                  typeof scene.shoot_location === "object" && scene.shoot_location !== null
-                    ? (scene.shoot_location as any).name ?? "—"
-                    : scene.shoot_location ?? "—";
-                const displayLocation = location !== "—" ? location : scene.scene_label;
+                const { locationLine: displayLocation } = parseSceneLabel(scene.scene_label);
                 const displayDescription = scene.is_present
                   ? `Completed sequence #${scene.scene_number}`
                   : `Action sequence awaiting schedule #${scene.scene_number}`;
@@ -800,6 +816,7 @@ export default function StripBoardDashboard() {
                   key={day.id}
                   day={day}
                   totalDays={Math.max(1, shootingDays.length)}
+                  allScenes={breakdownScenes}
                   isDraggingOver={draggingOverDay === day.id}
                   onDragOver={(e) => {
                     e.preventDefault();
@@ -883,6 +900,7 @@ export default function StripBoardDashboard() {
               >
                 <CallTimePopup
                   day={popupDay as any}
+                  onSelectDate={(dateValue) => handleDayDateChange(popupDay.id, dateValue)}
                   onAddCustomCallSheet={(sheet) => {
                     addCustomCallSheetToDay(popupDay.id, sheet);
                     toast.success("Custom call sheet added");
@@ -958,6 +976,7 @@ export default function StripBoardDashboard() {
 interface ColProps {
   day: StripboardDay;
   totalDays: number;
+  allScenes: BreakdownScene[];
   isDraggingOver: boolean;
   onDragOver: (e: React.DragEvent) => void;
   onDragLeave: () => void;
@@ -973,6 +992,7 @@ interface ColProps {
 function ShootingDayColumn({
   day,
   totalDays,
+  allScenes,
   isDraggingOver,
   onDragOver,
   onDragLeave,
@@ -1027,7 +1047,7 @@ function ShootingDayColumn({
               <div className="flex items-center gap-1.5">
                 <Clock className="w-[9px] h-[9px] shrink-0 text-[#4880FF]" />
                 <span className="text-[10px] font-semibold uppercase tracking-wide leading-none text-[#4880FF]">Regular</span>
-                <span className="text-[9px] font-medium leading-none bg-gray-100 text-gray-500 px-1.5 py-0.5 rounded">6am – 6pm</span>
+                <span className="text-[9px] font-medium leading-none bg-gray-100 text-gray-500 px-1.5 py-0.5 rounded">7am – 6pm</span>
               </div>
             </div>
           </div>
@@ -1063,40 +1083,38 @@ function ShootingDayColumn({
         style={{ scrollbarWidth: "thin" }}
       >
         {day.scenes.length > 0 && (
-          <div className="space-y-2">
+          <div>
             {day.scenes.map((placement) => {
               const sc = placement.breakdown;
               if (!sc) return null;
+              const fullScene = allScenes.find((s) => s.id === sc.id) ?? sc;
+              const pages = sc.pages || fullScene.pages || "";
               const tags = getComboTag(sc.scene_label);
+              const accentColor = tags ? (COMBO_ACCENT_COLORS[tags] ?? "#9CA3AF") : "#9CA3AF";
+              const { locationLine, setting } = parseSceneLabel(sc.scene_label);
               return (
                 <div
                   key={placement.id}
                   draggable
                   onDragStart={() => onSceneDragStart(sc, day.id, placement.id)}
-                  className="relative flex flex-col bg-white border border-gray-300 rounded-[14px] px-3 py-2.5 group transition-transform duration-200 hover:scale-[1.01]"
-                  style={{
-                    boxShadow: "0 1px 3px rgba(15,23,42,0.10)",
-                    borderLeftWidth: "8px",
-                    borderLeftColor: tags ? (COMBO_ACCENT_COLORS[tags] ?? "#9CA3AF") : "#9CA3AF",
-                  }}
+                  className={`relative flex flex-col p-2 mb-2 shadow-sm rounded-sm cursor-grab active:cursor-grabbing select-none transition-transform hover:scale-[1.01] group bg-white text-gray-900 border border-gray-200 border-l-[8px]${sc.is_present ? " opacity-70 grayscale" : ""}`}
+                  style={{ borderLeftColor: accentColor }}
                 >
-                  <div className="flex items-start justify-between gap-2 mb-1.5">
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 mb-0.5 min-w-0">
-                        <GripVertical className="w-3.5 h-3.5 text-gray-400 -ml-0.5 transition flex-shrink-0 cursor-grab active:cursor-grabbing" />
-                        <span className="text-lg leading-none font-bold text-gray-900">
-                          {sc.scene_number}
-                        </span>
-                        <div className="flex flex-col min-w-0 ml-0.5">
-                          <span className="text-xs font-bold text-[#111827] truncate uppercase leading-tight tracking-tight">
-                            {sc.scene_label}
-                          </span>
-                          {tags && (
-                            <span className="text-[10px] leading-none mt-0.5 font-medium text-[#374151] opacity-90">
-                              {tags.replace(" / ", " • ")}
-                            </span>
-                          )}
+                  <div className="flex items-start justify-between mb-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <GripVertical className="w-3.5 h-3.5 text-gray-400 -ml-1 flex-shrink-0" />
+                      <span className="font-bold text-lg leading-none font-mono">
+                        {sc.scene_number}
+                      </span>
+                      <div className="flex flex-col min-w-0 ml-1">
+                        <div className="font-bold text-xs uppercase tracking-tight truncate leading-tight">
+                          {locationLine}
                         </div>
+                        {setting && (
+                          <div className="text-[10px] opacity-80 font-medium leading-none mt-0.5">
+                            {setting}
+                          </div>
+                        )}
                       </div>
                     </div>
                     <div className="flex flex-col items-end shrink-0 ml-2 relative">
@@ -1107,31 +1125,27 @@ function ShootingDayColumn({
                       >
                         <X className="w-3 h-3" />
                       </button>
-                      {sc.pages && (
-                        <span className="text-xs font-bold bg-white/70 px-1.5 py-0.5 rounded border border-black/10 text-[#111827]">
-                          {sc.pages}
-                        </span>
-                      )}
+                      <span className="font-mono text-xs font-bold bg-white/50 px-1 rounded border border-black/10">
+                        {pages || "—"}
+                      </span>
                     </div>
                   </div>
-                  <p className="text-[10px] leading-tight font-medium text-[#374151] opacity-90 line-clamp-2 mb-2">
+                  <div className="text-[10px] leading-tight opacity-90 line-clamp-2 mb-2 font-medium">
                     {sc.description || `Action sequence awaiting schedule #${sc.scene_number}`}
-                  </p>
-                  <div className="flex items-center justify-between border-t border-black/10 pt-1.5 mt-auto min-h-[24px]">
+                  </div>
+                  <div className="flex items-center justify-between border-t border-black/10 pt-1.5 mt-auto">
                     <div className="flex -space-x-1.5">
-                      <div className="w-5 h-5 rounded-full bg-white border border-gray-300 flex items-center justify-center text-[9px] font-bold text-gray-700 shadow-sm">1</div>
-                      <div className="w-5 h-5 rounded-full bg-white border border-gray-300 flex items-center justify-center text-[9px] font-bold text-gray-700 shadow-sm">2</div>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      {tags && (
-                        <span
-                          className={`inline-flex items-center gap-1 text-[9px] font-bold px-1.5 py-0.5 rounded border border-black/10 ${COMBO_TAG_COLORS[tags] ?? "bg-gray-100 text-gray-500"}`}
+                      {(sc.characters ?? []).slice(0, 4).map((char, i) => (
+                        <div
+                          key={i}
+                          className="w-5 h-5 rounded-full bg-white border border-gray-300 flex items-center justify-center text-[9px] font-bold text-gray-700 shadow-sm z-0 relative"
+                          title={String(char)}
                         >
-                          <LocationTagIcon className="min-w-[10px] flex-shrink-0" leftAccentClassName="border-l-gray-400" />
-                          {tags}
-                        </span>
-                      )}
+                          {i + 1}
+                        </div>
+                      ))}
                     </div>
+                    <div className="flex gap-1" />
                   </div>
                 </div>
               );
