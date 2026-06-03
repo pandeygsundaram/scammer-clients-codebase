@@ -419,7 +419,7 @@ export default function CallSheetOverlay({
         .filter(([, desc]) => desc.trim())
         .map(([name, description]) => ({ name, description }));
       const payload = [{
-        id: activeCallSheetId,
+        id: currentDay.id,
         note: generalNotes,
         interval: { title: "Lunch", time: `${lunchStart} to ${lunchEnd}` },
         casts: castRows.map((c) => ({
@@ -748,23 +748,29 @@ export default function CallSheetOverlay({
                             <td className="border-b border-r border-gray-800 px-3 py-3 text-xs font-mono text-gray-600">
                               {(sc.characters ?? []).length > 0 ? (sc.characters ?? []).join(", ") : "1, 2"}
                             </td>
-                            <td className="border-b border-gray-800 px-2 py-2 text-center relative">
+                            <td
+                              className="border-b border-[#1E2939] relative"
+                              style={{ width: 58.57, height: 49, minWidth: 58.57 }}
+                            >
                               <button
                                 type="button"
                                 title={callSheetOptions.length <= 2 ? `Move to ${inactiveCallSheetOptions[0]?.name ?? "next"} Call` : "Choose call sheet"}
                                 onClick={() => handleSwitchClick(placement.id)}
                                 disabled={inactiveCallSheetOptions.length === 0}
-                                className="p-1 rounded hover:bg-gray-100 text-gray-400 hover:text-[#4880FF] disabled:opacity-40 disabled:hover:text-gray-400 flex flex-col items-center gap-0.5 mx-auto transition-colors"
+                                className="absolute flex flex-col items-center justify-center hover:bg-gray-100 hover:text-[#4880FF] disabled:opacity-30 transition-colors rounded-[4px]"
+                                style={{ left: 8.5, top: 8.5, width: 41.57, height: 32, padding: 4, gap: 2 }}
                               >
                                 {callSheetOptions.length <= 2 ? (
-                                  <ArrowRight className="w-2.5 h-2.5" />
+                                  <ArrowRight style={{ width: 10, height: 10, color: "#99A1AF" }} />
                                 ) : (
-                                  <ChevronDown className="w-2.5 h-2.5" />
+                                  <ChevronDown style={{ width: 10, height: 10, color: "#99A1AF" }} />
                                 )}
-                                <span className="text-[8px] font-black uppercase tracking-wide whitespace-nowrap">Switch</span>
+                                <span style={{ fontFamily: "Inter, sans-serif", fontWeight: 900, fontSize: 8, lineHeight: "12px", textAlign: "center", letterSpacing: "0.2px", textTransform: "uppercase", color: "#99A1AF", width: 35 }}>
+                                  Switch
+                                </span>
                               </button>
                               {switchMenuPlacementId === placement.id && callSheetOptions.length > 2 && (
-                                <div className="absolute right-2 top-11 z-20 min-w-36 bg-white border border-gray-200 shadow-lg rounded-md py-1 text-left">
+                                <div className="absolute right-0 top-full z-20 min-w-36 bg-white border border-gray-200 shadow-lg rounded-md py-1 text-left">
                                   {inactiveCallSheetOptions.map((cs) => (
                                     <button
                                       key={cs.id}
