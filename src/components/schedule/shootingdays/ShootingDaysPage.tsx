@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
 import { parseISO } from "date-fns";
 import { LayoutGrid, List, CheckCircle2, Clock, Clock3, CalendarDays, PlayCircle, ChevronDown, Users, MapPin, Pencil } from "lucide-react";
 import TrackStatusModal from "@/components/schedule/stripboard/TrackStatusModal";
@@ -26,8 +25,7 @@ function sceneColor(ie: string, dn: string): string {
 }
 
 export default function ShootingDaysPage() {
-  const router = useRouter();
-  const { stripboardMasters, activeStripboardId, loading, fetchStripboards } = useStripBoardStore();
+const { stripboardMasters, activeStripboardId, loading, fetchStripboards } = useStripBoardStore();
   const movieId: string = useSelectedMovieId();
 
   const activeBoard = stripboardMasters.find((m) => m.id === activeStripboardId);
@@ -133,7 +131,7 @@ export default function ShootingDaysPage() {
             ))}
           </div>
         ) : (
-          <ListView days={filtered} onViewDetails={(d) => setDetailDayId(d.id)} onEdit={() => router.push("/schedule/strip-board/dashboard")} />
+          <ListView days={filtered} onViewDetails={(d) => setDetailDayId(d.id)} onEdit={() => {}} />
         )}
       </div>
 
