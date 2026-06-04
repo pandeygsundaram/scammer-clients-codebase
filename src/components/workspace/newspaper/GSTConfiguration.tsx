@@ -46,7 +46,7 @@ export function GSTConfiguration({ onSave, mediaType = "newsagency" }: GSTConfig
       if (!profile) {
         setProfileId(null);
         setGstRate(5);
-        console.log("No profile found yet. Using default GST rate (5%).");
+       
         return;
       }
 
@@ -67,7 +67,7 @@ export function GSTConfiguration({ onSave, mediaType = "newsagency" }: GSTConfig
     try {
       setSaving(true);
       await agencyProfileAPI.updateGST(gstRate, mediaType);
-      toast.success("GST rate updated successfully");
+
       onSave?.(gstRate);
     } catch (error) {
       console.error("Error saving GST rate:", error);
@@ -95,15 +95,15 @@ export function GSTConfiguration({ onSave, mediaType = "newsagency" }: GSTConfig
   return (
     <div className="bg-white border border-slate-200 shadow-sm rounded-xl overflow-hidden max-w-2xl">
       <div className="bg-[#F0F5FF] px-6 py-4 border-b border-[#D6E4FF]">
-        <h3 className="text-lg font-medium text-slate-800">GST Configuration</h3>
+        <h3 className="text-[18ps] font-medium text-[#1D293D]">GST Configuration</h3>
         <p className="text-sm text-slate-500 mt-1">Set the Goods and Services Tax rate for ad bookings</p>
       </div>
 
       <div className="p-6 space-y-6">
         {/* Info Box */}
         <div className="bg-blue-50/50 border border-blue-100 rounded-lg p-3 flex items-start gap-2.5">
-          <Info className="w-4 h-4 text-blue-600 mt-0.5 shrink-0" />
-          <p className="text-[14px] text-blue-700 leading-relaxed">
+          <Info className="w-3 h-3 text-[#1447E6] mt-1 shrink-0" />
+          <p className="text-[12px] text-[#1447E6] leading-relaxed">
             <span className="font-semibold">Calculation Note:</span> GST is applied on top of the final calculated price (Base Price × Position × Day). 
             Total Payable = Final Price + (Final Price × GST Rate / 100).
           </p>
@@ -111,13 +111,13 @@ export function GSTConfiguration({ onSave, mediaType = "newsagency" }: GSTConfig
 
         {/* GST Rate Selection */}
         <div className="space-y-3">
-          <label className="block text-sm font-medium text-slate-700">
-            GST Rate (%)
+          <label className="block text-[12px] font-bold uppercase text-[#62748E]">
+            Select GST Slab
           </label>
 
           {/* Buttons + Multiplier (same row) */}
           <div className="flex items-center gap-3 flex-wrap">
-            <div className="flex gap-3">
+            <div className="flex gap-3 w-full">
               {GST_OPTIONS.map((rate) => (
                 <motion.button
                   key={rate}
@@ -125,27 +125,31 @@ export function GSTConfiguration({ onSave, mediaType = "newsagency" }: GSTConfig
                   onClick={() => setGstRate(rate)}
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
-                  className={`relative h-14 w-24 rounded-lg border-2 transition-all ${
+                  className={`relative h-14 w-[25%] rounded-lg border-2 transition-all ${
                     gstRate === rate
-                      ? "border-[#4880FF] bg-[#F0F5FF]"
-                      : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50"
+                      ? "border-[#4880FF] bg-[#EEF4FF]"
+                      : "border-[#E2E8F0] bg-[#FFFFFF] hover:border-[[#4880FF]] hover:bg-[#EEF4FF]"
                   }`}
                 >
                   <div className="flex flex-col items-center justify-center h-full">
                     <span
-                      className={`text-base font-medium ${
+                      className={`text-[22px] font-[600] ${
                         gstRate === rate ? "text-[#4880FF]" : "text-slate-900"
                       }`}
                     >
-                      {rate}%
+                      {rate}<span
+                      className={`text-[13px] font-[500] ${
+                        gstRate === rate ? "text-[#4880FF]" : "text-slate-900"
+                      }`}
+                    >%</span>
                     </span>
-                    <span
+                    {/* <span
                       className={`text-[10px] mt-0.5 ${
                         gstRate === rate ? "text-[#4880FF]" : "text-slate-500"
                       }`}
                     >
                       {(1 + rate / 100).toFixed(2)}x
-                    </span>
+                    </span> */}
                   </div>
 
                   {gstRate === rate && (
@@ -170,9 +174,9 @@ export function GSTConfiguration({ onSave, mediaType = "newsagency" }: GSTConfig
             </div>
 
             {/* Multiplier chip beside buttons */}
-            <div className="h-14 px-4 bg-[#F0F5FF] border border-[#D6E4FF] rounded-lg flex items-center text-[#4880FF] font-medium text-sm">
+            {/* <div className="h-14 px-4 bg-[#F0F5FF] border border-[#D6E4FF] rounded-lg flex items-center text-[#4880FF] font-medium text-sm">
               Multiplier: {multiplier.toFixed(2)}x
-            </div>
+            </div> */}
           </div>
 
           <p className="text-sm text-slate-500">
@@ -201,7 +205,7 @@ export function GSTConfiguration({ onSave, mediaType = "newsagency" }: GSTConfig
         </div>
 
         {/* Save Button */}
-        <div className="pt-2 flex justify-end">
+        <div className="pt-2 flex justify-start">
           <motion.button
             onClick={handleSave}
             disabled={saving}

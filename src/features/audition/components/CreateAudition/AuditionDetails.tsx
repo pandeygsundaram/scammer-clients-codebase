@@ -109,640 +109,463 @@ export default function AuditionDetails({
   );
 
   return (
-    <Accordion type="single" defaultValue="audition-section" collapsible>
-      <AccordionItem
-        value="audition-section"
-        className="border rounded-lg px-0 shadow-sm border-b-4 border-b-green-500 bg-white"
-      >
-        <AccordionTrigger className="hover:no-underline px-4 py-3 bg-slate-50/50 border-b border-slate-200 shadow-sm">
-          <div className="flex flex-1 items-center justify-between mr-4">
-            <div className="flex items-center gap-2">
-              <Video className="w-5 h-5 text-green-600" />
-              <span className="text-base font-semibold text-slate-800 text-[20px]">
-                {isCast ? "Audition Details" : "Interview Details"}
-              </span>
-            </div>
-          </div>
-        </AccordionTrigger>
+    <div className="space-y-4">
+      {/* OVERALL HEADER */}
+  
 
-        <AccordionContent className="p-4 pt-6">
-          <div className="space-y-6">
-            <div className="p-4 bg-green-50 border-l-4 border-l-green-600 rounded">
+      <Accordion type="multiple" defaultValue={["audition-section", "production-section"]} className="space-y-6">
+        {/* AUDITION DETAILS SECTION */}
+        <AccordionItem
+          value="audition-section"
+          className="border border-zinc-300 rounded-xl shadow-sm overflow-hidden bg-white transition-all"
+        >
+          <AccordionTrigger className="hover:no-underline px-5 py-4 bg-zinc-50/50 border-b border-zinc-200">
+            <div className="flex flex-1 items-center justify-between mr-4">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-full bg-emerald-50 flex items-center justify-center">
+                  <Video className="w-5 h-5 text-emerald-600" />
+                </div>
+                <div className="text-left">
+                  <span className="text-base font-bold text-slate-900 block">
+                    {isCast ? "Audition Details" : "Interview Details"}
+                  </span>
+                  <p className="text-[11px] text-zinc-500 font-normal">
+                    Format, schedule, and submission guidelines
+                  </p>
+                </div>
+              </div>
+            </div>
+          </AccordionTrigger>
+
+          <AccordionContent className="p-4 pt-6 space-y-6">
+            <div className="p-4 bg-emerald-50 border-l-4 border-l-[#10B981] rounded">
               <div className="flex gap-2">
-                <Video className="w-5 h-5 text-green-600 shrink-0 mt-0.5" />
+                <Video className="w-5 h-5 text-[#10B981] shrink-0 mt-0.5" />
                 <div>
                   <p className="font-semibold text-sm">
-                    {isCast
-                      ? "Audition Process & Requirements"
-                      : "Interview & Application Process"}
+                    {isCast ? "Audition Process & Requirements" : "Interview & Application Process"}
                   </p>
                   <p className="text-xs text-muted-foreground mt-1">
-                    {isCast
-                      ? "How, when, and where auditions will take place"
-                      : "How, when, and where interviews/meetings will take place"}
+                    Specify how talent should audition (In-person, Self-tape, Hybrid), dates, locations, and submission guidelines.
                   </p>
                 </div>
               </div>
             </div>
 
-            <div>
-              <Label htmlFor="auditionFormat" className="">
+            <div className="space-y-2">
+              <Label htmlFor="auditionFormat" className="text-[13px] font-bold text-[#111827]">
                 Audition Format <span className="text-red-500">*</span>
               </Label>
               <Select
                 value={formData.auditionFormat}
                 onValueChange={(v) => updateField("auditionFormat", v)}
               >
-                <SelectTrigger id="auditionFormat" className="mt-2">
-                  <SelectValue placeholder={"Select audition format"} />
+                <SelectTrigger id="auditionFormat" className="rounded-xl border-zinc-200">
+                  <SelectValue placeholder="Select audition format" />
                 </SelectTrigger>
                 <SelectContent>
-                  {Object.entries(AUDITION_FORMAT_CHOICES).map(
-                    ([key, label]) => (
-                      <SelectItem key={key} value={key}>
-                        {label}
-                      </SelectItem>
-                    ),
-                  )}
+                  {Object.entries(AUDITION_FORMAT_CHOICES).map(([key, label]) => (
+                    <SelectItem key={key} value={key}>{label}</SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {/* Audition Start Date */}
-              <div className="mt-0">
-                <DatePicker
-                  label="Audition Start Date"
-                  value={formData.auditionStartDate || ""}
-                  onChange={(value) => updateField("auditionStartDate", value)}
-                  minDate="2024-01-01"
-                  placeholder="Select audition date"
-                />
-              </div>
-
-              {/* Audition End Date */}
-              <div className="mt-0">
-                <DatePicker
-                  label="Audition End Date"
-                  value={formData.auditionEndDate || ""}
-                  onChange={(value) => updateField("auditionEndDate", value)}
-                  minDate={formData.auditionStartDate || "2024-01-01"}
-                  placeholder="Select end date"
-                />
-              </div>
-
-              {/* Callback Date */}
-              <div className="mt-0">
-                <DatePicker
-                  label="Callback Date"
-                  value={formData.callbackDate || ""}
-                  onChange={(value) => updateField("callbackDate", value)}
-                  minDate={
-                    formData.auditionEndDate || formData.auditionStartDate
-                  }
-                  placeholder="Select callback date"
-                />
-              </div>
+              <DatePicker
+                label="Audition Start Date"
+                value={formData.auditionStartDate || ""}
+                onChange={(value) => updateField("auditionStartDate", value)}
+                placeholder="Select date"
+                className="rounded-xl"
+              />
+              <DatePicker
+                label="Audition End Date"
+                value={formData.auditionEndDate || ""}
+                onChange={(value) => updateField("auditionEndDate", value)}
+                placeholder="Select date"
+                className="rounded-xl"
+              />
+              <DatePicker
+                label="Callback Date"
+                value={formData.callbackDate || ""}
+                onChange={(value) => updateField("callbackDate", value)}
+                placeholder="Select date"
+                className="rounded-xl"
+              />
             </div>
 
-            {["self_tape", "hybrid"].includes(formData.auditionFormat) && (
-              <div className="border border-slate-200 rounded-xl bg-white shadow-sm overflow-hidden">
-                {/* Section Header */}
-                <div className="flex items-center gap-3 px-5 py-3.5 bg-linear-to-r from-slate-50 to-white border-b border-slate-100">
-                  <div className="p-2 bg-blue-100 rounded-lg">
-                    <Video className="w-4 h-4 text-blue-600" />
-                  </div>
-                  <div>
-                    <h4 className="font-semibold text-slate-900">
-                      Self-Tape Specifications
-                    </h4>
-                    <p className="text-xs text-slate-500 mt-0.5">
-                      Define video submission requirements for talent
-                    </p>
-                  </div>
-                </div>
-
-                <div className="p-5 space-y-5">
-                  {/* Video Format Selection */}
-                  <div>
-                    <Label className="text-sm font-semibold text-slate-900">
-                      Video Format
-                    </Label>
-                    <div
-                      onClick={() => {
-                        const current =
-                          formData.selfTapeSpecs?.videoFormat ?? false;
-
-                        updateField("selfTapeSpecs", {
-                          ...formData.selfTapeSpecs,
-                          videoFormat: !current,
-                        });
-                      }}
-                      className={`
-    mt-2 rounded-xl border cursor-pointer transition-all duration-200 overflow-hidden
-    ${
-      formData.selfTapeSpecs?.videoFormat
-        ? "border-blue-400 shadow-sm shadow-blue-100"
-        : "border-slate-200 hover:border-slate-300"
-    }
-  `}
-                    >
-                      {/* Main Toggle Row */}
-                      <div
-                        className={`flex items-start gap-3 px-3.5 py-3 transition-colors duration-200 ${
-                          formData.selfTapeSpecs?.videoFormat
-                            ? "bg-linear-to-r from-blue-50 to-blue-50/30"
-                            : "bg-white hover:bg-slate-50/60"
-                        }`}
-                      >
-                        <div
-                          className={`
-        w-[18px] h-[18px] rounded flex items-center justify-center transition-all duration-200 border-2 shrink-0
-        ${
-          formData.selfTapeSpecs?.videoFormat
-            ? "bg-blue-600 border-blue-600 text-white"
-            : "border-slate-300 bg-white"
-        }
-      `}
-                        >
-                          {formData.selfTapeSpecs?.videoFormat && (
-                            <svg
-                              width="10"
-                              height="10"
-                              viewBox="0 0 24 24"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="4"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                            >
-                              <polyline points="20 6 9 17 4 12"></polyline>
-                            </svg>
-                          )}
-                        </div>
-
-                        <div className="flex-1 min-w-0">
-                          <div className="text-sm font-semibold text-slate-900">
-                            Audition Video
-                          </div>
-                          <div className="text-xs text-slate-500 mt-0.5">
-                            Talent must upload a video based on script
-                          </div>
-                        </div>
-
-                        <div className="flex items-center gap-1 shrink-0">
-                          <span
-                            className={`px-2 py-0.5 text-[10px] font-semibold rounded-md ${
-                              formData.selfTapeSpecs?.videoFormat
-                                ? "bg-blue-100 text-blue-700"
-                                : "bg-slate-100 text-slate-500"
-                            }`}
-                          >
-                            MP4
-                          </span>
-                          <span
-                            className={`px-2 py-0.5 text-[10px] font-semibold rounded-md ${
-                              formData.selfTapeSpecs?.videoFormat
-                                ? "bg-blue-100 text-blue-700"
-                                : "bg-slate-100 text-slate-500"
-                            }`}
-                          >
-                            MOV
-                          </span>
-                        </div>
-                      </div>
-
-                      {/* Info Note */}
-                      {formData.selfTapeSpecs?.videoFormat && (
-                        <div className="px-3.5 py-2.5 bg-blue-50/50 border-t border-blue-100 flex items-start gap-2">
-                          <Info className="w-3.5 h-3.5 text-blue-400 mt-0.5 shrink-0" />
-                          <p className="text-[11px] text-blue-600/90 leading-relaxed">
-                            Cast & Crew will upload in{" "}
-                            <span className="font-semibold text-blue-700">
-                              MP4
-                            </span>{" "}
-                            or{" "}
-                            <span className="font-semibold text-blue-700">
-                              MOV
-                            </span>{" "}
-                            format directly through the platform.
-                          </p>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Video Details Grid */}
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <Label
-                        htmlFor="maxLength"
-                        className="text-sm font-semibold text-slate-700"
-                      >
-                        Max Video Length
-                      </Label>
-                      <Input
-                        id="maxLength"
-                        placeholder="e.g., 3 minutes"
-                        value={formData.selfTapeSpecs?.maxLength || ""}
-                        onChange={(e) =>
-                          updateField("selfTapeSpecs", {
-                            ...formData.selfTapeSpecs,
-                            maxLength: e.target.value,
-                          })
-                        }
-                        className="mt-1.5"
-                      />
-                    </div>
-                    <div>
-                      <Label
-                        htmlFor="backgroundType"
-                        className="text-sm font-semibold text-slate-700"
-                      >
-                        Background Type
-                      </Label>
-                      <Input
-                        id="backgroundType"
-                        placeholder="e.g., Plain wall, neutral"
-                        value={formData.selfTapeSpecs?.backgroundType || ""}
-                        onChange={(e) =>
-                          updateField("selfTapeSpecs", {
-                            ...formData.selfTapeSpecs,
-                            backgroundType: e.target.value,
-                          })
-                        }
-                        className="mt-1.5"
-                      />
-                    </div>
-                  </div>
-
-                  {/* Slate Requirement */}
-                  <div
-                    onClick={() => {
-                      updateField("selfTapeSpecs", {
-                        ...formData.selfTapeSpecs,
-                        slateRequired: !formData.selfTapeSpecs?.slateRequired,
-                      });
-                    }}
-                    className={`
-    mt-2 rounded-xl border cursor-pointer transition-all duration-200 overflow-hidden
-    ${
-      formData.selfTapeSpecs?.slateRequired
-        ? "border-blue-400 shadow-sm shadow-blue-100"
-        : "border-slate-200 hover:border-slate-300"
-    }
-  `}
-                  >
-                    <div
-                      className={`flex items-start gap-3 px-3.5 py-3 transition-colors duration-200 ${
-                        formData.selfTapeSpecs?.slateRequired
-                          ? "bg-linear-to-r from-blue-50 to-blue-50/30"
-                          : "bg-white hover:bg-slate-50/60"
-                      }`}
-                    >
-                      <div
-                        className={`
-        w-[18px] h-[18px] rounded flex items-center justify-center transition-all duration-200 border-2 shrink-0
-        ${
-          formData.selfTapeSpecs?.slateRequired
-            ? "bg-blue-600 border-blue-600 text-white"
-            : "border-slate-300 bg-white"
-        }
-      `}
-                      >
-                        {formData.selfTapeSpecs?.slateRequired && (
-                          <svg
-                            width="10"
-                            height="10"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="4"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          >
-                            <polyline points="20 6 9 17 4 12" />
-                          </svg>
-                        )}
-                      </div>
-
-                      <div className="flex-1 min-w-0">
-                        <div className="text-sm font-semibold text-slate-900">
-                          Slate Audition (brief 10–20 sec intro)
-                        </div>
-                        <div className="text-xs text-slate-500 mt-0.5">
-                          Cast Name, Age/Range, Height, Location, Profile turns
-                          must appear before performance.
-                        </div>
-                      </div>
-                    </div>
-
-                    {formData.selfTapeSpecs?.slateRequired && (
-                      <div className="px-3.5 py-2.5 bg-blue-50/50 border-t border-blue-100 flex items-start gap-2">
-                        <Info className="w-3.5 h-3.5 text-blue-400 mt-0.5 shrink-0" />
-                        <p className="text-[11px] text-blue-600/90 leading-relaxed">
-                          Talent must include a short slate introduction before
-                          performing.
-                        </p>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </div>
-            )}
-
             {["in_person", "hybrid"].includes(formData.auditionFormat) && (
-              <>
-                <div>
-                  <Separator className="mb-4" />
-                  <h4 className="font-semibold mb-3">Audition Timing</h4>
-                  <div className="p-3 bg-slate-50 rounded-lg border border-slate-200">
-                    <div className="flex items-center space-x-2">
-                      <Checkbox
-                        id="hasAuditionTime"
-                        checked={(formData as any).has_audition_timing || false}
-                        onCheckedChange={(c) =>
-                          updateField("has_audition_timing" as any, c)
-                        }
-                      />
-                      <Label
-                        htmlFor="hasAuditionTime"
-                        className="text-sm font-medium text-slate-700 cursor-pointer"
-                      >
-                        Specific audition time is scheduled
-                      </Label>
-                    </div>
-
-                    {(formData as any).has_audition_timing && (
-                      <div className="mt-3 grid grid-cols-2 gap-4">
-                        {/* START TIME */}
-                        <div>
-                          <Label htmlFor="auditionTimeFrom" className="text-sm">
-                            From
-                          </Label>
-
-                          <div className="mt-1">
-                            <TimePicker
-                              value={formData.audition_start_time}
-                              onChange={(time: string) =>
-                                updateField("audition_start_time", time)
-                              }
-                            />
-                          </div>
-                        </div>
-
-                        {/* END TIME */}
-                        <div>
-                          <Label htmlFor="auditionTimeTo" className="text-sm">
-                            To
-                          </Label>
-
-                          <div className="mt-1">
-                            <TimePicker
-                              value={formData.audition_end_time}
-                              onChange={(time: string) =>
-                                updateField("audition_end_time", time)
-                              }
-                            />
-                          </div>
-                        </div>
-                      </div>
-                    )}
+              <div className="space-y-6">
+                <div className="space-y-3">
+                  <h4 className="text-[13px] font-bold text-[#111827]">Audition Timing</h4>
+                  <div className="flex items-center gap-2 mb-3">
+                    <Checkbox
+                      id="hasAuditionTime"
+                      checked={formData.has_audition_timing || false}
+                      onCheckedChange={(c) => updateField("has_audition_timing", !!c)}
+                      className="data-[state=checked]:bg-[#10B981] border-zinc-300"
+                    />
+                    <Label htmlFor="hasAuditionTime" className="text-[13px] font-medium text-zinc-600 cursor-pointer">
+                      Specific audition time is scheduled
+                    </Label>
                   </div>
-                  <Separator className="mt-6" />
+
+                  {formData.has_audition_timing && (
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="space-y-1.5">
+                        <Label className="text-[12px] font-bold text-zinc-500 uppercase tracking-wider">From</Label>
+                        <TimePicker
+                          value={formData.audition_start_time}
+                          onChange={(time: string) => updateField("audition_start_time", time)}
+                        />
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label className="text-[12px] font-bold text-zinc-500 uppercase tracking-wider">To</Label>
+                        <TimePicker
+                          value={formData.audition_end_time}
+                          onChange={(time: string) => updateField("audition_end_time", time)}
+                        />
+                      </div>
+                    </div>
+                  )}
                 </div>
 
-                <div className="p-4 border rounded-lg">
-                  <h4 className="font-semibold mb-3">Audition Location</h4>
-
-                  <div className="mb-4">
-                    <Label htmlFor="auditionAddress" className="text-sm">
-                      Address
-                    </Label>
+                <div className="space-y-4">
+                  <h4 className="text-[13px] font-bold text-[#111827]">Audition Location</h4>
+                  <div className="space-y-2">
+                    <Label htmlFor="auditionAddress" className="text-[12px] font-bold text-zinc-500 uppercase tracking-wider">Address</Label>
                     <Input
                       id="auditionAddress"
                       placeholder="Enter full address"
                       value={formData.auditionLocation || ""}
-                      onChange={(e) =>
-                        updateField("auditionLocation", e.target.value)
-                      }
-                      className="mt-2"
+                      onChange={(e) => updateField("auditionLocation", e.target.value)}
+                      className="rounded-xl border-zinc-200"
                     />
                   </div>
-
-                  <div className="grid grid-cols-3 gap-4 mb-4">
-                    <div>
-                      <Label htmlFor="auditionState" className="text-sm">
-                        State
-                      </Label>
+                  <div className="grid grid-cols-3 gap-3">
+                    <div className="space-y-2">
+                      <Label className="text-[12px] font-bold text-zinc-500 uppercase tracking-wider">City</Label>
                       <Input
-                        id="auditionState"
-                        placeholder="e.g., Maharashtra"
-                        value={formData.auditionState || ""}
-                        onChange={(e) =>
-                          updateField("auditionState", e.target.value)
-                        }
-                        className="mt-2"
-                      />
-                    </div>
-                    <div>
-                      <Label htmlFor="auditionCity" className="text-sm">
-                        City
-                      </Label>
-                      <Input
-                        id="auditionCity"
-                        placeholder="e.g., Mumbai"
+                        placeholder="e.g. Mumbai"
                         value={formData.auditionCity || ""}
-                        onChange={(e) =>
-                          updateField("auditionCity", e.target.value)
-                        }
-                        className="mt-2"
+                        onChange={(e) => updateField("auditionCity", e.target.value)}
+                        className="rounded-xl border-zinc-200"
                       />
                     </div>
-                    <div>
-                      <Label htmlFor="auditionPincode" className="text-sm">
-                        Pin Code
-                      </Label>
+                    <div className="space-y-2">
+                      <Label className="text-[12px] font-bold text-zinc-500 uppercase tracking-wider">Pin Code</Label>
                       <Input
-                        id="auditionPincode"
-                        type="number"
-                        placeholder="e.g., 400001"
+                        placeholder="e.g. 400001"
                         value={formData.auditionPincode || ""}
-                        onChange={(e) =>
-                          updateField("auditionPincode", e.target.value)
-                        }
-                        className="mt-2"
+                        onChange={(e) => updateField("auditionPincode", e.target.value)}
+                        className="rounded-xl border-zinc-200"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label className="text-[12px] font-bold text-zinc-500 uppercase tracking-wider">State</Label>
+                      <Input
+                        placeholder="e.g. Maharashtra"
+                        value={formData.auditionState || ""}
+                        onChange={(e) => updateField("auditionState", e.target.value)}
+                        className="rounded-xl border-zinc-200"
                       />
                     </div>
                   </div>
-
-                  <div>
-                    <Label htmlFor="auditionMapLink" className="text-sm">
-                      Upload Google Map Location Link
-                    </Label>
+                  <div className="space-y-2">
+                    <Label className="text-[12px] font-bold text-zinc-500 uppercase tracking-wider">Upload Google Map Location Link</Label>
                     <Input
-                      id="auditionMapLink"
                       placeholder="Paste Google Maps link here"
-                      value={(formData as any).auditionMapLink || ""}
-                      onChange={(e) =>
-                        updateField("auditionMapLink" as any, e.target.value)
-                      }
-                      className="mt-2"
+                      value={formData.auditionMapLink || ""}
+                      onChange={(e) => updateField("auditionMapLink", e.target.value)}
+                      className="rounded-xl border-zinc-200"
                     />
                   </div>
                 </div>
-              </>
+              </div>
+            )}
+
+            {["self_tape", "hybrid"].includes(formData.auditionFormat) && (
+              <div className="border border-zinc-100 rounded-2xl bg-white shadow-sm overflow-hidden">
+                <div className="flex items-center gap-3 px-5 py-3.5 bg-zinc-50/50 border-b border-zinc-100">
+                  <div className="p-2 bg-blue-100 rounded-lg">
+                    <Video className="w-4 h-4 text-blue-600" />
+                  </div>
+                  <div>
+                    <h4 className="font-semibold text-zinc-900">Self-Tape Specifications</h4>
+                    <p className="text-xs text-zinc-500">Define video submission requirements</p>
+                  </div>
+                </div>
+                <div className="p-5 space-y-4">
+                  <label className="flex items-center gap-3 p-3 border border-zinc-100 rounded-xl hover:bg-slate-50 transition-colors cursor-pointer">
+                    <Checkbox
+                      checked={formData.selfTapeSpecs?.videoFormat || false}
+                      onCheckedChange={(c) => updateField("selfTapeSpecs", { ...formData.selfTapeSpecs, videoFormat: !!c })}
+                      className="data-[state=checked]:bg-[#10B981]"
+                    />
+                    <div>
+                      <span className="text-[13px] font-bold text-zinc-900 block">Audition Video Required</span>
+                      <span className="text-[11px] text-zinc-500">Talent must upload a video based on script (MP4, MOV)</span>
+                    </div>
+                  </label>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-1.5">
+                      <Label className="text-[12px] font-bold text-zinc-500">Max Video Length</Label>
+                      <Input
+                        placeholder="e.g. 3 minutes"
+                        value={formData.selfTapeSpecs?.maxLength || ""}
+                        onChange={(e) => updateField("selfTapeSpecs", { ...formData.selfTapeSpecs, maxLength: e.target.value })}
+                        className="rounded-xl border-zinc-200"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label className="text-[12px] font-bold text-zinc-500">Background Type</Label>
+                      <Input
+                        placeholder="e.g. Plain neutral wall"
+                        value={formData.selfTapeSpecs?.backgroundType || ""}
+                        onChange={(e) => updateField("selfTapeSpecs", { ...formData.selfTapeSpecs, backgroundType: e.target.value })}
+                        className="rounded-xl border-zinc-200"
+                      />
+                    </div>
+                  </div>
+
+                  <label className="flex items-center gap-3 p-3 border border-zinc-100 rounded-xl hover:bg-slate-50 transition-colors cursor-pointer">
+                    <Checkbox
+                      checked={formData.selfTapeSpecs?.slateRequired || false}
+                      onCheckedChange={(c) => updateField("selfTapeSpecs", { ...formData.selfTapeSpecs, slateRequired: !!c })}
+                      className="data-[state=checked]:bg-[#10B981]"
+                    />
+                    <div>
+                      <span className="text-[13px] font-bold text-zinc-900 block">Slate Required (10-20 sec intro)</span>
+                      <span className="text-[11px] text-zinc-500">Name, Age, Height, and Profile turns</span>
+                    </div>
+                  </label>
+                </div>
+              </div>
             )}
 
             {isCast && (
-              <>
-                <Separator />
-                <div className="space-y-2">
-                  <Label htmlFor="auditionSlides" className="font-semibold">
-                    Sides / Script Excerpt (if available)
-                  </Label>
-
-                  <label
-                    htmlFor="auditionSlides"
-                    className={`group relative flex cursor-pointer items-center justify-between rounded-lg border px-3 py-3 transition-all ${"border-dashed border-zinc-300 bg-zinc-50 hover:border-zinc-400 hover:bg-zinc-100"}`}
+              <div className="space-y-6">
+                <div className="space-y-3">
+                  <Label className="text-[13px] font-bold text-[#111827]">Sides / Script Excerpt (if available)</Label>
+                  <div
+                    onClick={() => document.getElementById("auditionSlides")?.click()}
+                    className="border-2 border-dashed border-zinc-200 rounded-2xl p-8 flex flex-col items-center justify-center gap-3 bg-zinc-50/30 hover:bg-zinc-50 hover:border-blue-400 transition-all cursor-pointer group"
                   >
-                    <div className="flex items-center gap-2">
-                      <div className="flex h-9 w-9 items-center justify-center rounded-lg shadow-white">
-                        {formData.auditionSlides ? (
-                          <FileText className="size-6 text-blue-500" />
-                        ) : (
-                          <Upload className="h-4 w-4 text-zinc-500 group-hover:text-zinc-700 transition-colors" />
-                        )}
-                      </div>
-
-                      <div className="leading-tight">
-                        <p className="text-sm font-medium text-zinc-800">
-                          {formData.auditionSlides
-                            ? formData.auditionSlides.name
-                            : "Click to upload"}
-                        </p>
-                        <p className="text-xs text-zinc-500">
-                          PDF, TXT (max 5MB)
-                        </p>
-                      </div>
+                    <div className="w-12 h-12 rounded-full bg-blue-50 flex items-center justify-center group-hover:bg-blue-100 transition-colors">
+                      <FileText className="w-6 h-6 text-[#4880FF]" />
                     </div>
-
-                    <span className="text-sm font-semibold pr-2 text-black group-hover:text-zinc-600 transition-colors">
-                      Browse
-                    </span>
-
+                    <div className="text-center">
+                      <p className="text-sm font-bold text-zinc-900">
+                        {formData.auditionSlides ? formData.auditionSlides.name : "Click to Upload Script (Only PDF Format)"}
+                      </p>
+                      <p className="text-[12px] text-zinc-500">Max file size 5MB</p>
+                    </div>
                     <Input
                       id="auditionSlides"
                       type="file"
-                      accept=".pdf,.txt"
+                      accept=".pdf"
                       className="hidden"
                       onChange={(e) => {
                         const file = e.target.files?.[0];
-                        if (!file) return;
-
-                        if (file.size > 5 * 1024 * 1024) {
-                          alert("File must be under 5MB");
-                          return;
-                        }
-
-                        updateField("auditionSlides", file);
-                        setPreviewOpen("preview"); // 👈 auto open
+                        if (file) updateField("auditionSlides", file);
                       }}
                     />
-                  </label>
-
-                  {/* COLLAPSIBLE PREVIEW */}
-                  {formData.auditionSlides && (
-                    <Accordion
-                      type="single"
-                      collapsible
-                      value={previewOpen}
-                      onValueChange={(value) => setPreviewOpen(value)}
-                      className="mt-3"
-                    >
-                      <AccordionItem
-                        value="preview"
-                        className="border-t bg-white"
-                      >
-                        <AccordionTrigger className="px-4 py-3 bg-slate-50/50 shadow-sm data-[state=closed]:border-b data-[state=closed]:border-slate-200">
-                          <div className="flex items-center gap-2 text-sm">
-                            <FileText className="w-4 h-4 text-zinc-500" />
-                            <span className="truncate max-w-[220px]">
-                              {formData.auditionSlides.name}
-                            </span>
-                            {/* <button
-                              type="button"
-                              onClick={() => {
-                                updateField("auditionSlides", null);
-                                setPreviewOpen(undefined); // 👈 close
-                              }}
-                              className="text-zinc-400 hover:text-zinc-700 transition-colors"
-                            >
-                              <X className="h-4 w-4" />
-                            </button> */}
-                          </div>
-                          <div className="w-full h-[3px] bg-red-500"></div>
-                        </AccordionTrigger>
-
-                        <AccordionContent className="p-0 space-y-2">
-                          {/* PDF Preview */}
-                          {formData.auditionSlides.type ===
-                            "application/pdf" && (
-                            <iframe
-                              src={URL.createObjectURL(formData.auditionSlides)}
-                              className="w-full h-96 rounded border"
-                            />
-                          )}
-
-                          {/* Non-PDF files */}
-                          {formData.auditionSlides.type !==
-                            "application/pdf" && (
-                            <a
-                              href={URL.createObjectURL(
-                                formData.auditionSlides,
-                              )}
-                              target="_blank"
-                              className="text-xs text-blue-600 hover:underline inline-flex items-center gap-1"
-                            >
-                              <Upload className="w-3 h-3" />
-                              Open file
-                            </a>
-                          )}
-                        </AccordionContent>
-                      </AccordionItem>
-                    </Accordion>
-                  )}
-
-                  <p className="text-xs text-muted-foreground">
-                    Accepted formats: PDF, TXT
-                  </p>
+                  </div>
                 </div>
-                <Separator className="mt-6" />
 
-                <div>
-                  <Label
-                    htmlFor="preparationMaterial"
-                    className="font-semibold"
-                  >
-                    Note for Cast & Crew
-                  </Label>
+                <div className="space-y-2">
+                  <Label htmlFor="prep" className="text-[13px] font-bold text-[#111827]">Note for Cast & Crew</Label>
                   <Textarea
-                    id="preparationMaterial"
+                    id="prep"
                     placeholder="e.g., Prepare a 2-minute monologue, Learn the provided scene, Bring questions about the character..."
                     rows={3}
                     value={formData.preparationMaterial}
-                    onChange={(e) =>
-                      updateField("preparationMaterial", e.target.value)
-                    }
-                    className="mt-2"
+                    onChange={(e) => updateField("preparationMaterial", e.target.value)}
+                    className="rounded-xl border-zinc-200"
                   />
                 </div>
-              </>
+              </div>
             )}
-          </div>
-        </AccordionContent>
-      </AccordionItem>
-    </Accordion>
+          </AccordionContent>
+        </AccordionItem>
+
+        {/* PRODUCTION DETAILS SECTION */}
+        <AccordionItem
+          value="production-section"
+          className="border border-zinc-300 rounded-xl shadow-sm overflow-hidden bg-white transition-all"
+        >
+          <AccordionTrigger className="hover:no-underline px-5 py-4 bg-zinc-50/50 border-b border-zinc-200">
+            <div className="flex flex-1 items-center justify-between mr-4">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-full bg-amber-50 flex items-center justify-center">
+                  <Clapperboard className="w-5 h-5 text-amber-600" />
+                </div>
+                <div className="text-left">
+                  <span className="text-base font-bold text-slate-900 block">
+                    Production Details
+                  </span>
+                  <p className="text-[11px] text-zinc-500 font-normal">
+                    Shooting dates, location, and requirements
+                  </p>
+                </div>
+              </div>
+            </div>
+          </AccordionTrigger>
+
+          <AccordionContent className="p-4 pt-6 space-y-6">
+            <div className="p-4 bg-amber-50 border-l-4 border-l-[#F59E0B] rounded">
+              <div className="flex gap-2">
+                <Info className="w-5 h-5 text-[#F59E0B] shrink-0 mt-0.5" />
+                <div>
+                  <p className="font-semibold text-sm">Production Schedule & Details</p>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Provide shooting dates, location, schedule, and production-specific requirements for this role.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-4">
+              <h4 className="text-[13px] font-bold text-[#111827]">Shooting Schedule & Dates</h4>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <DatePicker
+                  label="Start Date"
+                  value={formData.shootingStartDate || ""}
+                  onChange={(value) => updateField("shootingStartDate", value)}
+                  placeholder="Select date"
+                  className="rounded-xl"
+                />
+                <DatePicker
+                  label="End Date"
+                  value={formData.shootingEndDate || ""}
+                  onChange={(value) => updateField("shootingEndDate", value)}
+                  placeholder="Select date"
+                  className="rounded-xl"
+                />
+                <div className="space-y-1.5 pt-0.5">
+                  <Label className="text-[13px] font-bold text-zinc-700">Total Shoot Days</Label>
+                  <Input
+                    type="number"
+                    placeholder="e.g. 14"
+                    value={formData.totalShootDays || ""}
+                    onChange={(e) => updateField("totalShootDays", parseInt(e.target.value) || 0)}
+                    className="rounded-xl h-[44px]"
+                  />
+                  <p className="text-[10px] text-zinc-400">Number of days this cast/crew will be on set</p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label className="text-[13px] font-bold text-[#111827]">Work Days Per Week</Label>
+                  <Input
+                    placeholder="e.g. 5-6 days"
+                    value={formData.workDaysPerWeek || ""}
+                    onChange={(e) => updateField("workDaysPerWeek", e.target.value)}
+                    className="rounded-xl"
+                  />
+                  <p className="text-[10px] text-zinc-400">How many days per week this role is expected to work</p>
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-[13px] font-bold text-[#111827]">Estimated Wrap Date</Label>
+                  <DatePicker
+                    value={formData.estimatedWrapDate || ""}
+                    onChange={(value) => updateField("estimatedWrapDate", value)}
+                    placeholder="Select date"
+                    className="rounded-xl"
+                  />
+                  <p className="text-[10px] text-zinc-400">Expected last day for this cast member on set (may differ from overall end date)</p>
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-4">
+              <h4 className="text-[13px] font-bold text-[#111827]">Shooting Timing/Call Sheet</h4>
+              <div className="flex items-center gap-2 mb-3">
+                <Checkbox
+                  id="reportsLocation"
+                  checked={formData.reportsDirectlyToLocation || false}
+                  onCheckedChange={(c) => updateField("reportsDirectlyToLocation", !!c)}
+                  className="data-[state=checked]:bg-[#F59E0B] border-zinc-300"
+                />
+                <Label htmlFor="reportsLocation" className="text-[13px] font-medium text-zinc-600 cursor-pointer">
+                  Cast reports directly to shooting location
+                </Label>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <Label className="text-[12px] font-bold text-zinc-500 uppercase tracking-wider">Call Sheet Start Time</Label>
+                  <TimePicker
+                    value={formData.callSheetStartTime}
+                    onChange={(time: string) => updateField("callSheetStartTime", time)}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-[12px] font-bold text-zinc-500 uppercase tracking-wider">Call Sheet End Time</Label>
+                  <TimePicker
+                    value={formData.callSheetEndTime}
+                    onChange={(time: string) => updateField("callSheetEndTime", time)}
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-4">
+              <h4 className="text-[13px] font-bold text-[#111827]">Shooting Location</h4>
+              <div className="space-y-2">
+                <Label className="text-[12px] font-bold text-zinc-500 uppercase tracking-wider">Address</Label>
+                <Input
+                  placeholder="Enter full address"
+                  value={formData.shootingAddress || ""}
+                  onChange={(e) => updateField("shootingAddress", e.target.value)}
+                  className="rounded-xl border-zinc-200"
+                />
+              </div>
+              <div className="grid grid-cols-3 gap-3">
+                <div className="space-y-2">
+                  <Label className="text-[12px] font-bold text-zinc-500 uppercase tracking-wider">City</Label>
+                  <Input
+                    placeholder="e.g. Mumbai"
+                    value={formData.shootingCity || ""}
+                    onChange={(e) => updateField("shootingCity", e.target.value)}
+                    className="rounded-xl border-zinc-200"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-[12px] font-bold text-zinc-500 uppercase tracking-wider">Pin Code</Label>
+                  <Input
+                    placeholder="e.g. 400001"
+                    value={formData.shootingPinCode || ""}
+                    onChange={(e) => updateField("shootingPinCode", e.target.value)}
+                    className="rounded-xl border-zinc-200"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-[12px] font-bold text-zinc-500 uppercase tracking-wider">State</Label>
+                  <Input
+                    placeholder="e.g. Maharashtra"
+                    value={formData.shootingState || ""}
+                    onChange={(e) => updateField("shootingState", e.target.value)}
+                    className="rounded-xl border-zinc-200"
+                  />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label className="text-[12px] font-bold text-zinc-500 uppercase tracking-wider">Upload Google Map Location Link</Label>
+                <Input
+                  placeholder="Paste Google Maps link here"
+                  value={formData.shootingMapLink || ""}
+                  onChange={(e) => updateField("shootingMapLink", e.target.value)}
+                  className="rounded-xl border-zinc-200"
+                />
+              </div>
+            </div>
+          </AccordionContent>
+        </AccordionItem>
+      </Accordion>
+    </div>
   );
 }
-

@@ -1,7 +1,7 @@
 import AuditionsPage from "@/features/audition/Auditions";
-import ScriptTopbar from "@/components/home/script_topbar";
 import { auth } from "@/lib/auth/authConfig";
 import { redirect } from "next/navigation";
+import { AuditionTopbarSlot } from "./AuditionTopbarSlot";
 
 export default async function ScriptPage() {
   const session = await auth();
@@ -14,13 +14,7 @@ export default async function ScriptPage() {
 
   return (
     <>
-      <ScriptTopbar
-        name={user.name!}
-        user={user}
-        projectName="Auditions"
-        mode="audition"
-        auditionTab="pipeline"
-      />
+      <AuditionTopbarSlot />
       <main className="flex-1">
         <AuditionsPage user={user} />
       </main>

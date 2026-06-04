@@ -10,12 +10,13 @@ import {
   useGetOrCreateElement,
   useCreateBreakdownTag,
   useCreateBreakdownTagBulk,
+  useDeleteBreakdownTag,
 } from '@/hooks/breakdown/useBreakdownScene';
 import { BlockRenderer } from './tagger/BlockRenderer';
 import { TaggerSidebar } from './tagger/TaggerSidebar';
 import { SelectionDropdown } from './tagger/SelectionDropdown';
 import { SceneNotes } from './tagger/SceneNotes';
-import type { TagItem, ElementItem, BreakdownTag } from '@/types/breakdown';
+import type { TagItem, ElementItem, BreakdownTag, CustomElement } from '@/types/breakdown';
 
 const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -30,10 +31,10 @@ export const TaggerEditor = ({
 }: {
   screenplayId: string;
   breakdownId: string;
-  initialSceneContent?: any;
+  initialSceneContent?: { nodes?: CustomElement[]; characters?: string[] };
   initialSceneNote?: string;
-  initialElementCategories?: any[];
-  initialBreakdownTags?: any[];
+  initialElementCategories?: ElementItem[];
+  initialBreakdownTags?: BreakdownTag[];
   onMountToggle?: (toggleFn: () => void) => void;
 }) => {
   // --- Data from TanStack Query ---
@@ -75,6 +76,8 @@ export const TaggerEditor = ({
   const [tagAllScript, setTagAllScript] = useState(false);
   const [tagQty, setTagQty] = useState(1);
   const [tagError, setTagError] = useState<string | null>(null);
+  const [isEditTag, setIsEditTag] = useState(false);
+  const [editingBreakdownTagIds, setEditingBreakdownTagIds] = useState<string[]>([]);
 
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const autoTaggedRef = useRef<Set<string>>(new Set());
@@ -99,6 +102,7 @@ export const TaggerEditor = ({
   const getOrCreateElementMutation = useGetOrCreateElement(screenplayId);
   const createBreakdownTagMutation = useCreateBreakdownTag(breakdownId, screenplayId);
   const { mutateAsync: bulkTagOccurrences } = useCreateBreakdownTagBulk(breakdownId, screenplayId);
+  const deleteBreakdownTagMutation = useDeleteBreakdownTag(breakdownId, screenplayId);
 
   // --- Close dropdown when clicking outside ---
   useEffect(() => {
@@ -128,7 +132,7 @@ export const TaggerEditor = ({
       if (!sceneContent) return;
 
       const fullText = sceneContent.nodes
-        .map((n: any) => n.children.map((c: any) => c.text).join('\n'))
+        .map((n: CustomElement) => n.children.map((c: { text: string }) => c.text).join('\n'))
         .join('\n');
 
       const escaped = escapeRegex(searchTerm);
@@ -163,7 +167,7 @@ export const TaggerEditor = ({
   );
 
   const autoTagCharacters = async (
-    content: any,
+    content: { characters?: string[] },
     elementItems: ElementItem[],
     existingTags: BreakdownTag[]
   ) => {
@@ -186,6 +190,21 @@ export const TaggerEditor = ({
     const containerRect = container.getBoundingClientRect();
     const top = rect.bottom - containerRect.top + container.scrollTop + 8;
     const left = rect.left - containerRect.left + container.scrollLeft;
+
+    const overlapping = breakdownTags.filter(
+      t => t.anchorStart !== null && t.anchorEnd !== null && start < t.anchorEnd && end > t.anchorStart
+    );
+
+    if (overlapping.length > 0) {
+      setIsEditTag(true);
+      setEditingBreakdownTagIds(overlapping.map(t => t.id));
+      setSelectedCategoryId(overlapping[0].elementId);
+    } else {
+      setIsEditTag(false);
+      setEditingBreakdownTagIds([]);
+      setSelectedCategoryId(null);
+    }
+
     setSelectionDropdown({ visible: true, start, end, text, top, left });
   };
 
@@ -195,6 +214,20 @@ export const TaggerEditor = ({
     setTagAllScene(false);
     setTagAllScript(false);
     setTagQty(1);
+    setIsEditTag(false);
+    setEditingBreakdownTagIds([]);
+  };
+
+  // --- Dropdown remove handler (edit mode) ---
+  const handleDropdownRemove = async () => {
+    try {
+      await Promise.all(editingBreakdownTagIds.map(id => deleteBreakdownTagMutation.mutateAsync(id)));
+      closeSelectionDropdown();
+      window.getSelection()?.removeAllRanges();
+    } catch {
+      setTagError('Failed to remove tag. Please try again.');
+      setTimeout(() => setTagError(null), 3000);
+    }
   };
 
   // --- Dropdown submit handler ---
@@ -207,13 +240,12 @@ export const TaggerEditor = ({
     const { text, start, end } = selectionDropdown;
 
     try {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const result = await getOrCreateElementMutation.mutateAsync({
         categoryId: selectedCategoryId,
         name: text,
         color,
         qty: tagQty,
-      }) as any;
+      });
 
       closeSelectionDropdown();
       window.getSelection()?.removeAllRanges();
@@ -269,8 +301,8 @@ export const TaggerEditor = ({
             {sceneContent &&
               (() => {
                 let cumulativeIndex = 0;
-                return sceneContent.nodes.map((node: any, idx: number) => {
-                  const nodeText = node.children.map((c: any) => c.text).join('\n');
+                return sceneContent.nodes.map((node: CustomElement, idx: number) => {
+                  const nodeText = node.children.map((c: { text: string }) => c.text).join('\n');
                   const blockStart = cumulativeIndex;
                   cumulativeIndex += nodeText.length + 1;
                   return (
@@ -298,8 +330,10 @@ export const TaggerEditor = ({
           tagAllScene={tagAllScene}
           tagAllScript={tagAllScript}
           submitting={getOrCreateElementMutation.isPending}
+          isEdit={isEditTag}
           onClose={closeSelectionDropdown}
           onSelectCategory={setSelectedCategoryId}
+          onRemove={handleDropdownRemove}
           onQtyChange={setTagQty}
           onTagAllSceneChange={setTagAllScene}
           onTagAllScriptChange={setTagAllScript}

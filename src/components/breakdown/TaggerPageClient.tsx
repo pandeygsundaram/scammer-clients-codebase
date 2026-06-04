@@ -3,6 +3,7 @@
 import { useRef } from 'react';
 import SceneHeader from './SceneHeader';
 import { TaggerEditor } from './TaggerEditor';
+import type { ElementItem, BreakdownTag, CustomElement } from '@/types/breakdown';
 
 interface TaggerPageClientProps {
   screenplayId: string;
@@ -15,10 +16,10 @@ interface TaggerPageClientProps {
   nextBreakdownId?: string | null;
   location?: string | null;
   castMembers?: Array<{ castName: string; characterName: string | null }>;
-  initialSceneContent?: any;
+  initialSceneContent?: { nodes?: CustomElement[]; characters?: string[] };
   initialSceneNote?: string;
-  initialElementCategories?: any[];
-  initialBreakdownTags?: any[];
+  initialElementCategories?: ElementItem[];
+  initialBreakdownTags?: BreakdownTag[];
 }
 
 export default function TaggerPageClient({

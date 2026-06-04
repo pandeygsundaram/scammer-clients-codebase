@@ -1,7 +1,7 @@
 "use client";
 
 import { PublicationHeaderCard } from "./PublicationHeaderCard";
-import { PublicationSetupScreen } from "./PublicationSetupScreen";
+import  PublicationSetupScreen  from "./PublicationSetupScreen";
 import { usePublicationWorkspace } from "./usePublicationWorkspace";
 import { WorkspaceLoading } from "./WorkspaceLoading";
 import { WorkspacePanels } from "./WorkspacePanels";

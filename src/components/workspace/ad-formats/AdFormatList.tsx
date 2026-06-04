@@ -49,7 +49,7 @@ export default function AdFormatList({ refreshTrigger,  mediaType = "newsagency"
   const [formats, setFormats] = useState<AdFormat[]>([]);
   const [loading, setLoading] = useState(true);
 
-  console.log("AdFormatList: Refresh triggered", refreshTrigger);
+  //console.log("AdFormatList: Refresh triggered", refreshTrigger);
 
   useEffect(() => {
     loadFormats();
@@ -57,24 +57,24 @@ export default function AdFormatList({ refreshTrigger,  mediaType = "newsagency"
 
   const loadFormats = async () => {
     try {
-      console.log("AdFormatList: Loading formats...");
+      //console.log("AdFormatList: Loading formats...");
       setLoading(true);
 
-const data = await adFormatsAPI.getRecent(10);
+const data = await adFormatsAPI.getRecent(10,mediaType);
 
 const filtered = data.filter(
   (f) => (f.media_type || "newsagency") === mediaType
 );
 
-      console.log("AdFormatList: Loaded", data.length, "formats");
+      //console.log("AdFormatList: Loaded", data.length, "formats");
 
       // Log first format to debug structure
       if (data.length > 0) {
-        console.log("First format structure:", JSON.stringify(data[0], null, 2));
-        console.log("Format type:", data[0].format_type);
-        console.log("Custom dimensions:", data[0].custom_dimensions);
-        console.log("Name:", data[0].name);
-        console.log("Category:", data[0].category);
+        //console.log("First format structure:", JSON.stringify(data[0], null, 2));
+        //console.log("Format type:", data[0].format_type);
+        //console.log("Custom dimensions:", data[0].custom_dimensions);
+        //console.log("Name:", data[0].name);
+        //console.log("Category:", data[0].category);
       }
 
       // Sort by ID descending (newest first)
@@ -93,7 +93,7 @@ const filtered = data.filter(
 });
 
 
-      console.log("AdFormatList: Sorted", sorted.length, "formats");
+      //console.log("AdFormatList: Sorted", sorted.length, "formats");
       setFormats(sorted);
     } catch (error) {
       console.error("Error loading formats:", error);
@@ -197,7 +197,7 @@ const filtered = data.filter(
             // ✅ KEPT: All format type logic preserved
             // ═══════════════════════════════════════
             const isCustom = format.format_type?.toLowerCase() === "custom";
-            const formatType = isCustom ? "Custom" : "Standard";
+            const formatType = categoryDisplay;
 
             let displayName = "Unnamed Format";
             if (isCustom) {

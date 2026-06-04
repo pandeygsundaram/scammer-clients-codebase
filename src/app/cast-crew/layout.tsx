@@ -1,5 +1,5 @@
-import Sidebar from "@/components/layout/sidebars/CastCrewSidebar";
-import Topbar from "@/components/home/topbar";
+import { Sidebar } from "@/components/layout/nav/Sidebar";
+import { TopbarWithSlots } from "@/components/home/TopbarWithSlots";
 import { auth } from "@/lib/auth/authConfig";
 import SidebarLayoutWrapper from "@/components/layout/sidebars/SidebarLayoutWrapper";
 
@@ -10,12 +10,13 @@ export default async function CastCrew({
 }) {
   const session = await auth();
   const user = session?.user;
-  
+
   return (
     <SidebarLayoutWrapper>
+      {/* Unified category-driven Sidebar (cast-crew nav resolved by route) */}
       <Sidebar />
-      <div className="flex-1 flex flex-col transition-all duration-300">
-        <Topbar user={user} name={user?.name} />
+      <div className="flex-1 flex flex-col min-w-0 transition-all duration-300">
+        <TopbarWithSlots name={user?.name} />
         <main className="flex-1 p-6 grid grid-cols-1 gap-6">{children}</main>
       </div>
     </SidebarLayoutWrapper>

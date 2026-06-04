@@ -7,6 +7,7 @@ import { MarketplaceView } from "@/features/budget/rental/inventory/components/M
 import { ProductDetail } from "@/features/budget/rental/inventory/components/ProductDetail";
 import { Toaster } from "sonner";
 import { cn } from "@/lib/utils";
+import { BudgetTopbarSlot } from "../BudgetTopbarSlot";
 
 export default function RentalProducer() {
   const [mode, setMode] = useState<"producer" | "agency">("producer");
@@ -24,19 +25,22 @@ export default function RentalProducer() {
 
   // Producer Mode
   return (
-    <div className="min-h-screen bg-zinc-50 text-zinc-950 font-sans selection:bg-zinc-900 selection:text-white">
-      {/* Main Content */}
-      <main className="flex-1">
-        {currentView === "marketplace" && (
-          <MarketplaceView onProductSelect={handleProductSelect} />
-        )}
-        {currentView === "detail" && selectedProduct && (
-          <ProductDetail
-            product={selectedProduct}
-            onBack={() => setCurrentView("marketplace")}
-          />
-        )}
-      </main>
-    </div>
+    <>
+      <BudgetTopbarSlot projectName="Project Name" version="V2" />
+      <div className="min-h-screen bg-zinc-50 text-zinc-950 font-sans selection:bg-zinc-900 selection:text-white">
+        {/* Main Content */}
+        <main className="flex-1">
+          {currentView === "marketplace" && (
+            <MarketplaceView onProductSelect={handleProductSelect} />
+          )}
+          {currentView === "detail" && selectedProduct && (
+            <ProductDetail
+              product={selectedProduct}
+              onBack={() => setCurrentView("marketplace")}
+            />
+          )}
+        </main>
+      </div>
+    </>
   );
 }

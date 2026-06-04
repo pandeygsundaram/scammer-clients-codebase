@@ -25,7 +25,7 @@ export const PricingComparisonTable = ({
         <motion.div
             initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.4 }}
-            className="mt-16" style={{ fontFamily: "'Inter', sans-serif" }}
+            className="mt-16"
         >
             <div className="text-center mb-8">
                 <div className="inline-flex items-center gap-2 bg-zinc-100 text-zinc-600 px-3 py-1 rounded-full text-[11px] tracking-wider mb-4">

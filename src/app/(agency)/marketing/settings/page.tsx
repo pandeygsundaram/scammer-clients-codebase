@@ -1,10 +1,8 @@
 "use client";
 
-import { AgencyTopBar } from "@/components/workspace/layout/AgencyTopBar";
 import ProfileSettings from "@/components/workspace/settings/ProfileSettings";
 import { userProfileAPI, getInventoryRoutesForServices } from "@/lib/api/userProfile";
 import { getAuthToken } from "@/lib/api/config";
-import { useResolvedUser } from "@/hooks/useResolvedUser";
 import {  useState, useEffect, useRef , Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
@@ -62,7 +60,6 @@ function SettingsPage() {
   const fromPayment  = searchParams.get("from") === "payment";
 
   const { data: session, status, update: updateSession } = useSession();
-  const { name, email, role } = useResolvedUser();
 
   const [tokenSynced,        setTokenSynced]        = useState(false);
   const [shouldShowSettings, setShouldShowSettings] = useState<boolean | null>(null);
@@ -218,11 +215,12 @@ function SettingsPage() {
         userRole={role}
         accountType={role}
       /> */}
-      <main className="flex-1 overflow-y-auto pt-16 bg-gray-50 dark:bg-gray-950">
+      <main className="flex-1 overflow-y-auto pt-8 bg-gray-50 dark:bg-gray-950">
         <div className="p-4 md:p-6">
           <ProfileSettings
             isInitialSetup={isInitial}
             onComplete={handleProfileComplete}
+            accountType="market"
           />
         </div>
       </main>

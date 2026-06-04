@@ -1,331 +1,197 @@
-// components/workspace/pricing-rules/PricingRulesSection.tsx - FIXED LAYOUT & INDIAN FORMAT
 "use client";
 
-import { useState, useEffect } from "react";
-import { motion } from "motion/react";
-import { Plus, Calendar, Info } from "lucide-react";
-import { dailyPricingAPI, DailyPricing } from "@/lib/api/dailyPricing";
-import { festivalPeriodsAPI, FestivalPeriod } from "@/lib/api/festivalPeriods";
-import DateRangePicker from "@/components/ui/DateRangePicker";
+import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
+import type { DailyPricing } from "@/lib/api/dailyPricing";
+import { dailyPricingAPI } from "@/lib/api/dailyPricing";
+import type { FestivalPeriod } from "@/lib/api/festivalPeriods";
+import { festivalPeriodsAPI } from "@/lib/api/festivalPeriods";
+import { DailyPricingCalendar } from "./dailyPricingCalendar/DailyPricingCalendar";
+import { FestivalPeriodForm } from "./festivalPeriodForm/FestivalPeriodForm";
+import { FestivalPeriodsList } from "./activePeriod/FestivalPeriodsList";
 
-// Day mapping to match backend format
-const DAYS_OF_WEEK = [
-  { key: "Monday", backendKey: "mon", label: "Monday", short: "Mon" },
-  { key: "Tuesday", backendKey: "tue", label: "Tuesday", short: "Tue" },
-  { key: "Wednesday", backendKey: "wed", label: "Wednesday", short: "Wed" },
-  { key: "Thursday", backendKey: "thu", label: "Thursday", short: "Thu" },
-  { key: "Friday", backendKey: "fri", label: "Friday", short: "Fri" },
-  { key: "Saturday", backendKey: "sat", label: "Saturday", short: "Sat" },
-  { key: "Sunday", backendKey: "sun", label: "Sunday", short: "Sun" },
-];
+import { BookingDeadline } from "./bookingDeadline/BookingDeadline";
+import { FestivalFormState} from "./pricing.types";
+import { buildDefaultDailyPricingMap,buildDailyDraft, mapDailyPricing } from "./pricing.helpers";
+import { DAYS_OF_WEEK } from "./pricing.constants";
+import { MediaType } from "@/lib/api/bookingDeadline";
 
 interface PricingRulesSectionProps {
   refreshTrigger?: number;
-    mediaType?: MediaType;
+  mediaType?: MediaType;
 }
-type MediaType = "newsagency" | "magazine";
+
+const EMPTY_FESTIVAL_FORM: FestivalFormState = {
+  name: "",
+  start_date: "",
+  end_date: "",
+  price_increase: "",
+};
 
 export default function PricingRulesSection({
   refreshTrigger,
-    mediaType = "newsagency",
+  mediaType = "newsagency",
 }: PricingRulesSectionProps) {
-  const [dailyPricing, setDailyPricing] = useState<
-    Record<string, DailyPricing>
-  >({});
+  const [dailyPricing, setDailyPricing] = useState<Record<string, DailyPricing>>({});
+  const [dailyDraft, setDailyDraft] = useState<Record<string, number>>({});
+  const [dailyDirty, setDailyDirty] = useState(false);
   const [festivals, setFestivals] = useState<FestivalPeriod[]>([]);
   const [loading, setLoading] = useState(true);
   const [updating, setUpdating] = useState<string | null>(null);
-  const [editingFestival, setEditingFestival] = useState<FestivalPeriod | null>(
-    null,
-  );
-const [dailyDraft, setDailyDraft] = useState<Record<string, number>>({});
-const [dailyDirty, setDailyDirty] = useState(false);
+  const [editingFestival, setEditingFestival] = useState<FestivalPeriod | null>(null);
+  const [festivalForm, setFestivalForm] = useState<FestivalFormState>(EMPTY_FESTIVAL_FORM);
+  const [editFestivalForm, setEditFestivalForm] = useState<FestivalFormState>(EMPTY_FESTIVAL_FORM);
 
-  const [festivalForm, setFestivalForm] = useState({
-    name: "",
-    start_date: "",
-    end_date: "",
-    price_increase: "",
-  });
-
-  const [editFestivalForm, setEditFestivalForm] = useState({
-    name: "",
-    start_date: "",
-    end_date: "",
-    price_increase: "",
-  });
-
-  const getTodayDate = () => {
-    const today = new Date();
-    return today.toISOString().split("T")[0];
-  };
-
-  useEffect(() => {
-    loadData();
-  }, [refreshTrigger]);
-
-  const loadData = async () => {
-    try {
-      setLoading(true);
-const [daily, festivalData] = await Promise.all([
-  dailyPricingAPI.getAll(mediaType),
-  festivalPeriodsAPI.getAll(mediaType),
-]);
-
-
-      console.log("Loaded daily pricing:", daily);
-      console.log("Loaded festival periods:", festivalData);
-
-      // Process daily pricing
-      const dailyMap: Record<string, DailyPricing> = {};
-
-      if (Array.isArray(daily)) {
-        daily.forEach((d) => {
-          if (d.day) {
-            const dayConfig = DAYS_OF_WEEK.find(
-              (day) => day.backendKey === d.day,
-            );
-            if (dayConfig) {
-              dailyMap[dayConfig.key] = {
-                ...d,
-                price_multiplier:
-                  typeof d.price_multiplier === "string"
-                    ? parseFloat(d.price_multiplier)
-                    : d.price_multiplier,
-              };
-            }
-          }
-        });
-      }
-
-
-      // ✅ FIXED: Initialize missing days with default 1.0 multiplier
-      DAYS_OF_WEEK.forEach((day) => {
-        if (!dailyMap[day.key]) {
-          dailyMap[day.key] = {
-            day: day.backendKey,
-            price_multiplier: 1.0,
-          };
-        }
-      });
-
-      console.log("Processed daily pricing map:", dailyMap);
-      setDailyPricing(dailyMap);
-      const draft: Record<string, number> = {};
-DAYS_OF_WEEK.forEach((day) => {
-  draft[day.key] = dailyMap[day.key]?.price_multiplier ?? 1.0;
-});
-setDailyDraft(draft);
-setDailyDirty(false);
-      setFestivals(festivalData);
-    } catch (error) {
-      console.error("Error loading pricing rules:", error);
-      toast.error("Failed to load pricing rules");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-
-
-  const handleSaveDailyPricing = async () => {
+const loadData = async () => {
   try {
-    setUpdating("saving");
+    setLoading(true);
 
-    for (const day of DAYS_OF_WEEK) {
-      const newMultiplier = dailyDraft[day.key] ?? 1.0;
-      const existing = dailyPricing[day.key];
+    const [daily, festivalData] = await Promise.all([
+      dailyPricingAPI.getAll(mediaType),
+      festivalPeriodsAPI.getAll(mediaType),
+    ]);
 
-      // skip if not changed
-      if ((existing?.price_multiplier ?? 1.0) === newMultiplier) continue;
+    const dailyMap = {
+      ...buildDefaultDailyPricingMap(),
+      ...mapDailyPricing(daily),
+    };
 
-      if (existing?.id) {
-        await dailyPricingAPI.update(existing.id, {
-          price_multiplier: newMultiplier,
-        });
-      } else {
-        await dailyPricingAPI.create({
-          day: day.backendKey,
-          price_multiplier: newMultiplier,
-          media_type: mediaType,
-        }, mediaType);
-      }
-    }
-
-    toast.success("Daily pricing saved");
-    await loadData(); // reload ids + latest
+    setDailyPricing(dailyMap);
+    setDailyDraft(buildDailyDraft(dailyMap));
+    setDailyDirty(false);
+    setFestivals(festivalData);
   } catch (error) {
-    console.error("Save daily pricing error:", error);
-    toast.error("Failed to save daily pricing");
+    console.error("Error loading pricing rules:", error);
+    toast.error("Failed to load pricing rules");
   } finally {
-    setUpdating(null);
+    setLoading(false);
   }
 };
 
+useEffect(() => {
+  loadData();
+}, [refreshTrigger, mediaType]);
+
+  const handleDailyDraftChange = (dayKey: string, value: number) => {
+    setDailyDraft((prev) => ({ ...prev, [dayKey]: value }));
+    setDailyDirty(true);
+  };
+
+  const handleDiscardDailyPricing = () => {
+    setDailyDraft(buildDailyDraft(dailyPricing));
+    setDailyDirty(false);
+    toast("Changes discarded");
+  };
+
+  const handleSaveDailyPricing = async () => {
+    try {
+      setUpdating("saving");
+
+      for (const day of DAYS_OF_WEEK) {
+        const newMultiplier = dailyDraft[day.key] ?? 1.0;
+        const existing = dailyPricing[day.key];
+        if ((existing?.price_multiplier ?? 1.0) === newMultiplier) continue;
+
+        if (existing?.id) {
+          await dailyPricingAPI.update(existing.id, { price_multiplier: newMultiplier });
+        } else {
+          await dailyPricingAPI.create(
+            { day: day.backendKey, price_multiplier: newMultiplier, media_type: mediaType },
+            mediaType,
+          );
+        }
+      }
+
+      toast.success("Daily pricing saved");
+      await loadData();
+    } catch (error) {
+      console.error("Save daily pricing error:", error);
+      toast.error("Failed to save daily pricing");
+    } finally {
+      setUpdating(null);
+    }
+  };
+
   const handleAddFestival = async (e: React.FormEvent) => {
     e.preventDefault();
-
-    if (
-      !festivalForm.name ||
-      !festivalForm.start_date ||
-      !festivalForm.end_date ||
-      !festivalForm.price_increase
-    ) {
+    if (!festivalForm.name || !festivalForm.start_date || !festivalForm.end_date || !festivalForm.price_increase) {
       toast.error("Please fill all required fields");
       return;
     }
-
     if (festivalForm.start_date > festivalForm.end_date) {
       toast.error("End date must be after start date");
       return;
     }
 
     try {
-      console.log("📤 Sending festival data:", {
-        name: festivalForm.name,
-        start_date: festivalForm.start_date,
-        end_date: festivalForm.end_date,
-        price_increase: parseFloat(festivalForm.price_increase),
-        active: true,
-       media_type: mediaType,
-      });
-
-      const created = await festivalPeriodsAPI.create({
-        name: festivalForm.name,
-        start_date: festivalForm.start_date,
-        end_date: festivalForm.end_date,
-        price_increase: parseFloat(festivalForm.price_increase),
-        active: true,
-      media_type: mediaType,
-      },
-    mediaType
-    );
-
-      console.log("📥 Received created festival:", created);
-
+      await festivalPeriodsAPI.create(
+        {
+          name: festivalForm.name,
+          start_date: festivalForm.start_date,
+          end_date: festivalForm.end_date,
+          price_increase: Number.parseFloat(festivalForm.price_increase),
+          active: true,
+          media_type: mediaType,
+        },
+        mediaType,
+      );
       await loadData();
-
-      setFestivalForm({
-        name: "",
-        start_date: "",
-        end_date: "",
-        price_increase: "",
-      });
-
+      setFestivalForm(EMPTY_FESTIVAL_FORM);
       toast.success("Festival period added successfully");
     } catch (error) {
       console.error("Error adding festival:", error);
-      const errorMessage =
-        error instanceof Error
-          ? error.message
-          : "Failed to add festival period";
-      toast.error(errorMessage);
+      toast.error(error instanceof Error ? error.message : "Failed to add festival period");
     }
   };
 
   const handleEditFestival = (festival: FestivalPeriod) => {
-    console.log("Editing festival:", festival);
     setEditingFestival(festival);
     setEditFestivalForm({
       name: festival.name || "",
       start_date: festival.start_date || "",
       end_date: festival.end_date || "",
-      price_increase:
-        festival.price_increase !== undefined &&
-        festival.price_increase !== null
-          ? festival.price_increase.toString()
-          : "",
+      price_increase: festival.price_increase != null ? festival.price_increase.toString() : "",
     });
   };
 
   const handleCancelEdit = () => {
     setEditingFestival(null);
-    setEditFestivalForm({
-      name: "",
-      start_date: "",
-      end_date: "",
-      price_increase: "",
-    });
+    setEditFestivalForm(EMPTY_FESTIVAL_FORM);
   };
 
   const handleUpdateFestival = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingFestival?.id) return;
-
     if (editFestivalForm.start_date > editFestivalForm.end_date) {
       toast.error("End date must be after start date");
       return;
     }
 
     try {
-      console.log("📤 Updating festival:", {
-        id: editingFestival.id,
-        name: editFestivalForm.name,
-        start_date: editFestivalForm.start_date,
-        end_date: editFestivalForm.end_date,
-        price_increase: parseFloat(editFestivalForm.price_increase),
-      });
-
       await festivalPeriodsAPI.update(editingFestival.id, {
         name: editFestivalForm.name,
         start_date: editFestivalForm.start_date,
         end_date: editFestivalForm.end_date,
-        price_increase: parseFloat(editFestivalForm.price_increase),
+        price_increase: Number.parseFloat(editFestivalForm.price_increase),
       });
-
       toast.success("Festival period updated successfully");
       setEditingFestival(null);
-
       await loadData();
     } catch (error) {
       console.error("Error updating festival:", error);
-      const errorMessage =
-        error instanceof Error
-          ? error.message
-          : "Failed to update festival period";
-      toast.error(errorMessage);
+      toast.error(error instanceof Error ? error.message : "Failed to update festival period");
     }
   };
 
-  const handleToggleFestival = async (
-    id: string | number,
-    currentActive: boolean,
-  ) => {
-    console.log(
-      `Toggling festival ${id} from ${currentActive} to ${!currentActive}`,
-    );
-
-    setFestivals((prev) =>
-      prev.map((f) => (f.id === id ? { ...f, active: !currentActive } : f)),
-    );
-
+  const handleToggleFestival = async (id: string | number, currentActive: boolean) => {
+    setFestivals((prev) => prev.map((f) => (f.id === id ? { ...f, active: !currentActive } : f)));
     try {
       await festivalPeriodsAPI.toggle(id, !currentActive);
-
-      if (!currentActive) {
-        toast.success("Festival period enabled", {
-          icon: "✅",
-          style: {
-            background: "#10B981",
-            color: "#fff",
-          },
-        });
-      } else {
-        toast("Festival period disabled", {
-          icon: "⚪",
-          style: {
-            background: "#6B7280",
-            color: "#fff",
-          },
-        });
-      }
+      !currentActive ? toast.success("Festival period enabled") : toast("Festival period disabled");
     } catch (error) {
       console.error("Error toggling festival:", error);
       toast.error("Failed to toggle festival");
-      setFestivals((prev) =>
-        prev.map((f) => (f.id === id ? { ...f, active: currentActive } : f)),
-      );
+      setFestivals((prev) => prev.map((f) => (f.id === id ? { ...f, active: currentActive } : f)));
     }
   };
 
@@ -340,496 +206,37 @@ setDailyDirty(false);
     }
   };
 
-  // ✅ FIXED: Better multiplier label display
-  const getMultiplierLabel = (multiplier: number) => {
-    if (multiplier === 1.0 || multiplier === 1) return "Standard";
-    const percentage = ((multiplier - 1) * 100).toFixed(0);
-    const sign = Number(percentage) >= 0 ? "+" : "";
-    return `${sign}${percentage}%`;
-  };
-
-  const getMultiplierDisplay = (percentage: number): string => {
-    const multiplier = 1 + percentage / 100;
-    return `${multiplier.toFixed(2)}x`;
-  };
-
   if (loading) {
     return (
       <div className="text-center py-12">
-        <div className="animate-spin rounded-full h-12 w-12 border-4 border-[#4880FF] border-t-transparent mx-auto mb-4"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-4 border-[#4880FF] border-t-transparent mx-auto mb-4" />
         <p className="text-slate-500">Loading pricing rules...</p>
       </div>
     );
   }
-  
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-      {/* Daily Pricing Calendar - FIXED LAYOUT */}
-      <div className="bg-white border border-slate-200 shadow-sm rounded-xl overflow-hidden">
-        <div className="bg-[#F0F5FF] px-6 py-4 border-b border-[#D6E4FF]">
-          <h3 className="text-lg font-semibold text-slate-800">
-            Daily Pricing Calendar
-          </h3>
-          <p className="text-sm text-slate-500 mt-1">
-            Set price multipliers for each day of the week
-          </p>
-        </div>
+      <DailyPricingCalendar/>
+      <BookingDeadline/>
 
-        <div className="p-6">
-          {/* Calculation Note */}
-          <div className="mb-6 bg-blue-50/50 border border-blue-100 rounded-lg p-3 flex items-start gap-2.5">
-            <Info className="w-4 h-4 text-blue-600 mt-0.5 shrink-0" />
-            <p className="text-[14px] text-blue-700 leading-relaxed">
-              <span className="font-semibold">Calculation Note:</span> Enter multiplier (e.g., 1.3 for 30% increase). Final Cost = Format Price × Position Multiplier × Day Multiplier.
-            </p>
-          </div>
 
-          {/* Days List - FIXED LAYOUT */}
-          {/* Days List - FIXED LAYOUT */}
-<div className="space-y-3">
-  {DAYS_OF_WEEK.map((day, index) => {
-    const pricing = dailyPricing[day.key] || { price_multiplier: 1.0 };
-    const multiplier =
-      dailyDraft[day.key] ?? (pricing.price_multiplier || 1.0);
-    const isUpdating = updating === "saving";
-
-    return (
-      <motion.div
-        key={day.key}
-        initial={{ opacity: 0, y: 5 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: index * 0.03 }}
-        className="bg-white rounded-lg p-4 border border-slate-200 hover:border-[#D6E4FF] transition-all"
-      >
-        <div className="flex items-center justify-between mb-3">
-          <span className="text-base font-semibold text-slate-900">
-            {day.label}
-          </span>
-          <span
-            className={`px-2.5 py-1 rounded text-xs font-medium ${
-              multiplier === 1.0
-                ? "bg-slate-100 text-slate-700 border border-slate-200"
-                : multiplier < 1.0
-                  ? "bg-red-50 text-red-600 border border-red-200"
-                  : "bg-emerald-50 text-emerald-600 border border-emerald-200"
-            }`}
-          >
-            {getMultiplierLabel(multiplier)}
-          </span>
-        </div>
-
-        <div className="mb-3">
-          <div className="flex items-center gap-3">
-            <label
-              className="text-sm text-slate-600 font-medium whitespace-nowrap"
-              style={{ fontWeight: 500 }}
-            >
-              Multiplier:
-            </label>
-
-            <div className="relative flex-1">
-              <input
-                type="number"
-                step="0.01"
-                min="0.5"
-                max="5"
-                value={dailyDraft[day.key] ?? multiplier}
-                onChange={(e) => {
-                  const v = parseFloat(e.target.value);
-                  setDailyDraft((prev) => ({
-                    ...prev,
-                    [day.key]: isNaN(v) ? 1.0 : v,
-                  }));
-                  setDailyDirty(true);
-                }}
-                disabled={updating === "saving"}
-                className="flex h-10 w-full rounded-md bg-white px-3 py-2 text-sm text-slate-900 focus:bg-white focus:ring-2 focus:ring-[#4880FF] focus:outline-none focus:ring-offset-0 transition-all disabled:opacity-50 border border-slate-300"
-              />
-
-              {isUpdating && (
-                <div className="absolute right-3 top-1/2 -translate-y-1/2">
-                  <div className="w-4 h-4 border-2 border-[#4880FF] border-t-transparent rounded-full animate-spin"></div>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-
-        <div className="p-3 border border-slate-200 rounded-lg bg-slate-50">
-          <div className="flex items-center justify-between text-sm">
-            <span className="text-slate-600">Example: ₹1,00,000 →</span>
-            <span className="font-semibold text-slate-900">
-              ₹{(100000 * multiplier).toLocaleString("en-IN")}
-            </span>
-          </div>
-        </div>
-      </motion.div>
-    );
-  })}
-</div>
-
-{/* ✅ Save Bar */}
-<div className="pt-4 mt-6 border-t border-slate-200 flex items-center justify-end gap-3">
-  <button
-    type="button"
-    onClick={() => {
-      const draft: Record<string, number> = {};
-      DAYS_OF_WEEK.forEach((day) => {
-        draft[day.key] = dailyPricing[day.key]?.price_multiplier ?? 1.0;
-      });
-      setDailyDraft(draft);
-      setDailyDirty(false);
-      toast("Changes discarded");
-    }}
-    disabled={!dailyDirty || updating === "saving"}
-    className="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 bg-white hover:bg-slate-50 disabled:opacity-50"
-  >
-    Discard
-  </button>
-
-  <button
-    type="button"
-    onClick={handleSaveDailyPricing}
-    disabled={!dailyDirty || updating === "saving"}
-    className="px-5 py-2 rounded-lg bg-[#4880FF] text-white font-semibold hover:bg-[#386fe5] disabled:opacity-50"
-  >
-    {updating === "saving" ? "Saving..." : "Save Changes"}
-  </button>
-</div>
-        </div>
-      </div>
-
-      {/* Festival Periods - ORIGINAL DESIGN KEPT */}
-      <div className="space-y-6">
-        {/* Add/Edit Festival Form */}
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200">
-          <div className="px-6 py-5 border-b border-gray-200">
-            <h3 className="text-xl font-semibold text-gray-900">
-              {editingFestival
-                ? "Edit Festival / Special Period"
-                : "Add Festival / Special Period"}
-            </h3>
-          </div>
-
-          <div className="p-6">
-            {/* Calculation Note */}
-            <div className="mb-6 bg-blue-50/50 border border-blue-200 rounded-lg p-4 flex gap-3">
-              <div className="flex-shrink-0">
-                <svg
-                  className="w-5 h-5 text-blue-600 mt-0.5"
-                  fill="currentColor"
-                  viewBox="0 0 20 20"
-                >
-                  <path
-                    fillRule="evenodd"
-                    d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z"
-                    clipRule="evenodd"
-                  />
-                </svg>
-              </div>
-              <div>
-                <p className="text-[14px] text-blue-800">
-                  <span className="font-semibold">Calculation Note:</span> Enter percentage increase (e.g., 30 for 30% increase). This overrides the daily multiplier during the specified period.
-                </p>
-              </div>
-            </div>
-
-            <form
-              onSubmit={
-                editingFestival ? handleUpdateFestival : handleAddFestival
-              }
-              className="space-y-5"
-            >
-              <div>
-                <label className="block text-sm text-slate-700 mb-2" style={{ fontWeight: 500 }}>
-                  Festival Name
-                </label>
-                <input
-                  type="text"
-                  placeholder="e.g., Diwali, Christmas"
-                  value={
-                    editingFestival ? editFestivalForm.name : festivalForm.name
-                  }
-                  onChange={(e) =>
-                    editingFestival
-                      ? setEditFestivalForm({
-                          ...editFestivalForm,
-                          name: e.target.value,
-                        })
-                      : setFestivalForm({
-                          ...festivalForm,
-                          name: e.target.value,
-                        })
-                  }
-                  className="w-full px-2 py-2 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-gray-900 placeholder-gray-400"
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm text-slate-700 mb-2" style={{ fontWeight: 500 }}>
-                  Date Range
-                </label>
-                <DateRangePicker
-                  value={{
-                    start: editingFestival
-                      ? editFestivalForm.start_date
-                      : festivalForm.start_date,
-                    end: editingFestival
-                      ? editFestivalForm.end_date
-                      : festivalForm.end_date,
-                  }}
-                  onChange={(range) =>
-                    editingFestival
-                      ? setEditFestivalForm({
-                          ...editFestivalForm,
-                          start_date: range.start,
-                          end_date: range.end,
-                        })
-                      : setFestivalForm({
-                          ...festivalForm,
-                          start_date: range.start,
-                          end_date: range.end,
-                        })
-                  }
-                  minDate={getTodayDate()}
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm text-slate-700 mb-2" style={{ fontWeight: 500 }}>
-                  Price Increase (%)
-                </label>
-                <div className="relative">
-                  <input
-                    type="number"
-                    step="1"
-                    min="0"
-                    placeholder="30"
-                    value={
-                      editingFestival
-                        ? editFestivalForm.price_increase
-                        : festivalForm.price_increase
-                    }
-                    onChange={(e) =>
-                      editingFestival
-                        ? setEditFestivalForm({
-                            ...editFestivalForm,
-                            price_increase: e.target.value,
-                          })
-                        : setFestivalForm({
-                            ...festivalForm,
-                            price_increase: e.target.value,
-                          })
-                    }
-                    className="w-full pr-20 pl-2 py-2 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-gray-900 placeholder-gray-400"
-                    required
-                  />
-                  {(editingFestival
-                    ? editFestivalForm.price_increase
-                    : festivalForm.price_increase) && (
-                    <div className="absolute right-3 top-1/2 -translate-y-1/2 text-blue-600 font-semibold text-sm pointer-events-none">
-                      {getMultiplierDisplay(
-                        parseFloat(
-                          editingFestival
-                            ? editFestivalForm.price_increase
-                            : festivalForm.price_increase,
-                        ),
-                      )}
-                    </div>
-                  )}
-                </div>
-
-                {(editingFestival
-                  ? editFestivalForm.price_increase
-                  : festivalForm.price_increase) && (
-                  <div className="mt-3 p-3 bg-blue-50 border border-blue-200 rounded-lg">
-                    <p className="text-sm text-gray-700">
-                      <span className="font-medium">Example Calculation:</span>
-                    </p>
-                    <p className="text-sm text-blue-700 font-semibold mt-1">
-                      Base ₹1,00,000 → Final ₹
-                      {(
-                        100000 *
-                        (1 +
-                          parseFloat(
-                            editingFestival
-                              ? editFestivalForm.price_increase
-                              : festivalForm.price_increase || "0",
-                          ) /
-                            100)
-                      ).toLocaleString('en-IN')}
-                    </p>
-                  </div>
-                )}
-              </div>
-
-              {editingFestival ? (
-                <div className="flex gap-3 pt-2">
-                  <motion.button
-                    type="submit"
-                    whileHover={{ scale: 1.01 }}
-                    whileTap={{ scale: 0.99 }}
-                    className="flex-1 bg-blue-500 text-white font-semibold py-3 rounded-lg hover:bg-blue-600 transition-all shadow-sm"
-                  >
-                    Update Period
-                  </motion.button>
-                  <motion.button
-                    type="button"
-                    onClick={handleCancelEdit}
-                    whileHover={{ scale: 1.01 }}
-                    whileTap={{ scale: 0.99 }}
-                    className="px-6 bg-white text-gray-700 font-semibold py-3 rounded-lg border border-gray-300 hover:bg-gray-50 transition-all"
-                  >
-                    Cancel
-                  </motion.button>
-                </div>
-              ) : (
-                <motion.button
-                  type="submit"
-                  whileHover={{ scale: 1.01 }}
-                  whileTap={{ scale: 0.99 }}
-                  className="w-full bg-blue-500 text-white font-semibold py-2 rounded-lg hover:bg-blue-600 transition-all shadow-sm flex items-center justify-center gap-2"
-                >
-                  <Plus className="w-5 h-5" />
-                  Add Period
-                </motion.button>
-              )}
-            </form>
-          </div>
-        </div>
-
-        {/* Active Festival Periods */}
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200">
-          <div className="px-6 py-5 border-b border-gray-200">
-            <h3 className="text-base font-semibold text-slate-800">
-              Active Periods
-            </h3>
-            <p className="text-sm text-gray-500 mt-1">
-              Automatically applied during date ranges
-            </p>
-          </div>
-
-          <div className="p-6">
-            {festivals.length === 0 ? (
-              <div className="text-center py-12">
-                <p className="text-gray-500">No active periods yet</p>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {festivals.map((festival, index) => {
-                  const isActive = festival.active === true;
-                  const uniqueKey = festival.id
-                    ? String(festival.id)
-                    : `festival-${index}`;
-
-                  return (
-                    <motion.div
-                      key={uniqueKey}
-                      initial={{ opacity: 0, y: 5 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: index * 0.03 }}
-                      className={`rounded-lg p-4 border transition-all ${
-                        isActive
-                          ? "bg-white border-gray-200"
-                          : "bg-gray-100 border-gray-200"
-                      }`}
-                    >
-                      <div className="flex items-start justify-between mb-3">
-                        <div className="flex-1">
-                          <div className="flex items-center gap-2 mb-2">
-                            <h4
-                              className={`text-base font-semibold ${isActive ? "text-gray-900" : "text-gray-500"}`}
-                            >
-                              {festival.name}
-                            </h4>
-                            <span
-                              className={`px-2 py-0.5 text-xs font-semibold rounded border ${
-                                isActive
-                                  ? "bg-blue-50 text-blue-700 border-blue-200"
-                                  : "bg-gray-200 text-gray-500 border-gray-300"
-                              }`}
-                            >
-                              +{festival.price_increase || 0}%
-                            </span>
-                          </div>
-                          <p
-                            className={`text-sm flex items-center gap-2 ${isActive ? "text-gray-600" : "text-gray-400"}`}
-                          >
-                            <Calendar className="w-4 h-4" />
-                            {new Date(festival.start_date).toLocaleDateString(
-                              "en-US",
-                              {
-                                month: "short",
-                                day: "numeric",
-                                year: "numeric",
-                              },
-                            )}{" "}
-                            -{" "}
-                            {new Date(festival.end_date).toLocaleDateString(
-                              "en-US",
-                              {
-                                month: "short",
-                                day: "numeric",
-                                year: "numeric",
-                              },
-                            )}
-                          </p>
-                        </div>
-
-                        <button
-                          onClick={() =>
-                            festival.id &&
-                            handleToggleFestival(festival.id, isActive)
-                          }
-                          className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 ${
-                            isActive ? "bg-blue-600" : "bg-gray-200"
-                          }`}
-                        >
-                          <span
-                            className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform shadow-sm ${
-                              isActive ? "translate-x-6" : "translate-x-1"
-                            }`}
-                          />
-                        </button>
-                      </div>
-
-                      <div className="flex items-center gap-2 pt-3 border-t border-gray-200">
-                        <button
-                          onClick={() => handleEditFestival(festival)}
-                          className={`text-sm font-medium ${
-                            isActive
-                              ? "text-gray-600 hover:text-blue-600"
-                              : "text-gray-400 hover:text-gray-500"
-                          }`}
-                        >
-                          Edit
-                        </button>
-
-                        <span className="text-gray-300">|</span>
-
-                        <button
-                          onClick={() =>
-                            festival.id && handleDeleteFestival(festival.id)
-                          }
-                          className={`text-sm font-medium ${
-                            isActive
-                              ? "text-gray-600 hover:text-red-600"
-                              : "text-gray-400 hover:text-gray-500"
-                          }`}
-                        >
-                          Remove
-                        </button>
-                      </div>
-                    </motion.div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
+        <FestivalPeriodForm
+          editingFestival={editingFestival}
+          festivalForm={festivalForm}
+          editFestivalForm={editFestivalForm}
+          setFestivalForm={setFestivalForm}
+          setEditFestivalForm={setEditFestivalForm}
+          onSubmit={editingFestival ? handleUpdateFestival : handleAddFestival}
+          onCancelEdit={handleCancelEdit}
+        />
+        <FestivalPeriodsList
+          festivals={festivals}
+          onEdit={handleEditFestival}
+          onToggle={handleToggleFestival}
+          onDelete={handleDeleteFestival}
+        />
+      
     </div>
   );
 }

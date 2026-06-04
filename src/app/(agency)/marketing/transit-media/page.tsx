@@ -6,11 +6,9 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
-import { useResolvedUser } from '@/hooks/useResolvedUser';
 import { VehicleInventory, Vehicle } from '@/components/workspace/transit-media/VehicleInventory';
 import { VehicleDetailModal } from '@/components/workspace/transit-media/VehicleDetailModal';
 import { AddVehicleForm } from '@/components/workspace/transit-media/vehicle-form/AddVehicleForm';
-import { AgencyTopBar } from '@/components/workspace/layout/AgencyTopBar';
 import { TransitAgencyDetails, TransitAgencyDetailsData } from '@/components/workspace/transit-media/TransitAgencyDetails';
 import { ArrowLeft, Bus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -27,7 +25,6 @@ type SetupStep = 'agency_profile' | 'complete';
 export default function TransitMediaPage() {
   const router = useRouter();
   const { data: session, status } = useSession();
-  const { name, email, role, loading } = useResolvedUser();
 
   const [activeMainTab, setActiveMainTab] = useState<MainTab>('fleet');
   const [currentView, setCurrentView] = useState<View>('inventory');
@@ -139,8 +136,7 @@ export default function TransitMediaPage() {
   if (isLoadingSetup) {
     return (
       <>
-        <AgencyTopBar userName={name} userEmail={email} userRole={role} accountType={role} />
-        <main className="flex-1 overflow-y-auto pt-16 bg-gray-50 dark:bg-gray-950">
+        <main className="flex-1 overflow-y-auto bg-gray-50 dark:bg-gray-950">
           <div className="p-4 md:p-6 flex items-center justify-center min-h-[60vh]">
             <div className="text-center">
               <div className="w-16 h-16 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
@@ -159,8 +155,7 @@ export default function TransitMediaPage() {
   if (currentStep === 'agency_profile') {
     return (
       <>
-        <AgencyTopBar userName={name} userEmail={email} userRole={role} accountType={role} />
-        <main className="flex-1 overflow-y-auto pt-16 bg-gray-50 dark:bg-gray-950">
+        <main className="flex-1 overflow-y-auto bg-gray-50 dark:bg-gray-950">
           <div className="p-4 md:p-6 max-w-5xl mx-auto">
             <motion.div
               initial={{ opacity: 0, y: -10 }}
@@ -206,9 +201,7 @@ export default function TransitMediaPage() {
 
   return (
     <>
-      <AgencyTopBar userName={name} userEmail={email} userRole={role} accountType={role} />
-
-      <main className="flex-1 overflow-y-auto pt-16 bg-gray-50 dark:bg-gray-950">
+      <main className="flex-1 overflow-y-auto bg-gray-50 dark:bg-gray-950">
         <div className="px-4 md:px-6 max-w-7xl mx-auto">
           <motion.div
             initial={{ opacity: 0, y: -10 }}

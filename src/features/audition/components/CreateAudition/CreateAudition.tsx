@@ -62,6 +62,7 @@ import ProductionDetails from "./ProductionDetails";
 import CompensationDetails from "./CompensationDetails";
 import LegalDetails from "./LegalDetails";
 import RolesSidebar from "./RolesSidebar";
+import CrewDetails from "./CrewDetails";
 import CastBasicInfo from "./CastBasicInfo";
 import CrewBasicInfo from "./CrewBasicInfo";
 import { RoleType } from "../../lib";
@@ -213,7 +214,10 @@ export interface RoleData {
   softwareTools?: string[];
   otherSoftwares?: string[];
   equipmentAccess?: string;
+  equipmentTools?: string[];
+  otherEquipments?: string[];
   certifications?: string[];
+  keySkills?: string[];
   yearsExperience?: string;
   portfolioRequired?: boolean;
   references?: number;
@@ -279,6 +283,9 @@ export interface RoleData {
   totalShootDays?: number;
   workDaysPerWeek?: string;
   estimatedWrapDate?: string;
+  shootingAddress?: string;
+  shootingState?: string;
+  reportsDirectlyToLocation?: boolean;
 
   // Customs
   advance_payment_custom?: string;
@@ -615,7 +622,10 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
     technicalRequirements: "",
     softwareTools: [],
     otherSoftwares: [],
+    equipmentTools: [],
+    otherEquipments: [],
     equipmentAccess: "",
+    keySkills: [],
     certifications: [],
     yearsExperience: "",
     portfolioRequired: false,
@@ -632,7 +642,7 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
     has_audition_timing: false,
 
     auditionState: "",
-    auditionPinCode: "",
+    auditionPincode: "",
     auditionCity: "",
 
     paymentStructure: "split_payment",
@@ -679,6 +689,13 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
     totalShootDays: 0,
     workDaysPerWeek: "",
     estimatedWrapDate: "",
+    shootingAddress: "",
+    shootingState: "",
+    shootingPinCode: "",
+    shootingMapLink: "",
+    callSheetStartTime: "",
+    callSheetEndTime: "",
+    reportsDirectlyToLocation: false,
 
     advance_payment_custom: "",
     payment_schedule_custom: "",
@@ -989,9 +1006,13 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
   }
 
   return (
-    <div className="space-y-6 font-medium">
-      {/* Header Section */}
-      <AuditionCreationHeader projectData={projectData} roles={roles} />
+    <div className="min-h-screen bg-[#F8FAFC] pb-24 relative">
+      {/* Sticky Header Section */}
+      <div className="sticky top-0 z-[50] bg-[#F8FAFC]/80 backdrop-blur-md pb-4 pt-2 px-6">
+        <AuditionCreationHeader projectData={projectData} roles={roles} />
+      </div>
+
+      <div className="px-6 font-medium">
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Main Form */}
@@ -1095,13 +1116,13 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
                     Basic info
                   </TabsTrigger>
 
-                  {!isJuniorArtist && formData.roleFor === "Cast" && (
+                  {!isJuniorArtist && (
                     <TabsTrigger
                       value="details"
                       className="flex-1 inline-flex items-center justify-center border-b-2 border-transparent bg-transparent px-4 py-3 text-sm font-semibold text-slate-600 transition-all hover:text-slate-900 data-[state=active]:border-[#4880FF] data-[state=active]:text-[#4880FF] data-[state=active]:bg-transparent data-[state=active]:shadow-none rounded-none focus-visible:ring-0 focus-visible:ring-offset-0 focus:outline-none ring-0 border-t-0 border-x-0"
                     >
                       <FileText className="w-4 h-4 mr-2" />
-                      Character Details
+                      {formData.roleFor === "Cast" ? "Character Details" : " Details"}
                     </TabsTrigger>
                   )}
 
@@ -1142,14 +1163,22 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
                     )}
                   </TabsContent>
 
-                  {/* DETAILS TAB - Only for Cast */}
+                  {/* DETAILS TAB - For Cast & Crew */}
                   {!isJuniorArtist && (
                     <TabsContent value="details" className="space-y-6 mt-0">
-                      <CastDetails
-                        formData={formData}
-                        updateField={updateField}
-                        toggleArrayField={toggleArrayField}
-                      />
+                      {formData.roleFor === "Cast" ? (
+                        <CastDetails
+                          formData={formData}
+                          updateField={updateField}
+                          toggleArrayField={toggleArrayField}
+                        />
+                      ) : (
+                        <CrewDetails
+                          formData={formData}
+                          updateField={updateField}
+                          toggleArrayField={toggleArrayField}
+                        />
+                      )}
                     </TabsContent>
                   )}
 
@@ -1225,38 +1254,6 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
                   )}
                 </ScrollArea>
               </Tabs>
-              {/* Action Buttons */}
-              <div className="flex gap-3 mt-6 pt-6 border-t">
-                {currentRole ? (
-                  <>
-                    <Button
-                      variant="outline"
-                      onClick={() => {
-                        setCurrentRole(null);
-                        setFormData(emptyRole);
-                      }}
-                      className="flex-1"
-                    >
-                      Cancel Edit
-                    </Button>
-                    <Button
-                      onClick={handleUpdateRole}
-                      className="flex-1 bg-blue-600 hover:bg-blue-700"
-                    >
-                      <CheckCircle2 className="w-4 h-4 mr-2" />
-                      Update Role
-                    </Button>
-                  </>
-                ) : (
-                  <Button
-                    onClick={handleAddRole}
-                    className="w-full bg-blue-600 hover:bg-blue-700"
-                  >
-                    <Plus className="w-4 h-4 mr-2" />
-                    Add Role to List
-                  </Button>
-                )}
-              </div>
             </CardContent>
           </Card>
         </div>
@@ -1270,6 +1267,53 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
             onDuplicate={handleDuplicateRole}
             onPublish={handlePublishAll}
           />
+        </div>
+      </div>
+    </div>
+
+      {/* FIXED BOTTOM FOOTER */}
+      <div className="fixed bottom-0 left-0 right-0 z-[60] bg-white border-t border-zinc-200 px-6 py-4 shadow-[0_-4px_12px_rgba(0,0,0,0.05)]">
+        <div className="max-w-[1400px] mx-auto flex gap-4">
+          <Button
+            variant="outline"
+            onClick={handleSaveDraft}
+            className="flex-1 h-12 text-sm font-bold border-zinc-200 text-zinc-600 hover:bg-zinc-50 rounded-xl transition-all"
+          >
+            <Save className="w-4 h-4 mr-2" />
+            Save Draft
+          </Button>
+
+          <Button
+            variant="outline"
+            className="flex-1 h-12 text-sm font-bold border-zinc-200 text-zinc-600 hover:bg-zinc-50 rounded-xl transition-all"
+          >
+            <Camera className="w-4 h-4 mr-2" />
+            Preview
+          </Button>
+
+          <Button
+            variant="outline"
+            onClick={() => {
+              if (currentRole) {
+                setCurrentRole(null);
+                setFormData(emptyRole);
+              }
+            }}
+            className="flex-1 h-12 text-sm font-bold border-zinc-200 text-zinc-600 hover:bg-zinc-50 rounded-xl transition-all"
+          >
+            Cancel
+          </Button>
+
+          <Button
+            onClick={currentRole ? handleUpdateRole : handleAddRole}
+            className="flex-1 h-12 text-sm font-bold bg-[#4880FF] hover:bg-[#3b6ae0] text-white rounded-xl shadow-md transition-all"
+          >
+            {currentRole ? (
+              <><CheckCircle2 className="w-4 h-4 mr-2" /> Update Role</>
+            ) : (
+              <><Plus className="w-4 h-4 mr-2" /> Save & Continue</>
+            )}
+          </Button>
         </div>
       </div>
     </div>

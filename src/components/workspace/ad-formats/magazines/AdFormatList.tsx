@@ -40,7 +40,7 @@ export default function AdFormatList({
   const [formats, setFormats] = useState<AdFormat[]>([]);
   const [loading, setLoading] = useState(true);
 
-  console.log("AdFormatList: Refresh triggered", refreshTrigger);
+ 
 
   useEffect(() => {
     loadFormats();
@@ -49,26 +49,14 @@ export default function AdFormatList({
   // ── All API + filter + sort logic preserved exactly ───────────────────────
   const loadFormats = async () => {
     try {
-      console.log("AdFormatList: Loading formats...");
+
       setLoading(true);
 
-      const data = await adFormatsAPI.getRecent(10);
+      const data = await adFormatsAPI.getRecent(10, mediaType);
 
-      const filtered = data.filter(
-        (f) => (f.media_type || "newsagency") === mediaType
-      );
+  
 
-      console.log("AdFormatList: Loaded", data.length, "formats");
-
-      if (data.length > 0) {
-        console.log("First format structure:", JSON.stringify(data[0], null, 2));
-        console.log("Format type:", data[0].format_type);
-        console.log("Custom dimensions:", data[0].custom_dimensions);
-        console.log("Name:", data[0].name);
-        console.log("Category:", data[0].category);
-      }
-
-      const sorted = [...filtered].sort((a, b) => {
+      const sorted = [...data].sort((a, b) => {
         const idA = String(a.id);
         const idB = String(b.id);
         const numA = Number(idA);
@@ -77,7 +65,6 @@ export default function AdFormatList({
         return idB.localeCompare(idA);
       });
 
-      console.log("AdFormatList: Sorted", sorted.length, "formats");
       setFormats(sorted);
     } catch (error) {
       console.error("Error loading formats:", error);

@@ -7,9 +7,15 @@ export interface Language {
 }
 
 export type MediaType = "newsagency" | "magazine";
+export interface CityItem {
+  id: string;
+  name: string;
+}
+
 export interface LocationItem {
   id: string;
   name: string;
+  cities?: CityItem[];
 }
 export interface AgencyProfile {
   id: string;
@@ -27,6 +33,7 @@ export interface AgencyProfile {
   estd_year: string | null;
   state?: LocationItem[];
   city?: LocationItem[];
+  booking_deadline:number;
 }
 
 export interface AgencyProfileResponse {
@@ -49,29 +56,21 @@ export interface UpdateProfilePayload {
   media_type?: string; // ✅ required so backend saves to the correct profile
   state?: string[];
   city?: string[];
+  booking_deadline?:number;
 }
 
 export const agencyProfileAPI = {
-  getStates: async function (): Promise<LocationItem[]> {
-    try {
-      const res = await apiClient.get('/api/locations/states/') as any;
-      const json = res.data || res;
-      return json?.data?.results || [];
-    } catch (error) {
-      console.error("Error fetching states:", error);
-      return [];
-    }
-  },
-  getCities: async function (): Promise<LocationItem[]> {
-    try {
-      const res = await apiClient.get('/api/locations/cities/') as any;
-      const json = res.data || res;
-      return json?.data?.results || json?.results || json?.data || [];
-    } catch (error) {
-      console.error("Error fetching cities:", error);
-      return [];
-    }
-  },
+getStates: async function (): Promise<LocationItem[]> {
+  try {
+    const res = await apiClient.get('/api/hoarding/state-list/') as any;
+    const json = res.data || res;
+
+    return json?.data?.results || json?.results || [];
+  } catch (error) {
+    console.error("Error fetching states:", error);
+    return [];
+  }
+},
   getProfile: async function (
     mediaType: MediaType = "newsagency"
   ): Promise<AgencyProfile | null> {
@@ -79,7 +78,7 @@ export const agencyProfileAPI = {
       const res = await apiClient.get('/api/newspaper/agency-profile/', {
         params: { media_type: mediaType }
       }) as any;
-      const json = res.data || res;
+      const json =  res;
 
       // ✅ Return data whenever it has an id — don't block on name being empty
       if (json.data && json.data.id) {
@@ -122,26 +121,23 @@ export const agencyProfileAPI = {
       };
 
       const formData = new FormData();
-      Object.entries(bodyPayload).forEach(([key, value]) => {
-        if (Array.isArray(value)) {
-          value.forEach((v) => {
-          if (v !== undefined && v !== null && String(v).trim() !== "") {
-            formData.append(key, String(v));
-          }
-        });
-      } else if (
-        value !== undefined &&
-        value !== null &&
-        String(value).trim() !== ""
-      ) {
-        formData.append(key, String(value));
+Object.entries(bodyPayload).forEach(([key, value]) => {
+  if (Array.isArray(value)) {
+    value.forEach((v, index) => {
+      if (v !== undefined && v !== null && String(v).trim() !== "") {
+        formData.append(`${key}[${index}]`, String(v));
       }
     });
+  } else if (
+    value !== undefined &&
+    value !== null &&
+    String(value).trim() !== ""
+  ) {
+    formData.append(key, String(value));
+  }
+});
 
-    // Debug FormData values
-    for (const [key, value] of formData.entries()) {
-      console.log("FormData:", key, value);
-    }
+
 
     const res = (await apiClient.post(
       "/api/newspaper/agency-profile/",

@@ -21,7 +21,7 @@ export default function RolesSidebar({
   onPublish,
 }: any) {
   return (
-    <Card className="shadow-sm sticky top-6">
+    <Card className="shadow-sm sticky top-[100px]">
       <CardHeader className="border-b bg-slate-50">
         <CardTitle className="flex items-center w-full justify-between text-lg">
           <div>

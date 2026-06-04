@@ -14,6 +14,9 @@ import {
   deleteElement,
   updateElement,
 } from '@/lib/breakdown/breakdown';
+import type { TagItem, ElementItem, BreakdownTag, CustomElement } from '@/types/breakdown';
+
+type SceneContent = { nodes: CustomElement[]; characters: string[] };
 
 export const breakdownKeys = {
   sceneContent: (breakdownId: string) => ['breakdown-scene-content', breakdownId] as const,
@@ -23,12 +26,12 @@ export const breakdownKeys = {
     ['breakdown-tags', breakdownId, screenplayId] as const,
 };
 
-const dedupeNodes = (data: any) => {
+const dedupeNodes = (data: SceneContent | null): SceneContent | null => {
   if (!data?.nodes) return data;
   const seenIds = new Set<string>();
   return {
     ...data,
-    nodes: data.nodes.filter((node: { id: string }) => {
+    nodes: data.nodes.filter(node => {
       if (seenIds.has(node.id)) return false;
       seenIds.add(node.id);
       return true;
@@ -36,10 +39,10 @@ const dedupeNodes = (data: any) => {
   };
 };
 
-export const useSceneContent = (breakdownId: string, initialData?: any) =>
-  useQuery<any>({
+export const useSceneContent = (breakdownId: string, initialData?: SceneContent) =>
+  useQuery<SceneContent | null>({
     queryKey: breakdownKeys.sceneContent(breakdownId),
-    queryFn: () => getSceneContent(breakdownId),
+    queryFn: () => getSceneContent(breakdownId) as Promise<SceneContent | null>,
     enabled: !!breakdownId,
     ...(initialData !== undefined ? { initialData: dedupeNodes(initialData) } : {}),
     select: dedupeNodes,
@@ -54,10 +57,10 @@ export const useSceneNote = (breakdownId: string, initialNote?: string) =>
     ...(initialNote !== undefined ? { initialData: initialNote } : {}),
   });
 
-export const useElementCategories = (screenplayId: string, initialData?: any[]) =>
-  useQuery<any[]>({
+export const useElementCategories = (screenplayId: string, initialData?: ElementItem[]) =>
+  useQuery<ElementItem[]>({
     queryKey: breakdownKeys.elementCategories(screenplayId),
-    queryFn: () => getElementCategories(screenplayId) as Promise<any[]>,
+    queryFn: () => getElementCategories(screenplayId) as Promise<ElementItem[]>,
     enabled: !!screenplayId,
     ...(initialData !== undefined ? { initialData } : {}),
     staleTime: 5 * 60 * 1000,
@@ -66,11 +69,11 @@ export const useElementCategories = (screenplayId: string, initialData?: any[]) 
 export const useBreakdownTags = (
   breakdownId: string,
   screenplayId: string,
-  initialData?: any[]
+  initialData?: BreakdownTag[]
 ) =>
-  useQuery<any[]>({
+  useQuery<BreakdownTag[]>({
     queryKey: breakdownKeys.breakdownTags(breakdownId, screenplayId),
-    queryFn: () => getBreakdownTags(breakdownId) as Promise<any[]>,
+    queryFn: () => getBreakdownTags(breakdownId) as Promise<BreakdownTag[]>,
     enabled: !!breakdownId && !!screenplayId,
     ...(initialData !== undefined ? { initialData } : {}),
   });
@@ -99,7 +102,7 @@ export const useCreateElementCategory = (screenplayId: string) => {
 export const useGetOrCreateElement = (screenplayId: string) => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({
+    mutationFn: ({
       categoryId,
       name,
       color,
@@ -109,16 +112,16 @@ export const useGetOrCreateElement = (screenplayId: string) => {
       name: string;
       color: string;
       qty?: number;
-    }): Promise<any> => getOrCreateElement(categoryId, name, screenplayId, undefined, color, qty),
-    onSuccess: (result: any, { categoryId, color }) => {
+    }): Promise<TagItem> => getOrCreateElement(categoryId, name, screenplayId, undefined, color, qty),
+    onSuccess: (result: TagItem, { categoryId, color }) => {
       queryClient.setQueryData(
         breakdownKeys.elementCategories(screenplayId),
-        (old: any[] | undefined) => {
+        (old: ElementItem[] | undefined) => {
           if (!old) return old;
           return old.map(cat => {
             if (cat.id !== categoryId) return cat;
-            const existing: any[] = cat.elements || [];
-            if (existing.some((t: any) => t.id === result.id)) return cat;
+            const existing: TagItem[] = cat.elements || [];
+            if (existing.some(t => t.id === result.id)) return cat;
             return {
               ...cat,
               elements: [

@@ -4,7 +4,7 @@ import { createBreakdownFromScreenplay } from '@/lib/breakdown/breakdown';
 import { useRouter } from 'next/navigation';
 import Image from "next/image";
 import { useState, useEffect, useRef } from "react";
-import { IoAdd, IoCloudUpload, IoFilm } from "react-icons/io5";
+import { IoAdd, IoCloudUpload, IoFilm, IoPlayCircle } from "react-icons/io5";
 import WelcomeScreen from "../shared/WelcomeScreen";
 import type { Screenplay, ParsedScene, ContentNode, SceneGroup } from '@/types/screenplay';
 
@@ -90,7 +90,7 @@ export default function BreakdownIntro({ movieId }: { movieId: string }) {
         (async () => {
             try {
                 setScreenplaysList(null);
-                const list = await getAllScreenplays({ movieId }) as Screenplay[];
+                const list = await getAllScreenplays({ movieId });
                 if (!mounted) return;
                 setScreenplaysList(Array.isArray(list) ? list : (list ? [list] : []));
                 if (Array.isArray(list) && list.length > 0) setSelectedScreenplayId(list[0].id);
@@ -101,7 +101,7 @@ export default function BreakdownIntro({ movieId }: { movieId: string }) {
         })();
         return () => { mounted = false; };
     }, [modalOpen, movieId]);
-
+   
     // import panel mount/visibility for animation
     const [importMounted, setImportMounted] = useState(false);
     const [importVisible, setImportVisible] = useState(false);
@@ -110,12 +110,8 @@ export default function BreakdownIntro({ movieId }: { movieId: string }) {
 
     const handleCreateProject = async (_e?: React.FormEvent) => {
         if (!projectName.trim()) return;
-        // mock save
-        console.log("Creating project", projectName);
-        // simulate network
-        // await new Promise((r) => setTimeout(r, 400));
         try {
-            const spResp = await createScreenplay({ title: projectName, movieId }) as { success: boolean; id: string };
+            const spResp = await createScreenplay({ title: projectName, movieId });
             const screenplayId = spResp?.id;
             if (screenplayId) {
                 // redirect to write page
@@ -141,7 +137,7 @@ export default function BreakdownIntro({ movieId }: { movieId: string }) {
         const text = await file.text();
         setParsing(true);
         try {
-            const scenes = await parseFountain(text as string) as ParsedScene[];
+            const scenes = await parseFountain(text);
             setParsedScenes(scenes || []);
             // show modal to accept name
             setModalOpen(true);
@@ -168,8 +164,8 @@ export default function BreakdownIntro({ movieId }: { movieId: string }) {
         }, 300);
 
         try {
-            const fullContent = (parsedScenes || []).map((s: ParsedScene) => (s.heading || '') + '\n' + ((s.lines || []) as string[]).join('\n')).join('\n\n');
-            const res = await createScreenplayFromParsed({ title: projectName, movieId, content: fullContent }) as { success: boolean; id: string };
+            const fullContent = (parsedScenes || []).map((s: ParsedScene) => (s.heading || '') + '\n' + (s.lines || []).join('\n')).join('\n\n');
+            const res = await createScreenplayFromParsed({ title: projectName, movieId, content: fullContent });
             const id = res?.id;
 
             // finish progress
@@ -201,11 +197,10 @@ export default function BreakdownIntro({ movieId }: { movieId: string }) {
 
 
     const features = [
-        { id: "importic", title: "Import/sync script", desc: "Import /sync your project script." },
-        { id: "elements", title: "Tag elements", desc: "Click and tag elements, add notes and more." },
-        { id: "report", title: "Summarize elements", desc: "Key record of all elements assigned to each scene." },
-        { id: "share", title: "Share elements", desc: "Collaborate effortlessly. Share scripts via links or secured PDF" },
-
+        { id: "importic", title: "Sync Script", desc: "Preview and Sync Screen play of a project, Single click Project Update" },
+        { id: "elements", title: "Tag Elements", desc: "Click and tag elements and highlight production requirements. Add notes and more." },
+        { id: "report", title: "Scene Summaries", desc: "Generate organized records for every tagged production element." },
+        { id: "share", title: "Share with Teams", desc: "Collaborate with departments and keep everyone production-ready." },
     ];
 
     // Scene preview component: renders a scene heading + excerpt (collapsed) and full formatted lines when expanded
@@ -329,7 +324,7 @@ export default function BreakdownIntro({ movieId }: { movieId: string }) {
                 mainIcon={<IoFilm className="w-7 h-7 text-blue-500" />}
                 badgeText="Breakdown"
                 title="Breakdown your script"
-                description="Break down your script to identify all production elements—cast, locations, and beyond."
+                description="Analyze scenes and identify all production elements required for filming."
                 illustrationSrc="/icons/breakdownbg.svg"
                 primaryButton={{
                     label: "Sync Script",
@@ -337,17 +332,18 @@ export default function BreakdownIntro({ movieId }: { movieId: string }) {
                     icon: <IoAdd />,
                 }}
                 secondaryButton={{
-                    label: "Import Script",
+                    label: "Tutorials",
                     onClick: () => {
                         setImportMounted(true);
                         setTimeout(() => setImportVisible(true), 10);
                     },
-                    icon: <IoCloudUpload />,
+                    icon: <IoPlayCircle />,
                 }}
                 features={features.map(f => ({
                     ...f,
                     icon: `/icons/${f.id}.svg`
                 }))}
+                featuresAlign="left"
             />
 
             {/* Hidden File Input */}
@@ -366,53 +362,84 @@ export default function BreakdownIntro({ movieId }: { movieId: string }) {
                     <div className="fixed inset-0 z-50 flex items-center justify-center">
                         <div className="absolute inset-0 bg-black/40" onClick={() => setModalOpen(false)} />
 
-                        <div className="relative bg-white rounded-2xl p-6 w-full max-w-lg shadow-2xl">
-                            <h2 className="text-lg font-semibold flex items-center gap-3">
-                                <Image src="/s1.svg" alt="illustration" width={18} height={18} className="my-4 text-blue-500" />
-                                Confirm your Screenplay
-                            </h2>
+                        <div className="relative bg-white rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden">
+                            {/* Close */}
+                            <button onClick={() => setModalOpen(false)} className="absolute top-4 right-4 p-1 rounded hover:bg-gray-100 text-gray-400">
+                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+                            </button>
 
-                            <div className="mt-4 text-sm text-gray-700">Select an existing screenplay to use for this project. You can preview it after confirming.</div>
+                            {/* Header */}
+                            <div className="px-6 pt-6 pb-4">
+                                <h2 className="text-xl font-bold flex items-center gap-2.5 text-gray-900">
+                                    <Image src="/s1.svg" alt="" width={20} height={20} className="text-blue-500" />
+                                    Confirm your Screenplay
+                                </h2>
+                                <p className="mt-2 text-sm text-gray-500 leading-relaxed">Select an existing screenplay to use for this project. You can preview it after confirming.</p>
+                            </div>
 
-                            <div className="mt-4">
+                            {/* List */}
+                            <div className="px-6 pb-2">
+                                <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-3">Select Version</p>
+
                                 {screenplaysList === null && (
-                                    <div className="text-sm text-gray-500">Loading available screenplays…</div>
+                                    <div className="text-sm text-gray-400 py-4 text-center">Loading…</div>
                                 )}
-
                                 {screenplaysList && screenplaysList.length === 0 && (
-                                    <div className="text-sm text-gray-500">No existing screenplays found for this project.</div>
+                                    <div className="text-sm text-gray-400 py-4 text-center">No screenplays found.</div>
                                 )}
-
                                 {screenplaysList && screenplaysList.length > 0 && (
-                                    <div className="mt-3 space-y-2 max-h-48 overflow-auto">
-                                        {screenplaysList.map((sp: Screenplay) => (
-                                            <label key={sp.id} className={`flex items-center gap-3 p-2 border rounded ${selectedScreenplayId === sp.id ? 'bg-blue-50 border-blue-100' : 'bg-white'}`}>
-                                                <input type="radio" name="selectedScreenplay" value={sp.id} checked={selectedScreenplayId === sp.id} onChange={() => setSelectedScreenplayId(sp.id)} />
-                                                <div className="flex-1">
-                                                    <div className="font-medium">{sp.title}</div>
-                                                    {sp.logline && <div className="text-xs text-gray-500">{sp.logline}</div>}
+                                    <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
+                                        {screenplaysList.map((sp: Screenplay) => {
+                                            const isSelected = selectedScreenplayId === sp.id;
+                                            const date = sp.updated_at || sp.created_at;
+                                            const formatted = date ? new Date(date).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+                                            const version = sp.version ?? 1;
+                                            return (
+                                                <div
+                                                    key={sp.id}
+                                                    onClick={() => setSelectedScreenplayId(sp.id)}
+                                                    className={`flex items-center gap-3 px-4 py-3 rounded-xl cursor-pointer border transition-all ${isSelected ? 'border-blue-100 bg-blue-50' : 'border-transparent hover:bg-gray-50'}`}
+                                                >
+                                                    {/* Left blue bar for selected */}
+                                                    {isSelected && <div className="w-1 h-10 bg-blue-500 rounded-full shrink-0 -ml-1" />}
+                                                    {/* Version badge */}
+                                                    <div className={`text-[11px] font-bold px-2 py-1 rounded-lg shrink-0 ${isSelected ? 'bg-blue-100 text-blue-600' : 'bg-gray-100 text-gray-500'}`}>
+                                                        V{version}
+                                                    </div>
+                                                    {/* Info */}
+                                                    <div className="flex-1 min-w-0">
+                                                        <p className={`text-sm truncate ${isSelected ? 'font-bold text-gray-900' : 'font-medium text-gray-700'}`}>{sp.title}</p>
+                                                        <p className="text-[11px] text-gray-400 mt-0.5">{formatted}</p>
+                                                    </div>
+                                                    {/* Check */}
+                                                    {isSelected && (
+                                                        <svg className="w-5 h-5 text-blue-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                            <circle cx="12" cy="12" r="10" strokeWidth="2" />
+                                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4" />
+                                                        </svg>
+                                                    )}
                                                 </div>
-                                                <div className="text-xs text-gray-400">{new Date(sp.updated_at || sp.created_at || Date.now()).toLocaleDateString()}</div>
-                                            </label>
-                                        ))}
+                                            );
+                                        })}
                                     </div>
                                 )}
                             </div>
 
-                            <div className="mt-6 flex justify-end gap-3">
-                                <button onClick={() => setModalOpen(false)} className="px-4 py-2 border rounded">Cancel</button>
+                            {/* Footer */}
+                            <div className="px-6 py-4 flex justify-end gap-3 border-t border-gray-100 mt-2">
+                                <button onClick={() => setModalOpen(false)} className="px-5 py-2 text-sm font-medium border border-gray-200 rounded-xl hover:bg-gray-50 text-gray-600 transition-colors">Cancel</button>
                                 <button onClick={async () => {
                                     const pickId = selectedScreenplayId || (screenplaysList && screenplaysList[0] && screenplaysList[0].id) || null;
                                     if (!pickId) { setModalOpen(false); return; }
                                     try {
-                                        const sp = await getScreenplayById(pickId) as Screenplay;
+                                        const sp = await getScreenplayById(pickId);
                                         setScreenplayPreview(sp);
                                         setScreenplayPreviewOpen(true);
                                     } catch (e) {
                                         console.error('Failed to load screenplay for preview', e);
                                     }
                                     setModalOpen(false);
-                                }} className="px-6 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 cursor-pointer">Confirm</button>
+                                }} className="px-6 py-2 text-sm font-semibold bg-blue-500 text-white rounded-xl hover:bg-blue-600 transition-colors">Confirm</button>
                             </div>
                         </div>
                     </div>

@@ -6,6 +6,14 @@ import {
   Mail,
   Phone,
   Plus,
+  Banknote,
+  Truck,
+  CreditCard,
+  Clock,
+  Calendar,
+  ShoppingCart,
+  Wallet,
+  List,
 } from "lucide-react";
 import React, { useState } from "react";
 import { Badge } from "@/components/ui/badge";
@@ -13,12 +21,68 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { Card, CardContent } from "@/components/ui/card";
 import Image from "next/image";
-import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogTrigger, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { cartAPI } from "@/lib/api/cart";
+import { useCartStore } from "@/store/useCartStore";
+import { format, addDays } from "date-fns";
+import { cn } from "@/lib/utils";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { useBudgetStore } from "@/store/useBudgetStore";
 
-export default function Business({ userData }: any) {
+export default function Business({ 
+  userData, 
+  setIsBookingModalOpen, 
+  setSelectedBookingType, 
+  setSelectedRateData 
+}: any) {
   const [addToCart, setAddToCart] = useState<any>("daily");
   const [isInCart, seIsInCart] = useState<any>(null);
   const [isQrOpen, setIsQrOpen] = useState(false);
+  const { addCastCrewToCart } = useCartStore();
+  const [isAddingToCart, setIsAddingToCart] = useState<"daily" | "monthly" | "project" | null>(null);
+
+  // Budget lists come from the shared store (same data the sidebar /
+  // dashboard cards / TalentProfile picker use). Previously this used the
+  // legacy `useBudgetDetails` hook which hit `/api/budget/` and returned a
+  // different shape — that surfaced as "dummy" / stale data in the popover.
+  const { lists: budgetLists, addCastCrewToBudget } = useBudgetStore();
+  // Per-card pending state: only the popover whose action is in-flight
+  // shows "Adding...". Mirrors the existing pattern for `isAddingToCart`.
+  const [isAddingToBudget, setIsAddingToBudget] = useState<"daily" | "monthly" | "project" | null>(null);
+  const [budgetPopoverOpen, setBudgetPopoverOpen] = useState<"daily" | "monthly" | "project" | null>(null);
+
+  const handleAddToCartDirect = async (type: "daily" | "monthly" | "project") => {
+    const rateId = userData?.payment_details?.bill_rates?.find((r: any) => {
+        if (type === "daily") return r.billing_type === "per_day";
+        if (type === "monthly") return r.billing_type === "per_month";
+        if (type === "project") return r.billing_type === "per_project";
+        return false;
+    })?.id;
+
+    if (!rateId) {
+      toast.error("Billing rate not found");
+      return;
+    }
+
+    setIsAddingToCart(type);
+    try {
+      const today = new Date();
+      const tomorrow = addDays(today, 1);
+      
+      await addCastCrewToCart({
+        item_type: "cast_crew",
+        user_account: userData?.user_account_id || userData?.id,
+        billing_rate: rateId,
+        from_date: format(today, "yyyy-MM-dd"),
+        to_date: format(tomorrow, "yyyy-MM-dd"),
+        talent_name: userData?.user?.full_name || userData?.screen_name
+      });
+    } catch (error: any) {
+      // Error handled in store
+    } finally {
+      setIsAddingToCart(null);
+    }
+  };
 
   const entourage = {
     personalStaff: userData?.payment_details?.logistics || [],
@@ -62,15 +126,80 @@ export default function Business({ userData }: any) {
     },
   );
 
+  // Talents with `user: null` exist in the talent database but have no
+  // linked User account, so the marketing-budget POST has no valid UUID
+  // to send for `cast_crew.user`. Disable the Add-to-Budget actions for
+  // these records — backend would reject anyway.
+  const hasLinkedUser = !!userData?.user?.id;
+
+  const handleAddToBudgetDirect = async (
+    type: "daily" | "monthly" | "project",
+    list: { id: string; name: string },
+  ) => {
+    const rateId = userData?.payment_details?.bill_rates?.find((r: any) => {
+      if (type === "daily") return r.billing_type === "per_day";
+      if (type === "monthly") return r.billing_type === "per_month";
+      if (type === "project") return r.billing_type === "per_project";
+      return false;
+    })?.id;
+
+    if (!rateId) {
+      toast.error(`This talent has no ${type} rate configured`);
+      return;
+    }
+
+    const userId = userData?.user?.id;
+    if (!userId) {
+      toast.error(
+        "This talent isn't linked to a registered user yet — can't add to a budget list",
+      );
+      return;
+    }
+
+    // Duration defaults match the card type — daily=1, monthly=~30,
+    // project=~45 — unless the rate explicitly carries a `duration_days`
+    // value, in which case we honour it (same logic the legacy mutation
+    // had inline; preserved here so behaviour doesn't drift).
+    const duration =
+      type === "daily"
+        ? 1
+        : type === "monthly"
+          ? normalizedRates?.monthly?.days || 30
+          : normalizedRates?.project?.days || 45;
+
+    setBudgetPopoverOpen(null);
+    setIsAddingToBudget(type);
+    const toastId = toast.loading("Adding to budget list...");
+
+    try {
+      const ok = await addCastCrewToBudget(
+        String(userId),
+        String(rateId),
+        String(list.id),
+        { duration },
+      );
+      if (ok) {
+        toast.success(`Successfully added to ${list.name}`, { id: toastId });
+      } else {
+        toast.error("Failed to add to budget list", { id: toastId });
+      }
+    } catch {
+      toast.error("An unexpected error occurred", { id: toastId });
+    } finally {
+      setIsAddingToBudget(null);
+    }
+  };
+
   return (
     <div className="space-y-10">
       {/* Work Preferences & Compensation */}
       <section id="compensation">
-        <h3 className="text-lg font-bold text-zinc-900 mb-1 pb-2 border-b-2 border-zinc-900">
+        <h3 className="text-lg font-bold text-zinc-900 mb-3 flex items-center gap-2">
+          <Banknote className="w-5 h-5 text-zinc-700" />
           Compensation
         </h3>
         {/* Manager & Agency */}
-        {userData?.union?.agent_details && (
+        {(userData?.union?.agent_details || userData?.contact_person) && (
           <div className="p-5">
             <h4 className="text-xs uppercase font-bold text-zinc-400 tracking-wider mb-3">
               Manager & Agency
@@ -79,29 +208,28 @@ export default function Business({ userData }: any) {
             <div className="space-y-3">
               <div>
                 <div className="text-sm font-semibold text-zinc-900">
-                  {/* {userData?.manager?.name || "—"} */}
-                  {userData?.union.agent_details}
+                  {userData?.contact_person || userData?.union?.agent_details || "—"}
                 </div>
                 <div className="text-xs text-zinc-500 mt-0.5">
-                  {userData?.manager?.role || "Agent / Manager"}
+                  {userData?.contact_person_designation || userData?.manager?.role || "Agent / Manager"}
                 </div>
               </div>
 
               <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-600">
-                {userData?.manager?.phone && (
+                {(userData?.contact_person_phone || userData?.manager?.phone) && (
                   <div className="flex items-center gap-1.5">
                     <Phone className="w-3 h-3 text-zinc-400" />
-                    <a href={`tel:${userData.manager.phone}`}>
-                      {userData.manager.phone}
+                    <a href={`tel:${userData.contact_person_phone || userData.manager.phone}`}>
+                      {userData.contact_person_phone || userData.manager.phone}
                     </a>
                   </div>
                 )}
 
-                {userData?.manager?.email && (
+                {(userData?.contact_person_email || userData?.manager?.email) && (
                   <div className="flex items-center gap-1.5">
                     <Mail className="w-3 h-3 text-zinc-400" />
-                    <a href={`mailto:${userData.manager.email}`}>
-                      {userData.manager.email}
+                    <a href={`mailto:${userData.contact_person_email || userData.manager.email}`}>
+                      {userData.contact_person_email || userData.manager.email}
                     </a>
                   </div>
                 )}
@@ -124,205 +252,339 @@ export default function Business({ userData }: any) {
           </div>
         )}
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mt-3">
-          {/* Per Day */}
-          <div className="bg-white border border-slate-200 rounded-lg p-4 hover:shadow-md transition-shadow">
-            <div className="flex items-center justify-between mb-3">
-              <span className="text-xs font-semibold text-slate-900">
-                Daily Hire
-              </span>
-              {normalizedRates?.daily?.negotiable && (
-                <Badge
-                  variant="outline"
-                  className="bg-green-50 text-green-700 border-green-200 text-[9px] px-2 py-0.5"
-                >
-                  Negotiable
-                </Badge>
-              )}
-            </div>
-
-            <div className="bg-slate-50 rounded-lg p-3 mb-3">
-              <div className="text-3xl font-bold text-slate-900">
-                ₹
-                {(
-                  (normalizedRates?.daily?.rate || 0) +
-                  (normalizedRates?.daily?.allowance || 0)
-                ).toLocaleString("en-IN")}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-4">
+          {/* Daily Hire */}
+          <div className="bg-white border border-zinc-300 rounded-[20px] p-6 shadow-sm hover:shadow-md transition-all duration-300">
+            <div className="flex items-center justify-between mb-6">
+              <div className="flex items-center gap-2">
+                <div className="w-1.5 h-5 bg-blue-600 rounded-full" />
+                <span className="text-[15px] font-bold text-zinc-900 uppercase tracking-tight">
+                  Daily Hire
+                </span>
               </div>
-              <div className="text-xs text-slate-500 mt-1">per day</div>
+              <Clock className="w-5 h-5 text-zinc-400" />
             </div>
 
-            <div className="text-xs text-slate-600 mb-3">
-              Rate ₹
-              {(
-                userData?.billing_details?.rates?.daily?.rate || 0
-              ).toLocaleString("en-IN")}{" "}
-              + Allowance ₹
-              {(
-                userData?.billing_details?.rates?.daily?.allowance || 0
-              ).toLocaleString("en-IN")}{" "}
-              <span className="text-slate-500">(may vary)</span>
+            <div className="mb-6">
+              <div className="flex items-baseline gap-1">
+                <span className="text-xl font-bold text-zinc-400">₹</span>
+                <span className="text-4xl font-bold text-zinc-900">
+                  {(normalizedRates?.daily?.rate || 0).toLocaleString("en-IN")}
+                </span>
+              </div>
+              <div className="text-[13px] font-bold text-zinc-400 mt-1 uppercase tracking-wider">
+                Per Day
+              </div>
             </div>
 
-            <Button
-              onClick={() => addToCart("daily")}
-              disabled={isInCart === "daily"}
-              className="w-full"
-              size="sm"
-              variant={isInCart === "daily" ? "secondary" : "default"}
-            >
-              {isInCart === "daily" ? (
-                <>
-                  <CheckCircle2 className="w-3.5 h-3.5 mr-1.5" />
-                  Added to Cart
-                </>
-              ) : (
-                <>
-                  <Plus className="w-3.5 h-3.5 mr-1.5" />
-                  Add to Cart
-                </>
-              )}
-            </Button>
+            <div className="bg-zinc-50 rounded-2xl p-4 mb-6 flex items-center justify-between">
+              <div>
+                <div className="text-[11px] font-bold text-zinc-500 uppercase tracking-widest mb-1.5">
+                  Convenience
+                </div>
+                <Badge className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100 border-none text-[10px] font-bold px-2 py-0.5">
+                  INCLUDED
+                </Badge>
+              </div>
+              <div className="text-[17px] font-bold text-zinc-900 flex items-baseline gap-0.5">
+                <span className="text-sm">₹</span>
+                2,500
+              </div>
+            </div>
+
+            <div className="space-y-3">
+              <Button 
+                onClick={() => handleAddToCartDirect("daily")}
+                disabled={!!isAddingToCart}
+                className="w-full h-12 bg-zinc-900 hover:bg-zinc-800 text-white rounded-xl font-bold text-sm gap-2"
+              >
+                <ShoppingCart className="w-4 h-4" />
+                {isAddingToCart === "daily" ? "Adding..." : "Add to Cart"}
+              </Button>
+              <Button variant="outline" 
+                onClick={() => {
+                  setSelectedBookingType("daily");
+                  setSelectedRateData({ ...normalizedRates.daily, id: userData?.payment_details?.bill_rates?.find((r: any) => r.billing_type === "per_day")?.id });
+                  setIsBookingModalOpen(true);
+                }}
+                className="w-full h-12 border-[#007FFF] text-[#007FFF] hover:bg-blue-50 rounded-xl font-bold text-sm gap-2"
+              >
+                <Wallet className="w-4 h-4" />
+                Book Now
+              </Button>
+              <Popover open={budgetPopoverOpen === "daily"} onOpenChange={(open) => setBudgetPopoverOpen(open ? "daily" : null)}>
+                <PopoverTrigger asChild>
+                  {/* Disabled when this talent doesn't have a `per_day`
+                      billing rate — otherwise the click would silently
+                      bail in the handler since there's no rateId to send. */}
+                  <Button
+                    disabled={!!isAddingToBudget || !normalizedRates?.daily || !hasLinkedUser}
+                    variant="outline"
+                    className="w-full h-12 border-zinc-300 text-zinc-500 hover:bg-zinc-50 rounded-xl font-bold text-sm gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    <List className="w-4 h-4" />
+                    {isAddingToBudget === "daily"
+                      ? "Adding..."
+                      : !hasLinkedUser
+                        ? "Talent not linked to a user"
+                        : !normalizedRates?.daily
+                          ? "No daily rate set"
+                          : "Add to Budget List"}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent align="start" side="top" className="w-[320px] p-4 rounded-xl shadow-xl border-zinc-100 bg-white">
+                  <div className="space-y-3">
+                    <div className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest block">
+                      Select Budget List
+                    </div>
+                    {budgetLists.length === 0 ? (
+                      <div className="text-sm text-zinc-400 p-2 text-center">
+                        No budget lists for this project yet
+                      </div>
+                    ) : (
+                      <div className="space-y-1">
+                        {budgetLists.map((list) => (
+                          <div
+                            key={list.id}
+                            onClick={() => handleAddToBudgetDirect("daily", { id: list.id, name: list.name })}
+                            className="flex items-center justify-between p-3 rounded-lg cursor-pointer transition-all hover:bg-zinc-50 text-zinc-900 group"
+                          >
+                            <span className="text-sm font-bold">{list.name}</span>
+                            <Plus className="h-4 w-4 text-emerald-600 opacity-0 group-hover:opacity-100 transition-opacity" />
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </PopoverContent>
+              </Popover>
+            </div>
           </div>
 
-          {/* Per Month */}
-          <div className="bg-white border border-slate-200 rounded-lg p-4 hover:shadow-md transition-shadow">
-            <div className="flex items-center justify-between mb-3">
-              <span className="text-xs font-semibold text-slate-900">
-                Monthly Package
-              </span>
-              {normalizedRates?.monthly?.negotiable && (
-                <Badge
-                  variant="outline"
-                  className="bg-green-50 text-green-700 border-green-200 text-[9px] px-2 py-0.5"
-                >
-                  Negotiable
+          {/* Monthly Package */}
+          <div className="bg-white border border-zinc-300 rounded-[20px] p-6 shadow-sm hover:shadow-md transition-all duration-300">
+            <div className="flex items-center justify-between mb-6">
+              <div className="flex items-center gap-2">
+                <div className="w-1.5 h-5 bg-blue-600 rounded-full" />
+                <span className="text-[15px] font-bold text-zinc-900 uppercase tracking-tight">
+                  Monthly Package
+                </span>
+              </div>
+              <Calendar className="w-5 h-5 text-zinc-400" />
+            </div>
+
+            <div className="mb-6">
+              <div className="flex items-baseline gap-1">
+                <span className="text-xl font-bold text-zinc-400">₹</span>
+                <span className="text-4xl font-bold text-zinc-900">
+                  {(normalizedRates?.monthly?.total || 0).toLocaleString("en-IN")}
+                </span>
+              </div>
+              <div className="text-[13px] font-bold text-zinc-400 mt-1 uppercase tracking-wider">
+                For <span className="text-zinc-900">{normalizedRates?.monthly?.days || 30} Days</span> (₹{Math.round((normalizedRates?.monthly?.total || 0) / (normalizedRates?.monthly?.days || 30)).toLocaleString("en-IN")}/day)
+              </div>
+            </div>
+
+            <div className="bg-zinc-50 rounded-2xl p-4 mb-6 flex items-center justify-between">
+              <div>
+                <div className="text-[11px] font-bold text-zinc-500 uppercase tracking-widest mb-1.5">
+                  Convenience
+                </div>
+                <Badge className="bg-red-100 text-red-700 hover:bg-red-100 border-none text-[10px] font-bold px-2 py-0.5">
+                  EXCLUDED
                 </Badge>
-              )}
-            </div>
-
-            <div className="bg-slate-50 rounded-lg p-3 mb-3">
-              <div className="text-3xl font-bold text-slate-900">
-                ₹
-                {(normalizedRates?.monthly?.total || 0).toLocaleString("en-IN")}
               </div>
-              <div className="text-xs text-slate-500 mt-1">
-                for {normalizedRates?.monthly?.days || 30} days ( ₹
-                {Math.round(
-                  (normalizedRates?.monthly?.total || 0) /
-                    (normalizedRates?.monthly?.days || 30),
-                ).toLocaleString("en-IN")}
-                /day)
+              <div className="text-[17px] font-bold text-zinc-900 flex items-baseline gap-0.5">
+                <span className="text-sm">₹</span>
+                2,500<span className="text-[10px] text-zinc-400 ml-0.5">day</span>
               </div>
             </div>
 
-            <div className="text-xs text-slate-600 mb-3">
-              Allowance ₹
-              {(
-                userData?.billing_details?.rates?.monthly?.allowance_per_day ||
-                0
-              ).toLocaleString("en-IN")}
-              /day{" "}
-              <span className="text-slate-500">(may be included or extra)</span>
+            <div className="space-y-3">
+              <Button 
+                onClick={() => handleAddToCartDirect("monthly")}
+                disabled={!!isAddingToCart}
+                className="w-full h-12 bg-zinc-900 hover:bg-zinc-800 text-white rounded-xl font-bold text-sm gap-2"
+              >
+                <ShoppingCart className="w-4 h-4" />
+                {isAddingToCart === "monthly" ? "Adding..." : "Add to Cart"}
+              </Button>
+              <Button variant="outline" 
+                onClick={() => {
+                  setSelectedBookingType("monthly");
+                  setSelectedRateData({ ...normalizedRates.monthly, id: userData?.payment_details?.bill_rates?.find((r: any) => r.billing_type === "per_month")?.id });
+                  setIsBookingModalOpen(true);
+                }}
+                className="w-full h-12 border-[#007FFF] text-[#007FFF] hover:bg-blue-50 rounded-xl font-bold text-sm gap-2"
+              >
+                <Wallet className="w-4 h-4" />
+                Book Now
+              </Button>
+              <Popover open={budgetPopoverOpen === "monthly"} onOpenChange={(open) => setBudgetPopoverOpen(open ? "monthly" : null)}>
+                <PopoverTrigger asChild>
+                  <Button
+                    disabled={!!isAddingToBudget || !normalizedRates?.monthly || !hasLinkedUser}
+                    variant="outline"
+                    className="w-full h-12 border-zinc-300 text-zinc-500 hover:bg-zinc-50 rounded-xl font-bold text-sm gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    <List className="w-4 h-4" />
+                    {isAddingToBudget === "monthly"
+                      ? "Adding..."
+                      : !hasLinkedUser
+                        ? "Talent not linked to a user"
+                        : !normalizedRates?.monthly
+                          ? "No monthly rate set"
+                          : "Add to Budget List"}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent align="start" side="top" className="w-[320px] p-4 rounded-xl shadow-xl border-zinc-100 bg-white">
+                  <div className="space-y-3">
+                    <div className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest block">
+                      Select Budget List
+                    </div>
+                    {budgetLists.length === 0 ? (
+                      <div className="text-sm text-zinc-400 p-2 text-center">
+                        No budget lists for this project yet
+                      </div>
+                    ) : (
+                      <div className="space-y-1">
+                        {budgetLists.map((list) => (
+                          <div
+                            key={list.id}
+                            onClick={() => handleAddToBudgetDirect("monthly", { id: list.id, name: list.name })}
+                            className="flex items-center justify-between p-3 rounded-lg cursor-pointer transition-all hover:bg-zinc-50 text-zinc-900 group"
+                          >
+                            <span className="text-sm font-bold">{list.name}</span>
+                            <Plus className="h-4 w-4 text-emerald-600 opacity-0 group-hover:opacity-100 transition-opacity" />
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </PopoverContent>
+              </Popover>
             </div>
-
-            <Button
-              onClick={() => addToCart("monthly")}
-              disabled={isInCart === "monthly"}
-              className="w-full"
-              size="sm"
-              variant={isInCart === "monthly" ? "secondary" : "default"}
-            >
-              {isInCart === "monthly" ? (
-                <>
-                  <CheckCircle2 className="w-3.5 h-3.5 mr-1.5" />
-                  Added to Cart
-                </>
-              ) : (
-                <>
-                  <Plus className="w-3.5 h-3.5 mr-1.5" />
-                  Add to Cart
-                </>
-              )}
-            </Button>
           </div>
 
-          {/* Per Project */}
-          <div className="bg-white border border-slate-200 rounded-lg p-4 hover:shadow-md transition-shadow">
-            <div className="flex items-center justify-between mb-3">
-              <span className="text-xs font-semibold text-slate-900">
-                Complete Project
-              </span>
-              {normalizedRates?.project?.negotiable && (
-                <Badge
-                  variant="outline"
-                  className="bg-green-50 text-green-700 border-green-200 text-[9px] px-2 py-0.5"
-                >
-                  Negotiable
+          {/* Complete Project */}
+          <div className="bg-white border border-zinc-300 rounded-[20px] p-6 shadow-sm hover:shadow-md transition-all duration-300">
+            <div className="flex items-center justify-between mb-6">
+              <div className="flex items-center gap-2">
+                <div className="w-1.5 h-5 bg-blue-600 rounded-full" />
+                <span className="text-[15px] font-bold text-zinc-900 uppercase tracking-tight">
+                  Complete Project
+                </span>
+              </div>
+              <Briefcase className="w-5 h-5 text-zinc-400" />
+            </div>
+
+            <div className="mb-6">
+              <div className="flex items-baseline gap-1">
+                <span className="text-xl font-bold text-zinc-400">₹</span>
+                <span className="text-4xl font-bold text-zinc-900">
+                  {(normalizedRates?.project?.total || 0).toLocaleString("en-IN")}
+                </span>
+              </div>
+              <div className="text-[13px] font-bold text-zinc-400 mt-1 uppercase tracking-wider">
+                For <span className="text-zinc-900">{normalizedRates?.project?.days || 45} Days</span> (₹{Math.round((normalizedRates?.project?.total || 0) / (normalizedRates?.project?.days || 45)).toLocaleString("en-IN")}/day)
+              </div>
+            </div>
+
+            <div className="bg-zinc-50 rounded-2xl p-4 mb-6 flex items-center justify-between">
+              <div>
+                <div className="text-[11px] font-bold text-zinc-500 uppercase tracking-widest mb-1.5">
+                  Convenience
+                </div>
+                <Badge className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100 border-none text-[10px] font-bold px-2 py-0.5">
+                  INCLUDED
                 </Badge>
-              )}
-            </div>
-
-            <div className="bg-slate-50 rounded-lg p-3 mb-3">
-              <div className="text-3xl font-bold text-slate-900">
-                ₹
-                {(normalizedRates?.project?.total || 0).toLocaleString("en-IN")}
               </div>
-              <div className="text-xs text-slate-500 mt-1">
-                for {normalizedRates?.project?.days || 45} days ( ₹
-                {Math.round(
-                  (normalizedRates?.project?.total || 0) /
-                    (normalizedRates?.project?.days || 45),
-                ).toLocaleString("en-IN")}
-                /day)
+              <div className="text-[17px] font-bold text-zinc-900 flex items-baseline gap-0.5">
+                <span className="text-sm">₹</span>
+                2,500<span className="text-[10px] text-zinc-400 ml-0.5">day</span>
               </div>
             </div>
 
-            <div className="text-xs text-slate-600 mb-3">
-              Allowance ₹
-              {(
-                userData?.billing_details?.rates?.project?.allowance_per_day ||
-                0
-              ).toLocaleString("en-IN")}
-              /day{" "}
-              <span className="text-slate-500">(may be included or extra)</span>
+            <div className="space-y-3">
+              <Button 
+                onClick={() => handleAddToCartDirect("project")}
+                disabled={!!isAddingToCart}
+                className="w-full h-12 bg-zinc-900 hover:bg-zinc-800 text-white rounded-xl font-bold text-sm gap-2"
+              >
+                <ShoppingCart className="w-4 h-4" />
+                {isAddingToCart === "project" ? "Adding..." : "Add to Cart"}
+              </Button>
+              <Button variant="outline" 
+                onClick={() => {
+                  setSelectedBookingType("project");
+                  setSelectedRateData({ ...normalizedRates.project, id: userData?.payment_details?.bill_rates?.find((r: any) => r.billing_type === "per_project")?.id });
+                  setIsBookingModalOpen(true);
+                }}
+                className="w-full h-12 border-[#007FFF] text-[#007FFF] hover:bg-blue-50 rounded-xl font-bold text-sm gap-2"
+              >
+                <Wallet className="w-4 h-4" />
+                Book Now
+              </Button>
+              <Popover open={budgetPopoverOpen === "project"} onOpenChange={(open) => setBudgetPopoverOpen(open ? "project" : null)}>
+                <PopoverTrigger asChild>
+                  <Button
+                    disabled={!!isAddingToBudget || !normalizedRates?.project || !hasLinkedUser}
+                    variant="outline"
+                    className="w-full h-12 border-zinc-300 text-zinc-500 hover:bg-zinc-50 rounded-xl font-bold text-sm gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    <List className="w-4 h-4" />
+                    {isAddingToBudget === "project"
+                      ? "Adding..."
+                      : !hasLinkedUser
+                        ? "Talent not linked to a user"
+                        : !normalizedRates?.project
+                          ? "No project rate set"
+                          : "Add to Budget List"}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent align="start" side="top" className="w-[320px] p-4 rounded-xl shadow-xl border-zinc-100 bg-white">
+                  <div className="space-y-3">
+                    <div className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest block">
+                      Select Budget List
+                    </div>
+                    {budgetLists.length === 0 ? (
+                      <div className="text-sm text-zinc-400 p-2 text-center">
+                        No budget lists for this project yet
+                      </div>
+                    ) : (
+                      <div className="space-y-1">
+                        {budgetLists.map((list) => (
+                          <div
+                            key={list.id}
+                            onClick={() => handleAddToBudgetDirect("project", { id: list.id, name: list.name })}
+                            className="flex items-center justify-between p-3 rounded-lg cursor-pointer transition-all hover:bg-zinc-50 text-zinc-900 group"
+                          >
+                            <span className="text-sm font-bold">{list.name}</span>
+                            <Plus className="h-4 w-4 text-emerald-600 opacity-0 group-hover:opacity-100 transition-opacity" />
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </PopoverContent>
+              </Popover>
             </div>
-
-            <Button
-              onClick={() => addToCart("project")}
-              disabled={isInCart === "project"}
-              className="w-full"
-              size="sm"
-              variant={isInCart === "project" ? "secondary" : "default"}
-            >
-              {isInCart === "project" ? (
-                <>
-                  <CheckCircle2 className="w-3.5 h-3.5 mr-1.5" />
-                  Added to Cart
-                </>
-              ) : (
-                <>
-                  <Plus className="w-3.5 h-3.5 mr-1.5" />
-                  Add to Cart
-                </>
-              )}
-            </Button>
           </div>
         </div>
 
         {/* Internship Note */}
         {userData?.payment_details?.open_to_unpaid_internship && (
-          <div className="bg-white border border-slate-200 rounded-lg p-4 relative overflow-hidden">
-            <div className="absolute left-0 top-0 bottom-0 w-1 bg-amber-500"></div>
-            <div className="relative ml-3">
-              <div className="absolute -right-4 -top-2 opacity-5">
-                <Briefcase className="w-24 h-24 text-amber-600" />
+          <div className="mt-4 bg-white border border-zinc-300 rounded-[20px] p-6 shadow-sm relative overflow-hidden">
+            <div className="absolute left-0 top-0 bottom-0 w-1.5 bg-amber-500"></div>
+            <div className="flex items-start gap-4">
+              <div className="w-12 h-12 rounded-full bg-amber-50 flex items-center justify-center flex-shrink-0">
+                <Briefcase className="w-6 h-6 text-amber-600" />
               </div>
-              <div className="relative z-10">
-                <div className="text-sm font-semibold text-slate-900 mb-1">
+              <div>
+                <div className="text-[16px] font-bold text-zinc-900 mb-1">
                   Internship Opportunity
                 </div>
-                <div className="text-xs text-slate-600 leading-relaxed">
+                <div className="text-sm text-zinc-500 leading-relaxed font-medium">
                   Available for unpaid internships or student projects if
                   production covers logistics (Travel, Food & Accommodation).
                 </div>
@@ -335,31 +597,32 @@ export default function Business({ userData }: any) {
       {/* Entourage & Logistics */}
       {entourage.personalStaff.length > 0 && (
         <section id="entourage">
-          <h3 className="text-lg font-bold text-zinc-900 mb-1 pb-2 border-b-2 border-zinc-900">
+          <h3 className="text-lg font-bold text-zinc-900 mb-3 flex items-center gap-2">
+            <Truck className="w-5 h-5 text-zinc-700" />
             Entourage & Logistics
           </h3>
 
-          <Card className="border-slate-200 shadow-sm mt-3">
-            <div className="grid md:grid-cols-2 divide-x divide-slate-200">
+          <Card className="border-zinc-300 shadow-sm mt-4 rounded-2xl overflow-hidden">
+            <div className="grid md:grid-cols-2 divide-x divide-zinc-100">
               {/* Personal Staff */}
-              <div className="p-4">
-                <h4 className="text-xs font-semibold text-slate-600 mb-2.5">
+              <div className="p-6">
+                <h4 className="text-[14px] font-bold text-zinc-400 mb-4 tracking-wide uppercase">
                   Personal Staff
                 </h4>
 
-                <div className="flex flex-wrap gap-1.5">
+                <div className="flex flex-wrap gap-2">
                   {entourage.personalStaff.length ? (
                     entourage.personalStaff.map((staff: string, i: number) => (
                       <Badge
                         key={i}
                         variant="outline"
-                        className="bg-white border-slate-300 text-slate-700 hover:bg-slate-50 px-2 py-0.5 text-xs"
+                        className="bg-white border-zinc-300 text-zinc-700 hover:bg-zinc-50 px-3 py-1 text-[13px] font-bold rounded-full"
                       >
                         {staff}
                       </Badge>
                     ))
                   ) : (
-                    <span className="text-xs text-slate-400">
+                    <span className="text-sm text-zinc-400 italic">
                       No staff specified
                     </span>
                   )}
@@ -367,26 +630,26 @@ export default function Business({ userData }: any) {
               </div>
 
               {/* Facilities & Logistics */}
-              <div className="p-4">
-                <h4 className="text-xs font-semibold text-slate-600 mb-2.5">
+              <div className="p-6">
+                <h4 className="text-[14px] font-bold text-zinc-400 mb-4 tracking-wide uppercase">
                   Facilities & Logistics
                 </h4>
 
-                <div className="flex flex-wrap gap-1.5">
+                <div className="flex flex-wrap gap-2">
                   {entourage.facilitiesLogistics.length ? (
                     entourage.facilitiesLogistics.map(
                       (item: string, i: number) => (
                         <Badge
                           key={i}
                           variant="outline"
-                          className="bg-white border-slate-300 text-slate-700 hover:bg-slate-50 px-2 py-0.5 text-xs"
+                          className="bg-white border-zinc-300 text-zinc-700 hover:bg-zinc-50 px-3 py-1 text-[13px] font-bold rounded-full"
                         >
                           {item}
                         </Badge>
                       ),
                     )
                   ) : (
-                    <span className="text-xs text-slate-400">
+                    <span className="text-sm text-zinc-400 italic">
                       No facilities listed
                     </span>
                   )}
@@ -399,66 +662,67 @@ export default function Business({ userData }: any) {
 
       {/* Payment Receiving Details */}
       <section id="payment">
-        <h3 className="text-lg font-bold text-zinc-900 mb-1 pb-2 border-b-2 border-zinc-900">
+        <h3 className="text-lg font-bold text-zinc-900 mb-3 flex items-center gap-2">
+          <CreditCard className="w-5 h-5 text-zinc-700" />
           Payment Details
         </h3>
 
-        <Card className="border-slate-200 shadow-sm mt-3">
+        <Card className="border-zinc-300 shadow-sm mt-4 rounded-2xl overflow-hidden">
           <CardContent className="p-0">
-            <div className="grid md:grid-cols-2 divide-y md:divide-y-0 md:divide-x border-slate-100">
+            <div className="grid md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-zinc-100">
               {/* Bank Info */}
-              <div className="p-5 space-y-4">
-                <h4 className="text-xs font-bold uppercase text-slate-400 tracking-wider">
+              <div className="p-6 space-y-6">
+                <h4 className="text-[14px] font-bold uppercase text-zinc-400 tracking-wider">
                   Bank Account Details
                 </h4>
 
-                <div className="space-y-3">
-                  <div className="flex justify-between">
-                    <span className="text-sm text-slate-500">Account Name</span>
-                    <span className="text-sm font-medium">
+                <div className="space-y-4">
+                  <div className="flex justify-between items-center">
+                    <span className="text-[14px] font-medium text-zinc-500">Account Name</span>
+                    <span className="text-[14px] font-bold text-zinc-900">
                       {userData?.user?.full_name || "—"}
                     </span>
                   </div>
 
-                  <div className="flex justify-between">
-                    <span className="text-sm text-slate-500">Bank Name</span>
-                    <span className="text-sm font-medium">
+                  <div className="flex justify-between items-center">
+                    <span className="text-[14px] font-medium text-zinc-500">Bank Name</span>
+                    <span className="text-[14px] font-bold text-zinc-900">
                       {userData?.billing_details?.bank_name || "—"}
                     </span>
                   </div>
 
-                  <div className="flex justify-between">
-                    <span className="text-sm text-slate-500">Account No.</span>
-                    <span className="text-sm font-mono bg-slate-100 px-2 py-0.5 rounded">
+                  <div className="flex justify-between items-center">
+                    <span className="text-[14px] font-medium text-zinc-500">Account No.</span>
+                    <span className="text-[14px] font-bold font-mono bg-zinc-50 px-3 py-1 rounded-lg border border-zinc-100">
                       {userData?.billing_details?.account_number
                         ? `**** ${userData.billing_details.account_number.slice(-4)}`
                         : "—"}
                     </span>
                   </div>
 
-                  <div className="flex justify-between">
-                    <span className="text-sm text-slate-500">IFSC Code</span>
-                    <span className="text-sm">
+                  <div className="flex justify-between items-center">
+                    <span className="text-[14px] font-medium text-zinc-500">IFSC Code</span>
+                    <span className="text-[14px] font-bold text-zinc-900">
                       {userData?.billing_details?.ifsc_code || "—"}
                     </span>
                   </div>
                 </div>
 
-                <div className="pt-4 mt-2 border-t border-dashed">
+                <div className="pt-6 mt-2 border-t border-zinc-100 border-dashed">
                   <div className="flex items-center justify-between">
-                    <span className="text-sm text-slate-500">GST Billing</span>
+                    <span className="text-[14px] font-medium text-zinc-500">GST Billing</span>
 
                     {userData?.billing_details?.gst_number ? (
                       <Badge
                         variant="outline"
-                        className="border-green-200 bg-green-50 text-green-700"
+                        className="border-emerald-200 bg-emerald-50 text-emerald-700 font-bold px-3 py-1 rounded-full"
                       >
                         Available
                       </Badge>
                     ) : (
                       <Badge
                         variant="outline"
-                        className="border-red-200 bg-red-50 text-red-700"
+                        className="border-red-200 bg-red-50 text-red-700 font-bold px-3 py-1 rounded-full"
                       >
                         Not Available
                       </Badge>
@@ -468,20 +732,20 @@ export default function Business({ userData }: any) {
               </div>
 
               {/* Digital Payment */}
-              <div className="pt-5 px-5 flex flex-col justify-between">
-                <div className="space-y-4">
-                  <h4 className="text-xs font-bold uppercase text-slate-400 tracking-wider">
+              <div className="p-6 flex flex-col justify-between">
+                <div className="space-y-6">
+                  <h4 className="text-[14px] font-bold uppercase text-zinc-400 tracking-wider">
                     Digital Payment
                   </h4>
 
                   {/* UPI */}
                   <div>
-                    <span className="text-xs text-slate-500 block mb-1 font-bold">
+                    <span className="text-[13px] text-zinc-500 block mb-2 font-bold uppercase tracking-tight">
                       UPI ID
                     </span>
 
                     <div className="flex items-center gap-2">
-                      <code className="bg-slate-100 px-2 py-1.5 rounded text-xs font-mono flex-1 border">
+                      <code className="bg-zinc-50 px-3 py-2 rounded-xl text-sm font-bold font-mono flex-1 border border-zinc-200 text-zinc-900">
                         {userData?.billing_details?.upi_id ||
                           `${userData?.user?.email?.split("@")[0]}@okhdfcbank`}
                       </code>
@@ -489,7 +753,7 @@ export default function Business({ userData }: any) {
                       <Button
                         size="icon"
                         variant="outline"
-                        className="h-9 w-9"
+                        className="h-10 w-10 rounded-xl border-zinc-200 hover:bg-zinc-50 shadow-sm"
                         onClick={() => {
                           const upiId =
                             userData?.billing_details?.upi_id ||
@@ -499,14 +763,14 @@ export default function Business({ userData }: any) {
                           toast.success("UPI ID copied to clipboard!");
                         }}
                       >
-                        <Copy className="w-4 h-4" />
+                        <Copy className="w-4.5 h-4.5 text-zinc-500" />
                       </Button>
                     </div>
                   </div>
 
                   {/* Payment Gateways */}
                   <div>
-                    <span className="text-xs text-slate-500 block mb-1 text-[12px] font-bold">
+                    <span className="text-[13px] text-zinc-500 block mb-2 font-bold uppercase tracking-tight">
                       Payment Gateway
                     </span>
 
@@ -522,10 +786,10 @@ export default function Business({ userData }: any) {
                         >
                           <Badge
                             variant="secondary"
-                            className="inline-flex items-center gap-1.5"
+                            className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-zinc-100 text-zinc-900 font-bold border-none"
                           >
                             Razorpay
-                            <ExternalLink className="w-3 h-3" />
+                            <ExternalLink className="w-3.5 h-3.5" />
                           </Badge>
                         </button>
                       )}
@@ -541,10 +805,10 @@ export default function Business({ userData }: any) {
                         >
                           <Badge
                             variant="secondary"
-                            className="inline-flex items-center gap-1.5"
+                            className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-zinc-100 text-zinc-900 font-bold border-none"
                           >
                             Stripe
-                            <ExternalLink className="w-3 h-3" />
+                            <ExternalLink className="w-3.5 h-3.5" />
                           </Badge>
                         </button>
                       )}
@@ -553,51 +817,59 @@ export default function Business({ userData }: any) {
                 </div>
 
                 {/* QR */}
-                <div className="my-4 pt-4 border-t border-dashed rounded-none flex items-center gap-4">
-                  <Dialog open={isQrOpen} onOpenChange={setIsQrOpen}>
-                    <DialogTrigger asChild>
-                      <button
-                        type="button"
-                        className="w-16 h-16 bg-white border rounded-none border-slate-200 flex items-center justify-center cursor-zoom-in hover:shadow-sm transition"
-                      >
-                        <Image
-                          src={userData?.billing_details?.qr_code}
-                          alt="UPI QR Code"
-                          width={112}
-                          height={112}
-                          className="h-full w-full object-cover"
-                        />
-                      </button>
-                    </DialogTrigger>
+                {userData?.billing_details?.qr_code && (
+                  <div className="mt-8 pt-6 border-t border-zinc-100 border-dashed flex items-center gap-4">
+                    <Dialog open={isQrOpen} onOpenChange={setIsQrOpen}>
+                      <DialogTrigger asChild>
+                        <button
+                          type="button"
+                          className="w-16 h-16 bg-white border border-zinc-300 rounded-xl flex items-center justify-center cursor-zoom-in hover:shadow-md transition-all p-1"
+                        >
+                          <Image
+                            src={userData?.billing_details?.qr_code}
+                            alt="UPI QR Code"
+                            width={112}
+                            height={112}
+                            className="h-full w-full object-cover rounded-lg"
+                          />
+                        </button>
+                      </DialogTrigger>
 
-                    <DialogContent className="max-w-[90vw] sm:max-w-md p-0 bg-transparent border-0 shadow-none">
-                      <div className="relative bg-blue-900 rounded-none pb-2">
-                        <Image
-                          src={userData?.billing_details?.qr_code}
-                          alt="UPI QR Code Large"
-                          width={600}
-                          height={600}
-                          className="w-full h-auto object-contain rounded-none"
-                        />
-
-                        <div className="mt-2 text-center text-xs text-white font-medium">
-                          Scan to pay instantly
+                      <DialogContent className="max-w-[90vw] sm:max-w-md p-0 bg-white border-none shadow-2xl rounded-3xl overflow-hidden">
+                        <DialogHeader className="sr-only">
+                          <DialogTitle>Payment QR Code</DialogTitle>
+                        </DialogHeader>
+                        <div className="p-8 space-y-6">
+                           <div className="flex justify-center">
+                              <Image
+                                src={userData?.billing_details?.qr_code}
+                                alt="UPI QR Code Large"
+                                width={600}
+                                height={600}
+                                className="w-full h-auto object-contain rounded-2xl"
+                              />
+                           </div>
+                          <div className="text-center">
+                            <div className="text-lg font-bold text-zinc-900">Scan to Pay</div>
+                            <div className="text-sm text-zinc-500 font-medium">Use any UPI app to scan and pay instantly</div>
+                          </div>
                         </div>
-                      </div>
-                    </DialogContent>
-                  </Dialog>
+                      </DialogContent>
+                    </Dialog>
 
-                  <div className="text-xs text-slate-500">
-                    Scan QR Code for
-                    <br />
-                    Instant Payment
+                    <div className="text-[13px] text-zinc-500 font-medium leading-tight">
+                      Scan QR Code for
+                      <br />
+                      <span className="font-bold text-zinc-900">Instant Payment</span>
+                    </div>
                   </div>
-                </div>
+                )}
               </div>
             </div>
           </CardContent>
         </Card>
       </section>
+
     </div>
   );
 }

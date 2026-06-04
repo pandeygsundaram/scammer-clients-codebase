@@ -10,6 +10,10 @@ import {
   Clock,
   Calendar,
   FileText,
+  PanelLeftOpen,
+  Maximize2,
+  Minimize2,
+  CircleCheck,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { useStripBoardStore } from "@/store/useStripBoardStore";
@@ -19,6 +23,7 @@ import type {
   StripboardMaster,
 } from "@/store/useStripBoardStore";
 import { useAuditionStore } from "@/store/useAuditionStore";
+import { useSelectedMovieId } from "@/hooks/useSelectedMovieId";
 import CallTimePopup from "./CallTimePopup";
 import SyncScriptDialog from "./SyncScriptDialog";
 import CallSheetOverlay from "./CallSheetOverlay";
@@ -112,26 +117,15 @@ function DocumentIcon({ className }: { className?: string }) {
 }
 
 
-function SquareOutlineTagIcon({ className }: { className?: string }) {
+function LocationTagIcon({ className, leftAccentClassName = "border-l-gray-400" }: { className?: string; leftAccentClassName?: string }) {
   return (
-    <svg
-      className={className}
-      width="16"
-      height="18"
-      viewBox="0 0 16 18"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      aria-hidden="true"
-    >
-      <rect x="2.5" y="2.5" width="11" height="13" stroke="#EAB308" strokeWidth="3" />
-    </svg>
+    <div className={`w-2.5 h-2.5 bg-white border border-gray-200 border-l-[3px] ${leftAccentClassName} ${className ?? ""}`} aria-hidden="true" />
   );
 }
 
 export default function StripBoardDashboard() {
   const { selectedMovie } = useAuditionStore();
-  const movieId =
-    (selectedMovie as any)?.movie?.id ?? (selectedMovie as any)?.id ?? "";
+  const movieId = useSelectedMovieId();
   const projectName =
     (selectedMovie as any)?.movie?.title ||
     (selectedMovie as any)?.title ||
@@ -161,6 +155,9 @@ export default function StripBoardDashboard() {
   const shootingDays: StripboardDay[] = activeBoard?.stripboard ?? [];
 
   const [tab, setTab] = useState<TabFilter>("ALL");
+  const [showBreakdownPanel, setShowBreakdownPanel] = useState(true);
+  const [breakdownExpanded, setBreakdownExpanded] = useState(false);
+  const [breakdownPreviewExpanded, setBreakdownPreviewExpanded] = useState(false);
   const [leftFilter, setLeftFilter] = useState("");
   const [showSync, setShowSync] = useState(false);
   const [addingDay, setAddingDay] = useState(false);
@@ -390,28 +387,56 @@ export default function StripBoardDashboard() {
       {/* ═══════════════════════════════════════════
           MAIN LAYOUT
          ═══════════════════════════════════════════ */}
-      <div className="flex flex-1 overflow-hidden">
+      <div className="flex flex-1 overflow-hidden divide-x divide-gray-200 h-full rounded-2xl">
         {/* ── LEFT: Script Breakdown ── */}
-        <div className="w-[320px] flex-shrink-0 bg-white border-r border-gray-200 flex flex-col">
+        {showBreakdownPanel && (
+        <div
+          className={`min-w-0 bg-white flex flex-col z-10 shadow-lg shadow-black/5 transition-[flex-basis,width] duration-300 ease-in-out border-r border-gray-200 rounded-l-2xl overflow-hidden ${
+            breakdownExpanded ? "basis-[70%]" : "basis-[300px]"
+          }`}
+        >
           {/* Header */}
-          <div className="px-5 pt-4 pb-3 border-b border-gray-100">
-            <div className="flex items-center gap-2 mb-3">
+          <div className="border-b border-gray-200 bg-gray-50 flex flex-col gap-2 p-3 shrink-0">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
               <DocumentIcon className="text-gray-500" />
               <span className="text-[11px] font-bold text-gray-600 uppercase tracking-widest">
                 Script Breakdown
               </span>
-              <span className="text-[10px] font-bold text-gray-500 bg-gray-100 rounded-md px-2 py-0.5">
-                {breakdownScenes.length}
-              </span>
+              </div>
+              <div className="flex items-center gap-1">
+                <span className="text-[10px] font-bold text-gray-400 bg-gray-200 px-1.5 rounded mr-2">
+                  {breakdownScenes.length}
+                </span>
+                {breakdownExpanded ? (
+                  <button
+                    onClick={() => setBreakdownExpanded(false)}
+                    className="p-1 rounded hover:bg-white hover:shadow-sm text-gray-400 hover:text-indigo-600 transition-all cursor-pointer text-indigo-600 bg-white shadow-sm"
+                    title="Restore View"
+                    type="button"
+                  >
+                    <Minimize2 className="w-[14px] h-[14px]" />
+                  </button>
+                ) : (
+                  <button
+                    onClick={() => setBreakdownExpanded(true)}
+                    className="p-1 rounded hover:bg-white hover:shadow-sm text-gray-400 hover:text-indigo-600 transition-all cursor-pointer"
+                    title="Maximize Breakdown"
+                    type="button"
+                  >
+                    <Maximize2 className="w-[14px] h-[14px]" />
+                  </button>
+                )}
+              </div>
             </div>
 
             {/* Tabs - segmented control style (image 8) */}
-            <div className="flex bg-gray-100 rounded-lg p-1 mb-3">
+            <div className="flex bg-gray-200 rounded-lg p-0.5">
               {TAB_FILTERS.map((t) => (
                 <button
                   key={t}
                   onClick={() => setTab(t)}
-                  className={`flex-1 py-1.5 text-[11px] font-bold uppercase tracking-wide rounded-md transition cursor-pointer ${
+                  className={`flex-1 py-1 text-[10px] font-bold uppercase tracking-wide rounded-md transition cursor-pointer ${
                     tab === t
                       ? "bg-white text-gray-900 shadow-sm"
                       : "text-gray-500 hover:text-gray-700"
@@ -423,7 +448,7 @@ export default function StripBoardDashboard() {
             </div>
 
             {/* Search */}
-            <div className="flex items-center gap-2 border border-gray-200 rounded-lg px-2.5 py-1.5 mb-3">
+            <div className="flex items-center gap-2 border border-gray-200 bg-white rounded-lg px-2.5 py-1.5">
               <svg
                 className="w-3.5 h-3.5 text-gray-400 flex-shrink-0"
                 fill="none"
@@ -443,22 +468,52 @@ export default function StripBoardDashboard() {
             </div>
 
             {/* Column headers: # / SLUGLINE / PGS (image 8) */}
-            <div className="flex items-center px-1">
-              <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider w-8 flex-shrink-0">
-                #
-              </span>
-              <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider flex-1">
-                Slugline
-              </span>
-              <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider flex-shrink-0">
-                PGS
-              </span>
-            </div>
+            {breakdownPreviewExpanded ? (
+              <div className="flex items-center px-3 py-2 bg-gray-100 border-b border-gray-200 text-[10px] font-bold text-gray-500 uppercase grid grid-cols-[60px_2fr_1fr_1fr_60px] gap-4">
+                <span className="text-center">Scene #</span>
+                <span>Scene Name</span>
+                <span className="text-center">Setting</span>
+                <span>Location</span>
+                <div className="flex items-center justify-end gap-1.5">
+                  <span>Pages</span>
+                  <button
+                    onClick={() => setBreakdownPreviewExpanded(false)}
+                    className="p-0.5 rounded hover:bg-white text-gray-400 hover:text-indigo-600 transition-colors cursor-pointer"
+                    title="Collapse Preview"
+                    type="button"
+                  >
+                    <Minimize2 className="w-[10px] h-[10px]" />
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="flex items-center px-1 pt-1">
+                <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider w-8 flex-shrink-0">
+                  #
+                </span>
+                <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider flex-1">
+                  Slugline
+                </span>
+                <div className="flex items-center gap-2 flex-shrink-0">
+                  <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                    PGS
+                  </span>
+                  <button
+                    onClick={() => setBreakdownPreviewExpanded(true)}
+                    className="p-0.5 rounded hover:bg-white text-gray-400 hover:text-indigo-600 transition-colors cursor-pointer"
+                    title="Expand Preview"
+                    type="button"
+                  >
+                    <Maximize2 className="w-[10px] h-[10px]" />
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Scene list */}
           <div
-            className="flex-1 overflow-y-auto"
+            className="flex-1 overflow-y-auto bg-white"
             style={{ scrollbarWidth: "thin" }}
           >
             {scenesLoading && (
@@ -472,15 +527,48 @@ export default function StripBoardDashboard() {
                 const comboColor = comboTag
                   ? COMBO_TAG_COLORS[comboTag] ?? "bg-gray-100 text-gray-500"
                   : "";
-                return (
+                return breakdownPreviewExpanded ? (
                   <div
                     key={scene.id}
                     draggable={!scene.is_present}
                     onDragStart={() => handleDragStart(scene)}
-                    className={`border-b border-gray-100 px-5 py-3 group ${
+                    className={`grid grid-cols-[60px_2fr_1fr_1fr_60px] gap-4 items-center p-3 border-b border-gray-100 cursor-pointer group transition-colors ${
+                      scene.is_present ? "bg-gray-50 opacity-60" : "bg-white hover:bg-gray-50"
+                    }`}
+                  >
+                    <div className="font-black text-xl text-gray-900 text-center border-r border-gray-200">
+                      {scene.scene_number}
+                    </div>
+                    <div className="flex flex-col justify-center h-full min-w-0 pr-2">
+                      <div className="font-medium text-sm text-gray-800 line-clamp-1 truncate">
+                        {scene.description || "Action sequence awaiting schedule"}
+                      </div>
+                      {scene.is_present && (
+                        <span className="flex items-center gap-1 text-[9px] font-bold text-emerald-600 uppercase bg-emerald-100 px-1.5 py-0.5 rounded-full border border-emerald-200 shrink-0 w-fit mt-1">
+                          <CircleCheck className="w-2 h-2" />
+                          Shot Day 1/45
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-xs font-bold uppercase text-gray-500 text-center">
+                      {comboTag && (
+                        <span className={`px-2 py-1 rounded border ${comboColor}`}>
+                          {comboTag.replace(" / ", " - ")}
+                        </span>
+                      )}
+                    </div>
+                    <div className="font-bold text-sm text-gray-700 truncate">{scene.scene_label}</div>
+                    <div className="font-bold text-sm text-gray-500 text-right pr-6">{scene.pages || ""}</div>
+                  </div>
+                ) : (
+                  <div
+                    key={scene.id}
+                    draggable={!scene.is_present}
+                    onDragStart={() => handleDragStart(scene)}
+                    className={`border-b border-gray-100 px-3 py-2.5 group transition-all duration-200 relative ${
                       scene.is_present
-                        ? "opacity-40 cursor-default"
-                        : "hover:bg-gray-50 cursor-grab active:cursor-grabbing"
+                        ? "opacity-40 cursor-default bg-gray-100"
+                        : "hover:bg-gray-100 cursor-grab active:cursor-grabbing bg-gray-100"
                     }`}
                   >
                     <div className="flex items-start gap-3">
@@ -490,7 +578,7 @@ export default function StripBoardDashboard() {
                       </span>
 
                       {/* Vertical divider line */}
-                      <div className="w-px bg-gray-200 self-stretch my-0.5" />
+                      <div className="w-px bg-gray-300 self-stretch my-0.5" />
 
                       {/* Content column */}
                       <div className="flex-1 min-w-0">
@@ -505,7 +593,7 @@ export default function StripBoardDashboard() {
                             <span
                               className={`inline-flex items-center gap-1.5 text-[11px] font-bold uppercase px-2 py-0.5 rounded-[4px] ${comboColor}`}
                             >
-                              <SquareOutlineTagIcon className="h-[18px] w-[16px] min-w-[16px] flex-shrink-0" />
+                              <LocationTagIcon className="min-w-[10px] flex-shrink-0" leftAccentClassName="border-l-gray-400" />
                               {comboTag}
                             </span>
                           )}
@@ -539,17 +627,18 @@ export default function StripBoardDashboard() {
           </div>
 
           {/* Footer */}
-          <div className="px-5 py-2 border-t border-gray-100 text-center">
+          <div className="p-2 border-t border-gray-100 bg-gray-50 text-center">
             <span className="text-[11px] text-gray-400">
               {breakdownScenes.length} total scenes
             </span>
           </div>
         </div>
+        )}
 
         {/* ── RIGHT: Shooting Schedule ── */}
-        <div className="flex-1 flex flex-col overflow-hidden">
+        <div className="flex-1 min-w-0 flex flex-col bg-[#d1d5db] overflow-hidden relative transition-all duration-300 rounded-r-2xl">
           {/* Right sub-header */}
-          <div className="bg-white border-b border-gray-200 px-5 py-3 flex items-center justify-between flex-shrink-0">
+          <div className="h-10 border-b border-gray-300 bg-gray-100 flex items-center justify-between px-4 shrink-0 shadow-sm z-10">
             <div className="flex items-center gap-2">
               <Calendar className="w-4 h-4 text-gray-500" />
               <span className="text-[11px] font-bold text-gray-500 uppercase tracking-widest">
@@ -560,40 +649,34 @@ export default function StripBoardDashboard() {
               {/* Legend squares with colored borders (image 6) */}
               <div className="flex items-center gap-3">
                 {[
-                  { label: "INT/DAY", border: "border-gray-400", bg: "bg-white" },
-                  { label: "INT/NIGHT", border: "border-emerald-500", bg: "bg-white" },
-                  { label: "EXT/DAY", border: "border-amber-400", bg: "bg-white" },
-                  { label: "EXT/NIGHT", border: "border-blue-500", bg: "bg-white" },
+                  { label: "INT/DAY", accent: "border-l-gray-400" },
+                  { label: "INT/NIGHT", accent: "border-l-emerald-500" },
+                  { label: "EXT/DAY", accent: "border-l-amber-400" },
+                  { label: "EXT/NIGHT", accent: "border-l-blue-500" },
                 ].map((item) => (
                   <div key={item.label} className="flex items-center gap-1.5">
-                    <div
-                      className={`w-3.5 h-3.5 rounded-sm border-2 ${item.border} ${item.bg}`}
-                    />
-                    <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wide">
+                    <LocationTagIcon leftAccentClassName={item.accent} />
+                <span className="text-[9px] font-bold text-gray-500 uppercase tracking-wide">
                       {item.label}
                     </span>
                   </div>
                 ))}
               </div>
-              {/* Grid icon */}
-              <svg
-                className="w-4 h-4 text-gray-400"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
+              <button
+                onClick={() => setShowBreakdownPanel((v) => !v)}
+                className="p-1.5 rounded hover:bg-white hover:shadow-sm text-gray-500 hover:text-indigo-600 transition-all text-indigo-600 bg-white shadow-sm"
+                title={showBreakdownPanel ? "Hide Script Breakdown" : "Show Script Breakdown"}
+                type="button"
               >
-                <rect x="3" y="3" width="7" height="7" rx="1" />
-                <rect x="14" y="3" width="7" height="7" rx="1" />
-                <rect x="3" y="14" width="7" height="7" rx="1" />
-                <rect x="14" y="14" width="7" height="7" rx="1" />
-              </svg>
+                <PanelLeftOpen className="w-[14px] h-[14px]" />
+              </button>
             </div>
           </div>
 
           {/* Day columns */}
-          <div className="flex-1 overflow-x-auto overflow-y-auto">
+          <div className="flex-1 overflow-x-auto overflow-y-hidden p-6 bg-[radial-gradient(#9ca3af_1px,transparent_1px)] [background-size:20px_20px] font-['Inter']">
             <div
-              className="flex h-full gap-4 p-4"
+              className="flex gap-4 h-full pb-4 min-w-max"
               style={{
                 minWidth: shootingDays.length * 316 + 120,
               }}
@@ -635,22 +718,17 @@ export default function StripBoardDashboard() {
               ))}
 
               {/* Add Day button */}
-              <div className="w-[120px] flex-shrink-0 flex items-start justify-center pt-3 px-3">
+              <div className="w-[100px] flex-shrink-0 flex items-center justify-center opacity-50 hover:opacity-100 transition-opacity">
                 <button
                   onClick={handleAddDay}
                   disabled={addingDay || loading}
-                  className="flex flex-col items-center gap-2 text-gray-400 hover:text-blue-500 transition cursor-pointer group disabled:opacity-50"
+                  className="w-16 h-16 rounded-full border-2 border-dashed border-gray-400 text-gray-500 hover:border-gray-600 hover:text-gray-700 hover:bg-white/50 transition-all flex items-center justify-center shadow-sm disabled:opacity-50"
                 >
-                  <div className="w-10 h-10 rounded-full border-2 border-dashed border-gray-300 group-hover:border-blue-400 flex items-center justify-center transition">
-                    {addingDay ? (
-                      <RefreshCw className="w-4 h-4 animate-spin" />
-                    ) : (
-                      <Plus className="w-5 h-5" />
-                    )}
-                  </div>
-                  <span className="text-xs font-medium">
-                    {addingDay ? "Adding…" : "Add Day"}
-                  </span>
+                  {addingDay ? (
+                    <RefreshCw className="w-5 h-5 animate-spin" />
+                  ) : (
+                    <Plus className="w-6 h-6" />
+                  )}
                 </button>
               </div>
             </div>
@@ -766,7 +844,7 @@ function ShootingDayColumn({
 
   return (
     <div
-      className={`w-[300px] flex-shrink-0 rounded-xl border flex flex-col transition shadow-sm ${
+      className={`w-[300px] flex-shrink-0 rounded-[18px] overflow-hidden border flex flex-col transition shadow-sm ${
         isDraggingOver
           ? "bg-blue-50 border-blue-200"
           : "bg-white border-gray-200"
@@ -776,60 +854,56 @@ function ShootingDayColumn({
       onDrop={onDrop}
     >
       {/* Day header */}
-      <div className="px-4 py-3 border-b border-gray-100">
-        <div className="flex items-start justify-between">
+      <div className="bg-white p-3 border-b border-gray-100 shrink-0 rounded-t-[18px]">
+        <div className="flex items-center justify-between">
           {/* Left: Badge + Date */}
-          <div className="flex items-start gap-3">
-            {/* Stacked DAY badge */}
-            <div className="w-10 h-10 rounded-lg bg-gray-900 flex flex-col items-center justify-center text-white leading-none flex-shrink-0">
-              <span className="text-[7px] font-bold uppercase tracking-wider">
+          <div className="flex items-center gap-3">
+            <div className="relative bg-gray-900 text-white w-10 h-10 rounded-lg flex flex-col items-center justify-center font-bold shadow-sm flex-shrink-0">
+              <span className="text-[8px] uppercase font-medium text-gray-400 leading-none mb-0.5">
                 Day
               </span>
-              <span className="text-sm font-bold -mt-0.5">{day.day}</span>
+              <span className="leading-none text-[20px]">{day.day}</span>
             </div>
-            <div className="pt-0.5">
+            <div className="group/date flex flex-col gap-1 cursor-pointer select-none" onClick={onCallTime}>
               <div className="flex items-center gap-1.5">
-                <span className="text-sm font-bold text-gray-900">
+                <span className="font-bold text-gray-900 text-base leading-tight">
                   {dateLabel}
                 </span>
-                <Calendar className="w-3.5 h-3.5 text-gray-400" />
+                <Calendar className="w-[13px] h-[13px] text-gray-300 group-hover/date:text-indigo-500 transition-colors" />
               </div>
-              <button
-                onClick={onCallTime}
-                className="flex items-center gap-1 text-[11px] font-semibold text-gray-400 hover:text-gray-600 uppercase tracking-wide transition cursor-pointer mt-1"
-              >
-                <Clock className="w-3 h-3" />
-                Set Call Time
-              </button>
+              <div className="flex items-center gap-1.5">
+                <Clock className="w-[9px] h-[9px] shrink-0 text-[#4880FF]" />
+                <span className="text-[10px] font-semibold uppercase tracking-wide leading-none text-[#4880FF]">Regular</span>
+                <span className="text-[9px] font-medium leading-none bg-gray-100 text-gray-500 px-1.5 py-0.5 rounded">6am – 6pm</span>
+              </div>
             </div>
           </div>
 
-          {/* Right: Tot. Shoot Days */}
-          <div className="text-[10px] text-gray-400 font-medium uppercase text-right leading-tight pt-0.5">
-            <div>Tot. Shoot</div>
-            <div>Days {totalDays}</div>
+          <div className="flex flex-col items-end gap-1.5">
+            <div className="flex flex-col items-end gap-0.5 bg-gray-50 border border-gray-200 rounded-md px-2 py-1">
+              <span className="text-[8px] uppercase tracking-wider text-gray-400 font-medium leading-none">Tot. Shoot</span>
+              <div className="flex items-center gap-1.5">
+                <span className="text-[9px] uppercase tracking-wider text-gray-600 font-semibold leading-none">Days</span>
+                <span className="text-[13px] font-bold text-gray-900 leading-none">{totalDays}</span>
+              </div>
+            </div>
+            <button
+              onClick={onViewCallSheet}
+              className={`text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded transition-colors flex items-center gap-1 cursor-pointer ${
+                isPublished ? "text-green-600" : "text-[#4880FF] hover:text-indigo-800 hover:bg-indigo-50"
+              }`}
+              title="View Call Sheet Details"
+            >
+              {isPublished ? "✓ Published" : "View"}
+              <FileText className="w-[11px] h-[11px]" />
+            </button>
           </div>
-        </div>
-
-        {/* View link row */}
-        <div className="flex items-center justify-end mt-1">
-          <button
-            onClick={onViewCallSheet}
-            className={`flex items-center gap-1 text-[11px] font-bold uppercase tracking-wide transition cursor-pointer ${
-              isPublished
-                ? "text-green-600"
-                : "text-blue-500 hover:text-blue-600"
-            }`}
-          >
-            {isPublished ? "✓ Published" : "View"}
-            <FileText className="w-3 h-3" />
-          </button>
         </div>
       </div>
 
       {/* Body */}
       <div
-        className="flex-1 overflow-y-auto p-3 flex flex-col"
+        className="flex-1 overflow-y-auto p-3 flex flex-col bg-gray-50/40"
         style={{ scrollbarWidth: "thin" }}
       >
         {day.scenes.length > 0 && (
@@ -843,51 +917,65 @@ function ShootingDayColumn({
                   key={placement.id}
                   draggable
                   onDragStart={() => onSceneDragStart(sc, day.id, placement.id)}
-                  className="relative bg-white border border-[#D1D5DB] rounded-lg p-2.5 group transition hover:border-[#9CA3AF]"
+                  className="relative flex flex-col bg-white border border-gray-300 rounded-[14px] px-3 py-2.5 group transition-transform duration-200 hover:scale-[1.01]"
                   style={{
-                    boxShadow: "0 1px 1px rgba(15,23,42,0.06)",
-                    borderLeftWidth: "4px",
-                    borderLeftColor: tags ? (COMBO_ACCENT_COLORS[tags] ?? "#D1D5DB") : "#D1D5DB",
+                    boxShadow: "0 1px 3px rgba(15,23,42,0.10)",
+                    borderLeftWidth: "8px",
+                    borderLeftColor: tags ? (COMBO_ACCENT_COLORS[tags] ?? "#9CA3AF") : "#9CA3AF",
                   }}
                 >
-                  <div className="flex items-start justify-between gap-1">
+                  <div className="flex items-start justify-between gap-2 mb-1.5">
                     <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 mb-0.5">
-                        <GripVertical className="w-3.5 h-3.5 text-gray-300 transition flex-shrink-0 cursor-grab active:cursor-grabbing" />
-                        <span className="text-[11px] font-bold text-[#1F2937]">
+                      <div className="flex items-center gap-2 mb-0.5 min-w-0">
+                        <GripVertical className="w-3.5 h-3.5 text-gray-400 -ml-0.5 transition flex-shrink-0 cursor-grab active:cursor-grabbing" />
+                        <span className="text-lg leading-none font-bold text-gray-900">
                           {sc.scene_number}
                         </span>
-                        <span className="text-[12px] font-bold text-[#111827] truncate uppercase">
-                          {sc.scene_label}
-                        </span>
-                        {sc.pages && (
-                          <span className="ml-auto text-[10px] font-semibold text-[#374151]">
-                            {sc.pages}
+                        <div className="flex flex-col min-w-0 ml-0.5">
+                          <span className="text-xs font-bold text-[#111827] truncate uppercase leading-tight tracking-tight">
+                            {sc.scene_label}
                           </span>
-                        )}
-                      </div>
-                      {sc.description && (
-                        <p className="text-[11px] text-[#4B5563] truncate">
-                          {sc.description}
-                        </p>
-                      )}
-                      <div className="flex items-center gap-1 mt-1 flex-wrap">
-                        {tags && (
-                          <span
-                            className={`inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded ${COMBO_TAG_COLORS[tags] ?? "bg-gray-100 text-gray-500"}`}
-                          >
-                            <SquareOutlineTagIcon className="h-[18px] w-[16px] min-w-[16px] flex-shrink-0" />
-                            {tags}
-                          </span>
-                        )}
+                          {tags && (
+                            <span className="text-[10px] leading-none mt-0.5 font-medium text-[#374151] opacity-90">
+                              {tags.replace(" / ", " • ")}
+                            </span>
+                          )}
+                        </div>
                       </div>
                     </div>
-                    <button
-                      onClick={() => onRemoveScene(placement.id, sc.id)}
-                      className="opacity-0 group-hover:opacity-100 cursor-pointer text-gray-300 hover:text-red-500 transition flex-shrink-0"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
+                    <div className="flex flex-col items-end shrink-0 ml-2 relative">
+                      <button
+                        onClick={() => onRemoveScene(placement.id, sc.id)}
+                        className="absolute -top-1 -right-1 p-1 bg-white/80 hover:bg-red-50 text-gray-400 hover:text-red-600 rounded-full shadow-sm opacity-0 group-hover:opacity-100 transition-all z-20 cursor-pointer"
+                        title="Remove from schedule"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                      {sc.pages && (
+                        <span className="text-xs font-bold bg-white/70 px-1.5 py-0.5 rounded border border-black/10 text-[#111827]">
+                          {sc.pages}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  <p className="text-[10px] leading-tight font-medium text-[#374151] opacity-90 line-clamp-2 mb-2">
+                    {sc.description || `Action sequence awaiting schedule #${sc.scene_number}`}
+                  </p>
+                  <div className="flex items-center justify-between border-t border-black/10 pt-1.5 mt-auto min-h-[24px]">
+                    <div className="flex -space-x-1.5">
+                      <div className="w-5 h-5 rounded-full bg-white border border-gray-300 flex items-center justify-center text-[9px] font-bold text-gray-700 shadow-sm">1</div>
+                      <div className="w-5 h-5 rounded-full bg-white border border-gray-300 flex items-center justify-center text-[9px] font-bold text-gray-700 shadow-sm">2</div>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      {tags && (
+                        <span
+                          className={`inline-flex items-center gap-1 text-[9px] font-bold px-1.5 py-0.5 rounded border border-black/10 ${COMBO_TAG_COLORS[tags] ?? "bg-gray-100 text-gray-500"}`}
+                        >
+                          <LocationTagIcon className="min-w-[10px] flex-shrink-0" leftAccentClassName="border-l-gray-400" />
+                          {tags}
+                        </span>
+                      )}
+                    </div>
                   </div>
                 </div>
               );

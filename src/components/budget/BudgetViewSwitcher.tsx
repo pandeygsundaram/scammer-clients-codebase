@@ -2,6 +2,7 @@
 
 import { GitCompareArrows } from "lucide-react";
 import { useBudgetStore } from "@/store/useBudgetStore";
+import { useSelectedMovieId } from "@/hooks/useSelectedMovieId";
 import BudgetVersionDropdown from "./BudgetVersionDropdown";
 
 interface BudgetViewSwitcherProps {
@@ -10,7 +11,19 @@ interface BudgetViewSwitcherProps {
 }
 
 export default function BudgetViewSwitcher({ activeTab, onSelectList }: BudgetViewSwitcherProps) {
-  const { lists, activeListId, setView } = useBudgetStore();
+  const { lists, activeListId, setView, addList, setActiveList } = useBudgetStore();
+  const movieId = useSelectedMovieId();
+
+  // Inline "Create New Blank Budget" submit. Calls the same store action
+  // the sidebar/cards use, then makes the new list the active one so the
+  // viewer immediately reflects the change.
+  async function handleCreateBlank(name: string): Promise<boolean> {
+    const id = await addList(name, movieId);
+    if (!id) return false;
+    setActiveList(id);
+    setView("line-items");
+    return true;
+  }
 
   return (
     <div className="bg-white border border-slate-200 rounded-2xl shadow-sm mx-4 mt-4 px-8 py-5 flex items-center justify-between">
@@ -21,16 +34,12 @@ export default function BudgetViewSwitcher({ activeTab, onSelectList }: BudgetVi
           <p className="text-[11px] uppercase tracking-wide text-slate-400 font-semibold">
             Active Budget Version
           </p>
-          <div className="h-4 w-px bg-slate-200" />
-          <div className="flex items-center gap-2 text-sm font-semibold text-slate-600">
-            <div className="w-2 h-2 rounded-full bg-green-500" />
-            THE LAST HORIZON
-          </div>
         </div>
         <BudgetVersionDropdown
           lists={lists}
           activeListId={activeListId}
           onSelect={onSelectList}
+          onCreate={handleCreateBlank}
           nameClassName="text-[38px] font-bold tracking-tight text-slate-900 leading-none"
         />
       </div>

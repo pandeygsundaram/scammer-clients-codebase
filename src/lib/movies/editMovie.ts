@@ -5,38 +5,41 @@ import { redirect } from 'next/navigation';
 import { auth } from '../auth/authConfig';
 import { editMovie } from './moviesServer';
 
-export async function editMovieProject({
-  id,
-  title,
-  poster_url,
-  productionHouseId,
-}: {
-  id: string;
-  title?: string;
-  poster_url?: string;
-  productionHouseId?: string;
-}) {
+/**
+ * Server action invoked from the "Edit Project" modal.
+ *
+ * Accepts a FormData with:
+ *   - id            (string, required — the movie id)
+ *   - title         (string, optional)
+ *   - display_image (File, optional — PNG/JPG poster, ≤10MB)
+ *
+ * Only the fields actually present in `formData` are forwarded; the backend
+ * keeps the existing value for anything we don't send. Production house is
+ * derived from the user token server-side and not part of the payload.
+ */
+export async function editMovieProject(formData: FormData) {
   const session = await auth();
   const user = session?.user;
 
   if (!user) redirect('/auth/login');
-  if (user.role !== 'ADMIN') throw new Error('Unauthorized');
+
+  const id = String(formData.get('id') ?? '').trim();
   if (!id) throw new Error('Missing movie ID');
 
   const sessionObj = session as unknown as Record<string, unknown>;
   const token = sessionObj?.accessToken;
   if (typeof token !== 'string') throw new Error('No access token');
 
-  const updates: Record<string, string | number | boolean | null> = {};
-  if (title) updates.title = title;
-  if (poster_url) updates.poster_url = poster_url;
-  if (productionHouseId) updates.production_house_id = productionHouseId;
+  const outbound = new FormData();
+  const title = formData.get('title');
+  if (typeof title === 'string' && title.trim()) {
+    outbound.append('title', title.trim());
+  }
+  const poster = formData.get('display_image');
+  if (poster instanceof File && poster.size > 0) {
+    outbound.append('display_image', poster, poster.name);
+  }
 
-  const result = await editMovie({
-    id,
-    updates,
-    token,
-  });
-
+  const result = await editMovie({ id, formData: outbound, token });
   return { success: true, ...result };
 }
