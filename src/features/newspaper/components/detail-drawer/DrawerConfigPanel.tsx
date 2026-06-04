@@ -68,6 +68,7 @@ export function DrawerConfigPanel({
   selectedPositionData,
   dailyPricing,
   deadlines,
+  gst,
   selectedDays,
   selectedBookingDates,
   specialDays,
@@ -95,6 +96,7 @@ export function DrawerConfigPanel({
   positions: AdPosition[];
   selectedPosition: string;
   selectedPositionData?: AdPosition;
+  gst:string;
   deadlines: PublicationDeadline[];
   dailyPricing: AdDay[];
   selectedDays: string[];
@@ -228,6 +230,7 @@ export function DrawerConfigPanel({
                 <PriceSummaryCard
                   items={priceSummaryItems}
                   priceSummary={priceSummary}
+                  gst={gst}
                 />
               )}
 
@@ -864,16 +867,13 @@ function AvailabilityCalendar({
                     </span>
                   </div>
                 </div>
-
+<div className="flex items-center gap-5">
                 <p className="text-xs font-medium text-slate-500">
                   Amt:{" "}
                   <span className="font-bold text-[#4880FF]">
                     ₹{Math.round(selectedAmount).toLocaleString("en-IN")}
                   </span>
                 </p>
-              </div>
-
-              <div className="mt-2 flex justify-end">
                 <Button
                   type="button"
                   size="sm"
@@ -882,7 +882,13 @@ function AvailabilityCalendar({
                 >
                   Done
                 </Button>
+</div>
+
               </div>
+
+            
+                
+              
             </div>
           </div>
         </div>
@@ -893,9 +899,11 @@ function AvailabilityCalendar({
 function PriceSummaryCard({
   items,
   priceSummary,
+  gst
 }: {
   items: PriceSummaryItem[];
   priceSummary: PriceSummary;
+  gst: string;
 }) {
   return (
     <div className="bg-white rounded-xl border border-[#4880FF]/20 shadow-sm overflow-hidden relative">
@@ -957,7 +965,7 @@ function PriceSummaryCard({
           </div>
 
           <div className="flex items-center justify-between text-xs text-slate-500">
-            <span>GST (18%)</span>
+            <span>GST {gst}%</span>
             <span className="font-medium text-slate-700">
               ₹{priceSummary.gstAmount.toLocaleString("en-IN")}
             </span>

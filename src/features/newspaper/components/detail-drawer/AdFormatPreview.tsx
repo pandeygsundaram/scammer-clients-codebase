@@ -112,7 +112,7 @@ export function AdFormatPreview({
         <div className="cursor-pointer" onClick={() => setIsZoomed(true)}>
           {images.length > 0 ? (
             <div className="relative w-40 h-40 rounded-lg overflow-hidden border-4 border-slate-300 shadow-lg bg-white">
-              <img src={images[activeImage]} alt={formatName} className="w-full h-full object-contain" />
+              <img src={images[activeImage].image} alt={formatName} className="w-full h-full object-contain" />
               {images.length > 1 && (
                 <div className="absolute bottom-1 right-1 bg-black/50 text-white text-[9px] px-1.5 py-0.5 rounded">
                   {activeImage + 1}/{images.length}
@@ -148,7 +148,7 @@ export function AdFormatPreview({
                 {images.length > 0 ? (
                   <img
                     key={activeImage}
-                    src={images[activeImage]}
+                    src={images[activeImage].image}
                     className="max-h-full max-w-full object-contain rounded-lg shadow-lg transition-all duration-300"
                     alt={`${formatName} - Image ${activeImage + 1}`}
                   />
@@ -161,13 +161,13 @@ export function AdFormatPreview({
                 <div className="w-[140px] border-l bg-white p-4 overflow-y-auto space-y-3">
                   {images.map((image, index) => (
                     <button
-                      key={image || index}
+                      key={image.id || index}
                       onClick={() => setActiveImage(index)}
                       className={`w-full rounded-lg overflow-hidden border-2 transition-all ${
                         activeImage === index ? 'border-[#4880FF] shadow-md' : 'border-slate-200 hover:border-slate-300'
                       }`}
                     >
-                      <img src={image} className="w-full h-[90px] object-contain bg-white" alt={`Thumbnail ${index + 1}`} />
+                      <img src={image.image} className="w-full h-[90px] object-contain bg-white" alt={`Thumbnail ${index + 1}`} />
                       <div className={`text-center text-[9px] py-1 font-medium ${activeImage === index ? 'text-[#4880FF] bg-[#4880FF]/5' : 'text-slate-400'}`}>
                         {index + 1}/{images.length}
                       </div>

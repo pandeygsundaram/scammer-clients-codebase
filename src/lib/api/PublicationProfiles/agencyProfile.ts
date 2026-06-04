@@ -62,7 +62,7 @@ export interface UpdateProfilePayload {
 export const agencyProfileAPI = {
 getStates: async function (): Promise<LocationItem[]> {
   try {
-    const res = await apiClient.get('/api/hoarding/state-list/') as any;
+    const res = await apiClient.get('/api/hoarding/state-list/?paginate=false') as any;
     const json = res.data || res;
 
     return json?.data?.results || json?.results || [];
