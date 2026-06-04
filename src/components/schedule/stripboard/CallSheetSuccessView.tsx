@@ -3,8 +3,8 @@
 import { format, parseISO } from "date-fns";
 import { ArrowRight, Bell, Check, CheckCheck, Clock, Download, Mail, MapPin, MessageCircle, Moon, Share2, Sun, Users, X } from "lucide-react";
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import type { StripboardDay } from "@/store/useStripBoardStore";
-import TrackStatusModal from "./TrackStatusModal";
 
 interface CallSheet {
   id: string;
@@ -51,7 +51,7 @@ export default function CallSheetSuccessView({
   onDownloadPDF,
 }: CallSheetSuccessViewProps) {
   const [copied, setCopied] = useState(false);
-  const [showTrackStatus, setShowTrackStatus] = useState(false);
+  const router = useRouter();
 
   const callSheets = enabledBlocks.length > 0
     ? enabledBlocks
@@ -329,7 +329,7 @@ export default function CallSheetSuccessView({
             {/* Track Status button */}
             <div className="flex justify-center mt-6 mb-2">
               <button
-                onClick={() => setShowTrackStatus(true)}
+                onClick={() => router.push("/schedule/shooting-days")}
                 className="flex items-center justify-center gap-3 text-white cursor-pointer transition-all active:scale-[0.99] w-full"
                 style={{
                   height: 68,
@@ -364,15 +364,6 @@ export default function CallSheetSuccessView({
         </button>
       </div>
 
-      {showTrackStatus && (
-        <TrackStatusModal
-          day={day}
-          dayIndex={dayIndex}
-          location={location}
-          onClose={() => setShowTrackStatus(false)}
-          onDownloadPDF={onDownloadPDF}
-        />
-      )}
     </div>
   );
 }

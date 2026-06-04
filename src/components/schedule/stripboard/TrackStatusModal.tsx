@@ -76,7 +76,7 @@ function fmtTime(t: string): string {
 }
 
 export default function TrackStatusModal({ day, dayIndex, location, onClose, onDownloadPDF }: Props) {
-  const { activeStripboardId, breakdownScenes } = useStripBoardStore();
+  const { activeStripboardId, breakdownScenes, callSheetForms } = useStripBoardStore();
 
   const callSheetOptions = day.call_sheets?.length > 0 ? day.call_sheets : DEFAULT_CALL_SHEETS;
   const [activeCSId, setActiveCSId] = useState(callSheetOptions[0]?.id ?? "regular-call");
@@ -111,69 +111,71 @@ export default function TrackStatusModal({ day, dayIndex, location, onClose, onD
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeStripboardId]);
 
-  // Fetch tracking data — who viewed the call sheet
+  // Fetch tracking data — who viewed the call sheet, then cross-reference with
+  // the call sheet form's cast/crew rows (the members actually on this call sheet)
   useEffect(() => {
     if (!activeStripboardId) { setLoadingTrack(false); return; }
     setLoadingTrack(true);
 
-    Promise.allSettled([
-      apiClient.get(DJANGO_STRIPBOARD.track(), { params: { stripboard_master: activeStripboardId } }),
-      apiClient.get(DJANGO_STRIPBOARD.userList("cast")),
-      apiClient.get(DJANGO_STRIPBOARD.userList("crew")),
-    ]).then(([trackRes, castRes, crewRes]) => {
-      // Build a map of user_id → viewed event from tracking data
-      const trackData: any[] = [];
-      if (trackRes.status === "fulfilled") {
-        const raw = (trackRes.value as any)?.data;
-        const list = Array.isArray(raw) ? raw : Array.isArray(raw?.data) ? raw.data : Array.isArray(raw?.results) ? raw.results : [];
-        trackData.push(...list);
-      }
-      const viewedIds = new Set<string>(
-        trackData.map((t: any) => String(t?.user?.id ?? t?.user ?? "")).filter(Boolean)
-      );
-      const viewedAt: Record<string, string> = {};
-      trackData.forEach((t: any) => {
-        const uid = String(t?.user?.id ?? t?.user ?? "");
-        if (uid && !viewedAt[uid]) viewedAt[uid] = t.created_at ?? "";
-      });
+    apiClient
+      .get(DJANGO_STRIPBOARD.track(), { params: { stripboard_master: activeStripboardId } })
+      .then((res: any) => {
+        const raw = res?.data;
+        const trackData: any[] = Array.isArray(raw) ? raw : Array.isArray(raw?.data) ? raw.data : Array.isArray(raw?.results) ? raw.results : [];
 
-      // Collect all cast + crew users
-      const allUsers: any[] = [];
-      if (castRes.status === "fulfilled") {
-        const raw = (castRes.value as any)?.data;
-        const list = Array.isArray(raw) ? raw : Array.isArray(raw?.data) ? raw.data : Array.isArray(raw?.results) ? raw.results : [];
-        allUsers.push(...list.map((u: any) => ({ ...u, _type: "cast" })));
-      }
-      if (crewRes.status === "fulfilled") {
-        const raw = (crewRes.value as any)?.data;
-        const list = Array.isArray(raw) ? raw : Array.isArray(raw?.data) ? raw.data : Array.isArray(raw?.results) ? raw.results : [];
-        allUsers.push(...list.map((u: any) => ({ ...u, _type: "crew" })));
-      }
+        const viewedNames = new Set<string>(
+          trackData.map((t: any) => (t?.user?.name ?? t?.name ?? "").toLowerCase()).filter(Boolean)
+        );
+        const viewedAt: Record<string, string> = {};
+        trackData.forEach((t: any) => {
+          const name = (t?.user?.name ?? t?.name ?? "").toLowerCase();
+          if (name && !viewedAt[name]) viewedAt[name] = t.created_at ?? "";
+        });
 
-      const mapped: TrackMember[] = allUsers.map((u: any, i: number) => {
-        const uid = String(u.id ?? "");
-        const viewed = viewedIds.has(uid);
-        const at = viewedAt[uid] ? format(new Date(viewedAt[uid]), "h:mm a") : "—";
-        const palette = AVATAR_COLORS[i % AVATAR_COLORS.length];
-        const name = u.name ?? u.artist ?? u.character ?? `${u._type} ${i + 1}`;
-        const role = u.role ?? u.department ?? u.character ?? u._type;
-        return {
-          id: uid || String(i),
-          name,
-          role,
-          initials: initials(name),
-          bg: palette.bg,
-          color: palette.color,
-          status: viewed ? "VIEWED" : "PENDING",
-          time: viewed ? at : "—",
-        };
-      });
+        // Use only the members from this day's published call sheet
+        const form = callSheetForms[day.id];
+        const castMembers: TrackMember[] = (form?.castRows ?? []).map((r, i) => {
+          const name = r.artist || r.character || `Cast ${i + 1}`;
+          const nameLower = name.toLowerCase();
+          const viewed = viewedNames.has(nameLower);
+          const at = viewedAt[nameLower] ? format(new Date(viewedAt[nameLower]), "h:mm a") : "—";
+          const palette = AVATAR_COLORS[i % AVATAR_COLORS.length];
+          return {
+            id: r.id || String(i),
+            name,
+            role: r.character || "Cast",
+            initials: initials(name),
+            bg: palette.bg,
+            color: palette.color,
+            status: viewed ? "VIEWED" : "PENDING",
+            time: viewed ? at : "—",
+          };
+        });
 
-      setMembers(mapped);
-      setLoadingTrack(false);
-    });
+        const crewMembers: TrackMember[] = (form?.crewRows ?? []).map((r, i) => {
+          const name = r.name || `Crew ${i + 1}`;
+          const nameLower = name.toLowerCase();
+          const viewed = viewedNames.has(nameLower);
+          const at = viewedAt[nameLower] ? format(new Date(viewedAt[nameLower]), "h:mm a") : "—";
+          const palette = AVATAR_COLORS[(castMembers.length + i) % AVATAR_COLORS.length];
+          return {
+            id: r.id || `crew-${i}`,
+            name,
+            role: r.role || r.dept || "Crew",
+            initials: initials(name),
+            bg: palette.bg,
+            color: palette.color,
+            status: viewed ? "VIEWED" : "PENDING",
+            time: viewed ? at : "—",
+          };
+        });
+
+        setMembers([...castMembers, ...crewMembers]);
+        setLoadingTrack(false);
+      })
+      .catch(() => setLoadingTrack(false));
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeStripboardId]);
+  }, [activeStripboardId, day.id]);
 
   const dateLabel = day.date ? format(parseISO(day.date), "MMM d, yyyy") : `Day ${dayIndex}`;
   const acknowledged = members.filter(m => m.status === "VIEWED" || m.status === "ACKNOWLEDGED").length;
