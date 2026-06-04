@@ -6,7 +6,7 @@ export const getStudiosListAgency = async () => {
   const token = await getAuthToken();
 
   const res = await axios.get(
-    `${process.env.NEXT_PUBLIC_MOVIES_BASE_URL}/api/rental/rental-details/`,
+    `${process.env.NEXT_PUBLIC_DJANGO_BASE_URL}/api/rental/rental-details/`,
     {
       headers: {
         "Content-Type": "application/json",
@@ -22,7 +22,7 @@ export const getRentalCategories = async (category: string) => {
   const token = await getAuthToken();
 
   const res = await axios.get(
-    `${process.env.NEXT_PUBLIC_MOVIES_BASE_URL}/api/rental/rent-category/?category=${category}`,
+    `${process.env.NEXT_PUBLIC_DJANGO_BASE_URL}/api/rental/rent-category/?category=${category}`,
     {
       headers: {
         "Content-Type": "application/json",
@@ -38,7 +38,7 @@ export const getServicesField = async (category: string) => {
   const token = await getAuthToken();
 
   const res = await axios.get(
-    `${process.env.NEXT_PUBLIC_MOVIES_BASE_URL}/api/rental/rental-service-fields/?category=${category}`,
+    `${process.env.NEXT_PUBLIC_DJANGO_BASE_URL}/api/rental/rental-service-fields/?category=${category}`,
     {
       headers: {
         "Content-Type": "application/json",
@@ -54,7 +54,7 @@ export const addStudio = async (body: FormData) => {
   const token = await getAuthToken();
 
   const res = await axios.post(
-    `${process.env.NEXT_PUBLIC_MOVIES_BASE_URL}/api/rental/rental-details/`,
+    `${process.env.NEXT_PUBLIC_DJANGO_BASE_URL}/api/rental/rental-details/`,
     body,
     {
       headers: {
@@ -86,7 +86,7 @@ export const getCities = async () => {
   const token = await getAuthToken();
 
   const response = await axios.get(
-    `${process.env.NEXT_PUBLIC_MOVIES_BASE_URL}/api/hoarding/city-list/`,
+    `${process.env.NEXT_PUBLIC_DJANGO_BASE_URL}/api/hoarding/city-list/`,
     {
       headers: {
         "Content-Type": "application/json",
@@ -102,7 +102,7 @@ export const getStates = async () => {
   const token = await getAuthToken();
 
   const response = await axios.get(
-    `${process.env.NEXT_PUBLIC_MOVIES_BASE_URL}/api/hoarding/state-list/`,
+    `${process.env.NEXT_PUBLIC_DJANGO_BASE_URL}/api/hoarding/state-list/`,
     {
       headers: {
         "Content-Type": "application/json",
@@ -118,7 +118,7 @@ export const deleteStudio = async (id: string) => {
   const token = await getAuthToken();
 
   const res = await axios.delete(
-    `${process.env.NEXT_PUBLIC_MOVIES_BASE_URL}/api/rental/rental-details/${id}`,
+    `${process.env.NEXT_PUBLIC_DJANGO_BASE_URL}/api/rental/rental-details/${id}`,
     {
       headers: {
         Authorization: `Bearer ${token}`,
@@ -133,7 +133,7 @@ export const getViewBookings = async () => {
   const token = await getAuthToken();
 
   const res = await axios.get(
-    `${process.env.NEXT_PUBLIC_MOVIES_BASE_URL}/api/ad-order/agency-order/`,
+    `${process.env.NEXT_PUBLIC_DJANGO_BASE_URL}/api/ad-order/agency-order/`,
     {
       headers: {
         Authorization: `Bearer ${token}`,
