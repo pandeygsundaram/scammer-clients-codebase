@@ -928,11 +928,11 @@ export default function ScheduleDashboard() {
                       <MoreHorizontal className="w-3.5 h-3.5 text-gray-400" />
                     </button>
                   </div>
-                  {!isCollapsed && p.categories.map((cat) => {
+                  {!isCollapsed && p.categories.map((cat, catIdx) => {
                     const cnt = catEventCount(p.phaseKey, cat);
                     return (
                       <div
-                        key={`${p.key}-${cat}`}
+                        key={`${p.key}-${catIdx}-${cat}`}
                         className="group/cat relative flex items-center pl-8 border-b border-gray-200/80 bg-[#FAFBFC] cursor-pointer transition-all duration-200"
                         style={{ height: getCategoryRowHeight(p.phaseKey, cat) }}
                       >
@@ -1271,7 +1271,7 @@ export default function ScheduleDashboard() {
                       const dynamicRowHeight = getCategoryRowHeight(p.phaseKey, cat);
                       return (
                         <div
-                          key={`${p.key}-${cat}`}
+                          key={`${p.key}-${catIdx}-${cat}`}
                           className="relative border-b"
                           style={{
                             height: dynamicRowHeight,

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Circle, CircleCheck, Link2, Plus, Search, Settings2, Trash2, X } from "lucide-react";
+import { useSelectedMovieId } from "@/hooks/useSelectedMovieId";
 
 type ManualRentalAgency = {
   id: string;
@@ -480,7 +481,8 @@ function RentalAddAgencyPicker({ search, addedRentalAgencies, onSearchChange, on
   );
 }
 
-export default function CallSheetRentalEquipment() {
+export default function CallSheetRentalEquipment({ dayId }: { dayId: string }) {
+  const movieId = useSelectedMovieId();
   const [rentalElementOpen, setRentalElementOpen] = useState(false);
   const [rentalElementSearch, setRentalElementSearch] = useState("");
   const [rentalAddAgencyOpen, setRentalAddAgencyOpen] = useState(false);
@@ -491,24 +493,31 @@ export default function CallSheetRentalEquipment() {
   const [manualRentalAgencies, setManualRentalAgencies] = useState<ManualRentalAgency[]>([]);
   const [storageMounted, setStorageMounted] = useState(false);
 
-  // Hydrate from localStorage after mount (avoids SSR hydration mismatch)
+  const storageKey = movieId && dayId ? `rental-equipment-${movieId}-${dayId}` : null;
+
+  // Hydrate from localStorage — re-runs when movie or day changes
   useEffect(() => {
+    setStorageMounted(false);
+    if (!storageKey) return;
     try {
-      const raw = localStorage.getItem("rental-equipment");
+      const raw = localStorage.getItem(storageKey);
       if (raw) {
         const parsed = JSON.parse(raw);
         setAddedRentalAgencies(parsed.addedRentalAgencies ?? {});
         setManualRentalAgencies(parsed.manualRentalAgencies ?? []);
+      } else {
+        setAddedRentalAgencies({});
+        setManualRentalAgencies([]);
       }
     } catch {}
     setStorageMounted(true);
-  }, []);
+  }, [storageKey]);
 
   // Persist on change — only after initial hydration
   useEffect(() => {
-    if (!storageMounted) return;
-    localStorage.setItem("rental-equipment", JSON.stringify({ addedRentalAgencies, manualRentalAgencies }));
-  }, [addedRentalAgencies, manualRentalAgencies, storageMounted]);
+    if (!storageMounted || !storageKey) return;
+    localStorage.setItem(storageKey, JSON.stringify({ addedRentalAgencies, manualRentalAgencies }));
+  }, [addedRentalAgencies, manualRentalAgencies, storageMounted, storageKey]);
 
   const rentalItemCount = manualRentalAgencies.reduce(
     (total, agency) => total + agency.items.length,

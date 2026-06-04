@@ -532,7 +532,7 @@ export default function CallSheetOverlay({
 
   // ── Main overlay (success screen lives inside the same panel) ───────────────
   return (
-    <div className="fixed inset-0 z-50 flex h-screen" suppressHydrationWarning>
+    <div className="fixed inset-0 z-50 flex h-screen">
       <div className="flex-1 bg-black/40 h-full" onClick={onClose} />
 
       <div className="w-full sm:max-w-[960px] h-full bg-[#F9FAFB] flex flex-col text-gray-900 border-l border-gray-200 shadow-2xl overflow-hidden relative">
@@ -826,7 +826,7 @@ export default function CallSheetOverlay({
               onOpenNote={setCrewNoteRowId}
             />
 
-            <CallSheetRentalEquipment />
+            <CallSheetRentalEquipment dayId={currentDay.id} />
 
             {/* General Notes */}
             <div>

@@ -803,21 +803,10 @@ export const useStripBoardStore = create<StripBoardStore>()(
           const baseParams: Record<string, string> = { screenplay: screenplayId };
           if (stripboardMasterId) baseParams.stripboard_master = stripboardMasterId;
 
-          const requests = [
-            baseParams,
-            { ...baseParams, status: "pending" },
-            { ...baseParams, status: "completed" },
-            { ...baseParams, is_present: "false" },
-            { ...baseParams, is_present: "true" },
-          ].map((params) =>
-            apiClient
-              .get(DJANGO_STRIPBOARD.breakdownListing(), { params })
-              .then((res: any) => asApiList(res))
-              .catch(() => [])
-          );
-
-          const responses = await Promise.all(requests);
-          const remoteScenes = responses.flat().map(parseBreakdownScene);
+          const res = await apiClient
+            .get(DJANGO_STRIPBOARD.breakdownListing(), { params: baseParams })
+            .catch(() => ({ data: [] }));
+          const remoteScenes = asApiList(res).map(parseBreakdownScene);
           set((s) => ({
             breakdownScenes: applyPlacedStatus(
               mergeBreakdownScenes([
