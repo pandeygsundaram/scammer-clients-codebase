@@ -476,7 +476,9 @@ export function useDetailsDrawer({
     };
   };
   const baseAmount = calculateTotalPrice();
-  const gstAmount = Math.round(baseAmount * parseFloat(gst) / 100);
+ const gstRate = parseFloat(gst);
+const safeGstRate = Number.isFinite(gstRate) ? gstRate : 0;
+const gstAmount = Math.round(baseAmount * safeGstRate / 100);
 
   const priceSummary: PriceSummary = {
     baseAmount,

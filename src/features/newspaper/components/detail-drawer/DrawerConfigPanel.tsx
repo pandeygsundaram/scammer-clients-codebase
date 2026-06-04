@@ -965,10 +965,14 @@ function PriceSummaryCard({
           </div>
 
           <div className="flex items-center justify-between text-xs text-slate-500">
-            <span>GST {gst}%</span>
-            <span className="font-medium text-slate-700">
-              ₹{priceSummary.gstAmount.toLocaleString("en-IN")}
-            </span>
+            {gst && (
+              <span>GST {gst}%</span>
+            )}
+           {priceSummary.gstAmount > 0 && (
+              <span className="font-medium text-slate-700">
+                ₹{priceSummary.gstAmount.toLocaleString("en-IN")}
+              </span>
+            )}
           </div>
         </div>
 
