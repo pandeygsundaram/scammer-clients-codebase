@@ -136,13 +136,13 @@ export default function LivePreviewSection({
 
   const formatDimensions = (format: AdFormat) => {
     if (format.name?.toLowerCase().includes("jacket") || format.name?.toLowerCase().includes("wrap")) {
-      return format.name?.includes("Front") ? "Front cover wrap" : format.name?.includes("Back") ? "Back cover wrap" : "Full wrap coverage";
+      return format.tagline;
     }
     if (format.format_type === "custom" || (format.custom_dimensions && format.custom_dimensions.length > 0)) {
       const count = format.custom_dimensions?.length || 0;
       return `${count} custom size${count !== 1 ? "s" : ""}`;
     }
-    if (format.area_sq_cm && format.area_sq_cm < 10) return "Flexible";
+    if (format.area_sq_cm && format.area_sq_cm < 10) return format.tagline;
     return format.length_cm && format.width_cm ? `${format.length_cm}cm × ${format.width_cm}cm` : "—";
   };
 
@@ -201,6 +201,7 @@ export default function LivePreviewSection({
   const PreviewCard = () => {
     if (!selectedFormat) return null;
     const price = selectedPosition ? calculateTotalForDays(selectedFormat, selectedPosition, selectedDays) : 0;
+
     const previewImg = (selectedFormat as any).ad_format_image[0]?.image || (selectedFormat as any).image_url || (selectedFormat as any).imageUrl || null;
     return (
       <div className="bg-white dark:bg-gray-900 rounded-xl border border-slate-200 dark:border-gray-800 overflow-hidden">

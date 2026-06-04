@@ -22,7 +22,12 @@ export const formatDimStr = (dim: string | undefined): string => {
 export const isCustomFmt = (fmt: AdFormat | APIAdFormat | EnrichedAdFormat) =>
   fmt.format_type === 'custom' || !!(fmt.custom_dimensions?.length);
 
-export function getFormatImages(format: AdFormat | APIAdFormat | EnrichedAdFormat | undefined): string[] {
+
+  type SampleImage = {
+  id:string;
+  image: string;
+};
+export function getFormatImages(format: AdFormat | APIAdFormat | EnrichedAdFormat | undefined): SampleImage[] {
   if (!format) return [];
 
   if (Array.isArray((format as any).images) && (format as any).images.length > 0) {
@@ -33,7 +38,7 @@ export function getFormatImages(format: AdFormat | APIAdFormat | EnrichedAdForma
     return (format as any).ad_format_image.filter(Boolean);
   }
 
-  if (format.image) return [format.image];
+  if (format.image) return [{ id: 'default', image: format.image }];
   return [];
 }
 

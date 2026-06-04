@@ -31,7 +31,6 @@ export function DetailsDrawerHeader({
   const iconClass = 'w-3.5 h-3.5 text-slate-500 group-hover:text-[#4880FF]';
   const label = 'text-[12px] font-semibold text-[#314158]';
 
-  console.log('Newspaper Details:', newspaper);
 
   return (
     <div className="p-4  border-b border-border bg-white flex-shrink-0">

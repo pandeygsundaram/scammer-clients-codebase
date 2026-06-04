@@ -129,7 +129,7 @@ export const newsAgencyAPI = {
   async getDetails(id: string | number): Promise<NewspaperDetailsResponse> {
     try {
       console.log(`🔍 Fetching details for newspaper: ${id}`);
-      return await apiClient.get(`/api/newspaper/newsagency-details/${id}/`);
+      return await apiClient.get(`/api/newspaper/live-preview-fields/${id}/`);
     } catch (error) {
       console.error('❌ Error fetching news agency details:', error);
       throw error;
