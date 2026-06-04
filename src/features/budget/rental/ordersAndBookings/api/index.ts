@@ -32,3 +32,19 @@ export const getAgencyOrder = async () => {
 
   return response.data;
 };
+
+export const addStudio = async (body: FormData) => {
+  const token = await getAuthToken();
+
+  const res = await axios.post(
+    `${process.env.NEXT_PUBLIC_MOVIES_BASE_URL}/api/rental/rental-details/`,
+    body,
+    {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    },
+  );
+
+  return res.data;
+};

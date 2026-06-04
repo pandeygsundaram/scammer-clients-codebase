@@ -183,7 +183,13 @@ export const ViewDetailInvoiceModal = ({
                           </span>
                         </div>
                         <div className="flex items-center gap-2 text-[12px]">
-                          <Calendar className="h-3.5 w-3.5 text-zinc-400 shrink-0" />
+                          <Calendar
+                            className="h-3.5 w-3.5 text-zinc-400 shrink-0"
+                            classNames={{
+                              day_selected:
+                                "bg-orange-700 text-white hover:bg-[#0066CC] focus:bg-[#0066CC]",
+                            }}
+                          />
                           <span className="text-zinc-500">Issue Date:</span>
                           <span className="text-zinc-900">
                             {formatDate(inv.issueDate)}
