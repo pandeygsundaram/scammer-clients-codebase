@@ -25,7 +25,7 @@ function sceneColor(ie: string, dn: string): string {
 }
 
 export default function ShootingDaysPage() {
-const { stripboardMasters, activeStripboardId, loading, fetchStripboards } = useStripBoardStore();
+  const { stripboardMasters, activeStripboardId, loading, fetchStripboards } = useStripBoardStore();
   const movieId: string = useSelectedMovieId();
 
   const activeBoard = stripboardMasters.find((m) => m.id === activeStripboardId);
@@ -46,6 +46,29 @@ const { stripboardMasters, activeStripboardId, loading, fetchStripboards } = use
     fetchStripboards(movieId);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [movieId]);
+
+  function handleDownloadTrackStatusPDF() {
+    if (!detailDay) return;
+    const content = document.getElementById("track-status-printable");
+    if (!content) return;
+
+    const win = window.open("", "_blank", "width=900,height=700");
+    if (!win) return;
+
+    win.document.write(`
+      <html><head><title>Track Status Report - Day ${detailDay.day}</title>
+      <style>
+        body { font-family: Inter, Arial, sans-serif; padding: 24px; color: #111827; font-size: 13px; background: #fff; }
+        table { width: 100%; border-collapse: collapse; margin-bottom: 16px; }
+        th, td { padding: 6px 10px; border-bottom: 1px solid #e5e7eb; text-align: left; }
+        th { font-weight: 700; font-size: 10px; text-transform: uppercase; color: #6b7280; }
+        h1, h2, h3 { color: #111827; }
+      </style></head><body>${content.innerHTML}</body></html>
+    `);
+    win.document.close();
+    win.focus();
+    setTimeout(() => { win.print(); }, 400);
+  }
 
   const filtered = allDays.filter((d) => filterStatus === "ALL" || d.status === filterStatus);
   const counts: Record<string, number> = { ALL: allDays.length };
@@ -141,7 +164,7 @@ const { stripboardMasters, activeStripboardId, loading, fetchStripboards } = use
           dayIndex={detailDayIndex}
           location={Array.from(new Set(detailDay.scenes.map((scene) => scene.breakdown?.shoot_location).filter(Boolean))).join(", ") || "Location not set"}
           onClose={() => setDetailDayId(null)}
-          onDownloadPDF={() => {}}
+          onDownloadPDF={handleDownloadTrackStatusPDF}
         />
       )}
 

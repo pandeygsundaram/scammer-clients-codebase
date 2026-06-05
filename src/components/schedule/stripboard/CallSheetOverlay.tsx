@@ -601,7 +601,7 @@ export default function CallSheetOverlay({
             {/* Call sheet header */}
             <div className="flex justify-between items-start pb-5 border-b border-gray-200">
               <div className="flex-1">
-                <h1 className="text-2xl font-[700] text-gray-900 uppercase tracking-tight leading-none">
+                <h1 className="text-2xl font-[900] text-gray-900 uppercase tracking-tight leading-none">
                   {activeCallSheet?.name ?? "Regular Call"}
                 </h1>
                 <div className="flex items-center gap-2 mt-2 text-sm font-[500] text-gray-500">
@@ -609,22 +609,22 @@ export default function CallSheetOverlay({
                   <span>{activeGeneralCall} — {activeEstWrap}</span>
                 </div>
                 <div className="mt-3 flex items-center gap-3 text-xs font-[600] text-gray-500">
-                  <span className="bg-gray-900 text-white px-2.5 py-0.5 rounded text-[10px] font-[500] tracking-wide">DAY {dayIndex}</span>
+                  <span className="bg-gray-900 text-white px-2.5 py-0.5 rounded text-[10px] font-[900] tracking-wide">DAY {dayIndex}</span>
                   <span className="text-gray-300">|</span>
                   <span className="uppercase tracking-wide">{dateLabel}</span>
                 </div>
               </div>
               <div className="text-right">
                 <p className="mb-0.5 text-[10px] font-[500] uppercase tracking-[0.2em] text-gray-400">Production</p>
-                <p className="text-xl font-[700] text-gray-900 tracking-tight">CineArtery Demo</p>
+                <p className="text-xl font-[900] text-gray-900 tracking-tight">CineArtery Demo</p>
                 <div className="mt-4 flex items-center justify-end gap-6">
                   <div className="text-right">
                     <p className="text-[9px] font-[500] uppercase text-gray-400">Director</p>
-                    <p className="text-xs font-[700] uppercase text-gray-800">Rohan Mehra</p>
+                    <p className="text-xs font-[900] uppercase text-gray-800">Rohan Mehra</p>
                   </div>
                   <div className="text-right">
                     <p className="text-[9px] font-[500] uppercase text-gray-400">Producer</p>
-                    <p className="text-xs font-[700] uppercase text-gray-800">Arjun Kapoor</p>
+                    <p className="text-xs font-[900] uppercase text-gray-800">Arjun Kapoor</p>
                   </div>
                 </div>
               </div>
@@ -639,7 +639,7 @@ export default function CallSheetOverlay({
                 { label: "EST. WRAP", value: activeEstWrap, setter: setEstWrap, color: "text-red-500" },
               ].map((item, idx) => (
                 <div key={item.label} className={`text-center py-1.5 px-2 ${idx === 3 ? "bg-gray-50" : ""}`}>
-                  <p className="text-[10px] font-semibold uppercase text-gray-500 tracking-widest mb-0.5">{item.label}</p>
+                  <p className="text-[10px] font-black uppercase text-gray-500 tracking-widest mb-0.5">{item.label}</p>
                   {item.setter ? (
                     <input
                       value={item.value}
@@ -670,7 +670,7 @@ export default function CallSheetOverlay({
             {/* Import Cast & Crew Members */}
             <div className="grid grid-cols-2 gap-4 mb-6 border-t border-gray-200 pt-6">
               <div className="col-span-2 mb-2 text-center">
-                <p className="text-[14px] font-black text-gray-500 uppercase tracking-wider mb-1">Import Cast & Crew Members</p>
+                <p className="text-[14px] font-[900] text-gray-900 uppercase tracking-wider mb-1">Import Cast & Crew Members</p>
                 <p className="text-xs text-gray-400 font-normal">Select a source to populate your schedule with cast and crew details.</p>
               </div>
               <div className="col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -682,7 +682,7 @@ export default function CallSheetOverlay({
                     <FileText className="w-[18px] h-[18px]" />
                   </div>
                   <div>
-                    <p className="text-[14px] font-bold text-gray-900 uppercase tracking-wide">Approved Budget List</p>
+                    <p className="text-[14px] font-[900] text-gray-900 uppercase tracking-wide">Approved Budget List</p>
                     <p className="text-[12px] font-medium text-gray-500">Import cast & crew from select budget list</p>
                   </div>
                 </button>
@@ -694,7 +694,7 @@ export default function CallSheetOverlay({
                     <Users className="w-[18px] h-[18px]" />
                   </div>
                   <div>
-                    <p className="text-[14px] font-bold text-gray-900 uppercase tracking-wide">Talent Database</p>
+                    <p className="text-[14px] font-[900] text-gray-900 uppercase tracking-wide">Talent Database</p>
                     <p className="text-[12px] font-medium text-gray-500">Add cast & crew</p>
                   </div>
                 </button>
@@ -705,8 +705,8 @@ export default function CallSheetOverlay({
             <div className="mb-8">
               <div className="flex items-end justify-between mb-2 pb-1 border-b border-gray-800">
                 <div className="flex items-center gap-3">
-                  <p className="text-sm font-black uppercase tracking-widest text-gray-900">Shooting Schedule</p>
-                  <span className="text-[10px] font-bold bg-gray-100 text-gray-500 px-2 py-0.5 rounded-full">
+                  <p className="text-sm font-[900] uppercase tracking-widest text-gray-900">Shooting Schedule</p>
+                  <span className="text-[10px] font-[900] bg-gray-100 text-gray-500 px-2 py-0.5 rounded-full">
                     {activeSheetSceneCount} scene{activeSheetSceneCount !== 1 ? "s" : ""}
                   </span>
                 </div>
@@ -719,7 +719,7 @@ export default function CallSheetOverlay({
                   <thead className="bg-gray-50 text-[10px] uppercase font-bold text-gray-600 tracking-wider">
                     <tr>
                       {["SCN", "SET / DESCRIPTION", "D/N", "I/E", "CAST", ""].map((h) => (
-                        <th key={h || "action"} className="border-b border-r border-gray-800 px-3 py-2 text-left font-bold text-gray-600 uppercase text-[12px] tracking-wider last:border-r-0">{h}</th>
+                        <th key={h || "action"} className="border-b border-r border-gray-800 px-3 py-2 text-left font-[900] text-gray-600 uppercase text-[12px] tracking-wider last:border-r-0">{h}</th>
                       ))}
                     </tr>
                   </thead>
@@ -734,12 +734,12 @@ export default function CallSheetOverlay({
                         if (!sc) return null;
                         return (
                           <tr key={placement.id} className="hover:bg-gray-50/50 group">
-                            <td className="border-b border-r border-gray-800 px-3 py-3 text-center font-bold">{sc.scene_number}</td>
+                            <td className="border-b border-r border-gray-800 px-3 py-3 text-center font-[900]">{sc.scene_number}</td>
                             <td className="border-b border-r border-gray-800 px-3 py-3">
-                              <div className="font-black uppercase text-xs mb-1 text-[14px] text-gray-900">{sc.scene_label}</div>
+                              <div className="font-[900] uppercase text-xs mb-1 text-[14px] text-gray-900">{sc.scene_label}</div>
                             </td>
-                            <td className="border-b border-r border-gray-800 px-3 py-3 text-center text-[12px] font-bold uppercase">{parseDayNight(sc.scene_label)}</td>
-                            <td className="border-b border-r border-gray-800 px-3 py-3 text-center text-[12px] font-bold uppercase">{parseIntExt(sc.scene_label)}</td>
+                            <td className="border-b border-r border-gray-800 px-3 py-3 text-center text-[12px] font-[900] uppercase">{parseDayNight(sc.scene_label)}</td>
+                            <td className="border-b border-r border-gray-800 px-3 py-3 text-center text-[12px] font-[900] uppercase">{parseIntExt(sc.scene_label)}</td>
                             <td className="border-b border-r border-gray-800 px-3 py-3 text-xs font-mono text-gray-600">
                               {(sc.characters ?? []).length > 0 ? (sc.characters ?? []).join(", ") : "1, 2"}
                             </td>
@@ -771,7 +771,7 @@ export default function CallSheetOverlay({
                                       key={cs.id}
                                       type="button"
                                       onClick={() => handleSwitchScene(placement.id, cs.id)}
-                                      className="w-full px-3 py-2 text-[11px] font-bold uppercase text-gray-600 hover:bg-gray-50 hover:text-[#4880FF] text-left"
+                                      className="w-full px-3 py-2 text-[11px] font-[900] uppercase text-gray-600 hover:bg-gray-50 hover:text-[#4880FF] text-left"
                                     >
                                       {cs.name}
                                     </button>
@@ -926,7 +926,7 @@ export default function CallSheetOverlay({
                           if (e.key === "Escape") { setAddingDept(false); setNewDeptName(""); }
                         }}
                         placeholder="Department name..."
-                        className="flex-1 text-xs font-bold text-gray-700 uppercase outline-none border-b border-blue-400 focus:border-blue-600 bg-transparent placeholder:text-gray-300 placeholder:normal-case placeholder:font-normal"
+                        className="flex-1 text-xs font-black text-gray-700 uppercase outline-none border-b border-blue-400 focus:border-blue-600 bg-transparent placeholder:text-gray-300 placeholder:normal-case placeholder:font-normal"
                       />
                       <button
                         type="button"
