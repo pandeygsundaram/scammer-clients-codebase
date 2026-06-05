@@ -815,7 +815,7 @@ function AvailabilityCalendar({
                         onToggleBookingDate(item.date);
                       }}
                       className={[
-                        "h-[30px] rounded-xl flex flex-col items-center justify-center transition-all border",
+                        "h-[40px] rounded-[4px] flex flex-col items-center justify-center transition-all border",
                         item.isCurrentMonth
                           ? "bg-slate-50 border-transparent hover:border-[#4880FF]/30 hover:bg-[#4880FF]/5"
                           : "bg-transparent border-transparent opacity-30",
