@@ -65,10 +65,17 @@ function NavIconView({
  */
 export function SidebarShell({ menu, pages }: SidebarShellProps) {
   const pathname = usePathname();
-  const { sidebarExpanded, toggleSidebar } = useLayoutStore();
+  const { sidebarExpanded: storedExpanded, toggleSidebar } = useLayoutStore();
+  const [mounted, setMounted] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
+
+  useEffect(() => { setMounted(true); }, []);
+
+  // Use stored value only after mount — before that fall back to the server
+  // default (false) so SSR and initial client render always agree.
+  const sidebarExpanded = mounted ? storedExpanded : false;
 
   const hrefActive = (href: string) => {
     if (!href) return false;
@@ -191,7 +198,6 @@ export function SidebarShell({ menu, pages }: SidebarShellProps) {
       {/* Collapse toggle */}
       <button
         onClick={toggleSidebar}
-        suppressHydrationWarning
         className="absolute -right-3 top-14 w-6 h-6 cursor-pointer bg-blue-600 text-white rounded-full flex items-center justify-center shadow-lg hover:bg-blue-700 transition-all z-50 border-2 border-white"
         title={sidebarExpanded ? "Collapse Sidebar" : "Expand Sidebar"}
       >
