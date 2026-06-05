@@ -539,8 +539,8 @@ export default function ScheduleDashboard() {
     return { left, width };
   }
 
-  function getPhaseBar(phase: PhaseKey) {
-    const phaseEvents = events.filter((e) => e.phase === phase);
+  function getPhaseBar(phaseId: string, phaseKey: PhaseKey) {
+    const phaseEvents = events.filter((e) => (e.phaseId ? e.phaseId === phaseId : e.phase === phaseKey));
     if (!phaseEvents.length) return null;
 
     const starts = phaseEvents.map((e) => e.startDate).sort();
@@ -603,12 +603,13 @@ export default function ScheduleDashboard() {
 
   const phasesToRender = [...mappedApiPhases, ...localPhasesToRender];
 
-  const phaseEventCount = (phaseKey: PhaseKey) => events.filter((e) => e.phase === phaseKey).length;
-  const catEventCount = (phaseKey: PhaseKey, cat: string) =>
-    events.filter((e) => e.phase === phaseKey && e.category === cat).length;
-  const getCategoryRowHeight = (phaseKey: PhaseKey, cat: string) => {
+  const phaseEventCount = (phaseId: string, phaseKey: PhaseKey) =>
+    events.filter((e) => (e.phaseId ? e.phaseId === phaseId : e.phase === phaseKey)).length;
+  const catEventCount = (phaseId: string, phaseKey: PhaseKey, cat: string) =>
+    events.filter((e) => (e.phaseId ? e.phaseId === phaseId : e.phase === phaseKey) && e.category === cat).length;
+  const getCategoryRowHeight = (phaseId: string, phaseKey: PhaseKey, cat: string) => {
     const sortedCatEvents = events
-      .filter((e) => e.phase === phaseKey && e.category === cat)
+      .filter((e) => (e.phaseId ? e.phaseId === phaseId : e.phase === phaseKey) && e.category === cat)
       .slice()
       .sort((a, b) => a.startDate.localeCompare(b.startDate));
     const laneEndDates: Date[] = [];
@@ -870,7 +871,7 @@ export default function ScheduleDashboard() {
             )}
             {phasesToRender.map((p) => {
               const isCollapsed = collapsedPhases.has(p.key);
-              const count = phaseEventCount(p.phaseKey);
+              const count = phaseEventCount(p.key, p.phaseKey);
 
               return (
                 <div key={p.key}>
@@ -929,12 +930,12 @@ export default function ScheduleDashboard() {
                     </button>
                   </div>
                   {!isCollapsed && p.categories.map((cat, catIdx) => {
-                    const cnt = catEventCount(p.phaseKey, cat);
+                    const cnt = catEventCount(p.key, p.phaseKey, cat);
                     return (
                       <div
                         key={`${p.key}-${catIdx}-${cat}`}
                         className="group/cat relative flex items-center pl-8 border-b border-gray-200/80 bg-[#FAFBFC] cursor-pointer transition-all duration-200"
-                        style={{ height: getCategoryRowHeight(p.phaseKey, cat) }}
+                        style={{ height: getCategoryRowHeight(p.key, p.phaseKey, cat) }}
                       >
                         <span
                           className="absolute left-0 top-0 h-full w-[2px] transition-all duration-200 group-hover:w-[3px]"
@@ -1072,7 +1073,7 @@ export default function ScheduleDashboard() {
 
           <div className="px-3 py-1.5 border-t border-gray-100 bg-white shrink-0">
             <span className="text-[12px] text-gray-400 font-medium">
-              {events.filter((ev) => phasesToRender.some((p) => p.phaseKey === ev.phase)).length} events
+              {events.filter((ev) => phasesToRender.some((p) => ev.phaseId ? ev.phaseId === p.key : ev.phase === p.phaseKey)).length} events
             </span>
           </div>
         </div>
@@ -1191,7 +1192,7 @@ export default function ScheduleDashboard() {
               {/* Phase rows with phase-specific weekend backgrounds */}
               {phasesToRender.map((p, phaseIdx) => {
                 const isCollapsed = collapsedPhases.has(p.key);
-                const phaseBar = getPhaseBar(p.phaseKey);
+                const phaseBar = getPhaseBar(p.key, p.phaseKey);
                 const weekendColors = getPhaseWeekendColors(p.name);
 
                 return (
@@ -1247,7 +1248,7 @@ export default function ScheduleDashboard() {
 
                     {/* Category rows */}
                     {!isCollapsed && p.categories.map((cat, catIdx) => {
-                      const catEvents = events.filter((e) => e.phase === p.phaseKey && e.category === cat);
+                      const catEvents = events.filter((e) => (e.phaseId ? e.phaseId === p.key : e.phase === p.phaseKey) && e.category === cat);
                       const sortedCatEvents = catEvents
                         .slice()
                         .sort((a, b) => a.startDate.localeCompare(b.startDate));
@@ -1268,7 +1269,7 @@ export default function ScheduleDashboard() {
                       const EVENT_HEIGHT = Math.round(ROW_HEIGHT * 0.8);
                       const EVENT_GAP = 4;
                       const ROW_VERTICAL_PADDING = 4;
-                      const dynamicRowHeight = getCategoryRowHeight(p.phaseKey, cat);
+                      const dynamicRowHeight = getCategoryRowHeight(p.key, p.phaseKey, cat);
                       return (
                         <div
                           key={`${p.key}-${catIdx}-${cat}`}
@@ -1332,6 +1333,10 @@ export default function ScheduleDashboard() {
                         </div>
                       );
                     })}
+                    {/* Spacer matching the 28px "Add Category" row in the left panel */}
+                    {!isCollapsed && (
+                      <div style={{ height: 28, borderBottom: "2px dashed rgba(0,0,0,0.05)" }} />
+                    )}
                   </div>
                 );
               })}
