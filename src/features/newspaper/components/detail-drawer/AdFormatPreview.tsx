@@ -18,7 +18,9 @@ export function AdFormatPreview({
   const [isZoomed, setIsZoomed] = useState(false);
   const [activeImage, setActiveImage] = useState(0);
 
-  const images = getFormatImages(format);
+  const images = selectedCustomDim
+    ? getFormatImages(selectedCustomDim as any)
+    : getFormatImages(format);
   const formatName = format
     ? format.id === CUSTOM_SENTINEL
       ? 'Custom Sized Ad'
@@ -27,7 +29,7 @@ export function AdFormatPreview({
 
   useEffect(() => {
     setActiveImage(0);
-  }, [format?.id]);
+  }, [format?.id, selectedCustomDim?.id]);
 
   const renderPlaceholder = (scaled = false) => {
     const scaleStyle = scaled ? { transform: 'scale(3.2)', transformOrigin: 'center' } : {};
@@ -112,7 +114,7 @@ export function AdFormatPreview({
         <div className="cursor-pointer" onClick={() => setIsZoomed(true)}>
           {images.length > 0 ? (
             <div className="relative w-40 h-40 rounded-lg overflow-hidden border-4 border-slate-300 shadow-lg bg-white">
-              <img src={images[activeImage].image} alt={formatName} className="w-full h-full object-contain" />
+              <img src={images[activeImage]?.image} alt={formatName} className="w-full h-full object-contain" />
               {images.length > 1 && (
                 <div className="absolute bottom-1 right-1 bg-black/50 text-white text-[9px] px-1.5 py-0.5 rounded">
                   {activeImage + 1}/{images.length}

@@ -152,7 +152,9 @@ export function useDetailsDrawer({
     (position) => position.id === selectedPosition,
   );
 
-  const selectedFormatImages = getFormatImages(selectedFormatData);
+  const selectedFormatImages = selectedCustomDim
+    ? getFormatImages(selectedCustomDim as any)
+    : getFormatImages(selectedFormatData);
 
   useEffect(() => {
     if (!open) return;

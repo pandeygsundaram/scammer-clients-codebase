@@ -21,7 +21,12 @@ export function PreviewPanel({
 return (
     <div className="relative h-[220px] border-b border-border bg-slate-50/50 flex items-center justify-between p-2 flex-shrink-0 overflow-hidden">
       <div className="flex-1 flex items-center justify-center h-full">       
-        <AdFormatPreview format={selectedFormatData} selectedCustomDim={selectedCustomDim} showEnlargeButton />
+        <AdFormatPreview
+          format={selectedFormatData}
+          selectedCustomDim={selectedCustomDim}
+          images={selectedFormatImages}
+          showEnlargeButton
+        />
       </div>
 
       {selectedFormatImages.length > 0 && (
