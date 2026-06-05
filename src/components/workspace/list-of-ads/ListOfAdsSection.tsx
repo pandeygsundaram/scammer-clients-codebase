@@ -407,7 +407,7 @@ export default function ListOfAdsSection({
   <motion.div
     initial={{ opacity: 0, scale: 0.95 }}
     animate={{ opacity: 1, scale: 1 }}
-    className="relative w-full max-w-[465px] rounded-[10px] bg-white shadow-2xl border border-gray-200 overflow-hidden"
+    className="relative w-full max-w-[565px] rounded-[10px] bg-white shadow-2xl border border-gray-200 overflow-hidden"
   >
     {/* Close */}
     <button
@@ -454,7 +454,7 @@ export default function ListOfAdsSection({
             <Button
               onClick={handleDelete}
               disabled={isDeleting}
-              className="h-[36px]  rounded-[14px] bg-[#ff8a92] px-4 py-[8px] text-[14px] font-medium text-white shadow-none hover:bg-[#ff7b84] disabled:opacity-70"
+              className="h-[36px]  rounded-[14px] bg-red-500 px-4 py-[8px] text-[14px] font-medium text-white shadow-none hover:bg-[#ff7b84] disabled:opacity-70"
             >
               {isDeleting ? (
                 <>

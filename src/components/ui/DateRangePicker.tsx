@@ -1,7 +1,7 @@
 // components/ui/DateRangePicker.tsx
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Calendar, ChevronLeft, ChevronRight } from "lucide-react";
 
@@ -25,7 +25,21 @@ export default function DateRangePicker({
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [hoveredDate, setHoveredDate] = useState<string | null>(null);
 
-  const today = minDate || new Date().toISOString().split("T")[0];
+  // Date-only values must be handled in local time. Using toISOString() here
+  // converts local midnight to UTC and can move the date one day backwards.
+  const formatDate = (date: Date): string => {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+  };
+
+  const parseLocalDate = (dateString: string): Date => {
+    const [year, month, day] = dateString.split("-").map(Number);
+    return new Date(year, month - 1, day);
+  };
+
+  const today = minDate || formatDate(new Date());
 
   // Get month names
   const getMonthName = (date: Date) => {
@@ -67,11 +81,6 @@ export default function DateRangePicker({
     setCurrentMonth(
       new Date(currentMonth.getFullYear(), currentMonth.getMonth() - 1),
     );
-  };
-
-  // Format date to YYYY-MM-DD
-  const formatDate = (date: Date): string => {
-    return date.toISOString().split("T")[0];
   };
 
   // Check if date is disabled
@@ -130,14 +139,14 @@ export default function DateRangePicker({
   const getDisplayValue = (): string => {
     if (!value.start) return "Select date range";
     if (!value.end)
-      return new Date(value.start).toLocaleDateString("en-US", {
+      return parseLocalDate(value.start).toLocaleDateString("en-US", {
         month: "short",
         day: "numeric",
         year: "numeric",
       });
 
-    const startDate = new Date(value.start);
-    const endDate = new Date(value.end);
+    const startDate = parseLocalDate(value.start);
+    const endDate = parseLocalDate(value.end);
 
     return `${startDate.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })} - ${endDate.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}`;
   };

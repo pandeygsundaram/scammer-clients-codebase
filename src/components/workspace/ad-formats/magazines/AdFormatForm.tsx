@@ -38,9 +38,9 @@ format_type: "regular" as const,
     width_cm: "",
     base_price: "",
     category: "",
-    // Magazine: up to 3 image slots
-    images: [null, null, null] as (File | null)[],
-    imagePreviews: ["", "", ""] as string[],
+    // Magazine: upload up to 3 images together
+    images: [] as File[],
+    imagePreviews: [] as string[],
     // Newsagency: single image
     image: null as File | null,
   });
@@ -52,7 +52,7 @@ format_type: "regular" as const,
   const [tempLength, setTempLength] = useState("");
   const [tempWidth, setTempWidth] = useState("");
   const [area, setArea] = useState<number>(0);
-  const DESCRIPTION_LENGTH_LIMIT = 35;
+  const DESCRIPTION_LENGTH_LIMIT = 45;
   const descriptionLength = formData.description.length;
   const isNearLimit = descriptionLength >= 28 && descriptionLength < DESCRIPTION_LENGTH_LIMIT;
   const isAtLimit = descriptionLength >= DESCRIPTION_LENGTH_LIMIT;
@@ -83,8 +83,8 @@ format_type: "regular" as const,
         width_cm: editingFormat.width_cm?.toString() || "",
         base_price: (editingFormat.base_price ?? editingFormat.price ?? "").toString(),
         category: categoryId,
-        images: [null, null, null],
-        imagePreviews: ["", "", ""],
+        images: [],
+        imagePreviews: editingFormat.images || [],
         image: null,
       });
     } else {
@@ -96,8 +96,8 @@ format_type: "regular" as const,
         width_cm: "",
         base_price: "",
         category: categoryId,
-        images: [null, null, null],
-        imagePreviews: ["", "", ""],
+        images: [],
+        imagePreviews: [],
         image: null,
       });
       setCustomPrice((editingFormat.price ?? "25").toString());
@@ -163,13 +163,51 @@ format_type: "regular" as const,
   const handleRemoveCustomDimension = (index: number) =>
     setCustomDimensions(customDimensions.filter((_, i) => i !== index));
 
-  // ── Magazine: handle one of 3 image slots ────────────────────────────────
-  const handleMagazineImageUpload = (slotIndex: number, file: File | null) => {
-    const newImages = [...formData.images] as (File | null)[];
-    const newPreviews = [...formData.imagePreviews];
-    newImages[slotIndex] = file;
-    newPreviews[slotIndex] = file ? URL.createObjectURL(file) : "";
-    setFormData({ ...formData, images: newImages, imagePreviews: newPreviews });
+  // ── Magazine image helpers ─────────────────────────────────────────────
+  const MAX_MAGAZINE_IMAGES = 3;
+
+  const handleMagazineImagesAdd = (files: FileList | null) => {
+    if (!files) return;
+
+    const remaining = MAX_MAGAZINE_IMAGES - formData.images.length;
+
+    if (remaining <= 0) {
+      toast.error(`Maximum ${MAX_MAGAZINE_IMAGES} images allowed`);
+      return;
+    }
+
+    const filesToAdd = Array.from(files).slice(0, remaining);
+    const previewsToAdd = filesToAdd.map((file) =>
+      URL.createObjectURL(file)
+    );
+
+    if (files.length > remaining) {
+      toast.error(
+        `Only ${remaining} more image${remaining === 1 ? "" : "s"} can be uploaded`
+      );
+    }
+
+    setFormData((previous) => ({
+      ...previous,
+      images: [...previous.images, ...filesToAdd],
+      imagePreviews: [...previous.imagePreviews, ...previewsToAdd],
+    }));
+  };
+
+  const handleMagazineImageRemove = (index: number) => {
+    const preview = formData.imagePreviews[index];
+
+    if (preview?.startsWith("blob:")) {
+      URL.revokeObjectURL(preview);
+    }
+
+    setFormData((previous) => ({
+      ...previous,
+      images: previous.images.filter((_, imageIndex) => imageIndex !== index),
+      imagePreviews: previous.imagePreviews.filter(
+        (_, previewIndex) => previewIndex !== index
+      ),
+    }));
   };
 
   const resetForm = () => {
@@ -181,8 +219,8 @@ format_type: "regular" as const,
       width_cm: "",
       base_price: "",
       category: categories[0]?.id || "",
-      images: [null, null, null],
-      imagePreviews: ["", "", ""],
+      images: [],
+      imagePreviews: [],
       image: null,
     });
     setCustomDimensions([]);
@@ -582,46 +620,94 @@ await adFormatsAPI.create(
 
         {/* ── Format Image Upload ────────────────────────────────────────── */}
         {isMagazine ? (
-          /* Magazine: 3 image slots in a row */
           <div className="space-y-2">
-            <label className="text-sm font-medium text-slate-700 block">
-              Format Image (Optional)
-              <span className="ml-1.5 text-xs font-normal text-slate-400">— up to 3 images</span>
-            </label>
-            <div className="grid grid-cols-3 gap-3">
-              {[0, 1, 2].map((slotIndex) => {
-                const preview = formData.imagePreviews[slotIndex];
-                return (
-                  <div key={slotIndex}>
-                    {!preview ? (
-                      <div className="relative">
-                        <input type="file" accept="image/*"
-                          onChange={(e) => handleMagazineImageUpload(slotIndex, e.target.files?.[0] || null)}
-                          className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" />
-                        <div className="border-2 border-dashed border-slate-200 rounded-xl h-28 hover:bg-slate-50 hover:border-[#4880FF]/50 transition-all flex flex-col items-center justify-center gap-2 group cursor-pointer">
-                          <div className="h-10 w-10 rounded-full bg-[#F0F5FF] flex items-center justify-center group-hover:bg-white group-hover:shadow-md transition-all">
-                            <Upload className="h-5 w-5 text-[#4880FF]" />
-                          </div>
-                          <p className="text-xs font-medium text-slate-500 group-hover:text-[#4880FF] transition-colors">
-                            Image {slotIndex + 1}
-                          </p>
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="relative rounded-xl border border-slate-200 overflow-hidden group h-28">
-                        <img src={preview} alt={`Format image ${slotIndex + 1}`} className="w-full h-full object-cover bg-slate-50" />
-                        <div className="absolute inset-0 bg-slate-900/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center backdrop-blur-sm">
-                          <button type="button" onClick={() => handleMagazineImageUpload(slotIndex, null)}
-                            className="h-8 px-3 bg-red-500 hover:bg-red-600 text-white text-xs font-medium rounded-lg flex items-center gap-1.5 shadow-lg transition-colors">
-                            <Trash2 className="w-3.5 h-3.5" /> Remove
-                          </button>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
+            <div className="flex items-center justify-between">
+              <label className="text-sm font-medium text-slate-700 block">
+                Format Images (Optional)
+              </label>
+              <span className="text-xs text-slate-400">
+                {formData.images.length}/{MAX_MAGAZINE_IMAGES} uploaded
+              </span>
             </div>
+
+            {formData.imagePreviews.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {formData.imagePreviews.map((preview, index) => (
+                  <div
+                    key={`${preview}-${index}`}
+                    className="group relative h-20 w-20 overflow-hidden rounded-lg border border-slate-200"
+                  >
+                    <img
+                      src={preview}
+                      alt={`Format image ${index + 1}`}
+                      className="h-full w-full object-cover"
+                    />
+
+                    <button
+                      type="button"
+                      onClick={() => handleMagazineImageRemove(index)}
+                      className="absolute right-1 top-1 z-20 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-white opacity-0 transition-opacity group-hover:opacity-100"
+                    >
+                      <X className="h-2.5 w-2.5" />
+                    </button>
+
+                    <div className="absolute bottom-0 left-0 right-0 bg-black/40 py-0.5 text-center text-[9px] text-white">
+                      {index + 1}/{MAX_MAGAZINE_IMAGES}
+                    </div>
+                  </div>
+                ))}
+
+                {formData.images.length < MAX_MAGAZINE_IMAGES && (
+                  <div className="relative flex h-20 w-20 cursor-pointer items-center justify-center rounded-lg border-2 border-dashed border-slate-200 bg-slate-50 transition-colors hover:border-[#4880FF]">
+                    <input
+                      type="file"
+                      accept="image/*"
+                      multiple
+                      onChange={(event) => {
+                        handleMagazineImagesAdd(event.target.files);
+                        event.target.value = "";
+                      }}
+                      className="absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0"
+                    />
+
+                    <div className="flex flex-col items-center gap-0.5">
+                      <Plus className="h-4 w-4 text-slate-400" />
+                      <span className="text-[9px] text-slate-400">Add</span>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {formData.imagePreviews.length === 0 && (
+              <div className="group relative cursor-pointer overflow-hidden rounded-xl border-2 border-dashed border-slate-200 p-6 text-center transition-all hover:border-[#4880FF]/50 hover:bg-slate-50">
+                <input
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  onChange={(event) => {
+                    handleMagazineImagesAdd(event.target.files);
+                    event.target.value = "";
+                  }}
+                  className="absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0"
+                />
+
+                <div className="pointer-events-none flex flex-col items-center gap-2">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#F0F5FF]">
+                    <Upload className="h-5 w-5 text-[#4880FF]" />
+                  </div>
+
+                  <div>
+                    <p className="text-sm font-medium text-slate-700">
+                      Click to upload images
+                    </p>
+                    <p className="mt-0.5 text-xs text-slate-400">
+                      Up to {MAX_MAGAZINE_IMAGES} images · SVG, PNG, JPG or GIF
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         ) : (
           /* Newsagency: single image — exact Figma */
@@ -661,10 +747,10 @@ await adFormatsAPI.create(
         )}
 
         {/* ── Submit button — exact Figma ──────────────────────────────────── */}
-        <div className="pt-4">
+        <div className="pt-4 flex">
           <button type="submit"
             disabled={loading || categoriesLoading || categories.length === 0}
-            className="w-full h-11 bg-[#4880FF] hover:bg-[#3b6acc] text-white font-medium text-sm shadow-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed rounded-md flex items-center justify-center gap-2">
+            className="w-[80%] h-11 bg-[#4880FF] hover:bg-[#3b6acc] text-white font-medium text-sm shadow-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed rounded-md flex items-center justify-center gap-2">
             {loading ? (
               <>
                 <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -683,7 +769,7 @@ await adFormatsAPI.create(
           </button>
           {editingFormat && (
             <button type="button" onClick={resetForm}
-              className="w-full mt-3 text-slate-500 hover:text-slate-800 font-medium h-10 text-sm transition-colors">
+              className="w-[20%] mt-3 text-slate-500 hover:text-slate-800 font-medium h-10 text-sm transition-colors">
               Cancel
             </button>
           )}

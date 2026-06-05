@@ -305,9 +305,9 @@ export function EditionScheduleRow({
                 title="Save"
               >
                 {isSavingEdit ? (
-                  <Loader2 size={14} className="animate-spin" />
+                  <Loader2 size={22} className="animate-spin" />
                 ) : (
-                  <CheckCircle2 size={14} />
+                  <CheckCircle2 size={22} />
                 )}
               </button>
 

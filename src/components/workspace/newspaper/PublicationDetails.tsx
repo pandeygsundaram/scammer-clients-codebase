@@ -28,6 +28,7 @@ export interface PublicationDetailsData {
   logo: string;
   stateIds: string[];
   cityIds: string[];
+  image: File | string | null;
 }
 type MediaType = "newsagency" | "magazine";
 
@@ -67,6 +68,7 @@ export function PublicationDetails({
       logo: "",
       stateIds: [],
       cityIds: [],
+      image: null,
     },
   );
 
@@ -257,6 +259,7 @@ export function PublicationDetails({
         logo: updatedProfile.image || "",
         stateIds: updatedProfile.state?.map((s) => s.id) || [],
         cityIds: updatedProfile.city?.map((c) => c.id) || [],
+        image: null, // Assuming image upload is handled separately
       };
 
       //console.log("📤 Sending updated data to parent:", updatedFormData);
@@ -574,7 +577,7 @@ export function PublicationDetails({
                 onChange={(e) => {
                   handleInputChange("circulation", e.target.value);
                 }}
-                placeholder="450,000"
+                placeholder="10 Lakhs"
                 className="w-full text-[14px] px-4 py-3 bg-slate-50 dark:bg-gray-800 border border-slate-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#4880FF]/50 focus:border-[#4880FF] text-slate-900 dark:text-white placeholder:text-slate-400 transition-all font-normal"
               />
             </div>

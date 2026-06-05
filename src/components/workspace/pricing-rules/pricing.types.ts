@@ -42,7 +42,7 @@ export interface SpecialSurcharge {
   label: string;
   startDate: string;
   endDate: string;
-  percent: number;
+  multiplier: number;
   active: boolean;
 }
 
@@ -78,7 +78,7 @@ export interface SpecialSurcharge {
   label: string;
   startDate: string;
   endDate: string;
-  percent: number;
+  multiplier: number;
   active: boolean;
 }
 
@@ -109,7 +109,7 @@ export interface SurchargeFormState {
   label: string;
   start: Date | undefined;
   end: Date | undefined;
-  percent: string;
+  multiplier: number | 1;
   startOpen: boolean;
   endOpen: boolean;
 }
