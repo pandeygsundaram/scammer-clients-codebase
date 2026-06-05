@@ -1,13 +1,26 @@
 "use client";
 
-import { useState } from "react";
-import { X, MapPin, Plus, Trash2, ChevronLeft, ChevronRight, Paperclip, Database, DollarSign, Clock, Sun, Printer } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { useRef, useState } from "react";
+import { DJANGO_STRIPBOARD } from "@/lib/apiRoutes";
+import { api } from "@/lib/api/client";
+import { Plus, Paperclip, Clock, FileText, Users, ArrowRight, ChevronDown } from "lucide-react";
 import type { StripboardDay, CallSheetCastRow, CallSheetCrewRow } from "@/store/useStripBoardStore";
 import { useStripBoardStore } from "@/store/useStripBoardStore";
 import { format, parseISO } from "date-fns";
 import toast from "react-hot-toast";
 import TalentBudgetPicker from "@/components/schedule/stripboard/TalentBudgetPicker";
+import CallSheetRentalEquipment from "@/components/schedule/stripboard/CallSheetRentalEquipment";
+import CallSheetNoteDialog from "@/components/schedule/stripboard/CallSheetNoteDialog";
+import CallSheetHeader from "@/components/schedule/stripboard/CallSheetHeader";
+import CallSheetFooter from "@/components/schedule/stripboard/CallSheetFooter";
+import CallSheetSuccessView from "@/components/schedule/stripboard/CallSheetSuccessView";
+import CallSheetLocationSection from "@/components/schedule/stripboard/CallSheetLocationSection";
+import AddLocationDialog from "@/components/schedule/stripboard/AddLocationDialog";
+import type { LocationDraft } from "@/components/schedule/stripboard/AddLocationDialog";
+import CastCallTimesTable from "@/components/schedule/stripboard/CastCallTimesTable";
+import CrewCallTimesTable from "@/components/schedule/stripboard/CrewCallTimesTable";
+import type { CastElement } from "@/components/schedule/stripboard/CastElementPicker";
+import { formatCallTime, parseDayNight, parseIntExt } from "@/components/schedule/stripboard/callSheetUtils";
 
 interface Props {
   day: StripboardDay;
@@ -17,50 +30,142 @@ interface Props {
   onPublish: () => void;
   onPrev: () => void;
   onNext: () => void;
+  showSuccessOnPublished?: boolean;
 }
 
 type CastRow = CallSheetCastRow;
 type CrewRow = CallSheetCrewRow;
-
+type PickedTalent = {
+  id: string;
+  user_type?: string;
+  screen_name?: string;
+  image?: string | null;
+  user?: {
+    department?: string;
+    role?: string;
+    image?: string | null;
+  };
+};
 const DEPT_NOTES = ["Direction", "Camera & Lighting", "Art & Set", "Costume & Makeup"];
+const FALLBACK_CALL_SHEETS = [
+  { id: "regular-call", name: "Regular Call", from_time: "07:00", to_time: "18:00", label: "07:00 AM–06:00 PM" },
+  { id: "night-call", name: "Night Call", from_time: "19:00", to_time: "03:00", label: "07:00 PM–03:00 AM" },
+];
+type CallSheetOption = {
+  id: string;
+  name: string;
+  from_time?: string;
+  to_time?: string;
+  label?: string;
+};
+type CrewGroupMember = { id: string; name: string; role: string; imageUrl?: string };
+const CREW_ELEMENT_GROUPS: { dept: string; label: string; members: CrewGroupMember[] }[] = [
+  {
+    dept: "Direction",
+    label: "Direction Department",
+    members: [
+      { id: "CRW-001", name: "Prashant Neel", role: "Director" },
+      { id: "CRW-002", name: "Rishab Shetty", role: "Assoc. Director" },
+      { id: "CRW-003", name: "Raj B. Shetty", role: "1st AD" },
+      { id: "CRW-004", name: "Hemanth Rao", role: "Script Sup." },
+    ],
+  },
+  {
+    dept: "Camera",
+    label: "Camera Department",
+    members: [
+      { id: "CRW-005", name: "Bhuvan Gowda", role: "DOP" },
+      { id: "CRW-006", name: "Karthik", role: "Focus Puller" },
+      { id: "CRW-007", name: "Arvind", role: "Gaffer" },
+    ],
+  },
+  {
+    dept: "Art",
+    label: "Art Department",
+    members: [
+      { id: "CRW-008", name: "Ullas Hydur", role: "Art Director" },
+      { id: "CRW-009", name: "Ravi", role: "Set Dresser" },
+    ],
+  },
+];
 
-function parseDayNight(label: string) { return /\bNIGHT\b/i.test(label) ? "NIGHT" : "DAY"; }
-function parseIntExt(label: string) { return /\bEXT\b/i.test(label) ? "EXT" : "INT"; }
+export default function CallSheetOverlay({
+  day,
+  dayIndex,
+  totalDays,
+  onClose,
+  onPrev,
+  onNext,
+  showSuccessOnPublished = true,
+}: Props) {
+  const {
+    activeStripboardId,
+    stripboardMasters,
+    timelineShootingDays,
+    publishDay,
+    publishStripboard,
+    callSheetForms,
+    saveCallSheetForm,
+    switchSceneCallSheet,
+  } = useStripBoardStore();
+  const currentDay =
+    stripboardMasters
+      .find((master) => master.id === activeStripboardId)
+      ?.stripboard.find((stripDay) => stripDay.id === day.id) ??
+    timelineShootingDays.find((stripDay) => stripDay.id === day.id) ??
+    day;
 
-export default function CallSheetOverlay({ day, dayIndex, totalDays, onClose, onPublish, onPrev, onNext }: Props) {
-  const { activeStripboardId, publishDay, publishStripboard, callSheetForms, saveCallSheetForm } = useStripBoardStore();
-
-  const cached = callSheetForms[day.id];
+  const cached = callSheetForms[currentDay.id];
 
   function defaultCall() {
     if (cached?.generalCall) return cached.generalCall;
-    const t = day.call_sheets[0]?.from_time?.slice(0, 5);
+    const t = currentDay.call_sheets[0]?.from_time?.slice(0, 5);
     return t ? `${t} ${parseInt(t) < 12 ? "AM" : "PM"}` : "07:00 AM";
   }
   function defaultWrap() {
     if (cached?.estWrap) return cached.estWrap;
-    const t = day.call_sheets[0]?.to_time?.slice(0, 5);
+    const t = currentDay.call_sheets[0]?.to_time?.slice(0, 5);
     return t ? `${t} ${parseInt(t) < 12 ? "AM" : "PM"}` : "06:00 PM";
   }
+  const rawCallSheetOptions: CallSheetOption[] =
+    currentDay.call_sheets.length > 0 ? currentDay.call_sheets : FALLBACK_CALL_SHEETS;
 
   const [publishing, setPublishing] = useState(false);
-  const [published, setPublished] = useState(day.status === "completed");
+  const [published, setPublished] = useState(showSuccessOnPublished && currentDay.status === "completed");
   const [location, setLocation] = useState(cached?.location ?? "Film City");
   const [locationDetail, setLocationDetail] = useState(cached?.locationDetail ?? "Goregaon East\nMumbai, Maharashtra");
-  const [editingLocation, setEditingLocation] = useState(false);
+  const [locationModalOpen, setLocationModalOpen] = useState(false);
+  const [locationDraft, setLocationDraft] = useState<LocationDraft>({
+    name: "",
+    area: "",
+    city: "",
+    state: "",
+    link: "",
+  });
 
   const [generalCall, setGeneralCall] = useState(defaultCall);
   const [readyToShoot, setReadyToShoot] = useState(cached?.readyToShoot ?? "08:00 AM");
-  const [lunchStart, setLunchStart] = useState(cached?.lunchStart ?? "01:00 PM");
-  const [lunchEnd, setLunchEnd] = useState(cached?.lunchEnd ?? "02:00 PM");
+  const [lunchStart] = useState(cached?.lunchStart ?? "01:00 PM");
+  const [lunchEnd] = useState(cached?.lunchEnd ?? "02:00 PM");
   const [estWrap, setEstWrap] = useState(defaultWrap);
+  const initialCallSheetId = rawCallSheetOptions[0]?.id ?? FALLBACK_CALL_SHEETS[0].id;
+  const [activeCallSheetId, setActiveCallSheetId] = useState(initialCallSheetId);
 
   const [castRows, setCastRows] = useState<CastRow[]>(cached?.castRows ?? []);
   const [crewRows, setCrewRows] = useState<CrewRow[]>(cached?.crewRows ?? []);
   const [generalNotes, setGeneralNotes] = useState(cached?.generalNotes ?? "");
+  const [castNoteRowId, setCastNoteRowId] = useState<string | null>(null);
+  const [castNotes, setCastNotes] = useState<Record<string, string>>({});
+  const [crewNoteRowId, setCrewNoteRowId] = useState<string | null>(null);
+  const [crewNotes, setCrewNotes] = useState<Record<string, string>>({});
+  const [castElementOpen, setCastElementOpen] = useState(false);
+  const [castElementSearch, setCastElementSearch] = useState("");
 
   const [crewPickerOpen, setCrewPickerOpen] = useState(false);
-  function handlePickedTalents(toAdd: any[]) {
+  const [crewElementOpen, setCrewElementOpen] = useState(false);
+  const [crewElementSearch, setCrewElementSearch] = useState("");
+  const [switchMenuPlacementId, setSwitchMenuPlacementId] = useState<string | null>(null);
+  function handlePickedTalents(toAdd: PickedTalent[]) {
     if (toAdd.length > 0) {
       const castAdds = toAdd.filter((t) => t.user_type !== "crew");
       const crewAdds = toAdd.filter((t) => t.user_type === "crew");
@@ -95,11 +200,133 @@ export default function CallSheetOverlay({ day, dayIndex, totalDays, onClose, on
   const [deptNotes, setDeptNotes] = useState<Record<string, string>>(
     cached?.deptNotes ?? Object.fromEntries(DEPT_NOTES.map((d) => [d, ""]))
   );
+  const [customDepts, setCustomDepts] = useState<string[]>(cached?.customDepts ?? []);
+  const [addingDept, setAddingDept] = useState(false);
+  const [newDeptName, setNewDeptName] = useState("");
+  const [deptAttachments, setDeptAttachments] = useState<Record<string, string[]>>({});
+  const [generalAttachments, setGeneralAttachments] = useState<string[]>([]);
+
+  const generalFileRef = useRef<HTMLInputElement>(null);
+  const deptFileRefs = useRef<Record<string, HTMLInputElement | null>>({});
+
+  const allDepts = [...DEPT_NOTES, ...customDepts];
+
+  const isRealCallSheet = (id: string) =>
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+
+  async function handleGeneralAttach(files: FileList | null) {
+    if (!files || files.length === 0) return;
+    if (!isRealCallSheet(activeCallSheetId)) {
+      toast.error("Save the call sheet first before attaching files.");
+      return;
+    }
+    try {
+      const fd = new FormData();
+      fd.append("call_sheet", activeCallSheetId);
+      Array.from(files).forEach(f => fd.append("files", f));
+      await api.uploadFile(DJANGO_STRIPBOARD.stripboardAttachment(), fd);
+      const names = Array.from(files).map(f => f.name);
+      setGeneralAttachments(prev => [...prev, ...names]);
+      toast.success(`${files.length} file${files.length > 1 ? "s" : ""} attached`);
+    } catch {
+      toast.error("Failed to attach file.");
+    }
+  }
+
+  async function handleDeptAttach(dept: string, files: FileList | null) {
+    if (!files || files.length === 0) return;
+    if (!isRealCallSheet(activeCallSheetId)) {
+      toast.error("Save the call sheet first before attaching files.");
+      return;
+    }
+    try {
+      const fd = new FormData();
+      fd.append("call_sheet", activeCallSheetId);
+      fd.append("name", dept);
+      fd.append("description", deptNotes[dept] ?? "");
+      Array.from(files).forEach(f => fd.append("files", f));
+      await api.uploadFile(DJANGO_STRIPBOARD.stripboardDepartments(), fd);
+      const names = Array.from(files).map(f => f.name);
+      setDeptAttachments(prev => ({ ...prev, [dept]: [...(prev[dept] ?? []), ...names] }));
+      toast.success(`${files.length} file${files.length > 1 ? "s" : ""} attached to ${dept}`);
+    } catch {
+      toast.error("Failed to attach file.");
+    }
+  }
+
+  function handleAddDept() {
+    setAddingDept(true);
+    setNewDeptName("");
+  }
+
+  function commitNewDept() {
+    const name = newDeptName.trim();
+    if (name && !allDepts.includes(name)) {
+      const nextCustomDepts = [...customDepts, name];
+      const nextDeptNotes = { ...deptNotes, [name]: "" };
+      setCustomDepts(nextCustomDepts);
+      setDeptNotes(nextDeptNotes);
+      saveCallSheetForm(currentDay.id, {
+        location, locationDetail, generalCall, readyToShoot,
+        lunchStart, lunchEnd, estWrap, castRows, crewRows, generalNotes,
+        deptNotes: nextDeptNotes,
+        customDepts: nextCustomDepts,
+      });
+    }
+    setAddingDept(false);
+    setNewDeptName("");
+  }
+
+  const activeCastNoteRow = castRows.find((row) => row.id === castNoteRowId) ?? null;
+  const activeCrewNoteRow = crewRows.find((row) => row.id === crewNoteRowId) ?? null;
+
+  function closeLocationModal() {
+    setLocationModalOpen(false);
+    setLocationDraft({ name: "", area: "", city: "", state: "", link: "" });
+  }
+
+  function saveLocationDraft() {
+    if (!locationDraft.name.trim()) return;
+    setLocation(locationDraft.name.trim());
+    setLocationDetail(
+      [locationDraft.area, [locationDraft.city, locationDraft.state].filter(Boolean).join(", ")]
+        .filter(Boolean)
+        .join("\n")
+    );
+    closeLocationModal();
+  }
 
   function addCastRow() {
-    setCastRows((r) => [...r, { id: Date.now().toString(), character: "", artist: "", pickup: "", onSet: "" }]);
+    setCastRows((r) => [
+      ...r,
+      {
+        id: Date.now().toString(),
+        character: "ROLE",
+        artist: "New Artist",
+        pickup: "TBD",
+        onSet: activeGeneralCall,
+      },
+    ]);
+  }
+  function addCastElement(element: CastElement) {
+    setCastRows((rows) => {
+      if (rows.some((row) => row.character.toLowerCase() === element.character.toLowerCase())) return rows;
+      return [
+        ...rows,
+        {
+          id: element.id,
+          character: element.character,
+          artist: "",
+          pickup: "",
+          onSet: activeGeneralCall,
+        },
+      ];
+    });
   }
   function removeCastRow(id: string) { setCastRows((r) => r.filter((c) => c.id !== id)); }
+  function removeCastElement(element: CastElement) {
+    setCastRows((r) => r.filter((c) => c.character.toLowerCase() !== element.character.toLowerCase()));
+  }
   function updateCast(id: string, field: keyof CastRow, val: string) {
     setCastRows((r) => r.map((c) => c.id === id ? { ...c, [field]: val } : c));
   }
@@ -107,10 +334,33 @@ export default function CallSheetOverlay({ day, dayIndex, totalDays, onClose, on
   function addCrewRow() {
     setCrewRows((r) => [...r, { id: Date.now().toString(), dept: "", role: "", name: "", pickup: "", onSet: "" }]);
   }
+  function addCrewElement(dept: string, member: { id: string; name: string; role: string }) {
+    setCrewRows((rows) => {
+      if (rows.some((row) => row.id === member.id)) return rows;
+      return [
+        ...rows,
+        {
+          id: member.id,
+          dept,
+          role: member.role,
+          name: member.name,
+          pickup: "",
+          onSet: activeGeneralCall,
+        },
+      ];
+    });
+  }
   function removeCrewRow(id: string) { setCrewRows((r) => r.filter((c) => c.id !== id)); }
+  function removeCrewElement(_dept: string, member: { id: string }) {
+    setCrewRows((r) => r.filter((c) => c.id !== member.id));
+  }
   function updateCrew(id: string, field: keyof CrewRow, val: string) {
     setCrewRows((r) => r.map((c) => c.id === id ? { ...c, [field]: val } : c));
   }
+  function updateCrewId(id: string, val: string) {
+    setCrewRows((r) => r.map((c) => c.id === id ? { ...c, id: val } : c));
+  }
+
 
   function handleDownloadPDF() {
     const content = document.getElementById("call-sheet-printable");
@@ -118,7 +368,7 @@ export default function CallSheetOverlay({ day, dayIndex, totalDays, onClose, on
     const win = window.open("", "_blank", "width=900,height=700");
     if (!win) return;
     win.document.write(`
-      <html><head><title>Call Sheet – Day ${day.day}</title>
+      <html><head><title>Call Sheet – Day ${currentDay.day}</title>
       <style>
         body { font-family: sans-serif; padding: 24px; color: #111; font-size: 13px; }
         table { width: 100%; border-collapse: collapse; margin-bottom: 16px; }
@@ -138,221 +388,177 @@ export default function CallSheetOverlay({ day, dayIndex, totalDays, onClose, on
 
   async function handlePublish() {
     setPublishing(true);
-    saveCallSheetForm(day.id, {
+    saveCallSheetForm(currentDay.id, {
       location, locationDetail, generalCall, readyToShoot,
-      lunchStart, lunchEnd, estWrap, castRows, crewRows, generalNotes, deptNotes,
+      lunchStart, lunchEnd, estWrap, castRows, crewRows, generalNotes, deptNotes, customDepts,
     });
-    const dayOk = await publishDay(day.id);
-    if (activeStripboardId) {
+    const dayOk = await publishDay(currentDay.id);
+    // Only call publishStripboard when we have a real call-sheet UUID (not a local fallback ID)
+    const isRealUUID = (id: string) =>
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+
+    // Convert "10:00 AM" / "2:30 PM" → "10:00" / "14:30" for Django time fields
+    function toApiTime(t: string): string | undefined {
+      if (!t?.trim()) return undefined;
+      if (/^\d{2}:\d{2}(:\d{2})?$/.test(t)) return t.slice(0, 5);
+      const m = t.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)?$/i);
+      if (!m) return undefined;
+      let h = parseInt(m[1]);
+      const min = m[2];
+      const period = m[3]?.toUpperCase();
+      if (period === "PM" && h !== 12) h += 12;
+      if (period === "AM" && h === 12) h = 0;
+      return `${h.toString().padStart(2, "0")}:${min}`;
+    }
+
+    // Fire schedule-preview (PDF/email content) as a background task — its
+    // failure must not block the publish flow since publishDay already marks the
+    // day as completed.
+    if (activeStripboardId && isRealUUID(activeCallSheetId)) {
       const deptReqs = Object.entries(deptNotes)
         .filter(([, desc]) => desc.trim())
         .map(([name, description]) => ({ name, description }));
       const payload = [{
-        id: day.id,
+        id: currentDay.id,
         note: generalNotes,
         interval: { title: "Lunch", time: `${lunchStart} to ${lunchEnd}` },
         casts: castRows.map((c) => ({
           character: c.character,
           artist: c.artist,
-          pickup_time: c.pickup,
-          onset_time: c.onSet,
+          ...(toApiTime(c.pickup) ? { pickup_time: toApiTime(c.pickup) } : {}),
+          ...(toApiTime(c.onSet) ? { onset_time: toApiTime(c.onSet) } : {}),
         })),
         crews: crewRows.map((c) => ({
           department: c.dept,
           role: c.role,
           name: c.name,
-          pickup_time: c.pickup,
-          onset_time: c.onSet,
+          ...(toApiTime(c.pickup) ? { pickup_time: toApiTime(c.pickup) } : {}),
+          ...(toApiTime(c.onSet) ? { onset_time: toApiTime(c.onSet) } : {}),
         })),
         department_requirements: deptReqs,
       }];
-      await publishStripboard(activeStripboardId, payload);
+      // Non-blocking — don't await so failures don't affect the success screen
+      publishStripboard(activeStripboardId, payload).catch(() => {});
     }
+
     setPublishing(false);
     if (dayOk) {
-      onPublish();
+      // Don't call onPublish() here — it closes the overlay before the user
+      // can see the success screen. The user exits via "Return to Dashboard".
       setPublished(true);
     } else {
       toast.error("Failed to publish call sheet. Please try again.");
     }
   }
 
-  const enabledBlocks = day.call_sheets ?? [];
-  const dateLabel = format(parseISO(day.date), "EEEE, d MMM yyyy").toUpperCase();
-  const totalPages = day.scenes.reduce((acc, p) => {
+  const callSheetOptions = rawCallSheetOptions.map((sheet, index) => ({
+    id: sheet.id || `call-sheet-${index}`,
+    name: sheet.name || `Call Sheet ${index + 1}`,
+    from_time: sheet.from_time,
+    to_time: sheet.to_time,
+    label: sheet.label,
+  }));
+  const enabledBlocks = callSheetOptions;
+  const activeCallSheet = callSheetOptions.find((cs) => cs.id === activeCallSheetId) ?? callSheetOptions[0];
+  const activeGeneralCall = formatCallTime(activeCallSheet?.from_time) || generalCall;
+  const activeEstWrap = formatCallTime(activeCallSheet?.to_time) || estWrap;
+  const fallbackCallSheetId = callSheetOptions[0]?.id ?? FALLBACK_CALL_SHEETS[0].id;
+
+  function callSheetTimeLabel(callSheet: CallSheetOption) {
+    if (callSheet.label) return callSheet.label;
+    const from = formatCallTime(callSheet.from_time);
+    const to = formatCallTime(callSheet.to_time);
+    if (from && to) return `${from}–${to}`;
+    return from || to || "";
+  }
+
+  function getPlacementCallSheetId(placement: StripboardDay["scenes"][number]) {
+    const raw = placement.call_sheet;
+    const rawId = typeof raw === "string" ? raw : raw?.id;
+    if (rawId && callSheetOptions.some((sheet) => sheet.id === rawId)) return rawId;
+    const label = placement.breakdown?.scene_label ?? "";
+    const nightSheet = callSheetOptions.find((sheet) => /night/i.test(sheet.name));
+    const daySheet = callSheetOptions.find((sheet) => /regular|day/i.test(sheet.name)) ?? callSheetOptions[0];
+    if (/\bNIGHT\b/i.test(label) && nightSheet) return nightSheet.id;
+    return daySheet?.id ?? fallbackCallSheetId;
+  }
+
+  const activeScenePlacements = currentDay.scenes.filter((placement) => getPlacementCallSheetId(placement) === (activeCallSheet?.id ?? fallbackCallSheetId));
+  const inactiveCallSheetOptions = callSheetOptions.filter((cs) => cs.id !== (activeCallSheet?.id ?? activeCallSheetId));
+  const activeSheetSceneCount = activeScenePlacements.length;
+  const otherSheetSceneCount = currentDay.scenes.length - activeScenePlacements.length;
+
+  async function handleSwitchScene(placementId: string, targetCallSheetId: string) {
+    setSwitchMenuPlacementId(null);
+    const targetCallSheet = callSheetOptions.find((cs) => cs.id === targetCallSheetId);
+    const ok = await switchSceneCallSheet(placementId, currentDay.id, targetCallSheetId);
+    if (ok) {
+      toast.success(`Scene moved to ${targetCallSheet?.name ?? "selected"} call`);
+    } else {
+      toast.error("Failed to switch scene call sheet");
+    }
+  }
+
+  function handleSwitchClick(placementId: string) {
+    if (inactiveCallSheetOptions.length === 0) return;
+    if (callSheetOptions.length <= 2) {
+      handleSwitchScene(placementId, inactiveCallSheetOptions[0].id);
+      return;
+    }
+    setSwitchMenuPlacementId((id) => (id === placementId ? null : placementId));
+  }
+  const castElements = [
+    // Characters extracted from the day's scenes
+    ...Array.from(
+      new Set(
+        currentDay.scenes.flatMap((placement) => placement.breakdown?.characters ?? [])
+          .map((character) => character.trim())
+          .filter(Boolean)
+      )
+    ).map((character) => ({
+      id: `cast-element-${character.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`,
+      character,
+    })),
+    // All crew members (directors, supporting actors, etc.)
+    ...CREW_ELEMENT_GROUPS.flatMap((group) =>
+      group.members.map((m) => ({ id: m.id, character: m.name, imageUrl: m.imageUrl }))
+    ),
+  ];
+  const dateLabel = format(parseISO(currentDay.date), "EEEE, d MMM yyyy").toUpperCase();
+  const totalPages = currentDay.scenes.reduce((acc, p) => {
     const n = parseFloat(p.breakdown?.pages ?? "0");
     return acc + (isNaN(n) ? 0 : n);
   }, 0);
 
-  // ── Published success screen ──────────────────────────────────────────────
-  if (published) {
-    return (
-      <div className="fixed inset-0 z-50 flex h-screen">
-        <div className="flex-1 bg-black/40 h-full" onClick={onClose} />
-        <div className="w-[620px] h-full bg-white flex flex-col shadow-2xl overflow-hidden">
-          <div className="bg-[#4F6BF4] flex flex-col items-center justify-center px-8 py-10 flex-shrink-0">
-            <div className="w-14 h-14 rounded-full bg-white flex items-center justify-center mb-4 shadow-md">
-              <svg className="w-7 h-7 text-[#4F6BF4]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
-              </svg>
-            </div>
-            <h1 className="text-2xl font-black text-white uppercase tracking-widest">Call Sheet Published</h1>
-            <p className="text-sm text-blue-100 mt-1">
-              Day {dayIndex} · {format(parseISO(day.date), "MMM d, yyyy")} · {day.scenes.length} scene{day.scenes.length !== 1 ? "s" : ""} scheduled
-            </p>
-          </div>
-
-          <div className="flex-1 min-h-0 overflow-y-auto bg-gray-50">
-            <div id="call-sheet-printable" className="p-6 space-y-4">
-              <div className="bg-white rounded-2xl border border-gray-100 p-5">
-                <div className="flex items-center justify-between mb-4">
-                  <p className="text-xs font-bold text-gray-500 uppercase tracking-widest">Distribution Report</p>
-                  <span className="text-[10px] font-bold text-green-600 bg-green-50 border border-green-200 px-2 py-0.5 rounded-full uppercase">Success</span>
-                </div>
-                <div className="grid grid-cols-3 divide-x divide-gray-100 mb-4">
-                  {[
-                    { value: String(castRows.length + crewRows.length), label: "Total Sent" },
-                    { value: String(crewRows.length), label: "Crew Members" },
-                    { value: String(castRows.length), label: "Cast & Talent" },
-                  ].map((s) => (
-                    <div key={s.label} className="text-center px-4 first:pl-0 last:pr-0">
-                      <p className="text-3xl font-black text-gray-900">{s.value}</p>
-                      <p className="text-[10px] font-semibold text-gray-400 uppercase mt-0.5">{s.label}</p>
-                    </div>
-                  ))}
-                </div>
-                <div className="flex items-center gap-4 pt-3 border-t border-gray-100">
-                  {[
-                    { icon: "bell", color: "text-blue-400", label: "App Notifications" },
-                    { icon: "email", color: "text-orange-400", label: "Email (PDF Attached)" },
-                    { icon: "sms", color: "text-purple-400", label: "SMS Alerts" },
-                  ].map((ch) => (
-                    <div key={ch.label} className="flex items-center gap-1.5">
-                      <div className={`w-3 h-3 rounded-full ${ch.color.replace("text-", "bg-")} opacity-70`} />
-                      <span className="text-xs text-gray-500">{ch.label}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="bg-white rounded-2xl border border-gray-100 p-4 flex items-start gap-4">
-                <div className="w-16 h-16 rounded-xl bg-gray-100 border border-gray-200 flex flex-col items-center justify-center flex-shrink-0">
-                  <svg className="w-5 h-5 text-gray-400 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                  </svg>
-                  <span className="text-[9px] font-bold text-gray-400 uppercase">Preview</span>
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-bold text-gray-900 mb-1.5">Day {dayIndex} : {format(parseISO(day.date), "MMM d, yyyy")}</p>
-                  <div className="flex items-center gap-3 text-xs text-gray-500 mb-2 flex-wrap">
-                    <span className="flex items-center gap-1">
-                      <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>
-                      </svg>
-                      Call: <span className="font-semibold text-gray-700">{generalCall}</span>
-                    </span>
-                    <span className="flex items-center gap-1">
-                      <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
-                      </svg>
-                      {location}
-                    </span>
-                    <span>{day.scenes.length} Scenes · {totalPages > 0 ? `${totalPages.toFixed(1)} Pages` : "—"}</span>
-                  </div>
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    {enabledBlocks.map((cs) => (
-                      <span key={cs.id} className="text-[9px] font-semibold bg-gray-100 text-gray-500 px-2 py-0.5 rounded uppercase">
-                        {cs.name}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="flex-shrink-0 bg-white border-t border-gray-100 p-4 space-y-3">
-            <div className="grid grid-cols-2 gap-3">
-              <button onClick={handleDownloadPDF} className="flex items-center justify-center gap-2 border border-gray-200 rounded-xl py-3 text-sm font-semibold text-gray-700 hover:bg-gray-50 transition cursor-pointer">
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                </svg>
-                Download PDF Report
-              </button>
-              <button className="flex items-center justify-center gap-2 border border-gray-200 rounded-xl py-3 text-sm font-semibold text-gray-700 hover:bg-gray-50 transition cursor-pointer">
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
-                </svg>
-                Share Report Link
-              </button>
-            </div>
-            <button
-              onClick={onClose}
-              className="w-full bg-[#4F6BF4] hover:bg-[#3d58e0] text-white font-black uppercase tracking-widest py-4 rounded-xl text-sm transition cursor-pointer flex items-center justify-center gap-2"
-            >
-              Shooting Days
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M13 7l5 5m0 0l-5 5m5-5H6" />
-              </svg>
-            </button>
-          </div>
-
-          <div className="flex-shrink-0 border-t border-gray-200 bg-white px-6 py-4 flex justify-end">
-            <button
-              onClick={onClose}
-              className="text-sm font-semibold text-gray-500 hover:text-gray-700 transition cursor-pointer flex items-center gap-2"
-            >
-              Return to Dashboard
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
-              </svg>
-            </button>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  // ── Main call sheet form ──────────────────────────────────────────────────
+  // ── Main overlay (success screen lives inside the same panel) ───────────────
   return (
     <div className="fixed inset-0 z-50 flex h-screen">
       <div className="flex-1 bg-black/40 h-full" onClick={onClose} />
 
       <div className="w-full sm:max-w-[960px] h-full bg-[#F9FAFB] flex flex-col text-gray-900 border-l border-gray-200 shadow-2xl overflow-hidden relative">
-        {/* Header */}
-        <div className="px-6 py-4 border-b border-gray-200 flex items-center justify-between bg-white shrink-0">
-          <div>
-            <h2 className="text-lg font-bold uppercase tracking-wide text-gray-900">Shooting Schedule Preview</h2>
-            <p className="text-xs text-gray-500 font-medium mt-0.5">
-              {format(parseISO(day.date), "EEEE, MMMM d, yyyy")} · Day {dayIndex} of {totalDays}
-            </p>
-          </div>
-          <div className="flex items-center gap-2 mr-8">
-            <div className="flex items-center border border-gray-300 rounded bg-white">
-              <button
-                onClick={onPrev}
-                disabled={dayIndex <= 1}
-                className="p-1.5 hover:bg-gray-100 disabled:opacity-30 border-r border-gray-200 cursor-pointer"
-              >
-                <ChevronLeft className="w-4 h-4" />
-              </button>
-              <div className="px-3 text-xs font-bold uppercase w-28 text-center">Day {dayIndex}</div>
-              <button
-                onClick={onNext}
-                disabled={dayIndex >= totalDays}
-                className="p-1.5 hover:bg-gray-100 disabled:opacity-30 border-l border-gray-200 cursor-pointer"
-              >
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            </div>
-            <button onClick={() => window.print()} className="p-2 text-gray-600 hover:bg-gray-100 rounded border border-gray-300 cursor-pointer">
-              <Printer className="w-4 h-4" />
-            </button>
-            <button onClick={onClose} className="p-2 text-gray-600 hover:bg-gray-100 rounded border border-gray-300 cursor-pointer">
-              <X className="w-4 h-4 text-gray-500" />
-            </button>
-          </div>
-        </div>
+        {published && (
+          <CallSheetSuccessView
+            day={currentDay}
+            dayIndex={dayIndex}
+            castCount={castRows.length}
+            crewCount={crewRows.length}
+            activeGeneralCall={activeGeneralCall}
+            location={location}
+            totalPages={totalPages}
+            enabledBlocks={enabledBlocks}
+            onClose={onClose}
+            onDownloadPDF={handleDownloadPDF}
+          />
+        )}
+        {!published && (<>
+        <CallSheetHeader
+          date={currentDay.date}
+          dayIndex={dayIndex}
+          totalDays={totalDays}
+          onClose={onClose}
+          onPrev={onPrev}
+          onNext={onNext}
+        />
 
         {/* Scrollable content */}
         <div className="flex-1 min-h-0 overflow-y-auto p-8 bg-gray-100 flex justify-center items-start">
@@ -360,15 +566,52 @@ export default function CallSheetOverlay({ day, dayIndex, totalDays, onClose, on
             {/* Dark top bar */}
             <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-gray-900 via-gray-700 to-gray-900" />
 
+            {/* Call sheet block selector */}
+            <div className="inline-flex max-w-full items-center mb-3 p-1 gap-1 overflow-x-auto" style={{ background: "#F3F4F6", borderRadius: 10 }}>
+              {callSheetOptions.map((cs) => {
+                const active = cs.id === (activeCallSheet?.id ?? activeCallSheetId);
+                return (
+                  <button
+                    key={cs.id}
+                    type="button"
+                    onClick={() => setActiveCallSheetId(cs.id)}
+                    className="relative flex min-w-[194px] flex-none items-center justify-center px-3.5 transition-all cursor-pointer"
+                    style={{
+                      height: 28.5,
+                      borderRadius: 8,
+                      background: active ? "#FFFFFF" : "transparent",
+                      boxShadow: active ? "0px 1px 3px rgba(0,0,0,0.1), 0px 1px 2px -1px rgba(0,0,0,0.1)" : "none",
+                    }}
+                  >
+                    <span
+                      className="text-[11px] font-black uppercase tracking-[0.275px] leading-[16px] whitespace-nowrap"
+                      style={{
+                        fontFamily: "Inter, sans-serif",
+                        color: active ? "#101828" : "#99A1AF",
+                      }}
+                    >
+                      {cs.name}
+                      <span
+                        className="ml-1.5 text-[10px] font-medium normal-case tracking-normal"
+                        style={{ color: active ? "#6B7280" : "#99A1AF" }}
+                      >
+                        {callSheetTimeLabel(cs)}
+                      </span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
             {/* Call sheet header */}
             <div className="flex justify-between items-end pb-5 border-b border-gray-200">
               <div className="flex-1">
                 <h1 className="text-2xl font-bold text-gray-900 uppercase tracking-tight leading-none">
-                  {enabledBlocks[0]?.name ?? "Regular"} Call Sheet
+                  {activeCallSheet?.name ?? "Regular Call"}
                 </h1>
                 <div className="flex items-center gap-2 mt-2 text-sm font-medium text-gray-500">
                   <Clock className="w-3.5 h-3.5" />
-                  <span>{generalCall} — {estWrap}</span>
+                  <span>{activeGeneralCall} — {activeEstWrap}</span>
                 </div>
                 <div className="mt-3 flex items-center gap-3 text-xs font-semibold text-gray-500">
                   <span className="bg-gray-900 text-white px-2.5 py-0.5 rounded text-[10px] font-medium tracking-wide">DAY {dayIndex}</span>
@@ -395,10 +638,10 @@ export default function CallSheetOverlay({ day, dayIndex, totalDays, onClose, on
             {/* Time grid */}
             <div className="grid grid-cols-4 gap-0 border-y border-gray-300 divide-x divide-gray-300">
               {[
-                { label: "GENERAL CALL", value: generalCall, setter: setGeneralCall, color: "text-blue-600" },
+                { label: "GENERAL CALL", value: activeGeneralCall, setter: setGeneralCall, color: "text-blue-600" },
                 { label: "READY TO SHOOT", value: readyToShoot, setter: setReadyToShoot, color: "text-gray-900" },
                 { label: "LUNCH", value: `${lunchStart} – ${lunchEnd}`, setter: null, color: "text-gray-900" },
-                { label: "EST. WRAP", value: estWrap, setter: setEstWrap, color: "text-red-500" },
+                { label: "EST. WRAP", value: activeEstWrap, setter: setEstWrap, color: "text-red-500" },
               ].map((item, idx) => (
                 <div key={item.label} className={`text-center py-1.5 px-2 ${idx === 3 ? "bg-gray-50" : ""}`}>
                   <p className="text-[10px] font-semibold uppercase text-gray-500 tracking-widest mb-0.5">{item.label}</p>
@@ -415,123 +658,132 @@ export default function CallSheetOverlay({ day, dayIndex, totalDays, onClose, on
               ))}
             </div>
 
-            {/* Location + Atmospherics */}
-            <div className="grid grid-cols-2 gap-8 mb-2">
-              <div>
-                <p className="text-[10px] font-black uppercase tracking-widest text-gray-400 mb-3 border-b border-gray-200 pb-1">Location</p>
-                <div className="flex items-start gap-3">
-                  <MapPin className="w-4 h-4 text-gray-400 flex-shrink-0 mt-0.5" />
-                  <div className="flex-1">
-                    <p className="text-base font-bold text-gray-900 leading-tight">{location}</p>
-                    <p className="text-sm font-semibold text-gray-700 mt-0.5 whitespace-pre-line">{locationDetail}</p>
-                    <a
-                      href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-                        `${location} ${locationDetail}`.trim()
-                      )}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-block text-[10px] font-bold text-blue-600 hover:underline mt-2 uppercase tracking-wide"
-                    >
-                      View on Google Maps
-                    </a>
-                  </div>
-                </div>
-              </div>
-              <div>
-                <p className="text-[10px] font-black uppercase tracking-widest text-gray-400 mb-3 border-b border-gray-200 pb-1">Atmospherics</p>
-                <div className="flex items-start justify-between">
-                  <div className="flex items-center gap-2">
-                    <Sun className="w-5 h-5 text-amber-500" />
-                    <span className="text-base font-bold text-gray-900">28°C • Clear</span>
-                  </div>
-                  <div className="text-right text-[10px] font-medium text-gray-500 uppercase leading-relaxed">
-                    <div className="flex items-center gap-2 justify-end">
-                      <span>Sunrise</span>
-                      <span className="text-gray-900 font-bold ml-1">06:15 AM</span>
-                    </div>
-                    <div className="flex items-center gap-2 justify-end">
-                      <span>Sunset</span>
-                      <span className="text-gray-900 font-bold ml-1">07:45 PM</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
+            <CallSheetLocationSection
+              location={location}
+              locationDetail={locationDetail}
+              onAddAddress={() => setLocationModalOpen(true)}
+              onEditAddress={(draft) => {
+                setLocationDraft(draft);
+                setLocationModalOpen(true);
+              }}
+              onResetAddress={() => {
+                setLocation("Film City");
+                setLocationDetail("Goregaon East\nMumbai, Maharashtra");
+              }}
+            />
 
             {/* Import Cast & Crew Members */}
-            <div className="border-t border-gray-200 pt-6">
-              <p className="text-xs font-bold text-gray-500 uppercase tracking-widest text-center">Import Cast & Crew Members</p>
-              <p className="text-xs text-gray-400 text-center mt-1 mb-4">Select a source to populate your schedule with cast and crew details.</p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-2 gap-4 mb-6 border-t border-gray-200 pt-6">
+              <div className="col-span-2 mb-2 text-center">
+                <p className="text-[14px] font-bold text-gray-500 uppercase tracking-wider mb-1">Import Cast & Crew Members</p>
+                <p className="text-xs text-gray-400 font-normal">Select a source to populate your schedule with cast and crew details.</p>
+              </div>
+              <div className="col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <button
                   onClick={() => setCrewPickerOpen(true)}
-                  className="flex items-center gap-3 p-4 border border-gray-200 rounded-xl hover:border-blue-300 hover:shadow-sm transition group text-left cursor-pointer bg-white"
+                  className="h-20 w-full bg-white border border-gray-200 rounded-lg p-3 flex items-center gap-3 shadow-md hover:border-gray-400 hover:shadow-lg transition-all group text-left cursor-pointer"
                 >
-                  <div className="w-9 h-9 rounded-lg bg-blue-50 flex items-center justify-center flex-shrink-0">
-                    <DollarSign className="w-4 h-4 text-blue-500" />
+                  <div className="w-10 h-10 rounded-lg bg-blue-50 flex items-center justify-center text-[#4880FF] group-hover:bg-[#4880FF] group-hover:text-white transition-colors">
+                    <FileText className="w-[18px] h-[18px]" />
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-xs font-bold text-gray-900">Production Budget</p>
-                    <p className="text-xs text-gray-400 mt-0.5">Import crew list</p>
+                  <div>
+                    <p className="text-[14px] font-bold text-gray-900 uppercase tracking-wide">Approved Budget List</p>
+                    <p className="text-[12px] font-medium text-gray-500">Import cast & crew from select budget list</p>
                   </div>
                 </button>
                 <button
                   onClick={() => setCrewPickerOpen(true)}
-                  className="flex items-center gap-3 p-4 border border-gray-200 rounded-xl hover:border-blue-300 hover:shadow-sm transition group text-left cursor-pointer bg-white"
+                  className="h-20 w-full bg-white border border-gray-200 rounded-lg p-3 flex items-center gap-3 shadow-md hover:border-gray-400 hover:shadow-lg transition-all group text-left cursor-pointer"
                 >
-                  <div className="w-9 h-9 rounded-lg bg-blue-50 flex items-center justify-center flex-shrink-0">
-                    <Database className="w-4 h-4 text-blue-500" />
+                  <div className="w-10 h-10 rounded-lg bg-blue-50 flex items-center justify-center text-[#4880FF] group-hover:bg-[#4880FF] group-hover:text-white transition-colors">
+                    <Users className="w-[18px] h-[18px]" />
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-xs font-bold text-gray-900">Contact List</p>
-                    <p className="text-xs text-gray-400 mt-0.5">Add from address book</p>
+                  <div>
+                    <p className="text-[14px] font-bold text-gray-900 uppercase tracking-wide">Talent Database</p>
+                    <p className="text-[12px] font-medium text-gray-500">Add cast & crew</p>
                   </div>
                 </button>
               </div>
             </div>
 
             {/* Shooting schedule table */}
-            <div className="border-t border-gray-200 pt-6">
-              <div className="flex items-center justify-between mb-3">
-                <p className="text-sm font-black uppercase tracking-widest text-gray-900">Shooting Schedule</p>
-                <p className="text-[10px] font-bold text-gray-500 uppercase">
-                  {day.scenes.length} scene{day.scenes.length !== 1 ? "s" : ""}
-                  {totalPages > 0 ? ` · ${totalPages.toFixed(1)} pages` : ""}
-                </p>
+            <div className="mb-8">
+              <div className="flex items-end justify-between mb-2 pb-1 border-b border-gray-800">
+                <div className="flex items-center gap-3">
+                  <p className="text-sm font-black uppercase tracking-widest text-gray-900">Shooting Schedule</p>
+                  <span className="text-[10px] font-bold bg-gray-100 text-gray-500 px-2 py-0.5 rounded-full">
+                    {activeSheetSceneCount} scene{activeSheetSceneCount !== 1 ? "s" : ""}
+                  </span>
+                </div>
+                <span className="text-[10px] font-medium text-gray-400 italic">
+                  {otherSheetSceneCount} scene{otherSheetSceneCount !== 1 ? "s" : ""} on other call sheets
+                </span>
               </div>
-              <div className="border border-gray-800 rounded-none overflow-hidden bg-white shadow-none">
-                <table className="w-full text-xs">
-                  <thead className="bg-gray-50 border-b border-gray-800">
+              <div className="border border-gray-800 rounded-none bg-white shadow-none">
+                <table className="w-full text-sm border-collapse">
+                  <thead className="bg-gray-50 text-[10px] uppercase font-bold text-gray-600 tracking-wider">
                     <tr>
-                      {["SCN", "SET / DESCRIPTION", "D/N", "I/E", "LOCATION", "PGS"].map((h) => (
-                        <th key={h} className="px-3 py-2 text-left font-bold text-gray-600 uppercase text-[10px] tracking-wider border-r border-gray-800 last:border-r-0">{h}</th>
+                      {["SCN", "SET / DESCRIPTION", "D/N", "I/E", "CAST", ""].map((h) => (
+                        <th key={h || "action"} className="border-b border-r border-gray-800 px-3 py-2 text-left font-bold text-gray-600 uppercase text-[12px] tracking-wider last:border-r-0">{h}</th>
                       ))}
                     </tr>
                   </thead>
                   <tbody>
-                    {day.scenes.length === 0 ? (
+                    {activeScenePlacements.length === 0 ? (
                       <tr>
-                        <td colSpan={6} className="px-3 py-4 text-center text-gray-400">No scenes scheduled</td>
+                        <td colSpan={6} className="px-3 py-4 text-center text-gray-400">No scenes scheduled for this call</td>
                       </tr>
                     ) : (
-                      day.scenes.map((placement) => {
+                      activeScenePlacements.map((placement) => {
                         const sc = placement.breakdown;
                         if (!sc) return null;
                         return (
-                          <tr key={placement.id} className="hover:bg-gray-50/50">
+                          <tr key={placement.id} className="hover:bg-gray-50/50 group">
                             <td className="border-b border-r border-gray-800 px-3 py-3 text-center font-bold">{sc.scene_number}</td>
                             <td className="border-b border-r border-gray-800 px-3 py-3">
                               <div className="font-black uppercase text-xs mb-1 text-[14px] text-gray-900">{sc.scene_label}</div>
-                              {sc.description && <div className="text-xs font-medium text-gray-600">{sc.description}</div>}
                             </td>
                             <td className="border-b border-r border-gray-800 px-3 py-3 text-center text-[12px] font-bold uppercase">{parseDayNight(sc.scene_label)}</td>
                             <td className="border-b border-r border-gray-800 px-3 py-3 text-center text-[12px] font-bold uppercase">{parseIntExt(sc.scene_label)}</td>
                             <td className="border-b border-r border-gray-800 px-3 py-3 text-xs font-mono text-gray-600">
-                              {typeof sc.shoot_location === "object" && sc.shoot_location !== null
-                                ? (sc.shoot_location as any).name ?? "—"
-                                : sc.shoot_location ?? "—"}
+                              {(sc.characters ?? []).length > 0 ? (sc.characters ?? []).join(", ") : "1, 2"}
                             </td>
-                            <td className="border-b border-gray-800 px-3 py-3 text-center font-bold text-xs">{sc.pages || "—"}</td>
+                            <td
+                              className="border-b border-[#1E2939] relative"
+                              style={{ width: 58.57, height: 49, minWidth: 58.57 }}
+                            >
+                              <button
+                                type="button"
+                                title={callSheetOptions.length <= 2 ? `Move to ${inactiveCallSheetOptions[0]?.name ?? "next"} Call` : "Choose call sheet"}
+                                onClick={() => handleSwitchClick(placement.id)}
+                                disabled={inactiveCallSheetOptions.length === 0}
+                                className="absolute flex flex-col items-center justify-center hover:bg-gray-100 hover:text-[#4880FF] disabled:opacity-30 transition-colors rounded-[4px]"
+                                style={{ left: 8.5, top: 8.5, width: 41.57, height: 32, padding: 4, gap: 2 }}
+                              >
+                                {callSheetOptions.length <= 2 ? (
+                                  <ArrowRight style={{ width: 10, height: 10, color: "#99A1AF" }} />
+                                ) : (
+                                  <ChevronDown style={{ width: 10, height: 10, color: "#99A1AF" }} />
+                                )}
+                                <span style={{ fontFamily: "Inter, sans-serif", fontWeight: 900, fontSize: 8, lineHeight: "12px", textAlign: "center", letterSpacing: "0.2px", textTransform: "uppercase", color: "#99A1AF", width: 35 }}>
+                                  Switch
+                                </span>
+                              </button>
+                              {switchMenuPlacementId === placement.id && callSheetOptions.length > 2 && (
+                                <div className="absolute right-0 top-full z-20 min-w-36 bg-white border border-gray-200 shadow-lg rounded-md py-1 text-left">
+                                  {inactiveCallSheetOptions.map((cs) => (
+                                    <button
+                                      key={cs.id}
+                                      type="button"
+                                      onClick={() => handleSwitchScene(placement.id, cs.id)}
+                                      className="w-full px-3 py-2 text-[11px] font-bold uppercase text-gray-600 hover:bg-gray-50 hover:text-[#4880FF] text-left"
+                                    >
+                                      {cs.name}
+                                    </button>
+                                  ))}
+                                </div>
+                              )}
+                            </td>
                           </tr>
                         );
                       })
@@ -541,146 +793,164 @@ export default function CallSheetOverlay({ day, dayIndex, totalDays, onClose, on
               </div>
             </div>
 
-            {/* Cast Call Times */}
-            <div>
-              <div className="flex items-center justify-between mb-2">
-                <p className="text-xs font-bold text-gray-700 uppercase tracking-wide">Cast Call Times</p>
-                <button onClick={addCastRow} className="text-xs text-blue-500 hover:text-blue-600 font-semibold cursor-pointer flex items-center gap-1">
-                  <Plus className="w-3 h-3" /> ADD ROW
-                </button>
-              </div>
-              <div className="border border-gray-800 rounded-none overflow-hidden bg-white shadow-none">
-                <table className="w-full text-xs">
-                  <thead className="bg-gray-50 border-b border-gray-800">
-                    <tr>
-                      {["#", "CHARACTER", "ARTIST", "PICKUP", "ON SET", ""].map((h) => (
-                        <th key={h} className="px-3 py-2 text-left font-bold text-gray-600 uppercase text-[10px] tracking-wider border-r border-gray-800 last:border-r-0">{h}</th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-gray-800">
-                    {castRows.length === 0 ? (
-                      <tr>
-                        <td colSpan={6} className="px-3 py-3 text-center text-gray-400">
-                          No cast added yet.{" "}
-                          <button onClick={addCastRow} className="text-blue-500 hover:underline cursor-pointer">Add a row</button>
-                        </td>
-                      </tr>
-                    ) : castRows.map((row, i) => (
-                      <tr key={row.id} className="group">
-                        <td className="px-3 py-2 text-gray-400 border-r border-gray-800">{i + 1}</td>
-                        <td className="px-3 py-2 border-r border-gray-800">
-                          <input value={row.character} onChange={(e) => updateCast(row.id, "character", e.target.value)}
-                            className="font-bold text-gray-700 bg-transparent outline-none w-full uppercase text-xs" />
-                        </td>
-                        <td className="px-3 py-2 border-r border-gray-800">
-                          <input value={row.artist} onChange={(e) => updateCast(row.id, "artist", e.target.value)}
-                            className="text-gray-700 bg-transparent outline-none w-full text-xs" />
-                        </td>
-                        <td className="px-3 py-2 border-r border-gray-800">
-                          <input value={row.pickup} onChange={(e) => updateCast(row.id, "pickup", e.target.value)}
-                            className="text-gray-500 bg-transparent outline-none w-20 text-xs" />
-                        </td>
-                        <td className="px-3 py-2 border-r border-gray-800">
-                          <input value={row.onSet} onChange={(e) => updateCast(row.id, "onSet", e.target.value)}
-                            className="font-bold text-gray-700 bg-transparent outline-none w-20 text-xs" />
-                        </td>
-                        <td className="px-3 py-2 opacity-0 group-hover:opacity-100">
-                          <button onClick={() => removeCastRow(row.id)} className="cursor-pointer text-gray-300 hover:text-red-500 transition">
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
+            <CastCallTimesTable
+              rows={castRows}
+              elements={castElements}
+              elementOpen={castElementOpen}
+              elementSearch={castElementSearch}
+              onToggleElementOpen={() => setCastElementOpen((open) => !open)}
+              onCloseElement={() => setCastElementOpen(false)}
+              onElementSearchChange={setCastElementSearch}
+              onAddElement={addCastElement}
+              onRemoveElement={removeCastElement}
+              onAddRow={addCastRow}
+              onRemoveRow={removeCastRow}
+              onUpdateRow={updateCast}
+              onOpenNote={setCastNoteRowId}
+            />
 
-            {/* Crew Call Times */}
-            <div>
-              <div className="flex items-center justify-between mb-2">
-                <p className="text-xs font-bold text-gray-700 uppercase tracking-wide">Crew Call Times</p>
-                <button onClick={addCrewRow} className="text-xs text-blue-500 hover:text-blue-600 font-semibold cursor-pointer flex items-center gap-1">
-                  <Plus className="w-3 h-3" /> ADD ROW
-                </button>
-              </div>
-              <div className="border border-gray-800 rounded-none overflow-hidden bg-white shadow-none">
-                <table className="w-full text-xs">
-                  <thead className="bg-gray-50 border-b border-gray-800">
-                    <tr>
-                      {["#", "DEPT", "ROLE", "NAME", "PICKUP", "ON SET", ""].map((h) => (
-                        <th key={h} className="px-3 py-2 text-left font-bold text-gray-600 uppercase text-[10px] tracking-wider border-r border-gray-800 last:border-r-0">{h}</th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-gray-800">
-                    {crewRows.length === 0 ? (
-                      <tr>
-                        <td colSpan={7} className="px-3 py-3 text-center text-gray-400">
-                          No crew added yet.{" "}
-                          <button onClick={addCrewRow} className="text-blue-500 hover:underline cursor-pointer">Add a row</button>
-                        </td>
-                      </tr>
-                    ) : crewRows.map((row, i) => (
-                      <tr key={row.id} className="group">
-                        <td className="px-3 py-2 text-gray-400 border-r border-gray-800">{i + 1}</td>
-                        <td className="px-3 py-2 border-r border-gray-800"><input value={row.dept} onChange={(e) => updateCrew(row.id, "dept", e.target.value)} className="text-gray-700 bg-transparent outline-none w-full text-xs" /></td>
-                        <td className="px-3 py-2 border-r border-gray-800"><input value={row.role} onChange={(e) => updateCrew(row.id, "role", e.target.value)} className="text-gray-700 bg-transparent outline-none w-full text-xs" /></td>
-                        <td className="px-3 py-2 border-r border-gray-800"><input value={row.name} onChange={(e) => updateCrew(row.id, "name", e.target.value)} className="text-gray-700 bg-transparent outline-none w-full text-xs" /></td>
-                        <td className="px-3 py-2 border-r border-gray-800"><input value={row.pickup} onChange={(e) => updateCrew(row.id, "pickup", e.target.value)} className="text-gray-500 bg-transparent outline-none w-20 text-xs" /></td>
-                        <td className="px-3 py-2 border-r border-gray-800"><input value={row.onSet} onChange={(e) => updateCrew(row.id, "onSet", e.target.value)} className="font-bold text-gray-700 bg-transparent outline-none w-20 text-xs" /></td>
-                        <td className="px-3 py-2 opacity-0 group-hover:opacity-100">
-                          <button onClick={() => removeCrewRow(row.id)} className="cursor-pointer text-gray-300 hover:text-red-500 transition"><Trash2 className="w-3.5 h-3.5" /></button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
+            <CrewCallTimesTable
+              rows={crewRows}
+              elementGroups={CREW_ELEMENT_GROUPS}
+              elementOpen={crewElementOpen}
+              elementSearch={crewElementSearch}
+              onToggleElementOpen={() => setCrewElementOpen((open) => !open)}
+              onCloseElement={() => setCrewElementOpen(false)}
+              onElementSearchChange={setCrewElementSearch}
+              onAddElement={addCrewElement}
+              onRemoveElement={removeCrewElement}
+              onAddRow={addCrewRow}
+              onRemoveRow={removeCrewRow}
+              onUpdateRow={updateCrew}
+              onUpdateRowId={updateCrewId}
+              onOpenNote={setCrewNoteRowId}
+            />
+
+            <CallSheetRentalEquipment dayId={currentDay.id} />
 
             {/* General Notes */}
             <div>
               <div className="flex items-center justify-between mb-2">
                 <p className="text-xs font-bold text-gray-700 uppercase tracking-wide">General Notes / Agenda</p>
-                <button className="text-xs text-blue-500 flex items-center gap-1 cursor-pointer">
+                <button
+                  type="button"
+                  onClick={() => generalFileRef.current?.click()}
+                  className="text-xs text-blue-500 flex items-center gap-1 cursor-pointer hover:text-blue-700 transition"
+                >
                   <Paperclip className="w-3 h-3" /> Attach File
                 </button>
+                <input
+                  ref={generalFileRef}
+                  type="file"
+                  multiple
+                  className="hidden"
+                  onChange={(e) => handleGeneralAttach(e.target.files)}
+                />
               </div>
-            <textarea
-              value={generalNotes}
+              <textarea
+                value={generalNotes}
                 onChange={(e) => setGeneralNotes(e.target.value)}
                 placeholder="Enter general notes for the entire crew..."
                 rows={3}
-              className="w-full border border-gray-800 rounded-none px-4 py-3 text-xs text-gray-700 placeholder:text-gray-300 outline-none focus:border-[#4880FF] transition resize-none bg-white shadow-none"
+                className="w-full border border-gray-800 rounded-none px-4 py-3 text-xs text-gray-700 placeholder:text-gray-300 outline-none focus:border-[#4880FF] transition resize-none bg-white shadow-none"
               />
+              {generalAttachments.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 mt-1.5">
+                  {generalAttachments.map((name, i) => (
+                    <span key={i} className="flex items-center gap-1 text-[10px] bg-blue-50 text-blue-600 border border-blue-200 px-2 py-0.5 rounded">
+                      <Paperclip className="w-2.5 h-2.5" />{name}
+                    </span>
+                  ))}
+                </div>
+              )}
             </div>
 
             {/* Departmental Notes */}
             <div>
               <div className="flex items-center justify-between mb-3">
                 <p className="text-xs font-bold text-gray-700 uppercase tracking-wide">Departmental Requirements</p>
-                <button className="text-xs text-blue-500 flex items-center gap-1 cursor-pointer">
+                <button
+                  type="button"
+                  onClick={handleAddDept}
+                  className="text-xs text-blue-500 flex items-center gap-1 cursor-pointer hover:text-blue-700 transition"
+                >
                   <Plus className="w-3 h-3" /> ADD DEPT
                 </button>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-0 border border-gray-800 rounded-none overflow-hidden bg-white shadow-none">
-                {DEPT_NOTES.map((dept) => (
+                {allDepts.map((dept) => (
                   <div key={dept} className="border-r border-b border-gray-800 p-3 bg-white even:border-r-0 [&:nth-last-child(-n+2)]:border-b-0">
                     <div className="flex items-center justify-between mb-2">
                       <p className="text-xs font-bold text-gray-400 uppercase">{dept}</p>
-                      <Paperclip className="w-3.5 h-3.5 text-gray-300" />
+                      <button
+                        type="button"
+                        onClick={() => deptFileRefs.current[dept]?.click()}
+                        className="cursor-pointer hover:text-blue-500 transition"
+                        title="Attach file to this department"
+                      >
+                        <Paperclip className="w-3.5 h-3.5 text-gray-300 hover:text-blue-400" />
+                      </button>
+                      <input
+                        ref={el => { deptFileRefs.current[dept] = el; }}
+                        type="file"
+                        multiple
+                        className="hidden"
+                        onChange={(e) => handleDeptAttach(dept, e.target.files)}
+                      />
                     </div>
                     <textarea
-                      value={deptNotes[dept]}
+                      value={deptNotes[dept] ?? ""}
                       onChange={(e) => setDeptNotes((d) => ({ ...d, [dept]: e.target.value }))}
                       placeholder={`Notes for ${dept}...`}
                       rows={3}
                       className="w-full text-xs text-gray-600 placeholder:text-gray-300 outline-none resize-none bg-transparent"
                     />
+                    {(deptAttachments[dept] ?? []).length > 0 && (
+                      <div className="flex flex-wrap gap-1 mt-1">
+                        {deptAttachments[dept].map((name, i) => (
+                          <span key={i} className="flex items-center gap-1 text-[9px] bg-blue-50 text-blue-600 border border-blue-200 px-1.5 py-0.5 rounded">
+                            <Paperclip className="w-2 h-2" />{name}
+                          </span>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 ))}
+
+                {/* New dept inline card */}
+                {addingDept && (
+                  <div className="border-r border-b border-gray-800 p-3 bg-blue-50/30 even:border-r-0">
+                    <div className="flex items-center gap-1.5 mb-2">
+                      <input
+                        autoFocus
+                        type="text"
+                        value={newDeptName}
+                        onChange={(e) => setNewDeptName(e.target.value)}
+                        onBlur={commitNewDept}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") commitNewDept();
+                          if (e.key === "Escape") { setAddingDept(false); setNewDeptName(""); }
+                        }}
+                        placeholder="Department name..."
+                        className="flex-1 text-xs font-bold text-gray-700 uppercase outline-none border-b border-blue-400 focus:border-blue-600 bg-transparent placeholder:text-gray-300 placeholder:normal-case placeholder:font-normal"
+                      />
+                      <button
+                        type="button"
+                        onMouseDown={(e) => { e.preventDefault(); setAddingDept(false); setNewDeptName(""); }}
+                        className="text-gray-300 hover:text-gray-500 transition cursor-pointer shrink-0"
+                        title="Cancel"
+                      >
+                        <Plus className="w-3 h-3 rotate-45" />
+                      </button>
+                    </div>
+                    <textarea
+                      placeholder="Notes for this department..."
+                      rows={3}
+                      className="w-full text-xs text-gray-600 placeholder:text-gray-300 outline-none resize-none bg-transparent"
+                      disabled
+                    />
+                  </div>
+                )}
               </div>
             </div>
           </div>
@@ -692,35 +962,42 @@ export default function CallSheetOverlay({ day, dayIndex, totalDays, onClose, on
           onConfirm={handlePickedTalents}
         />
 
-        {/* Footer */}
-        <div className="mt-auto gap-2 p-4 px-6 py-4 border-t border-gray-200 bg-white shrink-0 flex flex-row justify-between items-center w-full">
-          <button onClick={onClose} className="px-4 py-2 text-sm font-medium text-gray-600 hover:text-gray-900 cursor-pointer transition">Cancel</button>
-          {castRows.length === 0 && crewRows.length === 0 && (
-            <p className="text-xs text-amber-500 font-medium">Add at least one cast or crew member to publish</p>
-          )}
-          <button
-            onClick={handlePublish}
-            disabled={publishing || (castRows.length === 0 && crewRows.length === 0)}
-            className="bg-[#4880FF] hover:bg-[#3a6ce0] disabled:opacity-50 text-white px-6 py-2 rounded font-bold text-sm shadow-sm flex items-center gap-2 transition cursor-pointer"
-          >
-            {publishing ? (
-              <span className="flex items-center gap-2">
-                <svg className="w-4 h-4 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                </svg>
-                Publishing...
-              </span>
-            ) : (
-              <span className="flex items-center gap-2">
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <circle cx="12" cy="12" r="9" strokeWidth={2} />
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M8.5 12.5l2.5 2.5 4.5-5" />
-                </svg>
-                Publish Call Sheet
-              </span>
-            )}
-          </button>
-        </div>
+        {locationModalOpen && (
+          <AddLocationDialog
+            draft={locationDraft}
+            onDraftChange={setLocationDraft}
+            onClose={closeLocationModal}
+            onSave={saveLocationDraft}
+          />
+        )}
+
+        {activeCastNoteRow && (
+          <CallSheetNoteDialog
+            eyebrow="Cast Note"
+            title={`${activeCastNoteRow.character || "Role"} - ${activeCastNoteRow.artist || "New Artist"}`}
+            note={castNotes[activeCastNoteRow.id] ?? ""}
+            onNoteChange={(note) => setCastNotes((notes) => ({ ...notes, [activeCastNoteRow.id]: note }))}
+            onClose={() => setCastNoteRowId(null)}
+          />
+        )}
+
+        {activeCrewNoteRow && (
+          <CallSheetNoteDialog
+            eyebrow="Crew Note"
+            title={`${activeCrewNoteRow.role || "Role"} - ${activeCrewNoteRow.name || "Crew Member"}`}
+            note={crewNotes[activeCrewNoteRow.id] ?? ""}
+            onNoteChange={(note) => setCrewNotes((notes) => ({ ...notes, [activeCrewNoteRow.id]: note }))}
+            onClose={() => setCrewNoteRowId(null)}
+          />
+        )}
+
+        <CallSheetFooter
+          canPublish={castRows.length > 0 || crewRows.length > 0}
+          publishing={publishing}
+          onClose={onClose}
+          onPublish={handlePublish}
+        />
+        </>)}
       </div>
     </div>
   );

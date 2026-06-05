@@ -1,42 +1,44 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
 import { parseISO } from "date-fns";
 import { LayoutGrid, List, CheckCircle2, Clock, Clock3, CalendarDays, PlayCircle, ChevronDown, Users, MapPin, Pencil } from "lucide-react";
-import ShootingDayDetailDialog from "./ShootingDayDetailDialog";
+import TrackStatusModal from "@/components/schedule/stripboard/TrackStatusModal";
 import { useStripBoardStore, stripboardDayToPageData, type ShootingDayPageData } from "@/store/useStripBoardStore";
 import { useSelectedMovieId } from "@/hooks/useSelectedMovieId";
 
 type DayStatus = "Completed" | "In Progress" | "Planned";
 
-const STATUS_STYLES: Record<DayStatus, { bg: string; border: string; text: string; dot: string; icon: React.ReactNode }> = {
-  Completed:    { bg: "bg-[#F0FDF4]",  border: "border-[#86EFAC]",  text: "text-[#16A34A]",  dot: "bg-green-500",  icon: <CheckCircle2 className="w-3.5 h-3.5" /> },
-  "In Progress":{ bg: "bg-blue-50",    border: "border-blue-200",   text: "text-blue-600",   dot: "bg-blue-500",   icon: <Clock className="w-3.5 h-3.5" /> },
-  Planned:      { bg: "bg-purple-50",  border: "border-purple-200", text: "text-purple-600", dot: "bg-purple-400", icon: <Clock3 className="w-3.5 h-3.5" /> },
+const STATUS_STYLES: Record<DayStatus, { bg: string; borderColor: string; textColor: string; dot: string; icon: React.ReactNode }> = {
+  Completed:    { bg: "bg-[#F0FDF4]",  borderColor: "#86EFAC",  textColor: "#16A34A",  dot: "bg-[#16A34A]",  icon: <CheckCircle2 className="w-3.5 h-3.5" /> },
+  "In Progress":{ bg: "bg-[#EFF6FF]",  borderColor: "#93C5FD",  textColor: "#2563EB",  dot: "bg-[#2563EB]",  icon: <Clock className="w-3.5 h-3.5" /> },
+  Planned:      { bg: "bg-[#F5F3FF]",  borderColor: "#C4B5FD",  textColor: "#7C3AED",  dot: "bg-[#7C3AED]",  icon: <Clock3 className="w-3.5 h-3.5" /> },
 };
 
-const FILTER_TABS = [
-  { label: "All", key: "ALL" },
-  { label: "Completed", key: "Completed" },
-  { label: "In Progress", key: "In Progress" },
-  { label: "Planned", key: "Planned" },
-];
-
+function sceneColor(ie: string, dn: string): string {
+  const night = /night/i.test(dn);
+  const ext   = /ext/i.test(ie);
+  if (night && !ext) return "#065F46";
+  if (night && ext)  return "#1E3A8A";
+  if (!night && ext) return "#713F12";
+  return "#374151";
+}
 
 export default function ShootingDaysPage() {
-  const router = useRouter();
-  const { stripboardMasters, activeStripboardId, loading, fetchStripboards } = useStripBoardStore();
+const { stripboardMasters, activeStripboardId, loading, fetchStripboards } = useStripBoardStore();
   const movieId: string = useSelectedMovieId();
 
   const activeBoard = stripboardMasters.find((m) => m.id === activeStripboardId);
   // Derive shooting day cards directly from the active stripboard's days
-  const allDays: ShootingDayPageData[] = (activeBoard?.stripboard ?? []).map(stripboardDayToPageData);
+  const allDays: ShootingDayPageData[] = (activeBoard?.stripboard ?? [])
+    .map(stripboardDayToPageData)
+    .sort((a, b) => a.dayNum - b.dayNum);
 
   const [view, setView] = useState<"grid" | "list">("grid");
   const [filterStatus, setFilterStatus] = useState("ALL");
-  const [shootType, setShootType] = useState("Main Shoot");
-  const [detailDay, setDetailDay] = useState<ShootingDayPageData | null>(null);
+  const [detailDayId, setDetailDayId] = useState<string | null>(null);
+  const detailDay = activeBoard?.stripboard.find((day) => day.id === detailDayId) ?? null;
+  const detailDayIndex = detailDay ? detailDay.day : 0;
 
   useEffect(() => {
     // Fetch stripboards if not yet loaded (they carry all the day data we need)
@@ -86,29 +88,6 @@ export default function ShootingDaysPage() {
           </button>
         </div>
 
-        {/* Center: shoot type toggle */}
-        <div className="flex items-center gap-1 p-0.5 rounded-[10px] bg-[#F9FAFB] border border-[#F3F4F6]">
-          {[
-            { label: "Main Shoot", short: "Main", dot: "bg-[#6B7280]" },
-            { label: "Song Shoot", short: "Song", dot: "bg-[#A855F7]" },
-            { label: "Patch Work", short: "Patch", dot: "bg-[#F97316]" },
-          ].map(({ label, short, dot }) => (
-            <button
-              key={label}
-              onClick={() => setShootType(label)}
-              className={`h-[27px] px-3 rounded-lg text-xs flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap ${
-                shootType === label
-                  ? "bg-white border border-[#E5E7EB]/60 shadow-[0px_1px_3px_rgba(0,0,0,0.1),0px_1px_2px_-1px_rgba(0,0,0,0.1)] text-[#1E2939] font-medium"
-                  : "font-normal text-[#6A7282] hover:bg-white/50"
-              }`}
-            >
-              <div className={`w-1.5 h-1.5 rounded-full shrink-0 ${dot}`} />
-              <span className="hidden md:inline">{label}</span>
-              <span className="md:hidden">{short}</span>
-            </button>
-          ))}
-        </div>
-
         {/* Right: view toggle */}
         <div className="flex items-center gap-1 p-0.5 rounded-[10px] bg-[#F9FAFB] border border-[#F3F4F6]">
           <button
@@ -129,7 +108,7 @@ export default function ShootingDaysPage() {
       </div>
 
       {/* ── Content ── */}
-      <div className="flex-1 overflow-auto p-4">
+      <div className="flex-1 overflow-auto px-4 pt-4 pb-0">
         {daysLoading ? (
           <div className="flex flex-1 items-center justify-center h-full">
             <div className="flex flex-col items-center gap-4">
@@ -146,66 +125,32 @@ export default function ShootingDaysPage() {
             <p className="text-sm text-slate-300">Add shooting days from the Stripboard</p>
           </div>
         ) : view === "grid" ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(326px,326px))] justify-start gap-4">
             {filtered.map((day) => (
-              <GridCard key={day.id} day={day} onViewDetails={() => setDetailDay(day)} onEdit={() => router.push("/schedule/strip-board/dashboard")} />
+              <GridCard key={day.id} day={day} onViewDetails={() => setDetailDayId(day.id)} />
             ))}
           </div>
         ) : (
-          <ListView days={filtered} onViewDetails={(d) => setDetailDay(d)} onEdit={() => router.push("/schedule/strip-board/dashboard")} />
+          <ListView days={filtered} onViewDetails={(d) => setDetailDayId(d.id)} onEdit={() => {}} />
         )}
       </div>
 
-      {detailDay && (() => {
-        const COLORS = ["#6366f1","#a855f7","#64748b","#ec4899","#0ea5e9","#84cc16","#f59e0b","#10b981"];
-        const toInitials = (n: string) => n.trim().split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
-        const castMembers = (detailDay.casts ?? []).map((c, i) => ({
-          id: `cast-${i}`,
-          name: c.name || c.character,
-          role: c.character,
-          dept: "CAST",
-          via: "email" as const,
-          status: "Pending" as const,
-          activity: c.onsetTime ?? c.pickupTime ?? "—",
-          initials: toInitials(c.name || c.character),
-          color: COLORS[i % COLORS.length],
-        }));
-        const crewMembers = (detailDay.crews ?? []).map((c, i) => ({
-          id: `crew-${i}`,
-          name: c.name,
-          role: c.role,
-          dept: c.dept.toUpperCase(),
-          via: "email" as const,
-          status: "Pending" as const,
-          activity: c.onsetTime ?? c.pickupTime ?? "—",
-          initials: toInitials(c.name),
-          color: COLORS[(castMembers.length + i) % COLORS.length],
-        }));
-        const crew = [...castMembers, ...crewMembers];
-        return (
-          <ShootingDayDetailDialog
-            dayNumber={detailDay.dayNum}
-            date={detailDay.date}
-            status={detailDay.status}
-            location={detailDay.locations[0] ?? ""}
-            locationAddress={detailDay.locations.slice(1).join(", ") || undefined}
-            callSheetType={detailDay.callSheet.type}
-            callStart={detailDay.callSheet.start}
-            callEnd={detailDay.callSheet.end}
-            scenes={detailDay.scenes.map((s) => ({ num: s.num, dn: s.dn, ie: s.ie, description: s.desc, pages: s.pages }))}
-            crew={crew}
-            onClose={() => setDetailDay(null)}
-            onUpdateCallSheet={() => { setDetailDay(null); router.push("/schedule/strip-board/dashboard"); }}
-          />
-        );
-      })()}
+      {detailDay && (
+        <TrackStatusModal
+          day={detailDay}
+          dayIndex={detailDayIndex}
+          location={Array.from(new Set(detailDay.scenes.map((scene) => scene.breakdown?.shoot_location).filter(Boolean))).join(", ") || "Location not set"}
+          onClose={() => setDetailDayId(null)}
+          onDownloadPDF={() => {}}
+        />
+      )}
 
     </div>
   );
 }
 
 /* ── Grid Card ── */
-function GridCard({ day, onViewDetails, onEdit }: { day: ShootingDayPageData; onViewDetails: () => void; onEdit: () => void }) {
+function GridCard({ day, onViewDetails }: { day: ShootingDayPageData; onViewDetails: () => void }) {
   const st = STATUS_STYLES[day.status];
   const parsedDate = parseISO(day.date);
   const dateStr = `${day.weekday}, ${parsedDate.toLocaleString("default", { month: "short" })} ${parsedDate.getDate()}`;
@@ -213,10 +158,10 @@ function GridCard({ day, onViewDetails, onEdit }: { day: ShootingDayPageData; on
   return (
     <div
       onClick={onViewDetails}
-      className="bg-white border border-[#E5E7EB]/80 rounded-[14px] overflow-hidden w-full cursor-pointer hover:shadow-md transition"
+      className="bg-white border border-[#E5E7EB]/80 rounded-[14px] overflow-hidden w-[326px] h-[265px] flex flex-col cursor-pointer hover:shadow-md transition"
     >
       {/* Top section */}
-      <div className="flex items-center justify-between px-4 py-3 border-b border-[#F3F4F6]">
+      <div className="flex h-[64px] items-center justify-between px-4 py-3 border-b border-[#F3F4F6] shrink-0">
         <div className="flex items-center gap-2.5">
           <div className="w-9 h-9 rounded-[10px] bg-[#101828] text-white flex items-center justify-center text-xs font-bold shrink-0">
             {day.dayCode}
@@ -226,14 +171,17 @@ function GridCard({ day, onViewDetails, onEdit }: { day: ShootingDayPageData; on
             <p className="text-xs font-normal text-[#99A1AF] leading-[18px]">{dateStr}</p>
           </div>
         </div>
-        <div className={`flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-semibold ${st.bg} ${st.border} ${st.text}`}>
+        <div
+          className={`h-[21px] flex items-center gap-1 px-2 rounded-full text-[10px] font-semibold shrink-0 ${st.bg}`}
+          style={{ border: `0.62px solid ${st.borderColor}`, color: st.textColor }}
+        >
           {st.icon}
           {day.status}
         </div>
       </div>
 
       {/* Middle info */}
-      <div className="grid grid-cols-2 border-b border-[#F3F4F6]">
+      <div className="grid h-[62px] grid-cols-2 border-b border-[#F3F4F6] shrink-0">
         <div className="px-4 py-[10px] border-r border-[#F3F4F6]">
           <p className="text-[10px] font-medium text-[#99A1AF]">Scenes</p>
           <p className="text-[13px] font-bold text-[#1E2939] mt-[5px]">{day.scenes.length}</p>
@@ -254,15 +202,15 @@ function GridCard({ day, onViewDetails, onEdit }: { day: ShootingDayPageData; on
       </div>
 
       {/* Scene list */}
-      <div className="px-4 pt-[10px] pb-0 flex flex-col gap-1">
+      <div className="px-4 pt-[10px] pb-0 flex flex-1 min-h-0 flex-col gap-1">
         {day.scenes.slice(0, 4).map((s, i) => {
-          const highlighted = i === day.scenes.slice(0, 4).length - 1 && i % 2 === 1;
+          const color = sceneColor(s.ie, s.dn);
           return (
-            <div key={i} className="flex items-center gap-2">
-              <span className={`text-xs font-bold w-4 shrink-0 ${highlighted ? "text-[#065F46]" : "text-[#374151]"}`}>{s.num}</span>
+            <div key={i} className="flex h-[18px] items-center gap-2">
+              <span className="text-xs font-bold leading-[18px] w-4 shrink-0" style={{ color }}>{s.num}</span>
               <div className="w-px h-3 bg-[#E5E7EB] shrink-0" />
-              <p className={`text-[11px] font-normal text-[#99A1AF] truncate flex-1 leading-4`}>{s.desc}</p>
-              <span className={`text-[9px] tracking-[0.18px] shrink-0 font-[Menlo,monospace] ${highlighted ? "text-[#065F46]" : "text-[#374151]"} opacity-80`}>
+              <p className="text-[11px] font-normal text-[#99A1AF] truncate flex-1 leading-4">{s.desc}</p>
+              <span className="text-[9px] leading-[14px] tracking-[0.18px] shrink-0 opacity-80" style={{ fontFamily: "Menlo, monospace", color }}>
                 {s.ie} · {s.dn}
               </span>
             </div>
@@ -274,7 +222,7 @@ function GridCard({ day, onViewDetails, onEdit }: { day: ShootingDayPageData; on
       </div>
 
       {/* Footer */}
-      <div className="flex items-center justify-between px-4 h-[35px] border-t border-[#F3F4F6] bg-[rgba(249,250,251,0.6)] mt-[10px]">
+      <div className="flex items-center justify-between px-4 h-[35px] border-t border-[#F3F4F6] bg-[rgba(249,250,251,0.6)] shrink-0">
         <div className="flex items-center gap-1 text-xs font-medium text-[#6A7282]">
           <Users className="w-3 h-3 text-[#99A1AF]" />
           {day.castCount} cast{day.extras ? ` +${day.extras}` : ""}
@@ -290,14 +238,14 @@ function GridCard({ day, onViewDetails, onEdit }: { day: ShootingDayPageData; on
 
 /* ── List View ── */
 function ListView({ days, onViewDetails, onEdit }: { days: ShootingDayPageData[]; onViewDetails: (d: ShootingDayPageData) => void; onEdit: (d: ShootingDayPageData) => void }) {
-  const COLS = "grid-cols-[1.1fr_1.2fr_2fr_0.8fr_1fr_1fr_0.9fr]";
+  const COLS = "grid-cols-[148px_164px_minmax(300px,1fr)_108px_100px_116px_104px]";
   const VISIBLE = 5;
   const [showAll, setShowAll] = useState(false);
   const visible = showAll ? days : days.slice(0, VISIBLE);
   const remaining = days.length - VISIBLE;
 
   return (
-    <div className="bg-white border border-[#E5E7EB]/80 rounded-[14px] overflow-hidden">
+    <div className="min-w-[1340px] bg-white border border-[#E5E7EB]/80 rounded-[14px] overflow-hidden">
       {/* Header */}
       <div className={`grid ${COLS} h-[30px] items-center px-5 gap-6 border-b border-[#E5E7EB] bg-[#F9FAFB] text-[9px] uppercase tracking-[0.45px] font-bold text-[#99A1AF]`}>
         <div>Day</div><div>Call Sheet</div><div>Scenes</div>
@@ -310,60 +258,60 @@ function ListView({ days, onViewDetails, onEdit }: { days: ShootingDayPageData[]
         const parsedDate = parseISO(day.date);
         const dateStr = `${day.weekday}, ${parsedDate.toLocaleString("default", { month: "short" })} ${parsedDate.getDate()}`;
         return (
-          <div key={day.id} className={`grid ${COLS} px-5 py-4 gap-6 items-start border-b border-[#F3F4F6] hover:bg-[#F9FAFB]/60 transition`}>
+          <div key={day.id} className={`grid ${COLS} min-h-[126px] px-5 py-4 gap-6 items-start border-b border-[#F3F4F6] hover:bg-[#F9FAFB]/60 transition`}>
 
             {/* Day */}
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 min-w-0">
               <div className="w-9 h-9 rounded-[10px] bg-[#101828] text-white flex items-center justify-center text-[11px] font-bold shrink-0">{day.dayCode}</div>
-              <div className="flex flex-col gap-0">
+              <div className="flex min-w-0 flex-col gap-0">
                 <h3 className="text-sm font-semibold text-[#1E2939] leading-[21px]">Day {day.dayNum}</h3>
                 <p className="text-xs font-normal text-[#99A1AF] leading-[18px]">{dateStr}</p>
               </div>
             </div>
 
-            {/* Call Sheet */}
-            <div className="flex flex-col gap-[10px] pt-0.5">
-              {day.callSheet.type ? (
-                <>
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-xs font-normal text-[#9CA3AF] leading-[12px]">{day.callSheet.type}</span>
-                    <span className="text-[10px] font-normal text-[#D1D5DB] leading-[10px]">{day.callSheet.start} – {day.callSheet.end}</span>
-                  </div>
-                  {day.callSheet.end && (
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-xs font-normal text-[#9CA3AF] leading-[12px]">Night</span>
-                      <span className="text-[10px] font-normal text-[#D1D5DB] leading-[10px]">—</span>
-                    </div>
-                  )}
-                </>
-              ) : (
-                <span className="text-xs font-normal text-[#D1D5DB]">Not set</span>
-              )}
+            {/* Call Sheet — spec: pt-[2px], gap-[8px], two rows always */}
+            <div className="flex flex-col pt-[2px] gap-[8px] min-w-0">
+              <div className="flex items-center gap-[6px] min-w-0">
+                <span className="text-xs font-normal text-[#9CA3AF] leading-[12px]">{day.callSheet.type || "Regular"}</span>
+                <span className="text-[10px] font-normal text-[#D1D5DB] leading-[10px]">{day.callSheet.start}{day.callSheet.end ? ` – ${day.callSheet.end}` : ""}</span>
+              </div>
+              <div className="flex items-center gap-[6px] min-w-0">
+                <span className="text-xs font-normal text-[#9CA3AF] leading-[12px]">Night</span>
+                <span className="text-[10px] font-normal text-[#D1D5DB] leading-[10px]">—</span>
+              </div>
             </div>
 
-            {/* Scenes */}
-            <div className="flex flex-col gap-2 pt-0.5">
-              {day.scenes.slice(0, 3).map((s, i) => (
-                <div key={i} className="flex items-center gap-3">
-                  <span className="text-xs font-bold text-[#374151] w-4 shrink-0">{s.num}</span>
-                  <div className="w-px h-3 bg-[#E5E7EB] shrink-0" />
-                  <p className="text-xs font-normal text-[#99A1AF] truncate flex-1 leading-[18px]">{s.desc}</p>
-                  <span className="font-[Menlo,monospace] text-[10px] tracking-[0.2px] text-[#374151] opacity-80 whitespace-nowrap shrink-0">{s.ie} · {s.dn}</span>
-                </div>
-              ))}
+            {/* Scenes — spec: pt-[2px], gap-[8px] rows, gap-3 within row, sceneColor */}
+            <div className="flex flex-col pt-[2px] gap-2 min-w-0">
+              {day.scenes.slice(0, 3).map((s, i) => {
+                const color = sceneColor(s.ie, s.dn);
+                return (
+                  <div key={i} className="flex items-center gap-3 min-w-0" style={{ height: 18 }}>
+                    <span className="text-xs font-bold w-4 shrink-0" style={{ color }}>{s.num}</span>
+                    <div className="w-px h-3 bg-[#E5E7EB] shrink-0" />
+                    <p className="text-xs font-normal text-[#99A1AF] truncate flex-1 leading-[18px]">{s.desc}</p>
+                    <span className="opacity-80 whitespace-nowrap shrink-0" style={{ fontFamily: "Menlo, monospace", fontSize: 10, letterSpacing: "0.2px", color }}>{s.ie} · {s.dn}</span>
+                  </div>
+                );
+              })}
               {day.scenes.length > 3 && (
                 <p className="text-[9px] font-medium text-[#99A1AF]">+{day.scenes.length - 3} more scenes</p>
               )}
             </div>
 
-            {/* Cast */}
-            <div className="flex items-center gap-1.5 pt-0.5">
-              <Users className="w-3 h-3 text-[#99A1AF] shrink-0" />
-              <span className="text-xs font-medium text-[#4A5565]">{day.castCount} cast{day.extras > 0 ? ` +${day.extras}` : ""}</span>
+            {/* Cast — spec: separate rows for count and extras */}
+            <div className="flex flex-col pt-[2px] gap-[6px]">
+              <div className="flex items-center gap-[6px]">
+                <Users className="w-3 h-3 text-[#99A1AF] shrink-0" />
+                <span className="text-xs font-medium text-[#4A5565]">{day.castCount} cast</span>
+              </div>
+              {(day.extras ?? 0) > 0 && (
+                <span className="text-[11px] font-normal text-[#99A1AF] leading-4">+{day.extras} extras</span>
+              )}
             </div>
 
             {/* Locations */}
-            <div className="flex flex-col gap-[7px] pt-0.5">
+            <div className="flex flex-col gap-[7px] pt-0.5 min-w-0">
               {day.locations.slice(0, 3).map((loc, i) => (
                 <p key={i} className="text-[11px] font-normal text-[#6A7282] truncate leading-4">{loc}</p>
               ))}
@@ -372,24 +320,29 @@ function ListView({ days, onViewDetails, onEdit }: { days: ShootingDayPageData[]
               )}
             </div>
 
-            {/* Status */}
-            <div className="pt-0.5">
-              <div className={`inline-flex items-center gap-1.5 px-2.5 h-[24px] rounded-full border text-[10px] font-semibold ${st.bg} ${st.border} ${st.text}`}>
+            {/* Status — spec: pill h-[24px], exact border/text colors */}
+            <div className="pt-[2px]">
+              <div
+                className={`inline-flex items-center gap-[6px] px-2.5 h-[24px] rounded-full text-[10px] font-semibold ${st.bg}`}
+                style={{ border: `0.62px solid ${st.borderColor}`, color: st.textColor }}
+              >
                 {st.icon} {day.status}
               </div>
             </div>
 
-            {/* Actions */}
-            <div className="flex flex-col gap-1.5 pt-0.5">
+            {/* Actions — spec: view h-[26.5px], edit h-[27.7px], both radius-10, Inter 500 11px */}
+            <div className="flex flex-col pt-[2px] gap-[6px]">
               <button
                 onClick={() => onViewDetails(day)}
-                className="h-[26px] px-3 rounded-[10px] bg-[#101828] text-white text-[11px] font-medium hover:bg-[#1a2535] transition cursor-pointer"
+                className="flex items-center justify-center rounded-[10px] bg-[#101828] text-white hover:bg-[#1a2535] transition cursor-pointer"
+                style={{ height: 26.5, fontSize: 11, fontWeight: 500 }}
               >
                 View Details
               </button>
               <button
                 onClick={() => onEdit(day)}
-                className="h-[28px] px-3 rounded-[10px] border border-[#E5E7EB] bg-white text-[#4A5565] text-[11px] font-medium hover:bg-[#F9FAFB] transition flex items-center justify-center gap-1.5 cursor-pointer"
+                className="flex items-center justify-center gap-[6px] rounded-[10px] bg-white text-[#4A5565] hover:bg-[#F9FAFB] transition cursor-pointer"
+                style={{ height: 27.7, fontSize: 11, fontWeight: 500, border: "0.62px solid #E5E7EB" }}
               >
                 <Pencil className="w-3 h-3 text-[#4A5565]" /> Edit
               </button>
