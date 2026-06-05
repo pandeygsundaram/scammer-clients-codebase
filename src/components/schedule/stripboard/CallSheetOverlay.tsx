@@ -357,11 +357,6 @@ export default function CallSheetOverlay({
   function updateCrew(id: string, field: keyof CrewRow, val: string) {
     setCrewRows((r) => r.map((c) => c.id === id ? { ...c, [field]: val } : c));
   }
-  function updateCrewId(id: string, val: string) {
-    setCrewRows((r) => r.map((c) => c.id === id ? { ...c, id: val } : c));
-  }
-
-
   function handleDownloadPDF() {
     const content = document.getElementById("call-sheet-printable");
     if (!content) return;
@@ -584,7 +579,7 @@ export default function CallSheetOverlay({
                     }}
                   >
                     <span
-                      className="text-[11px] font-black uppercase tracking-[0.275px] leading-[16px] whitespace-nowrap"
+                      className="text-[11px] font-[900] uppercase tracking-wide leading-[16px] whitespace-nowrap"
                       style={{
                         fontFamily: "Inter, sans-serif",
                         color: active ? "#101828" : "#99A1AF",
@@ -592,7 +587,7 @@ export default function CallSheetOverlay({
                     >
                       {cs.name}
                       <span
-                        className="ml-1.5 text-[10px] font-medium normal-case tracking-normal"
+                        className="ml-1.5 text-[10px] font-[500] normal-case tracking-normal"
                         style={{ color: active ? "#6B7280" : "#99A1AF" }}
                       >
                         {callSheetTimeLabel(cs)}
@@ -604,32 +599,32 @@ export default function CallSheetOverlay({
             </div>
 
             {/* Call sheet header */}
-            <div className="flex justify-between items-end pb-5 border-b border-gray-200">
+            <div className="flex justify-between items-start pb-5 border-b border-gray-200">
               <div className="flex-1">
-                <h1 className="text-2xl font-bold text-gray-900 uppercase tracking-tight leading-none">
+                <h1 className="text-2xl font-[700] text-gray-900 uppercase tracking-tight leading-none">
                   {activeCallSheet?.name ?? "Regular Call"}
                 </h1>
-                <div className="flex items-center gap-2 mt-2 text-sm font-medium text-gray-500">
+                <div className="flex items-center gap-2 mt-2 text-sm font-[500] text-gray-500">
                   <Clock className="w-3.5 h-3.5" />
                   <span>{activeGeneralCall} — {activeEstWrap}</span>
                 </div>
-                <div className="mt-3 flex items-center gap-3 text-xs font-semibold text-gray-500">
-                  <span className="bg-gray-900 text-white px-2.5 py-0.5 rounded text-[10px] font-medium tracking-wide">DAY {dayIndex}</span>
+                <div className="mt-3 flex items-center gap-3 text-xs font-[600] text-gray-500">
+                  <span className="bg-gray-900 text-white px-2.5 py-0.5 rounded text-[10px] font-[500] tracking-wide">DAY {dayIndex}</span>
                   <span className="text-gray-300">|</span>
                   <span className="uppercase tracking-wide">{dateLabel}</span>
                 </div>
               </div>
               <div className="text-right">
-                <p className="text-[10px] font-medium uppercase tracking-[0.2em] text-gray-400 mb-0.5">Production</p>
-                <p className="text-xl font-bold text-gray-900 tracking-tight">CineArtery Demo</p>
-                <div className="mt-2 flex items-center justify-end gap-6">
+                <p className="mb-0.5 text-[10px] font-[500] uppercase tracking-[0.2em] text-gray-400">Production</p>
+                <p className="text-xl font-[700] text-gray-900 tracking-tight">CineArtery Demo</p>
+                <div className="mt-4 flex items-center justify-end gap-6">
                   <div className="text-right">
-                    <p className="text-[9px] font-medium uppercase text-gray-400">Director</p>
-                    <p className="text-xs font-bold uppercase text-gray-800">Rohan Mehra</p>
+                    <p className="text-[9px] font-[500] uppercase text-gray-400">Director</p>
+                    <p className="text-xs font-[700] uppercase text-gray-800">Rohan Mehra</p>
                   </div>
                   <div className="text-right">
-                    <p className="text-[9px] font-medium uppercase text-gray-400">Producer</p>
-                    <p className="text-xs font-bold uppercase text-gray-800">Arjun Kapoor</p>
+                    <p className="text-[9px] font-[500] uppercase text-gray-400">Producer</p>
+                    <p className="text-xs font-[700] uppercase text-gray-800">Arjun Kapoor</p>
                   </div>
                 </div>
               </div>
@@ -675,7 +670,7 @@ export default function CallSheetOverlay({
             {/* Import Cast & Crew Members */}
             <div className="grid grid-cols-2 gap-4 mb-6 border-t border-gray-200 pt-6">
               <div className="col-span-2 mb-2 text-center">
-                <p className="text-[14px] font-bold text-gray-500 uppercase tracking-wider mb-1">Import Cast & Crew Members</p>
+                <p className="text-[14px] font-black text-gray-500 uppercase tracking-wider mb-1">Import Cast & Crew Members</p>
                 <p className="text-xs text-gray-400 font-normal">Select a source to populate your schedule with cast and crew details.</p>
               </div>
               <div className="col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -822,7 +817,6 @@ export default function CallSheetOverlay({
               onAddRow={addCrewRow}
               onRemoveRow={removeCrewRow}
               onUpdateRow={updateCrew}
-              onUpdateRowId={updateCrewId}
               onOpenNote={setCrewNoteRowId}
             />
 
@@ -831,11 +825,11 @@ export default function CallSheetOverlay({
             {/* General Notes */}
             <div>
               <div className="flex items-center justify-between mb-2">
-                <p className="text-xs font-bold text-gray-700 uppercase tracking-wide">General Notes / Agenda</p>
+                <p className="text-xs font-black text-gray-900 uppercase tracking-wide">General Notes / Agenda</p>
                 <button
                   type="button"
                   onClick={() => generalFileRef.current?.click()}
-                  className="text-xs text-blue-500 flex items-center gap-1 cursor-pointer hover:text-blue-700 transition"
+                  className="text-xs font-black text-blue-500 flex items-center gap-1 cursor-pointer hover:text-blue-700 transition"
                 >
                   <Paperclip className="w-3 h-3" /> Attach File
                 </button>
@@ -852,7 +846,7 @@ export default function CallSheetOverlay({
                 onChange={(e) => setGeneralNotes(e.target.value)}
                 placeholder="Enter general notes for the entire crew..."
                 rows={3}
-                className="w-full border border-gray-800 rounded-none px-4 py-3 text-xs text-gray-700 placeholder:text-gray-300 outline-none focus:border-[#4880FF] transition resize-none bg-white shadow-none"
+                className="w-full border border-gray-800 rounded-none px-4 py-3 text-xs text-gray-900 placeholder:text-gray-500 placeholder:font-semibold outline-none focus:border-[#4880FF] transition resize-none bg-white shadow-none"
               />
               {generalAttachments.length > 0 && (
                 <div className="flex flex-wrap gap-1.5 mt-1.5">
@@ -868,11 +862,11 @@ export default function CallSheetOverlay({
             {/* Departmental Notes */}
             <div>
               <div className="flex items-center justify-between mb-3">
-                <p className="text-xs font-bold text-gray-700 uppercase tracking-wide">Departmental Requirements</p>
+                <p className="text-xs font-black text-gray-900 uppercase tracking-wide">Departmental Requirements</p>
                 <button
                   type="button"
                   onClick={handleAddDept}
-                  className="text-xs text-blue-500 flex items-center gap-1 cursor-pointer hover:text-blue-700 transition"
+                  className="text-xs font-black text-blue-500 flex items-center gap-1 cursor-pointer hover:text-blue-700 transition"
                 >
                   <Plus className="w-3 h-3" /> ADD DEPT
                 </button>
@@ -881,7 +875,7 @@ export default function CallSheetOverlay({
                 {allDepts.map((dept) => (
                   <div key={dept} className="border-r border-b border-gray-800 p-3 bg-white even:border-r-0 [&:nth-last-child(-n+2)]:border-b-0">
                     <div className="flex items-center justify-between mb-2">
-                      <p className="text-xs font-bold text-gray-400 uppercase">{dept}</p>
+                      <p className="text-xs font-black text-gray-900 uppercase">{dept}</p>
                       <button
                         type="button"
                         onClick={() => deptFileRefs.current[dept]?.click()}

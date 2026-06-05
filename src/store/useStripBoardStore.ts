@@ -4,6 +4,8 @@ import apiClient from "@/lib/api-client";
 import { api } from "@/lib/api/client";
 import { DJANGO_SCREENPLAY, DJANGO_STRIPBOARD, DJANGO_SCHEDULE } from "@/lib/apiRoutes";
 
+const stripboardDetailRequests = new Map<string, Promise<void>>();
+
 // ── API types ──────────────────────────────────────────────────────────────────
 
 export interface ApiCallSheet {
@@ -718,56 +720,71 @@ export const useStripBoardStore = create<StripBoardStore>()(
       },
 
       async fetchStripboardDetail(id) {
-        try {
-          const res: any = await apiClient.get(DJANGO_STRIPBOARD.board(id));
-          const raw = res?.data ?? res;
-          const master = parseStripboardMaster(raw);
-          const sceneCallSheetMap = get().sceneCallSheetMap;
-          const masterWithStoredSceneSheets: StripboardMaster = {
-            ...master,
-            stripboard: master.stripboard.map((day) => ({
-              ...day,
-              scenes: day.scenes.map((scene) => {
-                const storedCallSheet = sceneCallSheetMap[scene.breakdown?.id];
-                return scene.call_sheet || !storedCallSheet
-                  ? scene
-                  : { ...scene, call_sheet: storedCallSheet };
-              }),
-            })),
-          };
-          const masterWithStoredFields = applyStoredCustomCallSheetsToMaster(
-            applyStoredDayDatesToMaster(
-              masterWithStoredSceneSheets,
-              get().dayDateMap
-            ),
-            get().customCallSheetMap
-          );
-          set((s) => {
-            const nextMasters = s.stripboardMasters.some((m) => m.id === id)
-              ? s.stripboardMasters.map((m) => (m.id === id ? masterWithStoredFields : m))
-              : [...s.stripboardMasters, masterWithStoredFields];
-            const nextPlacedSceneMap = {
-              ...s.placedSceneMap,
-              ...Object.fromEntries(
-                Array.from(placedBreakdownIdsFromMasters([masterWithStoredFields])).map((sceneId) => [
-                  sceneId,
-                  true,
-                ])
-              ),
-            };
+        const existingRequest = stripboardDetailRequests.get(id);
+        if (existingRequest) {
+          return existingRequest;
+        }
 
-            return {
-              stripboardMasters: nextMasters,
-              placedSceneMap: nextPlacedSceneMap,
-              breakdownScenes: applyPlacedStatus(
-                s.breakdownScenes,
-                nextMasters,
-                nextPlacedSceneMap
-              ),
+        const request = (async () => {
+          try {
+            const res: any = await apiClient.get(DJANGO_STRIPBOARD.board(id));
+            const raw = res?.data ?? res;
+            const master = parseStripboardMaster(raw);
+            const sceneCallSheetMap = get().sceneCallSheetMap;
+            const masterWithStoredSceneSheets: StripboardMaster = {
+              ...master,
+              stripboard: master.stripboard.map((day) => ({
+                ...day,
+                scenes: day.scenes.map((scene) => {
+                  const storedCallSheet = sceneCallSheetMap[scene.breakdown?.id];
+                  return scene.call_sheet || !storedCallSheet
+                    ? scene
+                    : { ...scene, call_sheet: storedCallSheet };
+                }),
+              })),
             };
-          });
-        } catch (e: any) {
-          console.error("fetchStripboardDetail error:", e?.message);
+            const masterWithStoredFields = applyStoredCustomCallSheetsToMaster(
+              applyStoredDayDatesToMaster(
+                masterWithStoredSceneSheets,
+                get().dayDateMap
+              ),
+              get().customCallSheetMap
+            );
+            set((s) => {
+              const nextMasters = s.stripboardMasters.some((m) => m.id === id)
+                ? s.stripboardMasters.map((m) => (m.id === id ? masterWithStoredFields : m))
+                : [...s.stripboardMasters, masterWithStoredFields];
+              const nextPlacedSceneMap = {
+                ...s.placedSceneMap,
+                ...Object.fromEntries(
+                  Array.from(placedBreakdownIdsFromMasters([masterWithStoredFields])).map((sceneId) => [
+                    sceneId,
+                    true,
+                  ])
+                ),
+              };
+
+              return {
+                stripboardMasters: nextMasters,
+                placedSceneMap: nextPlacedSceneMap,
+                breakdownScenes: applyPlacedStatus(
+                  s.breakdownScenes,
+                  nextMasters,
+                  nextPlacedSceneMap
+                ),
+              };
+            });
+          } catch (e: any) {
+            console.error("fetchStripboardDetail error:", e?.message);
+          }
+        })();
+
+        stripboardDetailRequests.set(id, request);
+
+        try {
+          await request;
+        } finally {
+          stripboardDetailRequests.delete(id);
         }
       },
 

@@ -1,5 +1,10 @@
 import apiClient from "../api-client";
 
+let cachedUserProfile: any = null;
+let cachedUserProfileAt = 0;
+let userProfileInFlight: Promise<any> | null = null;
+const USER_PROFILE_TTL_MS = 30_000;
+
 export interface ProducerPlan {
   data: Plan;
 }
@@ -112,11 +117,35 @@ export const producerPlansAPI = {
   },
 
   async getUserProfile() {
+    const now = Date.now();
+    if (cachedUserProfile && now - cachedUserProfileAt < USER_PROFILE_TTL_MS) {
+      return cachedUserProfile;
+    }
+
+    if (userProfileInFlight) {
+      return userProfileInFlight;
+    }
+
+    userProfileInFlight = (async () => {
+      try {
+        const res = await apiClient.get('/api/accounts/user-profile/') as any;
+        cachedUserProfile = res;
+        cachedUserProfileAt = Date.now();
+        return res;
+      } catch (error: any) {
+        if (cachedUserProfile) {
+          return cachedUserProfile;
+        }
+        console.error("❌ Error fetching user profile:", error);
+        throw error;
+      } finally {
+        userProfileInFlight = null;
+      }
+    })();
+
     try {
-      const res = await apiClient.get('/api/accounts/user-profile/') as any;
-      return res;
-    } catch (error: any) {
-      console.error("❌ Error fetching user profile:", error);
+      return await userProfileInFlight;
+    } catch (error) {
       throw error;
     }
   },

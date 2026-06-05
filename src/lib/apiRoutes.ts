@@ -130,6 +130,10 @@ export const DJANGO_BREAKDOWN = {
   // Location operations
   locations: () => `${DJANGO_BASE}/api/breakdown/locations/`,
   createLocation: () => `${DJANGO_BASE}/api/breakdown/locations/create/`,
+  updateLocation: (locationId: string) => `${DJANGO_BASE}/api/breakdown/locations/${locationId}/`,
+  deleteLocation: (locationId: string) => `${DJANGO_BASE}/api/breakdown/locations/${locationId}/`,
+  updateLocationAlt: (locationId: string) => `${DJANGO_BASE}/api/breakdown/locations/${locationId}/update/`,
+  deleteLocationAlt: (locationId: string) => `${DJANGO_BASE}/api/breakdown/locations/${locationId}/delete/`,
   locationsByBreakdowns: () => `${DJANGO_BASE}/api/breakdown/locations/by-breakdowns/`,
   assignLocations: () => `${DJANGO_BASE}/api/breakdown/locations/assign/`,
   locationInfo: (breakdownId: string) => `${DJANGO_BASE}/api/breakdown/${breakdownId}/location-info/`,

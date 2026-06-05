@@ -688,20 +688,26 @@ export default function ScheduleDashboard() {
   return (
     <div className="flex h-full min-h-0 flex-1 min-w-0 flex-col bg-[#F5F6FA] overflow-hidden">
       {/* ── Sub-header toolbar ── */}
-      <div className="bg-white border-b border-gray-100 px-4 max-[1280px]:px-3 py-2.5 min-h-[64px] max-[1280px]:min-h-[54px] max-[1280px]:py-1.5 flex items-center justify-between gap-4 max-[1280px]:gap-2 flex-shrink-0 flex-nowrap overflow-hidden">
+      <div className="bg-white border-b border-gray-100 px-4 max-[1280px]:px-3 py-2.5 min-h-[64px] max-[1280px]:min-h-[54px] max-[1280px]:py-1.5 flex items-center justify-between gap-4 max-[1280px]:gap-2 flex-shrink-0 flex-nowrap overflow-visible">
         {/* Left: Timeline Manager + action buttons */}
         <div className="flex items-center gap-2">
           <span className="text-sm max-[1280px]:text-[13px] font-medium text-gray-500 whitespace-nowrap">Timeline Manager</span>
           <div className="h-4 w-px bg-gray-300" />
           <button
-            onClick={() => setShowCreateEvent(true)}
+            onClick={() => {
+              setShowTimelineDropdown(false);
+              setShowCreateEvent(true);
+            }}
             className="flex items-center gap-1.5 bg-blue-500 hover:bg-blue-600 text-white px-3 py-1.5 rounded-lg text-sm max-[1280px]:text-[13px] font-semibold transition cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
             Create Event
           </button>
           <button
-            onClick={() => setShowNewTimeline(true)}
+            onClick={() => {
+              setShowTimelineDropdown(false);
+              setShowNewTimeline(true);
+            }}
             className="flex items-center gap-1.5 border border-gray-200 text-gray-700 hover:bg-gray-50 px-3 py-1.5 rounded-lg text-sm max-[1280px]:text-[13px] font-medium transition cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
@@ -730,7 +736,7 @@ export default function ScheduleDashboard() {
               const page = Math.min(dropdownPage, totalPages - 1);
               const pageItems = timelines.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
               return (
-                <div className="absolute top-full left-0 mt-2 w-56 bg-white border border-gray-100 rounded-xl shadow-lg z-50 overflow-hidden">
+                <div className="absolute top-full left-0 mt-2 z-[60] w-56 overflow-hidden rounded-xl border border-gray-100 bg-white shadow-lg">
                   {/* Header with pagination */}
                   <div className="flex items-center justify-between px-3 py-2 border-b border-gray-100">
                     <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">
