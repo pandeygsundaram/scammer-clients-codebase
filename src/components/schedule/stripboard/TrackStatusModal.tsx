@@ -268,7 +268,11 @@ export default function TrackStatusModal({ day, dayIndex, location, onClose, onD
         </div>
 
         {/* ── Scrollable body ── */}
-        <div className="flex-1 overflow-y-auto" style={{ background: "rgba(241,244,246,0.2)", scrollbarWidth: "thin" }}>
+        <div
+          id="track-status-printable"
+          className="flex-1 overflow-y-auto"
+          style={{ background: "rgba(241,244,246,0.2)", scrollbarWidth: "thin" }}
+        >
           <div className="flex flex-col gap-4 p-5">
 
             {/* Section 1 — Location + Sunrise/Sunset */}

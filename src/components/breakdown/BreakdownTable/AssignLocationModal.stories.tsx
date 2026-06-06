@@ -29,9 +29,13 @@ const meta = {
     newLocationUrl: '',
     onNewLocationUrlChange: fn(),
     onCreateLocation: fn(),
+    onUpdateLocation: fn(),
+    onDeleteLocation: fn(),
     replaceExisting: false,
     onReplaceExistingChange: fn(),
     assigning: false,
+    savingLocationId: null,
+    deletingLocationId: null,
     onApply: fn(),
   },
 } satisfies Meta<typeof AssignLocationModal>;

@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { getScenePreview, getLocations, assignLocations, createLocation, getCast, createCast, assignCasts, omitBreakdown, createBreakdownScene, createSubscene, updateBreakdownScene, duplicateBreakdownScene, saveColumnPreferences, saveSceneNote } from '@/lib/breakdown/breakdown';
+import { getScenePreview, getLocations, assignLocations, createLocation, updateLocation, deleteLocation, getCast, createCast, assignCasts, omitBreakdown, createBreakdownScene, createSubscene, updateBreakdownScene, duplicateBreakdownScene, saveColumnPreferences, saveSceneNote } from '@/lib/breakdown/breakdown';
 import type { CreatedLocation, CreatedCast } from '@/lib/breakdown/breakdown';
 import { IoLocation, IoPeople, IoTrash } from 'react-icons/io5';
 import { Button } from '@/components/ui/button';
@@ -119,7 +119,16 @@ export default function BreakdownTable({ rows, movieId: _movieId, omittedFilter 
   // Location assignment state
   const [assignOpen, setAssignOpen] = useState(false);
   const [assigningRowIds, setAssigningRowIds] = useState<string[]>([]);
-  const [locations, setLocations] = useState<Array<{ id: string; name: string }>>([]);
+  const [locations, setLocations] = useState<Array<{
+    id: string;
+    name: string;
+    city?: string | null;
+    state?: string | null;
+    address?: string | null;
+    pincode?: string | null;
+    google_map_url?: string | null;
+    icon?: string | null;
+  }>>([]);
   const [selectedLocation, setSelectedLocation] = useState<string | null>(null);
   const [assigning, setAssigning] = useState(false);
   const [locationSearch, setLocationSearch] = useState('');
@@ -128,6 +137,8 @@ export default function BreakdownTable({ rows, movieId: _movieId, omittedFilter 
   const [showAddLocationInline, setShowAddLocationInline] = useState(false);
   const [replaceExisting, setReplaceExisting] = useState(false);
   const [rowLocations, setRowLocations] = useState<Record<string, string>>({});
+  const [savingLocationId, setSavingLocationId] = useState<string | null>(null);
+  const [deletingLocationId, setDeletingLocationId] = useState<string | null>(null);
 
   // Cast assignment state
   const [castOpen, setCastOpen] = useState(false);
@@ -216,13 +227,81 @@ export default function BreakdownTable({ rows, movieId: _movieId, omittedFilter 
   const handleCreateLocation = async (opts: { name: string; address?: string; city?: string; state?: string; pincode?: string; google_map_url?: string; icon?: string }) => {
     try {
       const created = await createLocation(opts.name, opts.google_map_url, opts.address, opts.city, opts.state, opts.pincode, undefined, opts.icon) as CreatedLocation;
-      setLocations(prev => [...prev, { id: created.id, name: created.name, city: created.city, state: created.state }]);
+      setLocations(prev => [...prev, {
+        id: created.id,
+        name: created.name,
+        city: created.city,
+        state: created.state,
+        address: opts.address ?? null,
+        pincode: opts.pincode ?? null,
+        google_map_url: opts.google_map_url ?? null,
+        icon: opts.icon ?? null,
+      }]);
       setSelectedLocation(created.id);
       setNewLocationName('');
       setNewLocationUrl('');
       setShowAddLocationInline(false);
+      router.refresh();
     } catch (err) {
       console.error('Create location failed', err);
+    }
+  };
+
+  const handleUpdateLocation = async (
+    locationId: string,
+    opts: { name: string; address?: string; city?: string; state?: string; pincode?: string; google_map_url?: string; icon?: string }
+  ) => {
+    try {
+      setSavingLocationId(locationId);
+      const updated = await updateLocation(locationId, {
+        name: opts.name,
+        address: opts.address,
+        city: opts.city,
+        state: opts.state,
+        pincode: opts.pincode,
+        google_map_url: opts.google_map_url,
+        icon: opts.icon,
+      }) as CreatedLocation;
+      setLocations(prev => prev.map((location) => (
+        location.id === locationId
+          ? {
+              ...location,
+              name: updated.name,
+              city: updated.city ?? opts.city ?? null,
+              state: updated.state ?? opts.state ?? null,
+              address: opts.address ?? null,
+              pincode: opts.pincode ?? null,
+              google_map_url: opts.google_map_url ?? null,
+              icon: opts.icon ?? null,
+            }
+          : location
+      )));
+      if (selectedLocation === locationId) {
+        setRowLocations(prev => {
+          const next = { ...prev };
+          for (const rowId of assigningRowIds) next[rowId] = updated.name;
+          return next;
+        });
+      }
+      router.refresh();
+    } catch (err) {
+      console.error('Update location failed', err);
+    } finally {
+      setSavingLocationId(null);
+    }
+  };
+
+  const handleDeleteLocation = async (locationId: string) => {
+    try {
+      setDeletingLocationId(locationId);
+      await deleteLocation(locationId);
+      setLocations(prev => prev.filter((location) => location.id !== locationId));
+      if (selectedLocation === locationId) setSelectedLocation(null);
+      router.refresh();
+    } catch (err) {
+      console.error('Delete location failed', err);
+    } finally {
+      setDeletingLocationId(null);
     }
   };
 
@@ -241,6 +320,7 @@ export default function BreakdownTable({ rows, movieId: _movieId, omittedFilter 
       setAssigning(false);
       setSelected({});
       setAssigningRowIds([]);
+      router.refresh();
     } catch (err) {
       console.error('Assign failed', err);
       setAssigning(false);
@@ -953,9 +1033,13 @@ export default function BreakdownTable({ rows, movieId: _movieId, omittedFilter 
         newLocationUrl={newLocationUrl}
         onNewLocationUrlChange={setNewLocationUrl}
         onCreateLocation={handleCreateLocation}
+        onUpdateLocation={handleUpdateLocation}
+        onDeleteLocation={handleDeleteLocation}
         replaceExisting={replaceExisting}
         onReplaceExistingChange={setReplaceExisting}
         assigning={assigning}
+        savingLocationId={savingLocationId}
+        deletingLocationId={deletingLocationId}
         onApply={handleApplyLocation}
       />
 

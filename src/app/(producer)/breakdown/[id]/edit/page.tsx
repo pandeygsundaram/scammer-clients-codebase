@@ -9,6 +9,8 @@ import {
 } from "@/lib/breakdown/breakdown";
 import { BreakdownTopbarSlot } from "../BreakdownTopbarSlot";
 
+export const dynamic = "force-dynamic";
+
 export default async function BreakdownPage({
   params,
   searchParams,

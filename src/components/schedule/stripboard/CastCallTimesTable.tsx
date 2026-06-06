@@ -96,16 +96,13 @@ export default function CastCallTimesTable({
                 </td>
               </tr>
             ) : rows.map((row, i) => {
-              const isManualRow = /^\d+$/.test(row.id);
               return (
                 <tr key={row.id} className="hover:bg-gray-50/50 group">
                   <td className="border-b border-r border-gray-800 px-3 py-2 text-center text-xs text-gray-500">{i + 1}</td>
                   <td className="border-b border-r border-gray-800 px-2 py-2 text-center">
-                    {isManualRow ? (
-                      <span className="inline-block px-2 py-0.5 rounded text-[11px] font-black font-mono tracking-wide text-gray-300">—</span>
-                    ) : (
-                      <span className="inline-block px-2 py-0.5 rounded text-[11px] font-black font-mono tracking-wide bg-gray-100 text-gray-900">C{i + 1}</span>
-                    )}
+                    <span className="inline-block rounded bg-gray-100 px-2 py-0.5 text-[11px] font-black font-mono tracking-wide text-gray-900">
+                      C{String(i + 1).padStart(3, "0")}
+                    </span>
                   </td>
                   <td className="border-b border-r border-gray-800 px-1 py-1 font-bold uppercase text-xs p-0">
                     <input value={row.character} onChange={(e) => onUpdateRow(row.id, "character", e.target.value)}
@@ -113,7 +110,7 @@ export default function CastCallTimesTable({
                   </td>
                   <td className="border-b border-r border-gray-800 px-2 py-1 text-xs font-medium">
                     <div className="flex items-center gap-2.5">
-                      <div className={`w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-black shrink-0 ${isManualRow ? "bg-amber-100 text-amber-700" : i % 2 === 0 ? "bg-rose-100 text-rose-700" : "bg-cyan-100 text-cyan-700"}`}>
+                      <div className={`w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-black shrink-0 ${i % 2 === 0 ? "bg-rose-100 text-rose-700" : "bg-cyan-100 text-cyan-700"}`}>
                         {initials(row.artist)}
                       </div>
                       <input value={row.artist} onChange={(e) => onUpdateRow(row.id, "artist", e.target.value)}

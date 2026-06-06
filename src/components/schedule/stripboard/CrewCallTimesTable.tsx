@@ -18,7 +18,6 @@ interface CrewCallTimesTableProps {
   onAddRow: () => void;
   onRemoveRow: (id: string) => void;
   onUpdateRow: (id: string, field: keyof CallSheetCrewRow, value: string) => void;
-  onUpdateRowId: (id: string, value: string) => void;
   onOpenNote: (id: string) => void;
 }
 
@@ -35,7 +34,6 @@ export default function CrewCallTimesTable({
   onAddRow,
   onRemoveRow,
   onUpdateRow,
-  onUpdateRowId,
   onOpenNote,
 }: CrewCallTimesTableProps) {
   return (
@@ -96,13 +94,10 @@ export default function CrewCallTimesTable({
             ) : rows.map((row, i) => (
               <tr key={`${row.id}-${i}`} className="hover:bg-gray-50/50 group">
                 <td className="border-b border-r border-gray-800 px-1 py-2 text-center text-[10px] text-gray-500">{i + 1}</td>
-                <td className="border-b border-r border-gray-800 px-1 py-1 p-0">
-                  <input
-                    placeholder="CRW-000"
-                    value={row.id.startsWith("CRW-") ? row.id : `CRW-${String(i + 1).padStart(3, "0")}`}
-                    onChange={(e) => onUpdateRowId(row.id, e.target.value)}
-                    className="w-full h-full px-2 py-1 bg-gray-100 focus:bg-blue-50 focus:outline-none font-mono text-gray-900 font-black text-[11px] rounded placeholder-gray-300"
-                  />
+                <td className="border-b border-r border-gray-800 px-2 py-2 text-left">
+                  <span className="inline-block rounded bg-gray-100 px-2 py-0.5 font-mono text-[11px] font-black tracking-wide text-gray-900">
+                    CRW-{String(i + 1).padStart(3, "0")}
+                  </span>
                 </td>
                 <td className="border-b border-r border-gray-800 px-1 py-1 font-bold uppercase text-xs p-0">
                   <input

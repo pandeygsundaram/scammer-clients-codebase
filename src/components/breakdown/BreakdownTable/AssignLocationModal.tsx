@@ -1,12 +1,21 @@
 'use client';
 
-import React, { useState } from 'react';
-import { Search, Building2, CheckCircle2, Circle, Trash2, Plus, X, MapPin, Map } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Search, Building2, CheckCircle2, Circle, Trash2, Plus, X, MapPin, Map, Pencil, Save } from 'lucide-react';
 import { Film, Home, Wrench, Waves, Mountain, TreePine, Sun, Car, Building, Store, LayoutGrid, ShoppingBag, Factory, DoorOpen, Tent, Landmark, Hotel, Warehouse, Clapperboard } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 
-type Location = { id: string; name: string; city?: string | null; state?: string | null };
+type Location = {
+  id: string;
+  name: string;
+  city?: string | null;
+  state?: string | null;
+  address?: string | null;
+  pincode?: string | null;
+  google_map_url?: string | null;
+  icon?: string | null;
+};
 
 export type AssignLocationModalProps = {
   open: boolean;
@@ -23,9 +32,13 @@ export type AssignLocationModalProps = {
   newLocationUrl: string;
   onNewLocationUrlChange: (value: string) => void;
   onCreateLocation: (opts: { name: string; address?: string; city?: string; state?: string; pincode?: string; google_map_url?: string; icon?: string }) => void;
+  onUpdateLocation: (id: string, opts: { name: string; address?: string; city?: string; state?: string; pincode?: string; google_map_url?: string; icon?: string }) => void | Promise<void>;
+  onDeleteLocation: (id: string) => void | Promise<void>;
   replaceExisting: boolean;
   onReplaceExistingChange: (value: boolean) => void;
   assigning: boolean;
+  savingLocationId?: string | null;
+  deletingLocationId?: string | null;
   onApply: () => void;
 };
 
@@ -67,9 +80,13 @@ export default function AssignLocationModal({
   newLocationUrl,
   onNewLocationUrlChange,
   onCreateLocation,
+  onUpdateLocation,
+  onDeleteLocation,
   replaceExisting,
   onReplaceExistingChange,
   assigning,
+  savingLocationId,
+  deletingLocationId,
   onApply,
 }: AssignLocationModalProps) {
   const [newLocAddress, setNewLocAddress] = useState('');
@@ -77,12 +94,24 @@ export default function AssignLocationModal({
   const [newLocState, setNewLocState] = useState('');
   const [newLocPincode, setNewLocPincode] = useState('');
   const [newLocIcon, setNewLocIcon] = useState('');
-
-  if (!open) return null;
+  const [editingLocationId, setEditingLocationId] = useState<string | null>(null);
+  const [editName, setEditName] = useState('');
+  const [editAddress, setEditAddress] = useState('');
+  const [editCity, setEditCity] = useState('');
+  const [editState, setEditState] = useState('');
+  const [editPincode, setEditPincode] = useState('');
+  const [editUrl, setEditUrl] = useState('');
+  const [editIcon, setEditIcon] = useState('');
 
   const filtered = locations.filter(l =>
     l.name.toLowerCase().includes(locationSearch.toLowerCase())
   );
+
+  useEffect(() => {
+    if (!open) {
+      setEditingLocationId(null);
+    }
+  }, [open]);
 
   const handleCreate = () => {
     if (!newLocationName.trim()) return;
@@ -98,6 +127,44 @@ export default function AssignLocationModal({
     setNewLocAddress(''); setNewLocCity(''); setNewLocState(''); setNewLocPincode(''); setNewLocIcon('');
     onToggleAddInline(false);
   };
+
+  const beginEdit = (location: Location) => {
+    setEditingLocationId(location.id);
+    setEditName(location.name ?? '');
+    setEditAddress(location.address ?? '');
+    setEditCity(location.city ?? '');
+    setEditState(location.state ?? '');
+    setEditPincode(location.pincode ?? '');
+    setEditUrl(location.google_map_url ?? '');
+    setEditIcon(location.icon ?? '');
+  };
+
+  const resetEdit = () => {
+    setEditingLocationId(null);
+    setEditName('');
+    setEditAddress('');
+    setEditCity('');
+    setEditState('');
+    setEditPincode('');
+    setEditUrl('');
+    setEditIcon('');
+  };
+
+  const handleSaveEdit = async () => {
+    if (!editingLocationId || !editName.trim()) return;
+    await onUpdateLocation(editingLocationId, {
+      name: editName.trim(),
+      address: editAddress || undefined,
+      city: editCity || undefined,
+      state: editState || undefined,
+      pincode: editPincode || undefined,
+      google_map_url: editUrl || undefined,
+      icon: editIcon || undefined,
+    });
+    resetEdit();
+  };
+
+  if (!open) return null;
 
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-end" onMouseDown={onClose}>
@@ -137,6 +204,7 @@ export default function AssignLocationModal({
             filtered.map(loc => {
               const isSelected = selectedLocation === loc.id;
               const subtitle = [loc.city, loc.state].filter(Boolean).join(', ');
+              const isEditing = editingLocationId === loc.id;
               return (
                 <div
                   key={loc.id}
@@ -147,23 +215,90 @@ export default function AssignLocationModal({
                     <Building2 className="w-4 h-4 text-gray-500" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-bold text-gray-900 uppercase truncate leading-tight">{loc.name}</p>
-                    {subtitle && <p className="text-[10px] text-gray-400 uppercase tracking-wide mt-0.5">{subtitle}</p>}
+                    {isEditing ? (
+                      <div className="space-y-2" onClick={e => e.stopPropagation()}>
+                        <input
+                          value={editName}
+                          onChange={e => setEditName(e.target.value)}
+                          placeholder="Location name"
+                          className="w-full border-b border-gray-200 py-1 text-sm font-bold uppercase text-gray-900 outline-none bg-transparent"
+                        />
+                        <div className="grid grid-cols-2 gap-2">
+                          <input value={editCity} onChange={e => setEditCity(e.target.value)} placeholder="City" className="w-full border-b border-gray-200 py-1 text-xs outline-none bg-transparent" />
+                          <input value={editState} onChange={e => setEditState(e.target.value)} placeholder="State" className="w-full border-b border-gray-200 py-1 text-xs outline-none bg-transparent" />
+                        </div>
+                        <input value={editAddress} onChange={e => setEditAddress(e.target.value)} placeholder="Address" className="w-full border-b border-gray-200 py-1 text-xs outline-none bg-transparent" />
+                        <div className="grid grid-cols-2 gap-2">
+                          <input value={editPincode} onChange={e => setEditPincode(e.target.value)} placeholder="Pincode" className="w-full border-b border-gray-200 py-1 text-xs outline-none bg-transparent" />
+                          <input value={editUrl} onChange={e => setEditUrl(e.target.value)} placeholder="Map link" className="w-full border-b border-gray-200 py-1 text-xs outline-none bg-transparent" />
+                        </div>
+                        <div className="grid grid-cols-8 gap-1 pt-1">
+                          {LOCATION_ICONS.map(({ key, icon }) => (
+                            <button
+                              key={key}
+                              type="button"
+                              onClick={() => setEditIcon(key)}
+                              className={`flex h-7 w-7 items-center justify-center rounded-md ${editIcon === key ? 'bg-blue-100 text-blue-600 ring-1 ring-blue-400' : 'text-gray-500 hover:bg-gray-100'}`}
+                            >
+                              {icon}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    ) : (
+                      <>
+                        <p className="text-sm font-bold text-gray-900 uppercase truncate leading-tight">{loc.name}</p>
+                        {subtitle && <p className="text-[10px] text-gray-400 uppercase tracking-wide mt-0.5">{subtitle}</p>}
+                      </>
+                    )}
                   </div>
-                  {isSelected && (
-                    <span className="text-[10px] font-bold text-green-600 bg-green-50 border border-green-200 px-2 py-0.5 rounded-full shrink-0">SELECTED</span>
+                  {isEditing ? (
+                    <div className="flex items-start gap-1 shrink-0" onClick={e => e.stopPropagation()}>
+                      <button
+                        type="button"
+                        onClick={handleSaveEdit}
+                        disabled={!editName.trim() || savingLocationId === loc.id}
+                        className="p-1 rounded-lg text-blue-500 hover:bg-blue-50 disabled:opacity-50"
+                      >
+                        <Save className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={resetEdit}
+                        className="p-1 rounded-lg text-gray-400 hover:bg-gray-100"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+                  ) : (
+                    <>
+                      {isSelected && (
+                        <span className="text-[10px] font-bold text-green-600 bg-green-50 border border-green-200 px-2 py-0.5 rounded-full shrink-0">SELECTED</span>
+                      )}
+                      {isSelected
+                        ? <CheckCircle2 className="w-5 h-5 text-blue-500 shrink-0" />
+                        : <Circle className="w-5 h-5 text-gray-300 shrink-0" />
+                      }
+                      <button
+                        type="button"
+                        onClick={e => { e.stopPropagation(); beginEdit(loc); }}
+                        className="p-1 rounded-lg transition-colors shrink-0 text-gray-300 hover:bg-blue-50 hover:text-blue-500"
+                      >
+                        <Pencil className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={async e => {
+                          e.stopPropagation();
+                          await onDeleteLocation(loc.id);
+                        }}
+                        disabled={deletingLocationId === loc.id}
+                        className={`p-1 rounded-lg transition-colors shrink-0 ${isSelected ? 'text-red-400 hover:bg-red-50' : 'text-gray-300 hover:bg-red-50 hover:text-red-400'} disabled:opacity-50`}
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </>
                   )}
-                  {isSelected
-                    ? <CheckCircle2 className="w-5 h-5 text-blue-500 shrink-0" />
-                    : <Circle className="w-5 h-5 text-gray-300 shrink-0" />
-                  }
-                  <button
-                    type="button"
-                    onClick={e => { e.stopPropagation(); if (isSelected) onSelectLocation(null); }}
-                    className={`p-1 rounded-lg transition-colors shrink-0 ${isSelected ? 'text-red-400 hover:bg-red-50' : 'text-gray-300 hover:bg-red-50 hover:text-red-400'}`}
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
                 </div>
               );
             })

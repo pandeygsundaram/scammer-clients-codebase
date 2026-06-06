@@ -6,13 +6,6 @@ import { DJANGO_SCHEDULE } from "@/lib/apiRoutes";
 import apiClient from "@/lib/api-client";
 import { v4 as uuid } from "uuid";
 
-// ── Status mapping between frontend labels and API snake_case ──────────────
-const STATUS_TO_API: Record<EventStatus, string> = {
-  "In Progress":   "in_progress",
-  "On Hold":       "on_hold",
-  "Needs Review":  "needs_review",
-  "Completed":     "completed",
-};
 
 const STATUS_FROM_API: Record<string, EventStatus> = {
   // snake_case variants
@@ -87,32 +80,57 @@ function reorderAppendedCategories(
   }));
 }
 
-// Build a FormData from an event + resolved IDs
-function buildEventFormData(
+// Puts user-appended phases at the end in creation order, then reassigns
+// sequential order_index so phaseSortRank preserves that ordering on re-sort.
+function reorderAppendedPhases(
+  phases: ApiPhase[],
+  appendedIds: string[] = [],
+): ApiPhase[] {
+  if (appendedIds.length === 0) return phases;
+  const appendedSet = new Set(appendedIds.map((id) => id.toLowerCase()));
+  const regular = phases.filter((p) => !appendedSet.has(p.id.toLowerCase()));
+  const appended = appendedIds
+    .map((id) => phases.find((p) => p.id.toLowerCase() === id.toLowerCase()))
+    .filter(Boolean) as ApiPhase[];
+  return [...regular, ...appended].map((p, index) => ({
+    ...p,
+    order_index: index,
+  }));
+}
+
+// Build a JSON payload from an event + resolved IDs.
+// `status` is intentionally excluded — the API rejects all known string
+// formats ("in_progress", "In-Progress", "In Progress") with a 400.
+// The backend owns the status value; we only send data we can reliably write.
+function buildEventJson(
   event: Omit<ScheduleEvent, "id">,
   phaseId: string,
   categoryId: string,
-): FormData {
-  const fd = new FormData();
-  fd.append("name", event.name);
-  fd.append("phase", phaseId);
-  fd.append("category", categoryId);
-  fd.append("start_date", event.startDate);
-  fd.append("end_date", event.endDate);
-  fd.append("status", STATUS_TO_API[event.status] ?? "in_progress");
-  fd.append("note", event.notes ?? "");
+): Record<string, any> {
+  const payload: Record<string, any> = {
+    name: event.name,
+    phase: phaseId,
+    category: categoryId,
+    start_date: event.startDate,
+    end_date: event.endDate,
+    note: event.notes ?? "",
+  };
 
-  event.tasks.filter((task) => task.text.trim()).forEach((task, i) => {
+  const tasks = event.tasks.filter((task) => task.text.trim());
+  if (tasks.length > 0) {
     // Note: API has a typo — "desciption" (missing 'r')
-    fd.append(`tasks[${i}][desciption]`, task.text);
-    fd.append(`tasks[${i}][is_completed]`, task.done ? "true" : "false");
-  });
+    payload.tasks = tasks.map((task) => ({
+      desciption: task.text,
+      is_completed: task.done,
+    }));
+  }
 
-  event.assignedMembers.filter((memberId) => isApiId(memberId)).forEach((memberId, i) => {
-    fd.append(`members[${i}][member]`, memberId);
-  });
+  const members = event.assignedMembers.filter((memberId) => isApiId(memberId));
+  if (members.length > 0) {
+    payload.members = members.map((memberId) => ({ member: memberId }));
+  }
 
-  return fd;
+  return payload;
 }
 
 function apiErrorDetail(e: any): any {
@@ -161,6 +179,7 @@ interface ScheduleStore {
   eventsLoading: boolean;
   error: string | null;
   categoryAppendOrder: Record<string, string[]>;
+  phaseAppendOrder: Record<string, string[]>;
 
   // Timeline API
   fetchTimelines: (movieId: string) => Promise<void>;
@@ -197,6 +216,7 @@ export const useScheduleStore = create<ScheduleStore>()(
   eventsLoading: false,
   error: null,
   categoryAppendOrder: {},
+  phaseAppendOrder: {},
 
   // ── Timelines ─────────────────────────────────────────────────────────────
 
@@ -279,20 +299,23 @@ export const useScheduleStore = create<ScheduleStore>()(
       // API wraps response: { status_code, status, message, data: { id, name, phases, ... } }
       const detail = res?.data?.data ?? res?.data ?? res;
       const rawPhases: any[] = detail?.phases ?? [];
-      const categoryAppendOrder = get().categoryAppendOrder;
-      const phases: ApiPhase[] = sortPhases(rawPhases.map((p: any, index: number) => ({
-        id: String(p.id),
-        name: p.name ?? "",
-        order_index: p.order_index ?? index,
-        categories: reorderAppendedCategories(
-          (p.categories ?? []).map((c: any, categoryIndex: number) => ({
-            id: String(c.id),
-            name: c.name ?? "",
-            order_index: c.order_index ?? categoryIndex,
-          })),
-          categoryAppendOrder[String(p.id)]
-        ),
-      })));
+      const { categoryAppendOrder, phaseAppendOrder } = get();
+      const phases: ApiPhase[] = reorderAppendedPhases(
+        sortPhases(rawPhases.map((p: any, index: number) => ({
+          id: String(p.id),
+          name: p.name ?? "",
+          order_index: p.order_index ?? index,
+          categories: reorderAppendedCategories(
+            (p.categories ?? []).map((c: any, categoryIndex: number) => ({
+              id: String(c.id),
+              name: c.name ?? "",
+              order_index: c.order_index ?? categoryIndex,
+            })),
+            categoryAppendOrder[String(p.id)]
+          ),
+        }))),
+        phaseAppendOrder[id] ?? [],
+      );
       set((s) => ({
         timelines: s.timelines.map((t) => (t.id === id ? { ...t, phases } : t)),
       }));
@@ -345,8 +368,12 @@ export const useScheduleStore = create<ScheduleStore>()(
           order_index: c.order_index ?? categoryIndex,
         })),
       };
-      // Optimistic: append phase to the matching timeline
+      // Record creation order so fetchTimelineDetail places it at the end
       set((s) => ({
+        phaseAppendOrder: {
+          ...s.phaseAppendOrder,
+          [timelineId]: [...(s.phaseAppendOrder[timelineId] ?? []), newPhase.id],
+        },
         timelines: s.timelines.map((t) =>
           t.id === timelineId
             ? { ...t, phases: sortPhases([...(t.phases ?? []), newPhase]) }
@@ -425,6 +452,10 @@ export const useScheduleStore = create<ScheduleStore>()(
   async deletePhase(phaseId, timelineId) {
     // Optimistic
     set((s) => ({
+      phaseAppendOrder: {
+        ...s.phaseAppendOrder,
+        [timelineId]: (s.phaseAppendOrder[timelineId] ?? []).filter((id) => id !== phaseId),
+      },
       timelines: s.timelines.map((t) =>
         t.id === timelineId
           ? { ...t, phases: (t.phases ?? []).filter((p) => p.id !== phaseId) }
@@ -484,7 +515,7 @@ export const useScheduleStore = create<ScheduleStore>()(
 
   // ── Events ────────────────────────────────────────────────────────────────
 
-  async fetchEvents(timelineId, phaseIds?: Set<string>) {
+  async fetchEvents(_timelineId: string, phaseIds?: Set<string>) {
     set({ eventsLoading: true });
     try {
       // Paginate through all pages so we never miss events on page 2+
@@ -587,8 +618,8 @@ export const useScheduleStore = create<ScheduleStore>()(
       }
 
       const eventPayload = { ...event, category: categoryName };
-      const fd = buildEventFormData(eventPayload, phaseId, categoryId);
-      const res: any = await apiClient.post(DJANGO_SCHEDULE.events(), fd);
+      const payload = buildEventJson(eventPayload, phaseId, categoryId);
+      const res: any = await apiClient.post(DJANGO_SCHEDULE.events(), payload);
       // API wraps: { status_code, status, message, data: { id, ... } }
       const realId = String(res?.data?.data?.id ?? res?.data?.id ?? res?.id ?? tempId);
       // Replace temp ID with the real server ID
@@ -600,7 +631,7 @@ export const useScheduleStore = create<ScheduleStore>()(
       await get().fetchTimelineDetail(timelineId);
       return realId;
     } catch (e: any) {
-      console.error("saveEvent API error:", e?.message, apiErrorDetail(e));
+      console.error("saveEvent API error:", e?.message, JSON.stringify(apiErrorDetail(e)));
       set((s) => ({ events: s.events.filter((event) => event.id !== tempId) }));
       return tempId;
     }
@@ -646,15 +677,15 @@ export const useScheduleStore = create<ScheduleStore>()(
       }
 
       const eventPayload = { ...event, category: categoryName };
-      const fd = buildEventFormData(eventPayload, phaseId, categoryId);
+      const payload = buildEventJson(eventPayload, phaseId, categoryId);
       const savedEvent = { ...eventPayload, phaseId, categoryId };
       set((s) => ({
         events: s.events.map((e) => (e.id === id ? { ...e, ...savedEvent } : e)),
       }));
-      await apiClient.patch(DJANGO_SCHEDULE.event(id), fd);
+      await apiClient.patch(DJANGO_SCHEDULE.event(id), payload);
       if (activeTimelineId) await get().fetchTimelineDetail(activeTimelineId);
     } catch (e: any) {
-      console.error("updateEventApi error:", e?.message, apiErrorDetail(e));
+      console.error("updateEventApi error:", e?.message, JSON.stringify(apiErrorDetail(e)));
     }
   },
 
@@ -684,6 +715,7 @@ export const useScheduleStore = create<ScheduleStore>()(
         activeTimelineId: state.activeTimelineId,
         currentMovieId:  state.currentMovieId,
         categoryAppendOrder: state.categoryAppendOrder,
+        phaseAppendOrder:    state.phaseAppendOrder,
       }),
     }
   )
