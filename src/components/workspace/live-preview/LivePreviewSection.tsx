@@ -56,6 +56,9 @@ export default function LivePreviewSection({
   const [gstRate, setGstRate] = useState<number>(5);
   const [gstLoading, setGstLoading] = useState<boolean>(true);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
+  const [selectedDimensionId, setSelectedDimensionId] = useState<string | null>(
+    null,
+  );
 
   const toggleDay = (day: string) => {
     setSelectedDays((prev) => {
@@ -84,7 +87,16 @@ export default function LivePreviewSection({
 
   useEffect(() => {
     setCurrentImageIndex(0);
+
+    const firstDimension = selectedFormat?.custom_dimensions?.[0];
+    setSelectedDimensionId(
+      firstDimension?.id ? String(firstDimension.id) : null,
+    );
   }, [selectedFormat?.id]);
+
+  useEffect(() => {
+    setCurrentImageIndex(0);
+  }, [selectedDimensionId]);
 
   const loadGST = async () => {
     try {
@@ -138,14 +150,30 @@ export default function LivePreviewSection({
     }
   };
 
-  const calculateCustomDimensionsTotalPrice = (format: AdFormat): number => {
-    if (!format.custom_dimensions || format.custom_dimensions.length === 0)
-      return 0;
-    return format.custom_dimensions.reduce((total, dim) => {
-      const dimPrice =
-        typeof dim.price === "string" ? parseFloat(dim.price) : dim.price || 0;
-      return total + dimPrice;
-    }, 0);
+  const isCustomFormat = (format?: AdFormat | null) =>
+    Boolean(
+      format &&
+      (String(format.format_type || "").toLowerCase() === "custom" ||
+        format.custom_dimensions?.length),
+    );
+
+  const getSelectedDimension = (format?: AdFormat | null) => {
+    if (!format?.custom_dimensions?.length) return null;
+
+    return (
+      format.custom_dimensions.find(
+        (dimension) => String(dimension.id) === selectedDimensionId,
+      ) ?? format.custom_dimensions[0]
+    );
+  };
+
+  const getDimensionPrice = (dimension: any): number => {
+    const value =
+      typeof dimension?.price === "string"
+        ? parseFloat(dimension.price)
+        : dimension?.price;
+
+    return Number.isFinite(value) ? value : 0;
   };
 
   const calculatePrice = (
@@ -157,8 +185,8 @@ export default function LivePreviewSection({
     const dayMultiplier = dailyPricing[dayName] || 1.0;
     const positionMultiplier = position.price_multiplier || 1.0;
     let basePrice = 0;
-    if (format.format_type === "custom" || format.custom_dimensions?.length) {
-      basePrice = calculateCustomDimensionsTotalPrice(format);
+    if (isCustomFormat(format)) {
+      basePrice = getDimensionPrice(getSelectedDimension(format));
     } else {
       basePrice = format.base_price || format.price || 0;
     }
@@ -167,11 +195,7 @@ export default function LivePreviewSection({
 
   const getFormatName = (format: AdFormat): string => {
     if (format.name && format.name.trim() !== "") return format.name;
-    if (
-      format.format_type === "custom" ||
-      (format.custom_dimensions && format.custom_dimensions.length > 0)
-    )
-      return "Custom Dimensions";
+    if (isCustomFormat(format)) return "Custom Dimensions";
     return "Standard Format";
   };
 
@@ -182,10 +206,7 @@ export default function LivePreviewSection({
     ) {
       return format.tagline;
     }
-    if (
-      format.format_type === "custom" ||
-      (format.custom_dimensions && format.custom_dimensions.length > 0)
-    ) {
+    if (isCustomFormat(format)) {
       const count = format.custom_dimensions?.length || 0;
       return `${count} custom size${count !== 1 ? "s" : ""}`;
     }
@@ -201,18 +222,14 @@ export default function LivePreviewSection({
       format.name?.toLowerCase().includes("wrap")
     )
       return "";
-    if (
-      format.format_type === "custom" ||
-      (format.custom_dimensions && format.custom_dimensions.length > 0)
-    )
-      return "Varies by selection";
+    if (isCustomFormat(format)) return "Varies by selection";
     if (format.area_sq_cm && format.area_sq_cm < 10)
       return `${format.area_sq_cm} sq cm`;
     return format.area_sq_cm ? `${format.area_sq_cm} sq cm` : "";
   };
 
   const getFormatDisplayPrice = (format: AdFormat): string => {
-    if (format.format_type === "custom" || format.custom_dimensions?.length) {
+    if (isCustomFormat(format)) {
       const totalPrice =
         selectedFormat && selectedPosition
           ? calculateTotalForDays(
@@ -283,8 +300,16 @@ export default function LivePreviewSection({
       ? calculateTotalForDays(selectedFormat, selectedPosition, selectedDays)
       : 0;
 
-    const previewImages = [
+    const selectedDimension = getSelectedDimension(selectedFormat);
+    const dimensionImages = (selectedDimension?.ad_format_image ?? [])
+      .map((item: any) => (typeof item === "string" ? item : item?.image))
+      .filter(Boolean);
+
+    const regularImages = [
       ...(selectedFormat.images ?? []),
+      ...((selectedFormat as any).ad_format_image ?? []).map((item: any) =>
+        typeof item === "string" ? item : item?.image,
+      ),
       ...(!selectedFormat.images?.length && selectedFormat.image
         ? [selectedFormat.image]
         : []),
@@ -294,11 +319,17 @@ export default function LivePreviewSection({
       ...(!selectedFormat.images?.length && (selectedFormat as any).imageUrl
         ? [(selectedFormat as any).imageUrl]
         : []),
-    ].filter(
-      (url, index, images) => Boolean(url) && images.indexOf(url) === index,
+    ];
+
+    const previewImages = (
+      isCustomFormat(selectedFormat) ? dimensionImages : regularImages
+    ).filter(
+      (url: string, index: number, images: string[]) =>
+        Boolean(url) && images.indexOf(url) === index,
     );
 
-    const previewImg = previewImages[currentImageIndex] ?? previewImages[0] ?? null;
+    const previewImg =
+      previewImages[currentImageIndex] ?? previewImages[0] ?? null;
     const hasMultipleImages = previewImages.length > 1;
     return (
       <div className="bg-white dark:bg-gray-900 rounded-xl border border-slate-200 dark:border-gray-800 overflow-hidden">
@@ -625,6 +656,72 @@ export default function LivePreviewSection({
         <div className="lg:col-span-2 space-y-4 md:space-y-5">
           <PreviewCard />
 
+          {selectedFormat && isCustomFormat(selectedFormat) && (
+            <div className="bg-white dark:bg-gray-900 rounded-xl border border-slate-200 dark:border-gray-800 overflow-hidden">
+              <div className="px-4 py-3 border-b border-border bg-white dark:bg-gray-900">
+                <label className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                  <div className="w-1 h-3 bg-[#4880FF]" />
+                  Ad Size & Pricing
+                </label>
+              </div>
+
+              <div className="p-3 bg-slate-50/50 dark:bg-gray-900">
+                <div className="flex gap-2 w-full overflow-x-auto pb-1">
+                  {selectedFormat.custom_dimensions?.map((dimension) => {
+                    const dimensionId = String(dimension.id);
+                    const isSelected =
+                      String(getSelectedDimension(selectedFormat)?.id) ===
+                      dimensionId;
+                    const dimensionPrice = getDimensionPrice(dimension);
+                    const area =
+                      Number(dimension.length || 0) *
+                      Number(dimension.width || 0);
+
+                    return (
+                      <button
+                        key={dimensionId}
+                        type="button"
+                        onClick={() => setSelectedDimensionId(dimensionId)}
+                        className={`w-[50%] rounded-lg border px-3 py-2.5 text-left transition-all ${
+                          isSelected
+                            ? "border-[#4880FF] bg-[#4880FF]/5 ring-1 ring-[#4880FF]/20"
+                            : "border-slate-200 bg-white hover:border-[#4880FF]/40 dark:border-gray-700 dark:bg-gray-900"
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <div>
+                            <div
+                              className={`text-[14px] font-semibold ${
+                                isSelected
+                                  ? "text-[#4880FF]"
+                                  : "text-slate-900 dark:text-white"
+                              }`}
+                            >
+                              {dimension.length} × {dimension.width} cm
+                            </div>
+                            <div className="mt-0.5 text-[11px] text-slate-500">
+                              {area.toLocaleString("en-IN")} cm²
+                            </div>
+                          </div>
+                          <div
+                            className={`text-[13px] font-semibold ${
+                              isSelected
+                                ? "text-[#4880FF]"
+                                : "text-slate-700 dark:text-gray-300"
+                            }`}
+                          >
+                            ₹
+                            {Math.round(dimensionPrice).toLocaleString("en-IN")}
+                          </div>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* Position + Days — 2-col grid, DetailsDrawer style */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* Position */}
@@ -762,6 +859,13 @@ export default function LivePreviewSection({
                   <div className="px-2 py-0.5 rounded text-[11px] font-medium bg-[#4880FF]/5 text-[#4880FF] border border-[#4880FF]/20">
                     {getFormatName(selectedFormat)}
                   </div>
+                  {isCustomFormat(selectedFormat) &&
+                    getSelectedDimension(selectedFormat) && (
+                      <div className="px-2 py-0.5 rounded text-[11px] font-medium bg-[#4880FF]/5 text-[#4880FF] border border-[#4880FF]/20">
+                        {getSelectedDimension(selectedFormat)?.length} ×{" "}
+                        {getSelectedDimension(selectedFormat)?.width} cm
+                      </div>
+                    )}
                   {selectedPosition && (
                     <div className="px-2 py-0.5 rounded text-[11px] font-medium bg-[#4880FF]/5 text-[#4880FF] border border-[#4880FF]/20">
                       {selectedPosition.name}

@@ -541,10 +541,8 @@ export function PublicationDetails({
               <CustomSelect
                 value={formData.schedule}
                 placeholder="Select Schedule"
-                options={(mediaType === "magazine"
-                  ? PUBLICATION_SCHEDULE_OPTIONS
-                  : NEWSPAPER_SCHEDULE_OPTIONS
-                ).map((schedule) => ({
+                options={ NEWSPAPER_SCHEDULE_OPTIONS
+                .map((schedule) => ({
                   value: schedule.value,
                   label: schedule.label,
                 }))}
