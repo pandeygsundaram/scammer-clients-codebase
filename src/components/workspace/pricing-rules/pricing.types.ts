@@ -37,14 +37,7 @@ export interface UIScheduleEntry {
   isOptimistic?: boolean;
 }
 
-export interface SpecialSurcharge {
-  id: string;
-  label: string;
-  startDate: string;
-  endDate: string;
-  multiplier: number;
-  active: boolean;
-}
+
 
 export type DurationType =
   | "Weekly"
