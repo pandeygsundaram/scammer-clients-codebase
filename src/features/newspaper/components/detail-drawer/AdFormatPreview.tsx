@@ -9,18 +9,36 @@ import { formatDimStr, getCategoryLower, getCategoryName, getFormatImages, isCus
 export function AdFormatPreview({
   format,
   selectedCustomDim,
+  images: providedImages,
+  selectedImageIndex,
+  onSelectImage,
   showEnlargeButton = false,
 }: {
   format?: EnrichedAdFormat;
   selectedCustomDim?: CustomDimension | null;
+  images?: Array<{ id?: string; image: string }>;
+  selectedImageIndex?: number;
+  onSelectImage?: (index: number) => void;
   showEnlargeButton?: boolean;
 }) {
   const [isZoomed, setIsZoomed] = useState(false);
-  const [activeImage, setActiveImage] = useState(0);
+  const [internalActiveImage, setInternalActiveImage] = useState(0);
 
-  const images = selectedCustomDim
+  const images = providedImages ?? (selectedCustomDim
     ? getFormatImages(selectedCustomDim as any)
-    : getFormatImages(format);
+    : getFormatImages(format));
+  const requestedImageIndex = selectedImageIndex ?? internalActiveImage;
+  const activeImage = images.length > 0
+    ? Math.min(requestedImageIndex, images.length - 1)
+    : 0;
+  const setActiveImage = (index: number) => {
+    if (onSelectImage) {
+      onSelectImage(index);
+      return;
+    }
+
+    setInternalActiveImage(index);
+  };
   const formatName = format
     ? format.id === CUSTOM_SENTINEL
       ? 'Custom Sized Ad'
@@ -28,8 +46,10 @@ export function AdFormatPreview({
     : '';
 
   useEffect(() => {
-    setActiveImage(0);
-  }, [format?.id, selectedCustomDim?.id]);
+    if (selectedImageIndex === undefined) {
+      setInternalActiveImage(0);
+    }
+  }, [format?.id, selectedCustomDim?.id, selectedImageIndex]);
 
   const renderPlaceholder = (scaled = false) => {
     const scaleStyle = scaled ? { transform: 'scale(3.2)', transformOrigin: 'center' } : {};
