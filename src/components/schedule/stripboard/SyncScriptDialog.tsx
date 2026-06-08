@@ -3,9 +3,12 @@
 import { useState, useEffect } from "react";
 import { RefreshCw, ChevronDown } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
-import { useStripBoardStore, type BreakdownScene } from "@/store/useStripBoardStore";
-import apiClient from "@/lib/api-client";
-import { DJANGO_STRIPBOARD } from "@/lib/apiRoutes";
+import {
+  useStripBoardStore,
+  fetchBreakdownListingRaw,
+  parseBreakdownScene,
+  type BreakdownScene,
+} from "@/store/useStripBoardStore";
 
 interface Props {
   open: boolean;
@@ -38,36 +41,23 @@ export default function SyncScriptDialog({ open, onClose, onSync }: Props) {
     const screenplay = screenplays[0];
     if (!screenplay) return;
     setLoading(true);
-    apiClient.get(DJANGO_STRIPBOARD.breakdownListing(), {
-      params: { screenplay: screenplay.id },
-    }).then((res: any) => {
-      const data: any[] = Array.isArray(res?.data)
-        ? res.data
-        : Array.isArray(res?.data?.results)
-          ? res.data.results
-          : [];
-      const parsed: BreakdownScene[] = data.map((s: any) => ({
-        id: String(s.id),
-        scene_number: s.scene_number ?? 0,
-        scene_label: s.scene_label ?? "",
-        description: s.description ?? "",
-        pages: s.pages ?? "",
-        shoot_location: s.shoot_location ?? null,
-        notes: s.notes ?? null,
-        is_present: s.is_present ?? false,
-      }));
-      setFreshScenes(parsed);
-      const allCurrent = useStripBoardStore.getState().breakdownScenes;
-      const currentMap = new Map(allCurrent.map((s) => [s.scene_number, s]));
-      const firstChanged = parsed.find((s) => {
-        const cur = currentMap.get(s.scene_number);
-        return cur && cur.scene_label !== s.scene_label;
-      });
-      if (firstChanged) {
-        setExpandedNew(new Set([firstChanged.scene_number]));
-        setExpandedOld(new Set([firstChanged.scene_number]));
-      }
-    }).catch(() => {}).finally(() => setLoading(false));
+    fetchBreakdownListingRaw(screenplay.id, activeBoard?.id)
+      .then((listing) => {
+        const parsed = listing.map(parseBreakdownScene);
+        setFreshScenes(parsed);
+        const allCurrent = useStripBoardStore.getState().breakdownScenes;
+        const currentMap = new Map(allCurrent.map((s) => [s.scene_number, s]));
+        const firstChanged = parsed.find((s) => {
+          const cur = currentMap.get(s.scene_number);
+          return cur && cur.scene_label !== s.scene_label;
+        });
+        if (firstChanged) {
+          setExpandedNew(new Set([firstChanged.scene_number]));
+          setExpandedOld(new Set([firstChanged.scene_number]));
+        }
+      })
+      .catch(() => {})
+      .finally(() => setLoading(false));
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 

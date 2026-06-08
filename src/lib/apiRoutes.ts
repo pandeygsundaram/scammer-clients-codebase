@@ -283,7 +283,7 @@ export const DJANGO_STRIPBOARD = {
 
   // Screenplay + breakdown listing (for import dialog)
   screenplayListing: () => `${DJANGO_BASE}/api/stripboard/screenplay-listinig/`,
-  breakdownListing: () => `${DJANGO_BASE}/api/stripboard/breakdown-listinig/`,
+  breakdownListing: () => `${DJANGO_BASE}/api/stripboard/breakdown-listing/`,
 
   // Cast & crew budget listing
   castCrewListing: () => `${DJANGO_BASE}/api/stripboard/cast-crew-listing/`,

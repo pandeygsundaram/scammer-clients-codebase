@@ -224,14 +224,13 @@ export default function StripBoardDashboard() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [movieId]);
 
+  const activeScreenplayId = screenplays[0]?.id;
+
   useEffect(() => {
-    if (!activeBoard) return;
-    const screenplay = screenplays[0];
-    if (screenplay) {
-      fetchBreakdownScenes(screenplay.id, activeBoard.id);
-    }
+    if (!activeBoard || !activeScreenplayId) return;
+    fetchBreakdownScenes(activeScreenplayId, activeBoard.id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeBoard?.id, screenplays.length]);
+  }, [activeBoard?.id, activeScreenplayId]);
 
   const filteredScenes = breakdownScenes.filter((s) => {
     if (tab === "PENDING" && s.is_present) return false;
@@ -628,17 +627,11 @@ export default function StripBoardDashboard() {
                 const comboColor = comboTag
                   ? COMBO_TAG_COLORS[comboTag] ?? "bg-gray-100 text-gray-500"
                   : "";
-                const setting = [
-                  (scene as any).int_ext,
-                  (scene as any).day_night,
-                ]
-                  .filter(Boolean)
-                  .join(" - ") || (comboTag ? comboTag.replace(" / ", " - ") : "—");
-                const { locationLine: displayLocation } = parseSceneLabel(scene.scene_label);
+                const displaySetting = scene.setting ?? "-";
+                const displayLocation = scene.location ?? "-";
                 const displayDescription = scene.is_present
                   ? `Completed sequence #${scene.scene_number}`
                   : `Action sequence awaiting schedule #${scene.scene_number}`;
-                const expandedSetting = setting.replace(" / ", " - ");
                 const castIds = (scene.characters ?? [])
                   .map((character, index) => {
                     const match = String(character).match(/\d+/);
@@ -672,7 +665,7 @@ export default function StripBoardDashboard() {
                     </div>
                     <div className="text-xs font-bold uppercase text-gray-500 text-center">
                       <span className={`px-2 py-1 rounded border ${comboTag ? comboColor : "bg-white border-gray-300 text-gray-600"}`}>
-                        {expandedSetting}
+                        {displaySetting}
                       </span>
                     </div>
                     <div className="font-bold text-sm text-gray-700 truncate">{displayLocation}</div>

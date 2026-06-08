@@ -697,9 +697,9 @@ export default function CallSheetOverlay({
             </div>
 
             {/* Call sheet header */}
-            <div className="flex justify-between items-start pb-5 border-b border-gray-200">
-              <div className="flex-1">
-                <h1 className="text-2xl font-[900] text-gray-900 uppercase tracking-tight leading-none">
+            <div className="flex items-start justify-between gap-4 pb-5 border-b border-gray-200">
+              <div className="min-w-0 flex-1">
+                <h1 className="truncate text-2xl font-[900] text-gray-900 uppercase tracking-tight leading-none">
                   {activeCallSheet?.name ?? "Regular Call"}
                 </h1>
                 <div className="flex items-center gap-2 mt-2 text-sm font-[500] text-gray-500">
@@ -713,14 +713,18 @@ export default function CallSheetOverlay({
                 </div>
               </div>
               <div
-                className="flex flex-none flex-col items-end gap-4 p-0"
-                style={{ width: 208.41, minHeight: 90.5, fontFamily: "Inter, sans-serif" }}
+                className="flex w-[208.41px] shrink-0 flex-col items-end self-stretch gap-4 p-0"
+                style={{ minHeight: 90.5, fontFamily: "Inter, sans-serif" }}
               >
-                <div className="flex w-full flex-col items-end gap-0.5 p-0" style={{ height: 45 }}>
-                  <p className="w-full text-right text-[10px] font-semibold uppercase leading-[15px] tracking-[2px] text-[#99A1AF]">
+                <div className="flex w-full min-w-0 flex-col items-end self-stretch gap-0.5 p-0">
+                  <p className="w-full shrink-0 text-right text-[10px] font-semibold uppercase leading-[15px] tracking-[2px] text-[#99A1AF]">
                     Production
                   </p>
-                  <p className="w-full text-right text-[20px] font-extrabold leading-7 tracking-[-0.5px] text-[#101828]">
+                  <p
+                    className="w-full min-w-0 text-right text-xl font-bold leading-7 tracking-[-0.03125rem] text-[#101828] line-clamp-2 break-words"
+                    style={{ fontFamily: "Inter, sans-serif" }}
+                    title={movieTitle}
+                  >
                     {movieTitle}
                   </p>
                 </div>

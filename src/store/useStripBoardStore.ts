@@ -1,7 +1,13 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import apiClient from "@/lib/api-client";
-import { DJANGO_SCREENPLAY, DJANGO_STRIPBOARD, DJANGO_SCHEDULE } from "@/lib/apiRoutes";
+import {
+  DJANGO_BASE,
+  DJANGO_BREAKDOWN,
+  DJANGO_SCREENPLAY,
+  DJANGO_STRIPBOARD,
+  DJANGO_SCHEDULE,
+} from "@/lib/apiRoutes";
 
 const stripboardDetailRequests = new Map<string, Promise<void>>();
 
@@ -22,6 +28,8 @@ export interface BreakdownScene {
   description: string;
   pages: string;
   shoot_location: string | null;
+  setting: string;
+  location: string;
   elements_count?: number;
   notes: string | null;
   characters?: string[];
@@ -221,7 +229,112 @@ interface StripBoardStore {
 
 // ── Parsers ────────────────────────────────────────────────────────────────────
 
-function parseBreakdownScene(s: any): BreakdownScene {
+function normalizeBreakdownListingItem(raw: any): any {
+  if (!raw || typeof raw !== "object") return raw;
+
+  const nested =
+    raw.breakdown_details ??
+    raw.breakdown_detail ??
+    raw.breakdown_data ??
+    (raw.breakdown && typeof raw.breakdown === "object" ? raw.breakdown : null);
+
+  if (nested && typeof nested === "object") {
+    return {
+      ...nested,
+      ...raw,
+      id: raw.id ?? nested.id,
+      scene_number: raw.scene_number ?? nested.scene_number,
+      scene_label: raw.scene_label ?? nested.scene_label ?? nested.scene_heading,
+      description: raw.description ?? nested.description ?? nested.scene_description,
+      pages: raw.pages ?? nested.pages,
+      time_of_day: raw.time_of_day ?? nested.time_of_day ?? raw.day_night ?? nested.day_night,
+      shoot_location: raw.shoot_location ?? nested.shoot_location,
+      scene_description: raw.scene_description ?? nested.scene_description,
+    };
+  }
+
+  return raw;
+}
+
+function shootLocationName(value: any): string | null {
+  if (!value) return null;
+  if (typeof value === "object") {
+    return value.name ?? value.set_name ?? value.location_name ?? null;
+  }
+  if (typeof value === "string" && value.trim()) return value.trim();
+  return null;
+}
+
+function parseBreakdownSetting(source: any): string {
+  const value = source?.time_of_day ?? source?.day_night ?? source?.dayNight;
+  if (value == null || value === "") return "-";
+  return String(value).trim() || "-";
+}
+
+function parseBreakdownLocation(source: any): string {
+  return (
+    shootLocationName(source?.shoot_location) ||
+    (typeof source?.scene_description === "string" ? source.scene_description.trim() : "") ||
+    (typeof source?.scene_heading === "string" ? source.scene_heading.trim() : "") ||
+    (typeof source?.description === "string" ? source.description.trim() : "") ||
+    "-"
+  );
+}
+
+function mergeBreakdownField(incoming?: string, existing?: string): string {
+  const pick = (value?: string) => (value && value !== "-" ? value : undefined);
+  return pick(incoming) ?? pick(existing) ?? incoming ?? existing ?? "-";
+}
+
+function extractBreakdownListing(res: any): any[] {
+  if (Array.isArray(res)) return res;
+  if (Array.isArray(res?.data)) return res.data;
+  if (Array.isArray(res?.results)) return res.results;
+  if (Array.isArray(res?.data?.results)) return res.data.results;
+  if (Array.isArray(res?.data?.data)) return res.data.data;
+  return asApiList(res);
+}
+
+export async function fetchBreakdownListingRaw(
+  screenplayId: string,
+  stripboardMasterId?: string
+): Promise<any[]> {
+  const stripboardParams: Record<string, string> = { screenplay: screenplayId };
+  if (stripboardMasterId) stripboardParams.stripboard_master = stripboardMasterId;
+
+  const stripboardUrls = [
+    DJANGO_STRIPBOARD.breakdownListing(),
+    `${DJANGO_BASE}/api/stripboard/breakdown-listinig/`,
+  ];
+
+  for (const url of stripboardUrls) {
+    try {
+      const res = await apiClient.get(url, { params: stripboardParams });
+      const list = extractBreakdownListing(res);
+      if (list.length > 0) return list;
+    } catch {
+      // Stripboard listing may not be deployed — fall through to breakdown API.
+    }
+  }
+
+  const breakdownUrls = [
+    DJANGO_BREAKDOWN.byScreenplay(screenplayId),
+    DJANGO_BREAKDOWN.byScreenplayV2(screenplayId),
+  ];
+
+  for (const url of breakdownUrls) {
+    try {
+      const res = await apiClient.get(url);
+      return extractBreakdownListing(res);
+    } catch {
+      // try next source
+    }
+  }
+
+  return [];
+}
+
+export function parseBreakdownScene(s: any): BreakdownScene {
   if (typeof s === "string") {
     return {
       id: s,
@@ -230,6 +343,8 @@ function parseBreakdownScene(s: any): BreakdownScene {
       description: "",
       pages: "",
       shoot_location: null,
+      setting: "-",
+      location: "-",
       elements_count: 0,
       notes: null,
       characters: [],
@@ -237,20 +352,23 @@ function parseBreakdownScene(s: any): BreakdownScene {
       is_present: true,
     };
   }
+
+  const source = normalizeBreakdownListingItem(s);
+
   return {
-    id: String(s.id),
-    scene_number: s.scene_number ?? 0,
-    scene_label: s.scene_label ?? s.description ?? "",
-    description: s.description ?? "",
-    pages: s.pages ?? "",
-    shoot_location: typeof s.shoot_location === "object" && s.shoot_location !== null
-      ? (s.shoot_location as any).name ?? null
-      : s.shoot_location ?? null,
-    elements_count: s.elements_count ?? 0,
-    notes: s.notes ?? null,
-    characters: s.characters ?? s.preview?.characters ?? [],
-    preview: s.preview,
-    is_present: s.is_present ?? false,
+    id: String(source.id),
+    scene_number: source.scene_number ?? 0,
+    scene_label: source.scene_label ?? source.scene_heading ?? source.description ?? "",
+    description: source.description ?? "",
+    pages: source.pages ?? "",
+    shoot_location: shootLocationName(source.shoot_location),
+    setting: parseBreakdownSetting(source),
+    location: parseBreakdownLocation(source),
+    elements_count: source.elements_count ?? 0,
+    notes: source.notes ?? null,
+    characters: source.characters ?? source.preview?.characters ?? [],
+    preview: source.preview,
+    is_present: source.is_present ?? false,
   };
 }
 
@@ -503,6 +621,8 @@ function mergeBreakdownScenes(scenes: BreakdownScene[]): BreakdownScene[] {
       description: scene.description || existing.description,
       pages: scene.pages || existing.pages,
       shoot_location: scene.shoot_location ?? existing.shoot_location,
+      setting: mergeBreakdownField(scene.setting, existing.setting),
+      location: mergeBreakdownField(scene.location, existing.location),
       elements_count: scene.elements_count ?? existing.elements_count,
       notes: scene.notes ?? existing.notes,
       characters: scene.characters?.length ? scene.characters : existing.characters,
@@ -1075,6 +1195,11 @@ export const useStripBoardStore = create<StripBoardStore>()(
                 ),
               };
             });
+
+            const screenplayId = get().screenplays[0]?.id;
+            if (screenplayId) {
+              await get().fetchBreakdownScenes(screenplayId, id);
+            }
           } catch (e: any) {
             console.error("fetchStripboardDetail error:", e?.message);
           }
@@ -1118,18 +1243,21 @@ export const useStripBoardStore = create<StripBoardStore>()(
       async fetchBreakdownScenes(screenplayId, stripboardMasterId) {
         set({ scenesLoading: true });
         try {
-          const baseParams: Record<string, string> = { screenplay: screenplayId };
-          if (stripboardMasterId) baseParams.stripboard_master = stripboardMasterId;
+          const listing = await fetchBreakdownListingRaw(screenplayId, stripboardMasterId);
+          const remoteScenes = listing.map(parseBreakdownScene);
 
-          const res = await apiClient
-            .get(DJANGO_STRIPBOARD.breakdownListing(), { params: baseParams })
-            .catch(() => ({ data: [] }));
-          const remoteScenes = asApiList(res).map(parseBreakdownScene);
+          if (remoteScenes.length === 0) {
+            console.warn(
+              "fetchBreakdownScenes: no scenes returned for screenplay",
+              screenplayId
+            );
+          }
+
           set((s) => ({
             breakdownScenes: applyPlacedStatus(
               mergeBreakdownScenes([
-                ...remoteScenes,
                 ...breakdownScenesFromMasters(s.stripboardMasters),
+                ...remoteScenes,
               ]),
               s.stripboardMasters,
               s.placedSceneMap
