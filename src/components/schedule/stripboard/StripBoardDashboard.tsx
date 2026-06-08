@@ -906,7 +906,7 @@ export default function StripBoardDashboard() {
                   top: callTimeAnchor.top,
                   left: Math.min(
                     callTimeAnchor.left,
-                    window.innerWidth - 528
+                    window.innerWidth - 513
                   ),
                 }}
                 onClick={(e) => e.stopPropagation()}
