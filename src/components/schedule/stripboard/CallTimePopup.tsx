@@ -147,8 +147,8 @@ export default function CallTimePopup({ day, onSelectDate, onAddCustomCallSheet,
   );
 
   const handleOpenCustomForm = (event: MouseEvent<HTMLButtonElement>) => {
-    const panelWidth = 372;
-    const panelHeight = 190;
+    const panelWidth = 222;
+    const panelHeight = 112;
     const gap = 2;
     const overlap = 6;
     const rect = event.currentTarget.getBoundingClientRect();
@@ -318,65 +318,89 @@ export default function CallTimePopup({ day, onSelectDate, onAddCustomCallSheet,
 
         {showCustomForm && (
           <div
-            className="absolute z-30 flex flex-col items-start rounded-md border border-[#E2E8F0] bg-white p-[6px_10px] shadow-lg"
+            className="absolute z-30 box-border flex flex-col items-start overflow-hidden bg-white shadow-lg"
             style={{
-              width: 372,
-              height: 190,
+              width: 222,
+              height: 112,
+              padding: "4px 8px",
               top: customFormPosition.top,
               left: customFormPosition.left,
               right: customFormPosition.right,
             }}
           >
-            <span className="mb-2 text-[15px] font-extrabold uppercase leading-5 tracking-[1.2px] text-[#90A1B9]">
+            <p
+              className="h-[14px] w-[184px] shrink-0 text-[9px] font-bold uppercase leading-[14px] tracking-[0.45px] text-[#90A1B9]"
+              style={{ fontFamily: "Poppins, Inter, sans-serif" }}
+            >
               Custom Call Sheet
-            </span>
-            <div className="ml-7 w-[320px]">
-              <input
-                placeholder="Name (e.g. Split Shift)"
-                value={customName}
-                onChange={(event) => setCustomName(event.target.value)}
-                className="h-9 w-full rounded-[8px] border border-[#E2E8F0] px-5 text-[12px] font-medium leading-4 text-[#90A1B9] outline-none placeholder:text-[#90A1B9]"
-              />
-              <div className="mt-2 flex gap-8">
-                <div className="w-36">
-                  <span className="mb-0.5 block text-[9px] font-medium uppercase leading-[14px] tracking-[0.45px] text-[#6B7280]">
-                    Start
-                  </span>
+            </p>
+
+            <div className="flex h-[62px] w-[206px] shrink-0 flex-col items-center self-stretch pt-1">
+              <div className="flex h-5 w-[190px] shrink-0 items-center">
+                <input
+                  placeholder="Name (e.g. Split Shift)"
+                  value={customName}
+                  onChange={(e) => setCustomName(e.target.value)}
+                  className="box-border h-5 w-[190px] rounded border border-[#E2E8F0] bg-white pl-2 text-[10px] font-medium leading-3 text-[#0A0A0A] outline-none placeholder:text-[#90A1B9]"
+                />
+              </div>
+
+              <div className="flex h-[38px] w-[190px] shrink-0 items-center gap-2">
+                <div className="flex h-9 w-[90px] flex-col">
+                  <div className="flex h-4 flex-col pb-0.5">
+                    <span
+                      className="h-[14px] text-[9px] font-medium uppercase leading-[14px] tracking-[0.45px] text-[#6B7280]"
+                      style={{ fontFamily: "Poppins, Inter, sans-serif" }}
+                    >
+                      Start
+                    </span>
+                  </div>
                   <input
                     type="time"
                     value={customStart}
-                    onChange={(event) => setCustomStart(event.target.value)}
-                    className="h-8 w-full rounded-[8px] border border-[#E2E8F0] px-3 text-[12px] text-[#64748B] outline-none"
+                    onChange={(e) => setCustomStart(e.target.value)}
+                    className="box-border h-5 w-[90px] rounded border border-[#E2E8F0] bg-white px-1 text-[9px] text-[#64748B] outline-none"
                   />
                 </div>
-                <div className="w-36">
-                  <span className="mb-0.5 block text-[9px] font-medium uppercase leading-[14px] tracking-[0.45px] text-[#6B7280]">
-                    End
-                  </span>
+                <div className="flex h-[38px] w-[92px] flex-col">
+                  <div className="flex h-4 flex-col pb-0.5">
+                    <span
+                      className="h-[14px] text-[9px] font-medium uppercase leading-[14px] tracking-[0.45px] text-[#4A5565]"
+                      style={{ fontFamily: "Poppins, Inter, sans-serif" }}
+                    >
+                      End
+                    </span>
+                  </div>
                   <input
                     type="time"
                     value={customEnd}
-                    onChange={(event) => setCustomEnd(event.target.value)}
-                    className="h-8 w-full rounded-[8px] border border-[#E2E8F0] px-3 text-[12px] text-[#64748B] outline-none"
+                    onChange={(e) => setCustomEnd(e.target.value)}
+                    className="box-border h-[22px] w-[92px] rounded border border-[#E2E8F0] bg-white px-1 text-[9px] text-[#64748B] outline-none"
                   />
                 </div>
               </div>
             </div>
-            <div className="mt-3 grid w-[352px] grid-cols-[1fr_92px] gap-5">
-              <button
-                type="button"
-                onClick={handleAddCustomCallSheet}
-                className="h-10 rounded-[8px] bg-[#8FADEB] text-[12px] font-semibold text-white"
-              >
-                Add
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowCustomForm(false)}
-                className="h-10 rounded-[8px] border border-[#CBD5E1] text-[12px] font-semibold text-[#7D93B3]"
-              >
-                Back
-              </button>
+
+            <div className="flex w-[198px] flex-col self-center pt-1">
+              <div className="flex h-[21px] items-start gap-3">
+                <button
+                  type="button"
+                  onClick={handleAddCustomCallSheet}
+                  disabled={!customName.trim() || !customStart || !customEnd}
+                  className="h-[21px] w-[140px] shrink-0 rounded bg-[#155DFC] text-[10px] font-bold leading-[15px] text-white transition enabled:cursor-pointer enabled:opacity-100 disabled:opacity-40"
+                  style={{ fontFamily: "Poppins, Inter, sans-serif" }}
+                >
+                  Add
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowCustomForm(false)}
+                  className="box-border h-[21px] w-[46px] shrink-0 cursor-pointer rounded border border-[#E2E8F0] bg-white text-[10px] font-medium leading-[15px] text-[#90A1B9]"
+                  style={{ fontFamily: "Poppins, Inter, sans-serif" }}
+                >
+                  Back
+                </button>
+              </div>
             </div>
           </div>
         )}
