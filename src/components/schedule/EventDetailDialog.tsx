@@ -145,14 +145,12 @@ export default function EventDetailDialog({ event, onClose, onEdit }: Props) {
         {/* Scrollable Body */}
         <div
           className="overflow-y-auto flex-1"
-          style={{ padding: "8px 24px 16px", display: "flex", flexDirection: "column", gap: 24 }}
+          style={{ padding: "8px 24px 16px", display: "flex", flexDirection: "column", gap: 24, minHeight: 0 }}
         >
           {/* Metadata Grid */}
-          <div style={{ position: "relative", height: 51 }}>
+          <div style={{ display: "flex", flexDirection: "row" }}>
             {/* Production Phase */}
-            <div
-              style={{ position: "absolute", top: 0, left: 0, right: "50%", display: "flex", flexDirection: "column", gap: 4.5 }}
-            >
+            <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 4.5 }}>
               <span
                 style={{
                   fontFamily: "Inter, sans-serif",
@@ -181,9 +179,7 @@ export default function EventDetailDialog({ event, onClose, onEdit }: Props) {
               </div>
             </div>
             {/* Category */}
-            <div
-              style={{ position: "absolute", top: 0, left: "50%", right: 0, display: "flex", flexDirection: "column", gap: 4.5 }}
-            >
+            <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 4.5 }}>
               <span
                 style={{
                   fontFamily: "Inter, sans-serif",
