@@ -346,8 +346,8 @@ const handleDelete = async () => {
                
                 <input
                   type="number"
-                  step="0.1"
-                  min="0.1"
+                  step="0.01"
+                  min="0.01"
                   placeholder="1.3"
                   value={formData.price_multiplier}
                   onChange={(e) =>

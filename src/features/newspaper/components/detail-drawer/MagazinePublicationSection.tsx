@@ -70,11 +70,12 @@ export function MagazineIssuesSection({
   onToggleIssue?: (issueId: string) => void;
 }) {
 
+  console.log("Rendering MagazineIssuesSection with issues:", issues);
   
   return (
     <div>
       <SectionLabel>
-        Publication Dates{" "}
+        Publication Datesm{" "}
         <span className="text-[#4880FF] bg-[#4880FF]/10 px-1.5 py-0 rounded text-[9px] font-bold">
           ({selectedIssueIds.length})
         </span>

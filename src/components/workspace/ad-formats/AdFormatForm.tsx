@@ -962,7 +962,7 @@ export default function AdFormatForm({
                   type="button"
                   onClick={handleAddDimensionEntry}
                   disabled={!tempLength || !tempWidth}
-                  className="w-full h-11 bg-[#9DB8FA] hover:bg-[#7FA2F7] text-white font-semibold text-sm shadow-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed rounded-md flex items-center justify-center gap-2"
+                  className="w-full h-11 bg-[#4880FF] hover:bg-[#7FA2F7] text-white font-semibold text-sm shadow-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed rounded-md flex items-center justify-center gap-2"
                 >
                   <Plus className="w-4 h-4" />
                   Add Dimension
