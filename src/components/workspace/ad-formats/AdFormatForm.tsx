@@ -18,6 +18,7 @@ interface CustomDimension {
   images: File[];
   imagePreviews: string[];
   existingImageUrls: string[];
+  existingImageIds: string[];
 }
 
 type MediaType = "newsagency" | "magazine";
@@ -61,6 +62,7 @@ export default function AdFormatForm({
   const [categoriesLoading, setCategoriesLoading] = useState(true);
   // Existing image URLs from the server (shown when editing — not File objects)
   const [existingImageUrls, setExistingImageUrls] = useState<string[]>([]);
+  const [existingImageIds, setExistingImageIds] = useState<string[]>([]);
 
   // Images currently selected for the custom dimension being added
   const [tempImages, setTempImages] = useState<File[]>([]);
@@ -81,14 +83,33 @@ export default function AdFormatForm({
       | "regular"
       | "custom";
 
-    // Pre-populate existing image URLs so user sees them (and we keep them if no new upload)
-    const existingImgs: string[] = [];
-    if ((editingFormat as any).images?.length > 0) {
-      existingImgs.push(...(editingFormat as any).images.filter(Boolean));
-    } else if ((editingFormat as any).image) {
-      existingImgs.push((editingFormat as any).image);
+    // Keep URLs for preview, but retain image IDs separately for update payloads.
+    const existingImageEntries = Array.isArray((editingFormat as any).ad_format_image)
+      ? (editingFormat as any).ad_format_image
+      : [];
+
+    const existingImgs: string[] = existingImageEntries
+      .map((entry: any) =>
+        typeof entry === "string" ? entry : entry?.image,
+      )
+      .filter(Boolean);
+
+    const existingIds: string[] = existingImageEntries
+      .map((entry: any) =>
+        typeof entry === "object" && entry !== null ? entry.id : null,
+      )
+      .filter(Boolean);
+
+    if (existingImgs.length === 0) {
+      if ((editingFormat as any).images?.length > 0) {
+        existingImgs.push(...(editingFormat as any).images.filter(Boolean));
+      } else if ((editingFormat as any).image) {
+        existingImgs.push((editingFormat as any).image);
+      }
     }
+
     setExistingImageUrls(existingImgs);
+    setExistingImageIds(existingIds);
 
     if (ftype === "regular") {
       setFormData({
@@ -126,8 +147,12 @@ export default function AdFormatForm({
       ) {
         setCustomDimensions(
           editingFormat.custom_dimensions.map((dim) => {
-            const urls = Array.isArray((dim as any).ad_format_image)
+            const imageEntries = Array.isArray((dim as any).ad_format_image)
               ? (dim as any).ad_format_image
+              : [];
+
+            const urls = imageEntries.length > 0
+              ? imageEntries
                   .map((entry: any) =>
                     typeof entry === "string" ? entry : entry?.image,
                   )
@@ -136,6 +161,12 @@ export default function AdFormatForm({
                 ? [(dim as any).image]
                 : [];
 
+            const ids = imageEntries
+              .map((entry: any) =>
+                typeof entry === "object" && entry !== null ? entry.id : null,
+              )
+              .filter(Boolean);
+
             return {
               id: (dim as any).id,
               length: dim.length?.toString() || "",
@@ -143,6 +174,7 @@ export default function AdFormatForm({
               images: [],
               imagePreviews: [],
               existingImageUrls: urls,
+              existingImageIds: ids,
             };
           }),
         );
@@ -218,6 +250,9 @@ export default function AdFormatForm({
     setExistingImageUrls((previous) =>
       previous.filter((_, imageIndex) => imageIndex !== index),
     );
+    setExistingImageIds((previous) =>
+      previous.filter((_, imageIndex) => imageIndex !== index),
+    );
   };
 
   const handleStandardImageRemove = (index: number) => {
@@ -286,6 +321,7 @@ export default function AdFormatForm({
         images: tempImages,
         imagePreviews: tempImagePreviews,
         existingImageUrls: [],
+        existingImageIds: [],
       },
     ]);
     setTempLength("");
@@ -310,6 +346,7 @@ export default function AdFormatForm({
       imagePreviews: [],
     });
     setExistingImageUrls([]);
+    setExistingImageIds([]);
     setCustomDimensions([]);
     setCustomPrice("25");
     setTempImages([]);
@@ -349,8 +386,8 @@ export default function AdFormatForm({
           fd.append("format_type", "regular");
           fd.append("media_type", mediaType);
 
-          existingImageUrls.forEach((url, index) => {
-            fd.append(`existing_images[${index}]`, url);
+          existingImageIds.forEach((imageId, index) => {
+            fd.append(`existing_images[${index}]`, imageId);
           });
 
           formData.images.forEach((image, index) => {
@@ -436,10 +473,10 @@ export default function AdFormatForm({
               );
             }
 
-            dimension.existingImageUrls.forEach((url, imageIndex) => {
+            dimension.existingImageIds.forEach((imageId, imageIndex) => {
               fd.append(
                 `custom_dimensions[${dimensionIndex}][existing_images][${imageIndex}]`,
-                url,
+                imageId,
               );
             });
 
