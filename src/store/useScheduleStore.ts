@@ -24,6 +24,14 @@ const STATUS_FROM_API: Record<string, EventStatus> = {
   "Needs Review": "Needs Review",
 };
 
+// Reverse map: display format → API format used in PATCH/POST bodies (snake_case)
+const STATUS_TO_API: Record<string, string> = {
+  "In Progress": "in_progress",
+  "On Hold": "on_hold",
+  "Needs Review": "needs_review",
+  "Completed": "completed",
+};
+
 type EventWriteOptions = { includeDetails?: boolean; includeMembers?: boolean; includeTaskIds?: boolean };
 
 // Normalise any string into a known PhaseKey; fall back to the raw name so custom phases never bleed into "Development"
@@ -113,6 +121,7 @@ function buildEventFormData(
   fd.append("category", categoryId);
   fd.append("start_date", event.startDate);
   fd.append("end_date", event.endDate);
+  fd.append("status", STATUS_TO_API[event.status] ?? event.status);
   if (options?.includeDetails ?? true) {
     fd.append("note", event.notes ?? "");
 
@@ -497,9 +506,10 @@ export const useScheduleStore = create<ScheduleStore>()(
               if ((s.pendingEventUpdates ?? []).includes(serverEvent.id)) return existing;
               return {
                 ...serverEvent,
-                // Notes: prefer server value when present; fall back to locally-cached
-                // value because the timeline-detail API often omits notes from embedded events.
+                // Notes/status: prefer server value when present; fall back to locally-cached
+                // value because the timeline-detail API sometimes omits these from embedded events.
                 notes: serverEvent.notes || existing.notes || "",
+                status: serverEvent.status || existing.status || "In Progress",
                 tasks: (() => {
                   if (!serverEvent.tasks?.length) return existing.tasks ?? [];
                   const serverIds = new Set(serverEvent.tasks.map((t) => t.id));
@@ -734,9 +744,10 @@ export const useScheduleStore = create<ScheduleStore>()(
             phaseId: parsed.phaseId || existing?.phaseId,
             category: parsed.category || existing?.category || parsed.category,
             categoryId: parsed.categoryId || existing?.categoryId,
-            // Prefer the server's note when present; fall back to locally-cached value
-            // because the GET response occasionally omits the field for older events.
+            // Prefer server values when present; fall back to locally-cached values
+            // because the GET response occasionally omits these fields for older events.
             notes: parsed.notes || existing?.notes || "",
+            status: parsed.status || existing?.status || "In Progress",
             tasks: (() => {
               // Server tasks are truth for known records; preserve local-only tasks
               // (non-numeric UUID IDs) whose text isn't covered by a server task.
