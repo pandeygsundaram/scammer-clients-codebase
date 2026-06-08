@@ -23,6 +23,7 @@ export interface AdFormat {
     length: number;
     width: number;
     image?: string;
+    ad_format_image?: Array<string | { image?: string }>;
     price?: number | string;
   }>;
   created_at?: string;
@@ -50,7 +51,7 @@ export interface AdFormatCreateCustom {
   custom_dimensions: Array<{
     length: number;
     width: number;
-    image?: File | null;
+    images?: File[];
   }>;
 }
 
@@ -168,12 +169,22 @@ async getAll(mediaType: MediaType = "newsagency"): Promise<AdFormat[]> {
         });
       }
 
-      format.custom_dimensions.forEach((dim, index) => {
-        formData.append(`custom_dimensions[${index}][length]`, dim.length.toString());
-        formData.append(`custom_dimensions[${index}][width]`, dim.width.toString());
-        if (dim.image) {
-          formData.append(`custom_dimensions[${index}][image]`, dim.image);
-        }
+      format.custom_dimensions.forEach((dim, dimensionIndex) => {
+        formData.append(
+          `custom_dimensions[${dimensionIndex}][length]`,
+          dim.length.toString(),
+        );
+        formData.append(
+          `custom_dimensions[${dimensionIndex}][width]`,
+          dim.width.toString(),
+        );
+
+        dim.images?.forEach((image, imageIndex) => {
+          formData.append(
+            `custom_dimensions[${dimensionIndex}][images][${imageIndex}]`,
+            image,
+          );
+        });
       });
     }
 

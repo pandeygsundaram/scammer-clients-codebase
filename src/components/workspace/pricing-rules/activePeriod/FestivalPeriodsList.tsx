@@ -12,6 +12,8 @@ type Props = {
 };
 
 export function FestivalPeriodsList({ festivals, onEdit, onToggle, onDelete }: Props) {
+
+  
   return (
     <div className="bg-white rounded-lg shadow-sm border border-gray-200">
       <div className="px-6 py-5 border-b border-gray-200">
@@ -27,7 +29,11 @@ export function FestivalPeriodsList({ festivals, onEdit, onToggle, onDelete }: P
             {festivals.map((festival, index) => {
               const isActive = festival.active === true;
               const uniqueKey = festival.id ? String(festival.id) : `festival-${index}`;
+const multiplier = Number(festival.price_increase);
+const percentageChange = (multiplier - 1) * 100;
 
+const isPriceIncrease = percentageChange > 0;
+const isPriceDecrease = percentageChange < 0;
               return (
                 <motion.div
                   key={uniqueKey}
@@ -38,16 +44,32 @@ export function FestivalPeriodsList({ festivals, onEdit, onToggle, onDelete }: P
                 >
                   <div className="flex items-start justify-between mb-3">
                     <div>
-                      <div className="flex items-center gap-2 mb-2">
-                        <h4 className={`font-semibold ${isActive ? "text-gray-900" : "text-gray-400"}`}>{festival.name}</h4>
-                        <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${isActive ? "bg-green-100 text-green-700" : "bg-gray-200 text-gray-500"}`}>
-                          {isActive ? "Active" : "Inactive"}
-                        </span>
-                      </div>
+            <div className="flex items-center gap-2 mb-2">
+  <h4
+    className={`font-semibold ${
+      isActive ? "text-gray-900" : "text-gray-400"
+    }`}
+  >
+    {festival.name}
+  </h4>
 
-                      <p className={`text-sm font-medium mb-1 ${isActive ? "text-blue-600" : "text-gray-400"}`}>
-                        +{festival.price_increase}% increase
-                      </p>
+  <span
+    className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium ${
+      !isActive
+        ? "border-gray-200 bg-gray-100 text-gray-400"
+        : isPriceIncrease
+          ? "border-blue-200 bg-blue-50 text-blue-500"
+          : isPriceDecrease
+            ? "border-orange-200 bg-orange-50 text-orange-600"
+            : "border-gray-200 bg-gray-50 text-gray-500"
+    }`}
+  >
+    {percentageChange > 0 ? "+" : ""}
+    {percentageChange.toFixed(0)}%
+  </span>
+</div>
+
+
 
                       <p className={`text-sm flex items-center gap-1 ${isActive ? "text-gray-500" : "text-gray-400"}`}>
                         <Calendar className="w-4 h-4" />

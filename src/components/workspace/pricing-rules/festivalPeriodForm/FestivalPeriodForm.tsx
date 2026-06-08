@@ -5,7 +5,7 @@ import { Plus } from "lucide-react";
 import type { FestivalPeriod } from "@/lib/api/festivalPeriods";
 import DateRangePicker from "@/components/ui/DateRangePicker";
 import { FestivalFormState } from "../pricing.types";
-import { getTodayDate,getMultiplierDisplay } from "../pricing.helpers";
+import { getTodayDate } from "../pricing.helpers";
 
 
 type Props = {
@@ -41,7 +41,7 @@ export function FestivalPeriodForm({
       <div className="p-6">
         <div className="mb-6 bg-blue-50/50 border border-blue-200 rounded-lg p-4 flex gap-3">
           <p className="text-[14px] text-blue-800">
-            <span className="font-semibold">Calculation Note:</span> Enter percentage increase (e.g., 30 for 30% increase). This overrides the daily multiplier during the specified period.
+            <span className="font-semibold">Calculation Note:</span> Enter the direct price multiplier (e.g., 1.3 for a 30% increase). This overrides the daily multiplier during the specified period.
           </p>
         </div>
 
@@ -67,34 +67,82 @@ export function FestivalPeriodForm({
             />
           </div>
 
-          <div>
-            <label className="block text-sm text-slate-700 mb-2 font-medium">Price Increase (%)</label>
-            <div className="relative">
-              <input
-                type="number"
-                step="1"
-                min="0"
-                placeholder="30"
-                value={form.price_increase}
-                onChange={(e) => setForm({ ...form, price_increase: e.target.value })}
-                className="w-full pr-20 pl-2 py-2 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-gray-900 placeholder-gray-400"
-                required
-              />
-              {form.price_increase && (
-                <div className="absolute right-3 top-1/2 -translate-y-1/2 text-blue-600 font-semibold text-sm pointer-events-none">
-                  {getMultiplierDisplay(Number.parseFloat(form.price_increase))}
-                </div>
-              )}
-            </div>
+          <div className="space-y-2">
+            {(() => {
+              const multiplier = Number.parseFloat(form.price_increase);
+              const hasValidMultiplier = Number.isFinite(multiplier);
+              const percentageChange = hasValidMultiplier
+                ? (multiplier - 1) * 100
+                : 0;
+              const isIncrease = hasValidMultiplier && multiplier > 1;
+              const isDecrease = hasValidMultiplier && multiplier < 1;
 
-            {form.price_increase && (
-              <div className="mt-3 p-3 bg-blue-50 border border-blue-200 rounded-lg">
-                <p className="text-sm text-gray-700"><span className="font-medium">Example Calculation:</span></p>
-                <p className="text-sm text-blue-700 font-semibold mt-1">
-                  Base ₹1,00,000 → Final ₹{(100000 * (1 + Number.parseFloat(form.price_increase || "0") / 100)).toLocaleString("en-IN")}
-                </p>
-              </div>
-            )}
+              return (
+                <>
+                  <div className="flex items-center justify-between gap-3">
+                    <label className="block text-sm font-semibold text-slate-700">
+                      Price Multiplier
+                    </label>
+
+                    {hasValidMultiplier && (
+                      <span
+                        className="inline-flex shrink-0 items-center rounded-lg px-2.5 py-1 text-xs font-medium"
+                        style={{
+                          color: isIncrease
+                            ? "#059669"
+                            : isDecrease
+                              ? "#C2410C"
+                              : "#64748B",
+                          backgroundColor: isIncrease
+                            ? "#ECFDF5"
+                            : isDecrease
+                              ? "#FFF7ED"
+                              : "#F8FAFC",
+                          border: `1px solid ${
+                            isIncrease
+                              ? "#A7F3D0"
+                              : isDecrease
+                                ? "#FCD34D"
+                                : "#CBD5E1"
+                          }`,
+                        }}
+                      >
+                        {multiplier === 1
+                          ? "0% no change"
+                          : `${percentageChange > 0 ? "+" : ""}${percentageChange.toFixed(
+                              1,
+                            )}% ${isIncrease ? "price increase" : "price decrease"}`}
+                      </span>
+                    )}
+                  </div>
+
+                  <input
+                    type="number"
+                    step="0.1"
+                    min="0.1"
+                    placeholder="1.0"
+                    value={form.price_increase}
+                    onChange={(e) =>
+                      setForm({ ...form, price_increase: e.target.value })
+                    }
+                    className="flex h-11 w-full rounded-md border-0 bg-slate-100 px-3 py-2 text-sm font-normal text-slate-900 transition-all focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#4880FF] focus:ring-offset-0"
+                    required
+                  />
+
+                  {hasValidMultiplier && (
+                    <div className="mt-4 rounded-lg border border-blue-200 bg-blue-50 p-4">
+                      <p className="text-sm text-gray-700">
+                        <span className="font-medium">Example Calculation:</span>
+                      </p>
+                      <p className="mt-1 text-sm font-semibold text-blue-700">
+                        Base ₹1,00,000 → Final ₹
+                        {(100000 * multiplier).toLocaleString("en-IN")}
+                      </p>
+                    </div>
+                  )}
+                </>
+              );
+            })()}
           </div>
 
           {editingFestival ? (

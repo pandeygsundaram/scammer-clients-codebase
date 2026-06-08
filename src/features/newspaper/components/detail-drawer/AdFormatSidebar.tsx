@@ -43,7 +43,7 @@ export function AdFormatSidebar({
         </h4>
       </div>
 
-      <ScrollArea className="flex-1 bg-slate-50/50">
+      <ScrollArea className="flex-1 bg-slate-50/50 overflow-y-scroll">
         <div className="p-4 space-y-4 pb-6">
           {isLoading ? (
             <LoadingSpinner />

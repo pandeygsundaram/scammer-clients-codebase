@@ -37,14 +37,7 @@ export interface UIScheduleEntry {
   isOptimistic?: boolean;
 }
 
-export interface SpecialSurcharge {
-  id: string;
-  label: string;
-  startDate: string;
-  endDate: string;
-  percent: number;
-  active: boolean;
-}
+
 
 export type DurationType =
   | "Weekly"
@@ -78,7 +71,7 @@ export interface SpecialSurcharge {
   label: string;
   startDate: string;
   endDate: string;
-  percent: number;
+  multiplier: number;
   active: boolean;
 }
 
@@ -109,7 +102,7 @@ export interface SurchargeFormState {
   label: string;
   start: Date | undefined;
   end: Date | undefined;
-  percent: string;
+  multiplier: number | 1;
   startOpen: boolean;
   endOpen: boolean;
 }

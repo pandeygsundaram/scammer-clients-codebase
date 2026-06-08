@@ -75,7 +75,7 @@ export const SurchargeListItemStory: Story = {
         surcharge={{
           id: "surcharge-1",
           label: "Diwali Special",
-          percent: 30,
+          multiplier: 3,
           startDate: "01 Nov 2026",
           endDate: "07 Nov 2026",
           active: true,

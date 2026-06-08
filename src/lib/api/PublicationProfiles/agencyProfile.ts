@@ -52,7 +52,7 @@ export interface UpdateProfilePayload {
   estd_year?: string | null;
   campaign_tax?: number;
   languages?: string[];
-  image?: string;
+  image?: string | File;
   media_type?: string; // ✅ required so backend saves to the correct profile
   state?: string[];
   city?: string[];
@@ -122,7 +122,9 @@ getStates: async function (): Promise<LocationItem[]> {
 
       const formData = new FormData();
 Object.entries(bodyPayload).forEach(([key, value]) => {
-  if (Array.isArray(value)) {
+  if (value instanceof File) {
+    formData.append(key, value);
+  } else if (Array.isArray(value)) {
     value.forEach((v, index) => {
       if (v !== undefined && v !== null && String(v).trim() !== "") {
         formData.append(`${key}[${index}]`, String(v));

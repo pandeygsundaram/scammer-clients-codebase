@@ -89,32 +89,7 @@ export const DURATION_OPTIONS: {
 
 export const DEFAULT_DURATION_TYPE: DurationType = 'Monthly';
 
-export const DEFAULT_SURCHARGES: SpecialSurcharge[] = [
-  {
-    id: '1',
-    label: 'Diwali Special Edition',
-    startDate: '2025-10-20',
-    endDate: '2025-11-15',
-    percent: 60,
-    active: true,
-  },
-  {
-    id: '2',
-    label: 'Annual Fashion Issue',
-    startDate: '2025-09-01',
-    endDate: '2025-09-30',
-    percent: 40,
-    active: true,
-  },
-  {
-    id: '3',
-    label: 'Year-End Special',
-    startDate: '2025-12-15',
-    endDate: '2026-01-05',
-    percent: 25,
-    active: false,
-  },
-];
+
 
 export const BASE_EXAMPLE_PRICE = 100000;
 
