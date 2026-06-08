@@ -297,6 +297,18 @@ function normalizeAssignedMembers(members: any[]): Pick<ScheduleEvent, "assigned
   };
 }
 
+function normalizeAttachments(raw: any[]): Array<{ name: string; fileType: string }> {
+  return (raw ?? [])
+    .filter((a: any) => a && (a.name || a.file_name || a.filename))
+    .map((a: any) => ({
+      name: a.name ?? a.file_name ?? a.filename ?? "",
+      fileType:
+        a.file_type ?? a.fileType ?? a.extension ??
+        (a.name ?? a.file_name ?? a.filename ?? "").split(".").pop()?.toUpperCase() ??
+        "FILE",
+    }));
+}
+
 // Parse a single event object from the API into our ScheduleEvent shape
 function parseApiEvent(e: any): ScheduleEvent {
   const phaseName = e.phase?.name ?? e.phase_name ?? "";
@@ -319,6 +331,7 @@ function parseApiEvent(e: any): ScheduleEvent {
     assignedMemberLabels: normalizedMembers.assignedMemberLabels,
     assignedMemberAssignmentIds: normalizedMembers.assignedMemberAssignmentIds,
     notes: e.note ?? e.notes ?? "",
+    attachments: normalizeAttachments(e.attachments ?? e.files ?? e.documents ?? []),
   };
 }
 
@@ -538,6 +551,9 @@ export const useScheduleStore = create<ScheduleStore>()(
                 assignedMemberLabels: hasHumanMemberLabels(serverEvent)
                   ? serverEvent.assignedMemberLabels
                   : existing.assignedMemberLabels ?? [],
+                attachments: serverEvent.attachments?.length
+                  ? serverEvent.attachments
+                  : existing.attachments ?? [],
               };
             });
             return { events: dedupeEventsById(merged), eventsLoading: false };
@@ -780,6 +796,9 @@ export const useScheduleStore = create<ScheduleStore>()(
             assignedMemberLabels: hasHumanMemberLabels(parsed)
               ? parsed.assignedMemberLabels
               : existing?.assignedMemberLabels ?? [],
+            attachments: parsed.attachments?.length
+              ? parsed.attachments
+              : existing?.attachments ?? [],
           };
           set((state) => ({
             events: dedupeEventsById(
@@ -967,6 +986,7 @@ export const useScheduleStore = create<ScheduleStore>()(
                     notes: event.notes ?? parsedSaved.notes,
                     tasks: event.tasks,
                     assignedMembers: event.assignedMembers,
+                    attachments: event.attachments ?? existing.attachments ?? [],
                     assignedMemberLabels: event.assignedMemberLabels?.length
                       ? event.assignedMemberLabels
                       : hasHumanMemberLabels(parsedSaved)

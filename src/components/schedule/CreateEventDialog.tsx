@@ -168,6 +168,7 @@ export default function CreateEventDialog({ open, onClose, onSave, initial, phas
   const [memberRoleFilter, setMemberRoleFilter] = useState("All");
   const [notes, setNotes] = useState(initial?.notes ?? "");
   const [attachments, setAttachments] = useState<File[]>([]);
+  const [existingAttachments, setExistingAttachments] = useState<Array<{ name: string; fileType: string }>>(initial?.attachments ?? []);
   const [saving, setSaving] = useState(false);
   const [savingToStripboard, setSavingToStripboard] = useState(false);
   const memberRef = useRef<HTMLDivElement | null>(null);
@@ -248,6 +249,7 @@ export default function CreateEventDialog({ open, onClose, onSave, initial, phas
     setMembers(dedupeStringList(initial.assignedMembers ?? []));
     setNotes(initial.notes ?? "");
     setAttachments([]);
+    setExistingAttachments(initial.attachments ?? []);
     setMemberDetails(() => {
       const next: Record<string, { avatar: string; role: string; name: string }> = {};
       dedupeStringList(initial.assignedMembers ?? []).forEach((memberId) => {
@@ -400,7 +402,10 @@ export default function CreateEventDialog({ open, onClose, onSave, initial, phas
       assignedMembers: selectedMembers,
       assignedMemberLabels: selectedMemberLabels,
       notes,
-      attachments: attachments.map((f) => ({ name: f.name, fileType: f.name.split(".").pop()?.toUpperCase() ?? "FILE" })),
+      attachments: [
+        ...existingAttachments,
+        ...attachments.map((f) => ({ name: f.name, fileType: f.name.split(".").pop()?.toUpperCase() ?? "FILE" })),
+      ],
     };
   }
 
@@ -841,8 +846,21 @@ export default function CreateEventDialog({ open, onClose, onSave, initial, phas
                 }}
               />
             </label>
-            {attachments.length > 0 && (
+            {(existingAttachments.length > 0 || attachments.length > 0) && (
               <div className="mt-2 space-y-1.5">
+                {existingAttachments.map((file, idx) => (
+                  <div key={`existing-${idx}`} className="flex items-center justify-between rounded-lg border border-gray-200 px-3 py-2">
+                    <span className="text-xs text-gray-700 truncate pr-2">{file.name}</span>
+                    <span className="text-xs text-gray-400 uppercase mr-2">{file.fileType}</span>
+                    <button
+                      type="button"
+                      onClick={() => setExistingAttachments((prev) => prev.filter((_, i) => i !== idx))}
+                      className="text-gray-400 hover:text-red-500 transition"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ))}
                 {attachments.map((file, idx) => (
                   <div key={`${file.name}-${idx}`} className="flex items-center justify-between rounded-lg border border-gray-200 px-3 py-2">
                     <span className="text-xs text-gray-700 truncate pr-2">{file.name}</span>
