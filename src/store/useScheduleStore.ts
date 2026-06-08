@@ -9,20 +9,22 @@ import { v4 as uuid } from "uuid";
 
 const STATUS_FROM_API: Record<string, EventStatus> = {
   // snake_case variants
-  "in_progress":   "In Progress",
-  "on_hold":       "On Hold",
-  "needs_review":  "Needs Review",
-  "completed":     "Completed",
+  "in_progress": "In Progress",
+  "on_hold": "On Hold",
+  "needs_review": "Needs Review",
+  "completed": "Completed",
   // Hyphen variants (actual API returns "In-Progress")
-  "In-Progress":   "In Progress",
-  "On-Hold":       "On Hold",
-  "Needs-Review":  "Needs Review",
-  "Completed":     "Completed",
+  "In-Progress": "In Progress",
+  "On-Hold": "On Hold",
+  "Needs-Review": "Needs Review",
+  "Completed": "Completed",
   // Already-correct variants
-  "In Progress":   "In Progress",
-  "On Hold":       "On Hold",
-  "Needs Review":  "Needs Review",
+  "In Progress": "In Progress",
+  "On Hold": "On Hold",
+  "Needs Review": "Needs Review",
 };
+
+type EventWriteOptions = { includeDetails?: boolean; includeMembers?: boolean; includeTaskIds?: boolean };
 
 // Normalise any string into a known PhaseKey; fall back to the raw name so custom phases never bleed into "Development"
 function toPhaseKey(name: string): PhaseKey {
@@ -98,39 +100,42 @@ function reorderAppendedPhases(
   }));
 }
 
-// Build a JSON payload from an event + resolved IDs.
-// `status` is intentionally excluded — the API rejects all known string
-// formats ("in_progress", "In-Progress", "In Progress") with a 400.
-// The backend owns the status value; we only send data we can reliably write.
-function buildEventJson(
+// Build the nested event write payload in the format the Django endpoint accepts.
+function buildEventFormData(
   event: Omit<ScheduleEvent, "id">,
   phaseId: string,
   categoryId: string,
-): Record<string, any> {
-  const payload: Record<string, any> = {
-    name: event.name,
-    phase: phaseId,
-    category: categoryId,
-    start_date: event.startDate,
-    end_date: event.endDate,
-    note: event.notes ?? "",
-  };
+  options?: EventWriteOptions,
+): FormData {
+  const fd = new FormData();
+  fd.append("name", event.name);
+  fd.append("phase", phaseId);
+  fd.append("category", categoryId);
+  fd.append("start_date", event.startDate);
+  fd.append("end_date", event.endDate);
+  if (options?.includeDetails ?? true) {
+    fd.append("note", event.notes ?? "");
 
-  const tasks = event.tasks.filter((task) => task.text.trim());
-  if (tasks.length > 0) {
-    // Note: API has a typo — "desciption" (missing 'r')
-    payload.tasks = tasks.map((task) => ({
-      desciption: task.text,
-      is_completed: task.done,
-    }));
+    event.tasks.filter((task) => task.text.trim()).forEach((task, index) => {
+      // Note: API has a typo — "desciption" (missing 'r')
+      fd.append(`tasks[${index}][desciption]`, task.text);
+      fd.append(`tasks[${index}][is_completed]`, task.done ? "true" : "false");
+      // Include server IDs only for update-in-place flows. Full edit saves use
+      // replacement semantics, so task IDs are omitted after old rows are deleted.
+      if ((options?.includeTaskIds ?? true) && !task.id.startsWith("local-")) {
+        fd.append(`tasks[${index}][id]`, task.id);
+      }
+    });
   }
 
   const members = event.assignedMembers.filter((memberId) => isApiId(memberId));
-  if (members.length > 0) {
-    payload.members = members.map((memberId) => ({ member: memberId }));
+  if ((options?.includeDetails ?? true) && (options?.includeMembers ?? true) && members.length > 0) {
+    members.forEach((memberId, index) => {
+      fd.append(`members[${index}][member]`, memberId);
+    });
   }
 
-  return payload;
+  return fd;
 }
 
 function apiErrorDetail(e: any): any {
@@ -141,31 +146,169 @@ function isApiId(value: string): boolean {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value) || /^\d+$/.test(value);
 }
 
+function resolveTimelineForEvent(
+  timelines: ScheduleTimeline[],
+  timelineId: string | null,
+): ScheduleTimeline | undefined {
+  return timelines.find((timeline) => timeline.id === timelineId);
+}
+
+function resolvePhaseAndCategory(
+  timeline: ScheduleTimeline | undefined,
+  event: Omit<ScheduleEvent, "id">,
+): {
+  phaseId: string;
+  categoryId: string;
+  categoryName: string;
+} {
+  const apiPhase = timeline?.phases?.find((phase) => phase.name.toLowerCase() === event.phase.toLowerCase());
+  const apiCategory = apiPhase?.categories.find((category) => category.name.toLowerCase() === event.category.toLowerCase());
+
+  return {
+    phaseId: event.phaseId ?? apiPhase?.id ?? "",
+    categoryId: event.categoryId ?? apiCategory?.id ?? "",
+    categoryName: event.category.trim(),
+  };
+}
+
+function resolveAssignedMemberId(member: any): string {
+  return String(
+    member?.member?.user_account_id
+    ?? member?.member?.user_account
+    ?? member?.member?.user?.id
+    ?? member?.user_account_id
+    ?? member?.user_account
+    ?? member?.user?.id
+    ?? member?.member?.id
+    ?? member?.member
+    ?? member?.id
+    ?? member
+    ?? ""
+  );
+}
+
+function resolveAssignedMemberLabel(member: any): string {
+  return String(
+    member?.member?.screen_name
+    ?? member?.member?.name
+    ?? member?.member?.full_name
+    ?? member?.member?.user?.full_name
+    ?? member?.member?.user?.name
+    ?? member?.member?.user?.screen_name
+    ?? member?.member?.user_account?.full_name
+    ?? member?.member?.user_account?.name
+    ?? member?.member?.profile?.full_name
+    ?? member?.member?.profile?.name
+    ?? member?.member_name
+    ?? member?.member_full_name
+    ?? member?.artist_name
+    ?? member?.talent_name
+    ?? member?.cast_name
+    ?? member?.crew_name
+    ?? member?.artist
+    ?? member?.display_name
+    ?? member?.user_name
+    ?? member?.user?.full_name
+    ?? member?.user?.name
+    ?? member?.user?.screen_name
+    ?? ""
+  ).trim();
+}
+
+function hasHumanMemberLabels(event: Pick<ScheduleEvent, "assignedMemberLabels">): boolean {
+  return (event.assignedMemberLabels ?? []).some((label) => label.trim() && !isApiId(label.trim()));
+}
+
+function dedupeEventsById(events: ScheduleEvent[]): ScheduleEvent[] {
+  const order: string[] = [];
+  const byId = new Map<string, ScheduleEvent>();
+  events.forEach((event) => {
+    if (!event?.id) return;
+    if (!byId.has(event.id)) order.push(event.id);
+    byId.set(event.id, event);
+  });
+  return order.map((id) => byId.get(id)!).filter(Boolean);
+}
+
+function normalizeTasks(tasks: any[]): ScheduleEvent["tasks"] {
+  const byKey = new Map<string, ScheduleEvent["tasks"][number]>();
+  tasks.forEach((task: any) => {
+    const source = task?.task ?? task;
+    const rawId = source?.id != null ? String(source.id) : "";
+    const text = String(
+      source?.desciption
+      ?? source?.description
+      ?? source?.text
+      ?? task?.desciption
+      ?? task?.description
+      ?? task?.text
+      ?? ""
+    ).replace(/\s+/g, " ").trim();
+    const normalized = {
+      id: rawId || `local-${uuid()}`,
+      text,
+      done: Boolean(
+        task?.is_completed
+        ?? task?.done
+        ?? source?.is_completed
+        ?? source?.done
+        ?? false
+      ),
+    };
+    if (!normalized.text) return;
+    const key = normalized.text.toLowerCase();
+    byKey.set(key, byKey.has(key) ? { ...byKey.get(key)!, ...normalized } : normalized);
+  });
+  return Array.from(byKey.values());
+}
+
+function resolveAssignedMemberAssignmentId(member: any): string {
+  if (!member || typeof member !== "object") return "";
+  return member.id != null && member.member != null ? String(member.id) : "";
+}
+
+function normalizeAssignedMembers(members: any[]): Pick<ScheduleEvent, "assignedMembers" | "assignedMemberLabels" | "assignedMemberAssignmentIds"> {
+  const byId = new Map<string, string>();
+  const assignmentIds: Record<string, string> = {};
+  members.forEach((member: any) => {
+    const id = resolveAssignedMemberId(member).trim();
+    const label = resolveAssignedMemberLabel(member);
+    const assignmentId = resolveAssignedMemberAssignmentId(member);
+    if (!id) return;
+    if (assignmentId) assignmentIds[id] = assignmentId;
+    if (!label || isApiId(label)) return;
+    if (!byId.has(id)) {
+      byId.set(id, label);
+    }
+  });
+  return {
+    assignedMembers: Array.from(byId.keys()),
+    assignedMemberLabels: Array.from(byId.values()).filter(Boolean),
+    assignedMemberAssignmentIds: assignmentIds,
+  };
+}
+
 // Parse a single event object from the API into our ScheduleEvent shape
 function parseApiEvent(e: any): ScheduleEvent {
   const phaseName = e.phase?.name ?? e.phase_name ?? "";
-  const phaseId   = e.phase?.id   ?? (typeof e.phase === "string" ? e.phase : "");
-  const catName   = e.category?.name ?? e.category_name ?? (typeof e.category === "string" ? e.category : "");
-  const catId     = e.category?.id   ?? (typeof e.category === "string" ? e.category : "");
+  const phaseId = e.phase?.id ?? (typeof e.phase === "string" ? e.phase : "");
+  const catName = e.category?.name ?? e.category_name ?? (typeof e.category === "string" ? e.category : "");
+  const catId = e.category?.id ?? (typeof e.category === "string" ? e.category : "");
+  const normalizedMembers = normalizeAssignedMembers(e.members ?? []);
   return {
-    id:              String(e.id),
-    name:            e.name ?? "",
-    phase:           toPhaseKey(phaseName),
+    id: String(e.id),
+    name: e.name ?? "",
+    phase: toPhaseKey(phaseName),
     phaseId,
-    category:        catName,
-    categoryId:      catId,
-    status:          STATUS_FROM_API[e.status] ?? "In Progress",
-    startDate:       e.start_date  ?? e.startDate  ?? "",
-    endDate:         e.end_date    ?? e.endDate    ?? "",
-    tasks: (e.tasks ?? []).map((t: any) => ({
-      id:   String(t.id ?? uuid()),
-      text: t.desciption ?? t.description ?? t.text ?? "", // API typo
-      done: t.is_completed ?? t.done ?? false,
-    })),
-    // members[n].member is the user object — extract the user ID
-    assignedMembers: (e.members ?? []).map(
-      (m: any) => m.member?.id ?? m.member ?? m.id ?? String(m)
-    ),
+    category: catName,
+    categoryId: catId,
+    status: STATUS_FROM_API[e.status] ?? "In Progress",
+    startDate: e.start_date ?? e.startDate ?? "",
+    endDate: e.end_date ?? e.endDate ?? "",
+    tasks: normalizeTasks(e.tasks ?? []),
+    assignedMembers: normalizedMembers.assignedMembers,
+    assignedMemberLabels: normalizedMembers.assignedMemberLabels,
+    assignedMemberAssignmentIds: normalizedMembers.assignedMemberAssignmentIds,
     notes: e.note ?? e.notes ?? "",
   };
 }
@@ -180,6 +323,7 @@ interface ScheduleStore {
   error: string | null;
   categoryAppendOrder: Record<string, string[]>;
   phaseAppendOrder: Record<string, string[]>;
+  pendingEventUpdates: string[]; // event IDs currently being saved — blocks stale fetches from overwriting optimistic data
 
   // Timeline API
   fetchTimelines: (movieId: string) => Promise<void>;
@@ -196,9 +340,9 @@ interface ScheduleStore {
   deleteCategory: (categoryId: string, phaseId: string) => Promise<void>;
 
   // Event API
-  fetchEvents: (timelineId: string, phaseIds?: Set<string>) => Promise<void>;
+  fetchEventDetail: (eventId: string) => Promise<ScheduleEvent | null>;
   saveEvent: (event: Omit<ScheduleEvent, "id">, timelineId: string) => Promise<string>;
-  updateEventApi: (id: string, event: Omit<ScheduleEvent, "id">) => Promise<void>;
+  updateEventApi: (id: string, event: Omit<ScheduleEvent, "id">, options?: EventWriteOptions) => Promise<void>;
   deleteEventApi: (id: string) => Promise<void>;
 
   // Local-only resize/drag helpers (no API — purely visual)
@@ -208,514 +352,667 @@ interface ScheduleStore {
 export const useScheduleStore = create<ScheduleStore>()(
   persist(
     (set, get) => ({
-  timelines: [],
-  events: [],
-  activeTimelineId: null,
-  currentMovieId: null,
-  loading: false,
-  eventsLoading: false,
-  error: null,
-  categoryAppendOrder: {},
-  phaseAppendOrder: {},
+      timelines: [],
+      events: [],
+      activeTimelineId: null,
+      currentMovieId: null,
+      loading: false,
+      eventsLoading: false,
+      error: null,
+      categoryAppendOrder: {},
+      phaseAppendOrder: {},
+      pendingEventUpdates: [],
 
-  // ── Timelines ─────────────────────────────────────────────────────────────
+      // ── Timelines ─────────────────────────────────────────────────────────────
 
-  async fetchTimelines(movieId) {
-    set({ loading: true, error: null, currentMovieId: movieId });
-    try {
-      let page = 1;
-      let allData: any[] = [];
-      while (true) {
-        const res: any = await apiClient.get(DJANGO_SCHEDULE.timelines(), {
-          params: { movie: movieId, page },
-        });
-        const payload = res?.data ?? res;
-        const results: any[] = Array.isArray(payload)
-          ? payload
-          : Array.isArray(payload?.results)
-            ? payload.results
-            : [];
-        allData = [...allData, ...results];
-        const hasNext = payload?.page?.next != null || !!payload?.links?.next || !!payload?.next;
-        if (!hasNext || results.length === 0) break;
-        page++;
-        if (page > 20) break;
-      }
-      const timelines: ScheduleTimeline[] = allData.map((t: any, i: number) => ({
-        id: String(t.id),
-        name: t.name ?? "Untitled",
-        type: t.is_scripted ? "scripted" : "blank",
-        color: TIMELINE_COLORS[i % TIMELINE_COLORS.length],
-      }));
-      const firstId = timelines[0]?.id ?? null;
-      const existingId = get().activeTimelineId;
-      // Keep the previously selected timeline if it still exists, otherwise use the first
-      const activeTimelineId = (existingId && timelines.some((t) => t.id === existingId))
-        ? existingId
-        : firstId;
-      set({ timelines, activeTimelineId, events: [], loading: false });
-      if (activeTimelineId) {
-        get().fetchTimelineDetail(activeTimelineId);
-      }
-    } catch (e: any) {
-      set({ loading: false, error: e?.message ?? "Failed to fetch timelines" });
-    }
-  },
+      async fetchTimelines(movieId) {
+        set({ loading: true, error: null, currentMovieId: movieId });
+        try {
+          let page = 1;
+          let allData: any[] = [];
+          while (true) {
+            const res: any = await apiClient.get(DJANGO_SCHEDULE.timelines(), {
+              params: { movie: movieId, page },
+            });
+            const payload = res?.data ?? res;
+            const results: any[] = Array.isArray(payload)
+              ? payload
+              : Array.isArray(payload?.results)
+                ? payload.results
+                : [];
+            allData = [...allData, ...results];
+            const hasNext = payload?.page?.next != null || !!payload?.links?.next || !!payload?.next;
+            if (!hasNext || results.length === 0) break;
+            page++;
+            if (page > 20) break;
+          }
+          const timelines: ScheduleTimeline[] = allData.map((t: any, i: number) => ({
+            id: String(t.id),
+            name: t.name ?? "Untitled",
+            type: t.is_scripted ? "scripted" : "blank",
+            color: TIMELINE_COLORS[i % TIMELINE_COLORS.length],
+          }));
+          const firstId = timelines[0]?.id ?? null;
+          const existingId = get().activeTimelineId;
+          // Keep the previously selected timeline if it still exists, otherwise use the first
+          const activeTimelineId = (existingId && timelines.some((t) => t.id === existingId))
+            ? existingId
+            : firstId;
+          set((s) => ({
+            timelines,
+            activeTimelineId,
+            // Preserve locally-cached events when staying on the same timeline so that
+            // task/member edits survive page reloads (they live in localStorage via partialize).
+            // fetchTimelineDetail will merge server data over them immediately after.
+            events: activeTimelineId === s.activeTimelineId ? s.events : [],
+            loading: false,
+          }));
+          if (activeTimelineId) {
+            get().fetchTimelineDetail(activeTimelineId);
+          }
+        } catch (e: any) {
+          set({ loading: false, error: e?.message ?? "Failed to fetch timelines" });
+        }
+      },
 
-  async createTimeline(name, isScripted, movieId, color) {
-    try {
-      const res: any = await apiClient.post(DJANGO_SCHEDULE.timelines(), {
-        movie: movieId,
-        name,
-        is_scripted: isScripted,
-      });
-      const id = String(res?.id ?? res?.data?.id ?? uuid());
-      const resolvedColor = color ?? TIMELINE_COLORS[get().timelines.length % TIMELINE_COLORS.length];
-      const timeline: ScheduleTimeline = { id, name, type: isScripted ? "scripted" : "blank", color: resolvedColor };
-      // Make the new timeline active and clear events — a brand-new timeline has none
-      set((s) => ({
-        timelines: [...s.timelines, timeline],
-        activeTimelineId: id,
-        events: [],
-      }));
-      get().fetchTimelineDetail(id);
-      return id;
-    } catch (e: any) {
-      const id = uuid();
-      const resolvedColor = color ?? TIMELINE_COLORS[get().timelines.length % TIMELINE_COLORS.length];
-      set((s) => ({
-        timelines: [...s.timelines, { id, name, type: isScripted ? "scripted" : "blank", color: resolvedColor }],
-        activeTimelineId: id,
-        events: [],
-      }));
-      console.error("createTimeline API error:", e?.message);
-      return id;
-    }
-  },
+      async createTimeline(name, isScripted, movieId, color) {
+        try {
+          const res: any = await apiClient.post(DJANGO_SCHEDULE.timelines(), {
+            movie: movieId,
+            name,
+            is_scripted: isScripted,
+          });
+          const id = String(res?.id ?? res?.data?.id ?? uuid());
+          const resolvedColor = color ?? TIMELINE_COLORS[get().timelines.length % TIMELINE_COLORS.length];
+          const timeline: ScheduleTimeline = { id, name, type: isScripted ? "scripted" : "blank", color: resolvedColor };
+          // Make the new timeline active and clear events — a brand-new timeline has none
+          set((s) => ({
+            timelines: [...s.timelines, timeline],
+            activeTimelineId: id,
+            events: [],
+          }));
+          get().fetchTimelineDetail(id);
+          return id;
+        } catch (e: any) {
+          const id = uuid();
+          const resolvedColor = color ?? TIMELINE_COLORS[get().timelines.length % TIMELINE_COLORS.length];
+          set((s) => ({
+            timelines: [...s.timelines, { id, name, type: isScripted ? "scripted" : "blank", color: resolvedColor }],
+            activeTimelineId: id,
+            events: [],
+          }));
+          console.error("createTimeline API error:", e?.message);
+          return id;
+        }
+      },
 
-  async fetchTimelineDetail(id) {
-    try {
-      const res: any = await apiClient.get(DJANGO_SCHEDULE.timeline(id));
-      // API wraps response: { status_code, status, message, data: { id, name, phases, ... } }
-      const detail = res?.data?.data ?? res?.data ?? res;
-      const rawPhases: any[] = detail?.phases ?? [];
-      const { categoryAppendOrder, phaseAppendOrder } = get();
-      const phases: ApiPhase[] = reorderAppendedPhases(
-        sortPhases(rawPhases.map((p: any, index: number) => ({
-          id: String(p.id),
-          name: p.name ?? "",
-          order_index: p.order_index ?? index,
-          categories: reorderAppendedCategories(
-            (p.categories ?? []).map((c: any, categoryIndex: number) => ({
+      async fetchTimelineDetail(id) {
+        try {
+          const res: any = await apiClient.get(DJANGO_SCHEDULE.timeline(id));
+          // API wraps response: { status_code, status, message, data: { id, name, phases, ... } }
+          const detail = res?.data?.data ?? res?.data ?? res;
+          const rawPhases: any[] = detail?.phases ?? [];
+          const { categoryAppendOrder, phaseAppendOrder } = get();
+          const phases: ApiPhase[] = reorderAppendedPhases(
+            sortPhases(rawPhases.map((p: any, index: number) => ({
+              id: String(p.id),
+              name: p.name ?? "",
+              order_index: p.order_index ?? index,
+              categories: reorderAppendedCategories(
+                (p.categories ?? []).map((c: any, categoryIndex: number) => ({
+                  id: String(c.id),
+                  name: c.name ?? "",
+                  order_index: c.order_index ?? categoryIndex,
+                })),
+                categoryAppendOrder[String(p.id)]
+              ),
+            }))),
+            phaseAppendOrder[id] ?? [],
+          );
+          set((s) => ({
+            timelines: s.timelines.map((t) => (t.id === id ? { ...t, phases } : t)),
+          }));
+
+          // Extract events embedded in phases[].categories[].events[]
+          const embeddedEvents: ScheduleEvent[] = [];
+          rawPhases.forEach((p: any) => {
+            (p.categories ?? []).forEach((c: any) => {
+              (c.events ?? []).forEach((e: any) => {
+                embeddedEvents.push(parseApiEvent({
+                  ...e,
+                  phase: { id: String(p.id), name: p.name },
+                  category: { id: String(c.id), name: c.name },
+                }));
+              });
+            });
+          });
+          // Merge server events with local optimistic data instead of replacing.
+          // Events being actively saved (in pendingEventUpdates) are kept as-is
+          // so in-flight task/member changes are never overwritten by a stale GET.
+          set((s) => {
+            const existingById = new Map(s.events.map((e) => [e.id, e]));
+            const merged = embeddedEvents.map((serverEvent) => {
+              const existing = existingById.get(serverEvent.id);
+              if (!existing) return serverEvent;
+              if ((s.pendingEventUpdates ?? []).includes(serverEvent.id)) return existing;
+              return {
+                ...serverEvent,
+                // Notes: prefer server value when present; fall back to locally-cached
+                // value because the timeline-detail API often omits notes from embedded events.
+                notes: serverEvent.notes || existing.notes || "",
+                tasks: (() => {
+                  if (!serverEvent.tasks?.length) return existing.tasks ?? [];
+                  const serverIds = new Set(serverEvent.tasks.map((t) => t.id));
+                  const serverTexts = new Set(
+                    serverEvent.tasks
+                      .map((t) => t.text.replace(/\s+/g, " ").trim().toLowerCase())
+                      .filter(Boolean)
+                  );
+                  const localOnly = (existing.tasks ?? []).filter(
+                    (t) =>
+                      !serverIds.has(t.id) &&
+                      !/^\d+$/.test(t.id) &&
+                      t.text &&
+                      !serverTexts.has(t.text.replace(/\s+/g, " ").trim().toLowerCase())
+                  );
+                  return [...serverEvent.tasks, ...localOnly];
+                })(),
+                assignedMembers: (() => {
+                  if (!serverEvent.assignedMembers?.length) return existing.assignedMembers ?? [];
+                  const serverIds = new Set(serverEvent.assignedMembers);
+                  const localOnly = (existing.assignedMembers ?? []).filter(
+                    (mid) => !serverIds.has(mid)
+                  );
+                  return [...serverEvent.assignedMembers, ...localOnly];
+                })(),
+                assignedMemberLabels: hasHumanMemberLabels(serverEvent)
+                  ? serverEvent.assignedMemberLabels
+                  : existing.assignedMemberLabels ?? [],
+              };
+            });
+            return { events: dedupeEventsById(merged), eventsLoading: false };
+          });
+        } catch (e) {
+          console.error("fetchTimelineDetail error:", e);
+          set({ eventsLoading: false });
+        }
+      },
+
+      setActiveTimeline(id) {
+        set({ activeTimelineId: id, events: [], eventsLoading: true });
+        get().fetchTimelineDetail(id);
+      },
+
+      async createPhase(timelineId, name, categories = []) {
+        try {
+          const body: Record<string, any> = { timeline: timelineId, name };
+          if (categories.length > 0) {
+            body.categories = categories.map((n) => ({ name: n }));
+          }
+          const res: any = await apiClient.post(DJANGO_SCHEDULE.phases(), body);
+          const raw = res?.data?.data ?? res?.data ?? res;
+          const existingPhases = get().timelines.find((t) => t.id === timelineId)?.phases ?? [];
+          const maxOrderIndex = existingPhases.length > 0
+            ? Math.max(...existingPhases.map((p) => p.order_index ?? 0))
+            : -1;
+          const newPhase: ApiPhase = {
+            id: String(raw.id),
+            name: raw.name ?? name,
+            order_index: raw.order_index ?? (maxOrderIndex + 1),
+            categories: (raw.categories ?? []).map((c: any, categoryIndex: number) => ({
               id: String(c.id),
               name: c.name ?? "",
               order_index: c.order_index ?? categoryIndex,
             })),
-            categoryAppendOrder[String(p.id)]
-          ),
-        }))),
-        phaseAppendOrder[id] ?? [],
-      );
-      set((s) => ({
-        timelines: s.timelines.map((t) => (t.id === id ? { ...t, phases } : t)),
-      }));
-
-      // Extract events embedded in phases[].categories[].events[]
-      const embeddedEvents: ScheduleEvent[] = [];
-      rawPhases.forEach((p: any) => {
-        (p.categories ?? []).forEach((c: any) => {
-          (c.events ?? []).forEach((e: any) => {
-            embeddedEvents.push(parseApiEvent({
-              ...e,
-              phase: { id: String(p.id), name: p.name },
-              category: { id: String(c.id), name: c.name },
-            }));
-          });
-        });
-      });
-      set({ events: embeddedEvents, eventsLoading: false });
-      await get().fetchEvents(id, new Set(phases.map((p) => p.id)));
-    } catch (e) {
-      console.error("fetchTimelineDetail error:", e);
-      set({ eventsLoading: false });
-    }
-  },
-
-  setActiveTimeline(id) {
-    set({ activeTimelineId: id, events: [], eventsLoading: true });
-    get().fetchTimelineDetail(id);
-  },
-
-  async createPhase(timelineId, name, categories = []) {
-    try {
-      const body: Record<string, any> = { timeline: timelineId, name };
-      if (categories.length > 0) {
-        body.categories = categories.map((n) => ({ name: n }));
-      }
-      const res: any = await apiClient.post(DJANGO_SCHEDULE.phases(), body);
-      const raw = res?.data?.data ?? res?.data ?? res;
-      const existingPhases = get().timelines.find((t) => t.id === timelineId)?.phases ?? [];
-      const maxOrderIndex = existingPhases.length > 0
-        ? Math.max(...existingPhases.map((p) => p.order_index ?? 0))
-        : -1;
-      const newPhase: ApiPhase = {
-        id: String(raw.id),
-        name: raw.name ?? name,
-        order_index: raw.order_index ?? (maxOrderIndex + 1),
-        categories: (raw.categories ?? []).map((c: any, categoryIndex: number) => ({
-          id: String(c.id),
-          name: c.name ?? "",
-          order_index: c.order_index ?? categoryIndex,
-        })),
-      };
-      // Record creation order so fetchTimelineDetail places it at the end
-      set((s) => ({
-        phaseAppendOrder: {
-          ...s.phaseAppendOrder,
-          [timelineId]: [...(s.phaseAppendOrder[timelineId] ?? []), newPhase.id],
-        },
-        timelines: s.timelines.map((t) =>
-          t.id === timelineId
-            ? { ...t, phases: sortPhases([...(t.phases ?? []), newPhase]) }
-            : t
-        ),
-      }));
-      await get().fetchTimelineDetail(timelineId);
-      return newPhase;
-    } catch (e: any) {
-      console.error("createPhase error:", e?.message);
-      return null;
-    }
-  },
-
-  async createCategory(phaseId, name) {
-    try {
-      const res: any = await apiClient.post(DJANGO_SCHEDULE.categories(), { phase: phaseId, name });
-      const raw = res?.data?.data ?? res?.data ?? res;
-      const existingCats = get().timelines
-        .flatMap((t) => t.phases ?? [])
-        .find((p) => p.id === phaseId)?.categories ?? [];
-      const maxCatIndex = existingCats.length > 0
-        ? Math.max(...existingCats.map((c) => c.order_index ?? 0))
-        : -1;
-      const rawOrderIndex =
-        typeof raw.order_index === "number" && raw.order_index > maxCatIndex
-          ? raw.order_index
-          : undefined;
-      const newCat: ApiCategory = {
-        id: String(raw.id),
-        name: raw.name ?? name,
-        order_index: rawOrderIndex ?? (maxCatIndex + 1),
-      };
-      // Optimistic: append category to the matching phase in every timeline
-      set((s) => ({
-        categoryAppendOrder: {
-          ...s.categoryAppendOrder,
-          [phaseId]: [
-            ...(s.categoryAppendOrder[phaseId] ?? []).filter(
-              (key) => key.toLowerCase() !== categoryOrderKey(newCat).toLowerCase()
+          };
+          // Record creation order so fetchTimelineDetail places it at the end
+          set((s) => ({
+            phaseAppendOrder: {
+              ...s.phaseAppendOrder,
+              [timelineId]: [...(s.phaseAppendOrder[timelineId] ?? []), newPhase.id],
+            },
+            timelines: s.timelines.map((t) =>
+              t.id === timelineId
+                ? { ...t, phases: sortPhases([...(t.phases ?? []), newPhase]) }
+                : t
             ),
-            categoryOrderKey(newCat),
-          ],
-        },
-        timelines: s.timelines.map((t) => ({
-          ...t,
-          phases: (t.phases ?? []).map((p) =>
-            p.id === phaseId
-              ? { ...p, categories: [...p.categories, newCat] }
-              : p
+          }));
+          await get().fetchTimelineDetail(timelineId);
+          return newPhase;
+        } catch (e: any) {
+          console.error("createPhase error:", e?.message);
+          return null;
+        }
+      },
+
+      async createCategory(phaseId, name) {
+        try {
+          const res: any = await apiClient.post(DJANGO_SCHEDULE.categories(), { phase: phaseId, name });
+          const raw = res?.data?.data ?? res?.data ?? res;
+          const existingCats = get().timelines
+            .flatMap((t) => t.phases ?? [])
+            .find((p) => p.id === phaseId)?.categories ?? [];
+          const maxCatIndex = existingCats.length > 0
+            ? Math.max(...existingCats.map((c) => c.order_index ?? 0))
+            : -1;
+          const rawOrderIndex =
+            typeof raw.order_index === "number" && raw.order_index > maxCatIndex
+              ? raw.order_index
+              : undefined;
+          const newCat: ApiCategory = {
+            id: String(raw.id),
+            name: raw.name ?? name,
+            order_index: rawOrderIndex ?? (maxCatIndex + 1),
+          };
+          // Optimistic: append category to the matching phase in every timeline
+          set((s) => ({
+            categoryAppendOrder: {
+              ...s.categoryAppendOrder,
+              [phaseId]: [
+                ...(s.categoryAppendOrder[phaseId] ?? []).filter(
+                  (key) => key.toLowerCase() !== categoryOrderKey(newCat).toLowerCase()
+                ),
+                categoryOrderKey(newCat),
+              ],
+            },
+            timelines: s.timelines.map((t) => ({
+              ...t,
+              phases: (t.phases ?? []).map((p) =>
+                p.id === phaseId
+                  ? { ...p, categories: [...p.categories, newCat] }
+                  : p
+              ),
+            })),
+          }));
+          return newCat;
+        } catch (e: any) {
+          console.error("createCategory error:", e?.message);
+          return null;
+        }
+      },
+
+      async renamePhase(phaseId, name) {
+        // Optimistic
+        set((s) => ({
+          timelines: s.timelines.map((t) => ({
+            ...t,
+            phases: (t.phases ?? []).map((p) => p.id === phaseId ? { ...p, name } : p),
+          })),
+        }));
+        try {
+          await apiClient.patch(DJANGO_SCHEDULE.phase(phaseId), { name });
+        } catch (e: any) {
+          console.error("renamePhase error:", e?.message);
+        }
+      },
+
+      async deletePhase(phaseId, timelineId) {
+        // Optimistic
+        set((s) => ({
+          phaseAppendOrder: {
+            ...s.phaseAppendOrder,
+            [timelineId]: (s.phaseAppendOrder[timelineId] ?? []).filter((id) => id !== phaseId),
+          },
+          timelines: s.timelines.map((t) =>
+            t.id === timelineId
+              ? { ...t, phases: (t.phases ?? []).filter((p) => p.id !== phaseId) }
+              : t
           ),
-        })),
-      }));
-      return newCat;
-    } catch (e: any) {
-      console.error("createCategory error:", e?.message);
-      return null;
-    }
-  },
-
-  async renamePhase(phaseId, name) {
-    // Optimistic
-    set((s) => ({
-      timelines: s.timelines.map((t) => ({
-        ...t,
-        phases: (t.phases ?? []).map((p) => p.id === phaseId ? { ...p, name } : p),
-      })),
-    }));
-    try {
-      await apiClient.patch(DJANGO_SCHEDULE.phase(phaseId), { name });
-    } catch (e: any) {
-      console.error("renamePhase error:", e?.message);
-    }
-  },
-
-  async deletePhase(phaseId, timelineId) {
-    // Optimistic
-    set((s) => ({
-      phaseAppendOrder: {
-        ...s.phaseAppendOrder,
-        [timelineId]: (s.phaseAppendOrder[timelineId] ?? []).filter((id) => id !== phaseId),
+        }));
+        try {
+          await apiClient.delete(DJANGO_SCHEDULE.phase(phaseId));
+        } catch (e: any) {
+          console.error("deletePhase error:", e?.message);
+        }
       },
-      timelines: s.timelines.map((t) =>
-        t.id === timelineId
-          ? { ...t, phases: (t.phases ?? []).filter((p) => p.id !== phaseId) }
-          : t
-      ),
-    }));
-    try {
-      await apiClient.delete(DJANGO_SCHEDULE.phase(phaseId));
-    } catch (e: any) {
-      console.error("deletePhase error:", e?.message);
-    }
-  },
 
-  async renameCategory(categoryId, phaseId, name) {
-    // Optimistic
-    set((s) => ({
-      timelines: s.timelines.map((t) => ({
-        ...t,
-        phases: (t.phases ?? []).map((p) =>
-          p.id === phaseId
-            ? { ...p, categories: p.categories.map((c) => c.id === categoryId ? { ...c, name } : c) }
-            : p
-        ),
-      })),
-    }));
-    try {
-      await apiClient.patch(DJANGO_SCHEDULE.category(categoryId), { name });
-    } catch (e: any) {
-      console.error("renameCategory error:", e?.message);
-    }
-  },
-
-  async deleteCategory(categoryId, phaseId) {
-    // Optimistic
-    set((s) => ({
-      categoryAppendOrder: {
-        ...s.categoryAppendOrder,
-        [phaseId]: (s.categoryAppendOrder[phaseId] ?? []).filter(
-          (key) => key.toLowerCase() !== categoryId.toLowerCase()
-        ),
+      async renameCategory(categoryId, phaseId, name) {
+        // Optimistic
+        set((s) => ({
+          timelines: s.timelines.map((t) => ({
+            ...t,
+            phases: (t.phases ?? []).map((p) =>
+              p.id === phaseId
+                ? { ...p, categories: p.categories.map((c) => c.id === categoryId ? { ...c, name } : c) }
+                : p
+            ),
+          })),
+        }));
+        try {
+          await apiClient.patch(DJANGO_SCHEDULE.category(categoryId), { name });
+        } catch (e: any) {
+          console.error("renameCategory error:", e?.message);
+        }
       },
-      timelines: s.timelines.map((t) => ({
-        ...t,
-        phases: (t.phases ?? []).map((p) =>
-          p.id === phaseId
-            ? { ...p, categories: p.categories.filter((c) => c.id !== categoryId) }
-            : p
-        ),
-      })),
-    }));
-    try {
-      await apiClient.delete(DJANGO_SCHEDULE.category(categoryId));
-    } catch (e: any) {
-      console.error("deleteCategory error:", e?.message);
-    }
-  },
 
-  // ── Events ────────────────────────────────────────────────────────────────
-
-  async fetchEvents(_timelineId: string, phaseIds?: Set<string>) {
-    set({ eventsLoading: true });
-    try {
-      // Paginate through all pages so we never miss events on page 2+
-      let page = 1;
-      let allRaw: any[] = [];
-      while (true) {
-        const res: any = await apiClient.get(DJANGO_SCHEDULE.events(), {
-          params: { page },
-        });
-        const payload = res?.data ?? res;
-        const results: any[] = Array.isArray(payload?.results)
-          ? payload.results
-          : Array.isArray(payload)
-            ? payload
-            : [];
-        allRaw = [...allRaw, ...results];
-        // Stop when there is no next page
-        const hasNext = payload?.page?.next != null || !!payload?.links?.next;
-        if (!hasNext || results.length === 0) break;
-        page++;
-        if (page > 50) break; // hard safety cap
-      }
-
-      const allEvents: ScheduleEvent[] = allRaw.map(parseApiEvent);
-
-      // Filter to only events whose phase belongs to this timeline.
-      // The events endpoint returns all timelines' events; phase IDs are unique per timeline.
-      const events = phaseIds && phaseIds.size > 0
-        ? allEvents.filter((e) => phaseIds.has(e.phaseId ?? ""))
-        : allEvents;
-
-      set({ events, eventsLoading: false });
-    } catch (e: any) {
-      console.error("fetchEvents error:", e?.message);
-      set({ eventsLoading: false });
-    }
-  },
-
-  async saveEvent(event, timelineId) {
-    // Resolve phase/category IDs from the active timeline's phases
-    const { timelines, activeTimelineId } = get();
-    const activeTimeline = timelines.find((t) => t.id === (activeTimelineId ?? timelineId));
-    const apiPhase    = activeTimeline?.phases?.find((p) => p.name.toLowerCase() === event.phase.toLowerCase());
-    const apiCategory = apiPhase?.categories.find((c) => c.name.toLowerCase() === event.category.toLowerCase());
-
-    const phaseId = event.phaseId ?? apiPhase?.id ?? "";
-    let categoryId = event.categoryId ?? apiCategory?.id ?? "";
-    let categoryName = event.category.trim();
-
-    // Optimistic local add so the Gantt updates immediately
-    const tempId = uuid();
-    set((s) => ({
-      events: [...s.events, { ...event, id: tempId, phaseId, categoryId }],
-    }));
-
-    try {
-      if (!phaseId) throw new Error(`Missing phase id for "${event.phase}"`);
-      if (!categoryId) {
-        categoryName = categoryName || "General";
-        const categoryRes: any = await apiClient.post(DJANGO_SCHEDULE.categories(), {
-          phase: phaseId,
-          name: categoryName,
-        });
-        const rawCategory = categoryRes?.data?.data ?? categoryRes?.data ?? categoryRes;
-        categoryId = String(rawCategory?.id ?? "");
-        if (!categoryId) throw new Error(`Missing category id for "${categoryName}"`);
-        const newCategoryKey = categoryId || categoryName.toLowerCase();
+      async deleteCategory(categoryId, phaseId) {
+        // Optimistic
         set((s) => ({
           categoryAppendOrder: {
             ...s.categoryAppendOrder,
-            [phaseId]: [
-              ...(s.categoryAppendOrder[phaseId] ?? []).filter(
-                (key) => key.toLowerCase() !== newCategoryKey.toLowerCase()
-              ),
-              newCategoryKey,
-            ],
+            [phaseId]: (s.categoryAppendOrder[phaseId] ?? []).filter(
+              (key) => key.toLowerCase() !== categoryId.toLowerCase()
+            ),
           },
           timelines: s.timelines.map((t) => ({
             ...t,
             phases: (t.phases ?? []).map((p) =>
               p.id === phaseId
-                ? {
-                    ...p,
-                    categories: [
-                      ...p.categories,
-                      {
-                        id: categoryId,
-                        name: rawCategory?.name ?? categoryName,
-                        order_index: rawCategory?.order_index ?? p.categories.length,
-                      },
-                    ],
-                  }
+                ? { ...p, categories: p.categories.filter((c) => c.id !== categoryId) }
                 : p
             ),
           })),
-          events: s.events.map((e) =>
-            e.id === tempId ? { ...e, category: categoryName, categoryId } : e
-          ),
         }));
-      }
+        try {
+          await apiClient.delete(DJANGO_SCHEDULE.category(categoryId));
+        } catch (e: any) {
+          console.error("deleteCategory error:", e?.message);
+        }
+      },
 
-      const eventPayload = { ...event, category: categoryName };
-      const payload = buildEventJson(eventPayload, phaseId, categoryId);
-      const res: any = await apiClient.post(DJANGO_SCHEDULE.events(), payload);
-      // API wraps: { status_code, status, message, data: { id, ... } }
-      const realId = String(res?.data?.data?.id ?? res?.data?.id ?? res?.id ?? tempId);
-      // Replace temp ID with the real server ID
-      set((s) => ({
-        events: s.events.map((e) =>
-          e.id === tempId ? { ...e, id: realId } : e
-        ),
-      }));
-      await get().fetchTimelineDetail(timelineId);
-      return realId;
-    } catch (e: any) {
-      console.error("saveEvent API error:", e?.message, JSON.stringify(apiErrorDetail(e)));
-      set((s) => ({ events: s.events.filter((event) => event.id !== tempId) }));
-      return tempId;
-    }
-  },
+      // ── Events ────────────────────────────────────────────────────────────────
 
-  async updateEventApi(id, event) {
-    // Optimistic update
-    set((s) => ({
-      events: s.events.map((e) => (e.id === id ? { ...e, ...event } : e)),
-    }));
+      async fetchEventDetail(eventId) {
+        // While updateEventApi is in flight, the store already has the optimistic data.
+        // Fetching from server now would return stale data and undo the optimistic update.
+        if ((get().pendingEventUpdates ?? []).includes(eventId)) {
+          return get().events.find((e) => e.id === eventId) ?? null;
+        }
+        try {
+          const res: any = await apiClient.get(DJANGO_SCHEDULE.event(eventId));
+          const raw = res?.data?.data ?? res?.data ?? res;
+          const existing = get().events.find((event) => event.id === eventId);
+          const parsed = parseApiEvent({
+            ...raw,
+            phase: raw?.phase ?? (existing?.phaseId ? { id: existing.phaseId, name: existing.phase } : undefined),
+            category: raw?.category ?? (existing?.categoryId ? { id: existing.categoryId, name: existing.category } : undefined),
+          });
+          const event = {
+            ...existing,
+            ...parsed,
+            phase: parsed.phase || existing?.phase || parsed.phase,
+            phaseId: parsed.phaseId || existing?.phaseId,
+            category: parsed.category || existing?.category || parsed.category,
+            categoryId: parsed.categoryId || existing?.categoryId,
+            // Prefer the server's note when present; fall back to locally-cached value
+            // because the GET response occasionally omits the field for older events.
+            notes: parsed.notes || existing?.notes || "",
+            tasks: (() => {
+              // Server tasks are truth for known records; preserve local-only tasks
+              // (non-numeric UUID IDs) whose text isn't covered by a server task.
+              // This prevents optimistic new tasks from disappearing when the backend
+              // hasn't persisted them yet, without creating duplicates when it has.
+              if (!parsed.tasks?.length) return existing?.tasks ?? [];
+              const serverIds = new Set(parsed.tasks.map((t) => t.id));
+              const serverTexts = new Set(
+                parsed.tasks
+                  .map((t) => t.text.replace(/\s+/g, " ").trim().toLowerCase())
+                  .filter(Boolean)
+              );
+              const localOnly = (existing?.tasks ?? []).filter(
+                (t) =>
+                  !serverIds.has(t.id) &&
+                  !/^\d+$/.test(t.id) &&
+                  t.text &&
+                  !serverTexts.has(t.text.replace(/\s+/g, " ").trim().toLowerCase())
+              );
+              return [...parsed.tasks, ...localOnly];
+            })(),
+            assignedMembers: (() => {
+              if (!parsed.assignedMembers?.length) return existing?.assignedMembers ?? [];
+              const serverIds = new Set(parsed.assignedMembers);
+              const localOnly = (existing?.assignedMembers ?? []).filter(
+                (mid) => !serverIds.has(mid)
+              );
+              return [...parsed.assignedMembers, ...localOnly];
+            })(),
+            assignedMemberLabels: hasHumanMemberLabels(parsed)
+              ? parsed.assignedMemberLabels
+              : existing?.assignedMemberLabels ?? [],
+          };
+          set((state) => ({
+            events: dedupeEventsById(
+              state.events.some((existingEvent) => existingEvent.id === eventId)
+                ? state.events.map((existingEvent) => (existingEvent.id === eventId ? event : existingEvent))
+                : [...state.events, event]
+            ),
+          }));
+          return event;
+        } catch (e: any) {
+          console.error("fetchEventDetail error:", e?.message, JSON.stringify(apiErrorDetail(e)));
+          return null;
+        }
+      },
 
-    const { timelines, activeTimelineId } = get();
-    const activeTimeline = timelines.find((t) => t.id === activeTimelineId);
-    const apiPhase    = activeTimeline?.phases?.find((p) => p.name.toLowerCase() === event.phase.toLowerCase());
-    const apiCategory = apiPhase?.categories.find((c) => c.name.toLowerCase() === event.category.toLowerCase());
-    const phaseId = event.phaseId ?? apiPhase?.id ?? "";
-    let categoryId = event.categoryId ?? apiCategory?.id ?? "";
-    let categoryName = event.category.trim();
+      async saveEvent(event, timelineId) {
+        const activeId = get().activeTimelineId ?? timelineId;
+        let activeTimeline = resolveTimelineForEvent(get().timelines, activeId);
+        if (!activeTimeline?.phases?.length && activeId) {
+          await get().fetchTimelineDetail(activeId);
+          activeTimeline = resolveTimelineForEvent(get().timelines, activeId);
+        }
 
-    try {
-      if (!phaseId) throw new Error(`Missing phase id for "${event.phase}"`);
-      if (!categoryId) {
-        categoryName = categoryName || "General";
-        const categoryRes: any = await apiClient.post(DJANGO_SCHEDULE.categories(), {
-          phase: phaseId,
-          name: categoryName,
-        });
-        const rawCategory = categoryRes?.data?.data ?? categoryRes?.data ?? categoryRes;
-        categoryId = String(rawCategory?.id ?? "");
-        if (!categoryId) throw new Error(`Missing category id for "${categoryName}"`);
-        const newCategoryKey = categoryId || categoryName.toLowerCase();
+        const { phaseId, categoryId: resolvedCategoryId, categoryName: resolvedCategoryName } = resolvePhaseAndCategory(activeTimeline, event);
+        let categoryId = resolvedCategoryId;
+        let categoryName = resolvedCategoryName;
+
+        // Optimistic local add so the Gantt updates immediately
+        const tempId = uuid();
         set((s) => ({
-          categoryAppendOrder: {
-            ...s.categoryAppendOrder,
-            [phaseId]: [
-              ...(s.categoryAppendOrder[phaseId] ?? []).filter(
-                (key) => key.toLowerCase() !== newCategoryKey.toLowerCase()
-              ),
-              newCategoryKey,
-            ],
-          },
+          events: dedupeEventsById([...s.events, { ...event, id: tempId, phaseId, categoryId }]),
         }));
-      }
 
-      const eventPayload = { ...event, category: categoryName };
-      const payload = buildEventJson(eventPayload, phaseId, categoryId);
-      const savedEvent = { ...eventPayload, phaseId, categoryId };
-      set((s) => ({
-        events: s.events.map((e) => (e.id === id ? { ...e, ...savedEvent } : e)),
-      }));
-      await apiClient.patch(DJANGO_SCHEDULE.event(id), payload);
-      if (activeTimelineId) await get().fetchTimelineDetail(activeTimelineId);
-    } catch (e: any) {
-      console.error("updateEventApi error:", e?.message, JSON.stringify(apiErrorDetail(e)));
-    }
-  },
+        try {
+          if (!phaseId) throw new Error(`Missing phase id for "${event.phase}"`);
+          if (!categoryId) {
+            categoryName = categoryName || "General";
+            const categoryRes: any = await apiClient.post(DJANGO_SCHEDULE.categories(), {
+              phase: phaseId,
+              name: categoryName,
+            });
+            const rawCategory = categoryRes?.data?.data ?? categoryRes?.data ?? categoryRes;
+            categoryId = String(rawCategory?.id ?? "");
+            if (!categoryId) throw new Error(`Missing category id for "${categoryName}"`);
+            const newCategoryKey = categoryId || categoryName.toLowerCase();
+            set((s) => ({
+              categoryAppendOrder: {
+                ...s.categoryAppendOrder,
+                [phaseId]: [
+                  ...(s.categoryAppendOrder[phaseId] ?? []).filter(
+                    (key) => key.toLowerCase() !== newCategoryKey.toLowerCase()
+                  ),
+                  newCategoryKey,
+                ],
+              },
+              timelines: s.timelines.map((t) => ({
+                ...t,
+                phases: (t.phases ?? []).map((p) =>
+                  p.id === phaseId
+                    ? {
+                      ...p,
+                      categories: [
+                        ...p.categories,
+                        {
+                          id: categoryId,
+                          name: rawCategory?.name ?? categoryName,
+                          order_index: rawCategory?.order_index ?? p.categories.length,
+                        },
+                      ],
+                    }
+                    : p
+                ),
+              })),
+              events: s.events.map((e) =>
+                e.id === tempId ? { ...e, category: categoryName, categoryId } : e
+              ),
+            }));
+          }
 
-  async deleteEventApi(id) {
-    // Optimistic remove
-    set((s) => ({ events: s.events.filter((e) => e.id !== id) }));
-    try {
-      await apiClient.delete(DJANGO_SCHEDULE.event(id));
-    } catch (e: any) {
-      console.error("deleteEventApi error:", e?.message);
-    }
-  },
+          const eventPayload = { ...event, category: categoryName };
+          const payload = buildEventFormData(eventPayload, phaseId, categoryId);
+          const res: any = await apiClient.post(DJANGO_SCHEDULE.events(), payload);
+          // API wraps: { status_code, status, message, data: { id, ... } }
+          const realId = String(res?.data?.data?.id ?? res?.data?.id ?? res?.id ?? tempId);
+          // Replace temp ID with the real server ID
+          set((s) => ({
+            events: dedupeEventsById(s.events.map((e) =>
+              e.id === tempId ? { ...e, id: realId } : e
+            )),
+          }));
+          await get().fetchTimelineDetail(timelineId);
+          return realId;
+        } catch (e: any) {
+          console.error("saveEvent API error:", e?.message, JSON.stringify(apiErrorDetail(e)));
+          set((s) => ({ events: s.events.filter((event) => event.id !== tempId) }));
+          return tempId;
+        }
+      },
 
-  // Local-only: used for drag-resize on the Gantt (no API call needed per drag tick)
-  updateEvent(id, updates) {
-    set((s) => ({
-      events: s.events.map((e) => (e.id === id ? { ...e, ...updates } : e)),
-    }));
-  },
+      async updateEventApi(id, event, options) {
+        const previousEvent = get().events.find((existing) => existing.id === id);
+        // Mark in-flight before the optimistic update so fetchEventDetail and
+        // fetchTimelineDetail skip this event while the PATCH is in progress.
+        set((s) => ({
+          pendingEventUpdates: [...(s.pendingEventUpdates ?? []), id],
+          events: dedupeEventsById(s.events.map((e) => (e.id === id ? { ...e, ...event } : e))),
+        }));
+
+        const clearPending = () =>
+          set((s) => ({ pendingEventUpdates: (s.pendingEventUpdates ?? []).filter((pid) => pid !== id) }));
+
+        const activeId = get().activeTimelineId;
+        let activeTimeline = resolveTimelineForEvent(get().timelines, activeId);
+        if (!activeTimeline?.phases?.length && activeId) {
+          await get().fetchTimelineDetail(activeId);
+          activeTimeline = resolveTimelineForEvent(get().timelines, activeId);
+        }
+
+        const { phaseId: resolvedPhaseId, categoryId: resolvedCategoryId, categoryName: resolvedCategoryName } = resolvePhaseAndCategory(activeTimeline, event);
+        // Fall back to the existing event's stored IDs when the timeline phase list
+        // doesn't include this event's phase name yet (e.g. right after creation).
+        const phaseId = resolvedPhaseId || previousEvent?.phaseId || "";
+        let categoryId = resolvedCategoryId || previousEvent?.categoryId || "";
+        let categoryName = resolvedCategoryName;
+
+        try {
+          if (!phaseId) throw new Error(`Missing phase id for "${event.phase}"`);
+          if (!categoryId) {
+            categoryName = categoryName || "General";
+            const categoryRes: any = await apiClient.post(DJANGO_SCHEDULE.categories(), {
+              phase: phaseId,
+              name: categoryName,
+            });
+            const rawCategory = categoryRes?.data?.data ?? categoryRes?.data ?? categoryRes;
+            categoryId = String(rawCategory?.id ?? "");
+            if (!categoryId) throw new Error(`Missing category id for "${categoryName}"`);
+            const newCategoryKey = categoryId || categoryName.toLowerCase();
+            set((s) => ({
+              categoryAppendOrder: {
+                ...s.categoryAppendOrder,
+                [phaseId]: [
+                  ...(s.categoryAppendOrder[phaseId] ?? []).filter(
+                    (key) => key.toLowerCase() !== newCategoryKey.toLowerCase()
+                  ),
+                  newCategoryKey,
+                ],
+              },
+            }));
+          }
+
+          const eventPayload = { ...event, category: categoryName };
+          // Do NOT send task IDs in PATCH — some backends reject the request entirely
+          // when unknown/extra task fields are present, which would prevent even notes
+          // from being saved. We preserve tasks optimistically in the store; the merge
+          // logic in fetchEventDetail handles server reconciliation on re-open.
+          const payload = buildEventFormData(eventPayload, phaseId, categoryId, {
+            ...options,
+            includeTaskIds: false,
+          });
+          const savedEvent = { ...eventPayload, phaseId, categoryId };
+          set((s) => ({
+            events: dedupeEventsById(s.events.map((e) => (e.id === id ? { ...e, ...savedEvent } : e))),
+          }));
+          const patchRes: any = await apiClient.patch(DJANGO_SCHEDULE.event(id), payload);
+
+          const rawSaved = patchRes?.data?.data ?? patchRes?.data ?? patchRes;
+          if (rawSaved?.id) {
+            const parsedSaved = parseApiEvent({
+              ...rawSaved,
+              phase: rawSaved?.phase ?? { id: phaseId, name: event.phase },
+              category: rawSaved?.category ?? { id: categoryId, name: categoryName },
+            });
+            set((s) => ({
+              events: dedupeEventsById(s.events.map((existing) => (
+                existing.id === id
+                  ? {
+                    ...existing,
+                    ...parsedSaved,
+                    phase: parsedSaved.phase || event.phase,
+                    phaseId: parsedSaved.phaseId || phaseId,
+                    category: parsedSaved.category || categoryName,
+                    categoryId: parsedSaved.categoryId || categoryId,
+                    // Always prefer the user's submitted data over the PATCH response —
+                    // the backend may omit nested resources or return stale rows.
+                    notes: event.notes ?? parsedSaved.notes,
+                    tasks: event.tasks,
+                    assignedMembers: event.assignedMembers,
+                    assignedMemberLabels: event.assignedMemberLabels?.length
+                      ? event.assignedMemberLabels
+                      : hasHumanMemberLabels(parsedSaved)
+                        ? parsedSaved.assignedMemberLabels
+                        : existing.assignedMemberLabels ?? [],
+                  }
+                  : existing
+              ))),
+            }));
+          }
+          clearPending();
+        } catch (e: any) {
+          clearPending();
+          if (previousEvent) {
+            set((s) => ({
+              events: dedupeEventsById(s.events.map((existing) => (existing.id === id ? previousEvent : existing))),
+            }));
+          }
+          console.error("updateEventApi error:", e?.message, JSON.stringify(apiErrorDetail(e)));
+        }
+      },
+
+      async deleteEventApi(id) {
+        const previousEvent = get().events.find((event) => event.id === id);
+        // Optimistic remove
+        set((s) => ({ events: s.events.filter((e) => e.id !== id) }));
+        try {
+          await apiClient.delete(DJANGO_SCHEDULE.event(id));
+        } catch (e: any) {
+          if (previousEvent) {
+            set((s) => ({ events: dedupeEventsById([...s.events, previousEvent]) }));
+          }
+          console.error("deleteEventApi error:", e?.message);
+        }
+      },
+
+      // Local-only: used for drag-resize on the Gantt (no API call needed per drag tick)
+      updateEvent(id, updates) {
+        set((s) => ({
+          events: s.events.map((e) => (e.id === id ? { ...e, ...updates } : e)),
+        }));
+      },
     }),
     {
       name: "schedule-storage",
-      // Persist only the shape data — not loading flags or functions.
-      // Events are always re-fetched on mount so we don't persist stale event data.
+      // Persist events alongside shape data so task/member edits survive page reloads.
+      // The backend PATCH only saves scalar fields (name, dates, notes); tasks and members
+      // are optimistic-only and must be stored locally to survive between sessions.
+      // fetchTimelineDetail merges server data over cached events on every mount,
+      // so stale cache is always reconciled with the latest server state.
       partialize: (state) => ({
-        timelines:       state.timelines,
+        timelines: state.timelines,
         activeTimelineId: state.activeTimelineId,
-        currentMovieId:  state.currentMovieId,
+        currentMovieId: state.currentMovieId,
         categoryAppendOrder: state.categoryAppendOrder,
-        phaseAppendOrder:    state.phaseAppendOrder,
+        phaseAppendOrder: state.phaseAppendOrder,
+        events: state.events,
       }),
     }
   )

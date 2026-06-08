@@ -6,6 +6,7 @@ import type { LocationDraft } from "@/components/schedule/stripboard/AddLocation
 interface CallSheetLocationSectionProps {
   location: string;
   locationDetail: string;
+  locationLink?: string;
   onAddAddress: () => void;
   onEditAddress: (draft: LocationDraft) => void;
   onResetAddress: () => void;
@@ -14,6 +15,7 @@ interface CallSheetLocationSectionProps {
 export default function CallSheetLocationSection({
   location,
   locationDetail,
+  locationLink,
   onAddAddress,
   onEditAddress,
   onResetAddress,
@@ -37,7 +39,10 @@ export default function CallSheetLocationSection({
             <p className="text-base font-bold text-gray-900 leading-tight">{location}</p>
             <p className="text-sm font-semibold text-gray-700 mt-0.5 whitespace-pre-line">{locationDetail}</p>
             <a
-              href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${location} ${locationDetail}`.trim())}`}
+              href={
+                locationLink ||
+                `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${location} ${locationDetail}`.trim())}`
+              }
               target="_blank"
               rel="noopener noreferrer"
               className="inline-block text-[10px] font-bold text-blue-600 hover:underline mt-2 uppercase tracking-wide"
@@ -51,7 +56,7 @@ export default function CallSheetLocationSection({
               onClick={() => {
                 const [area = "", cityState = ""] = locationDetail.split("\n");
                 const [city = "", state = ""] = cityState.split(",").map((part) => part.trim());
-                onEditAddress({ name: location, area, city, state, link: "" });
+                onEditAddress({ name: location, area, city, state, pincode: "", link: "" });
               }}
               className="p-1 rounded hover:bg-gray-100 text-gray-400 hover:text-blue-600 transition-colors"
               title="Edit address"

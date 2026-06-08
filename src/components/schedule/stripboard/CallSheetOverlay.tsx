@@ -106,6 +106,8 @@ export default function CallSheetOverlay({
     publishStripboard,
     callSheetForms,
     saveCallSheetForm,
+    saveLocation,
+    clearLocation,
     switchSceneCallSheet,
   } = useStripBoardStore();
   const currentDay =
@@ -134,12 +136,14 @@ export default function CallSheetOverlay({
   const [published, setPublished] = useState(showSuccessOnPublished && currentDay.status === "completed");
   const [location, setLocation] = useState(cached?.location ?? "Film City");
   const [locationDetail, setLocationDetail] = useState(cached?.locationDetail ?? "Goregaon East\nMumbai, Maharashtra");
+  const [locationLink, setLocationLink] = useState(cached?.locationLink ?? "");
   const [locationModalOpen, setLocationModalOpen] = useState(false);
   const [locationDraft, setLocationDraft] = useState<LocationDraft>({
     name: "",
     area: "",
     city: "",
     state: "",
+    pincode: "",
     link: "",
   });
 
@@ -267,7 +271,7 @@ export default function CallSheetOverlay({
       setCustomDepts(nextCustomDepts);
       setDeptNotes(nextDeptNotes);
       saveCallSheetForm(currentDay.id, {
-        location, locationDetail, generalCall, readyToShoot,
+        location, locationDetail, locationLink, generalCall, readyToShoot,
         lunchStart, lunchEnd, estWrap, castRows, crewRows, generalNotes,
         deptNotes: nextDeptNotes,
         customDepts: nextCustomDepts,
@@ -282,18 +286,44 @@ export default function CallSheetOverlay({
 
   function closeLocationModal() {
     setLocationModalOpen(false);
-    setLocationDraft({ name: "", area: "", city: "", state: "", link: "" });
+    setLocationDraft({ name: "", area: "", city: "", state: "", pincode: "", link: "" });
   }
 
   function saveLocationDraft() {
     if (!locationDraft.name.trim()) return;
-    setLocation(locationDraft.name.trim());
-    setLocationDetail(
-      [locationDraft.area, [locationDraft.city, locationDraft.state].filter(Boolean).join(", ")]
-        .filter(Boolean)
-        .join("\n")
-    );
+    const newLocation = locationDraft.name.trim();
+    const newDetail = [
+      locationDraft.area,
+      [locationDraft.city, locationDraft.state, locationDraft.pincode].filter(Boolean).join(", "),
+    ]
+      .filter(Boolean)
+      .join("\n");
+    const newLink = locationDraft.link.trim();
+    setLocation(newLocation);
+    setLocationDetail(newDetail);
+    setLocationLink(newLink);
     closeLocationModal();
+    // Persist to localStorage-backed store so location survives page reloads
+    saveCallSheetForm(currentDay.id, {
+      location: newLocation, locationDetail: newDetail, locationLink: newLink,
+      generalCall, readyToShoot, lunchStart, lunchEnd, estWrap,
+      castRows, crewRows, generalNotes, deptNotes, customDepts,
+    });
+    // Persist to server (fire-and-forget — localStorage is the read-path on reload)
+    saveLocation(currentDay.id, { location_name: newLocation, full_addres: newDetail, maplink: newLink });
+  }
+
+  function handleResetAddress() {
+    setLocation("");
+    setLocationDetail("");
+    setLocationLink("");
+    // Persist cleared state so delete also survives reloads
+    saveCallSheetForm(currentDay.id, {
+      location: "", locationDetail: "", locationLink: "",
+      generalCall, readyToShoot, lunchStart, lunchEnd, estWrap,
+      castRows, crewRows, generalNotes, deptNotes, customDepts,
+    });
+    clearLocation(currentDay.id);
   }
 
   function addCastRow() {
@@ -384,7 +414,7 @@ export default function CallSheetOverlay({
   async function handlePublish() {
     setPublishing(true);
     saveCallSheetForm(currentDay.id, {
-      location, locationDetail, generalCall, readyToShoot,
+      location, locationDetail, locationLink, generalCall, readyToShoot,
       lunchStart, lunchEnd, estWrap, castRows, crewRows, generalNotes, deptNotes, customDepts,
     });
     const dayOk = await publishDay(currentDay.id);
@@ -656,15 +686,13 @@ export default function CallSheetOverlay({
             <CallSheetLocationSection
               location={location}
               locationDetail={locationDetail}
+              locationLink={locationLink}
               onAddAddress={() => setLocationModalOpen(true)}
               onEditAddress={(draft) => {
-                setLocationDraft(draft);
+                setLocationDraft({ ...draft, link: locationLink });
                 setLocationModalOpen(true);
               }}
-              onResetAddress={() => {
-                setLocation("Film City");
-                setLocationDetail("Goregaon East\nMumbai, Maharashtra");
-              }}
+              onResetAddress={handleResetAddress}
             />
 
             {/* Import Cast & Crew Members */}

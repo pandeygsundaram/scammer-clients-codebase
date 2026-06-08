@@ -260,6 +260,7 @@ export const DJANGO_STRIPBOARD = {
 
   // Location
   location: () => `${DJANGO_BASE}/api/stripboard/stripboard-location/`,
+  locationById: (id: string | number) => `${DJANGO_BASE}/api/stripboard/stripboard-location/${id}/`,
 
   // Cast, crew, and talent
   userList: (userType: string) => `${DJANGO_BASE}/api/stripboard/user-list/?user_type=${userType}`,

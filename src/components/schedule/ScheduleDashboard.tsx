@@ -82,29 +82,19 @@ export default function ScheduleDashboard() {
   const {
     timelines, events, activeTimelineId,
     updateEvent, createTimeline, setActiveTimeline, fetchTimelines,
-    saveEvent, updateEventApi, deleteEventApi, fetchTimelineDetail,
+    saveEvent, updateEventApi, deleteEventApi, fetchEventDetail,
     createPhase, renamePhase, deletePhase,
     createCategory, renameCategory, deleteCategory,
   } = useScheduleStore();
   const router = useRouter();
   const movieId = useSelectedMovieId();
 
-  // On mount: fetch timelines (skips if already loaded for same movie thanks to currentMovieId guard).
-  // Then always re-fetch events for the active timeline — events are never persisted.
+  // On mount: fetch timelines; the store resolves and fetches the active timeline detail.
   useEffect(() => {
     if (!movieId) return;
-    fetchTimelines(movieId).then(() => {
-      const { activeTimelineId } = useScheduleStore.getState();
-      if (activeTimelineId) fetchTimelineDetail(activeTimelineId);
-    });
+    fetchTimelines(movieId);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [movieId]);
-
-  // Always re-fetch phases for the active timeline when it changes
-  useEffect(() => {
-    if (activeTimelineId) fetchTimelineDetail(activeTimelineId);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeTimelineId]);
 
   // view state
   const [viewMode, setViewMode] = useState<ViewMode>("Week");
@@ -456,7 +446,7 @@ export default function ScheduleDashboard() {
         const finalEvent = latest.find((e) => e.id === r.eventId);
         if (finalEvent) {
           const { id, ...rest } = finalEvent;
-          apiUpdate(id, rest);
+          apiUpdate(id, rest, { includeDetails: false });
         }
       }
       resizeRef.current = null;
@@ -509,7 +499,7 @@ export default function ScheduleDashboard() {
               ...fresh,
               phase: rowPhase,
               category: rowCategory,
-            });
+            }, { includeDetails: false });
           }
         } else {
           updateEvent(d.eventId, { phase: d.originalPhase, category: d.originalCategory });
@@ -518,7 +508,7 @@ export default function ScheduleDashboard() {
               ...fresh,
               phase: d.originalPhase,
               category: d.originalCategory,
-            });
+            }, { includeDetails: false });
           }
         }
       }
@@ -649,10 +639,16 @@ export default function ScheduleDashboard() {
     router.push("/schedule/strip-board/dashboard");
   }
 
-  function handleSaveEditEvent(ev: Omit<ScheduleEvent, "id">) {
+  async function handleSaveEditEvent(ev: Omit<ScheduleEvent, "id">) {
     if (!editingEvent) return;
-    updateEventApi(editingEvent.id, ev);
+    const eventId = editingEvent.id;
+    const optimisticEvent = { ...ev, id: eventId };
     setEditingEvent(null);
+    setSelectedEvent(optimisticEvent);
+    await updateEventApi(eventId, ev);
+    // Don't re-fetch here — an immediate GET often returns stale tasks/members
+    // before the server has processed the PATCH for nested resources.
+    // The optimistic update (already applied in updateEventApi) is the source of truth.
   }
 
   function handleDeleteEvent() {
@@ -661,9 +657,13 @@ export default function ScheduleDashboard() {
     setEditingEvent(null);
   }
 
-  function handleEditFromDetail() {
-    setEditingEvent(selectedEvent);
+  async function handleEditFromDetail() {
+    if (!selectedEvent) return;
+    const current = selectedEvent;
     setSelectedEvent(null);
+    // Fetch full event detail first so tasks/members are guaranteed populated
+    const detail = await fetchEventDetail(current.id);
+    setEditingEvent(detail ?? current);
   }
 
   async function handleNewTimeline(name: string, type: "scripted" | "blank", color: string) {
@@ -1322,7 +1322,12 @@ export default function ScheduleDashboard() {
                                 style={{ top: laneTop, left: Math.max(0, left) + 2, width: Math.max(0, width - 2), height: EVENT_HEIGHT, backgroundColor: "#EEF2FF", border: "1px solid #A5B4FC", borderRadius: 0, transition: "box-shadow 0.2s" }}
                                 onClick={(e) => {
                                   e.stopPropagation();
-                                  if (!dragRef.current?.moved) setSelectedEvent(ev);
+                                  if (!dragRef.current?.moved) {
+                                    setSelectedEvent(ev);
+                                    fetchEventDetail(ev.id).then((detail) => {
+                                      if (detail) setSelectedEvent(detail);
+                                    });
+                                  }
                                 }}
                                 onMouseDown={(e) => startDragMove(e, ev)}
                               >

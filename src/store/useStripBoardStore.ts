@@ -1,7 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import apiClient from "@/lib/api-client";
-import { api } from "@/lib/api/client";
 import { DJANGO_SCREENPLAY, DJANGO_STRIPBOARD, DJANGO_SCHEDULE } from "@/lib/apiRoutes";
 
 const stripboardDetailRequests = new Map<string, Promise<void>>();
@@ -145,6 +144,7 @@ export interface CallSheetCrewRow { id: string; dept: string; role: string; name
 export interface CallSheetFormData {
   location: string;
   locationDetail: string;
+  locationLink?: string;
   generalCall: string;
   readyToShoot: string;
   lunchStart: string;
@@ -204,6 +204,8 @@ interface StripBoardStore {
   removeScene: (placementId: string, sceneId: string, dayId: string) => Promise<void>;
   switchSceneCallSheet: (placementId: string, dayId: string, callSheetId: string) => Promise<boolean>;
   updateShootingDay: (dayId: string, payload: { shoot_date?: string; date?: string; status?: string; locations?: { location_name: string; full_addres?: string; maplink?: string }[]; call_sheets?: string[]; scene?: string[] }) => Promise<boolean>;
+  saveLocation: (dayId: string, data: { location_name: string; full_addres?: string; maplink?: string }) => Promise<boolean>;
+  clearLocation: (dayId: string) => Promise<boolean>;
   publishDay: (dayId: string) => Promise<boolean>;
   publishStripboard: (stripboardMasterId: string, payload?: any[]) => Promise<boolean>;
   setActiveStripboard: (id: string) => void;
@@ -879,29 +881,31 @@ export const useStripBoardStore = create<StripBoardStore>()(
       },
 
       async dragScene(breakdownId, stripBoardDayId, order, sceneData?) {
+        const previousTimelineDays = get().timelineShootingDays;
         // Optimistic update: mark scene as placed in the day
         set((s) => {
           const scene = sceneData ?? s.breakdownScenes.find((sc) => sc.id === breakdownId);
           if (!scene) return {};
+          const appendScene = (day: StripboardDay): StripboardDay =>
+            day.id === stripBoardDayId
+              ? {
+                  ...day,
+                  scenes: [
+                    ...day.scenes,
+                    { id: `temp-${breakdownId}`, breakdown: { ...scene, is_present: true } },
+                  ],
+                }
+              : day;
           return {
             stripboardMasters: s.stripboardMasters.map((m) =>
               m.id === s.activeStripboardId
                 ? {
                     ...m,
-                    stripboard: m.stripboard.map((day) =>
-                      day.id === stripBoardDayId
-                        ? {
-                            ...day,
-                            scenes: [
-                              ...day.scenes,
-                              { id: `temp-${breakdownId}`, breakdown: { ...scene, is_present: true } },
-                            ],
-                          }
-                        : day
-                    ),
+                    stripboard: m.stripboard.map(appendScene),
                   }
                 : m
             ),
+            timelineShootingDays: s.timelineShootingDays.map(appendScene),
             breakdownScenes: s.breakdownScenes.map((sc) =>
               sc.id === breakdownId ? { ...sc, is_present: true } : sc
             ),
@@ -937,6 +941,16 @@ export const useStripBoardStore = create<StripBoardStore>()(
                   }
                 : m
             ),
+            timelineShootingDays: s.timelineShootingDays.map((day) =>
+              day.id === stripBoardDayId
+                ? {
+                    ...day,
+                    scenes: day.scenes.map((sc) =>
+                      sc.id === `temp-${breakdownId}` ? { ...sc, id: placementId } : sc
+                    ),
+                  }
+                : day
+            ),
           }));
         } catch (e: any) {
           console.error("dragScene error:", e?.message);
@@ -963,6 +977,7 @@ export const useStripBoardStore = create<StripBoardStore>()(
 
             return {
               stripboardMasters: nextMasters,
+              timelineShootingDays: previousTimelineDays,
               breakdownScenes: s.breakdownScenes.map((sc) =>
                 sc.id === breakdownId ? { ...sc, is_present: placedIds.has(breakdownId) } : sc
               ),
@@ -973,6 +988,8 @@ export const useStripBoardStore = create<StripBoardStore>()(
       },
 
       async removeScene(placementId, sceneId, dayId) {
+        const previousTimelineDays = get().timelineShootingDays;
+        const previousMasters = get().stripboardMasters;
         // Optimistic removal
         set((s) => ({
           stripboardMasters: s.stripboardMasters.map((m) =>
@@ -987,6 +1004,11 @@ export const useStripBoardStore = create<StripBoardStore>()(
                 }
               : m
           ),
+          timelineShootingDays: s.timelineShootingDays.map((day) =>
+            day.id === dayId
+              ? { ...day, scenes: day.scenes.filter((sc) => sc.id !== placementId) }
+              : day
+          ),
           breakdownScenes: s.breakdownScenes.map((sc) =>
             sc.id === sceneId ? { ...sc, is_present: false } : sc
           ),
@@ -999,6 +1021,18 @@ export const useStripBoardStore = create<StripBoardStore>()(
         try {
           await apiClient.delete(DJANGO_STRIPBOARD.dragSceneDelete(placementId));
         } catch (e: any) {
+          const placedIds = placedBreakdownIdsFromMasters(previousMasters);
+          const nextPlacedSceneMap = { ...get().placedSceneMap };
+          if (placedIds.has(sceneId)) nextPlacedSceneMap[sceneId] = true;
+          else delete nextPlacedSceneMap[sceneId];
+          set((s) => ({
+            stripboardMasters: previousMasters,
+            timelineShootingDays: previousTimelineDays,
+            breakdownScenes: s.breakdownScenes.map((sc) =>
+              sc.id === sceneId ? { ...sc, is_present: placedIds.has(sceneId) } : sc
+            ),
+            placedSceneMap: nextPlacedSceneMap,
+          }));
           console.error("removeScene error:", e?.message);
         }
       },
@@ -1102,10 +1136,11 @@ export const useStripBoardStore = create<StripBoardStore>()(
           }));
 
           // Refresh the backing lists so updated data stays aligned with API shape.
-          const { currentMovieId, scheduledDays, activeStripboardId } = get();
+          const { currentMovieId, scheduledDays, activeStripboardId, stripboardMasters } = get();
           const day = scheduledDays.find((d) => d.id === dayId);
           if (currentMovieId && day) {
-            await get().fetchScheduledDays(currentMovieId);
+            const activeTimelineId = stripboardMasters.find((master) => master.id === activeStripboardId)?.timelineId;
+            await get().fetchScheduledDays(currentMovieId, activeTimelineId);
           }
           if (activeStripboardId) {
             await get().fetchStripboardDetail(activeStripboardId);
@@ -1131,6 +1166,41 @@ export const useStripBoardStore = create<StripBoardStore>()(
         } catch (e: any) {
           const detail = e?.response?.data ?? e?.data;
           console.error("updateShootingDay error:", e?.message, detail);
+          return false;
+        }
+      },
+
+      async saveLocation(dayId, data) {
+        try {
+          // GET existing location records for this day, then upsert
+          const listRes: any = await apiClient.get(DJANGO_STRIPBOARD.location(), {
+            params: { shooting_day: dayId },
+          });
+          const existing = asApiList(listRes?.data ?? listRes);
+          if (existing.length > 0) {
+            await apiClient.patch(DJANGO_STRIPBOARD.locationById(existing[0].id), data);
+          } else {
+            await apiClient.post(DJANGO_STRIPBOARD.location(), { ...data, shooting_day: dayId });
+          }
+          return true;
+        } catch {
+          return false;
+        }
+      },
+
+      async clearLocation(dayId) {
+        try {
+          const listRes: any = await apiClient.get(DJANGO_STRIPBOARD.location(), {
+            params: { shooting_day: dayId },
+          });
+          const existing = asApiList(listRes?.data ?? listRes);
+          if (existing.length > 0) {
+            await Promise.allSettled(
+              existing.map((loc: any) => apiClient.delete(DJANGO_STRIPBOARD.locationById(loc.id)))
+            );
+          }
+          return true;
+        } catch {
           return false;
         }
       },
