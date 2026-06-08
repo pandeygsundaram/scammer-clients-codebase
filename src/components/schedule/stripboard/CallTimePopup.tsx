@@ -318,7 +318,7 @@ export default function CallTimePopup({ day, onSelectDate, onAddCustomCallSheet,
 
         {showCustomForm && (
           <div
-            className="absolute z-30 box-border flex flex-col items-start overflow-hidden bg-white shadow-lg"
+            className="absolute z-30 box-border flex flex-col items-start overflow-hidden rounded-lg border border-[#E2E8F0] bg-white shadow-lg"
             style={{
               width: 222,
               height: 112,
