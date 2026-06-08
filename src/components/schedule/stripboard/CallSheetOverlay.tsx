@@ -22,7 +22,17 @@ import type { LocationDraft } from "@/components/schedule/stripboard/AddLocation
 import CastCallTimesTable from "@/components/schedule/stripboard/CastCallTimesTable";
 import CrewCallTimesTable from "@/components/schedule/stripboard/CrewCallTimesTable";
 import type { CastElement } from "@/components/schedule/stripboard/CastElementPicker";
-import { formatCallTime, parseDayNight, parseIntExt } from "@/components/schedule/stripboard/callSheetUtils";
+import {
+  callSheetActionButtonClass,
+  callSheetAfterButtonsClass,
+  callSheetTableSectionClass,
+  deptNotesTextClass,
+  deptTitleClass,
+  interFontStyle,
+  formatCallTime,
+  parseDayNight,
+  parseIntExt,
+} from "@/components/schedule/stripboard/callSheetUtils";
 
 interface Props {
   day: StripboardDay;
@@ -655,7 +665,7 @@ export default function CallSheetOverlay({
 
         {/* Scrollable content */}
         <div className="flex-1 min-h-0 overflow-y-auto p-8 bg-gray-100 flex justify-center items-start">
-          <div className="w-full max-w-[850px] bg-white shadow-2xl p-12 min-h-[1000px] border border-gray-200 text-gray-900 relative space-y-8">
+          <div className="w-full max-w-[850px] bg-white shadow-2xl p-12 min-h-[1000px] border border-gray-200 text-gray-900 relative">
             {/* Dark top bar */}
             <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-gray-900 via-gray-700 to-gray-900" />
 
@@ -699,7 +709,10 @@ export default function CallSheetOverlay({
             {/* Call sheet header */}
             <div className="flex items-start justify-between gap-4 pb-5 border-b border-gray-200">
               <div className="min-w-0 flex-1">
-                <h1 className="truncate text-2xl font-[900] text-gray-900 uppercase tracking-tight leading-none">
+                <h1
+                  className="truncate text-2xl font-extrabold uppercase leading-[1.5rem] tracking-[-0.0375rem] text-[#101828]"
+                  style={{ fontFamily: "Inter, sans-serif" }}
+                >
                   {activeCallSheet?.name ?? "Regular Call"}
                 </h1>
                 <div className="flex items-center gap-2 mt-2 text-sm font-[500] text-gray-500">
@@ -761,21 +774,32 @@ export default function CallSheetOverlay({
             {/* Time grid */}
             <div className="grid grid-cols-4 gap-0 border-y border-gray-300 divide-x divide-gray-300">
               {[
-                { label: "GENERAL CALL", value: activeGeneralCall, setter: setGeneralCall, color: "text-blue-600" },
-                { label: "READY TO SHOOT", value: readyToShoot, setter: setReadyToShoot, color: "text-gray-900" },
-                { label: "LUNCH", value: `${lunchStart} – ${lunchEnd}`, setter: null, color: "text-gray-900" },
-                { label: "EST. WRAP", value: activeEstWrap, setter: setEstWrap, color: "text-red-500" },
+                { label: "GENERAL CALL", value: activeGeneralCall, setter: setGeneralCall },
+                { label: "READY TO SHOOT", value: readyToShoot, setter: setReadyToShoot },
+                { label: "LUNCH", value: `${lunchStart} – ${lunchEnd}`, setter: null },
+                { label: "EST. WRAP", value: activeEstWrap, setter: setEstWrap },
               ].map((item, idx) => (
                 <div key={item.label} className={`text-center py-1.5 px-2 ${idx === 3 ? "bg-gray-50" : ""}`}>
-                  <p className="text-[10px] font-black uppercase text-gray-500 tracking-widest mb-0.5">{item.label}</p>
+                  <p
+                    className="mb-0.5 text-center text-[0.625rem] font-bold uppercase leading-[0.9375rem] tracking-[0.0625rem] text-[#6A7282]"
+                    style={{ fontFamily: "Inter, sans-serif" }}
+                  >
+                    {item.label}
+                  </p>
                   {item.setter ? (
                     <input
                       value={item.value}
                       onChange={(e) => item.setter!(e.target.value)}
-                      className={`font-bold w-full text-center outline-none bg-transparent border-b border-transparent focus:border-blue-300 transition leading-none text-[16px] ${item.color}`}
+                      className="w-full bg-transparent text-center text-base font-extrabold leading-[1rem] text-[#101828] outline-none border-b border-transparent focus:border-blue-300 transition"
+                      style={{ fontFamily: "Inter, sans-serif" }}
                     />
                   ) : (
-                    <p className={`font-bold leading-none text-[16px] ${item.color}`}>{item.value}</p>
+                    <p
+                      className="text-center text-base font-extrabold leading-[1rem] text-[#101828]"
+                      style={{ fontFamily: "Inter, sans-serif" }}
+                    >
+                      {item.value}
+                    </p>
                   )}
                 </div>
               ))}
@@ -794,12 +818,22 @@ export default function CallSheetOverlay({
             />
 
             {/* Import Cast & Crew Members */}
-            <div className="grid grid-cols-2 gap-4 mb-6 border-t border-gray-200 pt-6">
-              <div className="col-span-2 mb-2 text-center">
-                <p className="text-[14px] font-[900] text-gray-900 uppercase tracking-wider mb-1">Import Cast & Crew Members</p>
-                <p className="text-xs text-gray-400 font-normal">Select a source to populate your schedule with cast and crew details.</p>
+            <div className="mt-[1.12rem] flex flex-col items-start self-stretch border-t border-gray-200 pt-4">
+              <div className="mb-1 w-full text-center">
+                <p
+                  className="mb-1 text-center text-[0.875rem] font-extrabold uppercase leading-[1.3125rem] tracking-[0.04375rem] text-[#6A7282]"
+                  style={{ fontFamily: "Inter, sans-serif" }}
+                >
+                  Import Cast & Crew Members
+                </p>
+                <p
+                  className="text-center text-[0.75rem] font-medium leading-[1rem] text-[#99A1AF]"
+                  style={{ fontFamily: "Inter, sans-serif" }}
+                >
+                  Select a source to populate your schedule with cast and crew details.
+                </p>
               </div>
-              <div className="col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="grid w-full grid-cols-1 gap-4 pt-4 sm:grid-cols-2">
                 <button
                   onClick={() => setCrewPickerOpen(true)}
                   className="h-20 w-full bg-white border border-gray-200 rounded-lg p-3 flex items-center gap-3 shadow-md hover:border-gray-400 hover:shadow-lg transition-all group text-left cursor-pointer"
@@ -828,24 +862,41 @@ export default function CallSheetOverlay({
             </div>
 
             {/* Shooting schedule table */}
-            <div className="mb-8">
-              <div className="flex items-end justify-between mb-2 pb-1 border-b border-gray-800">
+            <div className={callSheetAfterButtonsClass}>
+              <div className="flex w-full items-end justify-between mb-2 pb-1 border-b border-gray-800">
                 <div className="flex items-center gap-3">
-                  <p className="text-sm font-[900] uppercase tracking-widest text-gray-900">Shooting Schedule</p>
+                  <p
+                    className="text-[0.875rem] font-black uppercase leading-[1.25rem] tracking-[0.0875rem] text-[#101828]"
+                    style={interFontStyle}
+                  >
+                    Shooting Schedule
+                  </p>
                   <span className="text-[10px] font-[900] bg-gray-100 text-gray-500 px-2 py-0.5 rounded-full">
                     {activeSheetSceneCount} scene{activeSheetSceneCount !== 1 ? "s" : ""}
                   </span>
                 </div>
-                <span className="text-[10px] font-medium text-gray-400 italic">
-                  {otherSheetSceneCount} scene{otherSheetSceneCount !== 1 ? "s" : ""} on other call sheets
+                <span
+                  className="text-[0.625rem] font-medium italic leading-[0.9375rem] text-[#99A1AF]"
+                  style={{ fontFamily: "Poppins, sans-serif" }}
+                >
+                  {otherSheetSceneCount} scene{otherSheetSceneCount !== 1 ? "s" : ""} on{" "}
+                  {inactiveCallSheetOptions.length === 1
+                    ? inactiveCallSheetOptions[0].name
+                    : "other call sheets"}
                 </span>
               </div>
-              <div className="border border-gray-800 rounded-none bg-white shadow-none">
+              <div className="w-full border border-gray-800 rounded-none bg-white shadow-none">
                 <table className="w-full text-sm border-collapse">
-                  <thead className="bg-gray-50 text-[10px] uppercase font-bold text-gray-600 tracking-wider">
+                  <thead className="bg-gray-50">
                     <tr>
                       {["SCN", "SET / DESCRIPTION", "D/N", "I/E", "CAST", ""].map((h) => (
-                        <th key={h || "action"} className="border-b border-r border-gray-800 px-3 py-2 text-left font-[900] text-gray-600 uppercase text-[12px] tracking-wider last:border-r-0">{h}</th>
+                        <th
+                          key={h || "action"}
+                          className="border-b border-r border-gray-800 px-3 py-2 text-left text-[0.75rem] font-bold uppercase leading-[1.07144rem] tracking-[0.03125rem] text-[#4A5565] last:border-r-0"
+                          style={interFontStyle}
+                        >
+                          {h}
+                        </th>
                       ))}
                     </tr>
                   </thead>
@@ -862,7 +913,12 @@ export default function CallSheetOverlay({
                           <tr key={placement.id} className="hover:bg-gray-50/50 group">
                             <td className="border-b border-r border-gray-800 px-3 py-3 text-center font-[900]">{sc.scene_number}</td>
                             <td className="border-b border-r border-gray-800 px-3 py-3">
-                              <div className="font-[900] uppercase text-xs mb-1 text-[14px] text-gray-900">{sc.scene_label}</div>
+                              <div
+                                className="uppercase text-[0.875rem] font-bold leading-[1.16669rem] text-[#101828]"
+                                style={interFontStyle}
+                              >
+                                {sc.scene_label}
+                              </div>
                             </td>
                             <td className="border-b border-r border-gray-800 px-3 py-3 text-center text-[12px] font-[900] uppercase">{parseDayNight(sc.scene_label)}</td>
                             <td className="border-b border-r border-gray-800 px-3 py-3 text-center text-[12px] font-[900] uppercase">{parseIntExt(sc.scene_label)}</td>
@@ -914,6 +970,7 @@ export default function CallSheetOverlay({
               </div>
             </div>
 
+            <div className={callSheetTableSectionClass}>
             <CastCallTimesTable
               rows={castRows}
               elements={castElements}
@@ -929,7 +986,9 @@ export default function CallSheetOverlay({
               onUpdateRow={updateCast}
               onOpenNote={setCastNoteRowId}
             />
+            </div>
 
+            <div className={callSheetTableSectionClass}>
             <CrewCallTimesTable
               rows={crewRows}
               elementGroups={CREW_ELEMENT_GROUPS}
@@ -945,28 +1004,31 @@ export default function CallSheetOverlay({
               onUpdateRow={updateCrew}
               onOpenNote={setCrewNoteRowId}
             />
+            </div>
 
+            <div className={callSheetTableSectionClass}>
             <CallSheetRentalEquipment dayId={currentDay.id} />
+            </div>
 
             {/* General Notes */}
-            <div>
-              <div className="flex items-center justify-between mb-2">
+            <div className={callSheetTableSectionClass}>
+              <div className="mb-2 flex w-full items-center justify-between">
                 <p className="text-xs font-black text-gray-900 uppercase tracking-wide">General Notes / Agenda</p>
                 <button
                   type="button"
                   onClick={() => generalFileRef.current?.click()}
-                  className="text-xs font-black text-blue-500 flex items-center gap-1 cursor-pointer hover:text-blue-700 transition"
+                  className="flex shrink-0 items-center gap-1 text-xs font-black text-blue-500 cursor-pointer transition hover:text-blue-700"
                 >
                   <Paperclip className="w-3 h-3" /> Attach File
                 </button>
-                <input
-                  ref={generalFileRef}
-                  type="file"
-                  multiple
-                  className="hidden"
-                  onChange={(e) => handleGeneralAttach(e.target.files)}
-                />
               </div>
+              <input
+                ref={generalFileRef}
+                type="file"
+                multiple
+                className="hidden"
+                onChange={(e) => handleGeneralAttach(e.target.files)}
+              />
               <textarea
                 value={generalNotes}
                 onChange={(e) => setGeneralNotes(e.target.value)}
@@ -986,61 +1048,85 @@ export default function CallSheetOverlay({
             </div>
 
             {/* Departmental Notes */}
-            <div>
-              <div className="flex items-center justify-between mb-3">
-                <p className="text-xs font-black text-gray-900 uppercase tracking-wide">Departmental Requirements</p>
+            <div className={callSheetTableSectionClass}>
+              <div className="flex w-full items-center justify-between mb-3">
+                <p className={deptTitleClass} style={interFontStyle}>
+                  Departmental Requirements
+                </p>
                 <button
                   type="button"
                   onClick={handleAddDept}
-                  className="text-xs font-black text-blue-500 flex items-center gap-1 cursor-pointer hover:text-blue-700 transition"
+                  className={`${callSheetActionButtonClass} cursor-pointer`}
+                  style={interFontStyle}
                 >
                   <Plus className="w-3 h-3" /> ADD DEPT
                 </button>
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-0 border border-gray-800 rounded-none overflow-hidden bg-white shadow-none">
-                {allDepts.map((dept) => (
-                  <div key={dept} className="border-r border-b border-gray-800 p-3 bg-white even:border-r-0 [&:nth-last-child(-n+2)]:border-b-0">
-                    <div className="flex items-center justify-between mb-2">
-                      <p className="text-xs font-black text-gray-900 uppercase">{dept}</p>
-                      <button
-                        type="button"
-                        onClick={() => deptFileRefs.current[dept]?.click()}
-                        className="cursor-pointer hover:text-blue-500 transition"
-                        title="Attach file to this department"
-                      >
-                        <Paperclip className="w-3.5 h-3.5 text-gray-300 hover:text-blue-400" />
-                      </button>
+              <div className="box-border grid w-full grid-cols-1 gap-0 rounded-none border border-[#1E2939] bg-white md:grid-cols-2">
+                {allDepts.map((dept, index) => {
+                  const lastRowStart = allDepts.length - (allDepts.length % 2 === 0 ? 2 : 1);
+                  const isLeftCol = index % 2 === 0;
+                  const showBottomBorder = index < lastRowStart;
+                  const showRightBorder = isLeftCol;
+
+                  return (
+                    <div
+                      key={dept}
+                      className={[
+                        "box-border flex min-h-[10rem] flex-col bg-white",
+                        showBottomBorder ? "border-b border-[#1E2939]" : "",
+                        showRightBorder ? "md:border-r md:border-[#1E2939]" : "",
+                      ].join(" ")}
+                    >
+                      <div className="flex shrink-0 items-center justify-between px-5 pb-2 pt-4">
+                        <p className={deptTitleClass} style={interFontStyle}>
+                          {dept}
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => deptFileRefs.current[dept]?.click()}
+                          className="shrink-0 cursor-pointer transition hover:text-blue-500"
+                          title="Attach file to this department"
+                        >
+                          <Paperclip className="h-3.5 w-3.5 text-[#D1D5DC] hover:text-blue-400" />
+                        </button>
+                      </div>
                       <input
-                        ref={el => { deptFileRefs.current[dept] = el; }}
+                        ref={(el) => { deptFileRefs.current[dept] = el; }}
                         type="file"
                         multiple
                         className="hidden"
                         onChange={(e) => handleDeptAttach(dept, e.target.files)}
                       />
-                    </div>
-                    <textarea
-                      value={deptNotes[dept] ?? ""}
-                      onChange={(e) => setDeptNotes((d) => ({ ...d, [dept]: e.target.value }))}
-                      placeholder={`Notes for ${dept}...`}
-                      rows={3}
-                      className="w-full text-xs text-gray-600 placeholder:text-gray-300 outline-none resize-none bg-transparent"
-                    />
-                    {(deptAttachments[dept] ?? []).length > 0 && (
-                      <div className="flex flex-wrap gap-1 mt-1">
-                        {deptAttachments[dept].map((name, i) => (
-                          <span key={i} className="flex items-center gap-1 text-[9px] bg-blue-50 text-blue-600 border border-blue-200 px-1.5 py-0.5 rounded">
-                            <Paperclip className="w-2 h-2" />{name}
-                          </span>
-                        ))}
+                      <div className="flex shrink-0 flex-col self-stretch px-5">
+                        <div className="h-px w-full shrink-0 border-b border-[#F3F4F6]" />
                       </div>
-                    )}
-                  </div>
-                ))}
+                      <div className="flex min-h-[7.0625rem] flex-1 flex-col px-5 py-3">
+                        <textarea
+                          value={deptNotes[dept] ?? ""}
+                          onChange={(e) => setDeptNotes((d) => ({ ...d, [dept]: e.target.value }))}
+                          placeholder={`Notes for ${dept}...`}
+                          className={`m-0 h-full min-h-[5rem] w-full flex-1 resize-none border-0 bg-transparent p-0 shadow-none outline-none ring-0 focus:border-0 focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 ${deptNotesTextClass}`}
+                          style={interFontStyle}
+                        />
+                      </div>
+                      {(deptAttachments[dept] ?? []).length > 0 && (
+                        <div className="flex shrink-0 flex-wrap gap-1 px-5 pb-3">
+                          {deptAttachments[dept].map((name, i) => (
+                            <span key={i} className="flex items-center gap-1 rounded border border-blue-200 bg-blue-50 px-1.5 py-0.5 text-[9px] text-blue-600">
+                              <Paperclip className="h-2 w-2" />{name}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
 
                 {/* New dept inline card */}
                 {addingDept && (
-                  <div className="border-r border-b border-gray-800 p-3 bg-blue-50/30 even:border-r-0">
-                    <div className="flex items-center gap-1.5 mb-2">
+                  <div className="box-border flex min-h-[10rem] flex-col border-b border-[#1E2939] bg-blue-50/30 md:border-r-0">
+                    <div className="flex shrink-0 items-center gap-1.5 px-5 pb-2 pt-4">
                       <input
                         autoFocus
                         type="text"
@@ -1052,23 +1138,29 @@ export default function CallSheetOverlay({
                           if (e.key === "Escape") { setAddingDept(false); setNewDeptName(""); }
                         }}
                         placeholder="Department name..."
-                        className="flex-1 text-xs font-black text-gray-700 uppercase outline-none border-b border-blue-400 focus:border-blue-600 bg-transparent placeholder:text-gray-300 placeholder:normal-case placeholder:font-normal"
+                        className={`flex-1 border-0 bg-transparent outline-none ring-0 placeholder:font-normal placeholder:normal-case placeholder:text-[rgba(153,161,175,0.70)] focus:border-0 focus:outline-none focus:ring-0 ${deptTitleClass}`}
+                        style={interFontStyle}
                       />
                       <button
                         type="button"
                         onMouseDown={(e) => { e.preventDefault(); setAddingDept(false); setNewDeptName(""); }}
-                        className="text-gray-300 hover:text-gray-500 transition cursor-pointer shrink-0"
+                        className="shrink-0 cursor-pointer text-gray-300 transition hover:text-gray-500"
                         title="Cancel"
                       >
-                        <Plus className="w-3 h-3 rotate-45" />
+                        <Plus className="h-3 w-3 rotate-45" />
                       </button>
                     </div>
-                    <textarea
-                      placeholder="Notes for this department..."
-                      rows={3}
-                      className="w-full text-xs text-gray-600 placeholder:text-gray-300 outline-none resize-none bg-transparent"
-                      disabled
-                    />
+                    <div className="flex shrink-0 flex-col self-stretch px-5">
+                      <div className="h-px w-full shrink-0 border-b border-[#F3F4F6]" />
+                    </div>
+                    <div className="px-5 py-3">
+                      <textarea
+                        placeholder="Notes for this department..."
+                        disabled
+                        className={`m-0 w-full resize-none border-0 bg-transparent p-0 outline-none ring-0 focus:outline-none focus:ring-0 ${deptNotesTextClass}`}
+                        style={interFontStyle}
+                      />
+                    </div>
                   </div>
                 )}
               </div>

@@ -20,8 +20,10 @@ export default function CallSheetLocationSection({
   onEditAddress,
   onResetAddress,
 }: CallSheetLocationSectionProps) {
+  const [areaLine = "", cityStateLine = ""] = locationDetail.split("\n");
+
   return (
-    <div className="grid grid-cols-2 gap-8 mb-10">
+    <div className="grid grid-cols-2 gap-8 pt-4">
       <div className="group/location">
         <div className="text-[10px] font-black uppercase tracking-widest text-gray-400 mb-3 border-b border-gray-200 pb-1 flex items-center justify-between">
           <span>Location</span>
@@ -36,8 +38,28 @@ export default function CallSheetLocationSection({
         <div className="flex items-start gap-3">
           <MapPin className="w-4 h-4 text-gray-400 flex-shrink-0 mt-0.5" />
           <div className="flex-1 min-w-0">
-            <p className="text-base font-bold text-gray-900 leading-tight">{location}</p>
-            <p className="text-sm font-semibold text-gray-700 mt-0.5 whitespace-pre-line">{locationDetail}</p>
+            <p
+              className="text-base font-bold leading-[1.25rem] text-[#101828]"
+              style={{ fontFamily: "Inter, sans-serif" }}
+            >
+              {location}
+            </p>
+            {areaLine ? (
+              <p
+                className="mt-0.5 text-[0.875rem] font-bold leading-[1.25rem] text-[#364153]"
+                style={{ fontFamily: "Inter, sans-serif" }}
+              >
+                {areaLine}
+              </p>
+            ) : null}
+            {cityStateLine ? (
+              <p
+                className="mt-0.5 text-[0.75rem] font-medium leading-[1rem] text-[#6A7282]"
+                style={{ fontFamily: "Inter, sans-serif" }}
+              >
+                {cityStateLine}
+              </p>
+            ) : null}
             <a
               href={
                 locationLink ||
@@ -45,7 +67,8 @@ export default function CallSheetLocationSection({
               }
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-block text-[10px] font-bold text-blue-600 hover:underline mt-2 uppercase tracking-wide"
+              className="inline-block mt-2 text-[0.625rem] font-bold uppercase leading-[0.9375rem] tracking-[0.01563rem] text-[#155DFC] hover:underline"
+              style={{ fontFamily: "Inter, sans-serif" }}
             >
               View on Google Maps
             </a>
@@ -81,14 +104,34 @@ export default function CallSheetLocationSection({
             <Sun className="w-5 h-5 text-amber-500" />
             <span className="text-base font-bold text-gray-900">28°C • Clear</span>
           </div>
-          <div className="text-right text-[10px] font-medium text-gray-500 uppercase leading-relaxed">
+          <div className="text-right">
             <div className="flex items-center gap-2 justify-end">
-              <span>Sunrise</span>
-              <span className="text-gray-900 font-bold ml-1">06:15 AM</span>
+              <span
+                className="text-[0.625rem] font-medium uppercase leading-[1.01563rem] text-[#6A7282]"
+                style={{ fontFamily: "Inter, sans-serif" }}
+              >
+                Sunrise
+              </span>
+              <span
+                className="text-[0.625rem] font-extrabold uppercase leading-[1.01563rem] text-[#101828]"
+                style={{ fontFamily: "Inter, sans-serif" }}
+              >
+                06:15 AM
+              </span>
             </div>
             <div className="flex items-center gap-2 justify-end">
-              <span>Sunset</span>
-              <span className="text-gray-900 font-bold ml-1">07:45 PM</span>
+              <span
+                className="text-[0.625rem] font-medium uppercase leading-[1.01563rem] text-[#6A7282]"
+                style={{ fontFamily: "Inter, sans-serif" }}
+              >
+                Sunset
+              </span>
+              <span
+                className="text-[0.625rem] font-extrabold uppercase leading-[1.01563rem] text-[#101828]"
+                style={{ fontFamily: "Inter, sans-serif" }}
+              >
+                07:45 PM
+              </span>
             </div>
           </div>
         </div>
