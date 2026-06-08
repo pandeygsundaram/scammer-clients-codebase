@@ -290,6 +290,10 @@ export const DJANGO_STRIPBOARD = {
 
   // Call sheets
   callSheets: () => `${DJANGO_BASE}/api/call-sheet/`,
+
+  // Delete stripboard
+  removeStripboard: (masterId: string, stripboardId: string) =>
+    `${DJANGO_BASE}/api/stripboard/stripboard/${masterId}/remove-stripboard/?stripboard_id=${stripboardId}`,
 };
 
 export const DJANGO_BUDGET_V2 = {

@@ -30,3 +30,25 @@ export function formatCallTime(time?: string) {
   const displayHour = hour % 12 || 12;
   return `${displayHour.toString().padStart(2, "0")}:${m ?? "00"} ${suffix}`;
 }
+
+export function isCustomCallSheetId(id: string) {
+  return id.startsWith("custom-");
+}
+
+export function formatCompactCallTime(time?: string) {
+  if (!time) return "";
+  const [h, m] = time.split(":");
+  const hour = Number(h);
+  if (Number.isNaN(hour)) return time;
+  const suffix = hour >= 12 ? "pm" : "am";
+  const displayHour = hour % 12 || 12;
+  const minutes = m && m !== "00" ? `:${m}` : "";
+  return `${displayHour}${minutes}${suffix}`;
+}
+
+export function formatCompactCallTimeRange(from?: string, to?: string) {
+  const fromLabel = formatCompactCallTime(from);
+  const toLabel = formatCompactCallTime(to);
+  if (fromLabel && toLabel) return `${fromLabel} – ${toLabel}`;
+  return fromLabel || toLabel || "";
+}

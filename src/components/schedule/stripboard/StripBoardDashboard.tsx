@@ -14,6 +14,7 @@ import {
   Maximize2,
   Minimize2,
   CircleCheck,
+  Trash2,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { useStripBoardStore } from "@/store/useStripBoardStore";
@@ -167,6 +168,7 @@ export default function StripBoardDashboard() {
     addDay,
     publishDay,
     addCustomCallSheetToDay,
+    deleteStripboard,
   } = useStripBoardStore();
 
   const activeBoard: StripboardMaster | undefined = stripboardMasters.find(
@@ -195,6 +197,8 @@ export default function StripBoardDashboard() {
   const [leftFilter, setLeftFilter] = useState("");
   const [showSync, setShowSync] = useState(false);
   const [addingDay, setAddingDay] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [callTimeForDay, setCallTimeForDay] = useState<string | null>(null);
   const [callTimeAnchor, setCallTimeAnchor] = useState<{
     top: number;
@@ -333,6 +337,19 @@ export default function StripBoardDashboard() {
     }
   }
 
+  async function handleDeleteStripboard() {
+    if (!activeStripboardId) return;
+    setDeleting(true);
+    const ok = await deleteStripboard(activeStripboardId);
+    setDeleting(false);
+    setShowDeleteConfirm(false);
+    if (ok) {
+      toast.success("Stripboard deleted");
+    } else {
+      toast.error("Failed to delete stripboard");
+    }
+  }
+
   async function handleAddDay() {
     if (!activeBoard || addingDay) return;
     const lastDay = shootingDays[shootingDays.length - 1];
@@ -452,6 +469,14 @@ export default function StripBoardDashboard() {
             <FileText className="w-3.5 h-3.5" />
             Re-Sync Script
           </button>
+          {/* <button
+            onClick={() => setShowDeleteConfirm(true)}
+            disabled={!activeStripboardId}
+            className="flex items-center gap-1.5 border border-red-200 text-red-500 hover:bg-red-50 disabled:opacity-40 px-3 py-1.5 rounded-lg text-sm font-medium transition cursor-pointer"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+            Delete
+          </button> */}
           <button
             onClick={() => {
               if (shootingDays.length === 0) return;
@@ -952,6 +977,45 @@ export default function StripBoardDashboard() {
           }
           showSuccessOnPublished={false}
         />
+      )}
+
+      {/* ── Delete Stripboard Confirmation ── */}
+      {showDeleteConfirm && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={() => setShowDeleteConfirm(false)}>
+          <div
+            className="bg-white rounded-xl shadow-2xl p-6 w-full max-w-sm mx-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center gap-3 mb-4">
+              <div className="w-10 h-10 rounded-full bg-red-100 flex items-center justify-center flex-shrink-0">
+                <Trash2 className="w-5 h-5 text-red-500" />
+              </div>
+              <div>
+                <p className="font-bold text-gray-900 text-sm">Delete Stripboard</p>
+                <p className="text-xs text-gray-500 mt-0.5">This action cannot be undone.</p>
+              </div>
+            </div>
+            <p className="text-sm text-gray-600 mb-5">
+              Are you sure you want to delete this stripboard and all its shooting days?
+            </p>
+            <div className="flex gap-2 justify-end">
+              <button
+                onClick={() => setShowDeleteConfirm(false)}
+                className="px-4 py-2 text-sm font-medium text-gray-600 border border-gray-300 rounded-lg hover:bg-gray-50 transition cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleDeleteStripboard}
+                disabled={deleting}
+                className="px-4 py-2 text-sm font-bold text-white bg-red-500 hover:bg-red-600 disabled:opacity-60 rounded-lg transition cursor-pointer flex items-center gap-1.5"
+              >
+                {deleting ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
+                {deleting ? "Deleting..." : "Delete"}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
     </div>

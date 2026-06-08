@@ -1,8 +1,10 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { DJANGO_STRIPBOARD } from "@/lib/apiRoutes";
+import { useRef, useState, useEffect } from "react";
+import { DJANGO_STRIPBOARD, DJANGO_SCHEDULE } from "@/lib/apiRoutes";
 import { api } from "@/lib/api/client";
+import apiClient from "@/lib/api-client";
+import { useAuditionStore } from "@/store/useAuditionStore";
 import { Plus, Paperclip, Clock, FileText, Users, ArrowRight, ChevronDown } from "lucide-react";
 import type { StripboardDay, CallSheetCastRow, CallSheetCrewRow } from "@/store/useStripBoardStore";
 import { useStripBoardStore } from "@/store/useStripBoardStore";
@@ -47,10 +49,6 @@ type PickedTalent = {
   };
 };
 const DEPT_NOTES = ["Direction", "Camera & Lighting", "Art & Set", "Costume & Makeup"];
-const FALLBACK_CALL_SHEETS = [
-  { id: "regular-call", name: "Regular Call", from_time: "07:00", to_time: "18:00", label: "07:00 AM–06:00 PM" },
-  { id: "night-call", name: "Night Call", from_time: "19:00", to_time: "03:00", label: "07:00 PM–03:00 AM" },
-];
 type CallSheetOption = {
   id: string;
   name: string;
@@ -98,10 +96,14 @@ export default function CallSheetOverlay({
   onNext,
   showSuccessOnPublished = true,
 }: Props) {
+  const { selectedMovie } = useAuditionStore();
+
   const {
     activeStripboardId,
     stripboardMasters,
     timelineShootingDays,
+    callSheets,
+    fetchCallSheets,
     publishDay,
     publishStripboard,
     callSheetForms,
@@ -129,8 +131,12 @@ export default function CallSheetOverlay({
     const t = currentDay.call_sheets[0]?.to_time?.slice(0, 5);
     return t ? `${t} ${parseInt(t) < 12 ? "AM" : "PM"}` : "06:00 PM";
   }
+  useEffect(() => {
+    fetchCallSheets();
+  }, [fetchCallSheets]);
+
   const rawCallSheetOptions: CallSheetOption[] =
-    currentDay.call_sheets.length > 0 ? currentDay.call_sheets : FALLBACK_CALL_SHEETS;
+    currentDay.call_sheets.length > 0 ? currentDay.call_sheets : callSheets;
 
   const [publishing, setPublishing] = useState(false);
   const [published, setPublished] = useState(showSuccessOnPublished && currentDay.status === "completed");
@@ -152,12 +158,70 @@ export default function CallSheetOverlay({
   const [lunchStart] = useState(cached?.lunchStart ?? "01:00 PM");
   const [lunchEnd] = useState(cached?.lunchEnd ?? "02:00 PM");
   const [estWrap, setEstWrap] = useState(defaultWrap);
-  const initialCallSheetId = rawCallSheetOptions[0]?.id ?? FALLBACK_CALL_SHEETS[0].id;
+  const initialCallSheetId = rawCallSheetOptions[0]?.id ?? callSheets[0]?.id ?? "";
   const [activeCallSheetId, setActiveCallSheetId] = useState(initialCallSheetId);
 
   const [castRows, setCastRows] = useState<CastRow[]>(cached?.castRows ?? []);
   const [crewRows, setCrewRows] = useState<CrewRow[]>(cached?.crewRows ?? []);
   const [generalNotes, setGeneralNotes] = useState(cached?.generalNotes ?? "");
+  // Seed immediately from store (populated when user entered the project)
+  const storeDirector = (selectedMovie as any)?.director_name ?? "";
+  const storeProducer = (selectedMovie as any)?.producer_name ?? "";
+  const storeTitle =
+    (selectedMovie as any)?.movie?.title ??
+    (selectedMovie as any)?.project_name ??
+    "";
+
+  const [directorName, setDirectorName] = useState<string>(
+    cached?.directorName ?? storeDirector
+  );
+  const [producerName, setProducerName] = useState<string>(
+    cached?.producerName ?? storeProducer
+  );
+  const [movieTitle, setMovieTitle] = useState<string>(storeTitle);
+
+  const activeEventId =
+    stripboardMasters.find((m) => m.id === activeStripboardId)?.event ?? null;
+
+  // Fetch Production title from the schedule event (GET /api/movie-schedule/events/<id>/)
+  useEffect(() => {
+    if (!activeEventId) return;
+    apiClient.get(DJANGO_SCHEDULE.event(activeEventId)).then((res: any) => {
+      const data = res?.data ?? res;
+      const title = data?.name ?? data?.project_name ?? data?.title ?? "";
+      if (title) setMovieTitle(title);
+    }).catch(() => {});
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeEventId]);
+
+  // Fetch producer name from the logged-in user's settings (GET /api/accounts/user-account/)
+  useEffect(() => {
+    if (cached?.producerName) return;
+    apiClient.get('/api/accounts/user-account/').then((res: any) => {
+      const data = res?.data ?? res;
+      const producer = data?.screen_name ?? data?.brand_name ?? data?.user?.full_name ?? "";
+      if (producer) setProducerName(producer);
+    }).catch(() => {});
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Fetch director name from schedule-preview/v2
+  useEffect(() => {
+    if (!activeStripboardId) return;
+    apiClient
+      .get(DJANGO_STRIPBOARD.previewV2ByStripboard(activeStripboardId))
+      .then((res: any) => {
+        const data = res?.data ?? res;
+        const director =
+          data?.director_name ??
+          data?.movie?.director_name ??
+          data?.project?.director_name ??
+          "";
+        if (director && !cached?.directorName) setDirectorName(director);
+      })
+      .catch(() => {});
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeStripboardId]);
   const [castNoteRowId, setCastNoteRowId] = useState<string | null>(null);
   const [castNotes, setCastNotes] = useState<Record<string, string>>({});
   const [crewNoteRowId, setCrewNoteRowId] = useState<string | null>(null);
@@ -275,6 +339,7 @@ export default function CallSheetOverlay({
         lunchStart, lunchEnd, estWrap, castRows, crewRows, generalNotes,
         deptNotes: nextDeptNotes,
         customDepts: nextCustomDepts,
+        directorName, producerName,
       });
     }
     setAddingDept(false);
@@ -308,6 +373,7 @@ export default function CallSheetOverlay({
       location: newLocation, locationDetail: newDetail, locationLink: newLink,
       generalCall, readyToShoot, lunchStart, lunchEnd, estWrap,
       castRows, crewRows, generalNotes, deptNotes, customDepts,
+      directorName, producerName,
     });
     // Persist to server (fire-and-forget — localStorage is the read-path on reload)
     saveLocation(currentDay.id, { location_name: newLocation, full_addres: newDetail, maplink: newLink });
@@ -322,6 +388,7 @@ export default function CallSheetOverlay({
       location: "", locationDetail: "", locationLink: "",
       generalCall, readyToShoot, lunchStart, lunchEnd, estWrap,
       castRows, crewRows, generalNotes, deptNotes, customDepts,
+      directorName, producerName,
     });
     clearLocation(currentDay.id);
   }
@@ -416,6 +483,7 @@ export default function CallSheetOverlay({
     saveCallSheetForm(currentDay.id, {
       location, locationDetail, locationLink, generalCall, readyToShoot,
       lunchStart, lunchEnd, estWrap, castRows, crewRows, generalNotes, deptNotes, customDepts,
+      directorName, producerName,
     });
     const dayOk = await publishDay(currentDay.id);
     // Only call publishStripboard when we have a real call-sheet UUID (not a local fallback ID)
@@ -487,7 +555,7 @@ export default function CallSheetOverlay({
   const activeCallSheet = callSheetOptions.find((cs) => cs.id === activeCallSheetId) ?? callSheetOptions[0];
   const activeGeneralCall = formatCallTime(activeCallSheet?.from_time) || generalCall;
   const activeEstWrap = formatCallTime(activeCallSheet?.to_time) || estWrap;
-  const fallbackCallSheetId = callSheetOptions[0]?.id ?? FALLBACK_CALL_SHEETS[0].id;
+  const fallbackCallSheetId = callSheetOptions[0]?.id ?? callSheets[0]?.id ?? "";
 
   function callSheetTimeLabel(callSheet: CallSheetOption) {
     if (callSheet.label) return callSheet.label;
@@ -644,17 +712,43 @@ export default function CallSheetOverlay({
                   <span className="uppercase tracking-wide">{dateLabel}</span>
                 </div>
               </div>
-              <div className="text-right">
-                <p className="mb-0.5 text-[10px] font-[500] uppercase tracking-[0.2em] text-gray-400">Production</p>
-                <p className="text-xl font-[900] text-gray-900 tracking-tight">CineArtery Demo</p>
-                <div className="mt-4 flex items-center justify-end gap-6">
-                  <div className="text-right">
-                    <p className="text-[9px] font-[500] uppercase text-gray-400">Director</p>
-                    <p className="text-xs font-[900] uppercase text-gray-800">Rohan Mehra</p>
+              <div
+                className="flex flex-none flex-col items-end gap-4 p-0"
+                style={{ width: 208.41, minHeight: 90.5, fontFamily: "Inter, sans-serif" }}
+              >
+                <div className="flex w-full flex-col items-end gap-0.5 p-0" style={{ height: 45 }}>
+                  <p className="w-full text-right text-[10px] font-semibold uppercase leading-[15px] tracking-[2px] text-[#99A1AF]">
+                    Production
+                  </p>
+                  <p className="w-full text-right text-[20px] font-extrabold leading-7 tracking-[-0.5px] text-[#101828]">
+                    {movieTitle}
+                  </p>
+                </div>
+                <div
+                  className="flex w-full flex-row items-start justify-end gap-6 p-0"
+                  style={{ height: 29.5 }}
+                >
+                  <div className="flex flex-none flex-col items-end p-0" style={{ width: 89.39 }}>
+                    <p className="w-full text-right text-[9px] font-semibold uppercase leading-[14px] text-[#99A1AF]">
+                      Director
+                    </p>
+                    <input
+                      value={directorName}
+                      onChange={(e) => setDirectorName(e.target.value)}
+                      placeholder="Director name"
+                      className="w-full bg-transparent text-right text-[12px] font-extrabold uppercase leading-4 text-[#1E2939] outline-none border-b border-transparent transition placeholder:font-normal placeholder:normal-case placeholder:text-[#99A1AF] focus:border-[#99A1AF]"
+                    />
                   </div>
-                  <div className="text-right">
-                    <p className="text-[9px] font-[500] uppercase text-gray-400">Producer</p>
-                    <p className="text-xs font-[900] uppercase text-gray-800">Arjun Kapoor</p>
+                  <div className="flex flex-none flex-col items-end p-0" style={{ width: 95.02 }}>
+                    <p className="w-full text-right text-[9px] font-semibold uppercase leading-[14px] text-[#99A1AF]">
+                      Producer
+                    </p>
+                    <input
+                      value={producerName}
+                      onChange={(e) => setProducerName(e.target.value)}
+                      placeholder="Producer name"
+                      className="w-full bg-transparent text-right text-[12px] font-extrabold uppercase leading-4 text-[#1E2939] outline-none border-b border-transparent transition placeholder:font-normal placeholder:normal-case placeholder:text-[#99A1AF] focus:border-[#99A1AF]"
+                    />
                   </div>
                 </div>
               </div>
