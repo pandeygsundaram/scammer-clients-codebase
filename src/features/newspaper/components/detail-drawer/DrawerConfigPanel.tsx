@@ -169,7 +169,7 @@ export function DrawerConfigPanel({
         });
   return (
     <div className="flex-1 overflow-y-auto">
-      <div className="p-5 space-y-5 bg-slate-50 min-h-full">
+      <div className="px-5 pt-5 space-y-5 bg-slate-50 min-h-full">
         {isLoading ? (
           <LoadingSpinner large />
         ) : (
@@ -1155,7 +1155,7 @@ function ActionBar({
   onRequestQuote: () => void;
 }) {
   return (
-    <div className="sticky bottom-0 bg-white pt-3 pb-5 -mx-5 px-5 border-t border-border mt-3 z-10 shadow-[0_-5px_15px_-10px_rgba(0,0,0,0.1)] space-y-3">
+    <div className="sticky bottom-0 bg-white pt-3 pb-3 -mx-5 px-5 border-t border-border mt-3 z-10 shadow-[0_-5px_15px_-10px_rgba(0,0,0,0.1)] space-y-3">
       <div className="grid grid-cols-2 gap-2 w-full">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
