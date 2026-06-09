@@ -1,6 +1,7 @@
 import {
   AlertTriangle,
   CalendarIcon,
+  Check,
   CheckCircle2,
   Clock,
   Edit2,
@@ -229,7 +230,7 @@ export function EditionScheduleRow({
           {isEditing ? (
             <Input
               type="number"
-              step="0.05"
+              step="0.01"
               min="0.1"
               max="10"
               value={editState.multiplier}
@@ -301,13 +302,13 @@ export function EditionScheduleRow({
               <button
                 onClick={() => onSaveEdit(entry.id)}
                 disabled={isSavingEdit}
-                className="p-1 rounded hover:bg-emerald-50 text-emerald-500 hover:text-emerald-600 transition-colors disabled:opacity-50"
+                className="p-1 rounded-[8px] bg-[#007FFF]  text-[#FAFAFA]   disabled:opacity-50"
                 title="Save"
               >
                 {isSavingEdit ? (
-                  <Loader2 size={22} className="animate-spin" />
+                  <Loader2 size={16} className="animate-spin" />
                 ) : (
-                  <CheckCircle2 size={22} />
+                  <Check size={16} />
                 )}
               </button>
 

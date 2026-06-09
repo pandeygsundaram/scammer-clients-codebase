@@ -505,7 +505,7 @@ const handleDelete = async () => {
           </div>
 
           <div className="flex-1">
-            <h3 className="text-[24px] leading-tight font-semibold text-[#0A0A0A]">
+            <h3 className="text-[24px]  pt-1 leading-tight font-semibold text-[#0A0A0A]">
               Delete Ad Position
             </h3>
 

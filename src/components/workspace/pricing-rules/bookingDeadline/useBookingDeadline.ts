@@ -24,7 +24,7 @@ export function useBookingDeadline(mediaType: MediaType) {
   const [deadline, setDeadline] =
     useState<DeadlineItem[]>(getDefaultDeadline());
 
-  const [savedSameForAll, setSavedSameForAll] = useState(false);
+  const [savedSameForAll, setSavedSameForAll] = useState(true);
   const [savedDeadline, setSavedDeadline] =
     useState<DeadlineItem[]>(getDefaultDeadline());
 

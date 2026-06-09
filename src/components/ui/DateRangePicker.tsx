@@ -159,7 +159,7 @@ export default function DateRangePicker({
   const weekDays = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
 
   return (
-    <div className="relative">
+    <div className="relative ">
       {/* Input Field */}
       <button
         type="button"
@@ -195,7 +195,7 @@ export default function DateRangePicker({
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -10, scale: 0.95 }}
               transition={{ duration: 0.2, ease: "easeOut" }}
-              className="absolute top-full left-1/2 -translate-x-1/2 mt-2 bg-white rounded-xl shadow-2xl border border-gray-200 z-20 p-4"
+              className="absolute top-full left-2/3 -translate-x-1/2 mt-2 bg-white rounded-xl shadow-2xl border border-gray-200 z-20 p-4"
               style={{ pointerEvents: "auto" }}
             >
               {/* Two Month View */}

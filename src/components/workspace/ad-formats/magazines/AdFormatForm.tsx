@@ -795,23 +795,34 @@ export default function AdFormatForm({
               </div>
 
               {/* Tagline */}
-              <div className="space-y-2">
-                <label className="block text-sm font-semibold text-slate-800">
-                  Tagline{" "}
-                  <span className="text-slate-400 font-normal text-xs">
-                    (Optional)
-                  </span>
-                </label>
-                <input
-                  type="text"
-                  placeholder="e.g., Prime front-page visibility"
-                  value={formData.tagline}
-                  onChange={(e) =>
-                    setFormData({ ...formData, tagline: e.target.value })
-                  }
-                  className="flex h-11 w-full rounded-md border-0 bg-slate-100 px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:bg-white focus:ring-2 focus:ring-[#4880FF] transition-all font-normal"
-                />
-              </div>
+              {/* Tagline */}
+<div className="space-y-2">
+  <label className="block text-sm font-semibold text-slate-800">
+    Tagline{" "}
+    <span className="text-xs font-normal text-slate-400">
+      (Optional)
+    </span>
+  </label>
+
+  <input
+    type="text"
+    placeholder="e.g., Prime front-page visibility"
+    value={formData.tagline}
+    maxLength={45}
+    onChange={(e) =>
+      setFormData({
+        ...formData,
+        tagline: e.target.value,
+      })
+    }
+    className="flex h-11 w-full rounded-md border-0 bg-slate-100 px-3 py-2 text-sm font-normal text-slate-900 outline-none placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-[#4880FF]"
+  />
+
+  <div className="flex items-center justify-between text-xs font-medium text-slate-500">
+    <span>Only 45 characters allowed</span>
+    <span>{formData.tagline.length} / 45</span>
+  </div>
+</div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
