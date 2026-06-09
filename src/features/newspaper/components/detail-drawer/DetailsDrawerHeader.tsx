@@ -58,7 +58,7 @@ export function DetailsDrawerHeader({
             {readership && <div className={badge}><div className={icon}><Users className={iconClass} /></div><span className={label}>{readership} Readership</span></div>}
             {circulation && <div className={badge}><div className={icon}><NewspaperIcon className={iconClass} /></div><span className={label}>{circulation} Circulation</span></div>}
             {editions && <div className={badge}><div className={icon}><Globe className={iconClass} /></div><span className={label}>{editions} Edition{Number(editions) !== 1 ? 's' : ''}</span></div>}
-            {establishedYear && <div className={badge}><div className={icon}><Calendar className={iconClass} /></div><span className={label}>{establishedYear}</span></div>}
+            {establishedYear && <div className={badge}><div className={icon}><Calendar className={iconClass} /></div><span className={label}> Est.{establishedYear}</span></div>}
           </div>
         </div>
 
