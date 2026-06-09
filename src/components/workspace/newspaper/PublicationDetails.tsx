@@ -42,6 +42,7 @@ interface Language {
 type SelectOption = {
   value: string;
   label: string;
+  desc?: string;
 };
 
 interface CustomSelectProps {
@@ -102,10 +103,17 @@ function CustomSelect({
               : "cursor-pointer border-[#D8DCE5] bg-white text-[#111827] hover:border-[#C7CCD6]"
         }`}
       >
-        <span
-          className={`truncate ${selectedOption ? "text-[#111827]" : "text-[#6B7280]"}`}
-        >
-          {selectedOption?.label || placeholder}
+        <span className="flex min-w-0 items-center gap-3">
+          <span
+            className={`truncate ${selectedOption ? "text-[#111827]" : "text-[#6B7280]"}`}
+          >
+            {selectedOption?.label || placeholder}
+          </span>
+          {selectedOption?.desc && (
+            <span className=" text-[12px] font-semibold text-[#9AA8C4]">
+              {selectedOption.desc}
+            </span>
+          )}
         </span>
         <ChevronDown
           className={`ml-3 h-4 w-4 shrink-0 text-[#9CA3AF] transition-transform duration-200 ${
@@ -137,14 +145,25 @@ function CustomSelect({
                     onValueChange(option.value);
                     setIsOpen(false);
                   }}
-                  className={`flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-[14px] transition-colors ${
+                  className={`flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-left text-[14px] transition-colors ${
                     isSelected
-                      ? "bg-[#EEF4FF] text-[#4880FF]"
+                      ? "bg-[#EEF1F7] text-[#111827]"
                       : "text-[#111827] hover:bg-[#F5F7FA]"
                   }`}
                 >
-                  <span className="truncate">{option.label}</span>
-                  {isSelected && <Check className="ml-3 h-4 w-4 shrink-0" />}
+                  <span className="flex min-w-0 items-center gap-3">
+                    <span className="truncate text-[13px] font-medium">
+                      {option.label}
+                    </span>
+                    {option.desc && (
+                      <span className="shrink-0 text-[11px] font-semibold text-[#9AA8C4]">
+                        {option.desc}
+                      </span>
+                    )}
+                  </span>
+                  {isSelected && (
+                    <Check className="ml-3 h-4 w-4 shrink-0 text-[#667085]" />
+                  )}
                 </button>
               );
             })
@@ -590,6 +609,7 @@ console.log("🔄 Normalizing initial data:", data);
                 options={NEWSPAPER_SCHEDULE_OPTIONS.map((schedule) => ({
                   value: schedule.value,
                   label: schedule.label,
+                  desc: schedule.desc,
                 }))}
                 onValueChange={(value) => handleInputChange("schedule", value)}
               />
