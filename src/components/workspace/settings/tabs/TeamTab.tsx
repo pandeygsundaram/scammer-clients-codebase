@@ -4,7 +4,7 @@
 // 1. Team Management (internal members - user_type: 'members')
 // 2. Meet the Team (external experts - user_type: 'experts')
 
-import React, { useState, useRef, useCallback, useMemo } from 'react';
+import React, { useState, useRef, useCallback, useMemo, useEffect } from 'react';
 import { Loader2, Plus, Trash2, Upload, X, Users, AlertTriangle, ExternalLink, Edit2, Search } from 'lucide-react';
 import {
   useAllTeamMembers,
@@ -14,7 +14,105 @@ import {
   useDeleteTeamMember,
 } from '@/lib/api/hooks';
 import type { TeamMemberV2, UserListItem } from '@/lib/api/services/accountService';
-import { getDisplayName, getInitials } from '@/lib/utils/teamUtils';
+
+// ─── Custom Permission Dropdown ───────────────────────────────────────────────
+function PermissionDropdown({
+  value,
+  onChange,
+  memberId,
+}: {
+  value: 'viewer' | 'editor';
+  onChange: (newValue: 'viewer' | 'editor') => void;
+  memberId: string;
+}) {
+  const [isOpen, setIsOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setIsOpen(false);
+      }
+    };
+
+    if (isOpen) {
+      document.addEventListener('mousedown', handleClickOutside);
+      return () => document.removeEventListener('mousedown', handleClickOutside);
+    }
+  }, [isOpen]);
+
+  const options: Array<{ value: 'viewer' | 'editor'; label: string }> = [
+    { value: 'editor', label: 'Editor' },
+    { value: 'viewer', label: 'Viewer' },
+  ];
+
+  return (
+    <div ref={dropdownRef} className="relative w-[180px]">
+      {/* Trigger Button */}
+      <button
+        type="button"
+        onClick={() => setIsOpen(!isOpen)}
+        className={cn(
+          "w-full h-10 pl-4 pr-10 text-sm font-medium text-zinc-900 bg-white rounded-full appearance-none cursor-pointer transition-all text-left capitalize",
+          isOpen
+            ? "border-2 border-emerald-500 ring-2 ring-emerald-500/20"
+            : "border-2 border-zinc-200 hover:bg-zinc-50"
+        )}
+      >
+        {value}
+        <svg
+          className={cn(
+            "absolute right-4 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400 transition-transform",
+            isOpen && "rotate-180"
+          )}
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+        >
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+        </svg>
+      </button>
+
+      {/* Dropdown Menu */}
+      {isOpen && (
+        <div className="absolute z-50 w-full mt-2 bg-white border border-zinc-200 rounded-2xl shadow-lg overflow-hidden p-2">
+          {options.map((option) => {
+            const isSelected = option.value === value;
+            return (
+              <button
+                key={option.value}
+                type="button"
+                onClick={() => {
+                  onChange(option.value);
+                  setIsOpen(false);
+                }}
+                className={cn(
+                  "w-full px-4 py-3 text-left text-sm font-medium transition-colors flex items-center justify-between gap-3 rounded-xl",
+                  isSelected
+                    ? "bg-white text-zinc-900"
+                    : "text-zinc-700 hover:bg-zinc-100"
+                )}
+              >
+                <span className="capitalize flex-1">{option.label}</span>
+                {isSelected && (
+                  <svg
+                    className="h-5 w-5 text-zinc-900 shrink-0"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
+                  </svg>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 function cn(...c: (string | boolean | undefined | null)[]) {
@@ -33,17 +131,20 @@ function InviteMemberModal({
   isOpen,
   onClose,
   onSuccess,
+  existingMembers = [],
 }: {
   isOpen: boolean;
   onClose: () => void;
   onSuccess: () => void;
+  existingMembers?: TeamMemberV2[];
 }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTab, setSelectedTab] = useState('All');
-  
+
   // Enable query only when modal is open
   const { data: users = [], isLoading, refetch } = useUserList(isOpen);
-  const { mutate: addMember, isPending } = useCreateTeamMember();
+  const { mutate: addMember, isPending: isAdding } = useCreateTeamMember();
+  const { mutate: deleteMember, isPending: isDeleting } = useDeleteTeamMember();
 
   // Refetch users when modal opens (in case data is stale)
   React.useEffect(() => {
@@ -56,6 +157,21 @@ function InviteMemberModal({
   // Filter tabs (integration-ready for sub_department)
   const filterTabs = ['All', 'Voice Artist', 'Dubbing Engineer', 'Director', 'Asst Director'];
 
+  // Check if a user is already added as a member
+  const isUserAdded = useCallback((userId: string) => {
+    return existingMembers.some(member =>
+      typeof member.user === 'string' ? member.user === userId : member.user?.id === userId
+    );
+  }, [existingMembers]);
+
+  // Get the member ID for a user (for deletion)
+  const getMemberId = useCallback((userId: string) => {
+    const member = existingMembers.find(m =>
+      typeof m.user === 'string' ? m.user === userId : m.user?.id === userId
+    );
+    return member?.id;
+  }, [existingMembers]);
+
   // Filter users by search and tab
   const filteredUsers = useMemo(() => {
     let filtered = users;
@@ -64,9 +180,9 @@ function InviteMemberModal({
     if (searchQuery.trim()) {
       const query = searchQuery.toLowerCase();
       filtered = filtered.filter((user: UserListItem) => {
-        const displayName = getDisplayName(user.full_name, user.id).toLowerCase();
+        const fullName = (user.full_name || '').toLowerCase();
         const email = (user.email || '').toLowerCase();
-        return displayName.includes(query) || email.includes(query);
+        return fullName.includes(query) || email.includes(query);
       });
     }
 
@@ -89,13 +205,23 @@ function InviteMemberModal({
     addMember(fd, {
       onSuccess: () => {
         onSuccess();
-        onClose();
       },
       onError: (error: any) => {
         alert(`Failed to add member: ${error.message || 'Unknown error'}`);
       },
     });
-  }, [addMember, onSuccess, onClose]);
+  }, [addMember, onSuccess]);
+
+  const handleDeleteMember = useCallback((memberId: string) => {
+    deleteMember(memberId, {
+      onSuccess: () => {
+        onSuccess();
+      },
+      onError: (error: any) => {
+        alert(`Failed to remove member: ${error.message || 'Unknown error'}`);
+      },
+    });
+  }, [deleteMember, onSuccess]);
 
   if (!isOpen) return null;
 
@@ -169,46 +295,78 @@ function InviteMemberModal({
           {!isLoading && filteredUsers.length > 0 && (
             <div className="space-y-2">
               {filteredUsers.map((user: UserListItem) => {
-                const displayName = getDisplayName(user.full_name, user.id);
-                const initials = getInitials(displayName);
+                const isAdded = isUserAdded(user.id);
+                const memberId = getMemberId(user.id);
+                const isPending = isAdding || isDeleting;
 
                 return (
                   <div
                     key={user.id}
                     className="flex items-center justify-between p-3 rounded-lg border border-zinc-200 hover:bg-zinc-50 transition-colors"
                   >
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-3 flex-1 min-w-0">
                       {/* Avatar */}
                       {user.image ? (
                         <img
                           src={user.image}
-                          alt={displayName}
-                          className="h-10 w-10 rounded-full object-cover"
+                          alt={user.full_name || 'User'}
+                          className="h-10 w-10 rounded-full object-cover shrink-0"
                         />
                       ) : (
-                        <div className="h-10 w-10 rounded-full bg-zinc-100 flex items-center justify-center text-sm font-bold text-zinc-600">
-                          {initials}
+                        <div className="h-10 w-10 rounded-full bg-zinc-100 flex items-center justify-center shrink-0">
+                          <Users className="h-5 w-5 text-zinc-400" />
                         </div>
                       )}
 
-                      {/* Name & Role */}
-                      <div>
-                        <p className="text-sm font-semibold text-zinc-900">{displayName}</p>
-                        <p className="text-xs text-zinc-500">
-                          {/* Integration-ready for sub_department */}
-                          {user.email || 'No email'}
+                      {/* Name & Email - Show blank if not present */}
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-semibold text-zinc-900 truncate">
+                          {user.full_name || ''}
+                        </p>
+                        <p className="text-xs text-zinc-500 truncate">
+                          {user.email || ''}
                         </p>
                       </div>
+
+                      {/* Selected Badge */}
+                      {isAdded && (
+                        <div className="flex items-center gap-2 shrink-0">
+                          <span className="px-3 py-1 bg-emerald-50 text-emerald-700 text-xs font-bold rounded-full uppercase tracking-wider">
+                            Selected
+                          </span>
+                          <img 
+                            src="/icons/checkCircle.svg" 
+                            alt="Selected" 
+                            className="h-8 w-8"
+                          />
+                        </div>
+                      )}
                     </div>
 
-                    {/* Add Button */}
-                    <button
-                      onClick={() => handleAddMember(user.id)}
-                      disabled={isPending}
-                      className="h-8 w-8 flex items-center justify-center text-zinc-600 hover:text-[#007FFF] hover:bg-blue-50 rounded-lg border border-zinc-200 hover:border-[#007FFF] transition-colors disabled:opacity-50"
-                    >
-                      <Plus className="h-4 w-4" />
-                    </button>
+                    {/* Action Buttons */}
+                    <div className="flex items-center gap-2 ml-3 shrink-0">
+                      {isAdded ? (
+                        // Delete button for already-added members
+                        <button
+                          onClick={() => memberId && handleDeleteMember(memberId)}
+                          disabled={isPending}
+                          className="h-8 w-8 flex items-center justify-center text-red-500 hover:text-red-600 hover:bg-red-50 rounded-lg border border-zinc-200 hover:border-red-600 transition-colors disabled:opacity-50"
+                          title="Remove member"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      ) : (
+                        // Add button for new members
+                        <button
+                          onClick={() => handleAddMember(user.id)}
+                          disabled={isPending}
+                          className="h-8 w-8 flex items-center justify-center text-zinc-600 hover:text-[#007FFF] hover:bg-blue-50 rounded-lg border border-zinc-200 hover:border-[#007FFF] transition-colors disabled:opacity-50"
+                          title="Add member"
+                        >
+                          <Plus className="h-4 w-4" />
+                        </button>
+                      )}
+                    </div>
                   </div>
                 );
               })}
@@ -582,6 +740,72 @@ function PermissionChangeModal({
   );
 }
 
+// ─── Role Change Confirmation Modal ───────────────────────────────────────────
+function RoleChangeModal({
+  isOpen,
+  onClose,
+  onConfirm,
+  memberName,
+  currentRole,
+  newRole,
+  isUpdating,
+}: {
+  isOpen: boolean;
+  onClose: () => void;
+  onConfirm: () => void;
+  memberName: string;
+  currentRole: string;
+  newRole: string;
+  isUpdating: boolean;
+}) {
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center px-4 bg-black/30">
+      <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-md">
+        <div className="p-6 space-y-4">
+          <div className="flex items-center justify-center w-12 h-12 bg-blue-100 rounded-full mx-auto">
+            <AlertTriangle className="h-6 w-6 text-blue-600" />
+          </div>
+
+          <div className="text-center">
+            <h3 className="text-lg font-bold text-zinc-900">Change Role</h3>
+            <p className="text-sm text-zinc-500 mt-2">
+              Are you sure you want to change <span className="font-semibold">"{memberName}"</span>'s role from{' '}
+              <span className="font-semibold">"{currentRole}"</span> to{' '}
+              <span className="font-semibold">"{newRole}"</span>?
+            </p>
+          </div>
+
+          <div className="flex items-center gap-3 pt-2">
+            <button
+              onClick={onClose}
+              disabled={isUpdating}
+              className="flex-1 h-10 px-4 text-sm font-medium text-zinc-700 border border-zinc-200 rounded-lg hover:bg-zinc-50 transition-colors disabled:opacity-50"
+            >
+              Cancel
+            </button>
+            <button
+              onClick={onConfirm}
+              disabled={isUpdating}
+              className="flex-1 h-10 px-4 bg-[#007FFF] text-white rounded-lg text-sm font-medium hover:bg-[#0066CC] transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
+            >
+              {isUpdating ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Updating...
+                </>
+              ) : (
+                'Confirm'
+              )}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 
 // ─── TeamTab Main Component ───────────────────────────────────────────────────
 export default function TeamTab() {
@@ -590,7 +814,7 @@ export default function TeamTab() {
   const [isAddExpertModalOpen, setIsAddExpertModalOpen] = useState(false);
   const [editingExpert, setEditingExpert] = useState<TeamMemberV2 | null>(null);
   const [deletingMember, setDeletingMember] = useState<TeamMemberV2 | null>(null);
-  
+
   // Permission change state
   const [permissionChangeState, setPermissionChangeState] = useState<{
     member: TeamMemberV2;
@@ -598,14 +822,47 @@ export default function TeamTab() {
     newAccessType: 'can_view' | 'can_edit';
   } | null>(null);
 
+  // Role change state
+  const [roleChangeState, setRoleChangeState] = useState<{
+    member: TeamMemberV2;
+    newRole: string;
+  } | null>(null);
+
+  // Role editing state
+  const [editingRoleId, setEditingRoleId] = useState<string | null>(null);
+  const [tempRole, setTempRole] = useState<string>('');
+
   // Single API call for both sections
   const { data, isLoading, error, refetch } = useAllTeamMembers();
   const { mutate: deleteMember, isPending: isDeleting } = useDeleteTeamMember();
   const { mutate: updateMember, isPending: isUpdatingPermission } = useUpdateTeamMember();
 
-  // Separate members and experts
-  const members = data?.members || [];
-  const experts = data?.experts || [];
+  // Separate members and experts with deduplication
+  const members = React.useMemo(() => {
+    const membersList = data?.members || [];
+
+    console.log('[TeamTab] Members from API:', membersList.length);
+    console.log('[TeamTab] Members data:', membersList);
+
+    // Deduplicate by ID
+    const uniqueMembers = membersList.filter((member, index, self) =>
+      index === self.findIndex((m) => m.id === member.id)
+    );
+
+    console.log('[TeamTab] After deduplication:', uniqueMembers.length);
+
+    return uniqueMembers;
+  }, [data?.members]);
+
+  const experts = React.useMemo(() => {
+    const expertsList = data?.experts || [];
+
+    console.log('[TeamTab] Experts from API:', expertsList.length);
+    console.log('[TeamTab] Experts data:', expertsList);
+
+    // No deduplication for experts - show all including duplicates if any
+    return expertsList;
+  }, [data?.experts]);
 
   // Handlers
   const handleEditExpert = useCallback((member: TeamMemberV2) => {
@@ -652,6 +909,46 @@ export default function TeamTab() {
       },
     });
   }, [permissionChangeState, updateMember, refetch]);
+
+  const handleRoleChange = useCallback((member: TeamMemberV2, newRole: string) => {
+    if (newRole.trim() === (member.designation || '')) {
+      setEditingRoleId(null);
+      return;
+    }
+
+    setRoleChangeState({
+      member,
+      newRole: newRole.trim(),
+    });
+  }, []);
+
+  const confirmRoleChange = useCallback(() => {
+    if (!roleChangeState) return;
+
+    const { member, newRole } = roleChangeState;
+
+    // Create FormData for PATCH request
+    const fd = new FormData();
+    fd.append('designation', newRole);
+
+    // Also need to include user_type to maintain the member type
+    fd.append('user_type', 'members');
+
+    updateMember({ id: member.id, data: fd }, {
+      onSuccess: () => {
+        setRoleChangeState(null);
+        setEditingRoleId(null);
+        setTempRole('');
+        refetch();
+      },
+      onError: (error: any) => {
+        alert(`Failed to update role: ${error.message || 'Unknown error'}`);
+        setRoleChangeState(null);
+        setEditingRoleId(null);
+        setTempRole('');
+      },
+    });
+  }, [roleChangeState, updateMember, refetch]);
 
   const confirmDelete = useCallback(() => {
     if (!deletingMember) return;
@@ -733,21 +1030,19 @@ export default function TeamTab() {
           {/* Member List */}
           {!isLoading && !error && members.length > 0 && (
             <div className="space-y-3">
-              {members.map(member => {
+              {members.map((member, index) => {
                 // Handle user field which can be string (UUID) or object
                 const userObj = typeof member.user === 'object' ? member.user : null;
-                const displayName = userObj?.full_name 
-                  ? userObj.full_name 
-                  : getDisplayName(null, userObj?.id || member.id);
-                const email = userObj?.email || member.email || 'No email';
-                const initials = getInitials(displayName);
+                const displayName = userObj?.full_name || member.name || '';
+                const email = userObj?.email || member.email || '';
+                const initials = displayName ? displayName.slice(0, 2).toUpperCase() : '';
                 const isActive = member.is_active ?? true;
                 const currentPermission = member.permission || 'viewer';
 
                 return (
                   <div
-                    key={member.id}
-                    className="flex items-center gap-4 p-4 rounded-lg border border-zinc-200 hover:bg-zinc-50 transition-colors"
+                    key={`team-member-${member.id}-${index}`}
+                    className="flex items-center gap-4 p-4 rounded-lg border border-zinc-200 hover:border-gray-300 transition-colors"
                   >
                     {/* Avatar */}
                     {member.image ? (
@@ -772,52 +1067,78 @@ export default function TeamTab() {
                     <div className="flex items-center gap-2 shrink-0">
                       <span className={cn(
                         "flex items-center gap-1.5 text-sm font-medium",
-                        isActive ? "text-green-700" : "text-zinc-500"
+                        isActive ? "text-green-700" : "text-[#52525C]"
                       )}>
                         <span className={cn(
                           "h-2 w-2 rounded-full",
-                          isActive ? "bg-green-500" : "bg-zinc-400"
+                          isActive ? "bg-green-500" : "bg-[#FB2C36]"
                         )} />
                         {isActive ? 'Active' : 'Inactive'}
                       </span>
                     </div>
 
+                    {/* Vertical Divider */}
+                    <div className="h-8 w-px bg-zinc-200 shrink-0"></div>
+
                     {/* Permission Dropdown */}
-                    <div className="relative shrink-0">
-                      <select
+                    <div className="shrink-0">
+                      <PermissionDropdown
                         value={currentPermission}
-                        onChange={(e) => {
-                          const newPermission = e.target.value as 'viewer' | 'editor';
+                        onChange={(newPermission) => {
                           if (newPermission !== currentPermission) {
                             handlePermissionChange(member, newPermission);
                           }
                         }}
-                        className="h-9 pl-3 pr-8 text-sm font-medium text-zinc-700 bg-white border border-zinc-200 rounded-lg appearance-none cursor-pointer hover:bg-zinc-50 focus:outline-none focus:ring-2 focus:ring-[#007FFF] focus:border-transparent transition-colors"
-                      >
-                        <option value="editor">Editor</option>
-                        <option value="viewer">Viewer</option>
-                      </select>
-                      <svg
-                        className="absolute right-2 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400 pointer-events-none"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                      </svg>
+                        memberId={member.id}
+                      />
                     </div>
 
-                    {/* Role Text (No Badge) */}
-                    <div className="shrink-0">
-                      <span className="text-sm font-medium text-zinc-700">
-                        Role
-                      </span>
+                    {/* Vertical Divider */}
+                    <div className="h-8 w-px bg-zinc-200 shrink-0"></div>
+
+                    {/* Role Input - Editable */}
+                    <div className="shrink-0 w-[180px]">
+                      {editingRoleId === member.id ? (
+                        <input
+                          type="text"
+                          value={tempRole}
+                          onChange={(e) => setTempRole(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              handleRoleChange(member, tempRole);
+                            } else if (e.key === 'Escape') {
+                              setEditingRoleId(null);
+                              setTempRole('');
+                            }
+                          }}
+                          onBlur={() => {
+                            setEditingRoleId(null);
+                            setTempRole('');
+                          }}
+                          autoFocus
+                          className="w-full h-10 px-4 text-sm font-medium text-zinc-900 bg-white border-2 border-emerald-500 rounded-full focus:outline-none focus:ring-2 focus:ring-emerald-500/20 transition-all"
+                          placeholder="Enter role"
+                        />
+                      ) : (
+                        <button
+                          onClick={() => {
+                            setEditingRoleId(member.id);
+                            setTempRole(member.designation || 'Role');
+                          }}
+                          className="w-full h-10 px-4 text-sm font-medium text-zinc-900 bg-white border-2 border-zinc-200 rounded-full hover:bg-zinc-50 hover:border-emerald-500 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all text-left truncate"
+                        >
+                          {member.designation || 'Role'}
+                        </button>
+                      )}
                     </div>
+
+                    {/* Vertical Divider */}
+                    <div className="h-8 w-px bg-zinc-200 shrink-0"></div>
 
                     {/* Delete Button */}
                     <button
                       onClick={() => handleDeleteMember(member)}
-                      className="h-9 w-9 flex items-center justify-center text-zinc-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors shrink-0"
+                      className="h-10 w-10 flex items-center justify-center text-zinc-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors shrink-0"
                       title="Remove member"
                     >
                       <Trash2 className="h-4 w-4" />
@@ -846,7 +1167,7 @@ export default function TeamTab() {
               className="h-10 px-5 bg-[#007FFF] hover:bg-[#0066CC] text-white rounded-lg text-sm font-medium flex items-center gap-2 shadow-sm transition-colors"
             >
               <Plus className="h-4 w-4" />
-              Add Member
+              Add Manual Team
             </button>
           </div>
         </div>
@@ -888,9 +1209,9 @@ export default function TeamTab() {
             <div className="relative">
               <div className="overflow-x-auto pb-4 -mx-6 px-6 scrollbar-thin scrollbar-thumb-zinc-300 scrollbar-track-zinc-100">
                 <div className="flex gap-6 lg:grid lg:grid-cols-3 xl:grid-cols-4">
-                  {experts.map((member) => (
+                  {experts.map((member, index) => (
                     <div
-                      key={member.id}
+                      key={`team-expert-${member.id}-${index}`}
                       className="group relative bg-white border border-zinc-200 rounded-xl overflow-hidden shadow-sm hover:shadow-lg transition-all shrink-0 w-[280px] lg:w-auto"
                     >
                       {/* Image Container */}
@@ -906,7 +1227,7 @@ export default function TeamTab() {
                             <Users className="h-20 w-20 text-zinc-300" />
                           </div>
                         )}
-                        
+
                         {/* Hover Overlay - Desktop only */}
                         <div className="hidden md:flex absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity items-center justify-center gap-3">
                           <button
@@ -927,34 +1248,49 @@ export default function TeamTab() {
                       </div>
 
                       {/* Content */}
-                      <div className="p-5 space-y-3">
-                        <div>
-                          <h4 className="text-lg font-bold text-zinc-900 line-clamp-1">
+                      <div className="p-4">
+                        {/* Name & Experience Badge - Same Line */}
+                        <div className="flex items-start justify-between gap-3 mb-1">
+                          <h4 className="text-base font-bold text-zinc-900 line-clamp-1 flex-1">
                             {member.name || 'Unnamed'}
                           </h4>
-                          <p className="text-sm text-zinc-500 mt-1 line-clamp-1">
-                            {member.designation || 'No designation'}
-                          </p>
+                          {member.experience && (
+                            <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-zinc-100 rounded-full shrink-0">
+                              <span className="text-xs font-medium text-zinc-600">
+                                {member.experience}
+                              </span>
+                            </div>
+                          )}
                         </div>
 
-                        {member.experience && (
-                          <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-zinc-100 rounded-full">
-                            <span className="text-xs font-medium text-zinc-700">
-                              {member.experience}
-                            </span>
-                          </div>
+                        {/* Designation */}
+                        <p className="text-sm text-zinc-500 mb-6 line-clamp-1">
+                          {member.designation || 'No designation'}
+                        </p>
+
+                        {/* Divider Line */}
+                        <div className="w-full h-px bg-zinc-200 mb-2"></div>
+
+                        {/* View Profile Button - Only show if is_internal_user is true */}
+                        {member.is_internal_user && (
+                          <button
+                            className="w-full h-8 flex items-center justify-between text-xs font-normal text-zinc-500 hover:text-zinc-900 transition-colors group"
+                            onClick={() => alert('Profile view coming soon')}
+                          >
+                            <span>View Profile</span>
+                            <svg
+                              className="h-4 w-4 text-zinc-400 group-hover:text-zinc-600 transition-colors"
+                              fill="none"
+                              stroke="currentColor"
+                              viewBox="0 0 24 24"
+                            >
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                            </svg>
+                          </button>
                         )}
 
-                        <button
-                          className="w-full h-9 px-4 flex items-center justify-center gap-2 text-sm font-medium text-zinc-600 border border-zinc-200 rounded-lg hover:bg-zinc-50 hover:border-zinc-300 transition-colors"
-                          onClick={() => alert('Profile view coming soon')}
-                        >
-                          View Profile
-                          <ExternalLink className="h-3.5 w-3.5" />
-                        </button>
-
                         {/* Edit/Delete buttons - Mobile & Tablet only */}
-                        <div className="flex md:hidden items-center gap-2 pt-2 border-t border-zinc-100">
+                        <div className="flex md:hidden items-center gap-2 pt-3 mt-3 border-t border-zinc-200">
                           <button
                             onClick={() => handleEditExpert(member)}
                             className="flex-1 h-9 px-3 flex items-center justify-center gap-2 text-sm font-medium text-zinc-700 border border-zinc-200 rounded-lg hover:bg-zinc-50 transition-colors"
@@ -1007,6 +1343,7 @@ export default function TeamTab() {
         isOpen={isInviteMemberModalOpen}
         onClose={() => setIsInviteMemberModalOpen(false)}
         onSuccess={handleModalSuccess}
+        existingMembers={members}
       />
 
       {/* Add/Edit Expert Modal */}
@@ -1023,8 +1360,8 @@ export default function TeamTab() {
         onClose={() => setDeletingMember(null)}
         onConfirm={confirmDelete}
         memberName={
-          deletingMember?.name || 
-          (typeof deletingMember?.user === 'object' ? deletingMember.user?.full_name : null) || 
+          deletingMember?.name ||
+          (typeof deletingMember?.user === 'object' ? deletingMember.user?.full_name : null) ||
           'this member'
         }
         isDeleting={isDeleting}
@@ -1037,13 +1374,33 @@ export default function TeamTab() {
         onConfirm={confirmPermissionChange}
         memberName={
           permissionChangeState?.member.name ||
-          (typeof permissionChangeState?.member.user === 'object' 
-            ? permissionChangeState.member.user?.full_name 
+          (typeof permissionChangeState?.member.user === 'object'
+            ? permissionChangeState.member.user?.full_name
             : null) ||
           'this member'
         }
         currentPermission={permissionChangeState?.member.permission || 'viewer'}
         newPermission={permissionChangeState?.newPermission || 'viewer'}
+        isUpdating={isUpdatingPermission}
+      />
+
+      {/* Role Change Confirmation Modal */}
+      <RoleChangeModal
+        isOpen={!!roleChangeState}
+        onClose={() => {
+          setRoleChangeState(null);
+          setEditingRoleId(null);
+        }}
+        onConfirm={confirmRoleChange}
+        memberName={
+          roleChangeState?.member.name ||
+          (typeof roleChangeState?.member.user === 'object'
+            ? roleChangeState.member.user?.full_name
+            : null) ||
+          'this member'
+        }
+        currentRole={roleChangeState?.member.designation || 'Role'}
+        newRole={roleChangeState?.newRole || ''}
         isUpdating={isUpdatingPermission}
       />
     </div>

@@ -10,7 +10,7 @@ import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import {
   Loader2, Mail, Phone, Plus, ExternalLink,
   AlertTriangle, CheckCircle2, Edit2, FileBadge,
-  FileText, CreditCard, Trash2
+  FileText, CreditCard, Trash2, QrCode
 } from 'lucide-react';
 
 import {
@@ -19,17 +19,12 @@ import {
   type BillingDetails,
   type StatisticItem,
   type StatisticOption,
-  type PaymentGateway,
 } from '@/lib/api/services/accountService';
 
 import {
   useUserAccount,
   useUpdateUserAccount,
   useStatisticsList,
-  usePaymentGateways,
-  useCreatePaymentGateway,
-  useUpdatePaymentGateway,
-  useDeletePaymentGateway,
 } from '@/lib/api/hooks';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -48,9 +43,9 @@ function parseOutlineField(field: unknown): unknown[] {
   return [];
 }
 
-const inputCls = 'w-full h-9 px-3 text-sm rounded-lg border border-zinc-200 bg-zinc-50/50 shadow-sm transition-colors placeholder:text-zinc-400 focus:outline-none focus:ring-1 focus:ring-[#007FFF] focus:bg-white';
-const selectCls = 'w-full h-9 px-3 text-sm rounded-lg border border-zinc-200 bg-zinc-50/50 shadow-sm transition-colors focus:outline-none focus:ring-1 focus:ring-[#007FFF]';
-const textareaCls = 'w-full px-3 py-2 text-sm rounded-lg border border-zinc-200 bg-zinc-50/50 shadow-sm focus:outline-none focus:ring-1 focus:ring-[#007FFF] focus:bg-white resize-none';
+const inputCls = 'w-full h-9 px-3 text-sm rounded-lg border border-zinc-200 bg-zinc-50/50 shadow-sm transition-colors placeholder:text-zinc-400 focus:outline-none focus:ring-1 focus:ring-[#007FFF] focus:ring-offset-0 focus:border-[#007FFF] focus:bg-white';
+const selectCls = 'w-full h-9 px-3 text-sm rounded-lg border border-zinc-200 bg-zinc-50/50 shadow-sm transition-colors focus:outline-none focus:ring-1 focus:ring-[#007FFF] focus:ring-offset-0 focus:border-[#007FFF]';
+const textareaCls = 'w-full px-3 py-2 text-sm rounded-lg border border-zinc-200 bg-zinc-50/50 shadow-sm focus:outline-none focus:ring-1 focus:ring-[#007FFF] focus:ring-offset-0 focus:border-[#007FFF] focus:bg-white resize-none';
 
 const DEFAULT_BILLING: BillingDetails = {
   billing_name: '', registered_company: '',
@@ -89,7 +84,7 @@ function VerifiedBadge({ verified }: { verified: boolean }) {
   return <span className="flex items-center gap-1 text-xs font-medium text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full ring-1 ring-emerald-100"><CheckCircle2 className="h-3 w-3" /> VERIFIED</span>;
 }
 function PendingBadge() {
-  return <span className="flex items-center gap-1 text-xs font-medium text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full ring-1 ring-amber-100"><AlertTriangle className="h-3 w-3" /> Verification Pending</span>;
+  return <span className="flex items-center gap-1 text-xs font-medium text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full ring-1 ring-amber-100"><AlertTriangle className="h-3 w-3" />Pending</span>;
 }
 function Toggle({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) {
   return (
@@ -128,6 +123,36 @@ function CompletionRow({ label, done, pending }: { label: string; done: boolean;
   );
 }
 
+function CollapsibleSection({ title, subtitle, isOpen, onToggle, children }: { 
+  title: string; 
+  subtitle: string; 
+  isOpen: boolean; 
+  onToggle: (v: boolean) => void; 
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="pt-5 mt-2 border-t border-zinc-100">
+      <div className="flex items-start justify-between py-3 mb-0">
+        <div className="space-y-1">
+          <p className="text-base font-semibold text-zinc-900">{title}</p>
+          <p className="text-xs text-zinc-500">{subtitle}</p>
+        </div>
+        <Toggle checked={isOpen} onChange={onToggle} />
+      </div>
+      <div 
+        className={cn(
+          'transition-all duration-300 ease-in-out',
+          isOpen ? 'max-h-[2000px] opacity-100' : 'max-h-0 opacity-0 overflow-hidden'
+        )}
+      >
+        <div className="space-y-5 px-1">
+          {children}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // ─── ProfileTab ───────────────────────────────────────────────────────────────
 export default function ProfileTab({ onSaved, registerSave }: {
   onSaved?: () => void;
@@ -137,17 +162,20 @@ export default function ProfileTab({ onSaved, registerSave }: {
   const { data: userData, isLoading: isLoadingUser, error: userError } = useUserAccount();
   const { data: statisticOptions = [], isLoading: isLoadingStats } = useStatisticsList();
   
-  // Gateways state
-  const [gwPage, setGwPage] = useState(1);
-  const { data: gwData, isLoading: isLoadingGateways } = usePaymentGateways(gwPage);
-  
   const { mutate: updateAccount, isPending: isSaving } = useUpdateUserAccount();
-  const { mutate: createGateway } = useCreatePaymentGateway();
-  const { mutate: updateGateway } = useUpdatePaymentGateway();
-  const { mutate: deleteGateway } = useDeletePaymentGateway();
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const qrInputRef = useRef<HTMLInputElement>(null);
   const [pendingImageFile, setPendingImageFile] = useState<File | null>(null);
+  const [pendingQrFile, setPendingQrFile] = useState<File | null>(null);
+
+  // Payment gateway fields (hardcoded but scalable)
+  const [paymentGateways, setPaymentGateways] = useState([
+    { name: 'phonepe', label: 'PhonePe / GPay Number', placeholder: '+91 98765 43210', details: '' },
+    { name: 'paytm', label: 'Paytm Number', placeholder: '+91 98765 43210', details: '' },
+    { name: 'paypal', label: 'PayPal Email', placeholder: 'email@example.com', details: '' },
+    { name: 'razorpay', label: 'Razorpay Linked Account', placeholder: 'Account ID', details: '' },
+  ]);
 
   const [formData, setFormData] = useState({
     registered_name: '', brand_name: '', established_year: '',
@@ -168,10 +196,10 @@ export default function ProfileTab({ onSaved, registerSave }: {
   const [billing, setBilling]               = useState<BillingDetails>(DEFAULT_BILLING);
   const [statistics, setStatistics]         = useState<StatisticItem[]>([]);
 
-  // Gateways state (page is managed above with hooks)
-  const [gateways, setGateways] = useState<PaymentGateway[]>([]);
-  const [gwTotal, setGwTotal] = useState(0);
-  const GW_PAGE_SIZE = 10;
+  // Collapsible sections state
+  const [isBankDetailsOpen, setIsBankDetailsOpen] = useState(true);
+  const [isDigitalPaymentsOpen, setIsDigitalPaymentsOpen] = useState(true);
+  const [isPaymentGatewaysOpen, setIsPaymentGatewaysOpen] = useState(true);
 
   // Outline state (kept local, saved via patchUserAccount)
   const [reasons, setReasons] = useState([
@@ -191,6 +219,7 @@ export default function ProfileTab({ onSaved, registerSave }: {
     if (!userData) return;
 
     console.log('[ProfileTab] Syncing server data to form state');
+    console.log('[ProfileTab] userData.billing_details:', userData.billing_details);
 
     setFormData({
       registered_name: n(userData.registered_name), brand_name: n(userData.brand_name),
@@ -223,8 +252,37 @@ export default function ProfileTab({ onSaved, registerSave }: {
 
     setCompletionPct(userData.profile_completion_percentage ?? 0);
 
-    if (userData.billing_details) {
-      const bd = userData.billing_details;
+    // Load payment gateways from userData.payment_gateway
+    if (userData.payment_gateway && Array.isArray(userData.payment_gateway)) {
+      // Filter to get only the most recent entry for each gateway name (to handle backend duplicates)
+      const latestGateways = userData.payment_gateway.reduce((acc: any, g: any) => {
+        // Only keep entries that have actual details or payment_link
+        if ((g.details && g.details.trim() !== '') || (g.payment_link && g.payment_link.trim() !== '')) {
+          // If we haven't seen this name yet, or this entry has more data, use it
+          if (!acc[g.name] || (g.details && !acc[g.name].details)) {
+            acc[g.name] = g;
+          }
+        }
+        return acc;
+      }, {});
+      
+      console.log('[ProfileTab] Loading payment gateways - filtered from', userData.payment_gateway.length, 'to', Object.keys(latestGateways).length, 'unique entries');
+      
+      setPaymentGateways(prev => prev.map(gateway => {
+        const match = latestGateways[gateway.name];
+        return match ? { ...gateway, details: match.details || match.payment_link || '' } : gateway;
+      }));
+    }
+
+    // Try business_billing_details first, fallback to billing_details for backward compatibility
+    const billingSource = userData.business_billing_details || userData.billing_details;
+    if (billingSource) {
+      const bd = billingSource;
+      console.log('[ProfileTab] Loading business_billing_details from server:');
+      console.log('  - tds_type:', bd.tds_type);
+      console.log('  - business_type:', bd.business_type);
+      console.log('  - account_type:', bd.account_type);
+      
       setBilling({
         billing_name: n(bd.billing_name), registered_company: n(bd.registered_company),
         gst_number: n(bd.gst_number), is_gst_verified: bd.is_gst_verified ?? false,
@@ -282,63 +340,26 @@ export default function ProfileTab({ onSaved, registerSave }: {
     }
   }, [userData, statisticOptions]);
 
-  // Sync gateway data when it loads
-  useEffect(() => {
-    if (gwData) {
-      setGateways(gwData.results);
-      setGwTotal(gwData.total_count);
-    }
-  }, [gwData]);
-
   useEffect(() => {
     if (sameAsRegistered) setFormData(prev => ({ ...prev, brand_name: prev.registered_name }));
   }, [sameAsRegistered, formData.registered_name]);
 
-  // ── Gateway Handlers ──────────────────────────────────────────────────────
-  const handleAddGateway = () => {
-    createGateway(
-      { name: 'razorpay', payment_link: '' },
-      {
-        onSuccess: () => {
-          console.log('[ProfileTab] Gateway created successfully');
-        },
-        onError: (err) => {
-          alert((err as Error).message);
-        },
-      }
-    );
-  };
-
-  const handleUpdateGateway = (gw: PaymentGateway) => {
-    if (!gw.id) return;
-    updateGateway(
-      { id: gw.id, name: gw.name, payment_link: gw.payment_link },
-      {
-        onSuccess: () => {
-          console.log('[ProfileTab] Gateway updated successfully');
-        },
-        onError: (err) => {
-          alert((err as Error).message);
-        },
-      }
-    );
-  };
-
-  const handleDeleteGateway = (id: string) => {
-    if (!confirm('Delete this gateway?')) return;
-    deleteGateway(id, {
-      onSuccess: () => {
-        console.log('[ProfileTab] Gateway deleted successfully');
-      },
-      onError: (err) => {
-        alert((err as Error).message);
-      },
-    });
-  };
-
   // ── Save ──────────────────────────────────────────────────────────────────
   const handleSave = async () => {
-    console.log('[ProfileTab] Saving with statistics:', statistics);
+    console.log('');
+    console.log('=============================================================');
+    console.log('[ProfileTab] ========== SAVE STARTED ==========');
+    console.log('=============================================================');
+    console.log('[ProfileTab] State inspection:');
+    console.log('  - pendingImageFile:', pendingImageFile ? `File(${pendingImageFile.name})` : 'null');
+    console.log('  - pendingQrFile:', pendingQrFile ? `File(${pendingQrFile.name}, ${pendingQrFile.size} bytes, ${pendingQrFile.type})` : 'null');
+    console.log('  - billing.qr_code:', billing.qr_code ? billing.qr_code.substring(0, 50) + '...' : 'null');
+    console.log('[ProfileTab] Billing details:', {
+      business_type: billing.business_type,
+      account_type: billing.account_type,
+      tds_type: billing.tds_type,
+      upi_id: billing.upi_id
+    });
     
     const s = (v: string) => v.trim() || null;
     const flatFields: Record<string, string | null> = {
@@ -364,22 +385,56 @@ export default function ProfileTab({ onSaved, registerSave }: {
       flatFields,
       billing,
       statistics,
+      paymentGateways,
       { work_with_us: reasons, execution_process: phases },
-      pendingImageFile
+      pendingImageFile,
+      pendingQrFile
     );
+    
+    console.log('');
+    console.log('[ProfileTab] FormData created');
+    console.log('[ProfileTab] Total entries:', Array.from(fd.entries()).length);
+    console.log('[ProfileTab] All keys:', Array.from(fd.keys()).join(', '));
+    console.log('');
+    
+    // Log business_billing_details entries specifically
+    console.log('[ProfileTab] ========== business_billing_details entries ==========');
+    const billingEntries = Array.from(fd.entries()).filter(([k]) => k.startsWith('business_billing_details'));
+    billingEntries.forEach(([k, v]) => {
+      if (v instanceof File) {
+        console.log(`  ✅ ${k}: File(${v.name}, ${v.size} bytes, ${v.type})`);
+      } else {
+        console.log(`  📝 ${k}: ${v}`);
+      }
+    });
+    console.log('[ProfileTab] Total business_billing_details entries:', billingEntries.length);
+    console.log('===============================================================');
+    console.log('');
     
     // Use mutation hook instead of direct API call
     return new Promise<void>((resolve, reject) => {
       updateAccount(fd, {
         onSuccess: (updated) => {
           console.log('[ProfileTab] Save successful:', updated);
+          console.log('[ProfileTab] Response business_billing_details:', updated?.business_billing_details);
+          if (updated?.business_billing_details) {
+            console.log('[ProfileTab] Response tds_type:', updated.business_billing_details.tds_type);
+            console.log('[ProfileTab] Response business_type:', updated.business_billing_details.business_type);
+            console.log('[ProfileTab] Response account_type:', updated.business_billing_details.account_type);
+          }
           
           // Update image if present in response
           if (updated && updated.image) {
             setFormData(prev => ({ ...prev, image: updated.image ?? prev.image }));
           }
           
+          // Update QR code if present in response
+          if (updated?.business_billing_details?.qr_code) {
+            setBilling(prev => ({ ...prev, qr_code: updated.business_billing_details!.qr_code ?? prev.qr_code }));
+          }
+          
           if (pendingImageFile) setPendingImageFile(null);
+          if (pendingQrFile) setPendingQrFile(null);
           
           resolve();
         },
@@ -403,6 +458,50 @@ export default function ProfileTab({ onSaved, registerSave }: {
     setFormData(prev => ({ ...prev, image: URL.createObjectURL(file) }));
   };
 
+  const handleQrUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    
+    console.log('[ProfileTab] ========== QR UPLOAD HANDLER ==========');
+    console.log('[ProfileTab] File from input:', file);
+    
+    if (!file) {
+      console.log('[ProfileTab] ❌ No file selected');
+      return;
+    }
+    
+    console.log('[ProfileTab] File details:');
+    console.log('  - name:', file.name);
+    console.log('  - size:', file.size, 'bytes');
+    console.log('  - type:', file.type);
+    console.log('  - lastModified:', new Date(file.lastModified).toISOString());
+    
+    // Validate file type
+    const validTypes = ['image/png', 'image/jpeg', 'image/jpg'];
+    if (!validTypes.includes(file.type)) {
+      console.log('[ProfileTab] ❌ Invalid file type:', file.type);
+      alert('Only PNG or JPG files are allowed');
+      return;
+    }
+    
+    // Validate file size (max 2MB)
+    if (file.size > 2 * 1024 * 1024) {
+      console.log('[ProfileTab] ❌ File too large:', file.size, 'bytes');
+      alert('Max 2MB');
+      return;
+    }
+    
+    console.log('[ProfileTab] ✅ Validation passed');
+    console.log('[ProfileTab] Setting pendingQrFile state...');
+    setPendingQrFile(file);
+    
+    const blobUrl = URL.createObjectURL(file);
+    console.log('[ProfileTab] Created blob URL for preview:', blobUrl);
+    setBilling(prev => ({ ...prev, qr_code: blobUrl }));
+    
+    console.log('[ProfileTab] ✅ State updated successfully');
+    console.log('[ProfileTab] =========================================');
+  };
+
   const set = (field: string, value: string) => setFormData(prev => ({ ...prev, [field]: value }));
   const setBF = (field: keyof BillingDetails, value: unknown) =>
     setBilling(prev => ({ ...prev, [field]: value ?? (typeof prev[field] === 'boolean' ? false : '') }));
@@ -414,7 +513,7 @@ export default function ProfileTab({ onSaved, registerSave }: {
   const pct = completionPct || completionPctLocal;
 
   // Combine loading states from all hooks
-  const isLoading = isLoadingUser || isLoadingStats || isLoadingGateways;
+  const isLoading = isLoadingUser || isLoadingStats;
   const loadError = userError?.message || null;
 
   if (isLoading) return <div className="flex items-center justify-center py-20"><Loader2 className="h-7 w-7 animate-spin text-[#007FFF]" /></div>;
@@ -456,27 +555,39 @@ export default function ProfileTab({ onSaved, registerSave }: {
                     <input value={formData.brand_name} disabled={sameAsRegistered} onChange={e => set('brand_name', e.target.value)} className={cn(inputCls, 'disabled:cursor-not-allowed disabled:opacity-50')} />
                   </div>
                   <Field label="Established Year">
-                    <input value={formData.established_year} onChange={e => set('established_year', e.target.value)} placeholder="YYYY" maxLength={4} className={inputCls} />
+                    <input 
+                      value={formData.established_year} 
+                      onChange={e => {
+                        const value = e.target.value.replace(/\D/g, '');
+                        set('established_year', value);
+                      }} 
+                      placeholder="YYYY" 
+                      maxLength={4} 
+                      className={inputCls} 
+                    />
                   </Field>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-zinc-700 mb-1.5">About Company Bio</label>
-                  <textarea value={formData.about_company} onChange={e => set('about_company', e.target.value)} placeholder="Describe your agency…" rows={3} className={textareaCls} />
-                  <div className="flex justify-between mt-1">
-                    <p className="text-xs text-zinc-400">Brief description of your agency</p>
-                    <span className="text-xs font-medium text-zinc-400">{formData.about_company?.length || 0} characters</span>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label className="block text-sm font-medium text-zinc-700">About Company Bio</label>
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs text-zinc-500">(To look good, keep max 300 characters)</span>
+                      <span className="text-xs font-medium text-zinc-400">{formData.about_company?.length || 0} characters</span>
+                    </div>
                   </div>
+                  <textarea value={formData.about_company} onChange={e => set('about_company', e.target.value)} placeholder="Describe your agency…" rows={3} className={textareaCls} />
+                  <p className="text-xs text-zinc-400 mt-1">Brief description of your agency</p>
                 </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <Field label="Location / Branch Name"><input value={formData.location} onChange={e => set('location', e.target.value)} placeholder="e.g. Head Office" className={inputCls} /></Field>
-                  <Field label="City" required><input value={formData.city} onChange={e => set('city', e.target.value)} className={inputCls} /></Field>
-                </div>
+                <Field label="Location / Branch Name" required>
+                  <input value={formData.location} onChange={e => set('location', e.target.value)} placeholder="e.g. Head Office" className={inputCls} />
+                </Field>
                 <Field label="Complete Address" required>
                   <textarea value={formData.address} onChange={e => set('address', e.target.value)} rows={2} className={textareaCls} />
                 </Field>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <Field label="Pincode"><input value={formData.pincode} onChange={e => set('pincode', e.target.value)} maxLength={6} className={inputCls} /></Field>
-                  <Field label="State"><input value={formData.state} onChange={e => set('state', e.target.value)} className={inputCls} /></Field>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <Field label="State" required><input value={formData.state} onChange={e => set('state', e.target.value)} className={inputCls} /></Field>
+                  <Field label="City" required><input value={formData.city} onChange={e => set('city', e.target.value)} className={inputCls} /></Field>
+                  <Field label="Pincode" required><input value={formData.pincode} onChange={e => set('pincode', e.target.value)} maxLength={6} className={inputCls} /></Field>
                 </div>
               </div>
             </CardContent>
@@ -498,11 +609,32 @@ export default function ProfileTab({ onSaved, registerSave }: {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <Field label="Email Address" required>
                     <div className="relative"><Mail className="absolute left-3 top-2.5 h-4 w-4 text-zinc-400" />
-                      <input type="email" value={formData.contact_person_email} onChange={e => set('contact_person_email', e.target.value)} className={cn(inputCls, 'pl-9')} /></div>
+                      <input 
+                        type="email" 
+                        value={formData.contact_person_email} 
+                        onChange={e => set('contact_person_email', e.target.value)} 
+                        pattern="[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$"
+                        className={cn(inputCls, 'pl-9')} 
+                        placeholder="johndoe@gmail.com"
+                      />
+                    </div>
                   </Field>
                   <Field label="Phone Number" required>
                     <div className="relative"><Phone className="absolute left-3 top-2.5 h-4 w-4 text-zinc-400" />
-                      <input type="tel" value={formData.contact_person_phone} onChange={e => set('contact_person_phone', e.target.value)} className={cn(inputCls, 'pl-9')} /></div>
+                      <input 
+                        type="tel" 
+                        value={formData.contact_person_phone} 
+                        onChange={e => {
+                          const value = e.target.value.replace(/\D/g, '');
+                          if (value.length <= 10) {
+                            set('contact_person_phone', value);
+                          }
+                        }} 
+                        placeholder="10-digit mobile number"
+                        maxLength={10}
+                        className={cn(inputCls, 'pl-9')} 
+                      />
+                    </div>
                   </Field>
                 </div>
                 {(userInfo.email || userInfo.mobile) && (
@@ -577,97 +709,204 @@ export default function ProfileTab({ onSaved, registerSave }: {
                     </select>
                   </Field>
                 </div>
-                <Field label="Bank Name"><input value={billing.bank_name} onChange={e => setBF('bank_name', e.target.value)} className={inputCls} /></Field>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <Field label="Account Number"><input value={billing.account_number} onChange={e => setBF('account_number', e.target.value)} className={inputCls} /></Field>
-                  <Field label="IFSC Code"><input value={billing.ifsc_code} onChange={e => setBF('ifsc_code', e.target.value)} className={inputCls} /></Field>
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <Field label="Account Type">
-                    <select value={billing.account_type} onChange={e => setBF('account_type', e.target.value)} className={selectCls}>
-                      <option value="">Select…</option>
-                      <option value="current_account">Current Account</option>
-                      <option value="savings_account">Savings Account</option>
-                      <option value="overdraft">Overdraft</option>
-                    </select>
-                  </Field>
-                  <Field label="Bank Branch"><input value={billing.bank_branch} onChange={e => setBF('bank_branch', e.target.value)} className={inputCls} /></Field>
-                </div>
+                
                 <Field label="Billing Address">
                   <textarea value={billing.address} onChange={e => setBF('address', e.target.value)} rows={2} className={textareaCls} />
                 </Field>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <Field label="Pincode"><input value={billing.pincode} onChange={e => setBF('pincode', e.target.value)} className={inputCls} /></Field>
-                  <Field label="City"><input value={billing.city} onChange={e => setBF('city', e.target.value)} className={inputCls} /></Field>
                   <Field label="State"><input value={billing.state} onChange={e => setBF('state', e.target.value)} className={inputCls} /></Field>
+                  <Field label="City"><input value={billing.city} onChange={e => setBF('city', e.target.value)} className={inputCls} /></Field>
+                  <Field label="Pincode"><input value={billing.pincode} onChange={e => setBF('pincode', e.target.value)} className={inputCls} /></Field>
                 </div>
 
-                {/* Digital Payments */}
-                <div className="pt-5 mt-2 border-t border-zinc-100">
-                  <p className="text-sm font-medium text-zinc-900 mb-0.5">Digital Payments</p>
-                  <p className="text-xs text-zinc-500 mb-4">Configure UPI, QR code, and Payment Gateways</p>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-                    <Field label="UPI ID"><input value={billing.upi_id} onChange={e => setBF('upi_id', e.target.value)} placeholder="business@hdfcbank" className={inputCls} /></Field>
+                {/* Bank Account Details - Collapsible */}
+                <CollapsibleSection
+                  title="Bank Account Details"
+                  subtitle="Link your primary bank account for payouts"
+                  isOpen={isBankDetailsOpen}
+                  onToggle={setIsBankDetailsOpen}
+                >
+                  <Field label="Bank Name"><input value={billing.bank_name} onChange={e => setBF('bank_name', e.target.value)} className={inputCls} /></Field>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <Field label="Account Number"><input value={billing.account_number} onChange={e => setBF('account_number', e.target.value)} className={inputCls} /></Field>
+                    <Field label="IFSC Code"><input value={billing.ifsc_code} onChange={e => setBF('ifsc_code', e.target.value)} className={inputCls} /></Field>
                   </div>
-                  <div className="flex items-center justify-between mb-3">
-                    <label className="block text-sm font-medium text-zinc-700">Payment Gateways</label>
-                    <button onClick={handleAddGateway} disabled={isLoadingGateways} className="text-xs font-medium text-indigo-600 hover:text-indigo-700 flex items-center gap-1 disabled:opacity-50">
-                      <Plus className="h-3.5 w-3.5" /> Add Gateway
-                    </button>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <Field label="Account Type">
+                      <select value={billing.account_type} onChange={e => setBF('account_type', e.target.value)} className={selectCls}>
+                        <option value="">Select…</option>
+                        <option value="current_account">Current Account</option>
+                        <option value="savings_account">Savings Account</option>
+                        <option value="overdraft">Overdraft</option>
+                      </select>
+                    </Field>
+                    <Field label="Bank Branch"><input value={billing.bank_branch} onChange={e => setBF('bank_branch', e.target.value)} className={inputCls} /></Field>
                   </div>
-                  {isLoadingGateways && <div className="flex items-center gap-2 text-xs text-zinc-400 py-2"><Loader2 className="h-3.5 w-3.5 animate-spin" /> Loading…</div>}
-                  <div className="space-y-2">
-                    {gateways.map(gw => (
-                      <div key={gw.id || gw.name} className="p-3 bg-zinc-50/50 rounded-xl border border-zinc-200 hover:border-zinc-300 transition-colors">
-                        <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
-                          <div className="md:col-span-4">
-                            <label className="block text-xs text-zinc-500 mb-1">Provider</label>
-                            <select value={gw.name} onChange={e => {
-                              const upd = { ...gw, name: e.target.value };
-                              setGateways(prev => prev.map(g => g.id === gw.id ? upd : g));
-                              void handleUpdateGateway(upd);
-                            }} className={selectCls}>
-                              <option value="razorpay">Razorpay</option>
-                              <option value="payu">PayU</option>
-                              <option value="paypal">Paypal</option>
-                              <option value="gpay">GPay</option>
-                              <option value="stripe">Stripe</option>
-                              <option value="other">Other / Custom Link</option>
-                            </select>
-                          </div>
-                          <div className="md:col-span-7">
-                            <label className="block text-xs text-zinc-500 mb-1">Payment Link / ID</label>
-                            <div className="relative"><ExternalLink className="absolute left-3 top-2.5 h-4 w-4 text-zinc-400" />
-                              <input value={gw.payment_link}
-                                onChange={e => setGateways(prev => prev.map(g => g.id === gw.id ? { ...g, payment_link: e.target.value } : g))}
-                                onBlur={() => void handleUpdateGateway(gw)}
-                                className={cn(inputCls, 'pl-9')} /></div>
-                          </div>
-                          <div className="md:col-span-1 flex justify-end">
-                            <button onClick={() => gw.id && void handleDeleteGateway(gw.id)} className="h-8 w-8 flex items-center justify-center text-zinc-400 hover:text-red-600 hover:bg-red-50 rounded-lg">
-                              <Trash2 className="h-4 w-4" />
-                            </button>
-                          </div>
-                        </div>
+                </CollapsibleSection>
+
+                {/* Digital Payments - Collapsible */}
+                <CollapsibleSection
+                  title="UPI & QR Code"
+                  subtitle="For quick small payments and daily allowances"
+                  isOpen={isDigitalPaymentsOpen}
+                  onToggle={setIsDigitalPaymentsOpen}
+                >
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    {/* UPI ID Section */}
+                    <div>
+                      <label className="block text-sm font-medium text-zinc-700 mb-1.5">UPI ID</label>
+                      <input 
+                        value={billing.upi_id} 
+                        onChange={e => {
+                          const value = e.target.value.toLowerCase().trim();
+                          setBF('upi_id', value);
+                        }}
+                        placeholder="artist@paytm" 
+                        pattern="[a-zA-Z0-9._-]+@[a-zA-Z]+"
+                        className={inputCls} 
+                      />
+                      {billing.upi_id && /^[a-zA-Z0-9._-]+@[a-zA-Z]+$/.test(billing.upi_id) ? (
+                        <p className="text-xs text-emerald-600 mt-1.5">✓ Valid UPI ID format</p>
+                      ) : billing.upi_id ? (
+                        <p className="text-xs text-red-500 mt-1.5">Invalid UPI ID format (e.g., username@bank)</p>
+                      ) : (
+                        <p className="text-xs text-zinc-400 mt-1.5">Enter your VPA (Virtual Payment Address) for direct UPI transfers.</p>
+                      )}
+                    </div>
+
+                    {/* QR Code Upload Section */}
+                    <div>
+                      <label className="block text-sm font-medium text-zinc-700 mb-1.5">UPI QR Code</label>
+                      <input 
+                        ref={qrInputRef}
+                        type="file" 
+                        accept="image/png,image/jpeg,image/jpg" 
+                        onChange={handleQrUpload} 
+                        className="hidden" 
+                      />
+                      <button
+                        type="button"
+                        onClick={() => qrInputRef.current?.click()}
+                        className="relative w-full h-32 flex flex-col items-center justify-center gap-3 border-2 border-dashed border-zinc-200 rounded-xl hover:border-[#007FFF] hover:bg-blue-50/30 transition-all group overflow-hidden"
+                      >
+                        {billing.qr_code ? (
+                          <>
+                            <img 
+                              src={billing.qr_code} 
+                              alt="QR Code" 
+                              className="absolute inset-0 w-full h-full object-contain p-2"
+                            />
+                            {/* Hover overlay with replace icon */}
+                            <div className="absolute inset-0 bg-black/0 group-hover:bg-black/40 transition-colors flex items-center justify-center">
+                              <div className="opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center gap-2">
+                                <div className="h-10 w-10 rounded-full bg-white flex items-center justify-center">
+                                  <svg className="h-5 w-5 text-zinc-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                                    <path strokeLinecap="round" strokeLinejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                  </svg>
+                                </div>
+                                <span className="text-xs font-medium text-white bg-black/70 px-3 py-1 rounded-full">Replace QR Code</span>
+                              </div>
+                            </div>
+                          </>
+                        ) : (
+                          <>
+                            <QrCode className="h-8 w-8 text-[#007FFF]" strokeWidth={1.5} />
+                            <div className="text-center">
+                              <p className="text-sm font-medium text-zinc-700">Upload QR Code</p>
+                              <p className="text-xs text-zinc-400 mt-0.5">PNG or JPG</p>
+                            </div>
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                </CollapsibleSection>
+
+                {/* Payment Gateways & Wallets - Collapsible */}
+                <CollapsibleSection
+                  title="Payment Gateways & Wallets"
+                  subtitle="Alternative payment methods"
+                  isOpen={isPaymentGatewaysOpen}
+                  onToggle={setIsPaymentGatewaysOpen}
+                >
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    {paymentGateways.map((gateway, index) => (
+                      <div key={gateway.name}>
+                        <label className="block text-sm font-medium text-zinc-700 mb-1.5">
+                          {gateway.label}
+                          {(gateway.name === 'paypal' || gateway.name === 'razorpay') && (
+                            <span className="text-xs text-zinc-400 font-normal"> (Optional)</span>
+                          )}
+                        </label>
+                        <input 
+                          value={gateway.details} 
+                          onChange={e => {
+                            let value = e.target.value;
+                            
+                            // Handle phone number formatting for PhonePe and Paytm
+                            if (gateway.name === 'phonepe' || gateway.name === 'paytm') {
+                              // If user is typing and field is empty, auto-add +91
+                              if (!value || value === '') {
+                                value = '';
+                              } else {
+                                // Remove all spaces first
+                                value = value.replace(/\s/g, '');
+                                
+                                // If user hasn't started with +91, prepend it
+                                if (!value.startsWith('+91') && !value.startsWith('+')) {
+                                  value = '+91' + value;
+                                } else if (value.startsWith('+') && !value.startsWith('+91')) {
+                                  // If they typed + but not 91, prepend 91
+                                  value = '+91' + value.slice(1);
+                                }
+                                
+                                // Only allow +91 followed by digits
+                                if (value && !value.startsWith('+91')) {
+                                  return; // Don't update if doesn't start with +91
+                                }
+                                
+                                // Extract digits after +91
+                                const digitsOnly = value.slice(3).replace(/\D/g, '');
+                                
+                                // Limit to 10 digits after +91
+                                if (digitsOnly.length > 10) {
+                                  return;
+                                }
+                                
+                                // Format as +91 XXXXX XXXXX
+                                let formatted = '+91';
+                                if (digitsOnly.length > 0) {
+                                  formatted += ' ' + digitsOnly.slice(0, 5);
+                                  if (digitsOnly.length > 5) {
+                                    formatted += ' ' + digitsOnly.slice(5, 10);
+                                  }
+                                }
+                                value = formatted;
+                              }
+                            }
+                            
+                            // Update the gateway details in state array
+                            setPaymentGateways(prev => prev.map((g, i) => 
+                              i === index ? { ...g, details: value } : g
+                            ));
+                          }}
+                          placeholder={gateway.placeholder}
+                          type={gateway.name === 'paypal' ? 'email' : 'text'}
+                          className={inputCls} 
+                        />
+                        {/* Validation feedback for phone numbers */}
+                        {(gateway.name === 'phonepe' || gateway.name === 'paytm') && gateway.details && gateway.details.trim() !== '' && (
+                          gateway.details.replace(/\s/g, '').length === 13 ? (
+                            <p className="text-xs text-emerald-600 mt-1">✓ Valid format</p>
+                          ) : gateway.details.replace(/\s/g, '').slice(3).length > 0 && gateway.details.replace(/\s/g, '').length < 13 ? (
+                            <p className="text-xs text-red-500 mt-1">Format: +91 XXXXX XXXXX (10 digits)</p>
+                          ) : null
+                        )}
                       </div>
                     ))}
                   </div>
-                  {gwTotal > GW_PAGE_SIZE && (
-                    <div className="flex items-center justify-between mt-3 text-xs text-zinc-500">
-                      <span>Showing {gateways.length} of {gwTotal}</span>
-                      <div className="flex gap-2">
-                        <button disabled={gwPage <= 1} onClick={() => setGwPage(gwPage - 1)} className="px-3 py-1 rounded border border-zinc-200 hover:bg-zinc-50 disabled:opacity-40">Prev</button>
-                        <button disabled={gwPage * GW_PAGE_SIZE >= gwTotal} onClick={() => setGwPage(gwPage + 1)} className="px-3 py-1 rounded border border-zinc-200 hover:bg-zinc-50 disabled:opacity-40">Next</button>
-                      </div>
-                    </div>
-                  )}
-                  <div className="pt-5 mt-2 border-t border-zinc-100">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <BadgeToggle title="Registered Entity" desc='Display "REGISTERED ENTITY" badge' checked={billing.is_registered} onToggle={v => setBF('is_registered', v)} />
-                      <BadgeToggle title="Digital Invoice Ready" desc='Display "DIGITAL INVOICE READY" badge' checked={billing.is_digital_invoice} onToggle={v => setBF('is_digital_invoice', v)} />
-                    </div>
-                  </div>
-                </div>
+                  <p className="text-xs text-zinc-400 mt-4">Digital payment options for quick advances or international payments.</p>
+                </CollapsibleSection>
               </div>
             </CardContent>
           </Card>
@@ -691,20 +930,20 @@ export default function ProfileTab({ onSaved, registerSave }: {
                   </button>
                 </div>
                 <input ref={fileInputRef} type="file" accept="image/*" onChange={handleImageUpload} className="hidden" />
-                <div className="text-center space-y-1.5 mb-5">
+                <div className="text-center space-y-1.5">
                   <h3 className="text-2xl font-bold text-zinc-900 tracking-tight">{formData.brand_name || formData.registered_name || 'Your Agency'}</h3>
-                  <div className="flex items-center justify-center gap-2 mt-1">
+                  <div className="flex items-center justify-center gap-2 my-6">
                     <span className="inline-flex items-center px-3 py-0.5 rounded-full text-xs font-bold bg-white text-zinc-900 border border-zinc-900">Pro Plan</span>
                     <span className="flex items-center gap-1.5 text-xs text-zinc-500 font-bold uppercase tracking-wider"><span className="h-2 w-2 rounded-full bg-emerald-500" /> Active</span>
                   </div>
                 </div>
-                <div className="mb-8">
+                {/* <div className="mb-8">
                   <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 text-[#007FFF] border border-blue-100">
                     <FileBadge className="h-3.5 w-3.5" />
                     <span className="text-xs font-semibold tracking-wide uppercase">Verified Agency</span>
                   </div>
-                </div>
-                <div className="grid grid-cols-3 w-full border-y border-zinc-100 py-6 mb-6">
+                </div> */}
+                <div className="grid grid-cols-3 bg-[#FAFAFACC] rounded-2xl w-full border-[#F4F4F5CC] py-6 mb-6">
                   <div className="flex flex-col items-center gap-1 border-r border-zinc-100">
                     <span className="text-lg font-bold text-zinc-900">500+</span>
                     <span className="text-xs text-zinc-400 uppercase font-medium">Inventory</span>
@@ -715,10 +954,10 @@ export default function ProfileTab({ onSaved, registerSave }: {
                   </div>
                   <div className="flex flex-col items-center gap-1">
                     <span className="text-lg font-bold text-zinc-900">{formData.established_year ? `${new Date().getFullYear() - parseInt(formData.established_year)}y` : '—'}</span>
-                    <span className="text-xs text-zinc-400 uppercase font-medium">Experience</span>
+                    <span className="text-xs text-zinc-400 uppercase font-medium">EXP</span>
                   </div>
                 </div>
-                <button className="w-full h-10 border border-zinc-200 hover:bg-zinc-50 text-zinc-700 rounded-lg text-sm font-medium transition-colors">View Public Storefront</button>
+                <button className="w-full md:w-[300px] h-10 shadow-sm border border-zinc-200 hover:bg-zinc-50 text-zinc-700 rounded-lg text-sm font-medium transition-colors">View Public Profile</button>
               </CardContent>
             </Card>
 

@@ -102,6 +102,101 @@ function InventoryConfigPanel({ item, onClose }: { item: InventoryUIItem; onClos
   );
 }
 
+// ─── Delete Confirmation Modal ────────────────────────────────────────────────
+interface DeleteConfirmModalProps {
+  isOpen: boolean;
+  itemName: string;
+  onClose: () => void;
+  onConfirm: () => void;
+  isDeleting: boolean;
+}
+
+function DeleteConfirmModal({ isOpen, itemName, onClose, onConfirm, isDeleting }: DeleteConfirmModalProps) {
+  const [confirmText, setConfirmText] = useState('');
+  const isValid = confirmText === 'DELETE';
+
+  useEffect(() => {
+    if (isOpen) {
+      setConfirmText('');
+    }
+  }, [isOpen]);
+
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg" onClick={e => e.stopPropagation()}>
+        <div className="p-6 space-y-4">
+          {/* Header: Icon + Title + Close Button on same line */}
+          <div className="flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <div className="h-12 w-12 rounded-full bg-red-100 flex items-center justify-center shrink-0">
+                <Trash2 className="h-5 w-5 text-red-500" />
+              </div>
+              <h3 className="text-xl font-bold text-zinc-900">Delete Inventory Item</h3>
+            </div>
+            <button
+              onClick={onClose}
+              disabled={isDeleting}
+              className="text-zinc-400 hover:text-zinc-600 transition-colors disabled:opacity-50 shrink-0"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+
+          {/* Warning message - full width */}
+          <p className="text-sm text-zinc-500 leading-relaxed">
+            You are about to permanently delete this inventory item and all associated records. Once deleted, the data cannot be recovered. 🔒
+          </p>
+
+          {/* Confirmation section - full width */}
+          <div className="space-y-2">
+            <p className="text-sm text-zinc-600">
+              To proceed, type <span className="font-bold text-zinc-900">DELETE</span> below.
+            </p>
+            <input
+              type="text"
+              value={confirmText}
+              onChange={e => setConfirmText(e.target.value)}
+              placeholder="Type DELETE to confirm"
+              disabled={isDeleting}
+              className="w-full h-11 px-4 text-sm rounded-lg border border-zinc-200 bg-zinc-50 focus:outline-none focus:border-red-400 focus:ring-2 focus:ring-red-100 focus:bg-white transition-all placeholder:text-zinc-400 disabled:opacity-50 disabled:bg-zinc-50"
+            />
+          </div>
+
+          {/* Action buttons - right aligned */}
+          <div className="flex items-center justify-end gap-3 pt-2">
+            <button
+              onClick={onClose}
+              disabled={isDeleting}
+              className="h-10 px-6 text-sm font-medium text-zinc-700 bg-white border border-zinc-200 rounded-lg hover:bg-zinc-50 transition-colors disabled:opacity-50"
+            >
+              Cancel
+            </button>
+            <button
+              onClick={onConfirm}
+              disabled={!isValid || isDeleting}
+              className="h-10 px-6 bg-red-400 text-white rounded-lg text-sm font-medium hover:bg-red-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+            >
+              {isDeleting ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Deleting...
+                </>
+              ) : (
+                <>
+                  <Trash2 className="h-4 w-4" />
+                  Delete Item
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // ─── InventoryItemRow ─────────────────────────────────────────────────────────
 interface InventoryItemRowProps {
   item: InventoryUIItem;
@@ -112,6 +207,7 @@ interface InventoryItemRowProps {
 }
 
 function InventoryItemRow({ item, onUpdated, onDeleted, onToggleExpand, onToggled }: InventoryItemRowProps) {
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isToggling, setIsToggling] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
@@ -152,79 +248,92 @@ function InventoryItemRow({ item, onUpdated, onDeleted, onToggleExpand, onToggle
       await deleteUserService(item.userServiceId);
       onDeleted(item.userServiceId);
       onToggled();
+      setShowDeleteModal(false);
     } catch (err: unknown) {
       setDeleteError(err instanceof Error ? err.message : 'Failed to delete');
+    } finally {
       setIsDeleting(false);
     }
   }, [item.userServiceId, isDeleting, onDeleted, onToggled]);
 
   return (
-    <div className={cn(
-      'group relative bg-white border rounded-xl shadow-sm hover:shadow-md transition-all duration-200 overflow-hidden',
-      item.expanded ? 'border-[#007FFF] ring-1 ring-[#007FFF]' : 'border-zinc-200 hover:border-[#007FFF]/30',
-      isDeleting && 'opacity-50 pointer-events-none'
-    )}>
+    <>
       <div className={cn(
-        'absolute left-0 top-0 bottom-0 w-1 transition-all duration-300',
-        item.isActive ? 'bg-[#007FFF]' : 'bg-zinc-200',
-        item.expanded ? 'w-1.5' : 'group-hover:w-1.5'
-      )} />
+        'group relative bg-white border rounded-xl shadow-sm hover:shadow-md transition-all duration-200 overflow-hidden',
+        item.expanded ? 'border-[#007FFF] ring-1 ring-[#007FFF]' : 'border-zinc-200 hover:border-[#007FFF]/30',
+        isDeleting && 'opacity-50 pointer-events-none'
+      )}>
+        <div className={cn(
+          'absolute left-0 top-0 bottom-0 w-1 transition-all duration-300',
+          item.isActive ? 'bg-[#007FFF]' : 'bg-zinc-200',
+          item.expanded ? 'w-1.5' : 'group-hover:w-1.5'
+        )} />
 
-      <div className="flex items-center justify-between px-5 py-4 pl-6">
-        <div className="flex flex-col gap-0.5 min-w-0">
-          <span className="font-medium text-sm text-zinc-900 truncate">{item.name}</span>
-          {item.tags.length > 0 && (
-            <div className="flex flex-wrap gap-1 mt-1">
-              {item.tags.slice(0, 3).map(tag => (
-                <span key={tag} className="text-[10px] font-medium text-zinc-500 bg-zinc-100 px-1.5 py-0.5 rounded">{tag}</span>
-              ))}
-              {item.tags.length > 3 && <span className="text-[10px] font-medium text-zinc-400">+{item.tags.length - 3}</span>}
+        <div className="flex items-center justify-between px-5 py-4 pl-6">
+          <div className="flex flex-col gap-0.5 min-w-0">
+            <span className="font-medium text-sm text-zinc-900 truncate">{item.name}</span>
+            {item.tags.length > 0 && (
+              <div className="flex flex-wrap gap-1 mt-1">
+                {item.tags.slice(0, 3).map(tag => (
+                  <span key={tag} className="text-[10px] font-medium text-zinc-500 bg-zinc-100 px-1.5 py-0.5 rounded">{tag}</span>
+                ))}
+                {item.tags.length > 3 && <span className="text-[10px] font-medium text-zinc-400">+{item.tags.length - 3}</span>}
+              </div>
+            )}
+          </div>
+
+          <div className="flex items-center gap-4 md:gap-6 shrink-0">
+            <div className="flex items-center gap-3">
+              {toggleError && <span className="text-[10px] text-red-500 max-w-[120px] truncate">{toggleError}</span>}
+              <span className={cn('text-[10px] font-bold tracking-wider uppercase transition-colors',
+                item.isActive ? 'text-emerald-600' : 'text-zinc-400')}>
+                {item.isActive ? 'Active' : 'Inactive'}
+              </span>
+              <button
+                onClick={handleToggleActive}
+                disabled={isToggling || !item.userServiceId}
+                className={cn('relative w-10 h-5 rounded-full transition-colors shrink-0 disabled:opacity-60',
+                  item.isActive ? 'bg-emerald-600' : 'bg-zinc-200')}>
+                {isToggling
+                  ? <Loader2 className="absolute inset-0 m-auto h-3 w-3 animate-spin text-white" />
+                  : <div className={cn('absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform',
+                      item.isActive ? 'translate-x-5' : 'translate-x-0.5')} />
+                }
+              </button>
             </div>
-          )}
-        </div>
 
-        <div className="flex items-center gap-4 md:gap-6 shrink-0">
-          <div className="flex items-center gap-3">
-            {toggleError && <span className="text-[10px] text-red-500 max-w-[120px] truncate">{toggleError}</span>}
-            <span className={cn('text-[10px] font-bold tracking-wider uppercase transition-colors',
-              item.isActive ? 'text-emerald-600' : 'text-zinc-400')}>
-              {item.isActive ? 'Active' : 'Inactive'}
-            </span>
-            <button
-              onClick={handleToggleActive}
-              disabled={isToggling || !item.userServiceId}
-              className={cn('relative w-10 h-5 rounded-full transition-colors shrink-0 disabled:opacity-60',
-                item.isActive ? 'bg-emerald-600' : 'bg-zinc-200')}>
-              {isToggling
-                ? <Loader2 className="absolute inset-0 m-auto h-3 w-3 animate-spin text-white" />
-                : <div className={cn('absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform',
-                    item.isActive ? 'translate-x-5' : 'translate-x-0.5')} />
-              }
-            </button>
-          </div>
+            <div className="h-8 w-px bg-zinc-100 hidden md:block" />
 
-          <div className="h-8 w-px bg-zinc-100 hidden md:block" />
-
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => onToggleExpand(item.serviceId)}
-              className={cn('hidden md:flex h-8 px-4 text-xs font-medium rounded-lg border transition-colors items-center',
-                item.expanded
-                  ? 'bg-[#007FFF] text-white border-[#007FFF]'
-                  : 'border-zinc-200 text-zinc-500 hover:text-zinc-900 hover:bg-zinc-50')}>
-              Configure
-            </button>
-            <button onClick={handleDelete} disabled={isDeleting}
-              className="h-8 w-8 flex items-center justify-center text-zinc-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-50">
-              {isDeleting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
-            </button>
+            <div className="flex items-center gap-2">
+              {/* <button
+                onClick={() => onToggleExpand(item.serviceId)}
+                className={cn('hidden md:flex h-8 px-4 text-xs font-medium rounded-lg border transition-colors items-center',
+                  item.expanded
+                    ? 'bg-[#007FFF] text-white border-[#007FFF]'
+                    : 'border-zinc-200 text-zinc-500 hover:text-zinc-900 hover:bg-zinc-50')}>
+                Configure
+              </button> */}
+              <button onClick={() => setShowDeleteModal(true)} disabled={isDeleting}
+                className="h-8 w-8 flex items-center justify-center text-zinc-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-50">
+                <Trash2 className="h-4 w-4" />
+              </button>
+            </div>
           </div>
         </div>
+
+        {deleteError && <div className="px-6 pb-2"><p className="text-xs text-red-500">{deleteError}</p></div>}
+        {item.expanded && <InventoryConfigPanel item={item} onClose={() => onToggleExpand(item.serviceId)} />}
       </div>
 
-      {deleteError && <div className="px-6 pb-2"><p className="text-xs text-red-500">{deleteError}</p></div>}
-      {item.expanded && <InventoryConfigPanel item={item} onClose={() => onToggleExpand(item.serviceId)} />}
-    </div>
+      {/* Delete Confirmation Modal */}
+      <DeleteConfirmModal
+        isOpen={showDeleteModal}
+        itemName={item.name}
+        onClose={() => setShowDeleteModal(false)}
+        onConfirm={handleDelete}
+        isDeleting={isDeleting}
+      />
+    </>
   );
 }
 

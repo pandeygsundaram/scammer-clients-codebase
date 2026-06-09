@@ -38,20 +38,18 @@ export function useTeamMembers() {
 // Fetches ALL team members (both members and experts) in a single call
 // This is more efficient than making two separate API calls
 export function useAllTeamMembers() {
-  return useQuery({
+  return useQuery<{ members: TeamMemberV2[]; experts: TeamMemberV2[] }>({
     queryKey: teamManagementKeys.all,
     queryFn: async () => {
       console.log('[useAllTeamMembers] Fetching all team members...');
       // Fetch without filter to get both members and experts
-      const allMembers = await getTeamMembersV2();
+      const response = await getTeamMembersV2() as { members: TeamMemberV2[]; experts: TeamMemberV2[] };
       
-      // Separate into members and experts client-side
-      const members = allMembers.filter(m => m.user_type === 'members');
-      const experts = allMembers.filter(m => m.user_type === 'experts');
+      console.log('[useAllTeamMembers] Raw response:', response);
       
-      console.log('[useAllTeamMembers] Members:', members.length, 'Experts:', experts.length);
-      
-      return { members, experts, all: allMembers };
+      // Backend already separates members and experts, just return as-is
+      // Don't filter by user_type - trust backend's categorization
+      return response;
     },
     staleTime: 5 * 60 * 1000,
     gcTime: 10 * 60 * 1000,

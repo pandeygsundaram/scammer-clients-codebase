@@ -104,6 +104,7 @@ export async function PATCH(req: NextRequest) {
           });
         } else {
           // Regular string fields
+          console.log(`[user-account PATCH] Processing string field "${key}":`, String(value).substring(0, 50));
           clean.append(key, value as string);
         }
       }

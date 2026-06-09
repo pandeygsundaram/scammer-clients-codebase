@@ -7,7 +7,7 @@ export interface StatisticOption { id: string; name: string; }
 export interface StatisticItem   { id: string; name: string; value: string; }
 export interface OutlineReason   { title: string; description: string; subtitle?: string; }
 export interface OutlinePhase    { title: string; description: string; }
-export interface PaymentGateway  { id?: string; name: string; payment_link: string; }
+export interface PaymentGateway  { id?: string; name: string; payment_link?: string; details?: string; }
 
 export interface UserListItem { 
   id: string; 
@@ -84,6 +84,7 @@ export interface UserAccountData {
   company_statistics?: StatisticItem[];
   outline?: { id?: string; work_with_us?: unknown; execution_process?: unknown } | null;
   billing_details?: Partial<BillingDetails> | null;
+  business_billing_details?: Partial<BillingDetails> | null;
   user?: {
     email?: string; mobile?: string; full_name?: string;
     designation?: string; gender?: string; dob?: string;
@@ -197,18 +198,24 @@ export async function getUserAccount(): Promise<UserAccountData> {
 export async function patchUserAccount(fd: FormData): Promise<UserAccountData> {
   // Check if FormData contains any files
   let hasFiles = false;
-  for (const [_key, value] of fd.entries()) {
+  const fileKeys: string[] = [];
+  for (const [key, value] of fd.entries()) {
     if (value instanceof File) {
       hasFiles = true;
-      break;
+      fileKeys.push(key);
     }
+  }
+  
+  console.log('[patchUserAccount] Has files:', hasFiles);
+  if (hasFiles) {
+    console.log('[patchUserAccount] File keys:', fileKeys);
   }
 
   let json: any;
 
   if (hasFiles) {
     // Send as FormData (multipart) if there are files
-    console.log('[patchUserAccount] Sending as FormData (has files)');
+    console.log('[patchUserAccount] ✅ Sending as FormData (has files)');
     json = await apiClient.patch('/api/accounts/user-account/', fd, {
       headers: {
         'Content-Type': undefined, // Let browser set multipart/form-data with boundary
@@ -380,15 +387,18 @@ export interface TeamMemberV2 {
   email: string | null;
   designation: string | null;
   access_type: 'can_edit' | 'can_view' | null;
-  permission: 'owner' | 'editor' | 'viewer' | null;
+  permission: 'editor' | 'viewer' | null;
   user_type: 'members' | 'experts';
   name: string | null;
   experience: string | null;
   is_active: boolean;
+  is_internal_user: boolean;
   image: string | null;
 }
 
-export async function getTeamMembersV2(userType?: 'members' | 'experts'): Promise<TeamMemberV2[]> {
+export async function getTeamMembersV2(): Promise<{ members: TeamMemberV2[]; experts: TeamMemberV2[] }>;
+export async function getTeamMembersV2(userType: 'members' | 'experts'): Promise<TeamMemberV2[]>;
+export async function getTeamMembersV2(userType?: 'members' | 'experts'): Promise<TeamMemberV2[] | { members: TeamMemberV2[]; experts: TeamMemberV2[] }> {
   const params = userType ? { user_type: userType } : {};
   console.log('[getTeamMembersV2] Fetching with params:', params);
   
@@ -413,13 +423,12 @@ export async function getTeamMembersV2(userType?: 'members' | 'experts'): Promis
       return json.data.members as TeamMemberV2[];
     }
     
-    // If no filter specified, combine both experts and members
+    // If no filter specified, return the object with both arrays as backend sends it
     if (!userType) {
       const experts = (json.data.experts || []) as TeamMemberV2[];
       const members = (json.data.members || []) as TeamMemberV2[];
-      const combined = [...experts, ...members];
-      console.log('[getTeamMembersV2] ✅ Returning combined (no filter):', combined.length, '(experts:', experts.length, 'members:', members.length, ')');
-      return combined;
+      console.log('[getTeamMembersV2] ✅ Returning object (no filter):', 'members:', members.length, 'experts:', experts.length);
+      return { members, experts };
     }
     
     // Fallback: if data is directly an array
@@ -429,11 +438,11 @@ export async function getTeamMembersV2(userType?: 'members' | 'experts'): Promis
     }
   }
   
-  console.log('[getTeamMembersV2] ❌ No data found, returning empty array');
+  console.log('[getTeamMembersV2] ❌ No data found, returning empty object');
   console.log('[getTeamMembersV2] Debug - userType:', userType);
   console.log('[getTeamMembersV2] Debug - json keys:', Object.keys(json));
   if (json.data) console.log('[getTeamMembersV2] Debug - json.data keys:', Object.keys(json.data));
-  return [];
+  return { members: [], experts: [] };
 }
 
 export async function createTeamMemberV2(data: FormData): Promise<TeamMemberV2> {
@@ -553,13 +562,21 @@ export function buildUserAccountFormData(
   flatFields: Record<string, string | null>,
   billingDetails: Partial<BillingDetails>,
   companyStatistics: StatisticItem[],
+  paymentGateways: Array<{ name: string; label: string; placeholder: string; details: string }>,
   outline: { 
     work_with_us?: OutlineReason[]; 
     execution_process?: OutlinePhase[];
     fleet_inventory?: OutlinePhase[];
   },
-  imageFile?: File | null
+  imageFile?: File | null,
+  qrCodeFile?: File | null
 ): FormData {
+  console.log('[buildUserAccountFormData] ========== STARTING ==========');
+  console.log('[buildUserAccountFormData] Called with:');
+  console.log('  - imageFile:', imageFile ? `File(${imageFile.name}, ${imageFile.size} bytes, ${imageFile.type})` : 'null');
+  console.log('  - qrCodeFile:', qrCodeFile ? `File(${qrCodeFile.name}, ${qrCodeFile.size} bytes, ${qrCodeFile.type})` : 'null');
+  console.log('  - paymentGateways:', paymentGateways.length, 'entries');
+  
   const fd = new FormData();
 
   for (const [key, value] of Object.entries(flatFields)) {
@@ -583,9 +600,31 @@ export function buildUserAccountFormData(
     is_registered:      billingDetails.is_registered,
     is_digital_invoice: billingDetails.is_digital_invoice,
   };
+  console.log('[buildUserAccountFormData] Business billing details before appending:', billingMap);
   for (const [key, val] of Object.entries(billingMap)) {
     if (val === undefined || val === null) continue;
-    fd.append(`billing_details[${key}]`, String(val));
+    // Skip empty strings to avoid clearing values on backend
+    if (typeof val === 'string' && val.trim() === '') continue;
+    console.log(`[buildUserAccountFormData] Appending business_billing_details[${key}]:`, val);
+    fd.append(`business_billing_details[${key}]`, String(val));
+  }
+
+  // Append QR code image if provided (nested under business_billing_details)
+  if (qrCodeFile) {
+    console.log('[buildUserAccountFormData] ========== QR CODE FILE ==========');
+    console.log('[buildUserAccountFormData] File details:');
+    console.log('  - name:', qrCodeFile.name);
+    console.log('  - size:', qrCodeFile.size, 'bytes');
+    console.log('  - type:', qrCodeFile.type);
+    console.log('  - lastModified:', qrCodeFile.lastModified);
+    console.log('[buildUserAccountFormData] Appending with key: "business_billing_details[qr_code]"');
+    
+    // Append the file with explicit filename (matching Postman format)
+    fd.append('business_billing_details[qr_code]', qrCodeFile, qrCodeFile.name);
+    
+    console.log('[buildUserAccountFormData] ✅ QR code file appended successfully');
+  } else {
+    console.log('[buildUserAccountFormData] ❌ No QR code file - qrCodeFile is null or undefined');
   }
 
   // Filter out empty statistics and append with correct indices
@@ -609,6 +648,25 @@ export function buildUserAccountFormData(
   
   console.log('[buildUserAccountFormData] Total statistics appended:', validStatistics.length);
 
+  // Append payment gateways with array format: payment_gateway[0][name], payment_gateway[0][details]
+  console.log('[buildUserAccountFormData] ========== PAYMENT GATEWAYS ==========');
+  
+  // Filter out empty gateways and only include those with filled details
+  const filledGateways = paymentGateways.filter(gateway => 
+    gateway.details && gateway.details.trim() !== ''
+  );
+  
+  console.log('[buildUserAccountFormData] Total gateways:', paymentGateways.length);
+  console.log('[buildUserAccountFormData] Filled gateways:', filledGateways.length);
+  
+  filledGateways.forEach((gateway, i) => {
+    console.log(`[buildUserAccountFormData] Appending gateway ${i}:`, { name: gateway.name, details: gateway.details });
+    fd.append(`payment_gateway[${i}][name]`, gateway.name);
+    fd.append(`payment_gateway[${i}][details]`, gateway.details.trim());
+  });
+  
+  console.log('[buildUserAccountFormData] =========================================');
+
   if (outline.work_with_us && outline.work_with_us.length)
     fd.append('outline[work_with_us]', JSON.stringify(outline.work_with_us));
   if (outline.execution_process && outline.execution_process.length)
@@ -621,13 +679,19 @@ export function buildUserAccountFormData(
     fd.append('image', imageFile);
   }
 
-  // Debug: Log all FormData entries
-  console.log('[buildUserAccountFormData] Final FormData entries:');
+  // Debug: Log all FormData entries including files
+  console.log('[buildUserAccountFormData] ========== Final FormData entries ==========');
+  let fileCount = 0;
   for (const [key, value] of fd.entries()) {
-    if (key.startsWith('company_statistics')) {
+    if (value instanceof File) {
+      console.log(`  ${key}: File(${value.name}, ${value.size} bytes, ${value.type})`);
+      fileCount++;
+    } else if (key.startsWith('company_statistics') || key.startsWith('business_billing_details')) {
       console.log(`  ${key}: ${value}`);
     }
   }
+  console.log(`[buildUserAccountFormData] Total files in FormData: ${fileCount}`);
+  console.log('[buildUserAccountFormData] =========================================');
 
   return fd;
 }

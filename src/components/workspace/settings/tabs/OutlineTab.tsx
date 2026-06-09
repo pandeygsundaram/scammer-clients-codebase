@@ -315,20 +315,20 @@ export default function OutlineTab({ registerSave, accountType = 'market' }: Out
     : 'Comprehensive Production support infrastructure.';
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-      {/* Left Column */}
-      <div className="space-y-6">
-        {/* Why Work With Us */}
-        <Card>
+    <div className="space-y-6">
+      {/* Desktop: 2 columns, Mobile: Single column with specific order */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Why Work With Us - Shows first on mobile and desktop left */}
+        <Card className="h-[600px] flex flex-col">
           <CardHeader>
-            <div className="space-y-1">
+            <div className="space-y-2 pb-3 border-b border-zinc-200">
               <h3 className="text-lg font-bold text-zinc-900">Why Work With Us?</h3>
               <p className="text-sm text-zinc-500">Highlight your agency's unique value propositions</p>
             </div>
           </CardHeader>
-          <CardContent className="space-y-4">
+          <CardContent className="flex-1 overflow-y-auto space-y-4">
             {reasons.map((reason, idx) => (
-              <div key={idx} className="space-y-3">
+              <div key={idx} className="p-4 border border-zinc-200 rounded-lg bg-white space-y-3">
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-1.5">
                     <label className="block text-xs font-medium text-zinc-600">Category</label>
@@ -379,15 +379,75 @@ export default function OutlineTab({ registerSave, accountType = 'market' }: Out
           </CardContent>
         </Card>
 
-        {/* Social Media & Online Presence */}
-        <Card>
+        {/* Execution Process / Fleet & Inventory - Shows second on mobile, desktop right */}
+        <Card className="h-[600px] flex flex-col">
           <CardHeader>
-            <div className="space-y-1">
+            <div className="space-y-2 pb-3 border-b border-zinc-200">
+              <h3 className="text-lg font-bold text-zinc-900">{processTitle}</h3>
+              <p className="text-sm text-zinc-500">{processSubtitle}</p>
+            </div>
+          </CardHeader>
+          <CardContent className="flex-1 overflow-y-auto space-y-4">
+            {phases.map((phase, idx) => (
+              <div key={idx} className="flex items-start gap-3 p-4 border border-zinc-200 rounded-lg bg-white">
+                {/* Numbered Badge */}
+                <div className="flex items-center justify-center w-10 h-10 rounded-full bg-zinc-100 border border-zinc-200 text-sm font-semibold text-zinc-600 shrink-0">
+                  {String(idx + 1).padStart(2, '0')}
+                </div>
+                
+                {/* Phase Name and Description */}
+                <div className="flex-1 grid grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <label className="block text-xs font-medium text-zinc-600">Phase Name</label>
+                    <input
+                      value={phase.title}
+                      onChange={(e) => updatePhase(idx, 'title', e.target.value)}
+                      placeholder="Planning"
+                      className={inputCls}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="block text-xs font-medium text-zinc-600">Description</label>
+                    <input
+                      value={phase.description}
+                      onChange={(e) => updatePhase(idx, 'description', e.target.value)}
+                      placeholder="Route & Vehicle Selection"
+                      className={inputCls}
+                    />
+                  </div>
+                </div>
+                
+                {/* Delete Button */}
+                <button
+                  onClick={() => deletePhase(idx)}
+                  className="text-zinc-400 hover:text-red-600 transition-colors shrink-0"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
+            ))}
+            <button
+              onClick={addPhase}
+              className="w-full h-10 flex items-center justify-center gap-2 text-sm font-medium text-zinc-600 border border-dashed border-zinc-300 rounded-lg hover:border-[#007FFF] hover:text-[#007FFF] transition-colors"
+            >
+              <Plus className="h-4 w-4" />
+              Add New Phase
+            </button>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Second Row - Full width on mobile, 2 columns on desktop */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Social Media & Online Presence - Shows third on mobile */}
+        <Card className="h-[520px] flex flex-col">
+          <CardHeader>
+            <div className="space-y-2 pb-3 border-b border-zinc-200">
               <h3 className="text-lg font-bold text-zinc-900">Social Media & Online Presence</h3>
               <p className="text-sm text-zinc-500">Connect your digital footprint to your agency profile.</p>
             </div>
           </CardHeader>
-          <CardContent className="space-y-4">
+          <CardContent className="flex-1 overflow-y-auto space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-1.5">
                 <label className="block text-xs font-medium text-zinc-600">Company Website</label>
@@ -479,83 +539,23 @@ export default function OutlineTab({ registerSave, accountType = 'market' }: Out
             </div>
           </CardContent>
         </Card>
-      </div>
 
-      {/* Right Column */}
-      <div className="space-y-6">
-        {/* Execution Process / Fleet & Inventory */}
-        <Card>
+        {/* Company Statistics - Shows fourth on mobile, matches Social Media height */}
+        <Card className="h-[520px] flex flex-col">
           <CardHeader>
-            <div className="space-y-1">
-              <h3 className="text-lg font-bold text-zinc-900">{processTitle}</h3>
-              <p className="text-sm text-zinc-500">{processSubtitle}</p>
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {phases.map((phase, idx) => (
-              <div key={idx} className="flex items-start gap-3">
-                {/* Numbered Badge */}
-                <div className="flex items-center justify-center w-10 h-10 rounded-full bg-zinc-100 border border-zinc-200 text-sm font-semibold text-zinc-600 shrink-0 mt-6">
-                  {String(idx + 1).padStart(2, '0')}
-                </div>
-                
-                {/* Phase Name and Description */}
-                <div className="flex-1 grid grid-cols-2 gap-3">
-                  <div className="space-y-1.5">
-                    <label className="block text-xs font-medium text-zinc-600">Phase Name</label>
-                    <input
-                      value={phase.title}
-                      onChange={(e) => updatePhase(idx, 'title', e.target.value)}
-                      placeholder="Planning"
-                      className={inputCls}
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <label className="block text-xs font-medium text-zinc-600">Description</label>
-                    <input
-                      value={phase.description}
-                      onChange={(e) => updatePhase(idx, 'description', e.target.value)}
-                      placeholder="Route & Vehicle Selection"
-                      className={inputCls}
-                    />
-                  </div>
-                </div>
-                
-                {/* Delete Button */}
-                <button
-                  onClick={() => deletePhase(idx)}
-                  className="text-zinc-400 hover:text-red-600 transition-colors mt-6"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
-              </div>
-            ))}
-            <button
-              onClick={addPhase}
-              className="w-full h-10 flex items-center justify-center gap-2 text-sm font-medium text-zinc-600 border border-dashed border-zinc-300 rounded-lg hover:border-[#007FFF] hover:text-[#007FFF] transition-colors"
-            >
-              <Plus className="h-4 w-4" />
-              Add New Phase
-            </button>
-          </CardContent>
-        </Card>
-
-        {/* Company Statistics */}
-        <Card>
-          <CardHeader>
-            <div className="space-y-1">
+            <div className="space-y-2 pb-3 border-b border-zinc-200">
               <h3 className="text-lg font-bold text-zinc-900">Company Statistics</h3>
               <p className="text-sm text-zinc-500">Key metrics displayed on your portfolio header</p>
             </div>
           </CardHeader>
-          <CardContent className="space-y-4">
+          <CardContent className="flex-1 overflow-y-auto space-y-3">
             {statisticOptions.length === 0 && (
               <div className="text-sm text-amber-600 bg-amber-50 border border-amber-200 rounded-lg p-3">
                 ⚠️ Loading statistics options... If this persists, check the API response.
               </div>
             )}
             {statistics.map((stat, idx) => (
-              <div key={idx} className="grid grid-cols-2 gap-3">
+              <div key={idx} className="grid grid-cols-2 gap-3 p-3 border border-zinc-200 rounded-lg bg-white">
                 <div className="space-y-1.5">
                   <label className="block text-xs font-medium text-zinc-600">Label</label>
                   <select
