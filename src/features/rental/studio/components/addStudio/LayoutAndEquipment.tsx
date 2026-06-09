@@ -325,7 +325,7 @@ export const LayoutAndEquipment = ({
                                     )
                                   }
                                   className="h-8 text-[14px] font-medium flex-1 focus-visible:ring-[#007FFF]"
-                                  placeholder="Value"
+                                  placeholder="Enter"
                                 />
                               </>
                             ) : (

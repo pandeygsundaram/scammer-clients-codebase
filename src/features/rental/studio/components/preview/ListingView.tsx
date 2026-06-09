@@ -15,7 +15,7 @@ import {
   PolicyItem,
   StudioType,
 } from "../../types/addStudio";
-import { useGetCities } from "../../api/queries";
+import { useGetCities, useGetStates } from "../../api/queries";
 
 type ListingViewProps = {
   photos: GalleryPhoto[];
@@ -49,6 +49,8 @@ export const ListingView = ({
   location,
 }: ListingViewProps) => {
   const { data: cities, isLoading, error } = useGetCities();
+  const { data: states } = useGetStates();
+  console.log(studioState, "s");
 
   return (
     <>
@@ -120,7 +122,9 @@ export const ListingView = ({
                     cities?.data?.results?.filter(
                       (city: any) => city?.id === location,
                     )?.[0]?.name,
-                    studioState,
+                    states?.data?.results?.filter(
+                      (state: any) => state?.id === studioState,
+                    )?.[0]?.name,
                   ]
                     .filter(Boolean)
                     .join(", ")}
