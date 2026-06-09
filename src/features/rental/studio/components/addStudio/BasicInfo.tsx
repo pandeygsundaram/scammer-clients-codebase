@@ -98,32 +98,6 @@ export const BasicInfo = ({
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
                   <Label className="text-[14px]">
-                    City <span className="text-red-400">*</span>
-                  </Label>
-                  <Select
-                    value={form?.location}
-                    onValueChange={(value) =>
-                      setForm({ ...form, location: value })
-                    }
-                  >
-                    <SelectTrigger className="h-9 text-[13px] focus:ring-[#007FFF]">
-                      <SelectValue placeholder="Select city" />
-                    </SelectTrigger>
-                    <SelectContent className="z-[200]">
-                      {cities?.data?.results?.map(
-                        (item: { id: string; name: string }) => {
-                          return (
-                            <SelectItem key={item?.id} value={item?.id}>
-                              {item?.name}
-                            </SelectItem>
-                          );
-                        },
-                      )}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-1.5">
-                  <Label className="text-[14px]">
                     State <span className="text-red-400">*</span>
                   </Label>
                   <Select
@@ -137,6 +111,32 @@ export const BasicInfo = ({
                     </SelectTrigger>
                     <SelectContent className="z-[200]">
                       {states?.data?.results?.map(
+                        (item: { id: string; name: string }) => {
+                          return (
+                            <SelectItem key={item?.id} value={item?.id}>
+                              {item?.name}
+                            </SelectItem>
+                          );
+                        },
+                      )}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-[14px]">
+                    City <span className="text-red-400">*</span>
+                  </Label>
+                  <Select
+                    value={form?.location}
+                    onValueChange={(value) =>
+                      setForm({ ...form, location: value })
+                    }
+                  >
+                    <SelectTrigger className="h-9 text-[13px] focus:ring-[#007FFF]">
+                      <SelectValue placeholder="Select city" />
+                    </SelectTrigger>
+                    <SelectContent className="z-[200]">
+                      {cities?.data?.results?.map(
                         (item: { id: string; name: string }) => {
                           return (
                             <SelectItem key={item?.id} value={item?.id}>
@@ -217,6 +217,27 @@ export const BasicInfo = ({
             {/* Features & Amenities */}
             <div className="space-y-1.5">
               <Label className="text-[14px]">Features & Amenities</Label>
+              {features.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {features.map((f) => (
+                    <Badge
+                      key={f}
+                      variant="secondary"
+                      className="text-[11px] px-2.5 py-0.5 gap-1.5 bg-zinc-100 hover:bg-zinc-200"
+                    >
+                      {f}
+                      <button
+                        onClick={() =>
+                          setFeatures((prev) => prev.filter((x) => x !== f))
+                        }
+                        className="hover:text-red-500 transition-colors"
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    </Badge>
+                  ))}
+                </div>
+              )}
               <div className="flex gap-2">
                 <Input
                   placeholder="Type a custom feature and press Enter..."
@@ -240,27 +261,7 @@ export const BasicInfo = ({
                   Add
                 </Button>
               </div>
-              {features.length > 0 && (
-                <div className="flex flex-wrap gap-1.5">
-                  {features.map((f) => (
-                    <Badge
-                      key={f}
-                      variant="secondary"
-                      className="text-[11px] px-2.5 py-0.5 gap-1.5 bg-zinc-100 hover:bg-zinc-200"
-                    >
-                      {f}
-                      <button
-                        onClick={() =>
-                          setFeatures((prev) => prev.filter((x) => x !== f))
-                        }
-                        className="hover:text-red-500 transition-colors"
-                      >
-                        <X className="h-3 w-3" />
-                      </button>
-                    </Badge>
-                  ))}
-                </div>
-              )}
+
               {/* Quick-pick suggestions */}
               {(() => {
                 const available = suggestions.filter(

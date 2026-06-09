@@ -140,7 +140,6 @@ export const TypeCards = ({
                         : "border-zinc-200 bg-white hover:border-zinc-300 hover:shadow-sm",
                     )}
                   >
-                    x{" "}
                     <div
                       className={cn(
                         "flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border transition-colors",

@@ -714,18 +714,18 @@ export const equipmentByServiceConfig: Record<
         specs: [
           {
             label: "Studio Layout",
-            defaultValue: "Double Booth (Control + Recording)",
+            defaultValue: "",
           },
-          { label: "Control Room", defaultValue: "20' × 15' — Diffused" },
+          { label: "Control Room", defaultValue: "" },
           {
             label: "Dubbing Booth",
-            defaultValue: "12' × 10' — Floating Floor",
+            defaultValue: "",
           },
           {
             label: "Treatment",
-            defaultValue: "Broadband Bass Traps, Skyline Diffusers",
+            defaultValue: "",
           },
-          { label: "Noise Rating", defaultValue: "NC-15 (Silent Environment)" },
+          { label: "Noise Rating", defaultValue: "" },
         ],
       },
       {
@@ -736,19 +736,19 @@ export const equipmentByServiceConfig: Record<
         specs: [
           {
             label: "System / OS",
-            defaultValue: "Mac Pro M2 Ultra — macOS Sonoma",
+            defaultValue: "",
           },
           {
             label: "PC & GPU Workstation",
-            defaultValue: "N/A (Mac-only Workflow)",
+            defaultValue: "",
           },
           {
             label: "Monitors / Displays",
-            defaultValue: "Apple Pro Display XDR (Reference)",
+            defaultValue: "",
           },
           {
             label: "Main Audio Monitors",
-            defaultValue: "Genelec 8351B (Main), Yamaha NS-10 (Nearfield)",
+            defaultValue: "",
           },
         ],
       },
@@ -758,11 +758,11 @@ export const equipmentByServiceConfig: Record<
         subtitle: "Digital audio workstation and plugin ecosystem",
         icon: Music,
         specs: [
-          { label: "Primary DAW", defaultValue: "Pro Tools Ultimate 2024" },
-          { label: "Secondary DAW", defaultValue: "Logic Pro X" },
+          { label: "Primary DAW", defaultValue: "" },
+          { label: "Secondary DAW", defaultValue: "" },
           {
             label: "Plugins",
-            defaultValue: "iZotope RX, Waves, FabFilter, Soundtoys",
+            defaultValue: "",
           },
         ],
       },
@@ -774,13 +774,13 @@ export const equipmentByServiceConfig: Record<
         specs: [
           {
             label: "Microphones",
-            defaultValue: "Neumann U87, Sennheiser MKH 416",
+            defaultValue: "",
           },
-          { label: "Preamps", defaultValue: "Neve 1073, Avalon V5" },
-          { label: "Interface", defaultValue: "Avid MTRX II — 64 ch I/O" },
+          { label: "Preamps", defaultValue: "" },
+          { label: "Interface", defaultValue: "" },
           {
             label: "Talkback",
-            defaultValue: "Built-in Talkback w/ Cue System",
+            defaultValue: "",
           },
         ],
       },
@@ -790,19 +790,19 @@ export const equipmentByServiceConfig: Record<
         subtitle: "Supported input/output formats and delivery pipeline",
         icon: FileText,
         specs: [
-          { label: "Input Formats", defaultValue: "WAV, AIFF, BWF, AAF, OMF" },
+          { label: "Input Formats", defaultValue: "" },
           {
             label: "Input Video",
-            defaultValue: "ProRes, H.264, DNxHR (reference video)",
+            defaultValue: "",
           },
           {
             label: "Deliverables",
-            defaultValue: "Broadcast WAV, Stems, Mix Prints",
+            defaultValue: "",
           },
-          { label: "Transfer", defaultValue: "Aspera, Signiant, MASV, FTP" },
+          { label: "Transfer", defaultValue: "" },
           {
             label: "Archiving",
-            defaultValue: "LTO-9 Tape, Cloud Backup (AWS S3)",
+            defaultValue: "",
           },
         ],
       },
@@ -812,30 +812,30 @@ export const equipmentByServiceConfig: Record<
         subtitle: "Networked storage, backup, and asset management",
         icon: Info,
         specs: [
-          { label: "Shared Storage", defaultValue: "Jellyfish Tower — 96 TB" },
+          { label: "Shared Storage", defaultValue: "" },
           {
             label: "Networking",
-            defaultValue: "10 GbE Backbone, Dante Audio Network",
+            defaultValue: "",
           },
           {
             label: "Storage",
-            defaultValue: "NVMe SSD (Session), HDD RAID (Archive)",
+            defaultValue: "",
           },
           {
             label: "Asset Mgmt",
-            defaultValue: "Soundminer, AVID MediaCentral",
+            defaultValue: "",
           },
           {
             label: "Remote",
-            defaultValue: "Source-Connect Pro, SessionLink Pro",
+            defaultValue: "",
           },
           {
             label: "Local NAS/RAID",
-            defaultValue: "Synology RS3621xs+ (RAID 6)",
+            defaultValue: "",
           },
           {
             label: "Backup",
-            defaultValue: "Daily Incremental, Weekly Full Backup",
+            defaultValue: "",
           },
         ],
       },
@@ -849,23 +849,23 @@ export const equipmentByServiceConfig: Record<
         specs: [
           {
             label: "Studio Layout",
-            defaultValue: "Multi-Booth (Control + Recording + Foley)",
+            defaultValue: "",
           },
           {
             label: "Control Room",
-            defaultValue: "22' ���� 16' — Diffused + Absorptive",
+            defaultValue: "",
           },
           {
             label: "Dubbing / Foley Booth",
-            defaultValue: "15' × 12' — Floating Floor, Variable Acoustics",
+            defaultValue: "",
           },
           {
             label: "Treatment",
-            defaultValue: "RPG Diffusers, Auralex Bass Traps, Fabric Panels",
+            defaultValue: "",
           },
           {
             label: "Noise Rating",
-            defaultValue: "NC-10 (Ultra-Silent Environment)",
+            defaultValue: "",
           },
         ],
       },
@@ -877,19 +877,19 @@ export const equipmentByServiceConfig: Record<
         specs: [
           {
             label: "System / OS",
-            defaultValue: "Mac Pro M2 Ultra — macOS Sonoma",
+            defaultValue: "",
           },
           {
             label: "PC & GPU Workstation",
-            defaultValue: "Custom Threadripper — NVIDIA RTX 4090",
+            defaultValue: "",
           },
           {
             label: "Monitors / Displays",
-            defaultValue: "Apple Pro Display XDR, Dell U3223QE",
+            defaultValue: "",
           },
           {
             label: "Main Audio Monitors",
-            defaultValue: "Genelec 8351B (Main), Focal Solo6 (Nearfield)",
+            defaultValue: "",
           },
         ],
       },
@@ -899,11 +899,11 @@ export const equipmentByServiceConfig: Record<
         subtitle: "Digital audio workstation and plugin ecosystem",
         icon: Music,
         specs: [
-          { label: "Primary DAW", defaultValue: "Pro Tools Ultimate 2024" },
-          { label: "Secondary DAW", defaultValue: "Nuendo 13, Reaper" },
+          { label: "Primary DAW", defaultValue: "" },
+          { label: "Secondary DAW", defaultValue: "" },
           {
             label: "Plugins",
-            defaultValue: "Krotos, Boom Library, Spitfire, iZotope",
+            defaultValue: "",
           },
         ],
       },
@@ -915,13 +915,13 @@ export const equipmentByServiceConfig: Record<
         specs: [
           {
             label: "Microphones",
-            defaultValue: "Sennheiser MKH 8040/8050, DPA 4006",
+            defaultValue: "",
           },
-          { label: "Preamps", defaultValue: "Grace Design m108, RME Micstasy" },
-          { label: "Interface", defaultValue: "RME MADIface XT — 128 ch I/O" },
+          { label: "Preamps", defaultValue: "" },
+          { label: "Interface", defaultValue: "" },
           {
             label: "Talkback",
-            defaultValue: "Built-in Talkback w/ Cue System",
+            defaultValue: "",
           },
         ],
       },
@@ -933,13 +933,13 @@ export const equipmentByServiceConfig: Record<
         specs: [
           {
             label: "Surfaces",
-            defaultValue: "Concrete, Gravel, Wood, Carpet, Metal Grate",
+            defaultValue: "",
           },
           {
             label: "Props",
-            defaultValue: "Extensive library — 500+ categorized items",
+            defaultValue: "",
           },
-          { label: "Pits", defaultValue: "Water Pit, Sand Pit, Dirt Pit" },
+          { label: "Pits", defaultValue: "" },
         ],
       },
       {
@@ -948,19 +948,19 @@ export const equipmentByServiceConfig: Record<
         subtitle: "Supported input/output formats and delivery pipeline",
         icon: FileText,
         specs: [
-          { label: "Input Formats", defaultValue: "WAV, AIFF, BWF, AAF, OMF" },
+          { label: "Input Formats", defaultValue: "" },
           {
             label: "Input Video",
-            defaultValue: "ProRes, H.264, DNxHR (reference video)",
+            defaultValue: "",
           },
           {
             label: "Deliverables",
-            defaultValue: "SFX Stems, Foley Stems, Design Stems",
+            defaultValue: "",
           },
-          { label: "Transfer", defaultValue: "Aspera, Signiant, MASV, FTP" },
+          { label: "Transfer", defaultValue: "" },
           {
             label: "Archiving",
-            defaultValue: "LTO-9 Tape, Cloud Backup (AWS S3)",
+            defaultValue: "",
           },
         ],
       },
@@ -972,17 +972,17 @@ export const equipmentByServiceConfig: Record<
         specs: [
           {
             label: "Libraries",
-            defaultValue: "Boom, Krotos, Sonniss GDC, Pro Sound Effects",
+            defaultValue: "",
           },
           {
             label: "Synthesis",
-            defaultValue: "Serum, Massive X, Alchemy, Omnisphere",
+            defaultValue: "",
           },
           {
             label: "Field Gear",
-            defaultValue: "Sound Devices MixPre-6 II, Zoom F6",
+            defaultValue: "",
           },
-          { label: "Restoration", defaultValue: "iZotope RX 10, Cedar DNS" },
+          { label: "Restoration", defaultValue: "" },
         ],
       },
       {
@@ -991,30 +991,30 @@ export const equipmentByServiceConfig: Record<
         subtitle: "Networked storage, backup, and asset management",
         icon: Info,
         specs: [
-          { label: "Shared Storage", defaultValue: "Jellyfish Tower — 120 TB" },
+          { label: "Shared Storage", defaultValue: "" },
           {
             label: "Networking",
-            defaultValue: "10 GbE Backbone, Dante Audio Network",
+            defaultValue: "",
           },
           {
             label: "Storage",
-            defaultValue: "NVMe SSD (Session), HDD RAID (Archive)",
+            defaultValue: "",
           },
           {
             label: "Asset Mgmt",
-            defaultValue: "Soundminer HD Plus, Reaper SWS",
+            defaultValue: "",
           },
           {
             label: "Remote",
-            defaultValue: "Source-Connect Pro, SessionLink Pro",
+            defaultValue: "",
           },
           {
             label: "Local NAS/RAID",
-            defaultValue: "Synology RS3621xs+ (RAID 6)",
+            defaultValue: "",
           },
           {
             label: "Backup",
-            defaultValue: "Daily Incremental, Weekly Full Backup",
+            defaultValue: "",
           },
         ],
       },
@@ -1028,19 +1028,19 @@ export const equipmentByServiceConfig: Record<
         specs: [
           {
             label: "Studio Layout",
-            defaultValue: "Dedicated Mix Room + Mastering Suite",
+            defaultValue: "",
           },
           {
             label: "Control Room",
-            defaultValue: "28' × 20' — THX pm3 Certified",
+            defaultValue: "",
           },
           {
             label: "Treatment",
-            defaultValue: "Custom RPG Diffusers, Full-range Bass Traps",
+            defaultValue: "",
           },
           {
             label: "Noise Rating",
-            defaultValue: "NC-10 (Reference-Grade Silence)",
+            defaultValue: "",
           },
         ],
       },
@@ -1052,19 +1052,19 @@ export const equipmentByServiceConfig: Record<
         specs: [
           {
             label: "Console",
-            defaultValue: "Avid S6 M40 — 32 Fader (or Neve DFC Gemini)",
+            defaultValue: "",
           },
           {
             label: "Formats",
-            defaultValue: "Stereo, 5.1, 7.1, Dolby Atmos (7.1.4)",
+            defaultValue: "",
           },
           {
             label: "Processing",
-            defaultValue: "Bricasti M7, Lexicon 480L, TC Electronic 6000",
+            defaultValue: "",
           },
           {
             label: "Compliance",
-            defaultValue: "Netflix, Disney+, Amazon, Theatrical DCP",
+            defaultValue: "",
           },
         ],
       },
@@ -1076,18 +1076,18 @@ export const equipmentByServiceConfig: Record<
         specs: [
           {
             label: "Projector",
-            defaultValue: "Sony VPL-VW995ES 4K HDR (or equivalent)",
+            defaultValue: "",
           },
-          { label: "Screen", defaultValue: 'Stewart Filmscreen — 120" (16:9)' },
+          { label: "Screen", defaultValue: "" },
           {
             label: "Main Monitors",
-            defaultValue: "ATC SCM45A (L/C/R), ATC SCM25A (Surrounds)",
+            defaultValue: "",
           },
-          { label: "Nearfield", defaultValue: "Focal Solo6 Be, Amphion One18" },
-          { label: "Subwoofer", defaultValue: "Genelec 7380A (×2)" },
+          { label: "Nearfield", defaultValue: "" },
+          { label: "Subwoofer", defaultValue: "" },
           {
             label: "Headphones",
-            defaultValue: "Audeze LCD-X, Sennheiser HD 800 S",
+            defaultValue: "",
           },
         ],
       },
@@ -1099,12 +1099,12 @@ export const equipmentByServiceConfig: Record<
         specs: [
           {
             label: "Primary DAW",
-            defaultValue: "Pro Tools Ultimate 2024 (HDX)",
+            defaultValue: "",
           },
-          { label: "Secondary DAW", defaultValue: "Nuendo 13, Logic Pro X" },
+          { label: "Secondary DAW", defaultValue: "" },
           {
             label: "Plugins",
-            defaultValue: "FabFilter, Waves Mercury, iZotope, Sonnox",
+            defaultValue: "",
           },
         ],
       },
@@ -1116,20 +1116,20 @@ export const equipmentByServiceConfig: Record<
         specs: [
           {
             label: "Input Formats",
-            defaultValue: "WAV, AIFF, BWF, AAF, OMF, ADM BWF",
+            defaultValue: "",
           },
           {
             label: "Input Video",
-            defaultValue: "ProRes, DCP, IMF (reference + final)",
+            defaultValue: "",
           },
           {
             label: "Deliverables",
-            defaultValue: "Print Masters, M&E, Stems, QC Reports",
+            defaultValue: "",
           },
-          { label: "Transfer", defaultValue: "Aspera, Signiant, MASV, FTP" },
+          { label: "Transfer", defaultValue: "" },
           {
             label: "Archiving",
-            defaultValue: "LTO-9 Tape, Cloud Backup (AWS S3)",
+            defaultValue: "",
           },
         ],
       },
@@ -1139,24 +1139,24 @@ export const equipmentByServiceConfig: Record<
         subtitle: "Networked storage, backup, and asset management",
         icon: Info,
         specs: [
-          { label: "Shared Storage", defaultValue: "Avid NEXIS | E5 — 160 TB" },
-          { label: "Networking", defaultValue: "25 GbE Backbone, Dante/AES67" },
+          { label: "Shared Storage", defaultValue: "" },
+          { label: "Networking", defaultValue: "" },
           {
             label: "Storage",
-            defaultValue: "NVMe SSD (Session), HDD RAID (Archive)",
+            defaultValue: "",
           },
           {
             label: "Asset Mgmt",
-            defaultValue: "AVID MediaCentral, Soundminer",
+            defaultValue: "",
           },
           {
             label: "Remote",
-            defaultValue: "Source-Connect Pro, Dolby Atmos Connect",
+            defaultValue: "",
           },
-          { label: "Local NAS/RAID", defaultValue: "QNAP TS-h3087XU (RAID 6)" },
+          { label: "Local NAS/RAID", defaultValue: "" },
           {
             label: "Backup",
-            defaultValue: "Real-time Replication + Daily Archive",
+            defaultValue: "",
           },
         ],
       },
@@ -1170,27 +1170,27 @@ export const equipmentByServiceConfig: Record<
         specs: [
           {
             label: "Studio Layout",
-            defaultValue: "Multi-Room Complex (Recording + Foley + Mix)",
+            defaultValue: "",
           },
           {
             label: "Control Room",
-            defaultValue: "28' × 20' — THX pm3 Certified",
+            defaultValue: "",
           },
           {
             label: "Dubbing Booth",
-            defaultValue: "12' × 10' — Floating Floor",
+            defaultValue: "",
           },
           {
             label: "Mixing Room",
-            defaultValue: "24' × 18' — Dolby Atmos Certified",
+            defaultValue: "",
           },
           {
             label: "Treatment",
-            defaultValue: "Custom RPG, Auralex, Full-range Trapping",
+            defaultValue: "",
           },
           {
             label: "Noise Rating",
-            defaultValue: "NC-10 (Reference-Grade Silence)",
+            defaultValue: "",
           },
         ],
       },
@@ -1202,19 +1202,19 @@ export const equipmentByServiceConfig: Record<
         specs: [
           {
             label: "System / OS",
-            defaultValue: "Mac Pro M2 Ultra — macOS Sonoma",
+            defaultValue: "",
           },
           {
             label: "PC & GPU Workstation",
-            defaultValue: "Custom Threadripper — NVIDIA RTX 4090",
+            defaultValue: "",
           },
           {
             label: "Monitors / Displays",
-            defaultValue: "Apple Pro Display XDR, Sony BVM-HX310",
+            defaultValue: "",
           },
           {
             label: "Main Audio Monitors",
-            defaultValue: "ATC SCM45A (Main), Genelec 8351B (Nearfield)",
+            defaultValue: "",
           },
         ],
       },
@@ -1226,23 +1226,23 @@ export const equipmentByServiceConfig: Record<
         specs: [
           {
             label: "Microphones",
-            defaultValue: "Neumann U87, Sennheiser MKH 8040, DPA 4006",
+            defaultValue: "",
           },
           {
             label: "Preamps",
-            defaultValue: "Neve 1073, Grace Design m108, Avalon V5",
+            defaultValue: "",
           },
           {
             label: "Interface",
-            defaultValue: "Avid MTRX II + RME MADIface XT",
+            defaultValue: "",
           },
           {
             label: "Talkback",
-            defaultValue: "Built-in Talkback w/ Multi-Room Cue",
+            defaultValue: "",
           },
           {
             label: "Recorder",
-            defaultValue: "Sound Devices Scorpio — 32 Track",
+            defaultValue: "",
           },
         ],
       },
@@ -1254,16 +1254,15 @@ export const equipmentByServiceConfig: Record<
         specs: [
           {
             label: "Primary DAW",
-            defaultValue: "Pro Tools Ultimate 2024 (HDX)",
+            defaultValue: "",
           },
           {
             label: "Secondary DAW",
-            defaultValue: "Nuendo 13, Logic Pro X, Reaper",
+            defaultValue: "",
           },
           {
             label: "Plugins",
-            defaultValue:
-              "Complete — iZotope, Waves, FabFilter, Krotos, Sonnox",
+            defaultValue: "",
           },
         ],
       },
@@ -1275,13 +1274,13 @@ export const equipmentByServiceConfig: Record<
         specs: [
           {
             label: "Surfaces",
-            defaultValue: "Concrete, Gravel, Wood, Carpet, Metal Grate",
+            defaultValue: "",
           },
           {
             label: "Props",
-            defaultValue: "Extensive library — 500+ categorized items",
+            defaultValue: "",
           },
-          { label: "Pits", defaultValue: "Water Pit, Sand Pit, Dirt Pit" },
+          { label: "Pits", defaultValue: "" },
         ],
       },
       {
@@ -1292,17 +1291,17 @@ export const equipmentByServiceConfig: Record<
         specs: [
           {
             label: "Libraries",
-            defaultValue: "Boom, Krotos, Sonniss GDC, Pro Sound Effects",
+            defaultValue: "",
           },
           {
             label: "Synthesis",
-            defaultValue: "Serum, Massive X, Alchemy, Omnisphere",
+            defaultValue: "",
           },
           {
             label: "Field Gear",
-            defaultValue: "Sound Devices MixPre-6 II, Zoom F6",
+            defaultValue: "",
           },
-          { label: "Restoration", defaultValue: "iZotope RX 10, Cedar DNS" },
+          { label: "Restoration", defaultValue: "" },
         ],
       },
       {
@@ -1311,17 +1310,17 @@ export const equipmentByServiceConfig: Record<
         subtitle: "Monitor chain and playback references",
         icon: Monitor,
         specs: [
-          { label: "Projector", defaultValue: "Sony VPL-VW995ES 4K HDR" },
-          { label: "Screen", defaultValue: 'Stewart Filmscreen — 120" (16:9)' },
+          { label: "Projector", defaultValue: "" },
+          { label: "Screen", defaultValue: "" },
           {
             label: "Main Monitors",
-            defaultValue: "ATC SCM45A (L/C/R), ATC SCM25A (Surr)",
+            defaultValue: "",
           },
-          { label: "Nearfield", defaultValue: "Focal Solo6 Be, Amphion One18" },
-          { label: "Subwoofer", defaultValue: "Genelec 7380A (×2)" },
+          { label: "Nearfield", defaultValue: "" },
+          { label: "Subwoofer", defaultValue: "" },
           {
             label: "Headphones",
-            defaultValue: "Audeze LCD-X, Sennheiser HD 800 S",
+            defaultValue: "",
           },
         ],
       },
@@ -1331,18 +1330,18 @@ export const equipmentByServiceConfig: Record<
         subtitle: "Console, surround formats, and processing chain",
         icon: Sliders,
         specs: [
-          { label: "Console", defaultValue: "Avid S6 M40 — 32 Fader" },
+          { label: "Console", defaultValue: "" },
           {
             label: "Formats",
-            defaultValue: "Stereo, 5.1, 7.1, Dolby Atmos (7.1.4)",
+            defaultValue: "",
           },
           {
             label: "Processing",
-            defaultValue: "Bricasti M7, Lexicon 480L, TC 6000",
+            defaultValue: "",
           },
           {
             label: "Compliance",
-            defaultValue: "Netflix, Disney+, Amazon, Theatrical",
+            defaultValue: "",
           },
         ],
       },
@@ -1354,20 +1353,20 @@ export const equipmentByServiceConfig: Record<
         specs: [
           {
             label: "Input Formats",
-            defaultValue: "WAV, AIFF, BWF, AAF, OMF, ADM BWF",
+            defaultValue: "",
           },
           {
             label: "Input Video",
-            defaultValue: "ProRes, DCP, IMF, H.264, DNxHR",
+            defaultValue: "",
           },
           {
             label: "Deliverables",
-            defaultValue: "Print Masters, M&E, Stems, QC, SFX Stems",
+            defaultValue: "",
           },
-          { label: "Transfer", defaultValue: "Aspera, Signiant, MASV, FTP" },
+          { label: "Transfer", defaultValue: "" },
           {
             label: "Archiving",
-            defaultValue: "LTO-9 Tape, Cloud Backup (AWS S3)",
+            defaultValue: "",
           },
         ],
       },
@@ -1377,24 +1376,24 @@ export const equipmentByServiceConfig: Record<
         subtitle: "Enterprise-grade networked storage and backup",
         icon: Info,
         specs: [
-          { label: "Shared Storage", defaultValue: "Avid NEXIS | E5 — 200 TB" },
-          { label: "Networking", defaultValue: "25 GbE Backbone, Dante/AES67" },
+          { label: "Shared Storage", defaultValue: "" },
+          { label: "Networking", defaultValue: "" },
           {
             label: "Storage",
-            defaultValue: "NVMe SSD (Session), HDD RAID (Archive)",
+            defaultValue: "",
           },
           {
             label: "Asset Mgmt",
-            defaultValue: "AVID MediaCentral, Soundminer HD Plus",
+            defaultValue: "",
           },
           {
             label: "Remote",
-            defaultValue: "Source-Connect Pro, Dolby Atmos Connect",
+            defaultValue: "",
           },
-          { label: "Local NAS/RAID", defaultValue: "QNAP TS-h3087XU (RAID 6)" },
+          { label: "Local NAS/RAID", defaultValue: "" },
           {
             label: "Backup",
-            defaultValue: "Real-time Replication + Daily Archive",
+            defaultValue: "R",
           },
         ],
       },
@@ -1408,14 +1407,14 @@ export const equipmentByServiceConfig: Record<
         subtitle: "Editing room specifications",
         icon: Building2,
         specs: [
-          { label: "Edit Suite", defaultValue: "20' × 15' — Sound-isolated" },
+          { label: "Edit Suite", defaultValue: "" },
           {
             label: "Client Area",
-            defaultValue: "Comfort seating for 4 clients",
+            defaultValue: "",
           },
           {
             label: "Treatment",
-            defaultValue: "Acoustic panels, dimmed lighting",
+            defaultValue: "",
           },
         ],
       },
@@ -1427,13 +1426,13 @@ export const equipmentByServiceConfig: Record<
         specs: [
           {
             label: "System / OS",
-            defaultValue: "Mac Studio M2 Max — macOS Sonoma",
+            defaultValue: "",
           },
           {
             label: "Monitors / Displays",
-            defaultValue: "Apple Pro Display XDR (Reference)",
+            defaultValue: "",
           },
-          { label: "I/O", defaultValue: "Blackmagic DeckLink 8K Pro" },
+          { label: "I/O", defaultValue: "" },
         ],
       },
       {
@@ -1442,11 +1441,11 @@ export const equipmentByServiceConfig: Record<
         subtitle: "Non-linear editing tools",
         icon: Film,
         specs: [
-          { label: "Primary NLE", defaultValue: "DaVinci Resolve Studio 19" },
-          { label: "Secondary NLE", defaultValue: "Adobe Premiere Pro 2024" },
+          { label: "Primary NLE", defaultValue: "" },
+          { label: "Secondary NLE", defaultValue: "" },
           {
             label: "Plugins",
-            defaultValue: "Boris FX, Red Giant, FilmConvert",
+            defaultValue: "",
           },
         ],
       },
@@ -1458,10 +1457,10 @@ export const equipmentByServiceConfig: Record<
         specs: [
           {
             label: "Input Formats",
-            defaultValue: "ProRes, DNxHR, RAW, R3D, BRAW",
+            defaultValue: "",
           },
-          { label: "Deliverables", defaultValue: "DCP, ProRes, H.265, IMF" },
-          { label: "Transfer", defaultValue: "Aspera, Frame.io, MASV" },
+          { label: "Deliverables", defaultValue: "" },
+          { label: "Transfer", defaultValue: "" },
         ],
       },
       {
@@ -1470,9 +1469,9 @@ export const equipmentByServiceConfig: Record<
         subtitle: "Shared storage and networking",
         icon: Info,
         specs: [
-          { label: "Shared Storage", defaultValue: "Jellyfish Tower — 96 TB" },
-          { label: "Networking", defaultValue: "10 GbE Backbone" },
-          { label: "Backup", defaultValue: "Daily Incremental, LTO-9 Archive" },
+          { label: "Shared Storage", defaultValue: "" },
+          { label: "Networking", defaultValue: "" },
+          { label: "Backup", defaultValue: "" },
         ],
       },
     ],
@@ -1485,15 +1484,15 @@ export const equipmentByServiceConfig: Record<
         specs: [
           {
             label: "Suite Layout",
-            defaultValue: "22' × 16' — D65 Neutral Grey Walls",
+            defaultValue: "",
           },
           {
             label: "Ambient Lighting",
-            defaultValue: "Bias Lighting 6500K, Blackout Capable",
+            defaultValue: "",
           },
           {
             label: "Client Area",
-            defaultValue: "Comfort seating, calibrated client monitor",
+            defaultValue: "",
           },
         ],
       },
@@ -1505,19 +1504,19 @@ export const equipmentByServiceConfig: Record<
         specs: [
           {
             label: "System / GPU",
-            defaultValue: "Mac Pro M2 Ultra — macOS Sonoma",
+            defaultValue: "",
           },
           {
             label: "Reference Monitor",
-            defaultValue: "Sony BVM-HX310 (4K HDR Reference)",
+            defaultValue: "",
           },
           {
             label: "Grading Panel",
-            defaultValue: "DaVinci Resolve Advanced Panel",
+            defaultValue: "",
           },
           {
             label: "I/O",
-            defaultValue: "Blackmagic DeckLink 8K Pro, AJA Corvid Ultra",
+            defaultValue: "",
           },
         ],
       },
@@ -1527,11 +1526,11 @@ export const equipmentByServiceConfig: Record<
         subtitle: "Grading and finishing tools",
         icon: Palette,
         specs: [
-          { label: "Primary", defaultValue: "DaVinci Resolve Studio 19" },
-          { label: "Secondary", defaultValue: "Baselight, Mistika" },
+          { label: "Primary", defaultValue: "" },
+          { label: "Secondary", defaultValue: "" },
           {
             label: "Color Space",
-            defaultValue: "ACES 1.3, DCI-P3, Rec.2020, Rec.709",
+            defaultValue: "",
           },
         ],
       },
@@ -1543,13 +1542,13 @@ export const equipmentByServiceConfig: Record<
         specs: [
           {
             label: "Input Formats",
-            defaultValue: "RAW, R3D, ARRIRAW, ProRes, BRAW",
+            defaultValue: "",
           },
           {
             label: "Deliverables",
-            defaultValue: "DCP, HDR10+, Dolby Vision, IMF",
+            defaultValue: "",
           },
-          { label: "Transfer", defaultValue: "Aspera, Frame.io, MASV" },
+          { label: "Transfer", defaultValue: "" },
         ],
       },
       {
@@ -1558,9 +1557,9 @@ export const equipmentByServiceConfig: Record<
         subtitle: "High-bandwidth storage for 4K/8K",
         icon: Info,
         specs: [
-          { label: "Shared Storage", defaultValue: "Avid NEXIS | E5 — 120 TB" },
-          { label: "Networking", defaultValue: "25 GbE Backbone" },
-          { label: "Backup", defaultValue: "Real-time Replication, LTO-9" },
+          { label: "Shared Storage", defaultValue: "" },
+          { label: "Networking", defaultValue: "" },
+          { label: "Backup", defaultValue: "" },
         ],
       },
     ],
@@ -1571,14 +1570,14 @@ export const equipmentByServiceConfig: Record<
         subtitle: "Complete post-production facility",
         icon: Building2,
         specs: [
-          { label: "Edit Suite", defaultValue: "20' × 15' — Sound-isolated" },
+          { label: "Edit Suite", defaultValue: "" },
           {
             label: "Grading Suite",
-            defaultValue: "22' × 16' ��� D65 Neutral Grey",
+            defaultValue: "",
           },
           {
             label: "Review Theater",
-            defaultValue: "30' × 20' — 7.1 Surround, 4K Projection",
+            defaultValue: "",
           },
         ],
       },
@@ -1590,19 +1589,19 @@ export const equipmentByServiceConfig: Record<
         specs: [
           {
             label: "Edit System",
-            defaultValue: "Mac Studio M2 Max — macOS Sonoma",
+            defaultValue: "",
           },
           {
             label: "Color System",
-            defaultValue: "Mac Pro M2 Ultra — macOS Sonoma",
+            defaultValue: "",
           },
           {
             label: "Reference Monitor",
-            defaultValue: "Sony BVM-HX310, Apple Pro Display XDR",
+            defaultValue: "",
           },
           {
             label: "Grading Panel",
-            defaultValue: "DaVinci Resolve Advanced Panel",
+            defaultValue: "",
           },
         ],
       },
@@ -1612,10 +1611,10 @@ export const equipmentByServiceConfig: Record<
         subtitle: "Complete software ecosystem",
         icon: Film,
         specs: [
-          { label: "Primary NLE", defaultValue: "DaVinci Resolve Studio 19" },
-          { label: "Secondary NLE", defaultValue: "Adobe Premiere Pro 2024" },
-          { label: "Color", defaultValue: "DaVinci Resolve, Baselight" },
-          { label: "VFX", defaultValue: "Fusion, After Effects, Nuke" },
+          { label: "Primary NLE", defaultValue: "" },
+          { label: "Secondary NLE", defaultValue: "" },
+          { label: "Color", defaultValue: "" },
+          { label: "VFX", defaultValue: "" },
         ],
       },
       {
@@ -1626,15 +1625,15 @@ export const equipmentByServiceConfig: Record<
         specs: [
           {
             label: "Input Formats",
-            defaultValue: "RAW, R3D, ARRIRAW, ProRes, BRAW, DNxHR",
+            defaultValue: "",
           },
           {
             label: "Deliverables",
-            defaultValue: "DCP, HDR10+, Dolby Vision, IMF, ProRes",
+            defaultValue: "",
           },
           {
             label: "Transfer",
-            defaultValue: "Aspera, Frame.io, MASV, Signiant",
+            defaultValue: "",
           },
         ],
       },
@@ -1644,11 +1643,11 @@ export const equipmentByServiceConfig: Record<
         subtitle: "Enterprise-grade storage",
         icon: Info,
         specs: [
-          { label: "Shared Storage", defaultValue: "Avid NEXIS | E5 — 200 TB" },
-          { label: "Networking", defaultValue: "25 GbE Backbone" },
+          { label: "Shared Storage", defaultValue: "" },
+          { label: "Networking", defaultValue: "" },
           {
             label: "Backup",
-            defaultValue: "Real-time Replication, LTO-9, Cloud",
+            defaultValue: "",
           },
         ],
       },

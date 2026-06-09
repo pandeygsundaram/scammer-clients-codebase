@@ -61,7 +61,7 @@ export const AddStudioPanel = ({
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const [subType, setSubType] = useState<string[]>([]);
-  const [policies, setPolicies] = useState<PolicyItem[]>(defaultPolicies);
+  const [policies, setPolicies] = useState<PolicyItem[]>([]);
   const [features, setFeatures] = useState<string[]>([]);
   const [featureInput, setFeatureInput] = useState("");
   const [newFieldLabel, setNewFieldLabel] = useState("");
@@ -79,6 +79,8 @@ export const AddStudioPanel = ({
     establishedYear: "",
     about: "",
   });
+
+  console.log(form, "form");
 
   const [selectedIntegrations, setSelectedIntegrations] = useState<string[]>(
     [],
@@ -330,7 +332,7 @@ export const AddStudioPanel = ({
               scrollRef={scrollRef}
               tabs={formTabs}
             />
-            <div className="mt-2 p-5 min-h-[calc(100vh-150px)] rounded-xl border border-zinc-200 bg-white shadow-sm min-w-0">
+            <div className="m-2 p-5  rounded-xl border border-zinc-200 bg-white shadow-sm min-w-0">
               {currentTab === "details" && (
                 <BasicInfo
                   currentTab={currentTab}
