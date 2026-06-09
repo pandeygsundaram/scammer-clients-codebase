@@ -512,20 +512,176 @@ export async function deleteTeamMemberV2(id: string): Promise<void> {
 
 // ── Payment Details ───────────────────────────────────────────────────────────
 
-/** PATCH /api/accounts/payment-details/ (FormData) */
+/** PATCH /api/accounts/user-account/ (FormData) - Update billing details */
 export async function patchPaymentDetails(fd: FormData): Promise<FullAccountData> {
-  const res = await apiClient.patch('/api/accounts/payment-details/', fd) as any;
-  const json = res.data || res;
-  if (!json.status) throw new Error(json.message ?? 'Failed to update payment details');
+  console.log('[patchPaymentDetails] Sending PATCH to /api/accounts/user-account/');
+  
+  // billing_details never has files, so always convert to JSON
+  console.log('[patchPaymentDetails] Converting FormData to JSON (no files)');
+  const jsonData: Record<string, any> = {};
+  
+  for (const [key, value] of fd.entries()) {
+    // Handle nested keys like "billing_details[gst_number]"
+    if (key.includes('[')) {
+      const singleMatch = key.match(/^([^\[]+)\[([^\]]+)\]$/);
+      if (singleMatch) {
+        const [, parentKey, childKey] = singleMatch;
+        if (!jsonData[parentKey]) jsonData[parentKey] = {};
+        jsonData[parentKey][childKey] = value;
+      } else {
+        jsonData[key] = value;
+      }
+    } else {
+      jsonData[key] = value;
+    }
+  }
+  
+  console.log('[patchPaymentDetails] JSON payload:', JSON.stringify(jsonData, null, 2));
+  console.log('[patchPaymentDetails] ========== Payload Details ==========');
+  if (jsonData.billing_details) {
+    console.log('[patchPaymentDetails] billing_details object:', jsonData.billing_details);
+    console.log('[patchPaymentDetails] billing_email value:', jsonData.billing_details.billing_email);
+    console.log('[patchPaymentDetails] billing_email type:', typeof jsonData.billing_details.billing_email);
+  }
+  console.log('[patchPaymentDetails] ==========================================');
+  
+  let json: any;
+  try {
+    json = await apiClient.patch('/api/accounts/user-account/', jsonData) as any;
+  } catch (err: any) {
+    console.error('[patchPaymentDetails] Error response:', err.response?.data);
+    throw err;
+  }
+  
+  console.log('[patchPaymentDetails] Response:', json);
+  console.log('[patchPaymentDetails] ========== Response Analysis ==========');
+  console.log('[patchPaymentDetails] json.data exists:', !!json.data);
+  console.log('[patchPaymentDetails] json.data.billing_details:', json.data?.billing_details);
+  if (json.data?.billing_details) {
+    console.log('[patchPaymentDetails] billing_email in response:', json.data.billing_details.billing_email);
+  }
+  console.log('[patchPaymentDetails] ==========================================');
+  
+  // Backend returns status_code instead of status in some cases
+  const isSuccess = json.status === true || json.status_code === 200 || (json.data && !json.status);
+  
+  if (!isSuccess && json.status === false) {
+    console.error('[patchPaymentDetails] Error response:', json);
+    throw new Error(json.message ?? 'Failed to update payment details');
+  }
+  
+  // IMPORTANT: Return the FULL response (with data object), not just json.data
+  // This is needed for TanStack Query cache to update correctly
+  console.log('[patchPaymentDetails] Returning full response for cache update');
   return json.data as FullAccountData;
 }
 
-/** GET /api/accounts/payment-details/ */
+/**
+ * Build FormData for ONLY billing_details (separate from business_billing_details)
+ * Used by BillingTab to update billing information without touching business_billing_details
+ * 
+ * NOTE: billing_details is for subscription billing address ONLY
+ *       business_billing_details (in ProfileTab) is for GST/PAN/Bank/UPI/QR
+ */
+export function buildBillingDetailsFormData(params: {
+  billingName: string;
+  gstNumber: string;
+  billingEmail: string;
+  address: string;
+  city: string;
+  pincode: string;
+  state: string;
+  // Hidden fields that need to be preserved
+  isGstVerified?: boolean;
+  tdsType?: string;
+  bankName?: string;
+  accountNumber?: string;
+  ifscCode?: string;
+}): FormData {
+  const fd = new FormData();
+  
+  console.log('[buildBillingDetailsFormData] ========== STARTING ==========');
+  console.log('[buildBillingDetailsFormData] Input params:', params);
+  
+  // Build billing map exactly like business_billing_details in ProfileTab
+  const billingMap: Record<string, unknown> = {
+    billing_name: params.billingName,
+    gst_number: params.gstNumber,
+    billing_email: params.billingEmail,
+    address: params.address,
+    city: params.city,
+    pincode: params.pincode,
+    state: params.state,
+    is_gst_verified: params.isGstVerified,
+    tds_type: params.tdsType,
+    bank_name: params.bankName,
+    account_number: params.accountNumber,
+    ifsc_code: params.ifscCode,
+  };
+  
+  console.log('[buildBillingDetailsFormData] Billing map before appending:', billingMap);
+  
+  // Critical fields that should always be sent (even if empty) to allow clearing/updating
+  const alwaysSendFields = ['billing_email', 'billing_name', 'address', 'city', 'state', 'pincode', 'gst_number'];
+  
+  // Append values: always send critical fields, skip empty non-critical fields
+  for (const [key, val] of Object.entries(billingMap)) {
+    if (val === undefined || val === null) continue;
+    
+    // For strings: send if non-empty OR if it's a critical field (to allow clearing)
+    if (typeof val === 'string') {
+      const isEmpty = val.trim() === '';
+      const isCritical = alwaysSendFields.includes(key);
+      
+      // Always send critical fields (even if empty) to support clearing
+      // Skip non-critical empty fields to avoid overwriting with blanks
+      if (isEmpty && !isCritical) {
+        console.log(`[buildBillingDetailsFormData] Skipping empty non-critical field: ${key}`);
+        continue;
+      }
+      
+      console.log(`[buildBillingDetailsFormData] Appending billing_details[${key}]:`, val || '(empty)');
+      fd.append(`billing_details[${key}]`, val);
+      continue;
+    }
+    
+    // Convert booleans to '1' or skip them
+    if (typeof val === 'boolean') {
+      if (val) {
+        console.log(`[buildBillingDetailsFormData] Appending billing_details[${key}]: 1`);
+        fd.append(`billing_details[${key}]`, '1');
+      }
+      continue;
+    }
+  }
+  
+  // Debug: Log all FormData entries
+  console.log('[buildBillingDetailsFormData] ========== Final FormData entries ==========');
+  for (const [key, value] of fd.entries()) {
+    console.log(`  ${key}: ${value}`);
+  }
+  console.log('[buildBillingDetailsFormData] =========================================');
+  
+  return fd;
+}
+
+/** GET /api/accounts/user-account/ - Get billing details */
 export async function getPaymentDetails(): Promise<FullAccountData> {
-  const res = await apiClient.get('/api/accounts/payment-details/') as any;
+  console.log('[getPaymentDetails] Fetching from /api/accounts/user-account/');
+  const res = await apiClient.get('/api/accounts/user-account/') as any;
   const json = res.data || res;
-  if (!json.status) throw new Error(json.message ?? 'Failed to get payment details');
-  return json.data as FullAccountData;
+  console.log('[getPaymentDetails] Response:', json);
+  
+  // Backend returns status_code instead of status in some cases
+  const isSuccess = json.status === true || json.status_code === 200 || (json.data && !json.status);
+  
+  if (!isSuccess && json.status === false) {
+    console.error('[getPaymentDetails] Error response:', json);
+    throw new Error(json.message ?? 'Failed to get payment details');
+  }
+  
+  // Return the data object if it exists, otherwise return the entire response
+  return (json.data || json) as FullAccountData;
 }
 
 /** GET /api/audition-projects/payment-master/?paginate=False&category=... */

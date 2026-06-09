@@ -17,7 +17,7 @@ export const billingKeys = {
   all: ['billing'] as const,
   subscription: () => [...billingKeys.all, 'subscription'] as const,
   transactions: () => [...billingKeys.all, 'transactions'] as const,
-  paymentDetails: () => [...billingKeys.all, 'payment-details'] as const,
+  billingDetails: () => [...billingKeys.all, 'billing-details'] as const,
 };
 
 // ─── useSubscriptionDetails ───────────────────────────────────────────────────
@@ -52,48 +52,60 @@ export function useTransactionDetails() {
   });
 }
 
-// ─── usePaymentDetails ────────────────────────────────────────────────────────
-// Fetches payment/billing details
+// ─── useBillingDetails ────────────────────────────────────────────────────────
+// Fetches billing details (billing address for subscription)
 // Note: This may fail for trial users who haven't set up billing yet
-export function usePaymentDetails() {
+export function useBillingDetails() {
   return useQuery({
-    queryKey: billingKeys.paymentDetails(),
+    queryKey: billingKeys.billingDetails(),
     queryFn: async () => {
-      console.log('[usePaymentDetails] Fetching payment details...');
+      console.log('[useBillingDetails] Fetching billing details...');
       try {
         const data = await getPaymentDetails();
-        console.log('[usePaymentDetails] Payment details loaded');
+        console.log('[useBillingDetails] Billing details loaded:', data);
         return data;
       } catch (error) {
-        console.info('[usePaymentDetails] No payment details yet (likely trial user)');
+        console.info('[useBillingDetails] No billing details yet (likely trial user)');
         // Return null for trial users without billing setup
         return null;
       }
     },
     staleTime: 5 * 60 * 1000, // 5 minutes
     gcTime: 10 * 60 * 1000,   // 10 minutes
-    retry: false, // Don't retry if payment details don't exist
+    retry: false, // Don't retry if billing details don't exist
+    refetchOnWindowFocus: true, // Refetch when tab is focused
   });
 }
 
-// ─── useUpdatePaymentDetails ──────────────────────────────────────────────────
-// Updates payment/billing details
-export function useUpdatePaymentDetails() {
+// ─── useUpdateBillingDetails ──────────────────────────────────────────────────
+// Updates billing details (billing address for subscription)
+export function useUpdateBillingDetails() {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: (formData: FormData) => {
-      console.log('[useUpdatePaymentDetails] Updating payment details...');
+      console.log('[useUpdateBillingDetails] Updating billing details...');
       return patchPaymentDetails(formData);
     },
-    onSuccess: (data) => {
-      console.log('[useUpdatePaymentDetails] Success! Invalidating queries...', data);
-      // Invalidate payment details query to trigger refetch
-      queryClient.invalidateQueries({ queryKey: billingKeys.paymentDetails() });
-      console.log('[useUpdatePaymentDetails] Queries invalidated');
+    onSuccess: (responseData) => {
+      console.log('[useUpdateBillingDetails] ========== SUCCESS ==========');
+      console.log('[useUpdateBillingDetails] Response data:', responseData);
+      console.log('[useUpdateBillingDetails] billing_details in response:', responseData?.billing_details);
+      
+      // Update cache with new data (immediate update)
+      queryClient.setQueryData(billingKeys.billingDetails(), responseData);
+      
+      // Invalidate ONLY billing details query (not subscription or transactions)
+      queryClient.invalidateQueries({ 
+        queryKey: billingKeys.billingDetails(),
+        exact: true, // Only invalidate this exact query, not child queries
+      });
+      
+      console.log('[useUpdateBillingDetails] Cache updated and billing details invalidated');
+      console.log('[useUpdateBillingDetails] =====================================');
     },
     onError: (error) => {
-      console.error('[useUpdatePaymentDetails] Error:', error);
+      console.error('[useUpdateBillingDetails] Error:', error);
     },
   });
 }
