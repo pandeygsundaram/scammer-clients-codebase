@@ -26,9 +26,7 @@ export function useSubscriptionDetails() {
   return useQuery({
     queryKey: billingKeys.subscription(),
     queryFn: async () => {
-      console.log('[useSubscriptionDetails] Fetching subscription details...');
       const data = await getSubscriptionDetails();
-      console.log('[useSubscriptionDetails] Subscription data:', data);
       return data;
     },
     staleTime: 5 * 60 * 1000, // 5 minutes
@@ -42,9 +40,7 @@ export function useTransactionDetails() {
   return useQuery({
     queryKey: billingKeys.transactions(),
     queryFn: async () => {
-      console.log('[useTransactionDetails] Fetching transaction history...');
       const data = await getTransactionDetails();
-      console.log('[useTransactionDetails] Transactions:', data.results.length);
       return data;
     },
     staleTime: 2 * 60 * 1000, // 2 minutes
@@ -59,13 +55,10 @@ export function useBillingDetails() {
   return useQuery({
     queryKey: billingKeys.billingDetails(),
     queryFn: async () => {
-      console.log('[useBillingDetails] Fetching billing details...');
       try {
         const data = await getPaymentDetails();
-        console.log('[useBillingDetails] Billing details loaded:', data);
         return data;
       } catch (error) {
-        console.info('[useBillingDetails] No billing details yet (likely trial user)');
         // Return null for trial users without billing setup
         return null;
       }
@@ -84,14 +77,9 @@ export function useUpdateBillingDetails() {
 
   return useMutation({
     mutationFn: (formData: FormData) => {
-      console.log('[useUpdateBillingDetails] Updating billing details...');
       return patchPaymentDetails(formData);
     },
     onSuccess: (responseData) => {
-      console.log('[useUpdateBillingDetails] ========== SUCCESS ==========');
-      console.log('[useUpdateBillingDetails] Response data:', responseData);
-      console.log('[useUpdateBillingDetails] billing_details in response:', responseData?.billing_details);
-      
       // Update cache with new data (immediate update)
       queryClient.setQueryData(billingKeys.billingDetails(), responseData);
       
@@ -100,12 +88,9 @@ export function useUpdateBillingDetails() {
         queryKey: billingKeys.billingDetails(),
         exact: true, // Only invalidate this exact query, not child queries
       });
-      
-      console.log('[useUpdateBillingDetails] Cache updated and billing details invalidated');
-      console.log('[useUpdateBillingDetails] =====================================');
     },
     onError: (error) => {
-      console.error('[useUpdateBillingDetails] Error:', error);
+      // Error will be handled by the component
     },
   });
 }

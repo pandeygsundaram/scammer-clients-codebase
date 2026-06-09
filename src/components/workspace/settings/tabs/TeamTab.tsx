@@ -149,7 +149,6 @@ function InviteMemberModal({
   // Refetch users when modal opens (in case data is stale)
   React.useEffect(() => {
     if (isOpen) {
-      console.log('[InviteMemberModal] Modal opened, refetching users...');
       refetch();
     }
   }, [isOpen, refetch]);
@@ -841,24 +840,16 @@ export default function TeamTab() {
   const members = React.useMemo(() => {
     const membersList = data?.members || [];
 
-    console.log('[TeamTab] Members from API:', membersList.length);
-    console.log('[TeamTab] Members data:', membersList);
-
     // Deduplicate by ID
     const uniqueMembers = membersList.filter((member, index, self) =>
       index === self.findIndex((m) => m.id === member.id)
     );
-
-    console.log('[TeamTab] After deduplication:', uniqueMembers.length);
 
     return uniqueMembers;
   }, [data?.members]);
 
   const experts = React.useMemo(() => {
     const expertsList = data?.experts || [];
-
-    console.log('[TeamTab] Experts from API:', expertsList.length);
-    console.log('[TeamTab] Experts data:', expertsList);
 
     // No deduplication for experts - show all including duplicates if any
     return expertsList;
@@ -964,7 +955,6 @@ export default function TeamTab() {
   }, [deletingMember, deleteMember]);
 
   const handleModalSuccess = useCallback(() => {
-    console.log('[TeamTab] Member added/updated, manually refetching...');
     refetch();
   }, [refetch]);
 

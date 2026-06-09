@@ -83,7 +83,7 @@ export function useCreateFilmography() {
       queryClient.invalidateQueries({ queryKey: filmographyKeys.lists() });
     },
     onError: (error) => {
-      console.error('[useCreateFilmography] Error:', error);
+      // Error will be handled by the component
     },
   });
 }
@@ -123,7 +123,7 @@ export function useUpdateFilmography() {
       queryClient.invalidateQueries({ queryKey: filmographyKeys.lists() });
     },
     onError: (error) => {
-      console.error('[useUpdateFilmography] Error:', error);
+      // Error will be handled by the component
     },
   });
 }
@@ -156,7 +156,7 @@ export function useDeleteFilmography() {
       queryClient.invalidateQueries({ queryKey: filmographyKeys.lists() });
     },
     onError: (error) => {
-      console.error('[useDeleteFilmography] Error:', error);
+      // Error will be handled by the component
     },
   });
 }

@@ -84,20 +84,13 @@ export default function OutlineTab({ registerSave, accountType = 'market' }: Out
   useEffect(() => {
     if (!userData) return;
 
-    console.log('[OutlineTab] Syncing server data to form state');
-    console.log('[OutlineTab] userData.outline:', userData.outline);
-    console.log('[OutlineTab] userData.profile_out_line:', (userData as any).profile_out_line);
-
     // Load outline data - API returns 'profile_out_line' not 'outline'
     const outlineData = userData.outline || (userData as any).profile_out_line;
     
     if (outlineData) {
-      console.log('[OutlineTab] Found outline data:', outlineData);
-      
       // Load "Why Work With Us" - same for all account types
       const ww = parseOutlineField(outlineData.work_with_us);
       if (ww.length) {
-        console.log('[OutlineTab] Loading work_with_us:', ww);
         setReasons(ww as OutlineReason[]);
       }
       
@@ -107,17 +100,12 @@ export default function OutlineTab({ registerSave, accountType = 'market' }: Out
       const processField = accountType === 'market' ? 'execution_process' : 'fleet_inventory';
       const ep = parseOutlineField((outlineData as any)[processField]);
       if (ep.length) {
-        console.log(`[OutlineTab] Loading ${processField}:`, ep);
         setPhases(ep as OutlinePhase[]);
       }
-    } else {
-      console.log('[OutlineTab] No outline data found');
     }
 
     // Load company statistics - handle nested label structure
     if (userData.company_statistics?.length) {
-      console.log('[OutlineTab] Raw statistics from API:', userData.company_statistics);
-      
       const validStats = userData.company_statistics
         .map((s: any) => {
           let labelId: string;
@@ -138,19 +126,15 @@ export default function OutlineTab({ registerSave, accountType = 'market' }: Out
           
           const match = statisticOptions.find(o => o.id === labelId);
           if (!match) {
-            console.warn('[OutlineTab] Skipping invalid statistic (label not in options):', labelId);
             return null;
           }
           
-          console.log('[OutlineTab] Mapped statistic:', { id: labelId, name: labelName, value: s.value });
           return { id: labelId, name: labelName, value: s.value };
         })
         .filter((s): s is StatisticItem => s !== null && !!s.id && !!s.value);
       
-      console.log('[OutlineTab] Valid statistics loaded:', validStats);
       setStatistics(validStats);
     } else {
-      console.log('[OutlineTab] No existing statistics');
       setStatistics([]);
     }
 
@@ -170,8 +154,6 @@ export default function OutlineTab({ registerSave, accountType = 'market' }: Out
 
   // ── Save data ──────────────────────────────────────────────────────────────
   const handleSave = async () => {
-    console.log('[OutlineTab] Saving with statistics:', statistics);
-    
     // Prepare outline data based on account type
     const outlineData: any = { work_with_us: reasons };
     
@@ -194,8 +176,6 @@ export default function OutlineTab({ registerSave, accountType = 'market' }: Out
       agency_showreel: s(socialMedia.agency_showreel),
       other_link: s(socialMedia.other_link),
     };
-
-    console.log('[OutlineTab] Building FormData with statistics:', statistics);
     
     const fd = buildUserAccountFormData(
       flatFields,
@@ -209,11 +189,9 @@ export default function OutlineTab({ registerSave, accountType = 'market' }: Out
     return new Promise<void>((resolve, reject) => {
       updateAccount(fd, {
         onSuccess: (result) => {
-          console.log('[OutlineTab] Save successful:', result);
           resolve();
         },
         onError: (err) => {
-          console.error('[OutlineTab] Save error:', err);
           alert(`Save failed: ${(err as Error).message}`);
           reject(err);
         },

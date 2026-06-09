@@ -217,10 +217,7 @@ export default function ProfileTab({ onSaved, registerSave }: {
   // Sync server data to form state when data loads
   useEffect(() => {
     if (!userData) return;
-
-    console.log('[ProfileTab] Syncing server data to form state');
-    console.log('[ProfileTab] userData.billing_details:', userData.billing_details);
-
+    
     setFormData({
       registered_name: n(userData.registered_name), brand_name: n(userData.brand_name),
       established_year: n(userData.established_year), about_company: n(userData.about_company),
@@ -266,8 +263,6 @@ export default function ProfileTab({ onSaved, registerSave }: {
         return acc;
       }, {});
       
-      console.log('[ProfileTab] Loading payment gateways - filtered from', userData.payment_gateway.length, 'to', Object.keys(latestGateways).length, 'unique entries');
-      
       setPaymentGateways(prev => prev.map(gateway => {
         const match = latestGateways[gateway.name];
         return match ? { ...gateway, details: match.details || match.payment_link || '' } : gateway;
@@ -278,10 +273,6 @@ export default function ProfileTab({ onSaved, registerSave }: {
     const billingSource = userData.business_billing_details || userData.billing_details;
     if (billingSource) {
       const bd = billingSource;
-      console.log('[ProfileTab] Loading business_billing_details from server:');
-      console.log('  - tds_type:', bd.tds_type);
-      console.log('  - business_type:', bd.business_type);
-      console.log('  - account_type:', bd.account_type);
       
       setBilling({
         billing_name: n(bd.billing_name), registered_company: n(bd.registered_company),
@@ -319,7 +310,6 @@ export default function ProfileTab({ onSaved, registerSave }: {
           
           const match = statisticOptions.find(o => o.id === labelId);
           if (!match) {
-            console.warn('[ProfileTab] Skipping invalid statistic (label not in options):', labelId);
             return null;
           }
           
@@ -346,21 +336,6 @@ export default function ProfileTab({ onSaved, registerSave }: {
 
   // ── Save ──────────────────────────────────────────────────────────────────
   const handleSave = async () => {
-    console.log('');
-    console.log('=============================================================');
-    console.log('[ProfileTab] ========== SAVE STARTED ==========');
-    console.log('=============================================================');
-    console.log('[ProfileTab] State inspection:');
-    console.log('  - pendingImageFile:', pendingImageFile ? `File(${pendingImageFile.name})` : 'null');
-    console.log('  - pendingQrFile:', pendingQrFile ? `File(${pendingQrFile.name}, ${pendingQrFile.size} bytes, ${pendingQrFile.type})` : 'null');
-    console.log('  - billing.qr_code:', billing.qr_code ? billing.qr_code.substring(0, 50) + '...' : 'null');
-    console.log('[ProfileTab] Billing details:', {
-      business_type: billing.business_type,
-      account_type: billing.account_type,
-      tds_type: billing.tds_type,
-      upi_id: billing.upi_id
-    });
-    
     const s = (v: string) => v.trim() || null;
     const flatFields: Record<string, string | null> = {
       registered_name: s(formData.registered_name), brand_name: s(formData.brand_name),
@@ -391,38 +366,10 @@ export default function ProfileTab({ onSaved, registerSave }: {
       pendingQrFile
     );
     
-    console.log('');
-    console.log('[ProfileTab] FormData created');
-    console.log('[ProfileTab] Total entries:', Array.from(fd.entries()).length);
-    console.log('[ProfileTab] All keys:', Array.from(fd.keys()).join(', '));
-    console.log('');
-    
-    // Log business_billing_details entries specifically
-    console.log('[ProfileTab] ========== business_billing_details entries ==========');
-    const billingEntries = Array.from(fd.entries()).filter(([k]) => k.startsWith('business_billing_details'));
-    billingEntries.forEach(([k, v]) => {
-      if (v instanceof File) {
-        console.log(`  ✅ ${k}: File(${v.name}, ${v.size} bytes, ${v.type})`);
-      } else {
-        console.log(`  📝 ${k}: ${v}`);
-      }
-    });
-    console.log('[ProfileTab] Total business_billing_details entries:', billingEntries.length);
-    console.log('===============================================================');
-    console.log('');
-    
     // Use mutation hook instead of direct API call
     return new Promise<void>((resolve, reject) => {
       updateAccount(fd, {
         onSuccess: (updated) => {
-          console.log('[ProfileTab] Save successful:', updated);
-          console.log('[ProfileTab] Response business_billing_details:', updated?.business_billing_details);
-          if (updated?.business_billing_details) {
-            console.log('[ProfileTab] Response tds_type:', updated.business_billing_details.tds_type);
-            console.log('[ProfileTab] Response business_type:', updated.business_billing_details.business_type);
-            console.log('[ProfileTab] Response account_type:', updated.business_billing_details.account_type);
-          }
-          
           // Update image if present in response
           if (updated && updated.image) {
             setFormData(prev => ({ ...prev, image: updated.image ?? prev.image }));
@@ -439,7 +386,6 @@ export default function ProfileTab({ onSaved, registerSave }: {
           resolve();
         },
         onError: (err) => {
-          console.error('[ProfileTab] Save error:', err);
           alert(`Save failed: ${(err as Error).message}`);
           reject(err);
         },
@@ -461,45 +407,27 @@ export default function ProfileTab({ onSaved, registerSave }: {
   const handleQrUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     
-    console.log('[ProfileTab] ========== QR UPLOAD HANDLER ==========');
-    console.log('[ProfileTab] File from input:', file);
-    
     if (!file) {
-      console.log('[ProfileTab] ❌ No file selected');
       return;
     }
-    
-    console.log('[ProfileTab] File details:');
-    console.log('  - name:', file.name);
-    console.log('  - size:', file.size, 'bytes');
-    console.log('  - type:', file.type);
-    console.log('  - lastModified:', new Date(file.lastModified).toISOString());
     
     // Validate file type
     const validTypes = ['image/png', 'image/jpeg', 'image/jpg'];
     if (!validTypes.includes(file.type)) {
-      console.log('[ProfileTab] ❌ Invalid file type:', file.type);
       alert('Only PNG or JPG files are allowed');
       return;
     }
     
     // Validate file size (max 2MB)
     if (file.size > 2 * 1024 * 1024) {
-      console.log('[ProfileTab] ❌ File too large:', file.size, 'bytes');
       alert('Max 2MB');
       return;
     }
     
-    console.log('[ProfileTab] ✅ Validation passed');
-    console.log('[ProfileTab] Setting pendingQrFile state...');
     setPendingQrFile(file);
     
     const blobUrl = URL.createObjectURL(file);
-    console.log('[ProfileTab] Created blob URL for preview:', blobUrl);
     setBilling(prev => ({ ...prev, qr_code: blobUrl }));
-    
-    console.log('[ProfileTab] ✅ State updated successfully');
-    console.log('[ProfileTab] =========================================');
   };
 
   const set = (field: string, value: string) => setFormData(prev => ({ ...prev, [field]: value }));

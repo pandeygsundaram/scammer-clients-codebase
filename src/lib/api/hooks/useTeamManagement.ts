@@ -26,7 +26,6 @@ export function useTeamMembers() {
   return useQuery({
     queryKey: teamManagementKeys.members(),
     queryFn: () => {
-      console.log('[useTeamMembers] Fetching members...');
       return getTeamMembersV2('members');
     },
     staleTime: 5 * 60 * 1000, // 5 minutes
@@ -41,11 +40,8 @@ export function useAllTeamMembers() {
   return useQuery<{ members: TeamMemberV2[]; experts: TeamMemberV2[] }>({
     queryKey: teamManagementKeys.all,
     queryFn: async () => {
-      console.log('[useAllTeamMembers] Fetching all team members...');
       // Fetch without filter to get both members and experts
       const response = await getTeamMembersV2() as { members: TeamMemberV2[]; experts: TeamMemberV2[] };
-      
-      console.log('[useAllTeamMembers] Raw response:', response);
       
       // Backend already separates members and experts, just return as-is
       // Don't filter by user_type - trust backend's categorization
@@ -63,17 +59,14 @@ export function useCreateTeamMember() {
 
   return useMutation({
     mutationFn: (data: FormData) => {
-      console.log('[useCreateTeamMember] Creating team member...');
       return createTeamMemberV2(data);
     },
     onSuccess: (data) => {
-      console.log('[useCreateTeamMember] Success! Invalidating queries...', data);
       // Invalidate all team member queries to trigger refetch
       queryClient.invalidateQueries({ queryKey: teamManagementKeys.all });
-      console.log('[useCreateTeamMember] Queries invalidated');
     },
     onError: (error) => {
-      console.error('[useCreateTeamMember] Error:', error);
+      // Error will be handled by the component
     },
   });
 }
@@ -85,17 +78,14 @@ export function useUpdateTeamMember() {
 
   return useMutation({
     mutationFn: ({ id, data }: { id: string; data: FormData }) => {
-      console.log('[useUpdateTeamMember] Updating team member:', id);
       return updateTeamMemberV2(id, data);
     },
     onSuccess: (data) => {
-      console.log('[useUpdateTeamMember] Success! Invalidating queries...', data);
       // Invalidate all team member queries to trigger refetch
       queryClient.invalidateQueries({ queryKey: teamManagementKeys.all });
-      console.log('[useUpdateTeamMember] Queries invalidated');
     },
     onError: (error) => {
-      console.error('[useUpdateTeamMember] Error:', error);
+      // Error will be handled by the component
     },
   });
 }
@@ -107,17 +97,14 @@ export function useDeleteTeamMember() {
 
   return useMutation({
     mutationFn: (id: string) => {
-      console.log('[useDeleteTeamMember] Deleting team member:', id);
       return deleteTeamMemberV2(id);
     },
     onSuccess: () => {
-      console.log('[useDeleteTeamMember] Success! Invalidating queries...');
       // Invalidate all team member queries to trigger refetch
       queryClient.invalidateQueries({ queryKey: teamManagementKeys.all });
-      console.log('[useDeleteTeamMember] Queries invalidated');
     },
     onError: (error) => {
-      console.error('[useDeleteTeamMember] Error:', error);
+      // Error will be handled by the component
     },
   });
 }
@@ -129,9 +116,7 @@ export function useUserList(enabled: boolean = true) {
   return useQuery({
     queryKey: teamManagementKeys.userList,
     queryFn: async () => {
-      console.log('[useUserList] Fetching user list...');
       const users = await getUserList();
-      console.log('[useUserList] Fetched users:', users.length);
       return users;
     },
     enabled, // Allow controlling when to fetch

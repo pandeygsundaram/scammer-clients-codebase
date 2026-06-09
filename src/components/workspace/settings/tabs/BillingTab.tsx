@@ -137,13 +137,8 @@ export default function BillingTab() {
 
   // Initialize form fields from billing data
   useEffect(() => {
-    console.log('[BillingTab] useEffect triggered - billingData changed');
-    console.log('[BillingTab] billingData:', billingData);
-    
     if (billingData && billingData.billing_details) {
       const bd = billingData.billing_details;
-      console.log('[BillingTab] billing_details object:', bd);
-      console.log('[BillingTab] billing_email from API:', bd.billing_email);
       
       // Map billing_details fields to form fields
       setCompanyName(bd.billing_name ?? '');
@@ -153,11 +148,6 @@ export default function BillingTab() {
       setCity(bd.city ?? '');
       setPostalCode(bd.pincode ?? '');
       setStateName(bd.state ?? '');
-      
-      console.log('[BillingTab] Form fields updated:');
-      console.log('  - companyName:', bd.billing_name ?? '');
-      console.log('  - billingEmail:', bd.billing_email ?? '');
-      console.log('  - city:', bd.city ?? '');
       
       // Store hidden fields that need to be preserved (these exist in billing_details from backend)
       _setIsGstVerified(bd.is_gst_verified ?? false);
@@ -170,15 +160,11 @@ export default function BillingTab() {
       if (bd.gst_number && bd.gst_number.trim() !== '') {
         setShowTaxId(true);
       }
-    } else {
-      console.log('[BillingTab] billingData is null/undefined or billing_details not present');
     }
   }, [billingData]);
 
   // ── Save billing details ───────────────────────────────────────────────────
   const handleSave = async () => {
-    console.log('[BillingTab] ========== SAVE STARTED ==========');
-    
     setSaveError(null);
     setSaveSuccess(false);
 
@@ -224,14 +210,8 @@ export default function BillingTab() {
       ifscCode: _ifscCode,
     });
 
-    console.log('[BillingTab] FormData built, calling mutation...');
-
     updateBillingDetails(fd, {
       onSuccess: (updatedData) => {
-        console.log('[BillingTab] ========== SAVE SUCCESS ==========');
-        console.log('[BillingTab] Updated data received:', updatedData);
-        console.log('[BillingTab] billing_details from response:', updatedData?.billing_details);
-        
         // Update form fields from response to ensure sync (prevent null display)
         if (updatedData?.billing_details) {
           const bd = updatedData.billing_details;
@@ -244,20 +224,13 @@ export default function BillingTab() {
           if (bd.city !== undefined && bd.city !== null) setCity(bd.city);
           if (bd.pincode !== undefined && bd.pincode !== null) setPostalCode(bd.pincode);
           if (bd.state !== undefined && bd.state !== null) setStateName(bd.state);
-          
-          console.log('[BillingTab] ✅ Form fields refreshed from response (non-null values only)');
         }
         
         setSaveSuccess(true);
         setTimeout(() => setSaveSuccess(false), 3000);
-        
-        console.log('[BillingTab] ========================================');
       },
       onError: (error: any) => {
-        console.error('[BillingTab] ========== SAVE ERROR ==========');
-        console.error('[BillingTab] Error:', error);
         setSaveError(error.message || 'Save failed');
-        console.error('[BillingTab] ======================================');
       },
     });
   };

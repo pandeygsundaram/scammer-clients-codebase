@@ -685,7 +685,6 @@ export default function MyProjectTab() {
         setDeletingProject(null);
       },
       onError: (error) => {
-        console.error('[confirmDelete] Error:', error);
         alert(`Failed to delete project: ${error.message}`);
       },
     });
