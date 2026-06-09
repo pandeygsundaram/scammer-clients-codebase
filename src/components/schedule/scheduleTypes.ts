@@ -51,6 +51,8 @@ export interface ScheduleEvent {
   endDate: string;   // YYYY-MM-DD
   tasks: ScheduleTask[];
   assignedMembers: string[];
+  assignedMemberLabels?: string[];
+  assignedMemberAssignmentIds?: Record<string, string>;
   notes: string;
   attachments?: Array<{ name: string; fileType: string }>;
 }

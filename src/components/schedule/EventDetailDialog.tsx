@@ -19,9 +19,23 @@ const STATUS_CONFIG: Record<string, { bg: string; border: string; dot: string; t
   "Completed":     { bg: "rgba(22,163,74,0.1)",   border: "rgba(22,163,74,0.2)",  dot: "#16A34A", text: "#16A34A", label: "COMPLETED" },
 };
 
+function isApiId(value: string): boolean {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value) || /^\d+$/.test(value);
+}
+
 export default function EventDetailDialog({ event, onClose, onEdit }: Props) {
   const status = STATUS_CONFIG[event.status] ?? STATUS_CONFIG["In Progress"];
   const dayCount = differenceInDays(parseISO(event.endDate), parseISO(event.startDate)) + 1;
+  const assignedMemberLabels = event.assignedMemberLabels?.length
+    ? event.assignedMemberLabels
+    : event.assignedMembers.filter((member) => !isApiId(member));
+  const visibleTasks = Array.from(
+    new Map(
+      event.tasks
+        .filter((task) => task.text.trim())
+        .map((task) => [task.text.replace(/\s+/g, " ").trim().toLowerCase(), task])
+    ).values()
+  );
 
   return (
     <Dialog open onOpenChange={(v) => !v && onClose()}>
@@ -131,14 +145,12 @@ export default function EventDetailDialog({ event, onClose, onEdit }: Props) {
         {/* Scrollable Body */}
         <div
           className="overflow-y-auto flex-1"
-          style={{ padding: "8px 24px 16px", display: "flex", flexDirection: "column", gap: 24 }}
+          style={{ padding: "8px 24px 16px", display: "flex", flexDirection: "column", gap: 24, minHeight: 0 }}
         >
           {/* Metadata Grid */}
-          <div style={{ position: "relative", height: 51 }}>
+          <div style={{ display: "flex", flexDirection: "row" }}>
             {/* Production Phase */}
-            <div
-              style={{ position: "absolute", top: 0, left: 0, right: "50%", display: "flex", flexDirection: "column", gap: 4.5 }}
-            >
+            <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 4.5 }}>
               <span
                 style={{
                   fontFamily: "Inter, sans-serif",
@@ -167,9 +179,7 @@ export default function EventDetailDialog({ event, onClose, onEdit }: Props) {
               </div>
             </div>
             {/* Category */}
-            <div
-              style={{ position: "absolute", top: 0, left: "50%", right: 0, display: "flex", flexDirection: "column", gap: 4.5 }}
-            >
+            <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 4.5 }}>
               <span
                 style={{
                   fontFamily: "Inter, sans-serif",
@@ -318,7 +328,7 @@ export default function EventDetailDialog({ event, onClose, onEdit }: Props) {
           </div>
 
           {/* Sequence Tasks Section */}
-          {event.tasks.length > 0 && (
+          {visibleTasks.length > 0 && (
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               {/* Header row with bottom border */}
               <div
@@ -356,16 +366,16 @@ export default function EventDetailDialog({ event, onClose, onEdit }: Props) {
                       color: "#717C82",
                     }}
                   >
-                    {event.tasks.length} total
+                    {visibleTasks.length} total
                   </span>
                 </div>
               </div>
 
               {/* Task rows */}
               <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-                {event.tasks.map((task) => (
+                {visibleTasks.map((task) => (
                   <div
-                    key={task.id}
+                    key={`${event.id}-task-${task.text.replace(/\s+/g, " ").trim().toLowerCase()}`}
                     className="flex items-center"
                     style={{
                       padding: 8,
@@ -409,7 +419,7 @@ export default function EventDetailDialog({ event, onClose, onEdit }: Props) {
           )}
 
           {/* Assigned Cast & Crew Section */}
-          {event.assignedMembers.length > 0 && (
+          {assignedMemberLabels.length > 0 && (
             <div style={{ display: "flex", flexDirection: "column", gap: 16.5 }}>
               <span
                 style={{
@@ -425,9 +435,9 @@ export default function EventDetailDialog({ event, onClose, onEdit }: Props) {
                 Assigned Cast &amp; Crew
               </span>
               <div className="flex flex-wrap" style={{ gap: 12 }}>
-                {event.assignedMembers.map((m) => (
+                {assignedMemberLabels.map((memberLabel, index) => (
                   <div
-                    key={m}
+                    key={`${event.id}-member-${index}`}
                     className="flex items-center"
                     style={{ padding: "4px 12px 4px 0px", gap: 8, borderRadius: 12 }}
                   >
@@ -452,7 +462,7 @@ export default function EventDetailDialog({ event, onClose, onEdit }: Props) {
                           lineHeight: 1,
                         }}
                       >
-                        {m[0]?.toUpperCase()}
+                        {memberLabel[0]?.toUpperCase()}
                       </span>
                     </div>
                     {/* Name + role */}
@@ -466,7 +476,7 @@ export default function EventDetailDialog({ event, onClose, onEdit }: Props) {
                           color: "#2A3439",
                         }}
                       >
-                        {m}
+                        {memberLabel}
                       </span>
                       <span
                         style={{

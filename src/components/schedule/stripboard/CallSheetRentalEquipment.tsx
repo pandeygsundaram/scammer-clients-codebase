@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Circle, CircleCheck, Link2, Plus, Search, Settings2, Trash2, X } from "lucide-react";
+import { Circle, CircleCheck, Link2, Plus, Search, Trash2, Users, X } from "lucide-react";
 import { useSelectedMovieId } from "@/hooks/useSelectedMovieId";
+import { callSheetActionButtonClass, interFontStyle } from "@/components/schedule/stripboard/callSheetUtils";
 
 type ManualRentalAgency = {
   id: string;
@@ -345,149 +346,10 @@ function RentalElementPicker({ search, addedRentalAgencies, onSearchChange, onCl
   );
 }
 
-/* ── Add Agency picker (simple: avatar + name, no badge/connector) ── */
-
-function RentalSimpleAddedRow({ agency, onRemove }: { agency: RentalElementAgency; onRemove: (a: RentalElementAgency) => void }) {
-  return (
-    <div
-      className="shrink-0 flex flex-row items-center justify-between rounded-xl border-2 border-[#E5E7EB]"
-      style={{ height: "68px", padding: "12px 16px" }}
-    >
-      <div className="flex flex-row items-center">
-        <div style={{ paddingLeft: "16px" }}>
-          <AgencyAvatar initials={agency.initials} />
-        </div>
-        <div className="flex flex-col" style={{ paddingLeft: "16px" }}>
-          <span className="font-[Inter] text-[#111827]" style={{ fontSize: "14px", fontWeight: 700, lineHeight: "20px" }}>
-            {agency.name}
-          </span>
-          <span className="font-[Inter] uppercase text-[#2E72D2]" style={{ fontSize: "10px", fontWeight: 700, lineHeight: "15px", letterSpacing: "0.5px" }}>
-            {agency.contact}
-          </span>
-        </div>
-      </div>
-      <div className="flex flex-row items-center" style={{ width: "141.72px", height: "19px", gap: "4px" }}>
-        <div style={{ width: "79.72px", height: "19px", paddingRight: "8px" }}>
-          <div className="flex items-center rounded-[4px] bg-[#F0FDF4]" style={{ width: "71.72px", height: "19px", padding: "2px 8px" }}>
-            <span className="font-[Inter] uppercase text-[#16A34A]" style={{ fontSize: "10px", fontWeight: 900, lineHeight: "15px", letterSpacing: "0.5px" }}>
-              SELECTED
-            </span>
-          </div>
-        </div>
-        <div className="flex items-center" style={{ width: "28.67px", height: "16.67px", paddingLeft: "12px" }}>
-          <button type="button" className="flex items-center hover:opacity-80 transition-opacity" onClick={() => onRemove(agency)}>
-            <CircleCheck style={{ width: "16.67px", height: "16.67px", color: "#2E72D2" }} />
-          </button>
-        </div>
-        <div className="flex items-center" style={{ width: "25.33px", height: "15px", paddingLeft: "12px" }}>
-          <button type="button" className="flex items-center hover:opacity-80 transition-opacity" onClick={() => onRemove(agency)}>
-            <Trash2 style={{ width: "13.33px", height: "15px", color: "#EF4444" }} />
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function RentalSimpleAvailableRow({ agency, onAdd }: { agency: RentalElementAgency; onAdd: (a: RentalElementAgency) => void }) {
-  return (
-    <div
-      className="shrink-0 flex flex-row items-center justify-between rounded-xl hover:bg-[#F9FAFB] transition-colors cursor-pointer"
-      style={{ height: "56px", padding: "8px 16px" }}
-      onClick={() => onAdd(agency)}
-    >
-      <div className="flex flex-row items-center">
-        <div style={{ paddingLeft: "16px" }}>
-          <AgencyAvatar initials={agency.initials} />
-        </div>
-        <div className="flex flex-col" style={{ paddingLeft: "16px" }}>
-          <span className="font-[Inter] text-[#111827]" style={{ fontSize: "14px", fontWeight: 700, lineHeight: "20px" }}>
-            {agency.name}
-          </span>
-          <span className="font-[Inter] uppercase text-[#9CA3AF]" style={{ fontSize: "10px", fontWeight: 700, lineHeight: "15px", letterSpacing: "0.5px" }}>
-            {agency.contact}
-          </span>
-        </div>
-      </div>
-      <div className="flex flex-row items-center" onClick={(e) => e.stopPropagation()}>
-        <button type="button" className="flex items-center hover:opacity-70 transition-opacity" onClick={(e) => { e.stopPropagation(); onAdd(agency); }}>
-          <Circle style={{ width: "16.67px", height: "16.67px", color: "#D1D5DB" }} />
-        </button>
-        <div style={{ paddingLeft: "12px" }}>
-          <button type="button" className="flex items-center hover:opacity-70 transition-opacity" onClick={(e) => e.stopPropagation()}>
-            <Trash2 style={{ width: "13.33px", height: "15px", color: "#D1D5DB" }} />
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-interface RentalAddAgencyPickerProps {
-  search: string;
-  addedRentalAgencies: Record<string, boolean>;
-  onSearchChange: (v: string) => void;
-  onClose: () => void;
-  onAddAgency: (a: RentalElementAgency) => void;
-  onRemoveAgency: (a: RentalElementAgency) => void;
-}
-
-function RentalAddAgencyPicker({ search, addedRentalAgencies, onSearchChange, onClose, onAddAgency, onRemoveAgency }: RentalAddAgencyPickerProps) {
-  const allAgencies = RENTAL_ELEMENT_GROUPS.flatMap((g) => g.agencies);
-  const filtered = allAgencies.filter((a) =>
-    `${a.name} ${a.contact} ${a.phone}`.toLowerCase().includes(search.toLowerCase())
-  );
-  const sorted = [...filtered].sort((a, b) => {
-    const aAdded = Boolean(addedRentalAgencies[a.name]);
-    const bAdded = Boolean(addedRentalAgencies[b.name]);
-    return aAdded === bAdded ? 0 : aAdded ? -1 : 1;
-  });
-
-  return (
-    <div
-      className="flex flex-col items-center bg-white border border-[#F3F4F6] rounded-2xl overflow-hidden shadow-[0_20px_40px_-8px_rgba(0,0,0,0.15),0_8px_16px_-4px_rgba(0,0,0,0.08)] mb-4"
-      style={{ width: "518px", paddingTop: "16px", paddingRight: "8px", paddingBottom: "8px", paddingLeft: "8px", gap: "12px" }}
-    >
-      <div className="flex items-center justify-between w-full px-2 -mt-2 mb-1">
-        <span className="text-[10px] font-black uppercase tracking-widest text-gray-400">Add Agency</span>
-        <button type="button" onClick={onClose} className="text-gray-400 hover:text-gray-700 transition-colors">
-          <X className="w-3.5 h-3.5" />
-        </button>
-      </div>
-      <div className="relative shrink-0" style={{ width: "484px" }}>
-        <Search className="absolute text-[#9CA3AF] pointer-events-none" style={{ width: "13.5px", height: "13.5px", left: "14.25px", top: "14.25px" }} />
-        <input
-          value={search}
-          onChange={(e) => onSearchChange(e.target.value)}
-          placeholder="Search agencies..."
-          className="w-full bg-[#F3F4F6] border border-[#F3F4F6] rounded-xl outline-none font-[Inter] text-sm text-[#111827] placeholder:text-[#9CA3AF]"
-          style={{ height: "42px", paddingTop: "11px", paddingBottom: "12px", paddingLeft: "40px", paddingRight: "16px" }}
-        />
-      </div>
-      <div className="flex flex-col overflow-y-auto" style={{ width: "500px", maxHeight: "248px", gap: "4px" }}>
-        {sorted.length === 0 ? (
-          <div className="py-8 text-center text-sm text-[#9CA3AF]">No agencies found</div>
-        ) : (
-          sorted.map((agency) =>
-            Boolean(addedRentalAgencies[agency.name]) ? (
-              <RentalSimpleAddedRow key={agency.name} agency={agency} onRemove={onRemoveAgency} />
-            ) : (
-              <RentalSimpleAvailableRow key={agency.name} agency={agency} onAdd={onAddAgency} />
-            )
-          )
-        )}
-      </div>
-    </div>
-  );
-}
-
 export default function CallSheetRentalEquipment({ dayId }: { dayId: string }) {
   const movieId = useSelectedMovieId();
   const [rentalElementOpen, setRentalElementOpen] = useState(false);
   const [rentalElementSearch, setRentalElementSearch] = useState("");
-  const [rentalAddAgencyOpen, setRentalAddAgencyOpen] = useState(false);
-  const [rentalAddAgencySearch, setRentalAddAgencySearch] = useState("");
-  const [rentalManagerOpen, setRentalManagerOpen] = useState(false);
 
   const [addedRentalAgencies, setAddedRentalAgencies] = useState<Record<string, boolean>>({});
   const [manualRentalAgencies, setManualRentalAgencies] = useState<ManualRentalAgency[]>([]);
@@ -597,69 +459,54 @@ export default function CallSheetRentalEquipment({ dayId }: { dayId: string }) {
   }
 
   return (
-    <div className="mb-8">
-      <div className="flex items-end justify-between mb-2 pb-1 border-b border-gray-800">
+    <div className="w-full">
+      <div className="flex w-full items-end justify-between mb-2 pb-1 border-b border-gray-800">
         <div className="flex items-center gap-3">
-          <h3 className="text-sm font-black uppercase tracking-widest text-gray-900">Rentals & Equipment</h3>
+          <h3
+            className="text-[0.875rem] font-black uppercase leading-[1.25rem] tracking-[0.0875rem] text-[#101828]"
+            style={interFontStyle}
+          >
+            Rentals & Equipment
+          </h3>
           <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
             {manualRentalAgencies.length} Vendors • {rentalItemCount} Items
           </span>
         </div>
-        <button
-          type="button"
-          onClick={() => setRentalManagerOpen((open) => !open)}
-          className="text-[13px] font-bold uppercase tracking-wider flex items-center gap-1 text-[rgb(72,128,255)] hover:text-gray-900 transition-colors"
-        >
-          <Settings2 className="w-3 h-3" /> Manage Vendors
-        </button>
-      </div>
-
-      {rentalManagerOpen && (
-        <div className="mb-4 border border-gray-200 rounded-xl bg-white p-3">
-          <div className="flex items-center justify-between mb-3 pb-2 border-b border-gray-100">
-            <span className="text-[11px] font-black uppercase tracking-widest text-gray-500">Vendor Management</span>
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                onClick={() => { setRentalElementOpen((open) => !open); setRentalAddAgencyOpen(false); }}
-                className="text-[14px] font-bold uppercase tracking-wider flex items-center gap-1 text-[rgb(72,128,255)] hover:text-gray-900 transition-colors"
-              >
-                <Search className="w-3 h-3" /> Add From Element
-              </button>
-              <button
-                type="button"
-                onClick={() => { setRentalAddAgencyOpen((open) => !open); setRentalElementOpen(false); }}
-                className="text-[14px] font-bold uppercase tracking-wider flex items-center gap-1 text-[rgb(72,128,255)] hover:text-gray-900 transition-colors"
-              >
-                <Plus className="w-3 h-3" /> Add Agency
-              </button>
-            </div>
-          </div>
-
+        <div className="relative flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setRentalElementOpen((open) => !open)}
+            className={callSheetActionButtonClass}
+            style={interFontStyle}
+          >
+            <Users className="w-3 h-3" /> Add From Element
+          </button>
+          <span className="w-px h-4 bg-gray-300" />
+          <button
+            type="button"
+            onClick={() => addManualRentalAgency()}
+            className={`${callSheetActionButtonClass} cursor-pointer`}
+            style={interFontStyle}
+          >
+            <Plus className="w-3 h-3" /> Add Agency
+          </button>
           {rentalElementOpen && (
-            <RentalElementPicker
-              search={rentalElementSearch}
-              addedRentalAgencies={addedRentalAgencies}
-              onSearchChange={setRentalElementSearch}
-              onClose={() => setRentalElementOpen(false)}
-              onAddAgency={addRentalElementAgency}
-              onRemoveAgency={removeRentalElementAgency}
-            />
+            <>
+              <div className="fixed inset-0 z-40" onClick={() => setRentalElementOpen(false)} />
+              <div className="absolute right-0 top-full z-50 mt-2">
+                <RentalElementPicker
+                  search={rentalElementSearch}
+                  addedRentalAgencies={addedRentalAgencies}
+                  onSearchChange={setRentalElementSearch}
+                  onClose={() => setRentalElementOpen(false)}
+                  onAddAgency={addRentalElementAgency}
+                  onRemoveAgency={removeRentalElementAgency}
+                />
+              </div>
+            </>
           )}
-
-          {rentalAddAgencyOpen && (
-            <RentalAddAgencyPicker
-              search={rentalAddAgencySearch}
-              addedRentalAgencies={addedRentalAgencies}
-              onSearchChange={setRentalAddAgencySearch}
-              onClose={() => setRentalAddAgencyOpen(false)}
-              onAddAgency={addRentalElementAgency}
-              onRemoveAgency={removeRentalElementAgency}
-            />
-          )}
-
         </div>
-      )}
+      </div>
 
       {manualRentalAgencies.length > 0 ? (
         <div className="grid grid-cols-2 gap-3">
@@ -699,7 +546,7 @@ export default function CallSheetRentalEquipment({ dayId }: { dayId: string }) {
                 color: "#99A1AF",
               }}
             >
-              No rental agencies added — use &ldquo;Add From Element&rdquo;
+              No rental agencies added — use &ldquo;Add From Element&rdquo; or &ldquo;Add Agency&rdquo;
             </span>
           </div>
         </div>

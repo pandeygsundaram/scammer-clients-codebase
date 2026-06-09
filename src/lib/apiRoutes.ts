@@ -260,6 +260,7 @@ export const DJANGO_STRIPBOARD = {
 
   // Location
   location: () => `${DJANGO_BASE}/api/stripboard/stripboard-location/`,
+  locationById: (id: string | number) => `${DJANGO_BASE}/api/stripboard/stripboard-location/${id}/`,
 
   // Cast, crew, and talent
   userList: (userType: string) => `${DJANGO_BASE}/api/stripboard/user-list/?user_type=${userType}`,
@@ -282,13 +283,17 @@ export const DJANGO_STRIPBOARD = {
 
   // Screenplay + breakdown listing (for import dialog)
   screenplayListing: () => `${DJANGO_BASE}/api/stripboard/screenplay-listinig/`,
-  breakdownListing: () => `${DJANGO_BASE}/api/stripboard/breakdown-listinig/`,
+  breakdownListing: () => `${DJANGO_BASE}/api/stripboard/breakdown-listing/`,
 
   // Cast & crew budget listing
   castCrewListing: () => `${DJANGO_BASE}/api/stripboard/cast-crew-listing/`,
 
   // Call sheets
   callSheets: () => `${DJANGO_BASE}/api/call-sheet/`,
+
+  // Delete stripboard
+  removeStripboard: (masterId: string, stripboardId: string) =>
+    `${DJANGO_BASE}/api/stripboard/stripboard/${masterId}/remove-stripboard/?stripboard_id=${stripboardId}`,
 };
 
 export const DJANGO_BUDGET_V2 = {

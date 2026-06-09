@@ -13,7 +13,7 @@ import { useGetTalentsQuery } from "@/features/audition/lib/api/queries";
 interface Props {
   open: boolean;
   onClose: () => void;
-  onSave: (event: Omit<ScheduleEvent, "id">) => void;
+  onSave: (event: Omit<ScheduleEvent, "id">) => void | Promise<void>;
   onDelete?: () => void;
   initial?: ScheduleEvent | null;
   timelineName?: string;
@@ -118,6 +118,26 @@ function getBadgeColors(role: string): { bg: string; text: string } {
   return BADGE_PALETTE[Math.abs(hash) % BADGE_PALETTE.length];
 }
 
+function dedupeStringList(values: string[]): string[] {
+  const seen = new Set<string>();
+  return values.filter((value) => {
+    const key = value.trim();
+    if (!key || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+function dedupeTasks(tasks: ScheduleTask[]): ScheduleTask[] {
+  const byText = new Map<string, ScheduleTask>();
+  tasks.forEach((task) => {
+    const text = task.text.replace(/\s+/g, " ").trim();
+    if (!text) return;
+    byText.set(text.toLowerCase(), { ...task, text });
+  });
+  return Array.from(byText.values());
+}
+
 const STATUSES: EventStatus[] = ["In Progress", "On Hold", "Needs Review", "Completed"];
 
 function phaseSortRank(phase: ApiPhase): number {
@@ -141,13 +161,15 @@ export default function CreateEventDialog({ open, onClose, onSave, initial, phas
   const [startDate, setStartDate] = useState(initial?.startDate ?? today);
   const [endDate, setEndDate] = useState(initial?.endDate ?? today);
   const [tasks, setTasks] = useState<ScheduleTask[]>(initial?.tasks ?? []);
-  const [members, setMembers] = useState(initial?.assignedMembers ?? []);
+  const [members, setMembers] = useState(dedupeStringList(initial?.assignedMembers ?? []));
   const [memberDetails, setMemberDetails] = useState<Record<string, { avatar: string; role: string; name: string }>>({});
   const [memberSearch, setMemberSearch] = useState("");
   const [showMemberDropdown, setShowMemberDropdown] = useState(false);
   const [memberRoleFilter, setMemberRoleFilter] = useState("All");
   const [notes, setNotes] = useState(initial?.notes ?? "");
   const [attachments, setAttachments] = useState<File[]>([]);
+  const [existingAttachments, setExistingAttachments] = useState<Array<{ name: string; fileType: string }>>(initial?.attachments ?? []);
+  const [saving, setSaving] = useState(false);
   const [savingToStripboard, setSavingToStripboard] = useState(false);
   const memberRef = useRef<HTMLDivElement | null>(null);
 
@@ -155,7 +177,10 @@ export default function CreateEventDialog({ open, onClose, onSave, initial, phas
     page: 1,
     search: memberSearch || undefined,
   });
-  const memberResults: any[] = memberData?.data?.results ?? [];
+  const memberResults: any[] = useMemo(
+    () => memberData?.data?.results ?? [],
+    [memberData]
+  );
   const roleOptions = useMemo(() => {
     const roles = Array.from(new Set(
       memberResults
@@ -172,6 +197,19 @@ export default function CreateEventDialog({ open, onClose, onSave, initial, phas
       return role === memberRoleFilter;
     });
   }, [memberResults, memberRoleFilter]);
+
+  function getScheduleMemberId(member: any): string {
+    return String(
+      member?.user_account_id
+      ?? member?.user_account
+      ?? member?.user?.id
+      ?? ""
+    );
+  }
+
+  function isApiId(value: string): boolean {
+    return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value) || /^\d+$/.test(value);
+  }
 
   function getMemberAvatar(member: any): string {
     const candidates = [
@@ -190,7 +228,62 @@ export default function CreateEventDialog({ open, onClose, onSave, initial, phas
     return candidates[0] ?? "";
   }
 
+  function getInitialMemberLabel(memberId: string): string | undefined {
+    const index = initial?.assignedMembers?.findIndex((id) => id === memberId) ?? -1;
+    const label = index >= 0 ? initial?.assignedMemberLabels?.[index]?.trim() : undefined;
+    return label && !isApiId(label) ? label : undefined;
+  }
+
   const isEdit = !!initial;
+
+  useEffect(() => {
+    if (!initial) return;
+
+    setName(initial.name ?? "");
+    setStatus(initial.status ?? "In Progress");
+    setPhase((initial.phase ?? defaultPhase) as PhaseKey);
+    setCategory(initial.category ?? defaultCategory);
+    setStartDate(initial.startDate ?? today);
+    setEndDate(initial.endDate ?? today);
+    setTasks(initial.tasks ?? []);
+    setMembers(dedupeStringList(initial.assignedMembers ?? []));
+    setNotes(initial.notes ?? "");
+    setAttachments([]);
+    setExistingAttachments(initial.attachments ?? []);
+    setMemberDetails(() => {
+      const next: Record<string, { avatar: string; role: string; name: string }> = {};
+      dedupeStringList(initial.assignedMembers ?? []).forEach((memberId) => {
+        const index = initial.assignedMembers.findIndex((id) => id === memberId);
+        const label = initial.assignedMemberLabels?.[index]?.trim();
+        if (label && !isApiId(label)) {
+          next[memberId] = { avatar: "", role: "", name: label };
+        }
+      });
+      return next;
+    });
+  }, [initial, defaultPhase, defaultCategory]);
+
+  useEffect(() => {
+    if (memberResults.length === 0 || members.length === 0) return;
+    setMemberDetails((prev) => {
+      const next = { ...prev };
+      memberResults.forEach((member) => {
+        const canonicalId = getScheduleMemberId(member);
+        const rawId = String(member?.id ?? "");
+        // Match against stored IDs using both the canonical talent path and the raw id,
+        // since the schedule API may have stored a different numeric ID for the same person.
+        const matchedStoredId = members.find(
+          (stored) => stored === canonicalId || (rawId && stored === rawId)
+        );
+        if (!matchedStoredId) return;
+        const label = member?.screen_name ?? member?.name ?? next[matchedStoredId]?.name ?? "Unnamed";
+        const avatar = getMemberAvatar(member);
+        const role = (member?.user?.department ?? member?.user_type ?? "").toString().trim();
+        next[matchedStoredId] = { avatar, role, name: label };
+      });
+      return next;
+    });
+  }, [memberResults, members]);
 
   const hasApiPhases = phases.length > 0;
   const orderedApiPhases = useMemo(
@@ -236,7 +329,7 @@ export default function CreateEventDialog({ open, onClose, onSave, initial, phas
   }
 
   function addTask() {
-    setTasks((t) => [...t, { id: uuid(), text: "", done: false }]);
+    setTasks((t) => [...t, { id: `local-${uuid()}`, text: "", done: false }]);
   }
 
   function toggleTask(id: string) {
@@ -252,20 +345,30 @@ export default function CreateEventDialog({ open, onClose, onSave, initial, phas
   }
 
   function addMember(m: any) {
-    const memberId = String(m?.id ?? m?.user?.id ?? "");
+    const memberId = getScheduleMemberId(m);
     if (!memberId) return;
     const label = m?.screen_name ?? m?.name ?? "Unnamed";
     const avatar = getMemberAvatar(m);
     const role = (m?.user?.department ?? m?.user_type ?? "").toString().trim();
-    setMembers((prev) => (prev.includes(memberId) ? prev : [...prev, memberId]));
-    setMemberDetails((prev) => ({ ...prev, [memberId]: { avatar, role, name: label } }));
+    const rawId = String(m?.id ?? "");
+    // If this talent already exists under a different stored ID (schedule vs talent API mismatch),
+    // update its details in place rather than adding a duplicate chip.
+    const existingStoredId = members.find(
+      (stored) => stored === memberId || (rawId && stored === rawId)
+    );
+    if (existingStoredId) {
+      setMemberDetails((prev) => ({ ...prev, [existingStoredId]: { avatar, role, name: label } }));
+    } else {
+      setMembers((prev) => dedupeStringList([...prev, memberId]));
+      setMemberDetails((prev) => ({ ...prev, [memberId]: { avatar, role, name: label } }));
+    }
     setShowMemberDropdown(false);
     setMemberSearch("");
     setMemberRoleFilter("All");
   }
 
   function removeMember(memberId: string) {
-    setMembers((prev) => prev.filter((m) => m !== memberId));
+    setMembers((prev) => dedupeStringList(prev.filter((m) => m !== memberId)));
     setMemberDetails((prev) => { const next = { ...prev }; delete next[memberId]; return next; });
   }
 
@@ -282,6 +385,10 @@ export default function CreateEventDialog({ open, onClose, onSave, initial, phas
   function buildEventPayload() {
     const apiPhase = phases.find((p) => p.name.toLowerCase() === phase.toLowerCase());
     const apiCategory = apiPhase?.categories.find((c) => c.name.toLowerCase() === category.toLowerCase());
+    const selectedMembers = dedupeStringList(members);
+    const selectedMemberLabels = selectedMembers.map((memberId) => (
+      memberDetails[memberId]?.name ?? getInitialMemberLabel(memberId) ?? memberId
+    ));
     return {
       name: name.trim(),
       status,
@@ -291,17 +398,26 @@ export default function CreateEventDialog({ open, onClose, onSave, initial, phas
       categoryId: apiCategory?.id,
       startDate,
       endDate,
-      tasks,
-      assignedMembers: members,
+      tasks: dedupeTasks(tasks),
+      assignedMembers: selectedMembers,
+      assignedMemberLabels: selectedMemberLabels,
       notes,
-      attachments: attachments.map((f) => ({ name: f.name, fileType: f.name.split(".").pop()?.toUpperCase() ?? "FILE" })),
+      attachments: [
+        ...existingAttachments,
+        ...attachments.map((f) => ({ name: f.name, fileType: f.name.split(".").pop()?.toUpperCase() ?? "FILE" })),
+      ],
     };
   }
 
-  function handleSave() {
+  async function handleSave() {
     if (!name.trim()) return;
-    onSave(buildEventPayload());
-    onClose();
+    try {
+      setSaving(true);
+      await onSave(buildEventPayload());
+      onClose();
+    } finally {
+      setSaving(false);
+    }
   }
 
   async function handleSaveAndOpenStripboard() {
@@ -486,7 +602,8 @@ export default function CreateEventDialog({ open, onClose, onSave, initial, phas
                     const details = memberDetails[m];
                     const avatar = details?.avatar ?? "";
                     const role = details?.role ?? "";
-                    const displayName = details?.name ?? m;
+                    const initialLabel = getInitialMemberLabel(m);
+                    const displayName = details?.name ?? initialLabel ?? (isApiId(m) ? "User" : m);
                     return (
                       <div
                         key={m}
@@ -632,10 +749,15 @@ export default function CreateEventDialog({ open, onClose, onSave, initial, phas
                       ) : (
                         filteredMemberResults.map((m) => {
                           const label = m?.screen_name ?? m?.name ?? "Unnamed";
-                          const memberId = String(m?.id ?? m?.user?.id ?? label);
+                          const memberId = getScheduleMemberId(m);
+                          if (!memberId) return null;
+                          const rawId = String(m?.id ?? "");
                           const role = m?.user?.department ?? m?.user_type ?? "";
                           const avatar = getMemberAvatar(m);
-                          const isSelected = members.includes(memberId);
+                          // Match using both canonical talent ID and raw id to handle schedule/talent API mismatches
+                          const isSelected = members.some(
+                            (stored) => stored === memberId || (rawId && stored === rawId)
+                          );
                           return (
                             <div
                               key={String(m?.id ?? label)}
@@ -724,8 +846,21 @@ export default function CreateEventDialog({ open, onClose, onSave, initial, phas
                 }}
               />
             </label>
-            {attachments.length > 0 && (
+            {(existingAttachments.length > 0 || attachments.length > 0) && (
               <div className="mt-2 space-y-1.5">
+                {existingAttachments.map((file, idx) => (
+                  <div key={`existing-${idx}`} className="flex items-center justify-between rounded-lg border border-gray-200 px-3 py-2">
+                    <span className="text-xs text-gray-700 truncate pr-2">{file.name}</span>
+                    <span className="text-xs text-gray-400 uppercase mr-2">{file.fileType}</span>
+                    <button
+                      type="button"
+                      onClick={() => setExistingAttachments((prev) => prev.filter((_, i) => i !== idx))}
+                      className="text-gray-400 hover:text-red-500 transition"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ))}
                 {attachments.map((file, idx) => (
                   <div key={`${file.name}-${idx}`} className="flex items-center justify-between rounded-lg border border-gray-200 px-3 py-2">
                     <span className="text-xs text-gray-700 truncate pr-2">{file.name}</span>
@@ -760,11 +895,11 @@ export default function CreateEventDialog({ open, onClose, onSave, initial, phas
           <button
             type="button"
             onClick={handleSave}
-            disabled={!name.trim()}
+            disabled={!name.trim() || saving}
             className="flex items-center justify-center h-[46px] px-10 bg-[#005BC4] shadow-[0px_8px_16px_rgba(0,91,196,0.3)] rounded-xl text-white text-[14px] font-extrabold leading-[18px] tracking-[1.8px] uppercase disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer transition hover:bg-[#004FA8]"
             style={{ fontFamily: "Manrope, sans-serif" }}
           >
-            CREATE EVENT
+            {saving ? "SAVING..." : isEdit ? "UPDATE EVENT" : "CREATE EVENT"}
           </button>
         </div>
       </DialogContent>

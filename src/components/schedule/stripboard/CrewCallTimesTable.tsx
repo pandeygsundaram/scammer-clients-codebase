@@ -2,7 +2,7 @@
 
 import { FileText, Plus, Trash2, Users } from "lucide-react";
 import type { CallSheetCrewRow } from "@/store/useStripBoardStore";
-import { crewAvatarColor, initials } from "@/components/schedule/stripboard/callSheetUtils";
+import { callSheetActionButtonClass, crewAvatarColor, initials, interFontStyle } from "@/components/schedule/stripboard/callSheetUtils";
 import CrewElementPicker, { type CrewElementGroup } from "@/components/schedule/stripboard/CrewElementPicker";
 
 interface CrewCallTimesTableProps {
@@ -37,19 +37,30 @@ export default function CrewCallTimesTable({
   onOpenNote,
 }: CrewCallTimesTableProps) {
   return (
-    <div>
-      <div className="flex items-end justify-between mb-2 pb-1 border-b border-gray-800">
-        <p className="text-sm font-black uppercase tracking-widest text-gray-900">Crew Call Times</p>
+    <div className="w-full">
+      <div className="flex w-full items-end justify-between mb-2 pb-1 border-b border-gray-800">
+        <p
+          className="text-[0.875rem] font-black uppercase leading-[1.25rem] tracking-[0.0875rem] text-[#101828]"
+          style={interFontStyle}
+        >
+          Crew Call Times
+        </p>
         <div className="relative flex items-center gap-3">
           <button
             type="button"
             onClick={onToggleElementOpen}
-            className="text-[14px] font-bold uppercase tracking-wider flex items-center gap-1 text-[rgb(72,128,255)] hover:text-gray-900 transition-colors"
+            className={callSheetActionButtonClass}
+            style={interFontStyle}
           >
             <Users className="w-3 h-3" /> Add From Element
           </button>
           <span className="w-px h-4 bg-gray-300" />
-          <button onClick={onAddRow} className="text-[14px] font-bold uppercase tracking-wider flex items-center gap-1 text-[rgb(72,128,255)] hover:text-gray-900 transition-colors cursor-pointer">
+          <button
+            type="button"
+            onClick={onAddRow}
+            className={`${callSheetActionButtonClass} cursor-pointer`}
+            style={interFontStyle}
+          >
             <Plus className="w-3 h-3" /> Add Row
           </button>
           {elementOpen && (

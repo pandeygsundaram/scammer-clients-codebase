@@ -5,7 +5,7 @@ import { Clock, Download, FileText, MapPin, Search, Send, Sun, Users, X } from "
 import { useEffect, useState } from "react";
 import apiClient from "@/lib/api-client";
 import { DJANGO_STRIPBOARD } from "@/lib/apiRoutes";
-import { useStripBoardStore } from "@/store/useStripBoardStore";
+import { fetchBreakdownListingRaw, useStripBoardStore } from "@/store/useStripBoardStore";
 import type { StripboardDay } from "@/store/useStripBoardStore";
 
 function parseSceneLabel(label: string) {
@@ -91,16 +91,11 @@ export default function TrackStatusModal({ day, dayIndex, location, onClose, onD
   // Fetch pages from breakdown listing — stripboard detail doesn't include pages
   useEffect(() => {
     if (!activeStripboardId) return;
-    apiClient
-      .get(DJANGO_STRIPBOARD.breakdownListing(), {
-        params: { stripboard_master: activeStripboardId },
-      })
-      .then((res: any) => {
-        const raw = res?.data;
-        const list: any[] = Array.isArray(raw) ? raw
-          : Array.isArray(raw?.data) ? raw.data
-          : Array.isArray(raw?.results) ? raw.results
-          : [];
+    const screenplayId = useStripBoardStore.getState().screenplays[0]?.id;
+    if (!screenplayId) return;
+
+    fetchBreakdownListingRaw(screenplayId, activeStripboardId)
+      .then((list) => {
         const map: Record<string, string> = {};
         list.forEach((s: any) => {
           if (s?.id && s?.pages) map[String(s.id)] = String(s.pages);
