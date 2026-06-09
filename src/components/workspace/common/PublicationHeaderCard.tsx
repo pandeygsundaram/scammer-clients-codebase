@@ -133,7 +133,7 @@ export function PublicationHeaderCard({
             <div className="flex flex-wrap items-center gap-y-3 gap-x-6 text-sm text-slate-600 dark:text-gray-400">
               {publicationData.language && <HeaderMeta Icon={Languages} label={publicationData.language} />}
               {publicationData.schedule && <HeaderMeta Icon={Calendar} label={publicationData.schedule} />}
-              {publicationData.readership && <HeaderMeta Icon={Users} label={`${publicationData.readership} `} />}
+              {publicationData.readership && <HeaderMeta Icon={Users} label={`${publicationData.readership} Readership `} />}
               {publicationData.circulation && (
                 <HeaderMeta Icon={Newspaper} label={`${publicationData.circulation.toLocaleString()} Circulation`} />
               )}
