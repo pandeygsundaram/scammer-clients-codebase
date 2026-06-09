@@ -74,6 +74,7 @@ const loadLocations = useCallback(async () => {
         stateIds: profile.state?.map((s: any) => s.id) || [],
         cityIds: profile.city?.map((c: any) => c.id) || [],
         image: profile.image,
+        customCity: profile.custom_city || "",
       });
     } catch (error) {
       console.error("Error loading publication profile:", error);

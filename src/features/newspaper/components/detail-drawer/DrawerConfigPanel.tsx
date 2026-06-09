@@ -3,6 +3,7 @@
 import { Calendar, Plus } from "lucide-react";
 import { useMemo, useState } from "react";
 
+import { ChevronDown, Clock3 } from "lucide-react";
 import {
   Popover,
   PopoverContent,
@@ -168,7 +169,7 @@ export function DrawerConfigPanel({
         });
   return (
     <div className="flex-1 overflow-y-auto">
-      <div className="p-5 space-y-5 bg-slate-50 min-h-full">
+      <div className="px-5 pt-5 space-y-5 bg-slate-50 min-h-full">
         {isLoading ? (
           <LoadingSpinner large />
         ) : (
@@ -353,30 +354,118 @@ function SelectedCustomDimension({
   );
 }
 
-function SpecialDaysNote({ specialDays }: { specialDays: AddSpecialDay[] }) {
-  if (specialDays.length === 0) return null;
+
+
+function SpecialDaysNote({
+  specialDays,
+}: {
+  specialDays: AddSpecialDay[];
+}) {
+  const [isOpen, setIsOpen] = useState(false);
+
+  const formatDate = (date?: string | null) => {
+    if (!date) return "";
+
+    const [year, month, day] = date.split("-").map(Number);
+
+    if (!year || !month || !day) return "";
+
+    return new Intl.DateTimeFormat("en-GB", {
+      day: "2-digit",
+      month: "short",
+    }).format(new Date(year, month - 1, day));
+  };
+
+  const getDateLabel = (specialDay: AddSpecialDay) => {
+    const startDate = formatDate(specialDay.start_date);
+    const endDate = formatDate(specialDay.end_date);
+
+    if (startDate && endDate && startDate !== endDate) {
+      return `${startDate} – ${endDate}`;
+    }
+
+    return startDate || endDate || "N/A";
+  };
+
+  const getPercentage = (priceMultiplier: string | number) => {
+    const multiplier = Number(priceMultiplier);
+
+    if (Number.isNaN(multiplier)) return 0;
+
+    return Math.round((multiplier - 1) * 100);
+  };
 
   return (
-    <div className="bg-amber-50 border border-amber-200/80 rounded-lg px-3 py-2 text-xs text-amber-800 shadow-sm">
-      <span className="font-semibold mr-1 text-[12px]">Note:</span>
-      Prices may increase by{" "}
-      <span className="font-normal text-[12px]">
-        up to{" "}
-        {Math.max(
-          ...specialDays.map((day) =>
-            Math.round((parseFloat(day.price_multiplier) - 1) * 100),
-          ),
-        )}
-        %
-      </span>{" "}
-      during festival &amp; peak seasons (
-      {specialDays.map((day, index) => (
-        <span key={day.id}>
-          {day.name}
-          {index !== specialDays.length - 1 && ", "}
-        </span>
-      ))}
-      ).
+    <div className="w-full bg-[#FFFBEB] border border-[#FEE685] rounded-[10px]  text-xs text-amber-800 shadow-sm">
+      <button
+        type="button"
+        onClick={() => setIsOpen((previous) => !previous)}
+        aria-expanded={isOpen}
+        className="flex w-full items-center justify-between gap-1 px-[10px] py-1.5 text-left"
+      >
+        <div className="flex min-w-0 items-center gap-2">
+          <div className="flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-[8px] bg-[#FEF3C6]">
+            <Clock3
+              size={18}
+              strokeWidth={1.8}
+              className="text-[#973C00]"
+            />
+          </div>
+
+          <p className="text-[11px] leading-5 text-[#973C00] font-medium">
+            <span className="font-extrabold">Note:</span>{" "}
+            Prices may{" "}
+            <span className="font-bold">
+              increase during festivals &amp; peak seasons
+            </span>{" "}
+            (based %), Check the Date
+          </p>
+        </div>
+
+        <ChevronDown
+          size={14}
+          strokeWidth={2}
+          className={`shrink-0 text-[#FE9A00] transition-transform duration-200 ${
+            isOpen ? "rotate-180" : ""
+          }`}
+        />
+      </button>
+
+      {isOpen && (
+        <div className=" border-t border-[#FFE09A] px-[10px] py-1.5">
+          {specialDays.length > 0 ? (
+            <div className="space-y-2">
+              {specialDays.map((specialDay) => (
+                <div
+                  key={specialDay.id}
+                  className="flex items-center justify-between gap-1.5 "
+                >
+                  <p className="min-w-0 text-[10px] font-semibold text-[#973C00]">
+                    <span>{specialDay.name}</span>{" "}
+                    <span className="font-extrabold text-[#009966]">
+                      +{getPercentage(specialDay.price_multiplier)}%
+                    </span>
+                  </p>
+
+                  <span className="shrink-0 rounded-[4px] bg-[#FEF3C6]  text-[9px] px-1 font-semibold leading-4 text-[#BB4D00]">
+                    {getDateLabel(specialDay)}
+                  </span>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="flex items-center justify-between gap-4 ">
+              <p className="text-[10px] font-medium text-[#973C00]">
+                No Date Found
+              </p>
+
+              <span className="min-w-[70px] rounded-md bg-[#FEF3C6] px-2.5 py-1 text-center text-[9px] font-semibold leading-4 text-[#973C00]">
+                N/A
+              </span>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -466,19 +555,46 @@ function DaysSection({
   dailyPricing: AdDay[];
   deadlines: PublicationDeadline[];
   selectedBookingDates: string[];
-  getDayPrice: (dayName: string) => { price: number; multiplier: number };
+  getDayPrice: (dayName: string) => {
+    price: number;
+    multiplier: number;
+  };
   onToggleBookingDate: (date: Date) => void;
 }) {
+  const [visibleDeadlineMessage, setVisibleDeadlineMessage] = useState<
+    string | null
+  >(null);
+
   const groupedDays = useMemo(() => {
     const nextSevenDays = getNextSevenPublicationDays();
     return groupPublicationDaysByRollingWeek(nextSevenDays);
   }, []);
 
+  const handleDateClick = ({
+    date,
+    isoDate,
+    isDeadlinePassed,
+  }: {
+    date: Date;
+    isoDate: string;
+    isDeadlinePassed: boolean;
+  }) => {
+    if (isDeadlinePassed) {
+      setVisibleDeadlineMessage((current) =>
+        current === isoDate ? null : isoDate,
+      );
+      return;
+    }
+
+    setVisibleDeadlineMessage(null);
+    onToggleBookingDate(date);
+  };
+
   return (
     <div>
       <SectionLabel>
         Publication Days &amp; Date{" "}
-        <span className="text-[#4880FF] bg-[#4880FF]/10 px-1.5 py-0 rounded text-[9px] font-bold">
+        <span className="rounded bg-[#4880FF]/10 px-1.5 py-0 text-[9px] font-bold text-[#4880FF]">
           ({selectedBookingDates.length})
         </span>
       </SectionLabel>
@@ -487,9 +603,10 @@ function DaysSection({
         {groupedDays.map((group) => (
           <div key={group.key}>
             <div className="mb-1.5 flex items-center gap-2">
-              <p className="text-[9px] font-bold text-slate-500 uppercase tracking-wide">
+              <p className="text-[9px] font-bold uppercase tracking-wide text-slate-500">
                 {group.label}
               </p>
+
               <p className="text-[9px] font-medium text-slate-400">
                 {group.rangeLabel}
               </p>
@@ -498,7 +615,8 @@ function DaysSection({
             <div className="space-y-1">
               {group.days.map((dateItem) => {
                 const dayData = dailyPricing.find(
-                  (item) => normalizeDayName(item.day) === dateItem.dayKey,
+                  (item) =>
+                    normalizeDayName(item.day) === dateItem.dayKey,
                 ) ?? {
                   id: dateItem.isoDate,
                   day: dateItem.dayLabel,
@@ -517,37 +635,50 @@ function DaysSection({
 
                 const { price, multiplier } = getDayPrice(dayData.day);
                 const bookingDate = formatBookingDate(dateItem.date);
-                const isSelected = selectedBookingDates.includes(bookingDate);
 
-                const multiplierPercent = Math.round((multiplier - 1) * 100);
+                const isSelected =
+                  selectedBookingDates.includes(bookingDate);
+
+                const showDeadlineMessage =
+                  deadlineStatus.isPassed &&
+                  visibleDeadlineMessage === dateItem.isoDate;
+
+                const multiplierPercent = Math.round(
+                  (multiplier - 1) * 100,
+                );
 
                 return (
                   <div
                     key={dateItem.isoDate}
-                    className={`border shadow-sm ${
+                    className={`overflow-hidden border shadow-sm ${
                       isSelected
-                        ? "border-[#4880FF]/40 bg-[#4880FF]/5"
+                        ? "border-[#4880FF]/50 bg-[#F8FAFF]"
                         : deadlineStatus.isPassed
-                          ? "border-red-200 bg-red-50/30"
+                          ? "border-[#D9E2F1] bg-white"
                           : "border-[#E2E8F0] bg-white"
                     }`}
                   >
                     <button
                       type="button"
-                      disabled={deadlineStatus.isPassed}
-                      onClick={() => onToggleBookingDate(dateItem.date)}
-                      className={`w-full text-left px-3 py-2 text-xs transition-all flex items-center justify-between gap-2 group ${
+                      onClick={() =>
+                        handleDateClick({
+                          date: dateItem.date,
+                          isoDate: dateItem.isoDate,
+                          isDeadlinePassed: deadlineStatus.isPassed,
+                        })
+                      }
+                      className={`group flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs transition-colors ${
                         deadlineStatus.isPassed
-                          ? "cursor-not-allowed opacity-70"
+                          ? "cursor-pointer hover:bg-[#F8FAFF]"
                           : "hover:bg-slate-50"
                       }`}
                     >
-                      <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="flex min-w-0 items-center gap-2.5">
                         <div
-                          className={`w-3.5 h-3.5 rounded-[3px] border shrink-0 flex items-center justify-center transition-all ${
+                          className={`flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-[3px] border transition-all ${
                             isSelected
-                              ? "bg-[#4880FF] border-[#4880FF]"
-                              : "bg-white border-[#CAD5E2] group-hover:border-slate-400"
+                              ? "border-[#4880FF] bg-[#4880FF]"
+                              : "border-[#CAD5E2] bg-white group-hover:border-[#4880FF]"
                           }`}
                         >
                           {isSelected && (
@@ -567,18 +698,26 @@ function DaysSection({
                             </svg>
                           )}
                         </div>
-                        <div className="flex items-center gap-2 shrink-0">
-                          <span className="font-medium text-[12px] text-[#0F172B]">
+
+                        <div className="flex shrink-0 items-center gap-2">
+                          <span className="text-[12px] font-medium text-[#0F172B]">
                             {dateItem.dayLabel}
                           </span>
-                          <span className="text-[9px] font-medium text-[#90A1B9] bg-[#F1F5F9]  px-1.5 py-0.5 rounded">
+
+                          <span
+                            className={`rounded px-1.5 py-0.5 text-[9px] font-medium ${
+                              deadlineStatus.isPassed
+                                ? "bg-[#FFF1F2] text-[#FF3B4E]"
+                                : "bg-[#F1F5F9] text-[#90A1B9]"
+                            }`}
+                          >
                             {dateItem.dateLabel}
                           </span>
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-2 shrink-0">
-                        <span className="text-[9px] font-medium text-[#E17100] bg-[#FFFBEB] border border-[#FEF3C6] px-1.5 py-0.5 rounded">
+                      <div className="flex shrink-0 items-center gap-2">
+                        <span className="rounded border border-[#FEF3C6] bg-[#FFFBEB] px-1.5 py-0.5 text-[9px] font-medium text-[#E17100]">
                           {multiplierPercent > 0
                             ? `+${multiplierPercent}%`
                             : "Std"}
@@ -586,7 +725,9 @@ function DaysSection({
 
                         <span
                           className={`text-[11px] font-semibold ${
-                            isSelected ? "text-[#4880FF]" : "text-[#62748E]"
+                            isSelected
+                              ? "text-[#4880FF]"
+                              : "text-[#62748E]"
                           }`}
                         >
                           ₹{Math.round(price).toLocaleString("en-IN")}
@@ -594,30 +735,37 @@ function DaysSection({
                       </div>
                     </button>
 
-                    {isSelected &&
-                      (deadlineStatus.isPassed ? (
-                        <div className="mx-3 mb-2 px-2 py-1 border border-red-200 bg-white text-[9px] text-red-500">
-                          <span className="font-semibold">Deadline passed</span>
-                          <span className="ml-2 text-slate-400">
-                            Booking window for {dateItem.dateLabel} has closed
+                    {showDeadlineMessage && (
+                      <div className="flex items-center gap-2 border-t border-[#D9E2F1] px-2 py-1.5 text-[9px]">
+                        <span className="shrink-0 font-medium bg-[#FFF1F2] text-[#FF3B4E] px-1">
+                          Deadline passed
+                        </span>
+
+                        <span className="text-[#90A1B9]">
+                          Booking window for {dateItem.dateLabel} has closed
+                        </span>
+                      </div>
+                    )}
+
+                    {isSelected && !deadlineStatus.isPassed && (
+                      <div className="mx-3 mb-2 text-[9px] text-slate-400">
+                        <span>
+                          Order by:{" "}
+                          <span className="font-bold text-emerald-600">
+                            {deadlineStatus.submitByLabel}
                           </span>
+                        </span>
+
+                        <span className="mx-1">|</span>
+
+                        <span>Publishes {dateItem.dateLabel}</span>
+
+                        <div className="mt-0.5">
+                          Booking must be confirmed before{" "}
+                          {deadlineStatus.cutoffLabel}
                         </div>
-                      ) : (
-                        <div className="mx-3 mb-2 text-[9px] text-slate-400">
-                          <span>
-                            Order by:{" "}
-                            <span className="font-bold text-emerald-600">
-                              {deadlineStatus.submitByLabel}
-                            </span>
-                          </span>
-                          <span className="mx-1">|</span>
-                          <span>Publishes {dateItem.dateLabel}</span>
-                          <div className="mt-0.5">
-                            Booking must be confirmed before{" "}
-                            {deadlineStatus.cutoffLabel}
-                          </div>
-                        </div>
-                      ))}
+                      </div>
+                    )}
                   </div>
                 );
               })}
@@ -817,10 +965,10 @@ function AvailabilityCalendar({
                       className={[
                         "h-[40px] rounded-[4px] flex flex-col items-center justify-center transition-all border",
                         item.isCurrentMonth
-                          ? "bg-slate-50 border-transparent hover:border-[#4880FF]/30 hover:bg-[#4880FF]/5"
+                          ? "border-transparent hover:border-[#4880FF]/30 hover:bg-[#4880FF]/35"
                           : "bg-transparent border-transparent opacity-30",
                         isSelected
-                          ? "bg-[#4880FF] text-blue-800 shadow-lg shadow-[#4880FF]/25 hover:bg-[#4880FF]"
+                          ? "bg-[#4880FF] text-white-800 shadow-lg shadow-[#4880FF]/25 "
                           : "text-slate-700",
                         deadlineStatus.isPassed
                           ? "opacity-40 cursor-not-allowed bg-red-50"
@@ -830,7 +978,7 @@ function AvailabilityCalendar({
                       <span
                         className={[
                           "text-[12px] font-semibold leading-none",
-                          isSelected ? "text-blue-800" : "text-slate-700",
+                          isSelected ? "text-white" : "text-slate-700",
                         ].join(" ")}
                       >
                         {item.date.getDate()}
@@ -840,7 +988,7 @@ function AvailabilityCalendar({
                         <span
                           className={[
                             "mt-1 text-[8px] font-bold leading-none",
-                            isSelected ? "text-blue-600" : "text-slate-500",
+                            isSelected ? "text-white" : "text-slate-500",
                           ].join(" ")}
                         >
                           ₹{formatCompactPrice(price)}
@@ -1007,7 +1155,7 @@ function ActionBar({
   onRequestQuote: () => void;
 }) {
   return (
-    <div className="sticky bottom-0 bg-white pt-3 pb-5 -mx-5 px-5 border-t border-border mt-3 z-10 shadow-[0_-5px_15px_-10px_rgba(0,0,0,0.1)] space-y-3">
+    <div className="sticky bottom-0 bg-white pt-3 pb-3 -mx-5 px-5 border-t border-border mt-3 z-10 shadow-[0_-5px_15px_-10px_rgba(0,0,0,0.1)] space-y-3">
       <div className="grid grid-cols-2 gap-2 w-full">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>

@@ -28,6 +28,8 @@ export interface PublicationDetailsData {
   logo: string;
   stateIds: string[];
   cityIds: string[];
+  customCity?: string;
+  custom_city?: string | null;
   image: File | string | null;
 }
 type MediaType = "newsagency" | "magazine";
@@ -40,6 +42,7 @@ interface Language {
 type SelectOption = {
   value: string;
   label: string;
+  desc?: string;
 };
 
 interface CustomSelectProps {
@@ -100,10 +103,17 @@ function CustomSelect({
               : "cursor-pointer border-[#D8DCE5] bg-white text-[#111827] hover:border-[#C7CCD6]"
         }`}
       >
-        <span
-          className={`truncate ${selectedOption ? "text-[#111827]" : "text-[#6B7280]"}`}
-        >
-          {selectedOption?.label || placeholder}
+        <span className="flex min-w-0 items-center gap-3">
+          <span
+            className={`truncate ${selectedOption ? "text-[#111827]" : "text-[#6B7280]"}`}
+          >
+            {selectedOption?.label || placeholder}
+          </span>
+          {selectedOption?.desc && (
+            <span className=" text-[12px] font-semibold text-[#9AA8C4]">
+              {selectedOption.desc}
+            </span>
+          )}
         </span>
         <ChevronDown
           className={`ml-3 h-4 w-4 shrink-0 text-[#9CA3AF] transition-transform duration-200 ${
@@ -135,14 +145,25 @@ function CustomSelect({
                     onValueChange(option.value);
                     setIsOpen(false);
                   }}
-                  className={`flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-[14px] transition-colors ${
+                  className={`flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-left text-[14px] transition-colors ${
                     isSelected
-                      ? "bg-[#EEF4FF] text-[#4880FF]"
+                      ? "bg-[#EEF1F7] text-[#111827]"
                       : "text-[#111827] hover:bg-[#F5F7FA]"
                   }`}
                 >
-                  <span className="truncate">{option.label}</span>
-                  {isSelected && <Check className="ml-3 h-4 w-4 shrink-0" />}
+                  <span className="flex min-w-0 items-center gap-3">
+                    <span className="truncate text-[13px] font-medium">
+                      {option.label}
+                    </span>
+                    {option.desc && (
+                      <span className="shrink-0 text-[11px] font-semibold text-[#9AA8C4]">
+                        {option.desc}
+                      </span>
+                    )}
+                  </span>
+                  {isSelected && (
+                    <Check className="ml-3 h-4 w-4 shrink-0 text-[#667085]" />
+                  )}
                 </button>
               );
             })
@@ -171,21 +192,38 @@ export function PublicationDetails({
   states,
   cities,
 }: PublicationDetailsProps) {
-  const [formData, setFormData] = useState<PublicationDetailsData>(
-    initialData || {
-      newspaperName: "",
-      establishedYear: "",
-      language: "",
-      languageId: "",
-      schedule: "",
-      readership: "",
-      circulation: "",
-      description: "",
-      logo: "",
-      stateIds: [],
-      cityIds: [],
-      image: null,
-    },
+  const emptyFormData: PublicationDetailsData = {
+    newspaperName: "",
+    establishedYear: "",
+    language: "",
+    languageId: "",
+    schedule: "",
+    readership: "",
+    circulation: "",
+    description: "",
+    logo: "",
+    stateIds: [],
+    cityIds: [],
+    customCity: "",
+    image: null,
+  };
+
+  const normalizeInitialData = (
+    data?: PublicationDetailsData,
+  ): PublicationDetailsData => {
+    if (!data) return emptyFormData;
+console.log("🔄 Normalizing initial data:", data);
+    return {
+      ...emptyFormData,
+      ...data,
+      stateIds: Array.isArray(data.stateIds) ? data.stateIds : [],
+      cityIds: Array.isArray(data.cityIds) ? data.cityIds : [],
+      customCity: data.customCity ?? data.custom_city ?? "",
+    };
+  };
+
+  const [formData, setFormData] = useState<PublicationDetailsData>(() =>
+    normalizeInitialData(initialData),
   );
 
   const [languages, setLanguages] = useState<Language[]>([]);
@@ -194,22 +232,26 @@ export function PublicationDetails({
   const [hasChanges, setHasChanges] = useState(false);
   const lastInitialKeyRef = useRef<string>("");
 
-  const getInitialKey = (d?: PublicationDetailsData) =>
-    d
-      ? JSON.stringify([
-          d.newspaperName,
-          d.establishedYear,
-          d.language,
-          d.languageId,
-          d.schedule,
-          d.readership,
-          d.circulation,
-          d.description,
-          d.logo,
-          d.stateIds,
-          d.cityIds,
-        ])
-      : "";
+  const getInitialKey = (d?: PublicationDetailsData) => {
+    if (!d) return "";
+
+    const normalized = normalizeInitialData(d);
+
+    return JSON.stringify([
+      normalized.newspaperName,
+      normalized.establishedYear,
+      normalized.language,
+      normalized.languageId,
+      normalized.schedule,
+      normalized.readership,
+      normalized.circulation,
+      normalized.description,
+      normalized.logo,
+      normalized.stateIds,
+      normalized.cityIds,
+      normalized.customCity,
+    ]);
+  };
 
   // ✅ CHARACTER COUNTER FOR DESCRIPTION
   const descriptionLength = formData.description?.length || 0;
@@ -264,7 +306,8 @@ export function PublicationDetails({
     // ✅ if user has started editing, don't overwrite their typing
     if (isDirtyRef.current) return;
 
-    const incomingKey = getInitialKey(initialData);
+    const normalizedInitialData = normalizeInitialData(initialData);
+    const incomingKey = getInitialKey(normalizedInitialData);
     const currentKey = getInitialKey(formData);
 
     // ✅ if already same, do nothing
@@ -274,7 +317,7 @@ export function PublicationDetails({
     if (incomingKey === lastInitialKeyRef.current) return;
 
     lastInitialKeyRef.current = incomingKey;
-    setFormData(initialData);
+    setFormData(normalizedInitialData);
     setHasChanges(false);
   }, [initialData]); // keep only initialData
 
@@ -296,6 +339,7 @@ export function PublicationDetails({
     if (!hasChanges) return; // ✅ only after user changes
     onUpdate(formData);
   }, [formData, onUpdate, isInitialSetup, hasChanges]);
+
   const handleInputChange = (
     field: keyof PublicationDetailsData,
     value: string,
@@ -342,6 +386,7 @@ export function PublicationDetails({
         languageId: formData.languageId, // Send language UUID
         stateIds: formData.stateIds,
         cityIds: formData.cityIds,
+        customCity: formData.customCity?.trim() || "",
       };
 
       //console.log("📤 Submitting publication details:", apiPayload);
@@ -375,6 +420,7 @@ export function PublicationDetails({
         logo: updatedProfile.image || "",
         stateIds: updatedProfile.state?.map((s) => s.id) || [],
         cityIds: updatedProfile.city?.map((c) => c.id) || [],
+        customCity: updatedProfile.custom_city || "",
         image: null, // Assuming image upload is handled separately
       };
 
@@ -401,14 +447,30 @@ export function PublicationDetails({
   const handleDiscard = () => {
     if (!initialData) return;
     isDirtyRef.current = false;
-    setFormData(initialData);
+    setFormData(normalizeInitialData(initialData));
     setHasChanges(false);
   };
   const selectedState = states.find(
     (state) => state.id === formData.stateIds[0],
   );
 
-  const visibleCities = selectedState?.cities || [];
+  // Some screens provide cities inside the selected state, while others
+  // provide the current state's cities through the separate `cities` prop.
+  // Support both so an existing "Other" selection can always be resolved.
+  const visibleCities =
+    selectedState?.cities && selectedState.cities.length > 0
+      ? selectedState.cities
+      : cities;
+
+  const selectedCity = visibleCities.find(
+    (city) => city.id === formData.cityIds[0],
+  );
+
+  // Keep the input visible for saved backend data even if the state/city
+  // metadata has not finished loading yet.
+  const isCustomCitySelected =
+    selectedCity?.is_custom === true || Boolean(formData.customCity?.trim());
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
@@ -428,16 +490,16 @@ export function PublicationDetails({
           </p>
         </div>
 
-        <div className="flex justify-end gap-3  ">
+        <div className="flex justify-end gap-2  ">
           {!isInitialSetup && hasChanges && (
             <button
               type="button"
               onClick={handleDiscard}
               disabled={isSaving}
-              className="px-6 py-3 bg-white text-slate-700 border border-slate-300 rounded-xl font-medium hover:bg-slate-50 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+              className="px-3 py-1 bg-white text-md text-slate-700 border border-slate-300 rounded-xl font-medium hover:bg-slate-50 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
             >
               <X className="w-4.5 h-4.5" />
-              Discard Changes
+              Discard
             </button>
           )}
 
@@ -445,7 +507,7 @@ export function PublicationDetails({
             type="submit"
             form="publication-details-form"
             disabled={isSaving || languagesLoading}
-            className="px-8 py-3 bg-[#4880FF] hover:bg-[#386fe5] text-white rounded-xl font-semibold transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2.5 min-w-[180px] justify-center shadow-lg shadow-[#4880FF]/25"
+            className="px-3 py-1 bg-[#4880FF] hover:bg-[#386fe5] text-md text-white rounded-xl font-semibold transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2.5 min-w-[180px] justify-center shadow-lg shadow-[#4880FF]/25"
           >
             {isSaving ? (
               <>
@@ -475,7 +537,10 @@ export function PublicationDetails({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-2">
               <label className="block text-sm font-semibold text-slate-900">
-                Newspaper Name
+                {mediaType == "newsagency"
+                  ? "Newspaper"
+                  : mediaType.charAt(0).toUpperCase() + mediaType.slice(1)}{" "}
+                Name
               </label>
               <input
                 type="text"
@@ -541,10 +606,10 @@ export function PublicationDetails({
               <CustomSelect
                 value={formData.schedule}
                 placeholder="Select Schedule"
-                options={ NEWSPAPER_SCHEDULE_OPTIONS
-                .map((schedule) => ({
+                options={NEWSPAPER_SCHEDULE_OPTIONS.map((schedule) => ({
                   value: schedule.value,
                   label: schedule.label,
+                  desc: schedule.desc,
                 }))}
                 onValueChange={(value) => handleInputChange("schedule", value)}
               />
@@ -570,6 +635,7 @@ export function PublicationDetails({
                     ...prev,
                     stateIds: stateId ? [stateId] : [],
                     cityIds: [],
+                    customCity: "",
                   }));
                 }}
               />
@@ -580,7 +646,7 @@ export function PublicationDetails({
               <label className="block text-sm font-semibold text-slate-900">
                 Cities
               </label>
-              <CustomSelect
+              <div className="flex  gap-2">              <CustomSelect
                 value={formData.cityIds[0] || ""}
                 placeholder={
                   formData.stateIds[0] ? "Select City" : "Select State First"
@@ -595,9 +661,26 @@ export function PublicationDetails({
                   setFormData((prev) => ({
                     ...prev,
                     cityIds: cityId ? [cityId] : [],
+                    customCity: visibleCities.find((city) => city.id === cityId)
+                      ?.is_custom
+                      ? prev.customCity
+                      : "",
                   }));
                 }}
               />
+              {(isCustomCitySelected || formData.customCity) && (
+                <input
+                  type="text"
+                  value={formData.customCity || ""}
+                  onChange={(e) =>
+                    handleInputChange("customCity", e.target.value)
+                  }
+                  placeholder="Enter city name"
+                  required
+                  className="w-full text-[14px] px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#4880FF]/50 focus:border-[#4880FF] text-slate-900 placeholder:text-slate-400 transition-all font-normal"
+                />
+              )}</div>
+
             </div>
           </div>
 
@@ -613,7 +696,7 @@ export function PublicationDetails({
                 onChange={(e) =>
                   handleInputChange("readership", e.target.value)
                 }
-                placeholder="1.2 Million"
+                placeholder="Eg. 1.2 Million or 10 Lakhs"
                 className="w-full text-[14px] px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#4880FF]/50 focus:border-[#4880FF] text-slate-900 placeholder:text-slate-400 transition-all font-normal"
               />
             </div>
@@ -628,7 +711,7 @@ export function PublicationDetails({
                 onChange={(e) => {
                   handleInputChange("circulation", e.target.value);
                 }}
-                placeholder="10 Lakhs"
+                placeholder="Eg. 1.2 Million or 10 Lakhs"
                 className="w-full text-[14px] px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#4880FF]/50 focus:border-[#4880FF] text-slate-900 placeholder:text-slate-400 transition-all font-normal"
               />
             </div>

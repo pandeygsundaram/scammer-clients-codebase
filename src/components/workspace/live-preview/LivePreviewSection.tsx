@@ -17,10 +17,12 @@ import {
 import { adFormatsAPI, AdFormat } from "@/lib/api/adFormats";
 import { adPositionsAPI, AdPosition } from "@/lib/api/adPositions";
 import { pricingRulesAPI } from "@/lib/api/pricingRules";
+
 import type { PublicationDetailsData } from "@/components/workspace/newspaper/PublicationDetails";
 import { agencyProfileAPI } from "@/lib/api/PublicationProfiles/agencyProfile";
 import toast from "react-hot-toast";
 import { Separator } from "@/components/ui/separator";
+import apiClient from "@/lib/api-client";
 
 const daysOfWeek = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const dayMapping: Record<string, string> = {
@@ -33,6 +35,37 @@ const dayMapping: Record<string, string> = {
   Sun: "Sunday",
 };
 type MediaType = "newsagency" | "magazine";
+
+interface IssuePricingItem {
+  id: string;
+  name: string;
+  start_date: string;
+  end_date: string | null;
+  price_multiplier: string | number;
+  deadline_date: string | null;
+  is_expired: boolean;
+  status: string;
+  is_active: boolean;
+}
+
+const issuePricingAPI = {
+  async getAll(
+    mediaType: "magazine" | "newsagency" = "magazine",
+  ): Promise<IssuePricingItem[]> {
+    try {
+      const res = (await apiClient.get("/api/newspaper/issue-pricing/", {
+        params: { media_type: mediaType, page_size: 200 },
+      })) as any;
+      const payload = res?.data ?? res;
+
+      return payload?.data?.results ?? payload?.results ?? [];
+    } catch (error) {
+      console.error("❌ Error fetching issue pricing list:", error);
+      return [];
+    }
+  },
+};
+
 interface LivePreviewSectionProps {
   refreshTrigger?: number;
   publicationData?: PublicationDetailsData;
@@ -52,6 +85,8 @@ export default function LivePreviewSection({
   );
   const [selectedDays, setSelectedDays] = useState<string[]>(["Mon"]);
   const [dailyPricing, setDailyPricing] = useState<Record<string, number>>({});
+  const [issuePricing, setIssuePricing] = useState<IssuePricingItem[]>([]);
+  const [selectedIssueIds, setSelectedIssueIds] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [gstRate, setGstRate] = useState<number>(5);
   const [gstLoading, setGstLoading] = useState<boolean>(true);
@@ -69,21 +104,57 @@ export default function LivePreviewSection({
     });
   };
 
-  const calculateTotalForDays = (
+  const getBasePrice = (format: AdFormat) => {
+    if (isCustomFormat(format)) {
+      return getDimensionPrice(getSelectedDimension(format));
+    }
+
+    const value = format.base_price ?? format.price ?? 0;
+    const parsed = typeof value === "string" ? parseFloat(value) : value;
+    return Number.isFinite(parsed) ? parsed : 0;
+  };
+
+  const calculateIssuePrice = (
     format: AdFormat,
     position: AdPosition,
-    days: string[],
+    issue: IssuePricingItem,
   ) => {
-    return days.reduce(
+    const issueMultiplier = Number(issue.price_multiplier) || 1;
+    const positionMultiplier = Number(position.price_multiplier) || 1;
+
+    return Math.round(
+      getBasePrice(format) * issueMultiplier * positionMultiplier,
+    );
+  };
+
+  const calculateSelectionTotal = (format: AdFormat, position: AdPosition) => {
+    if (mediaType === "magazine") {
+      return issuePricing
+        .filter((issue) => selectedIssueIds.includes(issue.id))
+        .reduce(
+          (sum, issue) => sum + calculateIssuePrice(format, position, issue),
+          0,
+        );
+    }
+
+    return selectedDays.reduce(
       (sum, day) => sum + calculatePrice(format, position, day),
       0,
+    );
+  };
+
+  const toggleIssue = (issueId: string) => {
+    setSelectedIssueIds((prev) =>
+      prev.includes(issueId)
+        ? prev.filter((id) => id !== issueId)
+        : [...prev, issueId],
     );
   };
 
   useEffect(() => {
     loadData();
     loadGST();
-  }, [refreshTrigger]);
+  }, [refreshTrigger, mediaType]);
 
   useEffect(() => {
     setCurrentImageIndex(0);
@@ -115,11 +186,17 @@ export default function LivePreviewSection({
   const loadData = async () => {
     try {
       setLoading(true);
-      const [formatsData, positionsData, dailyData] = await Promise.all([
-        adFormatsAPI.getAll(mediaType),
-        adPositionsAPI.getAll(mediaType),
-        pricingRulesAPI.getDailyPricing(mediaType),
-      ]);
+      const [formatsData, positionsData, dailyData, issuesData] =
+        await Promise.all([
+          adFormatsAPI.getAll(mediaType),
+          adPositionsAPI.getAll(mediaType),
+          mediaType === "newsagency"
+            ? pricingRulesAPI.getDailyPricing(mediaType)
+            : Promise.resolve([]),
+          mediaType === "magazine"
+            ? issuePricingAPI.getAll("magazine")
+            : Promise.resolve([]),
+        ]);
 
       setFormats(formatsData);
       setPositions(positionsData);
@@ -139,6 +216,10 @@ export default function LivePreviewSection({
         });
       }
       setDailyPricing(dailyMap);
+      setIssuePricing(issuesData);
+      setSelectedIssueIds(
+        issuesData.length > 0 ? [String(issuesData[0].id)] : [],
+      );
 
       if (formatsData.length > 0) setSelectedFormat(formatsData[0]);
       if (positionsData.length > 0) setSelectedPosition(positionsData[0]);
@@ -184,12 +265,7 @@ export default function LivePreviewSection({
     const dayName = dayMapping[day];
     const dayMultiplier = dailyPricing[dayName] || 1.0;
     const positionMultiplier = position.price_multiplier || 1.0;
-    let basePrice = 0;
-    if (isCustomFormat(format)) {
-      basePrice = getDimensionPrice(getSelectedDimension(format));
-    } else {
-      basePrice = format.base_price || format.price || 0;
-    }
+    const basePrice = getBasePrice(format);
     return Math.round(basePrice * dayMultiplier * positionMultiplier);
   };
 
@@ -232,11 +308,7 @@ export default function LivePreviewSection({
     if (isCustomFormat(format)) {
       const totalPrice =
         selectedFormat && selectedPosition
-          ? calculateTotalForDays(
-              selectedFormat,
-              selectedPosition,
-              selectedDays,
-            )
+          ? calculateSelectionTotal(selectedFormat, selectedPosition)
           : 0;
       if (totalPrice === 0) {
         const perSqCm =
@@ -280,7 +352,7 @@ export default function LivePreviewSection({
 
   const baseCost =
     selectedFormat && selectedPosition
-      ? calculateTotalForDays(selectedFormat, selectedPosition, selectedDays)
+      ? calculateSelectionTotal(selectedFormat, selectedPosition)
       : 0;
   const gstAmount = Math.round(baseCost * (gstRate / 100));
   const totalPayable = baseCost + gstAmount;
@@ -297,7 +369,7 @@ export default function LivePreviewSection({
   const PreviewCard = () => {
     if (!selectedFormat) return null;
     const price = selectedPosition
-      ? calculateTotalForDays(selectedFormat, selectedPosition, selectedDays)
+      ? calculateSelectionTotal(selectedFormat, selectedPosition)
       : 0;
 
     const selectedDimension = getSelectedDimension(selectedFormat);
@@ -778,73 +850,155 @@ export default function LivePreviewSection({
               </div>
             </div>
 
-            {/* Days */}
+            {/* Publication Dates */}
             <div className="bg-white dark:bg-gray-900 rounded-xl border border-slate-200 dark:border-gray-800 overflow-hidden">
               <div className="px-4 py-3 border-b border-border bg-white dark:bg-gray-900 flex items-center justify-between">
                 <label className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
                   <div className="w-1 h-3 bg-[#4880FF]" />
-                  Select Days
+                  {mediaType === "magazine"
+                    ? "Publication Dates"
+                    : "Select Days"}
                   <span className="text-[#4880FF] bg-[#4880FF]/10 px-1.5 py-0 rounded text-[9px] font-bold ml-1">
-                    ({selectedDays.length})
+                    (
+                    {mediaType === "magazine"
+                      ? selectedIssueIds.length
+                      : selectedDays.length}
+                    )
                   </span>
                 </label>
               </div>
+
               <div className="p-3 space-y-1 max-h-64 overflow-y-auto bg-slate-50/50 dark:bg-gray-900">
-                {daysOfWeek.map((day) => {
-                  const isSelected = selectedDays.includes(day);
-                  const price =
-                    selectedFormat && selectedPosition
-                      ? calculatePrice(selectedFormat, selectedPosition, day)
-                      : 0;
-                  return (
-                    <button
-                      key={day}
-                      onClick={() => toggleDay(day)}
-                      className={`w-full text-left px-3 py-2 rounded-none text-xs transition-all border flex items-center justify-between gap-2 shadow-sm group ${
-                        isSelected
-                          ? "bg-[#4880FF]/5 border-[#4880FF]/40 text-[#4880FF] z-10 relative"
-                          : "bg-white dark:bg-gray-900 text-slate-700 dark:text-gray-300 border-slate-200 dark:border-gray-700 hover:border-slate-300 hover:bg-slate-50 font-medium"
-                      }`}
-                    >
-                      <div className="flex items-center gap-2.5">
-                        {/* Checkbox indicator */}
-                        <div
-                          className={`w-3.5 h-3.5 rounded-[3px] border shrink-0 flex items-center justify-center transition-all ${
+                {mediaType === "magazine" ? (
+                  issuePricing.length > 0 ? (
+                    issuePricing.map((issue) => {
+                      const isSelected = selectedIssueIds.includes(issue.id);
+                      const price =
+                        selectedFormat && selectedPosition
+                          ? calculateIssuePrice(
+                              selectedFormat,
+                              selectedPosition,
+                              issue,
+                            )
+                          : 0;
+
+                      return (
+                        <button
+                          key={issue.id}
+                          type="button"
+                          onClick={() => toggleIssue(issue.id)}
+                          disabled={!issue.is_active || issue.is_expired}
+                          className={`w-full text-left px-3 py-2 rounded-none text-xs transition-all border flex items-center justify-between gap-2 shadow-sm group disabled:cursor-not-allowed disabled:opacity-50 ${
                             isSelected
-                              ? "bg-[#4880FF] border-[#4880FF]"
-                              : "bg-white border-slate-300 group-hover:border-slate-400"
+                              ? "bg-[#4880FF]/5 border-[#4880FF]/40 text-[#4880FF] z-10 relative"
+                              : "bg-white dark:bg-gray-900 text-slate-700 dark:text-gray-300 border-slate-200 dark:border-gray-700 hover:border-slate-300 hover:bg-slate-50 font-medium"
                           }`}
                         >
-                          {isSelected && (
-                            <svg
-                              width="8"
-                              height="6"
-                              viewBox="0 0 8 6"
-                              fill="none"
-                              xmlns="http://www.w3.org/2000/svg"
+                          <div className="flex items-center gap-2.5">
+                            <div
+                              className={`w-3.5 h-3.5 rounded-[3px] border shrink-0 flex items-center justify-center transition-all ${
+                                isSelected
+                                  ? "bg-[#4880FF] border-[#4880FF]"
+                                  : "bg-white border-slate-300 group-hover:border-slate-400"
+                              }`}
                             >
-                              <path
-                                d="M1 3L3 5L7 1"
-                                stroke="white"
-                                strokeWidth="1.5"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                              />
-                            </svg>
-                          )}
-                        </div>
-                        <span className="font-semibold text-[14px] text-slate-900 dark:text-white">
-                          {dayMapping[day]}
-                        </span>
-                      </div>
-                      <span
-                        className={`text-[11px] font-semibold ${isSelected ? "text-[#4880FF]" : "text-slate-500"}`}
+                              {isSelected && (
+                                <svg
+                                  width="8"
+                                  height="6"
+                                  viewBox="0 0 8 6"
+                                  fill="none"
+                                  xmlns="http://www.w3.org/2000/svg"
+                                >
+                                  <path
+                                    d="M1 3L3 5L7 1"
+                                    stroke="white"
+                                    strokeWidth="1.5"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                  />
+                                </svg>
+                              )}
+                            </div>
+                            <span className="font-semibold text-[14px] text-slate-900 dark:text-white">
+                              {issue.name}
+                            </span>
+                          </div>
+
+                          <span
+                            className={`text-[11px] font-semibold ${
+                              isSelected ? "text-[#4880FF]" : "text-slate-500"
+                            }`}
+                          >
+                            ₹{Math.round(price).toLocaleString("en-IN")}
+                          </span>
+                        </button>
+                      );
+                    })
+                  ) : (
+                    <div className="py-8 text-center text-xs text-slate-500">
+                      No publication dates available
+                    </div>
+                  )
+                ) : (
+                  daysOfWeek.map((day) => {
+                    const isSelected = selectedDays.includes(day);
+                    const price =
+                      selectedFormat && selectedPosition
+                        ? calculatePrice(selectedFormat, selectedPosition, day)
+                        : 0;
+                    return (
+                      <button
+                        key={day}
+                        type="button"
+                        onClick={() => toggleDay(day)}
+                        className={`w-full text-left px-3 py-2 rounded-none text-xs transition-all border flex items-center justify-between gap-2 shadow-sm group ${
+                          isSelected
+                            ? "bg-[#4880FF]/5 border-[#4880FF]/40 text-[#4880FF] z-10 relative"
+                            : "bg-white dark:bg-gray-900 text-slate-700 dark:text-gray-300 border-slate-200 dark:border-gray-700 hover:border-slate-300 hover:bg-slate-50 font-medium"
+                        }`}
                       >
-                        ₹{Math.round(price).toLocaleString("en-IN")}
-                      </span>
-                    </button>
-                  );
-                })}
+                        <div className="flex items-center gap-2.5">
+                          <div
+                            className={`w-3.5 h-3.5 rounded-[3px] border shrink-0 flex items-center justify-center transition-all ${
+                              isSelected
+                                ? "bg-[#4880FF] border-[#4880FF]"
+                                : "bg-white border-slate-300 group-hover:border-slate-400"
+                            }`}
+                          >
+                            {isSelected && (
+                              <svg
+                                width="8"
+                                height="6"
+                                viewBox="0 0 8 6"
+                                fill="none"
+                                xmlns="http://www.w3.org/2000/svg"
+                              >
+                                <path
+                                  d="M1 3L3 5L7 1"
+                                  stroke="white"
+                                  strokeWidth="1.5"
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                />
+                              </svg>
+                            )}
+                          </div>
+                          <span className="font-semibold text-[14px] text-slate-900 dark:text-white">
+                            {dayMapping[day]}
+                          </span>
+                        </div>
+                        <span
+                          className={`text-[11px] font-semibold ${
+                            isSelected ? "text-[#4880FF]" : "text-slate-500"
+                          }`}
+                        >
+                          ₹{Math.round(price).toLocaleString("en-IN")}
+                        </span>
+                      </button>
+                    );
+                  })
+                )}
               </div>
             </div>
           </div>
@@ -872,8 +1026,9 @@ export default function LivePreviewSection({
                     </div>
                   )}
                   <div className="px-2 py-0.5 rounded text-[11px] font-medium bg-[#4880FF]/5 text-[#4880FF] border border-[#4880FF]/20">
-                    {selectedDays.length}{" "}
-                    {selectedDays.length === 1 ? "day" : "days"}
+                    {mediaType === "magazine"
+                      ? `${selectedIssueIds.length} ${selectedIssueIds.length === 1 ? "issue" : "issues"}`
+                      : `${selectedDays.length} ${selectedDays.length === 1 ? "day" : "days"}`}
                   </div>
                 </div>
               )}
@@ -882,8 +1037,11 @@ export default function LivePreviewSection({
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between text-[14px] text-slate-900">
                   <span>
-                    Base Cost ({selectedDays.length} day
-                    {selectedDays.length > 1 ? "s" : ""})
+                    Base Cost (
+                    {mediaType === "magazine"
+                      ? `${selectedIssueIds.length} issue${selectedIssueIds.length === 1 ? "" : "s"}`
+                      : `${selectedDays.length} day${selectedDays.length === 1 ? "" : "s"}`}
+                    )
                   </span>
                   <span className="font-medium text-[14px] text-slate-700 dark:text-white">
                     ₹{Math.round(baseCost).toLocaleString("en-IN")}

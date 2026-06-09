@@ -346,8 +346,8 @@ const handleDelete = async () => {
                
                 <input
                   type="number"
-                  step="0.1"
-                  min="0.1"
+                  step="0.01"
+                  min="0.01"
                   placeholder="1.3"
                   value={formData.price_multiplier}
                   onChange={(e) =>
@@ -505,13 +505,13 @@ const handleDelete = async () => {
           </div>
 
           <div className="flex-1">
-            <h3 className="text-[24px] leading-tight font-semibold text-[#0A0A0A]">
+            <h3 className="text-[24px]  pt-1 leading-tight font-bold text-[#0A0A0A]">
               Delete Ad Position
             </h3>
 
-            <p className="mt-4 text-[14px] leading-[22.75px] text-[#717182]">
+            <p className="mt-4 font-inter text-[14px] font-medium leading-[22.75px] tracking-[-0.15px] text-[#717182]">
               Are you sure you want to delete this{" "}
-              <span className="font-semibold text-gray-950">
+              <span className="font-sbold text-[#0A0A0A]">
                 {deleteDialog.positionName || "Ad position"}
               </span>{" "}
               ?
@@ -533,7 +533,7 @@ const handleDelete = async () => {
               <Button
                 onClick={handleDelete}
                 disabled={isDeleting}
-                className="h-[36px] rounded-[14px] bg-[#ff8a92] px-4 py-[8px] text-[14px] font-medium text-white shadow-none hover:bg-[#ff7b84] disabled:opacity-70"
+                className="h-[36px] rounded-[14px] bg-[#E7000B]  px-4 py-[8px] text-[14px] font-medium text-white shadow-none hover:bg-[#E7000B] disabled:opacity-70 font-inter text-[14px] font-normal leading-[22.75px] tracking-[-0.15px]"
               >
                 {isDeleting ? (
                   <>

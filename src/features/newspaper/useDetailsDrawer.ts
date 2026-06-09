@@ -344,14 +344,11 @@ export function useDetailsDrawer({
           (detail as any).ad_issue_pricing,
           [],
         );
+       
       
         if (Array.isArray(parsedIssues)) {
           const activeIssues = parsedIssues
-            .filter((issue) => issue.is_active)
-            .map((issue) => ({
-              ...issue,
-              id: String(issue.id),
-            }));
+            
 
           setIssuePricing(activeIssues);
 

@@ -56,14 +56,7 @@ export default function AdFormatList({
 
   
 
-      const sorted = [...data].sort((a, b) => {
-        const idA = String(a.id);
-        const idB = String(b.id);
-        const numA = Number(idA);
-        const numB = Number(idB);
-        if (!isNaN(numA) && !isNaN(numB)) return numB - numA;
-        return idB.localeCompare(idA);
-      });
+      const sorted = [...data]
 
       setFormats(sorted);
     } catch (error) {

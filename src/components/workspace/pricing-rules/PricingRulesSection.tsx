@@ -25,7 +25,7 @@ const EMPTY_FESTIVAL_FORM: FestivalFormState = {
   name: "",
   start_date: "",
   end_date: "",
-  price_increase: "",
+  price_increase: "1.0",
 };
 
 export default function PricingRulesSection({

@@ -118,8 +118,8 @@ export function FestivalPeriodForm({
 
                   <input
                     type="number"
-                    step="0.1"
-                    min="0.1"
+                    step="0.01"
+                    min="0.01"
                     placeholder="1.0"
                     value={form.price_increase}
                     onChange={(e) =>

@@ -171,35 +171,51 @@ export const NEWSPAPER_SCHEDULE_OPTIONS = [
   {
     value: "daily",
     label: "Daily",
-    desc: "365 issues/year",
+    desc: "365 Edition/year",
     description: "Published every day",
   },
   {
     value: "weekly",
     label: "Weekly",
-    desc: "52 issues/year",
-    description: "52 issues per year, every 7 days",
+    desc: "52 Edition/year",
+    description: "52 editions per year, every 7 days",
   },
   {
     value: "bi_weekly",
-    label: "Bi-Weekly",
-    desc: "26 issues/year",
-    description: "26 issues per year, every 14 days",
-  },
-  {
-    value: "fortnightly",
-    label: "Fortnightly",
-    desc: "24 issues/year",
-    description: "24 issues per year, every 15 days",
+    label: "Bi-Weekly (Every 2)",
+    desc: "26 Edition/year",
+    description: "26 editions per year, every 2 weeks",
   },
   {
     value: "monthly",
     label: "Monthly",
-    desc: "12 issues/year",
-    description: "12 issues per year, one per calendar month",
+    desc: "12 Edition/year",
+    description: "12 editions per year, one per calendar month",
   },
-
-
+  {
+    value: "bi_monthly",
+    label: "Bi monthly (Every 2)",
+    desc: "6 Edition/year",
+    description: "6 editions per year, every 2 months",
+  },
+  {
+    value: "quaterly",
+    label: "Quarterly",
+    desc: "4 Edition/year",
+    description: "4 editions per year, every 3 months",
+  },
+  {
+    value: "half_yearly",
+    label: "Half Yearly",
+    desc: "2 Edition/year",
+    description: "2 editions per year, every 6 months",
+  },
+  {
+    value: "annual",
+    label: "Annual/yearbook",
+    desc: "1 Edition/year",
+    description: "1 edition per year",
+  },
 ] as const;
 
 export type PublicationSchedule =
