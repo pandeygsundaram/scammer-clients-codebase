@@ -131,7 +131,7 @@ export default function ProfileSettings({
   const showHeaderSave = HEADER_SAVE_TABS.includes(activeTab);
 
   return (
-    <div className="space-y-6 pb-24">
+    <div className="space-y-4 pb-4">
 
       {/* Header */}
       <div className="bg-white border border-zinc-200 shadow-sm rounded-xl p-6">
@@ -189,7 +189,7 @@ export default function ProfileSettings({
               key={t.id}
               onClick={() => setActiveTab(t.id)}
               className={cn(
-                'whitespace-nowrap px-10.5 py-3 text-sm font-medium transition-colors border-b-2 focus:outline-none',
+                'whitespace-nowrap px-6 md:px-9 py-3 text-base font-semibold transition-colors border-b-2 focus:outline-none',
                 activeTab === t.id
                   ? 'border-[#007FFF] text-[#007FFF]'
                   : 'border-transparent text-zinc-500 hover:text-zinc-800'

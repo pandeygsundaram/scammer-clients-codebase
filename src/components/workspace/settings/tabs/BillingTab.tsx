@@ -4,10 +4,14 @@
 // Matches mock design in Document 7 exactly — 4 sections:
 //   1. Subscription Status  → useSubscriptionDetails hook
 //   2. Payment Methods      → static display (no CRUD API provided)
-//   3. Billing Details form → usePaymentDetails + useUpdatePaymentDetails hooks
+//   3. Billing Details form → useBillingDetails + useUpdateBillingDetails hooks
 //   4. Transaction History  → useTransactionDetails hook
+//
+// IMPORTANT: 
+// - billing_details (this tab) = subscription billing address only (email, address, GST for input tax credit)
+// - business_billing_details (ProfileTab) = comprehensive business info (GST, PAN, Bank, UPI, QR)
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Loader2, AlertTriangle, CheckCircle2,
   CreditCard, FileText, Download, Plus,
@@ -15,13 +19,11 @@ import {
 import {
   useSubscriptionDetails,
   useTransactionDetails,
-  usePaymentDetails,
-  useUpdatePaymentDetails,
+  useBillingDetails,
+  useUpdateBillingDetails,
 } from '@/lib/api/hooks';
 import {
-  buildPaymentDetailsFormData,
-  type SubscriptionData,
-  type TransactionItem,
+  buildBillingDetailsFormData,
 } from '@/lib/api/services/accountService';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -100,8 +102,8 @@ export default function BillingTab() {
   // Use TanStack Query hooks for data fetching
   const { data: subscriptionData, isLoading: isLoadingSubscription, error: subscriptionError } = useSubscriptionDetails();
   const { data: transactionData, isLoading: isLoadingTransactions, error: transactionError } = useTransactionDetails();
-  const { data: paymentData, isLoading: isLoadingPayment } = usePaymentDetails();
-  const { mutate: updatePaymentDetails, isPending: isSaving } = useUpdatePaymentDetails();
+  const { data: billingData, isLoading: isLoadingBilling } = useBillingDetails();
+  const { mutate: updateBillingDetails, isPending: isSaving } = useUpdateBillingDetails();
 
   // Save state
   const [saveSuccess, setSaveSuccess] = useState(false);
@@ -124,92 +126,106 @@ export default function BillingTab() {
   const [country, setCountry] = useState('India');
 
   // Keep these from API so we can send them back unchanged on PATCH
-  const [_panNumber, _setPanNumber] = useState('');
-  const [_isPanVerified, _setIsPanVerified] = useState(false);
-  const [_tanNumber, _setTanNumber] = useState('');
-  const [_isTanVerified, _setIsTanVerified] = useState(false);
   const [_isGstVerified, _setIsGstVerified] = useState(false);
   const [_tdsType, _setTdsType] = useState('');
-  const [_businessType, _setBusinessType] = useState('');
   const [_bankName, _setBankName] = useState('');
   const [_accountNumber, _setAccountNumber] = useState('');
   const [_ifscCode, _setIfscCode] = useState('');
-  const [_isRegistered, _setIsRegistered] = useState(false);
-  const [_isDigitalInvoice, _setIsDigitalInvoice] = useState(false);
-  const [_invoiceFormat, _setInvoiceFormat] = useState('standard_invoice');
 
   // Tax ID / Email toggle for billing details form
   const [showTaxId, setShowTaxId] = useState(true);
 
-  // Initialize form fields from payment data
-  React.useEffect(() => {
-    if (paymentData) {
-      const bd = paymentData.billing_details ?? {};
-      setCompanyName((bd as any).billing_name ?? '');
-      setGstinTaxId((bd as any).gst_number ?? '');
-      setBillingEmail((bd as any).billing_email ?? '');
-      setStreetAddress((bd as any).address ?? '');
-      setCity((bd as any).city ?? '');
-      setPostalCode((bd as any).pincode ?? '');
-      setStateName((bd as any).state ?? '');
-      _setPanNumber((bd as any).pan_number ?? '');
-      _setIsPanVerified((bd as any).is_pan_verified ?? false);
-      _setTanNumber((bd as any).tan_number ?? '');
-      _setIsTanVerified((bd as any).is_tan_verified ?? false);
-      _setIsGstVerified((bd as any).is_gst_verified ?? false);
-      _setTdsType((bd as any).tds_type ?? '');
-      _setBusinessType((bd as any).business_type ?? '');
-      _setBankName((bd as any).bank_name ?? '');
-      _setAccountNumber((bd as any).account_number ?? '');
-      _setIfscCode((bd as any).ifsc_code ?? '');
-      _setIsRegistered((bd as any).is_registered ?? false);
-      _setIsDigitalInvoice((bd as any).is_digital_invoice ?? false);
-      _setInvoiceFormat((bd as any).invoice_format ?? 'standard_invoice');
+  // Initialize form fields from billing data
+  useEffect(() => {
+    if (billingData && billingData.billing_details) {
+      const bd = billingData.billing_details;
+      
+      // Map billing_details fields to form fields
+      setCompanyName(bd.billing_name ?? '');
+      setGstinTaxId(bd.gst_number ?? '');
+      setBillingEmail(bd.billing_email ?? '');
+      setStreetAddress(bd.address ?? '');
+      setCity(bd.city ?? '');
+      setPostalCode(bd.pincode ?? '');
+      setStateName(bd.state ?? '');
+      
+      // Store hidden fields that need to be preserved (these exist in billing_details from backend)
+      _setIsGstVerified(bd.is_gst_verified ?? false);
+      _setTdsType(bd.tds_type ?? '');
+      _setBankName(bd.bank_name ?? '');
+      _setAccountNumber(bd.account_number ?? '');
+      _setIfscCode(bd.ifsc_code ?? '');
+      
+      // Auto-expand GSTIN section if there's a GST number
+      if (bd.gst_number && bd.gst_number.trim() !== '') {
+        setShowTaxId(true);
+      }
     }
-  }, [paymentData]);
+  }, [billingData]);
 
   // ── Save billing details ───────────────────────────────────────────────────
   const handleSave = async () => {
     setSaveError(null);
     setSaveSuccess(false);
 
-    const fd = buildPaymentDetailsFormData({
-      billRates: [],
-      logistics: [],
-      openToUnpaidInternship: false,
-      preferredCurrency: 'INR',
-      cancellationTerms: '',
-      additionalNote: '',
-      paymentCycleId: '',
-      crewOtPolicyId: '',
-      crewTaxationId: '',
-      billingDetails: {
-        billingName: companyName,
-        gstNumber: gstinTaxId,
-        isGstVerified: _isGstVerified,
-        panNumber: _panNumber,
-        isPanVerified: _isPanVerified,
-        tanNumber: _tanNumber,
-        isTanVerified: _isTanVerified,
-        tdsType: _tdsType,
-        businessType: _businessType,
-        bankName: _bankName,
-        accountNumber: _accountNumber,
-        ifscCode: _ifscCode,
-        address: streetAddress,
-        city,
-        pincode: postalCode,
-        state: stateName,
-        isRegistered: _isRegistered,
-        isDigitalInvoice: _isDigitalInvoice,
-        billingEmail,
-        invoiceFormat: _invoiceFormat,
-      },
-      isPreferredBankTransfer: false,
+    // Validate only IF fields are filled (allow partial saves)
+    // Email validation - only if provided
+    if (billingEmail && billingEmail.trim() && !/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(billingEmail)) {
+      setSaveError('Please enter a valid email address');
+      return;
+    }
+    
+    // Pin code validation - only if provided
+    if (postalCode && postalCode.trim() && postalCode.length !== 6) {
+      setSaveError('Pin code must be 6 digits');
+      return;
+    }
+    
+    // GSTIN validation - only if provided
+    if (gstinTaxId && gstinTaxId.trim()) {
+      if (gstinTaxId.length !== 15) {
+        setSaveError('GSTIN must be 15 characters');
+        return;
+      }
+      // If GSTIN is provided, company name should also be provided
+      if (!companyName || !companyName.trim()) {
+        setSaveError('Company name is required when GSTIN is provided');
+        return;
+      }
+    }
+
+    const fd = buildBillingDetailsFormData({
+      billingName: companyName.trim(),
+      gstNumber: gstinTaxId.trim(),
+      billingEmail: billingEmail.trim(),
+      address: streetAddress.trim(),
+      city: city.trim(),
+      pincode: postalCode.trim(),
+      state: stateName.trim(),
+      // Preserve hidden fields
+      isGstVerified: _isGstVerified,
+      tdsType: _tdsType,
+      bankName: _bankName,
+      accountNumber: _accountNumber,
+      ifscCode: _ifscCode,
     });
 
-    updatePaymentDetails(fd, {
-      onSuccess: () => {
+    updateBillingDetails(fd, {
+      onSuccess: (updatedData) => {
+        // Update form fields from response to ensure sync (prevent null display)
+        if (updatedData?.billing_details) {
+          const bd = updatedData.billing_details;
+          
+          // Only update if value exists in response, otherwise keep current form value
+          if (bd.billing_name !== undefined && bd.billing_name !== null) setCompanyName(bd.billing_name);
+          if (bd.gst_number !== undefined && bd.gst_number !== null) setGstinTaxId(bd.gst_number);
+          if (bd.billing_email !== undefined && bd.billing_email !== null) setBillingEmail(bd.billing_email);
+          if (bd.address !== undefined && bd.address !== null) setStreetAddress(bd.address);
+          if (bd.city !== undefined && bd.city !== null) setCity(bd.city);
+          if (bd.pincode !== undefined && bd.pincode !== null) setPostalCode(bd.pincode);
+          if (bd.state !== undefined && bd.state !== null) setStateName(bd.state);
+        }
+        
         setSaveSuccess(true);
         setTimeout(() => setSaveSuccess(false), 3000);
       },
@@ -220,7 +236,7 @@ export default function BillingTab() {
   };
 
   // ── Loading & Error Guards ────────────────────────────────────────────────
-  const isLoading = isLoadingSubscription || isLoadingTransactions || isLoadingPayment;
+  const isLoading = isLoadingSubscription || isLoadingTransactions || isLoadingBilling;
   const loadError = subscriptionError || transactionError;
 
   if (isLoading) {
@@ -457,64 +473,126 @@ export default function BillingTab() {
           <CardContent className="pt-5 flex-1">
             <div className="space-y-4">
               <div className="space-y-1.5">
-                <label className="block text-sm font-medium text-zinc-700">Company Name</label>
-                <input value={companyName} onChange={e => setCompanyName(e.target.value)} className={inputCls} />
-              </div>
-
-              {/* Tax ID / Email toggle */}
-              <div className="space-y-3">
-                <div className="flex items-center justify-between bg-zinc-50/50 p-3 rounded-lg border border-zinc-100">
-                  <label className="text-sm font-medium text-zinc-700">Billing Identification Method</label>
-                  <div className="flex items-center gap-2">
-                    <span className={cn('text-xs font-medium transition-colors', showTaxId ? 'text-zinc-900 font-bold' : 'text-zinc-400')}>Tax ID</span>
-                    <button
-                      onClick={() => setShowTaxId((v: boolean) => !v)}
-                      className={cn('relative w-9 h-5 rounded-full transition-colors shrink-0', !showTaxId ? 'bg-[#007FFF]' : 'bg-zinc-200')}
-                    >
-                      <div className={cn('absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform', !showTaxId ? 'translate-x-4' : 'translate-x-0.5')} />
-                    </button>
-                    <span className={cn('text-xs font-medium transition-colors', !showTaxId ? 'text-zinc-900 font-bold' : 'text-zinc-400')}>Email</span>
-                  </div>
-                </div>
-                {showTaxId ? (
-                  <div className="space-y-1.5">
-                    <label className="block text-sm font-medium text-zinc-700">GSTIN / Tax ID</label>
-                    <input value={gstinTaxId} onChange={e => setGstinTaxId(e.target.value)} className={inputCls} />
-                  </div>
-                ) : (
-                  <div className="space-y-1.5">
-                    <label className="block text-sm font-medium text-zinc-700">Billing Email</label>
-                    <input type="email" value={billingEmail} onChange={e => setBillingEmail(e.target.value)} className={inputCls} />
-                  </div>
+                <label className="block text-sm font-medium text-zinc-700">
+                  Email Address
+                </label>
+                <input 
+                  type="email" 
+                  value={billingEmail} 
+                  onChange={e => setBillingEmail(e.target.value)} 
+                  className={inputCls} 
+                  placeholder="billing@company.com"
+                />
+                {billingEmail && billingEmail.trim() && !/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(billingEmail) && (
+                  <p className="text-xs text-red-500 mt-1">Please enter a valid email address</p>
                 )}
               </div>
 
               <div className="w-full h-px bg-zinc-100" />
 
               <div className="space-y-1.5">
-                <label className="block text-sm font-medium text-zinc-700">Street Address</label>
-                <input value={streetAddress} onChange={e => setStreetAddress(e.target.value)} className={inputCls} />
+                <label className="block text-sm font-medium text-zinc-700">
+                  Street Address
+                </label>
+                <input value={streetAddress} onChange={e => setStreetAddress(e.target.value)} className={inputCls} placeholder="Enter street address" />
               </div>
-              <div className="grid grid-cols-2 gap-4">
+
+              
+              <div className="space-y-1.5">
+                <label className="block text-sm font-medium text-zinc-700">Country</label>
+                <input value={country} onChange={e => setCountry(e.target.value)} className={inputCls} disabled />
+              </div>
+              
+              <div className="grid grid-cols-3 gap-4">
                 <div className="space-y-1.5">
                   <label className="block text-sm font-medium text-zinc-700">City</label>
-                  <input value={city} onChange={e => setCity(e.target.value)} className={inputCls} />
+                  <input value={city} onChange={e => setCity(e.target.value)} className={inputCls} placeholder="Mumbai" />
                 </div>
-                <div className="space-y-1.5">
-                  <label className="block text-sm font-medium text-zinc-700">Postal Code</label>
-                  <input value={postalCode} onChange={e => setPostalCode(e.target.value)} className={inputCls} />
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1.5">
                   <label className="block text-sm font-medium text-zinc-700">State</label>
-                  <input value={stateName} onChange={e => setStateName(e.target.value)} className={inputCls} />
+                  <input value={stateName} onChange={e => setStateName(e.target.value)} className={inputCls} placeholder="Maharashtra" />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="block text-sm font-medium text-zinc-700">Country</label>
-                  <input value={country} onChange={e => setCountry(e.target.value)} className={inputCls} />
+                  <label className="block text-sm font-medium text-zinc-700">Pin Code</label>
+                  <input 
+                    value={postalCode} 
+                    onChange={e => {
+                      const value = e.target.value.replace(/\D/g, '');
+                      if (value.length <= 6) {
+                        setPostalCode(value);
+                      }
+                    }} 
+                    className={inputCls} 
+                    placeholder="400065" 
+                    maxLength={6}
+                  />
+                  {postalCode && postalCode.trim() && postalCode.length > 0 && postalCode.length < 6 && (
+                    <p className="text-xs text-amber-600 mt-1">Pin code must be 6 digits</p>
+                  )}
                 </div>
               </div>
+
+              {/* GSTIN Collapsible Section */}
+              <div className="pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowTaxId(!showTaxId)}
+                  className="flex items-center gap-2 text-sm text-zinc-600 hover:text-zinc-900 transition-colors"
+                >
+                  <svg className="h-4 w-4 text-zinc-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                  </svg>
+                  <span className={cn(showTaxId ? 'text-zinc-900 font-medium' : '')}>
+                    Have a GSTIN? Add it for Input Tax Credit
+                  </span>
+                </button>
+
+                {showTaxId && (
+                  <div className="mt-4 space-y-4">
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="space-y-1.5">
+                        <label className="block text-sm font-medium text-zinc-700">
+                          GST Identification Number
+                        </label>
+                        <input 
+                          value={gstinTaxId} 
+                          onChange={e => {
+                            const value = e.target.value.toUpperCase();
+                            if (value.length <= 15) {
+                              setGstinTaxId(value);
+                            }
+                          }} 
+                          className={inputCls} 
+                          placeholder="22AAAAA0000A1Z5"
+                          maxLength={15}
+                        />
+                        {gstinTaxId && gstinTaxId.trim() && gstinTaxId.length > 0 && gstinTaxId.length < 15 && (
+                          <p className="text-xs text-amber-600 mt-1">GSTIN must be 15 characters</p>
+                        )}
+                        {gstinTaxId && gstinTaxId.trim() && gstinTaxId.length === 15 && (
+                          <p className="text-xs text-emerald-600 mt-1">✓ Valid GSTIN format</p>
+                        )}
+                      </div>
+                      <div className="space-y-1.5">
+                        <label className="block text-sm font-medium text-zinc-700">
+                          Company / Vendor Name
+                        </label>
+                        <input 
+                          value={companyName} 
+                          onChange={e => setCompanyName(e.target.value)} 
+                          className={inputCls} 
+                          placeholder="CineArtery Productions" 
+                        />
+                        {gstinTaxId && gstinTaxId.trim() && (!companyName || !companyName.trim()) && (
+                          <p className="text-xs text-amber-600 mt-1">Company name required when GSTIN is provided</p>
+                        )}
+                      </div>
+                    </div>
+                    <p className="text-xs text-zinc-400">Add GSTIN to claim Input Tax Credit on your business subscription.</p>
+                  </div>
+                )}
+              </div>
+
 
               {saveError && (
                 <p className="text-sm text-red-600 flex items-center gap-1.5"><AlertTriangle className="h-4 w-4" />{saveError}</p>

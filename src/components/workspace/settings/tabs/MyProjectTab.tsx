@@ -359,15 +359,15 @@ function NewProjectModal({
   const years = Array.from({ length: 50 }, (_, i) => currentYear - i);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center pt-10 px-4 overflow-y-auto">
+    <div className="fixed inset-0 z-50 flex items-center justify-center px-4 py-6">
       {/* Backdrop */}
       <div className="absolute inset-0 bg-black/30" onClick={onClose} />
 
-      {/* Modal - Responsive width */}
-      <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-3xl my-10">
-        <form onSubmit={handleSubmit}>
-          <div className="p-4 sm:p-6 md:p-8 space-y-4 md:space-y-6">
-            {/* Header */}
+      {/* Modal - Fixed size with scrollable content */}
+      <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col">
+        <form onSubmit={handleSubmit} className="flex flex-col h-full overflow-hidden">
+          {/* Header - Fixed */}
+          <div className="px-4 sm:px-6 md:px-8 pt-6 pb-4 border-b border-zinc-100 shrink-0">
             <div className="flex items-start justify-between">
               <div>
                 <h2 className="text-2xl font-bold text-zinc-900">
@@ -380,13 +380,15 @@ function NewProjectModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="text-zinc-400 hover:text-zinc-600 transition-colors"
+                className="text-zinc-400 hover:text-zinc-600 transition-colors shrink-0 ml-4"
               >
                 <X className="h-6 w-6" />
               </button>
             </div>
+          </div>
 
-            {/* Form Grid - Responsive */}
+          {/* Form Content - Scrollable */}
+          <div className="flex-1 overflow-y-auto px-4 sm:px-6 md:px-8 py-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
               {/* Project Title */}
               <div className="col-span-1 md:col-span-1 space-y-2">
@@ -438,7 +440,7 @@ function NewProjectModal({
                 </label>
                 <input
                   type="text"
-                  placeholder="e.g. Director, Producer"
+                  placeholder="e.g. Marketing"
                   value={formData.character_name}
                   onChange={(e) => setFormData({ ...formData, character_name: e.target.value })}
                   className={inputCls}
@@ -453,7 +455,7 @@ function NewProjectModal({
                 </label>
                 <input
                   type="text"
-                  placeholder="e.g. Equipment Rental"
+                  placeholder="e.g. Newspaper, PR Strategy, Market Advisor"
                   value={formData.stats}
                   onChange={(e) => setFormData({ ...formData, stats: e.target.value })}
                   className={inputCls}
@@ -526,17 +528,23 @@ function NewProjectModal({
                 </label>
                 <div
                   onClick={() => fileInputRef.current?.click()}
-                  className="border-2 border-dashed border-zinc-200 rounded-lg p-6 md:p-8 text-center cursor-pointer hover:border-[#007FFF] hover:bg-zinc-50 transition-colors"
+                  className="group border-2 border-dashed border-zinc-200 rounded-lg p-6 md:p-8 text-center cursor-pointer hover:border-[#007FFF] hover:bg-zinc-50 transition-colors"
                 >
                   {imagePreview ? (
                     <div className="flex flex-col items-center gap-3">
                       <img src={imagePreview} alt="Preview" className="h-24 md:h-32 w-auto rounded-lg object-cover" />
-                      <p className="text-sm text-zinc-600">Click to change poster</p>
+                      <p className="text-sm text-zinc-600 group-hover:scale-105 transition-transform">Click to change poster</p>
                     </div>
                   ) : (
                     <div className="flex flex-col items-center gap-3">
-                      <Upload className="h-8 md:h-10 w-8 md:w-10 text-zinc-300" />
-                      <div>
+                      {/* Camera Icon in Circle */}
+                      <div className="h-16 w-16 rounded-full bg-zinc-100 flex items-center justify-center group-hover:scale-110 transition-transform">
+                        <svg className="h-8 w-8 text-zinc-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+                        </svg>
+                      </div>
+                      <div className="group-hover:scale-105 transition-transform">
                         <p className="text-sm font-medium text-zinc-600">Click to upload poster</p>
                         <p className="text-xs text-zinc-400 mt-1">SVG, PNG, JPG (Vertical)</p>
                       </div>
@@ -552,9 +560,11 @@ function NewProjectModal({
                 />
               </div>
             </div>
+          </div>
 
-            {/* Actions */}
-            <div className="flex items-center justify-end gap-3 pt-4 border-t border-zinc-100">
+          {/* Actions - Fixed at bottom */}
+          <div className="px-4 sm:px-6 md:px-8 py-4 border-t border-zinc-100 shrink-0">
+            <div className="flex items-center justify-end gap-3">
               <button
                 type="button"
                 onClick={onClose}
@@ -675,7 +685,6 @@ export default function MyProjectTab() {
         setDeletingProject(null);
       },
       onError: (error) => {
-        console.error('[confirmDelete] Error:', error);
         alert(`Failed to delete project: ${error.message}`);
       },
     });
@@ -691,9 +700,10 @@ export default function MyProjectTab() {
   }, []);
 
   return (
-    <div className="space-y-6">
-      {/* Header Card */}
-      <Card>
+    <>
+      {/* Main Container Card - Active Productions */}
+      <Card className="shadow-[0_2px_8px_rgba(0,0,0,0.04),0_1px_2px_rgba(0,0,0,0.06)] border-zinc-200">
+        {/* Header Section */}
         <CardHeader>
           {/* Mobile Layout - Stack vertically */}
           <div className="flex flex-col gap-4 md:hidden">
@@ -712,7 +722,7 @@ export default function MyProjectTab() {
                 placeholder="Search projects..."
                 value={searchQuery}
                 onChange={handleSearchChange}
-                className="h-10 pl-9 pr-10 w-full text-sm rounded-lg border border-zinc-200 bg-white shadow-sm transition-colors placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-[#007FFF] focus:border-transparent"
+                className="h-10 pl-9 pr-10 w-full text-sm rounded-xl bg-gray-100/80 border border-zinc-200 shadow-sm transition-colors placeholder:text-zinc-400 focus:outline-none focus:ring-1 focus:ring-[#007FFF] focus:border-transparent"
               />
               {searchQuery && searchQuery !== debouncedSearchQuery && (
                 <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400 animate-spin" />
@@ -759,26 +769,26 @@ export default function MyProjectTab() {
             {/* Right: Search, Filter, and New Project */}
             <div className="flex flex-row items-end gap-3 min-w-0 shrink-0">
               {/* Search Bar */}
-              <div className="relative w-[280px]">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
+              <div className="relative w-[230px]">
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
                 <input
                   type="text"
                   placeholder="Search projects..."
                   value={searchQuery}
                   onChange={handleSearchChange}
-                  className="h-10 pl-9 pr-10 w-full text-sm rounded-lg border border-zinc-200 bg-white shadow-sm transition-colors placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-[#007FFF] focus:border-transparent"
+                  className="h-10 pl-11 pr-11 w-full text-sm rounded-xl border bg-gray-100/80 border-zinc-200 shadow-sm transition-colors placeholder:text-zinc-400 focus:outline-none focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500"
                 />
                 {searchQuery && searchQuery !== debouncedSearchQuery && (
-                  <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400 animate-spin" />
+                  <Loader2 className="absolute right-4 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400 animate-spin" />
                 )}
               </div>
 
               {/* Filter and New Project Buttons */}
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-0">
                 {/* Filter Button */}
                 <button
                   onClick={() => setIsFilterModalOpen(true)}
-                  className="h-10 px-4 flex items-center justify-center gap-2 text-sm font-medium text-zinc-700 border border-zinc-200 rounded-lg hover:bg-zinc-50 transition-colors shadow-sm"
+                  className="h-10 px-5 flex items-center justify-center gap-2.5 text-sm font-medium text-zinc-600 bg-white border border-zinc-200 rounded-xl hover:bg-zinc-50 transition-colors shadow-sm"
                 >
                   <Filter className="h-4 w-4" />
                   Filter
@@ -789,10 +799,13 @@ export default function MyProjectTab() {
                   )}
                 </button>
 
+                {/* Vertical Divider */}
+                <div className="h-8 w-px bg-zinc-200 mx-3"></div>
+
                 {/* New Project Button */}
                 <button
                   onClick={() => setIsNewProjectModalOpen(true)}
-                  className="h-10 px-5 flex items-center justify-center gap-2 bg-[#007FFF] text-white rounded-lg text-sm font-medium hover:bg-[#0066CC] transition-colors shadow-sm"
+                  className="h-10 px-6 flex items-center justify-center gap-2.5 bg-[#007FFF] text-white rounded-xl text-sm font-semibold hover:bg-[#0066CC] transition-colors shadow-sm"
                 >
                   <Plus className="h-4 w-4" />
                   New Project
@@ -801,18 +814,20 @@ export default function MyProjectTab() {
             </div>
           </div>
         </CardHeader>
-      </Card>
 
-      {/* Projects List */}
-      <div className="space-y-4">
+        {/* Divider Line */}
+        <div className="border-b border-zinc-200"></div>
+
+        {/* Projects List - Inside main container with padding */}
+        <div className="p-6 space-y-4">
         {isLoading ? (
-          <Card>
+          <Card className="shadow-[0_2px_8px_rgba(0,0,0,0.04),0_1px_2px_rgba(0,0,0,0.06)] border-zinc-200">
             <div className="flex items-center justify-center py-20">
               <Loader2 className="h-7 w-7 animate-spin text-[#007FFF]" />
             </div>
           </Card>
         ) : error ? (
-          <Card>
+          <Card className="shadow-[0_2px_8px_rgba(0,0,0,0.04),0_1px_2px_rgba(0,0,0,0.06)] border-zinc-200">
             <div className="flex flex-col items-center gap-4 py-16 text-center px-4">
               <AlertTriangle className="h-8 w-8 text-red-400" />
               <div className="space-y-2">
@@ -832,7 +847,7 @@ export default function MyProjectTab() {
             </div>
           </Card>
         ) : projects.length === 0 ? (
-          <Card>
+          <Card className="shadow-[0_2px_8px_rgba(0,0,0,0.04),0_1px_2px_rgba(0,0,0,0.06)] border-zinc-200">
             <div className="flex flex-col items-center gap-3 py-16 text-center px-4">
               <AlertTriangle className="h-8 w-8 text-zinc-300" />
               <p className="text-sm text-zinc-600 font-medium">
@@ -849,14 +864,14 @@ export default function MyProjectTab() {
           </Card>
         ) : (
           projects.map((project) => (
-            <Card key={project.id}>
+            <Card key={project.id} className="group shadow-[0_2px_8px_rgba(0,0,0,0.04),0_1px_2px_rgba(0,0,0,0.06)] border-zinc-200 bg-white">
               <div className="p-4 md:p-6">
                 {/* Mobile Layout (< md) */}
                 <div className="md:hidden space-y-4">
                   {/* Top Row: Date Badge + Thumbnail */}
                   <div className="flex items-start justify-between gap-4">
                     {/* Date Badge */}
-                    <div className="flex flex-col items-center justify-center w-16 h-16 bg-zinc-50 border border-zinc-200 rounded-lg shrink-0">
+                    <div className="flex flex-col items-center justify-center w-16 h-16 shrink-0">
                       <span className="text-[9px] font-medium text-zinc-400 uppercase tracking-wider">
                         {project.month || 'N/A'}
                       </span>
@@ -871,7 +886,7 @@ export default function MyProjectTab() {
                         <img
                           src={project.image}
                           alt={project.project_title || 'Project'}
-                          className="w-full h-full object-cover"
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform"
                         />
                       </div>
                     ) : (
@@ -912,8 +927,9 @@ export default function MyProjectTab() {
 
                       {project.awards && (
                         <span className="inline-flex items-center gap-1.5 px-2 py-1 bg-zinc-100 border border-zinc-200 rounded text-xs font-medium text-zinc-700">
-                          <svg className="h-3 w-3" fill="currentColor" viewBox="0 0 20 20">
-                            <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-3 h-3 fill-zinc-300 text-zinc-700">
+                            <circle cx="12" cy="8" r="7"></circle>
+                            <polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"></polyline>
                           </svg>
                           {project.awards}
                         </span>
@@ -954,10 +970,10 @@ export default function MyProjectTab() {
                 </div>
 
                 {/* Desktop Layout (>= md) - New Design */}
-                <div className="hidden md:flex items-center gap-6 py-2">
-                  {/* Left: Date Badge */}
-                  <div className="flex flex-col items-center justify-center w-[72px] h-[72px] bg-zinc-50 border border-zinc-200 rounded-xl shrink-0">
-                    <span className="text-[9px] font-semibold text-zinc-500 uppercase tracking-wider">
+                <div className="hidden md:flex items-center gap-6 py-1">
+                  {/* Left: Date Badge (no background) */}
+                  <div className="flex flex-col items-center justify-center w-[72px] h-[72px] shrink-0">
+                    <span className="text-[9px] font-semibold text-zinc-400 uppercase tracking-wider">
                       {project.month || 'N/A'}
                     </span>
                     <span className="text-2xl font-bold text-zinc-900 leading-none mt-0.5">
@@ -965,10 +981,13 @@ export default function MyProjectTab() {
                     </span>
                   </div>
 
+                  {/* Vertical Divider after date */}
+                  <div className="h-16 w-px bg-zinc-200 shrink-0"></div>
+
                   {/* Middle: Project Details */}
                   <div className="flex-1 min-w-0 space-y-1.5">
-                    {/* Project Title */}
-                    <h3 className="text-lg font-bold text-zinc-900">
+                    {/* Project Title - blue on hover */}
+                    <h3 className="text-lg font-bold text-zinc-900 group-hover:text-[#007FFF] transition-colors">
                       {project.project_title || 'Untitled Project'}
                     </h3>
 
@@ -981,11 +1000,12 @@ export default function MyProjectTab() {
                         </span>
                       )}
 
-                      {/* Award Badge */}
+                      {/* Award Badge with proper icon */}
                       {project.awards && (
                         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-zinc-100 border border-zinc-200 rounded-md text-xs font-medium text-zinc-700">
-                          <svg className="h-3.5 w-3.5" fill="currentColor" viewBox="0 0 20 20">
-                            <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-3.5 h-3.5 fill-zinc-300 text-zinc-700">
+                            <circle cx="12" cy="8" r="7"></circle>
+                            <polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"></polyline>
                           </svg>
                           {project.awards}
                         </span>
@@ -1027,7 +1047,7 @@ export default function MyProjectTab() {
                         <img
                           src={project.image}
                           alt={project.project_title || 'Project'}
-                          className="w-full h-full object-cover"
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform"
                         />
                       </div>
                     ) : (
@@ -1038,8 +1058,8 @@ export default function MyProjectTab() {
                       </div>
                     )}
 
-                    {/* Edit & Delete Icons */}
-                    <div className="flex flex-col gap-2">
+                    {/* Edit & Delete Icons - Hidden by default, visible on hover */}
+                    <div className="flex flex-col gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
                       <button
                         onClick={() => handleEdit(project)}
                         className="p-1.5 text-zinc-600 hover:text-[#007FFF] hover:bg-zinc-50 rounded transition-colors"
@@ -1061,7 +1081,8 @@ export default function MyProjectTab() {
             </Card>
           ))
         )}
-      </div>
+        </div>
+      </Card>
 
       {/* Modals */}
       <FilterModal
@@ -1088,6 +1109,6 @@ export default function MyProjectTab() {
         projectTitle={deletingProject?.project_title || ''}
         isDeleting={isDeleting}
       />
-    </div>
+    </>
   );
 }
