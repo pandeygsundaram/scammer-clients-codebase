@@ -41,8 +41,8 @@ export interface AdFormatCreateNormal {
   name: string;
   tagline?: string;
   category: string;
-  dimensions: string;
-  area_sq_cm: number;
+  dimensions?: string;
+  area_sq_cm?: number;
   price: string;
   format_type: "regular";
   images?: File[];
@@ -167,62 +167,85 @@ export const adFormatsAPI = {
   },
 
   async create(
-    format: AdFormatCreate,
-    mediaType: MediaType = "newsagency",
-  ): Promise<AdFormat> {
-    const formData = new FormData();
-    formData.append("media_type", mediaType);
+  format: AdFormatCreate,
+  mediaType: MediaType = "newsagency",
+): Promise<AdFormat> {
+  const formData = new FormData();
 
-    if (format.format_type === "regular") {
-      formData.append("name", format.name);
-      if (format.tagline) formData.append("tagline", format.tagline);
-      formData.append("category", format.category);
+  formData.append("media_type", mediaType);
+
+  if (format.format_type === "regular") {
+    formData.append("name", format.name);
+
+    if (format.tagline) {
+      formData.append("tagline", format.tagline);
+    }
+
+    formData.append("category", format.category);
+    formData.append("price", format.price.toString());
+    formData.append("format_type", format.format_type);
+
+    // Append only when dimensions are provided
+    if (format.dimensions) {
       formData.append("dimensions", format.dimensions);
+    }
+
+    // Append only when area is provided
+    if (
+      format.area_sq_cm !== undefined &&
+      format.area_sq_cm !== null
+    ) {
       formData.append("area_sq_cm", format.area_sq_cm.toString());
-      formData.append("price", format.price.toString());
-      formData.append("format_type", format.format_type);
+    }
 
-      format.images?.forEach((image, index) => {
-        if (image) formData.append(`images[${index}]`, image);
-      });
-    } else {
-      formData.append("category", format.category);
-      formData.append("price", format.price.toString());
-      formData.append("format_type", format.format_type);
+    format.images?.forEach((image, index) => {
+      if (image) {
+        formData.append(`images[${index}]`, image);
+      }
+    });
+  } else {
+    formData.append("category", format.category);
+    formData.append("price", format.price.toString());
+    formData.append("format_type", format.format_type);
 
-      format.images?.forEach((image, index) => {
-        if (image) formData.append(`images[${index}]`, image);
-      });
+    format.images?.forEach((image, index) => {
+      if (image) {
+        formData.append(`images[${index}]`, image);
+      }
+    });
 
-      format.custom_dimensions.forEach((dimension, dimensionIndex) => {
-        formData.append(
-          `custom_dimensions[${dimensionIndex}][length]`,
-          dimension.length.toString(),
-        );
-        formData.append(
-          `custom_dimensions[${dimensionIndex}][width]`,
-          dimension.width.toString(),
-        );
+    format.custom_dimensions.forEach((dimension, dimensionIndex) => {
+      formData.append(
+        `custom_dimensions[${dimensionIndex}][length]`,
+        dimension.length.toString(),
+      );
 
-        dimension.images?.forEach((image, imageIndex) => {
+      formData.append(
+        `custom_dimensions[${dimensionIndex}][width]`,
+        dimension.width.toString(),
+      );
+
+      dimension.images?.forEach((image, imageIndex) => {
+        if (image) {
           formData.append(
             `custom_dimensions[${dimensionIndex}][images][${imageIndex}]`,
             image,
           );
-        });
+        }
       });
-    }
+    });
+  }
 
-    const res = (await apiClient.post(
-      "/api/newspaper/ad-format/",
-      formData,
-      {
-        headers: { "Content-Type": "multipart/form-data" },
-      },
-    )) as any;
+  const res = (await apiClient.post(
+    "/api/newspaper/ad-format/",
+    formData,
+    {
+      headers: {  "Content-Type": "multipart/form-data"},
+    },
+  )) as any;
 
-    return res.data || res;
-  },
+  return res.data || res;
+},
 
   async update(
     id: string | number,

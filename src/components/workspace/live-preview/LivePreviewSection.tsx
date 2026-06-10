@@ -276,12 +276,7 @@ export default function LivePreviewSection({
   };
 
   const formatDimensions = (format: AdFormat) => {
-    if (
-      format.name?.toLowerCase().includes("jacket") ||
-      format.name?.toLowerCase().includes("wrap")
-    ) {
-      return format.tagline;
-    }
+  
     if (isCustomFormat(format)) {
       const count = format.custom_dimensions?.length || 0;
       return `${count} custom size${count !== 1 ? "s" : ""}`;
@@ -586,7 +581,7 @@ export default function LivePreviewSection({
 
       {/* ━━━ Main 3-col grid ━━━ */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 md:gap-6">
-        {/* ── Select Ad Format — DetailsDrawer sidebar style ── */}
+        {/* ──  — DetailsDrawer sidebar style ── */}
         <div className="lg:col-span-1 bg-white dark:bg-gray-900 rounded-xl border border-slate-200 dark:border-gray-800 flex flex-col overflow-hidden max-h-[800px]">
           {/* Header */}
           <div className="px-4 py-3 border-b border-border bg-white dark:bg-gray-900 flex-shrink-0">
@@ -633,6 +628,13 @@ export default function LivePreviewSection({
                                   className={`text-[12px] ${isSelected ? "text-[#4880FF]/70" : "text-slate-500"}`}
                                 >
                                   {formatDimensions(fmt)}
+                                </div>
+                              )}
+                              {fmt.tagline && (
+                                <div
+                                  className={`text-[12px] ${isSelected ? "text-[#4880FF]/70" : "text-slate-500"}`}
+                                >
+                                  {fmt.tagline}
                                 </div>
                               )}
                               {/* Custom dimensions preview */}
@@ -687,6 +689,7 @@ export default function LivePreviewSection({
                                   {formatArea(fmt)}
                                 </div>
                               )}
+                              
                               {(fmt.format_type === "custom" ||
                                 !!fmt.custom_dimensions?.length) &&
                                 (() => {

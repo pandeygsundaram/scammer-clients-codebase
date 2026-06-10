@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { Plus, X, Upload, Info, Save, Image as ImageIcon, ChevronLeft, ChevronRight } from "lucide-react";
+import { Plus, X, Upload, Info, Save, Image as ImageIcon, ChevronLeft, ChevronRight, ChevronDown, Check } from "lucide-react";
 import { adFormatsAPI, AdFormat } from "@/lib/api/adFormats";
 import toast from "react-hot-toast";
 
@@ -31,6 +31,112 @@ interface AdFormatFormProps {
 }
 
 const MAX_IMAGES = 3;
+
+interface SelectOption {
+  value: string;
+  label: string;
+}
+
+function StyledSelect({
+  value,
+  options,
+  onChange,
+  placeholder = "Select an option",
+  disabled = false,
+  dropdownPosition = "below",
+}: {
+  value: string;
+  options: SelectOption[];
+  onChange: (value: string) => void;
+  placeholder?: string;
+  disabled?: boolean;
+  dropdownPosition?: "above" | "below";
+}) {
+  const [isOpen, setIsOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const selectedOption = options.find((option) => option.value === value);
+
+  useEffect(() => {
+    const handleOutsideClick = (event: MouseEvent) => {
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(event.target as Node)
+      ) {
+        setIsOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleOutsideClick);
+    return () => document.removeEventListener("mousedown", handleOutsideClick);
+  }, []);
+
+  return (
+    <div ref={containerRef} className="relative w-full">
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={() => setIsOpen((open) => !open)}
+        className={`flex h-11 w-full items-center justify-between rounded-[14px] border border-[#E2E8F0] bg-white px-4 text-left text-sm font-normal text-slate-900 shadow-[0px_1px_2px_-1px_#0000001A,0px_1px_3px_0px_#0000001A] outline-none transition-all disabled:cursor-not-allowed disabled:opacity-50 ${
+          isOpen ? "ring-2 ring-[#4880FF]/20 border-[#B7C8F8]" : ""
+        }`}
+      >
+        <span className={!selectedOption ? "text-slate-400" : ""}>
+          {selectedOption?.label || placeholder}
+        </span>
+        <ChevronDown
+          className={`h-4 w-4 text-slate-400 transition-transform ${
+            isOpen ? "rotate-180" : ""
+          }`}
+        />
+      </button>
+
+      <AnimatePresence>
+        {isOpen && !disabled && (
+          <motion.div
+            initial={{
+              opacity: 0,
+              y: dropdownPosition === "above" ? 4 : -4,
+            }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{
+              opacity: 0,
+              y: dropdownPosition === "above" ? 4 : -4,
+            }}
+            transition={{ duration: 0.14 }}
+            className={`absolute left-0 right-0 z-[100] overflow-hidden rounded-[14px] border border-[#E2E8F0] bg-white p-1.5 shadow-[0px_10px_25px_-5px_#00000026,0px_8px_10px_-6px_#0000001A] ${
+              dropdownPosition === "above"
+                ? "bottom-full mb-2"
+                : "top-full mt-2"
+            }`}
+          >
+            {options.map((option) => {
+              const isSelected = option.value === value;
+
+              return (
+                <button
+                  key={option.value}
+                  type="button"
+                  onClick={() => {
+                    onChange(option.value);
+                    setIsOpen(false);
+                  }}
+                  className={`flex w-full items-center justify-between rounded-[10px] px-3 py-2.5 text-left text-sm transition-colors ${
+                    isSelected
+                      ? "bg-[#EEF4FF] text-[#3F51C7]"
+                      : "text-slate-900 hover:bg-slate-50"
+                  }`}
+                >
+                  <span>{option.label}</span>
+                  {isSelected && <Check className="h-4 w-4 text-slate-600" />}
+                </button>
+              );
+            })}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
 
 export default function AdFormatForm({
   onSuccess,
@@ -369,8 +475,13 @@ export default function AdFormatForm({
         const length = parseFloat(formData.length_cm);
         const width = parseFloat(formData.width_cm);
         const price = parseFloat(formData.base_price);
+        const hasDimensions =
+          Number.isFinite(length) &&
+          Number.isFinite(width) &&
+          length > 0 &&
+          width > 0;
 
-        if (!formData.name || isNaN(length) || isNaN(width) || isNaN(price)) {
+        if (!formData.name || isNaN(price)) {
           toast.error("Please fill all required fields correctly");
           return;
         }
@@ -380,8 +491,12 @@ export default function AdFormatForm({
           fd.append("name", formData.name);
           if (formData.tagline) fd.append("tagline", formData.tagline);
           fd.append("category", formData.category);
-          fd.append("dimensions", `${length}*${width}`);
-          fd.append("area_sq_cm", (length * width).toString());
+
+          if (hasDimensions) {
+            fd.append("dimensions", `${length}*${width}`);
+            fd.append("area_sq_cm", (length * width).toString());
+          }
+
           fd.append("price", price.toString());
           fd.append("format_type", "regular");
           fd.append("media_type", mediaType);
@@ -402,8 +517,12 @@ export default function AdFormatForm({
               name: formData.name,
               tagline: formData.tagline || undefined,
               category: formData.category,
-              dimensions: `${length}*${width}`,
-              area_sq_cm: length * width,
+              ...(hasDimensions
+                ? {
+                    dimensions: `${length}*${width}`,
+                    area_sq_cm: length * width,
+                  }
+                : {}),
               price: price.toString(),
               format_type: "regular",
               images: formData.images,
@@ -624,9 +743,9 @@ export default function AdFormatForm({
   );
 
   return (
-    <div className="bg-white border border-slate-200 shadow-sm rounded-xl overflow-hidden">
+    <div className="relative bg-white border border-slate-200 shadow-sm rounded-xl overflow-visible">
       {/* Header */}
-      <div className="bg-[#F0F5FF] px-6 py-4 border-b border-[#D6E4FF] flex items-center justify-between">
+      <div className="rounded-t-xl bg-[#F0F5FF] px-6 py-4 border-b border-[#D6E4FF] flex items-center justify-between">
         <h3 className="text-base font-semibold text-slate-800">
           {editingFormat ? "Edit Format" : "Add New Format"}
         </h3>
@@ -662,27 +781,19 @@ export default function AdFormatForm({
           <label className="block text-sm font-semibold text-slate-800">
             Format Type
           </label>
-          <div className="relative">
-            <select
-              value={formData.format_type}
-              onChange={(e) =>
-                setFormData({ ...formData, format_type: e.target.value as any })
-              }
-              className="flex h-11 w-full rounded-md border-0 bg-slate-100 px-3 py-2 text-sm text-slate-900 focus:bg-white focus:ring-2 focus:ring-[#4880FF] transition-all cursor-pointer appearance-none font-normal"
-            >
-              <option value="regular">Regular Format</option>
-              <option value="custom">Custom Dimensions</option>
-            </select>
-            <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-slate-500">
-              <svg
-                className="h-4 w-4 fill-current"
-                xmlns="http://www.w3.org/2000/svg"
-                viewBox="0 0 20 20"
-              >
-                <path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z" />
-              </svg>
-            </div>
-          </div>
+          <StyledSelect
+            value={formData.format_type}
+            options={[
+              { value: "regular", label: "Regular Format" },
+              { value: "custom", label: "Custom Dimensions" },
+            ]}
+            onChange={(value) =>
+              setFormData({
+                ...formData,
+                format_type: value as "regular" | "custom",
+              })
+            }
+          />
         </div>
 
         <AnimatePresence mode="wait">
@@ -744,7 +855,10 @@ export default function AdFormatForm({
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <label className="block text-sm font-semibold text-slate-700">
-                    Length (cm)
+                    Length (cm){" "}
+                    <span className="text-xs font-normal text-slate-400">
+                      (Optional)
+                    </span>
                   </label>
                   <input
                     type="number"
@@ -755,12 +869,15 @@ export default function AdFormatForm({
                       setFormData({ ...formData, length_cm: e.target.value })
                     }
                     className="flex h-11 w-full rounded-md border-0 bg-slate-100 px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:bg-white focus:ring-2 focus:ring-[#4880FF] transition-all outline-none font-normal"
-                    required
+                    
                   />
                 </div>
                 <div className="space-y-2">
                   <label className="block text-sm font-semibold text-slate-700">
-                    Width (cm)
+                    Width (cm){" "}
+                    <span className="text-xs font-normal text-slate-400">
+                      (Optional)
+                    </span>
                   </label>
                   <input
                     type="number"
@@ -771,7 +888,7 @@ export default function AdFormatForm({
                       setFormData({ ...formData, width_cm: e.target.value })
                     }
                     className="flex h-11 w-full rounded-md border-0 bg-slate-100 px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:bg-white focus:ring-2 focus:ring-[#4880FF] transition-all outline-none font-normal"
-                    required
+                    
                   />
                 </div>
               </div>
@@ -953,10 +1070,11 @@ export default function AdFormatForm({
               </div>
 
               {/* Dimension inputs */}
-              <div className="space-y-3">
-                <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide">
-                  Add Dimension
-                </label>
+              { customDimensions.length < 4 && (
+                <div className="space-y-3">
+                  <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide">
+                    Add Dimension
+                  </label>
 
                 <div className="grid grid-cols-3 gap-3">
                   <div className="space-y-1.5">
@@ -1015,7 +1133,7 @@ export default function AdFormatForm({
                   <Plus className="w-4 h-4" />
                   Add Dimension
                 </button>
-              </div>
+              </div> )}
 
               {/* Dimensions table */}
               {customDimensions.length > 0 && (
@@ -1165,39 +1283,25 @@ export default function AdFormatForm({
             <label className="block text-sm font-semibold text-slate-700">
               Category
             </label>
-            <div className="relative">
-              <select
-                value={formData.category}
-                onChange={(e) =>
-                  setFormData({ ...formData, category: e.target.value })
-                }
-                className="flex h-11 w-full rounded-md border-0 bg-slate-100 px-3 py-2 text-sm text-slate-900 focus:bg-white focus:ring-2 focus:ring-[#4880FF] transition-all cursor-pointer appearance-none disabled:opacity-50 font-normal"
-                required
-                disabled={categoriesLoading}
-              >
-                {categoriesLoading && (
-                  <option value="">Loading categories...</option>
-                )}
-                {!categoriesLoading && categories.length === 0 && (
-                  <option value="">No categories available</option>
-                )}
-                {!categoriesLoading &&
-                  categories.map((cat) => (
-                    <option key={cat.id} value={cat.id}>
-                      {cat.name}
-                    </option>
-                  ))}
-              </select>
-              <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-slate-500">
-                <svg
-                  className="h-4 w-4 fill-current"
-                  xmlns="http://www.w3.org/2000/svg"
-                  viewBox="0 0 20 20"
-                >
-                  <path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z" />
-                </svg>
-              </div>
-            </div>
+            <StyledSelect
+              value={formData.category}
+              options={categories.map((cat) => ({
+                value: cat.id,
+                label: cat.name,
+              }))}
+              onChange={(value) =>
+                setFormData({ ...formData, category: value })
+              }
+              placeholder={
+                categoriesLoading
+                  ? "Loading categories..."
+                  : categories.length === 0
+                    ? "No categories available"
+                    : "Select category"
+              }
+              disabled={categoriesLoading || categories.length === 0}
+              dropdownPosition="above"
+            />
             {!categoriesLoading && categories.length === 0 && (
               <p className="text-xs text-red-500">
                 ⚠️ Failed to load categories. Please refresh.

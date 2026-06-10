@@ -134,7 +134,7 @@ export function useEditionSchedulePricing() {
       try {
         const updated = await agencyProfileAPI.updateProfile(
           { booking_deadline: value },
-          deadlineConfig?.media_type
+         "magazine"
         );
 
         if (updated) setDeadlineConfig(updated);

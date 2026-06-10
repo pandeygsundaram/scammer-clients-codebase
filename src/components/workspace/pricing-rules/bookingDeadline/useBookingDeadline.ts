@@ -70,7 +70,7 @@ export function useBookingDeadline(mediaType: MediaType) {
       } else {
         const defaultDeadline = getDefaultDeadline();
 
-        setSameForAll(false);
+        setSameForAll(true);
         setDeadline(defaultDeadline);
 
         setSavedSameForAll(false);

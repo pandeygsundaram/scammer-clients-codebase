@@ -47,6 +47,7 @@ export type MagazineIssuePricing = {
   status: string;
   price_multiplier: string;
   is_active: boolean;
+  deadline_date:string
 };
 
 export function useDetailsDrawer({
@@ -354,7 +355,7 @@ export function useDetailsDrawer({
 
           if (isMagazine && activeIssues.length > 0) {
             setSelectedIssueIds((previous) =>
-              previous.length > 0 ? previous : [activeIssues[0].id],
+              previous.length > 0 ? previous : [],
             );
           }
         }
