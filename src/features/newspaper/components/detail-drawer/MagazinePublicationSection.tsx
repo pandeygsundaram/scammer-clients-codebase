@@ -123,7 +123,7 @@ export function MagazineIssuesSection({
                   )}
                 </div>
 
-                <span className="font-semibold text-[12px] text-slate-900 truncate">
+                <span className="font-[500] text-[12px] text-slate-900 truncate">
                   {issue.name}
                 </span>
               </div>

@@ -265,12 +265,7 @@ export const adFormatsAPI = {
     const all = await this.getAll(mediaType);
 
     return all
-      .sort((a, b) => {
-        const dateA = a.created_at ? new Date(a.created_at).getTime() : 0;
-        const dateB = b.created_at ? new Date(b.created_at).getTime() : 0;
-        return dateB - dateA;
-      })
-      .slice(0, limit);
+;
   },
 
   async getCategories(

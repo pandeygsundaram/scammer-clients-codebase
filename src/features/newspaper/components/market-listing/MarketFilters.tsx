@@ -216,20 +216,22 @@ export function PublicationFilters({
             {selectedLocations.length > 0 && (
               <SelectedFilterGroup
                 label="Location"
-                values={getSelectedLabels(selectedLocations, locationOptions)}
-                onRemove={() =>
-                  removeAllFiltersOfType("location", selectedLocations)
-                }
+                values={selectedLocations.map((value, index) => ({
+                  value,
+                  label: getSelectedLabels(selectedLocations, locationOptions)[index],
+                }))}
+                onRemove={(value) => onRemoveFilter("location", value)}
               />
             )}
 
             {selectedLanguages.length > 0 && (
               <SelectedFilterGroup
                 label="Language"
-                values={getSelectedLabels(selectedLanguages, languageOptions)}
-                onRemove={() =>
-                  removeAllFiltersOfType("language", selectedLanguages)
-                }
+                values={selectedLanguages.map((value, index) => ({
+                  value,
+                  label: getSelectedLabels(selectedLanguages, languageOptions)[index],
+                }))}
+                onRemove={(value) => onRemoveFilter("language", value)}
               />
             )}
           </div>
@@ -330,25 +332,32 @@ function SelectedFilterGroup({
   onRemove,
 }: {
   label: string;
-  values: string[];
-  onRemove: () => void;
+  values: Array<{ value: string; label: string }>;
+  onRemove: (value: string) => void;
 }) {
   return (
-    <div className="inline-flex min-h-[28px] max-w-full items-center gap-1.5 rounded-[9px] border border-[#DCDCE3] bg-[#F5F5F7] px-2.5 py-1 text-[13px] leading-[18px] text-[#1D1D1F]">
-      <span className="shrink-0 font-medium">{label}:</span>
-
-      <span className="min-w-0 truncate font-normal text-[#4880FF]">
-        {values.join(", ")}
+    <div className="flex max-w-full flex-wrap items-center gap-1.5">
+      <span className="shrink-0 text-[13px] font-medium leading-[18px] text-[#1D1D1F]">
+        {label}:
       </span>
 
-      <button
-        type="button"
-        onClick={onRemove}
-        className="ml-1 shrink-0 rounded-full p-0.5 text-[#8A8A98] transition-colors hover:bg-[#E7E7EC] hover:text-[#1D1D1F]"
-        aria-label={`Clear ${label.toLowerCase()} filters`}
-      >
-        <X className="h-3.5 w-3.5" />
-      </button>
+      {values.map((item) => (
+        <div
+          key={item.value}
+          className="inline-flex min-h-[24px] items-center gap-1.5 rounded-[6px] border border-[#DCDCE3] bg-[#F5F5F7] px-2 py-0.5 text-[13px] leading-[18px] text-[#4880FF]"
+        >
+          <span className="font-normal">{item.label}</span>
+
+          <button
+            type="button"
+            onClick={() => onRemove(item.value)}
+            className="shrink-0 rounded-full p-0.5 text-[#8A8A98] transition-colors hover:bg-[#E7E7EC] hover:text-[#1D1D1F]"
+            aria-label={`Remove ${item.label} from ${label.toLowerCase()} filters`}
+          >
+            <X className="h-3 w-3" />
+          </button>
+        </div>
+      ))}
     </div>
   );
 }

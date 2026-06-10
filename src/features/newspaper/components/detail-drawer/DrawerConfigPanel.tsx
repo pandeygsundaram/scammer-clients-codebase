@@ -294,18 +294,14 @@ function CustomDimensionsSection({
               }`}
             >
               <div>
-                <div
-                  className={`font-medium text-[12px] leading-tight ${isSelected ? "text-[#4880FF]" : "text-slate-800"}`}
-                >
-                  {length} × {width} cm
-                </div>
-                {area > 0 && (
-                  <div
-                    className={`text-[10px] mt-0.5 ${isSelected ? "text-[#4880FF]/70" : "text-slate-400"}`}
-                  >
-                    {area} cm²
-                  </div>
-                )}
+       <div
+  className={`font-medium text-[12px] leading-tight ${
+    isSelected ? "text-[#4880FF]" : "text-slate-800"
+  }`}
+>
+  {length} × {width} cm {area > 0 && `= ${area} cm²`}
+</div>
+               
               </div>
               <div
                 className={`text-[11px] font-semibold ${isSelected ? "text-[#4880FF]" : "text-slate-500"}`}
@@ -432,7 +428,7 @@ function SpecialDaysNote({
       </button>
 
       {isOpen && (
-        <div className=" border-t border-[#FFE09A] px-[10px] py-1.5">
+        <div className=" border-t border-[#FFE09A] px-[32px] py-1.5">
           {specialDays.length > 0 ? (
             <div className="space-y-2">
               {specialDays.map((specialDay) => (
@@ -523,7 +519,7 @@ function PositionSection({
                   )}
                 </div>
 
-                <span className="font-medium text-[12px] text-[#0F172B] truncate">
+                <span className="font-[500] text-[12px] text-[#0F172B] truncate">
                   {position.name}
                 </span>
               </div>
@@ -667,7 +663,7 @@ function DaysSection({
                           isDeadlinePassed: deadlineStatus.isPassed,
                         })
                       }
-                      className={`group flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs transition-colors ${
+                      className={`group flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs transition-colors shadow-[0px_1px_2px_-1px_#0000001A,0px_1px_3px_0px_#0000001A] ${
                         deadlineStatus.isPassed
                           ? "cursor-pointer hover:bg-[#F8FAFF]"
                           : "hover:bg-slate-50"
@@ -700,7 +696,7 @@ function DaysSection({
                         </div>
 
                         <div className="flex shrink-0 items-center gap-2">
-                          <span className="text-[12px] font-medium text-[#0F172B]">
+                          <span className="text-[12px] font-[500] text-[#0F172B]">
                             {dateItem.dayLabel}
                           </span>
 
@@ -748,11 +744,11 @@ function DaysSection({
                     )}
 
                     {isSelected && !deadlineStatus.isPassed && (
-                      <div className="mx-3 mb-2 text-[9px] text-slate-400">
+                      <div className="mx-3 my-[6px] text-[8px] font-normal not-italic leading-[12px] tracking-[0px] text-[#45556C]">
                         <span>
                           Order by:{" "}
-                          <span className="font-bold text-emerald-600">
-                            {deadlineStatus.submitByLabel}
+                          <span className="font-bold test-[9px] text-[#009966]">
+                            {deadlineStatus.submitByLabel} - {deadlineStatus.cutoffLabel}
                           </span>
                         </span>
 
@@ -760,9 +756,9 @@ function DaysSection({
 
                         <span>Publishes {dateItem.dateLabel}</span>
 
-                        <div className="mt-0.5">
-                          Booking must be confirmed before{" "}
-                          {deadlineStatus.cutoffLabel}
+                        <div className="mt-0.5  text-[7.5px] font-normal italic leading-[11.25px] tracking-[0px]">
+                          Booking must be confirmed before{" "} publication date
+                          
                         </div>
                       </div>
                     )}
@@ -965,7 +961,7 @@ function AvailabilityCalendar({
                       className={[
                         "h-[40px] rounded-[4px] flex flex-col items-center justify-center transition-all border",
                         item.isCurrentMonth
-                          ? "border-transparent hover:border-[#4880FF]/30 hover:bg-[#4880FF]/35"
+                          ? "border-transparent hover:border-[#4880FF]/30 "
                           : "bg-transparent border-transparent opacity-30",
                         isSelected
                           ? "bg-[#4880FF] text-white-800 shadow-lg shadow-[#4880FF]/25 "
