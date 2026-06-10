@@ -212,7 +212,7 @@ export function PublicationDetails({
     data?: PublicationDetailsData,
   ): PublicationDetailsData => {
     if (!data) return emptyFormData;
-console.log("🔄 Normalizing initial data:", data);
+
     return {
       ...emptyFormData,
       ...data,
@@ -276,7 +276,7 @@ console.log("🔄 Normalizing initial data:", data);
     try {
       setLanguagesLoading(true);
       const langs = await hoardingAPI.getLanguages();
-      //console.log(`✅ Loaded ${langs.length} languages:`, langs);
+      
       setLanguages(langs as Language[]);
 
       // If initialData has a languageId, find and set the language name
@@ -389,14 +389,14 @@ console.log("🔄 Normalizing initial data:", data);
         customCity: formData.customCity?.trim() || "",
       };
 
-      //console.log("📤 Submitting publication details:", apiPayload);
+      
 
       const updatedProfile = await agencyProfileAPI.updatePublicationDetails(
         apiPayload,
         mediaType,
       );
 
-      //console.log("✅ Profile updated successfully:", updatedProfile);
+      
       // Extract language name and ID from response
       const languageName =
         updatedProfile.languages && updatedProfile.languages.length > 0
@@ -424,7 +424,7 @@ console.log("🔄 Normalizing initial data:", data);
         image: null, // Assuming image upload is handled separately
       };
 
-      //console.log("📤 Sending updated data to parent:", updatedFormData);
+      
       setFormData(updatedFormData);
 
       onSave(updatedFormData);
