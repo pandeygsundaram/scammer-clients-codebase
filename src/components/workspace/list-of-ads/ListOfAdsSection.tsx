@@ -407,7 +407,7 @@ export default function ListOfAdsSection({
   <motion.div
     initial={{ opacity: 0, scale: 0.95 }}
     animate={{ opacity: 1, scale: 1 }}
-    className="relative w-full max-w-[565px] rounded-[10px] bg-white shadow-2xl border border-gray-200 overflow-hidden"
+    className="relative w-full max-w-[460px] rounded-[10px] bg-white shadow-2xl border border-gray-200 overflow-hidden"
   >
     {/* Close */}
     <button

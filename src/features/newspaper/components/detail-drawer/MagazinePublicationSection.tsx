@@ -1,62 +1,54 @@
+import { useState } from "react";
 import { MagazineIssuePricing } from "../../useDetailsDrawer";
 import { SectionLabel } from "./DrawerConfigPanel";
 
-export function MagazinePublicationSection() {
-  const magazineIssues = [
-    {
-      id: 'issue-1',
-      label: 'June 2026 Issue',
-      dateLabel: 'Published on 01 Jun 2026',
-      priceLabel: 'Base rate',
-    },
-    {
-      id: 'issue-2',
-      label: 'July 2026 Issue',
-      dateLabel: 'Published on 01 Jul 2026',
-      priceLabel: 'Base rate',
-    },
-    {
-      id: 'issue-3',
-      label: 'August 2026 Issue',
-      dateLabel: 'Published on 01 Aug 2026',
-      priceLabel: 'Base rate',
-    },
-  ];
+const parseDeadlineDate = (value?: string | null): Date | null => {
+  if (!value) return null;
 
-  return (
-    <div>
-      <SectionLabel>
-        Publication Issues{' '}
-        <span className="text-[#4880FF] bg-[#4880FF]/10 px-1.5 py-0 rounded text-[9px] font-bold">
-          ({magazineIssues.length})
-        </span>
-      </SectionLabel>
+  const datePart = value.split("T")[0];
+  const [year, month, day] = datePart.split("-").map(Number);
 
-      <div className="space-y-1">
-        {magazineIssues.map((issue) => (
-          <button
-            key={issue.id}
-            type="button"
-            className="w-full text-left px-3 py-2 rounded-none text-xs transition-all border flex items-center justify-between gap-2 shadow-sm bg-white text-slate-700 border-slate-200 hover:border-slate-300 hover:bg-slate-50"
-          >
-            <div>
-              <span className="font-medium text-[12px] text-slate-900 block">
-                {issue.label}
-              </span>
-              <span className="text-[12px] text-slate-500">
-                {issue.dateLabel}
-              </span>
-            </div>
+  if (!year || !month || !day) return null;
 
-            <span className="text-[12px] font-semibold text-slate-800">
-              {issue.priceLabel}
-            </span>
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
+  return new Date(year, month - 1, day);
+};
+
+const isDeadlinePassed = (value?: string | null): boolean => {
+  const deadline = parseDeadlineDate(value);
+
+  if (!deadline) return false;
+
+  deadline.setHours(23, 59, 59, 999);
+
+  return deadline.getTime() < Date.now();
+};
+
+const formatShortDate = (value?: string | null): string => {
+  const date = parseDeadlineDate(value);
+
+  if (!date) return "Not available";
+
+  return date.toLocaleDateString("en-IN", {
+    day: "2-digit",
+    month: "short",
+  });
+};
+
+const formatDeadlineDateTime = (
+  value?: string | null,
+  time?: string | null,
+): string => {
+  const date = parseDeadlineDate(value);
+
+  if (!date) return "Not available";
+
+  const formattedDate = date.toLocaleDateString("en-IN", {
+    day: "2-digit",
+    month: "short",
+  });
+
+  return time ? `${formattedDate} • ${time}` : formattedDate;
+};
 
 export function MagazineIssuesSection({
   issues,
@@ -66,17 +58,35 @@ export function MagazineIssuesSection({
 }: {
   issues: MagazineIssuePricing[];
   selectedIssueIds: string[];
-  getIssuePrice?: (issueId: string) => { price: number; multiplier: number };
+  getIssuePrice?: (
+    issueId: string,
+  ) => {
+    price: number;
+    multiplier: number;
+  };
   onToggleIssue?: (issueId: string) => void;
 }) {
+  const [expandedIssueId, setExpandedIssueId] = useState<string | null>(null);
 
-  
-  
+  const handleIssueClick = (issue: MagazineIssuePricing) => {
+    const deadlinePassed = isDeadlinePassed(issue.deadline_date);
+
+    // Always allow opening/closing the deadline details.
+    setExpandedIssueId((currentId) =>
+      currentId === issue.id ? null : issue.id,
+    );
+
+    // Do not allow expired issues to be selected.
+    if (deadlinePassed) return;
+
+    onToggleIssue?.(issue.id);
+  };
+
   return (
     <div>
       <SectionLabel>
         Publication Dates{" "}
-        <span className="text-[#4880FF] bg-[#4880FF]/10 px-1.5 py-0 rounded text-[9px] font-bold">
+        <span className="rounded bg-[#4880FF]/10 px-1.5 py-0 text-[9px] font-bold text-[#4880FF]">
           ({selectedIssueIds.length})
         </span>
       </SectionLabel>
@@ -84,73 +94,161 @@ export function MagazineIssuesSection({
       <div className="space-y-1">
         {issues.map((issue) => {
           const isSelected = selectedIssueIds.includes(issue.id);
+        
+          const deadlinePassed = isDeadlinePassed(issue.deadline_date);
+
           const { price, multiplier } = getIssuePrice?.(issue.id) ?? {
             price: 0,
             multiplier: 1,
           };
 
-          const multiplierPercent = Math.round((multiplier - 1) * 100);
+          // const multiplierPercent = Math.round((multiplier - 1) * 100);
 
           return (
-            <button
+            <div
               key={issue.id}
-              type="button"
-              onClick={() => onToggleIssue?.(issue.id)}
-              className={`w-full text-left px-3 py-2 border flex items-center justify-between gap-2 shadow-sm transition-all ${
-                isSelected
-                  ? "bg-[#4880FF]/10 border-[#4880FF]/50"
-                  : "bg-white border-slate-200 hover:bg-slate-50"
+              className={`w-full overflow-hidden border shadow-sm transition-all ${
+                deadlinePassed
+                  ? "border-[#FF6467]"
+                  : isSelected
+                    ? "border-[#86A7FF]"
+                    : "border-slate-200"
               }`}
             >
-              <div className="flex items-center gap-2.5 min-w-0">
-                <div
-                  className={`w-3.5 h-3.5 rounded-[3px] border shrink-0 flex items-center justify-center transition-all ${
-                    isSelected
-                      ? "bg-[#4880FF] border-[#4880FF]"
-                      : "bg-white border-slate-300"
-                  }`}
-                >
-                  {isSelected && (
-                    <svg width="8" height="6" viewBox="0 0 8 6" fill="none">
-                      <path
-                        d="M1 3L3 5L7 1"
-                        stroke="white"
-                        strokeWidth="1.5"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                    </svg>
-                  )}
+              {/* Original row */}
+              <button
+                type="button"
+                onClick={() => handleIssueClick(issue)}
+                className={`flex w-full items-center justify-between gap-2 px-3 py-2 text-left transition-all ${
+                  isSelected && !deadlinePassed
+                    ? "bg-[#4880FF]/10"
+                    : "bg-white hover:bg-slate-50"
+                }`}
+              >
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <div
+                    className={`flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-[3px] border transition-all ${
+                      isSelected && !deadlinePassed
+                        ? "border-[#4880FF] bg-[#4880FF]"
+                        : "border-slate-300 bg-white"
+                    }`}
+                  >
+                    {isSelected && !deadlinePassed && (
+                      <svg
+                        width="8"
+                        height="6"
+                        viewBox="0 0 8 6"
+                        fill="none"
+                      >
+                        <path
+                          d="M1 3L3 5L7 1"
+                          stroke="white"
+                          strokeWidth="1.5"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
+                    )}
+                  </div>
+
+                  <span
+                    className={`truncate text-[12px] font-[500] ${
+                      deadlinePassed
+                        ? "text-slate-500"
+                        : "text-slate-900"
+                    }`}
+                  >
+                    {issue.name}
+                  </span>
+
+                 
                 </div>
 
-                <span className="font-semibold text-[12px] text-slate-900 truncate">
-                  {issue.name}
-                </span>
-              </div>
+                <div className="flex shrink-0 items-center gap-2">
+                  {/* {multiplierPercent === 0 ? (
+                    <span className="rounded border border-[#FDE68A] bg-[#FFFBEB] px-1.5 py-0.5 text-[9px] text-[#D97706]">
+                      Std
+                    </span>
+                  ) : (
+                    <span className="rounded border border-[#FDE68A] bg-[#FFFBEB] px-1.5 py-0.5 text-[9px] text-[#D97706]">
+                      {multiplierPercent > 0
+                        ? `+${multiplierPercent}%`
+                        : `${multiplierPercent}%`}
+                    </span>
+                  )} */}
 
-              <div className="flex items-center gap-2 shrink-0">
-                {/* {multiplierPercent !== 0 && (
-                  <span className="text-[10px] font-semibold text-[#ef7d00] bg-yellow-50 border border-yellow-200 px-1.5 py-0.5 rounded">
-                    {multiplierPercent > 0
-                      ? `+${multiplierPercent}%`
-                      : `${multiplierPercent}%`}
+                  <span
+                    className={`text-[12px] font-bold ${
+                      isSelected && !deadlinePassed
+                        ? "text-[#4880FF]"
+                        : "text-slate-600"
+                    }`}
+                  >
+                    ₹{Math.round(price).toLocaleString("en-IN")}
                   </span>
-                )} */}
+                </div>
+              </button>
 
-                <span
-                  className={`text-[12px] font-bold ${
-                    isSelected ? "text-[#4880FF]" : "text-slate-600"
+              {/* Show only after clicking the row */}
+              {isSelected && (
+                <div
+                  className={`border-t px-3 pb-2 pt-1.5 ${
+                    deadlinePassed
+                      ? "border-[#FECACA] bg-white"
+                      : isSelected
+                        ? "border-[#D9E2FF] bg-[#F7F9FF]"
+                        : "border-slate-200 bg-white"
                   }`}
                 >
-                  ₹{Math.round(price).toLocaleString("en-IN")}
-                </span>
-              </div>
-            </button>
+                  {deadlinePassed ? (
+                    <>
+                      <div className="text-[9px] font-medium text-[#FB2C36]">
+                        Deadline passed
+                      </div>
+
+                      <div className="mt-1 text-[8px] text-[#8A9AB0]">
+                        Booking window for this publication issue has closed
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div className="flex flex-wrap items-center gap-1 text-[8px]">
+                        <span className="text-[#62748E]">Order by:</span>
+
+                        <span className="font-semibold text-[#009966]">
+                          {formatDeadlineDateTime(
+                            issue.deadline_date,
+                            (issue as any).deadline_time,
+                          )}
+                        </span>
+
+                        {(issue as any).publication_date && (
+                          <>
+                            <span className="text-[#CBD5E1]">|</span>
+
+                            <span className="text-[#62748E]">
+                              Publishes{" "}
+                              {formatShortDate(
+                                (issue as any).publication_date,
+                              )}
+                            </span>
+                          </>
+                        )}
+                      </div>
+
+                      <div className="mt-1 text-[8px] italic leading-[12px] text-[#62748E]">
+                        Booking must be confirmed before publication date
+                      </div>
+                    </>
+                  )}
+                </div>
+              )}
+            </div>
           );
         })}
 
         {issues.length === 0 && (
-          <div className="bg-white border border-slate-200 px-3 py-3 text-[12px] text-slate-500">
+          <div className="border border-slate-200 bg-white px-3 py-3 text-[12px] text-slate-500">
             No publication issues available.
           </div>
         )}
