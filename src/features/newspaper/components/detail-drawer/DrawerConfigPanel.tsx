@@ -747,7 +747,7 @@ function DaysSection({
                       <div className="mx-3 my-[6px] text-[8px] font-normal not-italic leading-[12px] tracking-[0px] text-[#45556C]">
                         <span>
                           Order by:{" "}
-                          <span className="font-bold test-[9px] text-[#009966]">
+                          <span className="font-bold text-[9px] text-[#009966]">
                             {deadlineStatus.submitByLabel} - {deadlineStatus.cutoffLabel}
                           </span>
                         </span>
