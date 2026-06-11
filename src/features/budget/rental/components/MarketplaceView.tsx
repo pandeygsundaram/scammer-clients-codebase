@@ -820,34 +820,43 @@ export function MarketplaceView({ onProductSelect }: MarketplaceViewProps) {
   // results. Caller guards against re-entry via `loadingRef`. The
   // response envelope comes back already-unwrapped by apiClient's
   // interceptor, so `results` / `next` sit at the top level.
-  const loadPage = useCallback(async (pageToLoad: number) => {
-    if (loadingRef.current) return;
-    loadingRef.current = true;
-    setIsLoading(true);
-    try {
-      const response: any = await getAssetsListingProducer({
-        page: pageToLoad,
-      });
-      // The rental endpoint sometimes returns DRF's flat envelope
-      // `{ results, next }` and sometimes a nested `{ data: { results,
-      // next } }` wrapper depending on the backend version. Probe both
-      // shapes (mirrors `useBudgetStore.fetchRentals`).
-      const results = response?.data?.results ?? response?.results ?? [];
-      const next = response?.data?.next ?? response?.next ?? null;
-      const newItems = transformData(results) ?? [];
-      setListings((prev) =>
-        pageToLoad === 1 ? newItems : [...prev, ...newItems],
-      );
-      setHasMore(!!next);
-      setPage(pageToLoad);
-    } catch {
-      if (pageToLoad === 1) setListings([]);
-      setHasMore(false);
-    } finally {
-      loadingRef.current = false;
-      setIsLoading(false);
-    }
-  }, []);
+  const isExpanded = !!expandedGroups["Studios & Sound Stages"];
+
+  const loadPage = useCallback(
+    async (pageToLoad: number) => {
+      if (loadingRef.current) return;
+      if (pageToLoad > 1 && !expandedGroups["Studios & Sound Stages"]) {
+        return;
+      }
+      loadingRef.current = true;
+      setIsLoading(true);
+
+      try {
+        const response: any = await getAssetsListingProducer({
+          page: pageToLoad,
+        });
+        // The rental endpoint sometimes returns DRF's flat envelope
+        // `{ results, next }` and sometimes a nested `{ data: { results,
+        // next } }` wrapper depending on the backend version. Probe both
+        // shapes (mirrors `useBudgetStore.fetchRentals`).
+        const results = response?.data?.results ?? response?.results ?? [];
+        const next = response?.data?.links?.next ?? response?.next ?? null;
+        const newItems = transformData(results) ?? [];
+        setListings((prev) =>
+          pageToLoad === 1 ? newItems : [...prev, ...newItems],
+        );
+        setHasMore(!!next);
+        setPage(pageToLoad);
+      } catch {
+        if (pageToLoad === 1) setListings([]);
+        setHasMore(false);
+      } finally {
+        loadingRef.current = false;
+        setIsLoading(false);
+      }
+    },
+    [isExpanded],
+  );
 
   // Initial load — page 1.
   useEffect(() => {
@@ -869,9 +878,10 @@ export function MarketplaceView({ onProductSelect }: MarketplaceViewProps) {
       },
       { rootMargin: "200px" },
     );
+
     observer.observe(el);
     return () => observer.disconnect();
-  }, [page, hasMore, loadPage]);
+  }, [page, hasMore, loadPage, expandedGroups]);
 
   const currentFilters =
     activeSubCategory !== "All"
@@ -1126,8 +1136,6 @@ export function MarketplaceView({ onProductSelect }: MarketplaceViewProps) {
 
     return null;
   }, [category, filtered]);
-
-  console.log(groupedListings, "groupedListings");
 
   const handleCategoryChange = (val: string) => {
     setCategory(val);
@@ -2078,17 +2086,24 @@ export function MarketplaceView({ onProductSelect }: MarketplaceViewProps) {
             )}
 
             {/* Footer Area */}
-            <div className="mt-20 border-t border-zinc-200 pt-10 text-center">
-              <h3 className="font-semibold text-zinc-900 mb-2">
-                Continue exploring Indian Cinema Resources
-              </h3>
-              <Button
-                variant="outline"
-                className="rounded-full px-8 border-black text-black hover:bg-black hover:text-white transition-colors"
-              >
-                Show More
-              </Button>
-            </div>
+            {/* {hasMore && (
+              <div className="mt-20 border-t border-zinc-200 pt-10 text-center">
+                <h3 className="font-semibold text-zinc-900 mb-2">
+                  Continue exploring Indian Cinema Resources
+                </h3>
+                <Button
+                  variant="outline"
+                  className="rounded-full px-8 border-black text-black hover:bg-black hover:text-white transition-colors"
+                  onClick={() => {
+                    if (!loadingRef.current && hasMore) {
+                      loadPage(page + 1);
+                    }
+                  }}
+                >
+                  Show More
+                </Button>
+              </div>
+            )} */}
           </div>
         </main>
       </div>

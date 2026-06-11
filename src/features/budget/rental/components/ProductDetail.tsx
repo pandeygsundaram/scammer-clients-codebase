@@ -70,6 +70,8 @@ import { PricingData } from "../types";
 import { RateOptionsTiles } from "./RateOptionsTiles";
 import { SimplifiedBookingBudget } from "./SimplifiedBookinWidget";
 import { time } from "console";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 
 interface ProductDetailProps {
   product: any;
@@ -293,469 +295,478 @@ export function ProductDetail({ product, onBack }: ProductDetailProps) {
   }
 
   return (
-    <div className="min-h-screen bg-[#F2F2F2] p-4 md:p-6 lg:p-8 font-sans">
-      {/* Navigation - Top Bar */}
-      <div className="max-w-[1600px] mx-auto mb-6 bg-white/90 backdrop-blur-md rounded-2xl p-3 px-5 border border-zinc-200/60 shadow-sm flex justify-between items-center sticky top-4 z-40 transition-all duration-300">
-        <div className="flex items-center gap-4 md:gap-6">
-          <Button
-            variant="ghost"
-            className="rounded-full h-10 px-4 text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100/80 transition-all font-medium"
-            onClick={onBack}
-          >
-            <ArrowLeft className="mr-2 h-4 w-4" />
-            Back
-          </Button>
+    <Sheet open={viewMode === "details"} onOpenChange={onBack}>
+      <VisuallyHidden>
+        <SheetTitle>Product Details</SheetTitle>
+      </VisuallyHidden>
+      <SheetContent className="w-full sm:max-w-[65vw] p-0 gap-0 flex flex-col overflow-hidden [&>[data-radix-collection-item]]:hidden [&>button]:!hidden">
+        <div className="min-h-screen bg-[#F2F2F2] p-4 md:p-6 lg:p-8 font-sans">
+          {/* Navigation - Top Bar */}
+          <div className="max-w-[1600px] mx-auto mb-6 bg-white/90 backdrop-blur-md rounded-2xl p-3 px-5 border border-zinc-200/60 shadow-sm flex justify-between items-center sticky top-4 z-40 transition-all duration-300">
+            <div className="flex items-center gap-4 md:gap-6">
+              <Button
+                variant="ghost"
+                className="rounded-full h-10 px-4 text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100/80 transition-all font-medium"
+                onClick={onBack}
+              >
+                <ArrowLeft className="mr-2 h-4 w-4" />
+                Back
+              </Button>
 
-          <div className="h-6 w-px bg-zinc-200 hidden md:block"></div>
+              <div className="h-6 w-px bg-zinc-200 hidden md:block"></div>
 
-          <div className="hidden md:flex flex-col">
-            <h1 className="font-bold text-zinc-900 leading-none mb-1 tracking-tight text-[24px]">
-              {product.title}
-            </h1>
-            {details.badges ? (
-              <div className="flex items-center gap-2 mt-1">
-                <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">
-                  Integrated For:
-                </span>
-                <div className="flex gap-1.5">
-                  {details.badges.slice(0, 4).map((badge: string) => (
-                    <Badge
-                      key={badge}
-                      variant="outline"
-                      className="bg-white text-zinc-600 border-zinc-200 font-medium px-2 py-0.5 rounded-md text-[10px] shadow-sm h-5"
-                    >
-                      {badge}
-                    </Badge>
-                  ))}
-                  {details.badges.length > 4 && (
-                    <Badge
-                      variant="outline"
-                      className="bg-white text-zinc-500 border-zinc-200 font-medium px-1.5 py-0.5 rounded-md text-[10px] shadow-sm h-5"
-                    >
-                      +{details.badges.length - 4}
-                    </Badge>
-                  )}
-                </div>
+              <div className="hidden md:flex flex-col">
+                <h1 className="font-bold text-zinc-900 leading-none mb-1 tracking-tight text-[24px]">
+                  {product.title}
+                </h1>
+                {details.badges ? (
+                  <div className="flex items-center gap-2 mt-1">
+                    <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">
+                      Integrated For:
+                    </span>
+                    <div className="flex gap-1.5">
+                      {details.badges.slice(0, 4).map((badge: string) => (
+                        <Badge
+                          key={badge}
+                          variant="outline"
+                          className="bg-white text-zinc-600 border-zinc-200 font-medium px-2 py-0.5 rounded-md text-[10px] shadow-sm h-5"
+                        >
+                          {badge}
+                        </Badge>
+                      ))}
+                      {details.badges.length > 4 && (
+                        <Badge
+                          variant="outline"
+                          className="bg-white text-zinc-500 border-zinc-200 font-medium px-1.5 py-0.5 rounded-md text-[10px] shadow-sm h-5"
+                        >
+                          +{details.badges.length - 4}
+                        </Badge>
+                      )}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-2 text-xs font-medium text-zinc-500">
+                    <span className="flex items-center gap-1 hover:text-zinc-800 transition-colors cursor-pointer">
+                      <MapPin className="h-3 w-3" />
+                      {product.location || "India"}
+                    </span>
+                    <span className="text-zinc-300">•</span>
+                    <span className="uppercase tracking-wider font-bold text-zinc-400">
+                      {product.subType || "Studio"}
+                    </span>
+                  </div>
+                )}
               </div>
-            ) : (
-              <div className="flex items-center gap-2 text-xs font-medium text-zinc-500">
-                <span className="flex items-center gap-1 hover:text-zinc-800 transition-colors cursor-pointer">
-                  <MapPin className="h-3 w-3" />
-                  {product.location || "India"}
-                </span>
-                <span className="text-zinc-300">•</span>
-                <span className="uppercase tracking-wider font-bold text-zinc-400">
-                  {product.subType || "Studio"}
-                </span>
-              </div>
-            )}
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <Button
-            size="icon"
-            variant="ghost"
-            className="rounded-full h-10 w-10 text-zinc-400 hover:text-zinc-900 hover:bg-zinc-100 transition-all"
-          >
-            <Share2 className="h-5 w-5" />
-          </Button>
-          <Button
-            size="icon"
-            variant="ghost"
-            className="rounded-full h-10 w-10 text-zinc-400 hover:text-rose-500 hover:bg-rose-50 transition-all"
-          >
-            <Heart className="h-5 w-5" />
-          </Button>
-        </div>
-      </div>
-
-      <div className="max-w-[1600px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-4 md:gap-6 auto-rows-auto">
-        {/* 1. Main Visual & Studio Info Column */}
-        <div className="lg:col-span-8 lg:row-span-2 flex flex-col gap-8 font-sans">
-          {/* A. Image Gallery (Product Style) */}
-          <div className="bg-white rounded-[24px] p-5 border border-zinc-100 shadow-sm flex flex-col gap-4">
-            {/* Main Image */}
-            <div className="w-full h-[360px] relative rounded-[20px] overflow-hidden bg-zinc-100 shadow-inner">
-              <ImageWithFallback
-                src={galleryImages[selectedImage]}
-                alt={product.title}
-                className="w-full h-full object-cover"
-              />
-              {/* Share/Heart buttons moved to top bar */}
             </div>
 
-            {/* Thumbnails - Bottom Position */}
-            <div className="flex gap-3 overflow-x-auto no-scrollbar pb-1">
-              {galleryImages.map((img, idx) => (
-                <div
-                  key={idx}
-                  onClick={() => setSelectedImage(idx)}
-                  className={cn(
-                    "w-20 h-20 rounded-xl overflow-hidden cursor-pointer border-2 transition-all shrink-0",
-                    selectedImage === idx
-                      ? "border-zinc-900 ring-1 ring-zinc-900/10"
-                      : "border-transparent hover:border-zinc-200",
-                  )}
-                >
+            <div className="flex items-center gap-2">
+              <Button
+                size="icon"
+                variant="ghost"
+                className="rounded-full h-10 w-10 text-zinc-400 hover:text-zinc-900 hover:bg-zinc-100 transition-all"
+              >
+                <Share2 className="h-5 w-5" />
+              </Button>
+              <Button
+                size="icon"
+                variant="ghost"
+                className="rounded-full h-10 w-10 text-zinc-400 hover:text-rose-500 hover:bg-rose-50 transition-all"
+              >
+                <Heart className="h-5 w-5" />
+              </Button>
+            </div>
+          </div>
+
+          <div className="max-w-[1600px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-4 md:gap-6 auto-rows-auto">
+            {/* 1. Main Visual & Studio Info Column */}
+            <div className="lg:col-span-8 lg:row-span-2 flex flex-col gap-8 font-sans">
+              {/* A. Image Gallery (Product Style) */}
+              <div className="bg-white rounded-[24px] p-5 border border-zinc-100 shadow-sm flex flex-col gap-4">
+                {/* Main Image */}
+                <div className="w-full h-[360px] relative rounded-[20px] overflow-hidden bg-zinc-100 shadow-inner">
                   <ImageWithFallback
-                    src={img}
-                    alt={`View ${idx + 1}`}
-                    className="w-full h-full object-cover hover:opacity-90 transition-opacity"
+                    src={galleryImages[selectedImage]}
+                    alt={product.title}
+                    className="w-full h-full object-cover"
                   />
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* B. Studio Header Info (Compact Version) & About & Recent Work Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-7 gap-4">
-            {/* Left Column: Header & About (Span 4) */}
-            <div className="md:col-span-4 flex flex-col gap-4">
-              {/* Studio Header Card */}
-              <div className="bg-white rounded-[24px] p-5 border border-zinc-100 shadow-sm flex flex-col gap-5 max-w-[96%]">
-                {/* Top Section: Image & Info */}
-                <div className="flex gap-4 items-start">
-                  {/* Image */}
-                  <div className="w-20 h-20 flex-shrink-0 bg-zinc-100 rounded-2xl overflow-hidden border border-zinc-100 relative shadow-sm">
-                    <ImageWithFallback
-                      src={
-                        (product as any).image ||
-                        "https://images.unsplash.com/photo-1535016120720-40c6874c3b1c?auto=format&fit=crop&w=300&q=80"
-                      }
-                      alt={product.title}
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
-
-                  <div className="flex-1 flex flex-col gap-1 min-w-0 py-0.5">
-                    {/* Title Row */}
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <h1 className="text-xl font-bold text-zinc-900 tracking-tight leading-tight truncate">
-                        {product.title}
-                      </h1>
-                      <Badge
-                        variant="secondary"
-                        className="bg-blue-50 text-[rgb(72,128,255)] border border-blue-200 hover:bg-blue-100 gap-1.5 rounded-full px-2.5 py-0 text-[10px] font-bold uppercase tracking-wider h-5 flex-shrink-0 shadow-sm transition-all"
-                      >
-                        <Check className="h-3 w-3 stroke-[3px]" /> Verified
-                      </Badge>
-                    </div>
-
-                    {/* Location & Rating Row */}
-                    <div className="flex items-center gap-3 text-sm text-zinc-500 flex-wrap">
-                      <div className="flex items-center gap-1.5 text-zinc-700 font-medium">
-                        <MapPin className="h-4 w-4 text-zinc-400 shrink-0" />
-                        <span className="truncate">
-                          {productDetails?.details?.city?.name}
-                        </span>
-                      </div>
-
-                      <div className="h-4 w-[1px] bg-zinc-200 shrink-0"></div>
-
-                      <div className="flex items-center gap-2">
-                        <div className="flex items-center gap-1 bg-white px-2.5 py-0.5 rounded-full text-zinc-900 font-bold border border-zinc-200 text-xs h-6 shadow-sm transition-transform hover:scale-105 cursor-default">
-                          <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
-                          {product.rating}
-                        </div>
-                        <span className="text-zinc-500 text-xs font-medium underline decoration-dotted decoration-zinc-300 underline-offset-4 hover:text-zinc-900 cursor-pointer transition-colors">
-                          128 reviews
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Est Row */}
-                    <div className="flex items-center gap-2 text-xs text-zinc-500 font-medium">
-                      <span>Est. 2015</span>
-                      <span className="text-zinc-400">•</span>
-                      <span>Response time: &lt; 2 hours</span>
-                    </div>
-                  </div>
+                  {/* Share/Heart buttons moved to top bar */}
                 </div>
 
-                {/* Buttons */}
-                <div className="flex gap-3 w-full -mt-2">
-                  <Button className="flex-1 h-9 bg-white hover:bg-zinc-50 text-zinc-900 border border-zinc-200 rounded-xl font-bold text-sm shadow-sm transition-all hover:border-zinc-300 hover:shadow-md">
-                    <MessageCircle className="mr-2 h-4 w-4 text-zinc-500" />{" "}
-                    Chat with Studio
-                  </Button>
-                  <Button
-                    className="flex-1 h-9 bg-white hover:bg-zinc-50 text-zinc-900 border border-zinc-200 rounded-xl font-bold text-sm shadow-sm transition-all hover:border-zinc-300 hover:shadow-md"
-                    onClick={() => setViewMode("portfolio")}
-                  >
-                    View Portfolio
-                  </Button>
-                </div>
-              </div>
-
-              {/* About This Space Card */}
-              <div className="bg-white rounded-[24px] p-6 border border-zinc-200 shadow-sm flex flex-col gap-3 h-full">
-                <div className="flex items-center gap-3">
-                  <div className="h-10 w-10 rounded-full bg-blue-50 flex items-center justify-center shrink-0">
-                    <Info className="h-5 w-5 text-blue-600" />
-                  </div>
-                  <div>
-                    <h3 className="text-[16px] font-bold text-zinc-900">
-                      About this space
-                    </h3>
-                    <p className="text-[12px] text-[rgb(159,159,169)] font-medium">
-                      Studio specifications & amenities
-                    </p>
-                  </div>
-                </div>
-                <p className="text-zinc-600 leading-5 text-sm font-normal">
-                  {productDetails?.details?.description}
-                </p>
-
-                <div className="flex flex-wrap gap-2 pt-1">
-                  {(
-                    details.features || [
-                      { label: "24/7 Access" },
-                      { label: "WiFi" },
-                      { label: "CCTV" },
-                      { label: "Biometric" },
-                      { label: "2' 4' wheeler parking" },
-                      { label: "Pantry" },
-                      { label: "Power BackUp" },
-                      { label: "Private Lounge" },
-                    ]
-                  ).map((feature: any, idx: number) => (
+                {/* Thumbnails - Bottom Position */}
+                <div className="flex gap-3 overflow-x-auto no-scrollbar pb-1">
+                  {galleryImages.map((img, idx) => (
                     <div
                       key={idx}
-                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-50 text-zinc-700 text-xs font-medium hover:bg-zinc-100 transition-colors border border-zinc-100/50"
+                      onClick={() => setSelectedImage(idx)}
+                      className={cn(
+                        "w-20 h-20 rounded-xl overflow-hidden cursor-pointer border-2 transition-all shrink-0",
+                        selectedImage === idx
+                          ? "border-zinc-900 ring-1 ring-zinc-900/10"
+                          : "border-transparent hover:border-zinc-200",
+                      )}
                     >
-                      <Check className="h-3 w-3 text-green-500" />{" "}
-                      {feature.label || feature}
+                      <ImageWithFallback
+                        src={img}
+                        alt={`View ${idx + 1}`}
+                        className="w-full h-full object-cover hover:opacity-90 transition-opacity"
+                      />
                     </div>
                   ))}
                 </div>
               </div>
-            </div>
 
-            {/* Right Column: Recent Work (Span 3) */}
-            <div className="md:col-span-3">
-              <div className="bg-white rounded-[24px] p-6 border border-zinc-100 shadow-sm h-full flex flex-col gap-6">
-                <div className="flex items-start justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="h-10 w-10 rounded-full bg-blue-50 flex items-center justify-center border border-blue-100 text-blue-600 shrink-0">
-                      <Film className="h-5 w-5" />
+              {/* B. Studio Header Info (Compact Version) & About & Recent Work Grid */}
+              <div className="grid grid-cols-1 md:grid-cols-7 gap-4">
+                {/* Left Column: Header & About (Span 4) */}
+                <div className="md:col-span-4 flex flex-col gap-4">
+                  {/* Studio Header Card */}
+                  <div className="bg-white rounded-[24px] p-5 border border-zinc-100 shadow-sm flex flex-col gap-5 max-w-[96%]">
+                    {/* Top Section: Image & Info */}
+                    <div className="flex gap-4 items-start">
+                      {/* Image */}
+                      <div className="w-20 h-20 flex-shrink-0 bg-zinc-100 rounded-2xl overflow-hidden border border-zinc-100 relative shadow-sm">
+                        <ImageWithFallback
+                          src={
+                            (product as any).image ||
+                            "https://images.unsplash.com/photo-1535016120720-40c6874c3b1c?auto=format&fit=crop&w=300&q=80"
+                          }
+                          alt={product.title}
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+
+                      <div className="flex-1 flex flex-col gap-1 min-w-0 py-0.5">
+                        {/* Title Row */}
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <h1 className="text-xl font-bold text-zinc-900 tracking-tight leading-tight truncate">
+                            {product.title}
+                          </h1>
+                          <Badge
+                            variant="secondary"
+                            className="bg-blue-50 text-[rgb(72,128,255)] border border-blue-200 hover:bg-blue-100 gap-1.5 rounded-full px-2.5 py-0 text-[10px] font-bold uppercase tracking-wider h-5 flex-shrink-0 shadow-sm transition-all"
+                          >
+                            <Check className="h-3 w-3 stroke-[3px]" /> Verified
+                          </Badge>
+                        </div>
+
+                        {/* Location & Rating Row */}
+                        <div className="flex items-center gap-3 text-sm text-zinc-500 flex-wrap">
+                          <div className="flex items-center gap-1.5 text-zinc-700 font-medium">
+                            <MapPin className="h-4 w-4 text-zinc-400 shrink-0" />
+                            <span className="truncate">
+                              {productDetails?.details?.city?.name}
+                            </span>
+                          </div>
+
+                          <div className="h-4 w-[1px] bg-zinc-200 shrink-0"></div>
+
+                          <div className="flex items-center gap-2">
+                            <div className="flex items-center gap-1 bg-white px-2.5 py-0.5 rounded-full text-zinc-900 font-bold border border-zinc-200 text-xs h-6 shadow-sm transition-transform hover:scale-105 cursor-default">
+                              <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+                              {product.rating}
+                            </div>
+                            <span className="text-zinc-500 text-xs font-medium underline decoration-dotted decoration-zinc-300 underline-offset-4 hover:text-zinc-900 cursor-pointer transition-colors">
+                              128 reviews
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Est Row */}
+                        <div className="flex items-center gap-2 text-xs text-zinc-500 font-medium">
+                          <span>Est. 2015</span>
+                          <span className="text-zinc-400">•</span>
+                          <span>Response time: &lt; 2 hours</span>
+                        </div>
+                      </div>
                     </div>
-                    <div className="flex flex-col">
-                      <h3 className="text-[16px] font-bold text-zinc-900 leading-tight">
-                        Filmography
-                      </h3>
-                      <p className="text-[12px] text-[rgb(159,159,169)] font-medium">
-                        Recent feature films & credits
-                      </p>
+
+                    {/* Buttons */}
+                    <div className="flex gap-3 w-full -mt-2">
+                      <Button className="flex-1 h-9 bg-white hover:bg-zinc-50 text-zinc-900 border border-zinc-200 rounded-xl font-bold text-sm shadow-sm transition-all hover:border-zinc-300 hover:shadow-md">
+                        <MessageCircle className="mr-2 h-4 w-4 text-zinc-500" />{" "}
+                        Chat with Studio
+                      </Button>
+                      <Button
+                        className="flex-1 h-9 bg-white hover:bg-zinc-50 text-zinc-900 border border-zinc-200 rounded-xl font-bold text-sm shadow-sm transition-all hover:border-zinc-300 hover:shadow-md"
+                        onClick={() => setViewMode("portfolio")}
+                      >
+                        View Portfolio
+                      </Button>
                     </div>
                   </div>
-                  <Button
-                    variant="link"
-                    className="text-sm font-bold text-[#4880FF] hover:text-[#4880FF]/80 h-auto p-0 no-underline mt-1"
-                    onClick={() => setViewMode("portfolio")}
-                  >
-                    View All
-                  </Button>
-                </div>
-                <div className="flex flex-col gap-5">
-                  {details.recentWork &&
-                    details.recentWork
-                      .slice(0, 3)
-                      .map((work: any, i: number) => (
-                        <div
-                          key={i}
-                          className="flex h-24 items-stretch group cursor-pointer rounded-2xl border border-zinc-200 bg-white hover:border-zinc-300 hover:shadow-md transition-all overflow-hidden"
-                        >
-                          {/* Poster */}
-                          <div className="w-20 shrink-0 bg-zinc-100 relative">
-                            <ImageWithFallback
-                              src={workImages[i % 4]}
-                              alt={work.title}
-                              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                            />
-                          </div>
 
-                          {/* Info */}
-                          <div className="flex-1 flex flex-col justify-center px-4 py-2 gap-1.5">
-                            <h4 className="font-bold text-[16px] text-zinc-900 leading-tight line-clamp-1">
-                              {work.title}
-                            </h4>
-                            <div className="flex flex-wrap items-center gap-2">
-                              <Badge
-                                variant="secondary"
-                                className="bg-zinc-50 text-zinc-600 text-[12px] hover:bg-zinc-100 border border-zinc-200 px-2 py-0 h-5 font-medium rounded-md shadow-none"
-                              >
-                                {work.type}
-                              </Badge>
-                              <span className="text-[12px] text-zinc-400 font-medium">
-                                {i === 0
-                                  ? "June 2024"
-                                  : i === 1
-                                    ? "July 2024"
-                                    : "Sept 2023"}
-                              </span>
-                            </div>
-                            <p className="text-[12px] text-zinc-500 font-medium line-clamp-1">
-                              {i === 0
-                                ? "Vyjayanthi Movies"
-                                : i === 1
-                                  ? "Excel Entertainment"
-                                  : "Red Chillies Ent."}
-                            </p>
-                          </div>
+                  {/* About This Space Card */}
+                  <div className="bg-white rounded-[24px] p-6 border border-zinc-200 shadow-sm flex flex-col gap-3 h-full">
+                    <div className="flex items-center gap-3">
+                      <div className="h-10 w-10 rounded-full bg-blue-50 flex items-center justify-center shrink-0">
+                        <Info className="h-5 w-5 text-blue-600" />
+                      </div>
+                      <div>
+                        <h3 className="text-[16px] font-bold text-zinc-900">
+                          About this space
+                        </h3>
+                        <p className="text-[12px] text-[rgb(159,159,169)] font-medium">
+                          Studio specifications & amenities
+                        </p>
+                      </div>
+                    </div>
+                    <p className="text-zinc-600 leading-5 text-sm font-normal">
+                      {productDetails?.details?.description}
+                    </p>
+
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      {(
+                        details.features || [
+                          { label: "24/7 Access" },
+                          { label: "WiFi" },
+                          { label: "CCTV" },
+                          { label: "Biometric" },
+                          { label: "2' 4' wheeler parking" },
+                          { label: "Pantry" },
+                          { label: "Power BackUp" },
+                          { label: "Private Lounge" },
+                        ]
+                      ).map((feature: any, idx: number) => (
+                        <div
+                          key={idx}
+                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-50 text-zinc-700 text-xs font-medium hover:bg-zinc-100 transition-colors border border-zinc-100/50"
+                        >
+                          <Check className="h-3 w-3 text-green-500" />{" "}
+                          {feature.label || feature}
                         </div>
                       ))}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Right Column: Recent Work (Span 3) */}
+                <div className="md:col-span-3">
+                  <div className="bg-white rounded-[24px] p-6 border border-zinc-100 shadow-sm h-full flex flex-col gap-6">
+                    <div className="flex items-start justify-between">
+                      <div className="flex items-center gap-3">
+                        <div className="h-10 w-10 rounded-full bg-blue-50 flex items-center justify-center border border-blue-100 text-blue-600 shrink-0">
+                          <Film className="h-5 w-5" />
+                        </div>
+                        <div className="flex flex-col">
+                          <h3 className="text-[16px] font-bold text-zinc-900 leading-tight">
+                            Filmography
+                          </h3>
+                          <p className="text-[12px] text-[rgb(159,159,169)] font-medium">
+                            Recent feature films & credits
+                          </p>
+                        </div>
+                      </div>
+                      <Button
+                        variant="link"
+                        className="text-sm font-bold text-[#4880FF] hover:text-[#4880FF]/80 h-auto p-0 no-underline mt-1"
+                        onClick={() => setViewMode("portfolio")}
+                      >
+                        View All
+                      </Button>
+                    </div>
+                    <div className="flex flex-col gap-5">
+                      {details.recentWork &&
+                        details.recentWork
+                          .slice(0, 3)
+                          .map((work: any, i: number) => (
+                            <div
+                              key={i}
+                              className="flex h-24 items-stretch group cursor-pointer rounded-2xl border border-zinc-200 bg-white hover:border-zinc-300 hover:shadow-md transition-all overflow-hidden"
+                            >
+                              {/* Poster */}
+                              <div className="w-20 shrink-0 bg-zinc-100 relative">
+                                <ImageWithFallback
+                                  src={workImages[i % 4]}
+                                  alt={work.title}
+                                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                                />
+                              </div>
+
+                              {/* Info */}
+                              <div className="flex-1 flex flex-col justify-center px-4 py-2 gap-1.5">
+                                <h4 className="font-bold text-[16px] text-zinc-900 leading-tight line-clamp-1">
+                                  {work.title}
+                                </h4>
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <Badge
+                                    variant="secondary"
+                                    className="bg-zinc-50 text-zinc-600 text-[12px] hover:bg-zinc-100 border border-zinc-200 px-2 py-0 h-5 font-medium rounded-md shadow-none"
+                                  >
+                                    {work.type}
+                                  </Badge>
+                                  <span className="text-[12px] text-zinc-400 font-medium">
+                                    {i === 0
+                                      ? "June 2024"
+                                      : i === 1
+                                        ? "July 2024"
+                                        : "Sept 2023"}
+                                  </span>
+                                </div>
+                                <p className="text-[12px] text-zinc-500 font-medium line-clamp-1">
+                                  {i === 0
+                                    ? "Vyjayanthi Movies"
+                                    : i === 1
+                                      ? "Excel Entertainment"
+                                      : "Red Chillies Ent."}
+                                </p>
+                              </div>
+                            </div>
+                          ))}
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
-        </div>
 
-        {/* 2. Simplified Booking Widget */}
-        <SimplifiedBookingBudget
-          serviceType={serviceType}
-          isAudio={isAudio}
-          isVFX={isVFX}
-          setServiceType={setServiceType}
-          details={details}
-          bundleItems={bundleItems}
-          isDI={isDI}
-          setBundleItems={setBundleItems}
-          fullSuiteMixType={fullSuiteMixType}
-          setFullSuiteMixType={setFullSuiteMixType}
-          billingMode={billingMode}
-          setBillingMode={setBillingMode}
-          quantity={quantity}
-          setQuantity={setQuantity}
-          isMultiDay={isMultiDay}
-          setIsMultiDay={setIsMultiDay}
-          dateRange={dateRange}
-          setDateRange={setDateRange}
-          selectedDays={selectedDays}
-          setSelectedDays={setSelectedDays}
-          timeSlot={timeSlot}
-          setTimeSlot={setTimeSlot}
-          isPost={isPost}
-          addOnlineConform={addOnlineConform}
-          setAddOnlineConform={setAddOnlineConform}
-          financials={financials}
-          outputFormats={outputFormats}
-          setOutputFormats={setOutputFormats}
-          applyTDS={applyTDS}
-          setApplyTDS={setApplyTDS}
-          product={product}
-          setIsBookingOpen={setIsBookingOpen}
-        />
+            {/* 2. Simplified Booking Widget */}
+            <SimplifiedBookingBudget
+              serviceType={serviceType}
+              isAudio={isAudio}
+              isVFX={isVFX}
+              setServiceType={setServiceType}
+              details={details}
+              bundleItems={bundleItems}
+              isDI={isDI}
+              setBundleItems={setBundleItems}
+              fullSuiteMixType={fullSuiteMixType}
+              setFullSuiteMixType={setFullSuiteMixType}
+              billingMode={billingMode}
+              setBillingMode={setBillingMode}
+              quantity={quantity}
+              setQuantity={setQuantity}
+              isMultiDay={isMultiDay}
+              setIsMultiDay={setIsMultiDay}
+              dateRange={dateRange}
+              setDateRange={setDateRange}
+              selectedDays={selectedDays}
+              setSelectedDays={setSelectedDays}
+              timeSlot={timeSlot}
+              setTimeSlot={setTimeSlot}
+              isPost={isPost}
+              addOnlineConform={addOnlineConform}
+              setAddOnlineConform={setAddOnlineConform}
+              financials={financials}
+              outputFormats={outputFormats}
+              setOutputFormats={setOutputFormats}
+              applyTDS={applyTDS}
+              setApplyTDS={setApplyTDS}
+              product={product}
+              setIsBookingOpen={setIsBookingOpen}
+            />
 
-        {/* 4. Portfolio / Works Block (Hidden for Rich Details as we have specialized list) */}
-        {!showRichDetails && (
-          <div className="lg:col-span-3 bg-zinc-900 rounded-3xl p-8 text-white relative overflow-hidden">
-            {/* Fallback for other studio types */}
-          </div>
-        )}
+            {/* 4. Portfolio / Works Block (Hidden for Rich Details as we have specialized list) */}
+            {!showRichDetails && (
+              <div className="lg:col-span-3 bg-zinc-900 rounded-3xl p-8 text-white relative overflow-hidden">
+                {/* Fallback for other studio types */}
+              </div>
+            )}
 
-        {/* 5. Specs Grid (Rich Details Specialized vs Others) */}
-        {showRichDetails && details.technical_details ? (
-          <div className="lg:col-span-12 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {Object.entries({
-              ...details.technical_details,
-              ...(isAudio ? { ...audioSpecsGrid } : {}),
-            }).map(([key, section]: [string, any]) => (
-              <div
-                key={key}
-                className="bg-white rounded-3xl p-6 border border-zinc-100 shadow-sm hover:shadow-md transition-shadow"
-              >
+            {/* 5. Specs Grid (Rich Details Specialized vs Others) */}
+            {showRichDetails && details.technical_details ? (
+              <div className="lg:col-span-12 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {Object.entries({
+                  ...details.technical_details,
+                  ...(isAudio ? { ...audioSpecsGrid } : {}),
+                }).map(([key, section]: [string, any]) => (
+                  <div
+                    key={key}
+                    className="bg-white rounded-3xl p-6 border border-zinc-100 shadow-sm hover:shadow-md transition-shadow"
+                  >
+                    <div className="flex items-center gap-3 mb-4">
+                      <div className="h-10 w-10 rounded-full bg-blue-50 flex items-center justify-center border border-blue-100 text-blue-600">
+                        {section.icon === "volume-2" ? (
+                          <Volume2 className="h-5 w-5" />
+                        ) : section.icon === "layers" ? (
+                          <Layers className="h-5 w-5" />
+                        ) : section.icon === "zap" ? (
+                          <Zap className="h-5 w-5" />
+                        ) : (
+                          getIcon(section.icon)
+                        )}
+                      </div>
+                      <div>
+                        <h3 className="font-bold text-zinc-900 leading-tight">
+                          {key}
+                        </h3>
+                        <p className="text-[12px] text-zinc-400">
+                          {section.description}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="space-y-3">
+                      {section.items.map((item: any, idx: number) => (
+                        <div
+                          key={idx}
+                          className="flex justify-between items-center text-sm border-b border-zinc-50 pb-2 last:border-0 last:pb-0"
+                        >
+                          <span className="text-zinc-500 font-[Inter]">
+                            {item.label}
+                          </span>
+                          <span className="font-medium text-zinc-900 text-right font-[Inter]">
+                            {item.value}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : null}
+
+            {/* 6. Terms & Conditions */}
+            <div className="lg:col-span-12">
+              <div className="bg-zinc-50 rounded-3xl p-6 border border-zinc-200">
                 <div className="flex items-center gap-3 mb-4">
-                  <div className="h-10 w-10 rounded-full bg-blue-50 flex items-center justify-center border border-blue-100 text-blue-600">
-                    {section.icon === "volume-2" ? (
-                      <Volume2 className="h-5 w-5" />
-                    ) : section.icon === "layers" ? (
-                      <Layers className="h-5 w-5" />
-                    ) : section.icon === "zap" ? (
-                      <Zap className="h-5 w-5" />
-                    ) : (
-                      getIcon(section.icon)
-                    )}
+                  <div className="h-10 w-10 rounded-full bg-white border border-zinc-200 flex items-center justify-center shadow-sm shrink-0">
+                    <Shield className="h-5 w-5 text-zinc-900" />
                   </div>
                   <div>
-                    <h3 className="font-bold text-zinc-900 leading-tight">
-                      {key}
+                    <h3 className="font-bold text-zinc-900 leading-tight text-[16px]">
+                      Studio Policies & Guidelines
                     </h3>
-                    <p className="text-[12px] text-zinc-400">
-                      {section.description}
+                    <p className="text-zinc-500 text-sm">
+                      Terms regarding payments, cancellations, and usage
                     </p>
                   </div>
                 </div>
-                <div className="space-y-3">
-                  {section.items.map((item: any, idx: number) => (
-                    <div
-                      key={idx}
-                      className="flex justify-between items-center text-sm border-b border-zinc-50 pb-2 last:border-0 last:pb-0"
-                    >
-                      <span className="text-zinc-500 font-[Inter]">
-                        {item.label}
-                      </span>
-                      <span className="font-medium text-zinc-900 text-right font-[Inter]">
-                        {item.value}
-                      </span>
-                    </div>
-                  ))}
+                <div className="h-px bg-zinc-200 mb-4"></div>
+                <div className="flex flex-col gap-2.5">
+                  {productDetails?.details?.assets_details?.rental_item?.policies?.map(
+                    (item: any, i: number) => (
+                      <div key={i} className="text-sm">
+                        <span className="font-bold text-zinc-900">
+                          {item.title}:{" "}
+                        </span>
+                        <span className="text-zinc-600">
+                          {item.description}
+                        </span>
+                      </div>
+                    ),
+                  )}
                 </div>
               </div>
-            ))}
+            </div>
           </div>
-        ) : null}
+          {/* Booking Dialog */}
 
-        {/* 6. Terms & Conditions */}
-        <div className="lg:col-span-12">
-          <div className="bg-zinc-50 rounded-3xl p-6 border border-zinc-200">
-            <div className="flex items-center gap-3 mb-4">
-              <div className="h-10 w-10 rounded-full bg-white border border-zinc-200 flex items-center justify-center shadow-sm shrink-0">
-                <Shield className="h-5 w-5 text-zinc-900" />
-              </div>
-              <div>
-                <h3 className="font-bold text-zinc-900 leading-tight text-[16px]">
-                  Studio Policies & Guidelines
-                </h3>
-                <p className="text-zinc-500 text-sm">
-                  Terms regarding payments, cancellations, and usage
-                </p>
-              </div>
-            </div>
-            <div className="h-px bg-zinc-200 mb-4"></div>
-            <div className="flex flex-col gap-2.5">
-              {productDetails?.details?.assets_details?.rental_item?.policies?.map(
-                (item: any, i: number) => (
-                  <div key={i} className="text-sm">
-                    <span className="font-bold text-zinc-900">
-                      {item.title}:{" "}
-                    </span>
-                    <span className="text-zinc-600">{item.description}</span>
-                  </div>
-                ),
-              )}
-            </div>
-          </div>
+          <BookingDialog
+            isBookingOpen={isBookingOpen}
+            setIsBookingOpen={setIsBookingOpen}
+            bookingSuccess={bookingSuccess}
+            product={productDetails}
+            setBookingSuccess={setBookingSuccess}
+            galleryImages={galleryImages}
+            billingMode={billingMode}
+            quantity={quantity}
+            dateRange={dateRange}
+            isMultiDay={isMultiDay}
+            selectedDays={selectedDays}
+            setDateRange={setDateRange}
+            timeSlot={timeSlot}
+            financials={financials}
+          />
         </div>
-      </div>
-      {/* Booking Dialog */}
-
-      <BookingDialog
-        isBookingOpen={isBookingOpen}
-        setIsBookingOpen={setIsBookingOpen}
-        bookingSuccess={bookingSuccess}
-        product={productDetails}
-        setBookingSuccess={setBookingSuccess}
-        galleryImages={galleryImages}
-        billingMode={billingMode}
-        quantity={quantity}
-        dateRange={dateRange}
-        isMultiDay={isMultiDay}
-        selectedDays={selectedDays}
-        setDateRange={setDateRange}
-        timeSlot={timeSlot}
-        financials={financials}
-      />
-    </div>
+      </SheetContent>
+    </Sheet>
   );
 }
