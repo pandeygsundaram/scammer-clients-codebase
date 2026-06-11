@@ -1,136 +1,289 @@
-import React from "react";
+"use client";
+
+import { useMemo } from "react";
+import { Check } from "lucide-react";
 import { Card } from "@/components/ui/card";
-import { CheckCircle } from "lucide-react";
+import type { CastProfileFormData } from "@/features/cast-crew/types/castProfile";
+import type { CrewProfileFormData } from "@/features/cast-crew/types/crewProfile";
+import type { ApiUserAccountResponse } from "@/features/cast-crew/types/apiProfile";
+import { cn } from "@/lib/utils";
 
-export default function ProfileStrengthCard() {
-  const [profileMode, setProfileMode] = React.useState<"view" | "upload">(
-    "view",
-  );
+interface ProfileStrengthCardProps {
+  formData: CastProfileFormData | CrewProfileFormData;
+  initialProfile?: ApiUserAccountResponse | null;
+  /** Optional override — when not supplied, we fall back to the API's
+   *  `profile_completion_percentage` then a derived client count. */
+  percentageOverride?: number;
+  /** Selects the checklist items + header copy. */
+  userType?: "cast" | "crew";
+}
+
+type ChecklistItem = { label: string; complete: boolean; key: string };
+
+// Pick a tier label off the completion percentage so the chip above
+// the progress bar gives the user a quick signal.
+function getTier(pct: number): { label: string; tone: string } {
+  if (pct >= 76)
+    return {
+      label: "EXPERT",
+      tone: "bg-emerald-50 text-emerald-700 border-emerald-200",
+    };
+  if (pct >= 51)
+    return {
+      label: "ADVANCED",
+      tone: "bg-blue-50 text-blue-700 border-blue-200",
+    };
+  if (pct >= 26)
+    return {
+      label: "INTERMEDIATE",
+      tone: "bg-amber-50 text-amber-700 border-amber-200",
+    };
+  return {
+    label: "BEGINNER",
+    tone: "bg-zinc-100 text-zinc-700 border-zinc-200",
+  };
+}
+
+export default function ProfileStrengthCard({
+  formData,
+  initialProfile,
+  percentageOverride,
+  userType = "cast",
+}: ProfileStrengthCardProps) {
+  // Client-side checklist — each entry is a single boolean derived from
+  // the same fields the section completion badges already use, so the
+  // strength card stays in sync with what the user sees inline. Items
+  // differ by user type to reflect the different sections in each form.
+  const checklist: ChecklistItem[] = useMemo(() => {
+    const fd: any = formData;
+    const hasImage =
+      !!fd?.image?.toString?.().trim?.() || !!initialProfile?.image;
+
+    if (userType === "crew") {
+      return [
+        {
+          key: "basic-info",
+          label: "Basic Info",
+          complete:
+            !!fd?.user?.full_name?.trim?.() &&
+            !!fd?.user?.email?.trim?.() &&
+            !!fd?.user?.mobile?.trim?.(),
+        },
+        {
+          key: "skills-equipment",
+          label: "Skills & Equipment",
+          complete:
+            (fd?.software_tools?.length ?? 0) > 0 ||
+            (fd?.equipment_list?.length ?? 0) > 0,
+        },
+        {
+          key: "portfolio-samples",
+          label: "Portfolio Samples",
+          complete: (fd?.gallery?.length ?? 0) > 0,
+        },
+        {
+          key: "demo-reel",
+          label: "Demo Reel",
+          complete: !!fd?.agency_showreel?.trim?.(),
+        },
+        {
+          key: "project-history",
+          label: "Project History",
+          complete:
+            Number(fd?.projects_completed ?? 0) > 0 ||
+            (Array.isArray(fd?.qualification) && fd.qualification.length > 0),
+        },
+      ];
+    }
+
+    // Cast (default)
+    const physical = fd?.physical_attribute ?? {};
+    return [
+      {
+        key: "basic-info",
+        label: "Basic Info",
+        complete:
+          !!fd?.user?.full_name?.trim?.() &&
+          !!fd?.user?.gender &&
+          !!fd?.user?.dob &&
+          !!fd?.user?.department &&
+          !!fd?.user?.sub_department &&
+          !!fd?.state &&
+          !!fd?.city?.trim?.() &&
+          !!fd?.pincode?.trim?.(),
+      },
+      {
+        key: "physical-attributes",
+        label: "Physical Attributes",
+        complete:
+          !!String(physical?.height ?? "").trim() &&
+          !!physical?.body_type &&
+          !!physical?.complexion,
+      },
+      {
+        key: "headshots",
+        label: "Headshots",
+        complete: hasImage,
+      },
+      {
+        key: "demo-reel",
+        label: "Demo Reel",
+        complete: !!fd?.agency_showreel?.trim?.(),
+      },
+      {
+        key: "filmography",
+        label: "Filmography",
+        complete: Array.isArray(fd?.qualification)
+          ? fd.qualification.length > 0
+          : false,
+      },
+    ];
+  }, [formData, initialProfile, userType]);
+
+  // Prefer the API's authoritative completion percentage if available;
+  // otherwise estimate from the local checklist so the bar still moves
+  // while the user fills the form (before the next save).
+  const percentage = useMemo(() => {
+    if (typeof percentageOverride === "number") return percentageOverride;
+    const apiPct = (initialProfile as any)?.profile_completion_percentage;
+    if (typeof apiPct === "number" && apiPct > 0) return apiPct;
+    const done = checklist.filter((item) => item.complete).length;
+    return Math.round((done / checklist.length) * 100);
+  }, [percentageOverride, initialProfile, checklist]);
+
+  // Item with the `ADD` highlight is the first INCOMPLETE one — gives
+  // the user a clear "what to do next" affordance. Cast-only.
+  const nextActionKey = checklist.find((item) => !item.complete)?.key;
+
+  const tier = getTier(percentage);
+  const isCrew = userType === "crew";
+
   return (
-    <Card className="p-6 rounded-xl border border-zinc-200 shadow-sm bg-white transition-all duration-500">
-      <div className="flex items-center justify-between mb-6">
-        <h3 className="text-zinc-900 font-bold text-base">Profile Strength</h3>
-        <span
-          className={`text-[10px] font-bold px-2 py-1 rounded-full border shadow-sm transition-colors duration-500 ${
-            profileMode === "view"
-              ? "bg-emerald-50 text-emerald-700 border-emerald-100"
-              : "bg-zinc-100 text-zinc-600 border-zinc-200"
-          }`}
-        >
-          {profileMode === "view" ? "INTERMEDIATE" : "BEGINNER"}
-        </span>
-      </div>
+    <Card className="border-zinc-200 rounded-2xl shadow-sm overflow-hidden bg-white">
+      <div className="px-5 py-5 space-y-5">
+        {/* Header — crew title is "Profile Completion" without the
+            tier chip; cast keeps "Profile Strength" with the chip. */}
+        <div className="flex items-center justify-between">
+          <h3 className="text-base font-bold text-zinc-900 tracking-tight">
+            {isCrew ? "Profile Completion" : "Profile Strength"}
+          </h3>
+          {!isCrew && (
+            <span
+              className={cn(
+                "text-[11px] font-bold tracking-wider px-2.5 py-1 rounded-full border",
+                tier.tone,
+              )}
+            >
+              {tier.label}
+            </span>
+          )}
+        </div>
 
-      <div className="space-y-6">
-        <div>
-          <div className="flex justify-between items-end mb-2">
-            <span className="text-sm text-zinc-500 font-medium">
+        {/* Progress */}
+        <div className="space-y-2">
+          <div className="flex items-baseline justify-between">
+            <span className="text-sm font-medium text-zinc-600">
               Overall Progress
             </span>
-            <span
-              className={`text-lg font-bold transition-all duration-1000 ${profileMode === "view" ? "text-[#007FFF]" : "text-zinc-700"}`}
-            >
-              {profileMode === "view" ? "65%" : "15%"}
+            <span className="text-lg font-bold text-zinc-900">
+              {percentage}%
             </span>
           </div>
-          <div className="w-full bg-zinc-100 rounded-full h-2 overflow-hidden">
+          <div className="h-1.5 w-full rounded-full bg-zinc-100 overflow-hidden">
             <div
-              className="bg-[#007FFF] h-full rounded-full shadow-sm transition-all duration-1000 ease-out"
-              style={{ width: profileMode === "view" ? "65%" : "15%" }}
-            ></div>
+              className="h-full bg-[#2D6BE3] rounded-full transition-all duration-500"
+              style={{
+                width: `${Math.min(100, Math.max(0, percentage))}%`,
+              }}
+            />
           </div>
         </div>
 
-        <div className="space-y-2">
-          <div className="flex items-center justify-between py-1">
-            <div className="flex items-center gap-2.5">
-              <CheckCircle className="w-4 h-4 text-emerald-500 fill-emerald-50" />
-              <span className="text-sm text-zinc-500 font-medium">
-                Basic Info
-              </span>
-            </div>
-          </div>
+        {/* Checklist — two variants:
+            - cast: empty/filled circles + "ADD" pill on next incomplete
+            - crew: leading ✓/○ glyph + bold "Complete"/"Pending" label
+                    in green/amber on the right (per design) */}
+        <ul className="space-y-3">
+          {checklist.map((item) => {
+            const isNextAction =
+              !item.complete && item.key === nextActionKey;
 
-          <div className="flex items-center justify-between py-1">
-            <div className="flex items-center gap-2.5">
-              {profileMode === "view" ? (
-                <CheckCircle className="w-4 h-4 text-emerald-500 fill-emerald-50" />
-              ) : (
-                <div className="w-4 h-4 rounded-full border-2 border-zinc-300 bg-white"></div>
-              )}
-              <span
-                className={`text-sm font-medium ${profileMode === "view" ? "text-zinc-500" : "text-zinc-900"}`}
+            if (isCrew) {
+              return (
+                <li
+                  key={item.key}
+                  className="flex items-center justify-between gap-3"
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span
+                      className={cn(
+                        "shrink-0 text-base leading-none font-bold",
+                        item.complete ? "text-emerald-500" : "text-zinc-300",
+                      )}
+                      aria-hidden="true"
+                    >
+                      {item.complete ? "✓" : "○"}
+                    </span>
+                    <span
+                      className={cn(
+                        "text-sm font-medium truncate",
+                        item.complete ? "text-zinc-900" : "text-zinc-700",
+                      )}
+                    >
+                      {item.label}
+                    </span>
+                  </div>
+                  <span
+                    className={cn(
+                      "text-sm font-semibold",
+                      item.complete ? "text-emerald-500" : "text-amber-500",
+                    )}
+                  >
+                    {item.complete ? "Complete" : "Pending"}
+                  </span>
+                </li>
+              );
+            }
+
+            // Cast (default) — empty/filled circles + ADD pill
+            return (
+              <li
+                key={item.key}
+                className="flex items-center justify-between gap-3"
               >
-                Physical Attributes
-              </span>
-            </div>
-          </div>
-
-          <div
-            className={`flex items-center justify-between -mx-2 px-2 py-1.5 rounded-lg transition-all duration-300 ${
-              profileMode === "upload"
-                ? "bg-blue-50/50 ring-1 ring-blue-100 scale-[1.02]"
-                : "hover:bg-zinc-50 cursor-pointer group"
-            }`}
-            onClick={() => setProfileMode("upload")}
-          >
-            <div className="flex items-center gap-2.5">
-              <div
-                className={`w-4 h-4 rounded-full border-2 bg-white transition-colors ${
-                  profileMode === "view"
-                    ? "border-amber-400"
-                    : "border-[#007FFF] animate-pulse"
-                }`}
-              ></div>
-              <span
-                className={`text-sm font-medium transition-colors ${
-                  profileMode === "upload"
-                    ? "text-[#007FFF] font-bold"
-                    : "text-zinc-900 group-hover:text-[#007FFF]"
-                }`}
-              >
-                Headshots
-              </span>
-            </div>
-            <div
-              className={`flex items-center text-[10px] font-bold px-2 py-0.5 rounded-full border transition-colors ${
-                profileMode === "upload"
-                  ? "text-[#007FFF] bg-white border-blue-200 shadow-sm"
-                  : "text-amber-600 bg-amber-50 border-amber-100"
-              }`}
-            >
-              {profileMode === "upload" ? "NOW" : "ADD"}
-            </div>
-          </div>
-
-          <div className="flex items-center justify-between group cursor-pointer hover:bg-zinc-50 -mx-2 px-2 py-1.5 rounded-lg transition-colors">
-            <div className="flex items-center gap-2.5">
-              <div className="w-4 h-4 rounded-full border-2 border-zinc-300 bg-white group-hover:border-amber-400 transition-colors"></div>
-              <span className="text-sm text-zinc-500 font-medium group-hover:text-zinc-900 transition-colors">
-                Demo Reel
-              </span>
-            </div>
-            {profileMode === "view" && (
-              <div className="flex items-center text-[10px] font-bold text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-100">
-                ADD
-              </div>
-            )}
-          </div>
-
-          <div className="flex items-center justify-between group cursor-pointer hover:bg-zinc-50 -mx-2 px-2 py-1.5 rounded-lg transition-colors">
-            <div className="flex items-center gap-2.5">
-              <div className="w-4 h-4 rounded-full border-2 border-zinc-300 bg-white group-hover:border-amber-400 transition-colors"></div>
-              <span className="text-sm text-zinc-500 font-medium group-hover:text-zinc-900 transition-colors">
-                Filmography
-              </span>
-            </div>
-            {profileMode === "view" && (
-              <div className="flex items-center text-[10px] font-bold text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-100">
-                ADD
-              </div>
-            )}
-          </div>
-        </div>
+                <div className="flex items-center gap-3 min-w-0">
+                  {item.complete ? (
+                    <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-50 border border-emerald-200 text-emerald-600">
+                      <Check className="h-3.5 w-3.5" strokeWidth={3} />
+                    </span>
+                  ) : (
+                    <span
+                      className={cn(
+                        "inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2",
+                        isNextAction
+                          ? "border-[#2D6BE3]"
+                          : "border-zinc-300",
+                      )}
+                    />
+                  )}
+                  <span
+                    className={cn(
+                      "text-sm font-semibold truncate",
+                      item.complete ? "text-zinc-900" : "text-zinc-500",
+                    )}
+                  >
+                    {item.label}
+                  </span>
+                </div>
+                {isNextAction && (
+                  <span className="text-[10px] font-bold tracking-wider px-2 py-0.5 rounded-full bg-amber-50 text-amber-600 border border-amber-200">
+                    ADD
+                  </span>
+                )}
+              </li>
+            );
+          })}
+        </ul>
       </div>
     </Card>
   );

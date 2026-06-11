@@ -1,252 +1,192 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Card } from "@/components/ui/card";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
 import { Button } from "@/components/ui/button";
-import { Separator } from "@/components/ui/seperator";
-import { Settings, X } from "lucide-react";
-import { api } from "@/lib/api/client";
-import { ProfileSectionCard } from "@/features/cast-crew/custom-ui/ProfileSectionCard";
+import { ChevronDown, Plus, Settings, X } from "lucide-react";
+import { StatusBadge } from "@/features/cast-crew/custom-ui/StatusBadge";
+import { SelectField } from "@/features/cast-crew/custom-ui/SelectField";
+import type { CastProfileFormData } from "@/features/cast-crew/types/castProfile";
+import type { CrewProfileFormData } from "@/features/cast-crew/types/crewProfile";
+import { cn } from "@/lib/utils";
 
-interface Props {
-  formData: {
-    equipments: string[];
-  };
-  onFormDataChange: (data: Partial<any>) => void;
+interface CrewEquipmentSectionProps {
+  formData: CastProfileFormData | CrewProfileFormData;
+  onFormDataChange: (
+    data: Partial<CastProfileFormData> | Partial<CrewProfileFormData>,
+  ) => void;
 }
 
-type EquipmentCategory = {
-  id: string;
-  name: string;
-  crew_equipment: { id: string; name: string }[];
-};
+// FE-only enums (BE columns TBD — see docs/backend-api-gaps.md). When BE
+// confirms the enum ids, edit these constants — the rest of the
+// component stays as-is.
+const PROFESSIONAL_EQUIPMENT_OPTIONS = [
+  { id: "yes_full_kit", name: "Yes - Full kit" },
+  { id: "yes_partial", name: "Yes - Partial equipment" },
+  { id: "no_require_rental", name: "No - Require rental" },
+];
 
-export function CrewEquipmentSection({ formData, onFormDataChange }: Props) {
-  const [categories, setCategories] = useState<EquipmentCategory[]>([]);
-  const [activeCategoryId, setActiveCategoryId] = useState<string>("");
+const VEHICLE_OPTIONS = [
+  { id: "yes_car", name: "Yes - Car" },
+  { id: "yes_two_wheeler", name: "Yes - Two-wheeler" },
+  { id: "yes_both", name: "Yes - Both" },
+  { id: "no", name: "No" },
+];
 
-  /* -------------------- FETCH EQUIPMENT -------------------- */
+export function CrewEquipmentSection({
+  formData,
+  onFormDataChange,
+}: CrewEquipmentSectionProps) {
+  const [isOpen, setIsOpen] = useState(true);
+  const [newItem, setNewItem] = useState("");
 
-  useEffect(() => {
-    const fetchEquipment = async () => {
-      try {
-        const res: any = await api.get("/audition-projects/equipment-list/");
+  const ownProfessionalEquipment =
+    ((formData as any).own_professional_equipment ?? "") as string;
+  const equipmentList = ((formData as any).equipment_list ?? []) as string[];
+  const ownVehicle = ((formData as any).own_vehicle ?? "") as string;
 
-        setCategories(res);
-
-        if (res.length > 0) {
-          setActiveCategoryId(res[0].id);
-        }
-      } catch (err) {
-        console.error("Failed to load equipment list", err);
-      }
-    };
-
-    fetchEquipment();
-  }, []);
-
-  /* -------------------- LOOKUP MAP (ID → NAME) -------------------- */
-
-  const equipmentMap = useMemo(() => {
-    const map = new Map<string, string>();
-    categories.forEach((category) => {
-      category.crew_equipment.forEach((eq) => {
-        map.set(eq.id, eq.name);
-      });
-    });
-    return map;
-  }, [categories]);
-
-  const getEquipmentNameById = (id: string) => equipmentMap.get(id) ?? id;
-
-  /* -------------------- HELPERS -------------------- */
-
-  const isSelected = (id: string) => formData.equipments?.includes(id);
-
-  const toggleEquipment = (id: string) => {
-    const current = formData.equipments || [];
-
+  const addItem = (raw: string) => {
+    const name = raw.trim();
+    if (!name) return;
+    if (equipmentList.some((e) => e.toLowerCase() === name.toLowerCase()))
+      return;
     onFormDataChange({
-      equipments: current.includes(id)
-        ? current.filter((e) => e !== id)
-        : [...current, id],
-    });
+      equipment_list: [...equipmentList, name],
+    } as any);
+    setNewItem("");
   };
 
-  const toggleSelectAllForActiveCategory = () => {
-    if (!activeCategory) return;
+  const removeItem = (name: string) => {
+    onFormDataChange({
+      equipment_list: equipmentList.filter((e) => e !== name),
+    } as any);
+  };
 
-    const current = formData.equipments || [];
-    const activeIds = activeCategory.crew_equipment.map((eq) => eq.id);
-
-    const allSelected = activeIds.every((id) => current.includes(id));
-
-    if (allSelected) {
-      // Unselect all in this category
-      onFormDataChange({
-        equipments: current.filter((id) => !activeIds.includes(id)),
-      });
-    } else {
-      // Select all (avoid duplicates)
-      const merged = Array.from(new Set([...current, ...activeIds]));
-      onFormDataChange({
-        equipments: merged,
-      });
+  const handleAddKey = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      addItem(newItem);
     }
   };
 
-  const clearAll = () => {
-    onFormDataChange({ equipments: [] });
-  };
-
-  const activeCategory = categories.find((c) => c.id === activeCategoryId);
-
-  /* -------------------- UI -------------------- */
+  // No required fields in this section per the design (no `*` markers).
+  // Section is "Completed" once the user has either picked an equipment
+  // option, added one chip, or picked a vehicle option.
+  const isCompleted = useMemo(() => {
+    return (
+      !!ownProfessionalEquipment || equipmentList.length > 0 || !!ownVehicle
+    );
+  }, [ownProfessionalEquipment, equipmentList.length, ownVehicle]);
 
   return (
-    <div className="space-y-6 px-5 pt-6">
-      {/* SELECTED EQUIPMENT */}
-      {formData.equipments?.length > 0 && (
-        <div className="pb-3 border-b rounded">
-          <div className="flex items-center justify-between mb-2">
-            <p className="text-xs font-semibold text-zinc-700">
-              Selected Equipment ({formData.equipments.length})
-            </p>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-6 text-xs text-red-600"
-              onClick={clearAll}
-            >
-              Clear All
-            </Button>
-          </div>
-
-          <div className="flex flex-wrap gap-2">
-            {formData.equipments.map((id) => (
-              <div
-                key={id}
-                className="inline-flex items-center pl-3 pr-2 py-1.5 bg-white border border-zinc-200 rounded-lg text-sm shadow-sm hover:border-zinc-300 transition-colors"
-              >
-                {/* Name */}
-                <span className="font-medium text-zinc-900">
-                  {getEquipmentNameById(id)}
-                </span>
-
-                {/* Divider */}
-                <span className="mx-2 ml-2.5 w-px h-3 bg-zinc-200" />
-
-                {/* Remove Button */}
-                <button
-                  onClick={() => toggleEquipment(id)}
-                  className="p-0.5 text-zinc-400 hover:text-red-600 hover:bg-red-50 rounded-full transition-colors"
-                  aria-label={`Remove ${getEquipmentNameById(id)}`}
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            ))}
-          </div>
+    <Card className="border-zinc-200 rounded-2xl shadow-sm overflow-hidden bg-white">
+      {/* Header — same chrome as every other section card */}
+      <button
+        type="button"
+        onClick={() => setIsOpen((v) => !v)}
+        className="w-full flex items-center justify-between px-6 py-5 hover:bg-zinc-50/50 transition-colors"
+      >
+        <div className="flex items-center gap-3">
+          <Settings className="w-6 h-6 p-1 text-[#007FFF] bg-blue-50 rounded-md" />
+          <h3 className="text-lg font-bold text-zinc-900 tracking-tight">
+            Equipment &amp; Gear Owned
+          </h3>
+          <StatusBadge completed={isCompleted} />
         </div>
-      )}
+        <ChevronDown
+          className={cn(
+            "w-5 h-5 text-zinc-400 transition-transform duration-200",
+            isOpen ? "rotate-180" : "rotate-0",
+          )}
+        />
+      </button>
 
-      {/* CATEGORY TABS */}
-      <div className="border-b border-zinc-200">
-        <div className="flex items-center overflow-x-auto no-scrollbar">
-          {categories.map((cat, index) => (
-            <div key={cat.id} className="flex items-center shrink-0">
-              <button
-                onClick={() => setActiveCategoryId(cat.id)}
-                className={`relative px-8 pb-2.5 text-sm font-semibold transition-all whitespace-nowrap ${
-                  activeCategoryId === cat.id
-                    ? "text-[#007FFF]"
-                    : "text-zinc-500 hover:text-zinc-900"
-                }`}
-              >
-                {cat.name}
-                {activeCategoryId === cat.id && (
-                  <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#007FFF] rounded-t-full" />
-                )}
-              </button>
-              {index < categories.length - 1 && (
-                <div className="h-4 w-px bg-zinc-300" />
-              )}
-            </div>
-          ))}
-        </div>
-      </div>
+      {isOpen && (
+        <>
+          <Separator className="bg-zinc-100" />
+          <div className="px-6 py-6 space-y-6">
+            {/* Own Professional Equipment? — select */}
+            <SelectField
+              label="Own Professional Equipment?"
+              options={PROFESSIONAL_EQUIPMENT_OPTIONS}
+              value={ownProfessionalEquipment}
+              onValueChange={(value) =>
+                onFormDataChange({
+                  own_professional_equipment: value,
+                } as any)
+              }
+              placeholder="Select"
+            />
 
-      {/* EQUIPMENT LIST */}
-      <div className="">
-        <div className="flex items-center justify-between mb-3">
-          <h4 className="text-zinc-900 font-medium text-sm">
-            {activeCategory?.name}
-          </h4>
-
-          <button
-            onClick={toggleSelectAllForActiveCategory}
-            className="border border-zinc-100 font-medium px-2 rounded-sm text-xs bg-zinc-50/80 p-0.5 text-gray-500/90 hover:bg-zinc-100 transition"
-          >
-            {activeCategory?.crew_equipment.every((eq) =>
-              formData.equipments?.includes(eq.id),
-            )
-              ? "Unselect all"
-              : "Select all that apply"}
-          </button>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-          {activeCategory?.crew_equipment.map((eq) => {
-            const selected = isSelected(eq.id);
-
-            return (
-              <label
-                key={eq.id}
-                className={`relative flex items-center justify-between px-3 py-2 rounded-lg border transition-all cursor-pointer select-none ${
-                  selected
-                    ? "border-gray-100 bg-zinc-50/50 shadow-sm"
-                    : "border-zinc-200 bg-white hover:shadow-sm"
-                }`}
-              >
-                <span className="text-sm font-medium text-zinc-900">
-                  {eq.name}
-                </span>
-
-                <Checkbox
-                  checked={selected}
-                  onCheckedChange={() => toggleEquipment(eq.id)}
-                  className={`w-4 h-4 transition-colors ${
-                    selected
-                      ? "data-[state=checked]:bg-[#007FFF] data-[state=checked]:border-[#007FFF]"
-                      : ""
-                  }`}
-                />
+            {/* Equipment List — chip picker (green-tinted per design) */}
+            <div>
+              <label className="text-sm font-semibold text-zinc-700 block mb-2">
+                Equipment List
               </label>
-            );
-          })}
-        </div>
-      </div>
 
-      <Separator />
+              {equipmentList.length > 0 && (
+                <div className="flex flex-wrap gap-2 mb-3">
+                  {equipmentList.map((name) => (
+                    // Matches the Cast SkillTag style used throughout
+                    // the form — white bg, zinc border, zinc text, with
+                    // a zinc close button that flips red on hover.
+                    <span
+                      key={name}
+                      className="inline-flex items-center pl-3 pr-2 py-1.5 bg-white border border-zinc-200 rounded-lg text-sm shadow-sm group hover:border-zinc-300 transition-colors"
+                    >
+                      <span className="font-medium text-zinc-900">{name}</span>
+                      <button
+                        type="button"
+                        onClick={() => removeItem(name)}
+                        className="ml-2 p-0.5 text-zinc-400 hover:text-red-600 hover:bg-red-50 rounded-full transition-colors"
+                        aria-label={`Remove ${name}`}
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              )}
 
-      {/* INFO */}
-      <div className="bg-blue-50/50 rounded-lg border border-blue-100 p-3 flex items-start gap-2.5">
-        <div className="bg-blue-100 rounded-full p-1 mt-0.5">
-          <Settings className="w-3.5 h-3.5 text-[#007FFF]" />
-        </div>
-        <div>
-          <h5 className="text-[#007FFF] font-medium text-xs uppercase tracking-wide mb-0.5">
-            Equipment Proficiency
-          </h5>
-          <p className="text-blue-700/80 text-xs leading-relaxed">
-            Select the professional gear you are certified to operate. This
-            helps productions match you with the right technical requirements.
-          </p>
-        </div>
-      </div>
-    </div>
+              <div className="flex gap-2 items-stretch">
+                <input
+                  type="text"
+                  value={newItem}
+                  onChange={(e) => setNewItem(e.target.value)}
+                  onKeyDown={handleAddKey}
+                  placeholder="e.g., Camera model, lenses, microphones, lighting kits..."
+                  className="flex-1 min-w-0 h-11 rounded-xl border border-zinc-200 bg-zinc-50/50 px-4 text-sm text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-[#007FFF] focus:ring-2 focus:ring-[#007FFF]/10 focus:bg-white transition-all"
+                />
+                <Button
+                  type="button"
+                  onClick={() => addItem(newItem)}
+                  variant="outline"
+                  className="rounded-xl h-11 px-4 border-zinc-200 text-zinc-700 hover:bg-zinc-50 hover:text-zinc-900"
+                  aria-label="Add equipment"
+                >
+                  <Plus className="w-4 h-4" />
+                </Button>
+              </div>
+
+              <p className="text-xs text-zinc-500 mt-2">
+                List all professional equipment and gear you own
+              </p>
+            </div>
+
+            {/* Own Vehicle for Transport? — select */}
+            <SelectField
+              label="Own Vehicle for Transport?"
+              options={VEHICLE_OPTIONS}
+              value={ownVehicle}
+              onValueChange={(value) =>
+                onFormDataChange({ own_vehicle: value } as any)
+              }
+              placeholder="Select"
+            />
+          </div>
+        </>
+      )}
+    </Card>
   );
 }
-

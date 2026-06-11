@@ -1,8 +1,10 @@
 "use client";
 
-import { useState } from "react";
-import { Plus, X } from "lucide-react";
+import { useMemo, useState } from "react";
+import { Plus, X, Star, ChevronDown } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { ProfileSectionCard } from "@/features/cast-crew/custom-ui/ProfileSectionCard";
 import { TextField } from "@/features/cast-crew/custom-ui/TextField";
 import { SelectField } from "@/features/cast-crew/custom-ui/SelectField";
@@ -10,6 +12,7 @@ import { TextareaField } from "@/features/cast-crew/custom-ui/TextareaField";
 import type { CastProfileFormData } from "@/features/cast-crew/types/castProfile";
 import { CrewProfileFormData } from "@/features/cast-crew/types/crewProfile";
 import { Separator } from "@/components/ui/separator";
+import { StatusBadge } from "@/features/cast-crew/custom-ui/StatusBadge";
 
 interface SkillItem {
   name: string;
@@ -24,26 +27,49 @@ interface SkillSectionProps {
   items: SkillItem[];
   onAddItem: (item: SkillItem) => void;
   onRemoveItem: (name: string) => void;
+  /**
+   * When true the inline experience-level dropdown next to the input
+   * is hidden, leaving just the text field and the `+` button. Used by
+   * sections where the design doesn't capture a level (e.g. Acting
+   * Techniques & Skills). Items added in this mode default to "Basic".
+   */
+  hideLevel?: boolean;
 }
 
 // Reusable Skill Tag Component
 export function SkillTag({
   item,
   onRemove,
+  hideLevel = false,
 }: {
   item: SkillItem;
   onRemove: (name: string) => void;
+  /** Suppress the level segment when the parent section doesn't capture
+   *  one (e.g. Acting Techniques & Skills). */
+  hideLevel?: boolean;
 }) {
+  // Show the level only when we have one AND the parent doesn't want
+  // to hide it. Either condition collapsing means we render the chip
+  // as `name × close` with no separator.
+  const showLevel = !hideLevel && !!item.experience;
   return (
     <div className="inline-flex items-center pl-3 pr-2 py-1.5 bg-white border border-zinc-200 rounded-lg text-sm shadow-sm group hover:border-zinc-300 transition-colors">
       <span className="font-medium text-zinc-900">{item.name}</span>
-      <span className="mx-2 w-px h-3 bg-zinc-200"></span>
-      <span className="text-zinc-500 text-xs uppercase tracking-wide font-medium">
-        {item.experience}
-      </span>
+      {showLevel && (
+        <>
+          <span className="mx-2 w-px h-3 bg-zinc-200" />
+          <span className="text-zinc-500 text-xs uppercase tracking-wide font-medium">
+            {item.experience}
+          </span>
+        </>
+      )}
+      {/* Vertical separator before the × — always present so chips
+          read as `name | ×` (matches the design ref). When a level
+          segment exists, this is the second separator (`name | level | ×`). */}
+      <span className="mx-2 w-px h-3.5 bg-zinc-200" />
       <button
         onClick={() => onRemove(item.name)}
-        className="ml-2 p-0.5 text-zinc-400 hover:text-red-600 hover:bg-red-50 rounded-full transition-colors"
+        className="p-0.5 text-zinc-400 hover:text-red-600 hover:bg-red-50 rounded-full transition-colors"
       >
         <X className="w-3.5 h-3.5" />
       </button>
@@ -60,6 +86,7 @@ export function SkillSection({
   options,
   onAddItem,
   onRemoveItem,
+  hideLevel = false,
 }: SkillSectionProps) {
   const [newName, setNewName] = useState("");
   const [newLevel, setNewLevel] = useState("");
@@ -72,10 +99,26 @@ export function SkillSection({
 
   const handleAdd = () => {
     if (newName.trim()) {
-      onAddItem({ name: newName.trim(), experience: newLevel });
+      // hideLevel sections (e.g. Acting Techniques) intentionally store
+      // an empty experience so the API transformer can drop the level
+      // before sending. Other sections fall back to "Basic" if the user
+      // didn't pick one.
+      const experience = hideLevel ? "" : newLevel || "Basic";
+      onAddItem({ name: newName.trim(), experience });
       setNewName("");
       setNewLevel("Basic");
     }
+  };
+
+  // Suggestion-tag click directly commits the item to the list (instead
+  // of just pre-filling the text field for the user to confirm with `+`).
+  // Mirrors what the design implies — tap a chip, it's added.
+  const handleAddSuggestion = (name: string) => {
+    if (items.some((item) => item.name.toLowerCase() === name.toLowerCase())) {
+      return;
+    }
+    const experience = hideLevel ? "" : newLevel || "Basic";
+    onAddItem({ name, experience });
   };
 
   const handleKeyPress = (e: React.KeyboardEvent) => {
@@ -98,7 +141,12 @@ export function SkillSection({
         {items.length > 0 ? (
           <div className="flex flex-wrap gap-2">
             {items.map((item) => (
-              <SkillTag key={item.name} item={item} onRemove={onRemoveItem} />
+              <SkillTag
+                key={item.name}
+                item={item}
+                onRemove={onRemoveItem}
+                hideLevel={hideLevel}
+              />
             ))}
           </div>
         ) : (
@@ -107,9 +155,12 @@ export function SkillSection({
           </h1>
         )}
 
-        {/* Add New Skill - Using TextField & SelectField Components */}
+        {/* Add New Skill — input + (optional Level) + add button. The
+            Level select is suppressed when `hideLevel` is set so the
+            text input occupies the row's whole width (matches the
+            Acting Techniques & Skills design). */}
         <div className="flex gap-2 items-end">
-          <div className="flex-1">
+          <div className="flex-1 min-w-0">
             <TextField
               label=""
               value={newName}
@@ -119,14 +170,23 @@ export function SkillSection({
               className="rounded-lg border-zinc-200 h-10"
             />
           </div>
-          <SelectField
-            label=""
-            value={newLevel}
-            onValueChange={(v) => setNewLevel(v)}
-            options={options ?? OPTIONS}
-            placeholder="Level"
-            className="rounded-lg border-zinc-200 h-10 w-36"
-          />
+          {!hideLevel && (
+            // SelectField's outer wrapper hard-codes `w-full` internally
+            // — without a fixed-width, shrink-0 wrapper here it claims
+            // 100% basis in the flex row and squeezes the text input
+            // (flex-1 + min-w-0) down to 0 width, which is what produced
+            // the "no input field" bug.
+            <div className="w-36 shrink-0">
+              <SelectField
+                label=""
+                value={newLevel}
+                onValueChange={(v) => setNewLevel(v)}
+                options={options ?? OPTIONS}
+                placeholder="Level"
+                className="rounded-lg border-zinc-200 h-10"
+              />
+            </div>
+          )}
           <Button
             onClick={handleAdd}
             variant="outline"
@@ -147,7 +207,14 @@ export function SkillSection({
             {availableSuggestions.map((tag) => (
               <button
                 key={tag}
-                onClick={() => setNewName(tag)}
+                type="button"
+                // When a level dropdown is visible we just pre-fill the
+                // input so the user can pick a level and confirm with
+                // `+`. When level is hidden (e.g. Acting Techniques)
+                // the chip commits directly to the list.
+                onClick={() =>
+                  hideLevel ? handleAddSuggestion(tag) : setNewName(tag)
+                }
                 className="inline-flex items-center px-2.5 py-1 text-xs font-medium text-zinc-600 bg-zinc-50 border border-zinc-200 rounded-md hover:bg-zinc-100 hover:text-zinc-900 transition-colors"
               >
                 <Plus className="w-3 h-3 mr-1" />
@@ -171,14 +238,29 @@ export default function SpecialSkills({
     updates: Partial<CastProfileFormData> | Partial<CrewProfileFormData>,
   ) => void;
 }) {
+  const [isOpen, setIsOpen] = useState(true);
   const specialSkills = formData.other_skills.special_skills || {};
   const dances = specialSkills["Dance Style"] || [];
   const instruments = specialSkills["Musical Instrument"] || [];
   const technicalSkills = specialSkills["Technical Skills"] || [];
   const otherSkills = formData.other_skills?.other_skills || "";
 
-  const toExperience = (level: SkillItem["experience"]) =>
-    level === "Professional" ? "Experienced" : level;
+  // Section is "Completed" once the user has added at least one entry
+  // in any sub-section (any chip OR free-text Other Skills). Matches
+  // the completion semantics the parent CastProfile was computing.
+  const isCompleted = useMemo(() => {
+    return (
+      !!otherSkills.trim() ||
+      dances.length > 0 ||
+      instruments.length > 0 ||
+      technicalSkills.length > 0
+    );
+  }, [otherSkills, dances.length, instruments.length, technicalSkills.length]);
+
+  // Note: previously these handlers remapped `Professional → Experienced`
+  // via a stale `toExperience` helper. The SkillSection now uses
+  // [Basic, Intermediate, Professional] options consistently, so we
+  // pass the level through verbatim — no relabel.
 
   const handleAddDance = (item: SkillItem) => {
     onFormDataChange({
@@ -188,7 +270,7 @@ export default function SpecialSkills({
           ...specialSkills,
           "Dance Style": [
             ...(specialSkills["Dance Style"] || []),
-            { name: item.name, experience: toExperience(item.experience) },
+            { name: item.name, experience: item.experience },
           ],
         },
       },
@@ -217,7 +299,7 @@ export default function SpecialSkills({
           ...specialSkills,
           "Musical Instrument": [
             ...(specialSkills["Musical Instrument"] || []),
-            { name: item.name, experience: toExperience(item.experience) },
+            { name: item.name, experience: item.experience },
           ],
         },
       },
@@ -246,7 +328,7 @@ export default function SpecialSkills({
           ...specialSkills,
           "Technical Skills": [
             ...(specialSkills["Technical Skills"] || []),
-            { name: item.name, experience: toExperience(item.experience) },
+            { name: item.name, experience: item.experience },
           ],
         },
       },
@@ -277,9 +359,34 @@ export default function SpecialSkills({
   };
 
   return (
-    <div className="space-y-6 px-5 pt-6">
-      <SkillSection
-        title="Dance Styles"
+    <Card className="border-zinc-200 rounded-2xl shadow-sm overflow-hidden bg-white">
+      {/* Header — collapsible toggle */}
+      <button
+        type="button"
+        onClick={() => setIsOpen((v) => !v)}
+        className="w-full flex items-center justify-between px-6 py-5 hover:bg-zinc-50/50 transition-colors"
+      >
+        <div className="flex items-center gap-3">
+          <Star className="w-6 h-6 p-1 text-[#007FFF] bg-blue-50 rounded-md" />
+          <h3 className="text-lg font-bold text-zinc-900 tracking-tight">
+            Special Skills &amp; Talents
+          </h3>
+          <StatusBadge completed={isCompleted} />
+        </div>
+        <ChevronDown
+          className={cn(
+            "w-5 h-5 text-zinc-400 transition-transform duration-200",
+            isOpen ? "rotate-180" : "rotate-0",
+          )}
+        />
+      </button>
+
+      {isOpen && (
+        <>
+          <Separator className="bg-zinc-100" />
+          <div className="px-6 py-6 space-y-6">
+            <SkillSection
+              title="Dance Styles"
         placeholder="e.g., Kathak, Salsa, Breakdance..."
         suggestions={[
           "Bollywood",
@@ -338,13 +445,16 @@ export default function SpecialSkills({
 
       <Separator />
 
-      <TextareaField
-        label="Other Special Skills"
-        placeholder="Magic tricks, juggling, ventriloquism, animal handling, driving (car/bike/heavy vehicles), water sports, aerial skills, fire skills, etc."
-        value={otherSkills}
-        onChange={(e) => handleOtherSkillsChange(e.target.value)}
-        className="min-h-[100px]"
-      />
-    </div>
+            <TextareaField
+              label="Other Special Skills"
+              placeholder="Magic tricks, juggling, ventriloquism, animal handling, driving (car/bike/heavy vehicles), water sports, aerial skills, fire skills, etc."
+              value={otherSkills}
+              onChange={(e) => handleOtherSkillsChange(e.target.value)}
+              className="min-h-25"
+            />
+          </div>
+        </>
+      )}
+    </Card>
   );
 }

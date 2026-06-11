@@ -22,8 +22,116 @@ export function transformBaseProfileToFormData(
   if (formData.user?.sub_department)
     data.append("user[sub_department]", formData.user.sub_department);
 
+  if (formData.user?.email) data.append("user[email]", formData.user.email);
+
+  if (formData.user?.mobile)
+    data.append("user[mobile]", formData.user.mobile);
+
+  if (formData.user?.designation)
+    data.append("user[designation]", formData.user.designation);
+
   // Screen name
   if (formData.screen_name) data.append("screen_name", formData.screen_name);
+
+  // Contact channels (Crew Basic Info). `alternate_phone` is FE-only
+  // for now — BE will ignore it silently until the column is added.
+  if (formData.whatsapp_number !== undefined)
+    data.append("whatsapp_number", formData.whatsapp_number ?? "");
+  if (formData.alternate_phone !== undefined)
+    data.append("alternate_phone", formData.alternate_phone ?? "");
+
+  // Location & Availability (Crew). Flat top-level strings — the three
+  // enum-typed fields ship the option `id` directly per Swagger.
+  if (formData.location !== undefined)
+    data.append("location", formData.location ?? "");
+  if (formData.address !== undefined)
+    data.append("address", formData.address ?? "");
+  if (formData.willing_relocate)
+    data.append("willing_relocate", formData.willing_relocate);
+  if (formData.willing_travel)
+    data.append("willing_travel", formData.willing_travel);
+  if (formData.availability)
+    data.append("availability", formData.availability);
+
+  // Department & Role extras (Crew). FE-only fields BE will pick up
+  // once the columns are added — sent as flat top-level strings.
+  if (formData.secondary_department !== undefined)
+    data.append("secondary_department", formData.secondary_department ?? "");
+  if (formData.secondary_role !== undefined)
+    data.append("secondary_role", formData.secondary_role ?? "");
+  if (formData.specializations !== undefined)
+    data.append("specializations", formData.specializations ?? "");
+
+  // Professional Experience extras (Crew). FE-only until BE adds the
+  // columns. `projects_completed` is a count; the other three are enum
+  // strings.
+  if (formData.projects_completed !== undefined)
+    data.append(
+      "projects_completed",
+      String(formData.projects_completed ?? ""),
+    );
+  if (formData.team_management)
+    data.append("team_management", formData.team_management);
+  if (formData.budget_management)
+    data.append("budget_management", formData.budget_management);
+  if (formData.preferred_work_type)
+    data.append("preferred_work_type", formData.preferred_work_type);
+
+  // Technical Skills & Software Proficiency (Crew). FE-only until BE
+  // wires the columns. Arrays are JSON-stringified so BE can deserialise
+  // them with json.loads — same pattern as acting_level.
+  if (formData.software_tools)
+    data.append("software_tools", JSON.stringify(formData.software_tools));
+  if (formData.operating_systems)
+    data.append(
+      "operating_systems",
+      JSON.stringify(formData.operating_systems),
+    );
+  if (formData.coding_languages !== undefined)
+    data.append("coding_languages", formData.coding_languages ?? "");
+
+  // Equipment & Gear Owned (Crew). FE-only until BE wires the columns.
+  // `equipment_list` is JSON-stringified for the same `x-nullable: true`
+  // Object pattern BE uses for `acting_level` / `software_tools`.
+  if (formData.own_professional_equipment)
+    data.append(
+      "own_professional_equipment",
+      formData.own_professional_equipment,
+    );
+  if (formData.equipment_list)
+    data.append("equipment_list", JSON.stringify(formData.equipment_list));
+  if (formData.own_vehicle) data.append("own_vehicle", formData.own_vehicle);
+
+  // Education & Training (Crew). FE-only until BE wires the columns.
+  if (formData.film_institution !== undefined)
+    data.append("film_institution", formData.film_institution ?? "");
+  if (formData.degree !== undefined)
+    data.append("degree", formData.degree ?? "");
+  if (formData.graduation_year !== undefined)
+    data.append("graduation_year", formData.graduation_year ?? "");
+  if (formData.other_education !== undefined)
+    data.append("other_education", formData.other_education ?? "");
+
+  // Union & Industry Memberships (Crew). FE-only until BE wires.
+  if (formData.other_memberships !== undefined)
+    data.append("other_memberships", formData.other_memberships ?? "");
+
+  // Documents & Portfolio Samples (Crew). Only freshly-selected `File`
+  // objects are sent on save — already-persisted entries (`{url}` shape)
+  // are skipped so we don't re-upload the same blob every PATCH.
+  if (formData.resume_file instanceof File) {
+    data.append("resume_file", formData.resume_file);
+  }
+  if (Array.isArray(formData.certificate_files)) {
+    formData.certificate_files.forEach((entry, idx) => {
+      if (entry instanceof File) {
+        data.append(`certificate_files[${idx}]`, entry);
+      }
+    });
+  }
+  if (formData.id_proof_file instanceof File) {
+    data.append("id_proof_file", formData.id_proof_file);
+  }
 
   // Location
   if (formData.state) data.append("state", formData.state);
@@ -32,6 +140,13 @@ export function transformBaseProfileToFormData(
 
   // About
   if (formData.about_user) data.append("about_user", formData.about_user);
+
+  // Workshop is a flat top-level string. Certification is cast-only
+  // and appended inside the cast transformer because Crew already has
+  // its own structured certification model.
+  if (formData.workshop !== undefined) {
+    data.append("workshop", formData.workshop ?? "");
+  }
 
   // Images (only append if files exist)
   const newImages = formData.gallery?.filter((img) => img.raw instanceof File);
@@ -106,6 +221,10 @@ export function transformBaseProfileToFormData(
   if (formData.agency_showreel)
     data.append("agency_showreel", formData.agency_showreel);
   if (formData.other_link) data.append("other_link", formData.other_link);
+  if (formData.behance_dribbble)
+    data.append("behance_dribbble", formData.behance_dribbble);
+  if (formData.vimeo_portfolio !== undefined)
+    data.append("vimeo_portfolio", formData.vimeo_portfolio ?? "");
 
   // Manager / Agent
   if (formData.contact_person)
@@ -129,9 +248,40 @@ export function initializeEmptyFormData(): CastProfileFormData {
       dob: "",
       department: "",
       sub_department: "",
+      email: "",
+      mobile: "",
+      designation: "",
     },
     image: "",
     screen_name: "",
+    whatsapp_number: "",
+    alternate_phone: "",
+    location: "",
+    address: "",
+    willing_relocate: "",
+    willing_travel: "",
+    availability: "",
+    secondary_department: "",
+    secondary_role: "",
+    specializations: "",
+    projects_completed: "",
+    team_management: "",
+    budget_management: "",
+    preferred_work_type: "",
+    software_tools: [],
+    operating_systems: [],
+    coding_languages: "",
+    own_professional_equipment: "",
+    equipment_list: [],
+    own_vehicle: "",
+    film_institution: "",
+    degree: "",
+    graduation_year: "",
+    other_education: "",
+    other_memberships: "",
+    resume_file: null,
+    certificate_files: [],
+    id_proof_file: null,
     playing_age_min: 0,
     playing_age_max: 0,
     ethnicity: "",
@@ -156,8 +306,10 @@ export function initializeEmptyFormData(): CastProfileFormData {
       clothing_size: "",
       visible_tatoo: "no",
       piercing: "none",
+      features: "",
     },
     experience: null,
+    workshop: "",
     qualification: [],
     other_skills: {
       special_skills: {},
@@ -182,6 +334,8 @@ export function initializeEmptyFormData(): CastProfileFormData {
     gallery: [],
     agency_showreel: "",
     other_link: "",
+    behance_dribbble: "",
+    vimeo_portfolio: "",
     images: [],
     contact_person: "",
     contact_person_designation: "",

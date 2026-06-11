@@ -55,6 +55,12 @@ export interface CrewProject {
   role: string;
   roleCategory: string;
   projectType: string;
+  // Backend UUIDs for the two lookup fields. Optional because older
+  // mappings of CrewProject may not have set them. The new Cast
+  // Filmography / Crew Projects tabs prefer these when present so that
+  // the Add/Edit dialog binds Select fields to UUIDs instead of names.
+  projectTypeId?: string;
+  roleCategoryId?: string;
   month: string;
   year: string;
   productionHouse: string;
