@@ -88,7 +88,7 @@ export default function Topbar({
   leftSlot,
   rightSlot,
 }: TopbarProps) {
-  const { data: session } = useSession();
+  const { status: sessionStatus } = useSession();
   const router = useRouter();
   const { selectedMovie } = useAuditionStore();
   // Movie can be stored either flat ({ title }) or nested ({ movie: { title } })
@@ -107,7 +107,7 @@ export default function Topbar({
     const checkTrial = async () => {
       try {
         const response = await producerPlansAPI.getUserProfile();
-        const profile = response?.data;
+        const profile = response?.data ?? response;
         // This badge is "you're in a trial" — show only for TRIAL_ACTIVE,
         // not for paid ACTIVE users. Legacy `in_trial_period` kept as a
         // fallback. The badge stays off for NEW/EXPIRED/CANCELLED.
@@ -132,8 +132,9 @@ export default function Topbar({
         console.error("Failed to fetch trial info in topbar:", error);
       }
     };
-    if (session) checkTrial();
-  }, [session]);
+    if (sessionStatus !== "authenticated") return;
+    checkTrial();
+  }, [sessionStatus]);
 
   return (
     <header className="sticky top-0 z-30 flex justify-between items-center px-6 h-14 bg-white border-b border-gray-100">

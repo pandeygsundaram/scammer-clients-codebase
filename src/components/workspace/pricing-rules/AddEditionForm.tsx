@@ -88,7 +88,7 @@ export function AddEditionForm({
     </Button>
   </PopoverTrigger>
 
-<PopoverContent className="w-auto p-0 bg-white z-[9999]" align="start">
+<PopoverContent className="w-auto rounded-xl border border-slate-200 bg-white p-0 shadow-[0_12px_32px_rgba(15,23,42,0.16)] z-[9999]" align="start" sideOffset={6}>
   <Calendar2
     mode="single"
     selected={form.date ?? undefined}

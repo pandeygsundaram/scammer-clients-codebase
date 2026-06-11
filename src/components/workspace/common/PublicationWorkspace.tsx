@@ -95,6 +95,7 @@ export function PublicationWorkspace({
           selectedCityNames={workspace.selectedCityNames}
           activeMainTab={activeMainTab}
           setActiveMainTab={setActiveMainTab}
+          onImageUpload={workspace.handlePublicationImageUpload}
         />
 
         <WorkspaceTabs

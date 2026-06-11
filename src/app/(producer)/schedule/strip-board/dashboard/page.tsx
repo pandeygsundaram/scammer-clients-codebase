@@ -1,6 +1,6 @@
 import { auth } from "@/lib/auth/authConfig";
 import { redirect } from "next/navigation";
-import StripBoardDashboard from "@/components/schedule/stripboard/StripBoardDashboard";
+import StripBoardDashboardClient from "./StripBoardDashboardClient";
 import { ScheduleTopbarSlot } from "../../ScheduleTopbarSlot";
 
 export default async function StripBoardDashboardPage() {
@@ -11,7 +11,7 @@ export default async function StripBoardDashboardPage() {
     <>
       <ScheduleTopbarSlot projectName="Project Name" version="V2" />
       <main className="flex flex-col overflow-hidden" style={{ height: "calc(100vh - 60px)" }}>
-        <StripBoardDashboard />
+        <StripBoardDashboardClient />
       </main>
     </>
   );

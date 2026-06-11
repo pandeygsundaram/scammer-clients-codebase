@@ -17,7 +17,7 @@ export const billingKeys = {
   all: ['billing'] as const,
   subscription: () => [...billingKeys.all, 'subscription'] as const,
   transactions: () => [...billingKeys.all, 'transactions'] as const,
-  paymentDetails: () => [...billingKeys.all, 'payment-details'] as const,
+  billingDetails: () => [...billingKeys.all, 'billing-details'] as const,
 };
 
 // ─── useSubscriptionDetails ───────────────────────────────────────────────────
@@ -26,9 +26,7 @@ export function useSubscriptionDetails() {
   return useQuery({
     queryKey: billingKeys.subscription(),
     queryFn: async () => {
-      console.log('[useSubscriptionDetails] Fetching subscription details...');
       const data = await getSubscriptionDetails();
-      console.log('[useSubscriptionDetails] Subscription data:', data);
       return data;
     },
     staleTime: 5 * 60 * 1000, // 5 minutes
@@ -42,9 +40,7 @@ export function useTransactionDetails() {
   return useQuery({
     queryKey: billingKeys.transactions(),
     queryFn: async () => {
-      console.log('[useTransactionDetails] Fetching transaction history...');
       const data = await getTransactionDetails();
-      console.log('[useTransactionDetails] Transactions:', data.results.length);
       return data;
     },
     staleTime: 2 * 60 * 1000, // 2 minutes
@@ -52,48 +48,49 @@ export function useTransactionDetails() {
   });
 }
 
-// ─── usePaymentDetails ────────────────────────────────────────────────────────
-// Fetches payment/billing details
+// ─── useBillingDetails ────────────────────────────────────────────────────────
+// Fetches billing details (billing address for subscription)
 // Note: This may fail for trial users who haven't set up billing yet
-export function usePaymentDetails() {
+export function useBillingDetails() {
   return useQuery({
-    queryKey: billingKeys.paymentDetails(),
+    queryKey: billingKeys.billingDetails(),
     queryFn: async () => {
-      console.log('[usePaymentDetails] Fetching payment details...');
       try {
         const data = await getPaymentDetails();
-        console.log('[usePaymentDetails] Payment details loaded');
         return data;
       } catch (error) {
-        console.info('[usePaymentDetails] No payment details yet (likely trial user)');
         // Return null for trial users without billing setup
         return null;
       }
     },
     staleTime: 5 * 60 * 1000, // 5 minutes
     gcTime: 10 * 60 * 1000,   // 10 minutes
-    retry: false, // Don't retry if payment details don't exist
+    retry: false, // Don't retry if billing details don't exist
+    refetchOnWindowFocus: true, // Refetch when tab is focused
   });
 }
 
-// ─── useUpdatePaymentDetails ──────────────────────────────────────────────────
-// Updates payment/billing details
-export function useUpdatePaymentDetails() {
+// ─── useUpdateBillingDetails ──────────────────────────────────────────────────
+// Updates billing details (billing address for subscription)
+export function useUpdateBillingDetails() {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: (formData: FormData) => {
-      console.log('[useUpdatePaymentDetails] Updating payment details...');
       return patchPaymentDetails(formData);
     },
-    onSuccess: (data) => {
-      console.log('[useUpdatePaymentDetails] Success! Invalidating queries...', data);
-      // Invalidate payment details query to trigger refetch
-      queryClient.invalidateQueries({ queryKey: billingKeys.paymentDetails() });
-      console.log('[useUpdatePaymentDetails] Queries invalidated');
+    onSuccess: (responseData) => {
+      // Update cache with new data (immediate update)
+      queryClient.setQueryData(billingKeys.billingDetails(), responseData);
+      
+      // Invalidate ONLY billing details query (not subscription or transactions)
+      queryClient.invalidateQueries({ 
+        queryKey: billingKeys.billingDetails(),
+        exact: true, // Only invalidate this exact query, not child queries
+      });
     },
     onError: (error) => {
-      console.error('[useUpdatePaymentDetails] Error:', error);
+      // Error will be handled by the component
     },
   });
 }

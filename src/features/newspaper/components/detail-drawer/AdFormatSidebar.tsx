@@ -43,7 +43,7 @@ export function AdFormatSidebar({
         </h4>
       </div>
 
-      <ScrollArea className="flex-1 bg-slate-50/50">
+      <ScrollArea className="flex-1 bg-slate-50/50 overflow-y-scroll">
         <div className="p-4 space-y-4 pb-6">
           {isLoading ? (
             <LoadingSpinner />
@@ -158,7 +158,7 @@ function FormatButton({
         <div className="flex-1 min-w-0">
           <div className="flex justify-between items-start gap-2">
             <div className="flex-1 min-w-0">
-              <div className={`text-[12px] font-medium  truncate ${isSelected ? 'text-[#4880FF]' : 'text-[#45556C]'}`}>
+              <div className={`text-[12px] font-[600]  truncate ${isSelected ? 'text-[#4880FF]' : 'text-[#45556C]'}`}>
                 {getFormatDisplayName(format)}
               </div>
               {format.dimensions && (

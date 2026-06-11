@@ -5,6 +5,11 @@
 
 import axios from 'axios';
 
+let cachedAuthToken: string | null = null;
+let cachedAuthTokenAt = 0;
+let authTokenRequest: Promise<string | null> | null = null;
+const AUTH_TOKEN_TTL_MS = 15_000;
+
 /**
  * Get authentication token from NextAuth session
  * This fetches the token from the server-side session via API endpoint
@@ -14,39 +19,60 @@ export async function getAuthToken(): Promise<string | null> {
     return null;
   }
 
-  try {
-    // Fetch token from NextAuth API endpoint using raw axios to avoid circular dependency
-    const response = await axios.get('/api/auth/get-token', {
-      withCredentials: true,
-      headers: {
-        'Cache-Control': 'no-cache',
-        'Pragma': 'no-cache',
-        'Expires': '0',
-      },
-    });
-
-    const data = response.data;
-
-    if (data.token) {
-      console.log('✅ Auth token retrieved from session');
-      return data.token;
-    }
-
-    return null;
-  } catch (error: any) {
-    if (error.response && error.response.status === 401) {
-      console.warn('⚠️ Not authenticated. Redirecting to login...');
-      const currentPath = window.location.pathname;
-      const isAuthPage = currentPath.startsWith('/auth/') || currentPath === '/auth';
-
-      if (!isAuthPage) {
-        window.location.href = '/auth/login';
-      }
-    } else {
-      console.error('❌ Error fetching auth token:', error);
-    }
-    return null;
+  const now = Date.now();
+  if (cachedAuthToken && now - cachedAuthTokenAt < AUTH_TOKEN_TTL_MS) {
+    return cachedAuthToken;
   }
+
+  if (authTokenRequest) {
+    return authTokenRequest;
+  }
+
+  authTokenRequest = (async () => {
+    try {
+      // Fetch token from NextAuth API endpoint using raw axios to avoid circular dependency
+      const response = await axios.get('/api/auth/get-token', {
+        withCredentials: true,
+        headers: {
+          'Cache-Control': 'no-cache',
+          'Pragma': 'no-cache',
+          'Expires': '0',
+        },
+      });
+
+      const data = response.data;
+
+      if (data.token) {
+        cachedAuthToken = data.token;
+        cachedAuthTokenAt = Date.now();
+        return data.token;
+      }
+
+      cachedAuthToken = null;
+      cachedAuthTokenAt = 0;
+      return null;
+    } catch (error: any) {
+      cachedAuthToken = null;
+      cachedAuthTokenAt = 0;
+
+      if (error.response && error.response.status === 401) {
+        console.warn('⚠️ Not authenticated. Redirecting to login...');
+        const currentPath = window.location.pathname;
+        const isAuthPage = currentPath.startsWith('/auth/') || currentPath === '/auth';
+
+        if (!isAuthPage) {
+          window.location.href = '/auth/login';
+        }
+      } else {
+        console.error('❌ Error fetching auth token:', error);
+      }
+      return null;
+    } finally {
+      authTokenRequest = null;
+    }
+  })();
+
+  return authTokenRequest;
 }
 
 /**
@@ -55,6 +81,11 @@ export async function getAuthToken(): Promise<string | null> {
 export async function getAuthTokenSilent(): Promise<string | null> {
   if (typeof window === 'undefined') return null;
 
+  const now = Date.now();
+  if (cachedAuthToken && now - cachedAuthTokenAt < AUTH_TOKEN_TTL_MS) {
+    return cachedAuthToken;
+  }
+
   try {
     const response = await axios.get('/api/auth/get-token', {
       withCredentials: true,
@@ -66,8 +97,12 @@ export async function getAuthTokenSilent(): Promise<string | null> {
     });
 
     const data = response.data;
-    return data.token || null;
+    cachedAuthToken = data.token || null;
+    cachedAuthTokenAt = cachedAuthToken ? Date.now() : 0;
+    return cachedAuthToken;
   } catch {
+    cachedAuthToken = null;
+    cachedAuthTokenAt = 0;
     return null;
   }
 }

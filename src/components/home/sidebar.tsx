@@ -16,7 +16,7 @@ interface SidebarProps {
 
 export default function Sidebar({ active = "Dashboard" }: SidebarProps) {
   const router = useRouter();
-  const { data: session } = useSession();
+  const { data: session, status: sessionStatus } = useSession();
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [trialInfo, setTrialInfo] = useState<{ inTrial: boolean; daysLeft: number }>({
@@ -28,7 +28,7 @@ export default function Sidebar({ active = "Dashboard" }: SidebarProps) {
     const checkTrial = async () => {
       try {
         const response = await producerPlansAPI.getUserProfile();
-        const profile = response?.data;
+        const profile = response?.data ?? response;
         // Sidebar trial widget — same TRIAL_ACTIVE-only semantics as the
         // topbar badge. Legacy `in_trial_period` fields are a fallback.
         const sub = profile?.subscription;
@@ -52,8 +52,9 @@ export default function Sidebar({ active = "Dashboard" }: SidebarProps) {
         console.error("Failed to fetch trial info in sidebar:", error);
       }
     };
+    if (sessionStatus !== "authenticated") return;
     checkTrial();
-  }, [session]);
+  }, [sessionStatus]);
 
   const role = session?.user?.role || "";
   const normalizedRole = role.toLowerCase();

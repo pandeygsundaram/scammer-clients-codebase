@@ -20,11 +20,11 @@ export function useBookingDeadline(mediaType: MediaType) {
   const autoSaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [configId, setConfigId] = useState<string | undefined>();
-  const [sameForAll, setSameForAll] = useState(false);
+  const [sameForAll, setSameForAll] = useState(true);
   const [deadline, setDeadline] =
     useState<DeadlineItem[]>(getDefaultDeadline());
 
-  const [savedSameForAll, setSavedSameForAll] = useState(false);
+  const [savedSameForAll, setSavedSameForAll] = useState(true);
   const [savedDeadline, setSavedDeadline] =
     useState<DeadlineItem[]>(getDefaultDeadline());
 
@@ -70,7 +70,7 @@ export function useBookingDeadline(mediaType: MediaType) {
       } else {
         const defaultDeadline = getDefaultDeadline();
 
-        setSameForAll(false);
+        setSameForAll(true);
         setDeadline(defaultDeadline);
 
         setSavedSameForAll(false);

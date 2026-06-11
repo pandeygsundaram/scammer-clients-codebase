@@ -83,7 +83,7 @@ export function useUpdateUserAccount() {
       queryClient.invalidateQueries({ queryKey: userAccountKeys.all });
     },
     onError: (error) => {
-      console.error('[useUpdateUserAccount] Error:', error);
+      // Error will be handled by the component
     },
   });
 }

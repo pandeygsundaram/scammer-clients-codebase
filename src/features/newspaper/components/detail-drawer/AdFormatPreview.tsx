@@ -9,16 +9,36 @@ import { formatDimStr, getCategoryLower, getCategoryName, getFormatImages, isCus
 export function AdFormatPreview({
   format,
   selectedCustomDim,
+  images: providedImages,
+  selectedImageIndex,
+  onSelectImage,
   showEnlargeButton = false,
 }: {
   format?: EnrichedAdFormat;
   selectedCustomDim?: CustomDimension | null;
+  images?: Array<{ id?: string; image: string }>;
+  selectedImageIndex?: number;
+  onSelectImage?: (index: number) => void;
   showEnlargeButton?: boolean;
 }) {
   const [isZoomed, setIsZoomed] = useState(false);
-  const [activeImage, setActiveImage] = useState(0);
+  const [internalActiveImage, setInternalActiveImage] = useState(0);
 
-  const images = getFormatImages(format);
+  const images = providedImages ?? (selectedCustomDim
+    ? getFormatImages(selectedCustomDim as any)
+    : getFormatImages(format));
+  const requestedImageIndex = selectedImageIndex ?? internalActiveImage;
+  const activeImage = images.length > 0
+    ? Math.min(requestedImageIndex, images.length - 1)
+    : 0;
+  const setActiveImage = (index: number) => {
+    if (onSelectImage) {
+      onSelectImage(index);
+      return;
+    }
+
+    setInternalActiveImage(index);
+  };
   const formatName = format
     ? format.id === CUSTOM_SENTINEL
       ? 'Custom Sized Ad'
@@ -26,8 +46,10 @@ export function AdFormatPreview({
     : '';
 
   useEffect(() => {
-    setActiveImage(0);
-  }, [format?.id]);
+    if (selectedImageIndex === undefined) {
+      setInternalActiveImage(0);
+    }
+  }, [format?.id, selectedCustomDim?.id, selectedImageIndex]);
 
   const renderPlaceholder = (scaled = false) => {
     const scaleStyle = scaled ? { transform: 'scale(3.2)', transformOrigin: 'center' } : {};
@@ -112,7 +134,7 @@ export function AdFormatPreview({
         <div className="cursor-pointer" onClick={() => setIsZoomed(true)}>
           {images.length > 0 ? (
             <div className="relative w-40 h-40 rounded-lg overflow-hidden border-4 border-slate-300 shadow-lg bg-white">
-              <img src={images[activeImage]} alt={formatName} className="w-full h-full object-contain" />
+              <img src={images[activeImage]?.image} alt={formatName} className="w-full h-full object-contain" />
               {images.length > 1 && (
                 <div className="absolute bottom-1 right-1 bg-black/50 text-white text-[9px] px-1.5 py-0.5 rounded">
                   {activeImage + 1}/{images.length}
@@ -148,7 +170,7 @@ export function AdFormatPreview({
                 {images.length > 0 ? (
                   <img
                     key={activeImage}
-                    src={images[activeImage]}
+                    src={images[activeImage].image}
                     className="max-h-full max-w-full object-contain rounded-lg shadow-lg transition-all duration-300"
                     alt={`${formatName} - Image ${activeImage + 1}`}
                   />
@@ -161,13 +183,13 @@ export function AdFormatPreview({
                 <div className="w-[140px] border-l bg-white p-4 overflow-y-auto space-y-3">
                   {images.map((image, index) => (
                     <button
-                      key={image || index}
+                      key={image.id || index}
                       onClick={() => setActiveImage(index)}
                       className={`w-full rounded-lg overflow-hidden border-2 transition-all ${
                         activeImage === index ? 'border-[#4880FF] shadow-md' : 'border-slate-200 hover:border-slate-300'
                       }`}
                     >
-                      <img src={image} className="w-full h-[90px] object-contain bg-white" alt={`Thumbnail ${index + 1}`} />
+                      <img src={image.image} className="w-full h-[90px] object-contain bg-white" alt={`Thumbnail ${index + 1}`} />
                       <div className={`text-center text-[9px] py-1 font-medium ${activeImage === index ? 'text-[#4880FF] bg-[#4880FF]/5' : 'text-slate-400'}`}>
                         {index + 1}/{images.length}
                       </div>

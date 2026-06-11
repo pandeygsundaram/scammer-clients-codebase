@@ -10,6 +10,7 @@ export type MediaType = "newsagency" | "magazine";
 export interface CityItem {
   id: string;
   name: string;
+  is_custom?: boolean;
 }
 
 export interface LocationItem {
@@ -33,7 +34,8 @@ export interface AgencyProfile {
   estd_year: string | null;
   state?: LocationItem[];
   city?: LocationItem[];
-  booking_deadline:number;
+  custom_city?: string | null;
+  booking_deadline: number;
 }
 
 export interface AgencyProfileResponse {
@@ -52,33 +54,36 @@ export interface UpdateProfilePayload {
   estd_year?: string | null;
   campaign_tax?: number;
   languages?: string[];
-  image?: string;
+  image?: string | File;
   media_type?: string; // ✅ required so backend saves to the correct profile
   state?: string[];
   city?: string[];
-  booking_deadline?:number;
+  custom_city?: string;
+  booking_deadline?: number;
 }
 
 export const agencyProfileAPI = {
-getStates: async function (): Promise<LocationItem[]> {
-  try {
-    const res = await apiClient.get('/api/hoarding/state-list/') as any;
-    const json = res.data || res;
+  getStates: async function (): Promise<LocationItem[]> {
+    try {
+      const res = (await apiClient.get(
+        "/api/hoarding/state-list/?paginate=false",
+      )) as any;
+      const json = res.data || res;
 
-    return json?.data?.results || json?.results || [];
-  } catch (error) {
-    console.error("Error fetching states:", error);
-    return [];
-  }
-},
+      return json?.data?.results || json?.results || [];
+    } catch (error) {
+      console.error("Error fetching states:", error);
+      return [];
+    }
+  },
   getProfile: async function (
-    mediaType: MediaType = "newsagency"
+    mediaType: MediaType = "newsagency",
   ): Promise<AgencyProfile | null> {
     try {
-      const res = await apiClient.get('/api/newspaper/agency-profile/', {
-        params: { media_type: mediaType }
-      }) as any;
-      const json =  res;
+      const res = (await apiClient.get("/api/newspaper/agency-profile/", {
+        params: { media_type: mediaType },
+      })) as any;
+      const json = res;
 
       // ✅ Return data whenever it has an id — don't block on name being empty
       if (json.data && json.data.id) {
@@ -94,9 +99,9 @@ getStates: async function (): Promise<LocationItem[]> {
       return null;
     } catch (error: any) {
       console.error("❌ Error fetching agency profile:", error);
-      
+
       const errorData = error.response?.data || {};
-      
+
       if (errorData.errors?.agency?.[0] === "No agency found for this user") {
         return null;
       }
@@ -111,7 +116,7 @@ getStates: async function (): Promise<LocationItem[]> {
 
   updateProfile: async function (
     payload: UpdateProfilePayload,
-    mediaType: MediaType = "newsagency"
+    mediaType: MediaType = "newsagency",
   ): Promise<AgencyProfile> {
     try {
       // ✅ KEY FIX: Send media_type inside the request body.
@@ -121,34 +126,42 @@ getStates: async function (): Promise<LocationItem[]> {
       };
 
       const formData = new FormData();
-Object.entries(bodyPayload).forEach(([key, value]) => {
-  if (Array.isArray(value)) {
-    value.forEach((v, index) => {
-      if (v !== undefined && v !== null && String(v).trim() !== "") {
-        formData.append(`${key}[${index}]`, String(v));
-      }
-    });
-  } else if (
-    value !== undefined &&
-    value !== null &&
-    String(value).trim() !== ""
-  ) {
-    formData.append(key, String(value));
-  }
-});
+      Object.entries(bodyPayload).forEach(([key, value]) => {
+        if (value instanceof File) {
+          formData.append(key, value);
+        } else if (Array.isArray(value)) {
+          value.forEach((v, index) => {
+            if (v !== undefined && v !== null && String(v).trim() !== "") {
+              formData.append(`${key}[${index}]`, String(v));
+            }
+          });
+        } else if (
+          key === "custom_city" &&
+          value !== undefined &&
+          value !== null
+        ) {
+          // Send an empty value too, so switching from "Other" to a regular city
+          // clears any previously saved custom city.
+          formData.append(key, String(value));
+        } else if (
+          value !== undefined &&
+          value !== null &&
+          String(value).trim() !== ""
+        ) {
+          formData.append(key, String(value));
+        }
+      });
 
-
-
-    const res = (await apiClient.post(
-      "/api/newspaper/agency-profile/",
-      formData,
-      {
-        headers: {
-          "Content-Type": "multipart/form-data",
+      const res = (await apiClient.post(
+        "/api/newspaper/agency-profile/",
+        formData,
+        {
+          headers: {
+            "Content-Type": "multipart/form-data",
+          },
         },
-      }
-    )) as any;
-const json =  res;
+      )) as any;
+      const json = res;
 
       if (json.data) return json.data;
       throw new Error("Failed to update profile - no data returned");
@@ -161,7 +174,7 @@ const json =  res;
 
   updateGST: async function (
     gstRate: number,
-    mediaType: MediaType = "newsagency"
+    mediaType: MediaType = "newsagency",
   ): Promise<AgencyProfile> {
     try {
       return await this.updateProfile({ campaign_tax: gstRate }, mediaType);
@@ -182,8 +195,9 @@ const json =  res;
       languageId?: string;
       stateIds?: string[];
       cityIds?: string[];
+      customCity?: string;
     },
-    mediaType: MediaType = "newsagency"
+    mediaType: MediaType = "newsagency",
   ): Promise<AgencyProfile> {
     try {
       const payload: UpdateProfilePayload = {
@@ -204,6 +218,7 @@ const json =  res;
       if (details.cityIds?.length) {
         payload.city = details.cityIds || [];
       }
+      payload.custom_city = details.customCity?.trim() || "";
 
       return await this.updateProfile(payload, mediaType);
     } catch (error) {

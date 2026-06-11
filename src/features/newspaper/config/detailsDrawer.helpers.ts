@@ -22,7 +22,12 @@ export const formatDimStr = (dim: string | undefined): string => {
 export const isCustomFmt = (fmt: AdFormat | APIAdFormat | EnrichedAdFormat) =>
   fmt.format_type === 'custom' || !!(fmt.custom_dimensions?.length);
 
-export function getFormatImages(format: AdFormat | APIAdFormat | EnrichedAdFormat | undefined): string[] {
+
+  type SampleImage = {
+  id:string;
+  image: string;
+};
+export function getFormatImages(format: AdFormat | APIAdFormat | EnrichedAdFormat | undefined): SampleImage[] {
   if (!format) return [];
 
   if (Array.isArray((format as any).images) && (format as any).images.length > 0) {
@@ -33,7 +38,7 @@ export function getFormatImages(format: AdFormat | APIAdFormat | EnrichedAdForma
     return (format as any).ad_format_image.filter(Boolean);
   }
 
-  if (format.image) return [format.image];
+  if (format.image) return [{ id: 'default', image: format.image }];
   return [];
 }
 
@@ -58,22 +63,32 @@ export const getShortDayName = (dayName: string): string => {
 };
 
 export const parseBackendJSON = <T,>(value: unknown, fallback: T): T => {
-  if (!value) return fallback;
+  if (value === null || value === undefined || value === "") {
+    return fallback;
+  }
 
   try {
-    if (typeof value === 'string') {
-      return JSON.parse(
-        value
-          .replace(/'/g, '"')
-          .replace(/None/g, 'null')
-          .replace(/True/g, 'true')
-          .replace(/False/g, 'false')
-      ) as T;
+    if (typeof value === "string") {
+      const normalizedValue = value
+        // datetime.date(2026, 3, 8) -> "2026-03-08"
+        .replace(
+          /datetime\.date\(\s*(\d{4})\s*,\s*(\d{1,2})\s*,\s*(\d{1,2})\s*\)/g,
+          (_, year: string, month: string, day: string) =>
+            `"${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}"`,
+        )
+        // Python values -> JSON values
+        .replace(/\bNone\b/g, "null")
+        .replace(/\bTrue\b/g, "true")
+        .replace(/\bFalse\b/g, "false")
+        // Python single quotes -> JSON double quotes
+        .replace(/'/g, '"');
+
+      return JSON.parse(normalizedValue) as T;
     }
 
     return value as T;
   } catch (error) {
-    console.error('Error parsing backend JSON:', error);
+    console.error("Error parsing backend JSON:", error, value);
     return fallback;
   }
 };

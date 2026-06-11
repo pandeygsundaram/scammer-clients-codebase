@@ -73,6 +73,8 @@ const loadLocations = useCallback(async () => {
         logo: profile.image || "",
         stateIds: profile.state?.map((s: any) => s.id) || [],
         cityIds: profile.city?.map((c: any) => c.id) || [],
+        image: profile.image,
+        customCity: profile.custom_city || "",
       });
     } catch (error) {
       console.error("Error loading publication profile:", error);
@@ -139,6 +141,26 @@ const loadLocations = useCallback(async () => {
    
     toast.success("GST configuration saved successfully");
   };
+  const handlePublicationImageUpload = useCallback(
+    async (image: File) => {
+      const updatedProfile = await agencyProfileAPI.updateProfile(
+        { image },
+        mediaType,
+      );
+
+      const imageUrl = updatedProfile.image || "";
+
+      setPublicationData((prev) => ({
+        ...prev,
+        logo: imageUrl,
+        image: imageUrl,
+      }));
+
+      return imageUrl;
+    },
+    [mediaType],
+  );
+
 
   const selectedStateNames = states
     .filter((state) => publicationData.stateIds.includes(state.id))
@@ -161,6 +183,7 @@ const loadLocations = useCallback(async () => {
     selectedCityNames,
     handlePublicationSave,
     handlePublicationUpdate,
+    handlePublicationImageUpload,
     handleGSTSave,
   };
 }

@@ -62,9 +62,8 @@ export default function AdFormatList({ refreshTrigger,  mediaType = "newsagency"
 
 const data = await adFormatsAPI.getRecent(10,mediaType);
 
-const filtered = data.filter(
-  (f) => (f.media_type || "newsagency") === mediaType
-);
+
+
 
       //console.log("AdFormatList: Loaded", data.length, "formats");
 
@@ -78,23 +77,11 @@ const filtered = data.filter(
       }
 
       // Sort by ID descending (newest first)
-   const sorted = [...filtered].sort((a, b) => {
-  const idA = String(a.id);
-  const idB = String(b.id);
 
-  const numA = Number(idA);
-  const numB = Number(idB);
-
-  if (!isNaN(numA) && !isNaN(numB)) {
-    return numB - numA;
-  }
-
-  return idB.localeCompare(idA);
-});
 
 
       //console.log("AdFormatList: Sorted", sorted.length, "formats");
-      setFormats(sorted);
+      setFormats(data);
     } catch (error) {
       console.error("Error loading formats:", error);
       setFormats([]);
