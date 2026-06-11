@@ -38,8 +38,6 @@ export function ImageCarousel({
 
   const hasMultiple = images.length > 1;
 
-  console.log(images, "ii");
-
   return (
     <div
       className={cn(
