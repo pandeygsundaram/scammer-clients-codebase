@@ -1,5 +1,6 @@
 import {
   Briefcase,
+  CheckCircle,
   CheckCircle2,
   Copy,
   ExternalLink,
@@ -12,6 +13,7 @@ import {
   Clock,
   Calendar,
   ShoppingCart,
+  Users,
   Wallet,
   List,
 } from "lucide-react";
@@ -84,10 +86,56 @@ export default function Business({
     }
   };
 
+  // BE today stores the user's entourage selections as a flat array on
+  // `payment_details.logistics`. The design splits them across two
+  // columns (Personal Staff vs Facilities & Logistics), so we classify
+  // each item by matching against the known suggestion lists shipped by
+  // PaymentDetailsTab. Unknown items default to Personal Staff so they
+  // never get silently dropped. Once the BE returns a structured shape
+  // (e.g. separate `logistics` and `logistics_personal`), this falls
+  // back to that automatically.
+  const PERSONAL_STAFF_SUGGESTIONS = [
+    "Personal Spot Boy",
+    "Personal Makeup Artist",
+    "Personal Hair Stylist",
+    "Manager",
+    "Costume Assistant",
+    "Bodyguards",
+    "Makeup Artist",
+    "Hair Stylist",
+  ];
+  const FACILITIES_SUGGESTIONS = [
+    "Single Vanity Van",
+    "Driver + Car",
+    "Diet Food",
+    "Business Class Travel",
+    "5-Star Hotel Stay",
+  ];
+
+  const rawLogistics: string[] = Array.isArray(
+    userData?.payment_details?.logistics,
+  )
+    ? userData.payment_details.logistics
+    : [];
+  const rawPersonal: string[] = Array.isArray(
+    userData?.payment_details?.logistics_personal,
+  )
+    ? userData.payment_details.logistics_personal
+    : [];
+
+  const isFacility = (s: string) =>
+    FACILITIES_SUGGESTIONS.some(
+      (f) => f.toLowerCase() === s.toLowerCase(),
+    );
+
   const entourage = {
-    personalStaff: userData?.payment_details?.logistics || [],
-    facilitiesLogistics: [], // backend doesn’t send facilities separately yet
+    personalStaff: [
+      ...rawPersonal,
+      ...rawLogistics.filter((s) => !isFacility(s)),
+    ],
+    facilitiesLogistics: rawLogistics.filter(isFacility),
   };
+  void PERSONAL_STAFF_SUGGESTIONS;
 
   const normalizedRates = (userData?.payment_details?.bill_rates || []).reduce(
     (acc: any, rate: any) => {
@@ -196,61 +244,8 @@ export default function Business({
       <section id="compensation">
         <h3 className="text-lg font-bold text-zinc-900 mb-3 flex items-center gap-2">
           <Banknote className="w-5 h-5 text-zinc-700" />
-          Compensation
+          Work Preferences & Rates
         </h3>
-        {/* Manager & Agency */}
-        {(userData?.union?.agent_details || userData?.contact_person) && (
-          <div className="p-5">
-            <h4 className="text-xs uppercase font-bold text-zinc-400 tracking-wider mb-3">
-              Manager & Agency
-            </h4>
-
-            <div className="space-y-3">
-              <div>
-                <div className="text-sm font-semibold text-zinc-900">
-                  {userData?.contact_person || userData?.union?.agent_details || "—"}
-                </div>
-                <div className="text-xs text-zinc-500 mt-0.5">
-                  {userData?.contact_person_designation || userData?.manager?.role || "Agent / Manager"}
-                </div>
-              </div>
-
-              <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-600">
-                {(userData?.contact_person_phone || userData?.manager?.phone) && (
-                  <div className="flex items-center gap-1.5">
-                    <Phone className="w-3 h-3 text-zinc-400" />
-                    <a href={`tel:${userData.contact_person_phone || userData.manager.phone}`}>
-                      {userData.contact_person_phone || userData.manager.phone}
-                    </a>
-                  </div>
-                )}
-
-                {(userData?.contact_person_email || userData?.manager?.email) && (
-                  <div className="flex items-center gap-1.5">
-                    <Mail className="w-3 h-3 text-zinc-400" />
-                    <a href={`mailto:${userData.contact_person_email || userData.manager.email}`}>
-                      {userData.contact_person_email || userData.manager.email}
-                    </a>
-                  </div>
-                )}
-              </div>
-
-              {(userData?.manager?.agency || userData?.manager?.location) && (
-                <div className="flex items-center gap-1.5 text-xs">
-                  <Briefcase className="w-3 h-3 text-zinc-400" />
-                  <span className="text-zinc-900 font-medium">
-                    {userData?.manager?.agency}
-                  </span>
-                  {userData?.manager?.location && (
-                    <span className="text-zinc-500">
-                      • {userData.manager.location}
-                    </span>
-                  )}
-                </div>
-              )}
-            </div>
-          </div>
-        )}
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-4">
           {/* Daily Hire */}
@@ -594,12 +589,12 @@ export default function Business({
         )}
       </section>
 
-      {/* Entourage & Logistics */}
-      {entourage.personalStaff.length > 0 && (
+      {(entourage.personalStaff.length > 0 ||
+        entourage.facilitiesLogistics.length > 0) && (
         <section id="entourage">
           <h3 className="text-lg font-bold text-zinc-900 mb-3 flex items-center gap-2">
-            <Truck className="w-5 h-5 text-zinc-700" />
-            Entourage & Logistics
+            <Users className="w-5 h-5 text-zinc-700" />
+            Entourage &amp; Logistics
           </h3>
 
           <Card className="border-zinc-300 shadow-sm mt-4 rounded-2xl overflow-hidden">
@@ -663,8 +658,8 @@ export default function Business({
       {/* Payment Receiving Details */}
       <section id="payment">
         <h3 className="text-lg font-bold text-zinc-900 mb-3 flex items-center gap-2">
-          <CreditCard className="w-5 h-5 text-zinc-700" />
-          Payment Details
+          <CheckCircle className="w-5 h-5 text-zinc-700" />
+          Payment Receiving Details
         </h3>
 
         <Card className="border-zinc-300 shadow-sm mt-4 rounded-2xl overflow-hidden">

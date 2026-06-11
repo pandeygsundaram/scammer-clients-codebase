@@ -34,15 +34,21 @@ export default function ExpFilm({ userData }: any) {
     {} as Record<string, any[]>,
   );
 
+  // 3 dots per chip, colored uniformly by level (matches design ref —
+  // colour denotes level, not fill count):
+  //   Expert        → emerald
+  //   Mid/Intermed. → blue
+  //   Basic         → zinc
+  //   default/none  → light zinc
   const levelToDots = (level?: string) => {
     switch (level) {
       case "Expert":
         return ["bg-emerald-500", "bg-emerald-500", "bg-emerald-500"];
       case "Mid":
       case "Intermediate":
-        return ["bg-blue-400", "bg-blue-400", "bg-zinc-200"];
+        return ["bg-blue-500", "bg-blue-500", "bg-blue-500"];
       case "Basic":
-        return ["bg-zinc-300", "bg-zinc-200", "bg-zinc-200"];
+        return ["bg-zinc-300", "bg-zinc-300", "bg-zinc-300"];
       default:
         return ["bg-zinc-200", "bg-zinc-200", "bg-zinc-200"];
     }
@@ -236,7 +242,8 @@ export default function ExpFilm({ userData }: any) {
                     ) : null,
                   )}
 
-                  {/* Skill Legend */}
+                  {/* Skill Legend — 3 same-color dots per level, matches
+                      the chip rendering above. */}
                   <div className="flex items-center justify-center gap-6 text-[13px] text-zinc-500 pt-6 border-t border-zinc-100 font-bold">
                     <span>Level:</span>
                     <div className="flex items-center gap-1.5">
@@ -247,19 +254,21 @@ export default function ExpFilm({ userData }: any) {
                       </div>
                       Expert
                     </div>
+                    <span className="text-zinc-300">|</span>
                     <div className="flex items-center gap-1.5">
                       <div className="flex gap-0.5">
-                        <div className="w-1.5 h-1.5 rounded-full bg-blue-400" />
-                        <div className="w-1.5 h-1.5 rounded-full bg-blue-400" />
-                        <div className="w-1.5 h-1.5 rounded-full bg-zinc-200" />
+                        <div className="w-1.5 h-1.5 rounded-full bg-blue-500" />
+                        <div className="w-1.5 h-1.5 rounded-full bg-blue-500" />
+                        <div className="w-1.5 h-1.5 rounded-full bg-blue-500" />
                       </div>
                       Mid
                     </div>
+                    <span className="text-zinc-300">|</span>
                     <div className="flex items-center gap-1.5">
                       <div className="flex gap-0.5">
                         <div className="w-1.5 h-1.5 rounded-full bg-zinc-300" />
-                        <div className="w-1.5 h-1.5 rounded-full bg-zinc-200" />
-                        <div className="w-1.5 h-1.5 rounded-full bg-zinc-200" />
+                        <div className="w-1.5 h-1.5 rounded-full bg-zinc-300" />
+                        <div className="w-1.5 h-1.5 rounded-full bg-zinc-300" />
                       </div>
                       Basic
                     </div>
@@ -283,7 +292,9 @@ export default function ExpFilm({ userData }: any) {
                         <div className="flex-shrink-0 z-10">
                           <div
                             className={`w-2.5 h-2.5 rounded-full mt-1.5 ${
-                              index === 0 ? "bg-[#007FFF]" : "bg-zinc-300"
+                              index === 0
+                                ? "bg-[#007FFF]"
+                                : "border-2 border-zinc-300 bg-white"
                             }`}
                           />
                         </div>

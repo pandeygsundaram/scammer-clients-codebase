@@ -60,23 +60,96 @@ export function mapBaseFromBackend(
 ): Partial<BaseProfileFormData> {
   const user = api.user;
 
+  // Lookup fields (gender, state) come back from the backend either as a
+  // bare id-string or as a nested `{ id, name }` object depending on the
+  // endpoint version. Normalise to the id-string the SelectField expects
+  // so prefill works either way. City is a free-text input, so we want
+  // its display *name* instead of the id.
+  const idOf = (v: any): string =>
+    typeof v === "string" ? v : (v?.id ?? "");
+  const nameOf = (v: any): string =>
+    typeof v === "string" ? v : (v?.name ?? "");
+
   return {
     user: {
       full_name: user?.full_name ?? "",
-      gender: typeof user?.gender === "string" ? user.gender : "",
+      gender: idOf(user?.gender),
       dob: user?.dob ?? "",
       department: user?.department?.id ?? "",
       sub_department: user?.sub_department?.id ?? "",
+      email: user?.email ?? "",
+      mobile: user?.mobile ?? "",
+      designation: user?.designation ?? "",
     },
 
     screen_name: api.screen_name ?? "",
-    state: api.state ?? "",
-    city: api.city ?? "",
+    state: idOf(api.state),
+    city: nameOf(api.city),
     image: api.image ?? "",
     pincode: api.pincode ?? "",
     about_user: api.about_user ?? "",
+    whatsapp_number: api.whatsapp_number ?? "",
+    // FE-only until BE wires the column.
+    alternate_phone: (api as any).alternate_phone ?? "",
+    location: api.location ?? "",
+    address: api.address ?? "",
+    willing_relocate: (api as any).willing_relocate ?? "",
+    willing_travel: (api as any).willing_travel ?? "",
+    availability: (api as any).availability ?? "",
+    // FE-only until BE wires the columns.
+    secondary_department: (api as any).secondary_department ?? "",
+    secondary_role: (api as any).secondary_role ?? "",
+    specializations: (api as any).specializations ?? "",
+    projects_completed: (api as any).projects_completed ?? "",
+    team_management: (api as any).team_management ?? "",
+    budget_management: (api as any).budget_management ?? "",
+    preferred_work_type: (api as any).preferred_work_type ?? "",
+    software_tools: Array.isArray((api as any).software_tools)
+      ? (api as any).software_tools
+      : [],
+    operating_systems: Array.isArray((api as any).operating_systems)
+      ? (api as any).operating_systems
+      : [],
+    coding_languages: (api as any).coding_languages ?? "",
+    own_professional_equipment: (api as any).own_professional_equipment ?? "",
+    equipment_list: Array.isArray((api as any).equipment_list)
+      ? (api as any).equipment_list
+      : [],
+    own_vehicle: (api as any).own_vehicle ?? "",
+    film_institution: (api as any).film_institution ?? "",
+    degree: (api as any).degree ?? "",
+    graduation_year: (api as any).graduation_year ?? "",
+    other_education: (api as any).other_education ?? "",
+    other_memberships: (api as any).other_memberships ?? "",
+    // File slots — BE may ship them as raw URL strings or `{url, name}`
+    // objects. We normalise to the object shape so the FE has a
+    // consistent contract; raw uploads (`File` instances) come in via
+    // user interaction.
+    resume_file: (api as any).resume_file
+      ? typeof (api as any).resume_file === "string"
+        ? { url: (api as any).resume_file }
+        : (api as any).resume_file
+      : null,
+    certificate_files: Array.isArray((api as any).certificate_files)
+      ? (api as any).certificate_files.map((f: any) =>
+          typeof f === "string" ? { url: f } : f,
+        )
+      : [],
+    id_proof_file: (api as any).id_proof_file
+      ? typeof (api as any).id_proof_file === "string"
+        ? { url: (api as any).id_proof_file }
+        : (api as any).id_proof_file
+      : null,
+    workshop: (api as any).workshop ?? "",
 
-    experience: api.experience ?? null,
+    // Backend writes from `experience_level[...]` POST into TWO different
+    // top-level keys depending on user type: `cast_experiences` for cast
+    // and `experience` for crew. Same shape (experience_level / acting_level
+    // / total_experience / key_skills), so we just probe both — whichever
+    // is populated wins. Without this fallback, cast users see the section
+    // re-hydrate as blank on the next page load even though the API saved.
+    experience:
+      api.experience ?? (api as any).cast_experiences ?? null,
 
     // Gallery
     gallery: api.gallery ?? [],
@@ -108,6 +181,8 @@ export function mapBaseFromBackend(
     website: api.website ?? "",
     agency_showreel: api.agency_showreel ?? "",
     other_link: api.other_link ?? "",
+    behance_dribbble: (api as any).behance_dribbble ?? "",
+    vimeo_portfolio: (api as any).vimeo_portfolio ?? "",
 
     // Manager / Agent
     contact_person: api.contact_person ?? "",
@@ -169,6 +244,14 @@ export function mapBackendToCastForm(
     playing_age_min: api.playing_age_min ?? 0,
     playing_age_max: api.playing_age_max ?? 0,
     ethnicity: api.ethnicity?.id ?? "",
+    // BE ships the structured `certification` object — the actual
+    // text is at `certification.certification`. Fall back to the
+    // legacy flat `certificates` string in case an older response
+    // shape still appears in the wild.
+    certification:
+      (api as any).certification?.certification ??
+      (api as any).certificates ??
+      "",
     physical_attribute: {
       height: physical.height ?? "",
       weight: physical.weight ?? "",
@@ -187,6 +270,7 @@ export function mapBackendToCastForm(
       hips: physical.hips ?? "",
       shoe_size: physical.shoe_size ?? "",
       clothing_size: physical.clothing_size ?? "",
+      features: physical.features ?? "",
     },
   };
 }
@@ -209,8 +293,8 @@ export function mapBackendToCrewForm(
       certification: Array.isArray(certs?.certification)
         ? (certs.certification as string[])
         : [],
-      // passport: certs?.passport ?? "",
       license: certs?.license ?? "",
+      passport: certs?.passport ?? "",
     },
   };
 }

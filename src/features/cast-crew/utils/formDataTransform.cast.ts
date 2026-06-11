@@ -63,6 +63,24 @@ export function transformCastProfileToFormData(
     data.append("ethnicity", formData.ethnicity);
   }
 
+  // Certifications & Awards — BE wraps this in the structured
+  // `certification` object. The inner `certification` field is typed
+  // `Certification{x-nullable: true}` (arbitrary JSON Object), so the
+  // deserializer does `json.loads(value)` on it — same as
+  // `experience_level[acting_level]`. Raw text like "IIT Awards, IISc"
+  // 500s with "Expecting value: line 1 column 1 (char 0)" because
+  // "IIT" isn't a valid JSON token. We JSON-encode the value so it
+  // arrives as a parseable JSON string literal.
+  //
+  // Also skip empty/undefined entirely — sending `""` would trigger
+  // the same json.loads("") error.
+  if (formData.certification) {
+    data.append(
+      "certification[certification]",
+      JSON.stringify(formData.certification),
+    );
+  }
+
   // Physical attributes (skip empty strings / null / undefined)
   Object.entries(formData.physical_attribute || {}).forEach(([key, value]) => {
     if (
@@ -75,14 +93,32 @@ export function transformCastProfileToFormData(
     }
   });
 
-  // Experience level (acting_level array)
+  // Experience level (acting_level array). The backend deserialises
+  // this field with `json.loads(...)`, so we send the whole array as a
+  // single JSON-stringified blob — NOT indexed bracket fields (those
+  // would parse as a Python list on arrival and the `json.loads(list)`
+  // call would 500 with "the JSON object must be str, bytes or
+  // bytearray, not list").
+  //
+  // Items whose `experience` is an empty string come from sections with
+  // the Level picker hidden (Acting Techniques & Skills) — we strip
+  // that key before stringifying so the API only receives what the
+  // section actually captured.
   if (
     formData.experience?.acting_level &&
     formData.experience.acting_level.length > 0
   ) {
+    const sanitised = formData.experience.acting_level
+      .filter((item: any) => !!item?.name)
+      .map((item: any) => {
+        const exp = (item?.experience ?? "").toString().trim();
+        return exp
+          ? { name: item.name, experience: exp }
+          : { name: item.name };
+      });
     data.append(
       "experience_level[acting_level]",
-      JSON.stringify(formData.experience.acting_level),
+      JSON.stringify(sanitised),
     );
   }
 

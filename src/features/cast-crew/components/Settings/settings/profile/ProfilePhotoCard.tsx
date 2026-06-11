@@ -2,22 +2,13 @@
 
 import React, { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import {
-  Camera,
-  CheckCircle,
-  FileBadge,
-  Pencil,
-  Plus,
-  Star,
-  Upload,
-} from "lucide-react";
+import { Card, CardContent } from "@/components/ui/card";
+import { Camera, CheckCircle, FileBadge, Pencil, Star } from "lucide-react";
 import Image from "next/image";
 import { CrewProfileFormData } from "@/features/cast-crew/types/crewProfile";
 import { CastProfileFormData } from "@/features/cast-crew/types/castProfile";
 import { api } from "@/lib/api/client";
 import ProfilePhotoSkeleton from "./ProfilePhotoSkeleton";
-import { CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useCastCrewStore } from "@/store/useCastCrewStore";
 
@@ -36,60 +27,63 @@ export default function ProfilePhotoCard({
   formData,
   onFormDataChange,
 }: Props) {
-  const [profileMode, setProfileMode] = useState<
-    "onboarding" | "upload" | "view"
-  >("upload");
-
-  console.log("PROFILE DATA: ", projects);
-
+  // Two modes only:
+  //   - `upload` → no photo yet, show the welcome card (matches design)
+  //   - `view`   → photo exists, show the profile summary card
+  // The previous `onboarding` mode was a near-duplicate of `upload` and
+  // has been removed.
+  const [profileMode, setProfileMode] = useState<"upload" | "view">("upload");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [profilePhoto, setProfilePhoto] = useState("");
 
   useEffect(() => {
     setProfilePhoto(formData.image);
-    formData.image && setProfileMode("view");
+    if (formData.image) setProfileMode("view");
     if (selectedFile) handleSave();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [formData, selectedFile]);
 
-  const roleLabel = initialProfile?.user.sub_department.name;
+  const roleLabel = initialProfile?.user?.sub_department?.name ?? "";
 
-  const uploadProfilePhoto = async (file: File) => {
+  const uploadProfilePhoto = async (file: File): Promise<string> => {
     const fd = new FormData();
     fd.append("image", file);
-
     const response: any = await api.uploadPatch("/accounts/user-account/", fd);
-    if (!response.image) {
+    // Backend envelope: { status_code, status, message, data: { image, … } }
+    // — the image URL lives at `response.data.image`. Older paths used
+    // `response.image`, so we probe both for safety.
+    const imageUrl =
+      response?.data?.image ?? response?.image ?? null;
+    if (!imageUrl) {
       throw new Error("Profile photo upload failed");
     }
-    return response;
+    return imageUrl;
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-
-    // optional validation
     if (file.size > 5 * 1024 * 1024) {
       alert("Image size must be under 5MB");
       return;
     }
-
     setSelectedFile(file);
-
-    // instant preview
     const previewUrl = URL.createObjectURL(file);
     onFormDataChange({ image: previewUrl });
   };
 
   const handleSave = async () => {
     if (!selectedFile) return;
-
     try {
       setIsUploading(true);
-      const res = await uploadProfilePhoto(selectedFile);
+      const imageUrl = await uploadProfilePhoto(selectedFile);
       setProfileMode("view");
-      setProfilePhoto(res.image);
+      setProfilePhoto(imageUrl);
+      // Push the persisted URL back into form state so the next profile
+      // save (and re-renders) use the real server URL instead of the
+      // local blob preview created in handleFileChange.
+      onFormDataChange({ image: imageUrl });
     } catch (err) {
       console.error(err);
     } finally {
@@ -97,265 +91,209 @@ export default function ProfilePhotoCard({
     }
   };
 
+  // Welcome name — real API data only. Falls back to "there" if nothing
+  // is present so we never render the literal string "Name".
+  const fullName =
+    formData?.user?.full_name?.trim() ||
+    initialProfile?.user?.full_name?.trim() ||
+    initialProfile?.user?.first_name ||
+    "";
+  const firstName = fullName.split(" ")[0] || "there";
+
   const displayName =
-    formData?.screen_name || formData?.user?.full_name || "Unknown User";
-
+    formData?.screen_name || fullName || "Unknown User";
   const isVerified = !!formData?.union_membership?.primary_membership;
-
-  const isActive = formData?.union_membership?.status === "active";
-
-  console.log("initialProfile", initialProfile);
   const profile = useCastCrewStore((state) => state.profile);
-  console.log("PROFILEEE", profile);
-
   const userType = initialProfile?.plan || "PRO";
 
+  // ── Pre-upload (welcome) state ─────────────────────────────────────────────
+  if (profileMode === "upload") {
+    return (
+      <Card className="rounded-2xl border border-zinc-200 shadow-sm bg-white p-8 flex flex-col items-center text-center">
+        <input
+          type="file"
+          accept="image/png,image/jpeg"
+          className="hidden"
+          id="profile-photo-input"
+          onChange={handleFileChange}
+        />
+
+        {/* Dashed circle uploader with corner "+" badge */}
+        <button
+          type="button"
+          onClick={() =>
+            document.getElementById("profile-photo-input")?.click()
+          }
+          className="relative w-32 h-32 rounded-full border-2 border-dashed border-zinc-300 hover:border-[#007FFF] hover:bg-blue-50/30 flex flex-col items-center justify-center transition-colors group"
+        >
+          <Camera className="w-7 h-7 text-zinc-400 group-hover:text-[#007FFF] mb-1 transition-colors" />
+          <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400 group-hover:text-[#007FFF] transition-colors">
+            Upload
+          </span>
+          <span className="absolute -bottom-1 -right-1 h-9 w-9 rounded-full bg-[#007FFF] border-[3px] border-white shadow-sm flex items-center justify-center text-white text-xl leading-none">
+            +
+          </span>
+        </button>
+
+        <h2 className="text-[22px] font-bold text-zinc-900 mt-6 tracking-tight">
+          Welcome, {firstName}!
+        </h2>
+        <p className="text-[15px] font-normal text-zinc-600 mt-3 leading-snug max-w-65">
+          Complete your profile to increase your visibility to casting
+          directors.
+        </p>
+
+        {/* Pro Tip */}
+        <div className="w-full mt-6 rounded-xl border border-blue-100 bg-blue-50/70 px-4 py-3 text-left">
+          <div className="flex items-start gap-2">
+            <Star className="w-4 h-4 text-[#007FFF] fill-[#007FFF] mt-0.5 shrink-0" />
+            <div>
+              <p className="text-[13px] font-bold text-[#007FFF] leading-none">
+                Pro Tip
+              </p>
+              <p className="text-[13px] font-normal text-zinc-700 mt-1.5 leading-snug">
+                Profiles with a headshot and demo reel get{" "}
+                <span className="font-bold text-zinc-900">5× more views</span>.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* CTA */}
+        <Button
+          onClick={() =>
+            document.getElementById("profile-photo-input")?.click()
+          }
+          disabled={isUploading}
+          className="w-full h-12 bg-[#2D6BE3] hover:bg-[#245AC4] text-white rounded-xl text-[15px] font-bold shadow-sm mt-6 transition disabled:opacity-50"
+        >
+          {isUploading ? "Uploading..." : "Complete Profile Setup"}
+        </Button>
+
+        {/* Secondary action — design uses a subtle gray link, not a button */}
+        <button
+          type="button"
+          onClick={() => {
+            /* placeholder — caller can wire this to navigate away */
+          }}
+          className="mt-4 text-[13px] font-medium text-zinc-500 hover:text-zinc-700 transition-colors"
+        >
+          I&apos;ll do this later
+        </button>
+      </Card>
+    );
+  }
+
+  // ── Loading skeleton while a freshly-picked photo is being uploaded ────────
+  if (isUploading && profilePhoto) {
+    return <ProfilePhotoSkeleton />;
+  }
+
+  // ── View mode (photo exists) ───────────────────────────────────────────────
   return (
-    <Card className="rounded-xl max-w-sm min-w-xs border border-zinc-200 shadow-sm sticky bg-white overflow-hidden">
-      <div
-        className="absolute inset-0 opacity-[0.03] pointer-events-none"
-        style={{
-          backgroundImage: "radial-gradient(#000 1px, transparent 1px)",
-          backgroundSize: "20px 20px",
-        }}
-      />
-
-      <div className="relative z-10 min-h-[420px] flex flex-col justify-center">
-        {/* Onboarding */}
-        {profileMode === "onboarding" && (
-          <div className="p-6 flex flex-col items-center animate-in fade-in zoom-in duration-300">
-            <div
-              className="relative mb-6 group cursor-pointer"
-              onClick={() => setProfileMode("upload")}
-            >
-              <div className="w-28 h-28 rounded-full border-2 border-dashed border-zinc-300 bg-zinc-50 flex flex-col items-center justify-center hover:border-[#007FFF] hover:bg-blue-50/30 transition-all group-hover:scale-105 duration-300">
-                <Camera className="w-8 h-8 text-zinc-300 mb-1 group-hover:text-[#007FFF]" />
-                <span className="text-[10px] font-bold text-zinc-400 uppercase">
-                  Upload
-                </span>
-              </div>
-              <div className="absolute -bottom-1 -right-1 p-1.5 bg-[#007FFF] rounded-full border-[3px] border-white shadow-sm">
-                <Plus className="w-3.5 h-3.5 text-white" />
-              </div>
-            </div>
-
-            <h2 className="text-xl font-bold text-zinc-900">
-              Welcome, {displayName.split(" ")[0]}!
-            </h2>
-
-            <p className="text-sm text-zinc-500 text-center mt-2 max-w-[220px]">
-              Complete your profile to increase your visibility.
-            </p>
-
-            <div className="w-full bg-blue-50/60 rounded-xl border border-blue-100 p-4 mt-6">
-              <div className="flex gap-3">
-                <Star className="w-4 h-4 text-[#007FFF]" />
-                <p className="text-xs text-zinc-600">
-                  Profiles with a photo get <strong>5× more views</strong>.
-                </p>
-              </div>
-            </div>
-
-            <Button
-              onClick={() => setProfileMode("upload")}
-              className="w-full h-11 bg-[#007FFF] mt-6 text-white rounded-xl"
-            >
-              Complete Profile Setup
-            </Button>
-          </div>
-        )}
-
-        {/* Upload */}
-        {profileMode === "upload" && (
-          <div className="w-full max-w-sm min-w-xs bg-white rounded-2xl shadow-md border border-gray-100 p-8 flex flex-col items-center text-center">
-            {/* FILE INPUT */}
-            <input
-              key={profileMode}
-              type="file"
-              accept="image/png,image/jpeg"
-              className="hidden"
-              id="profile-photo-input"
-              onChange={handleFileChange}
+    <Card className="shadow-sm border-zinc-200 rounded-2xl overflow-hidden bg-white">
+      <CardContent className="flex flex-col items-center py-8 px-10">
+        {/* Avatar */}
+        <div className="relative mb-4">
+          <div className="h-28 w-28 rounded-full border border-zinc-200 shadow-md overflow-hidden">
+            <Image
+              src={profilePhoto}
+              alt={displayName}
+              width={112}
+              height={112}
+              className="object-cover h-full w-full"
             />
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedFile(null);
+              setProfileMode("upload");
+            }}
+            className="absolute bottom-0 right-0 p-2 bg-white text-zinc-900 rounded-full hover:bg-zinc-100 transition-colors shadow-sm ring-2 ring-white border border-zinc-200"
+          >
+            <Pencil className="h-4 w-4" />
+          </button>
+        </div>
 
-            {/* UPLOAD CIRCLE */}
-            <div
-              onClick={() =>
-                document.getElementById("profile-photo-input")?.click()
-              }
-              className="relative w-40 h-40 rounded-full border-2 border-dashed border-gray-300 flex items-center justify-center cursor-pointer mb-6"
-            >
-              <div className="flex flex-col items-center text-gray-400">
-                <Camera className="w-6 h-6 mb-1" />
-                <span className="text-xs font-semibold tracking-wide">
-                  Upload
-                </span>
-              </div>
+        {/* Name & role */}
+        <div className="text-center space-y-2 mb-4">
+          <div className="flex items-center justify-center gap-2">
+            <h3 className="text-2xl font-bold text-zinc-900 tracking-tight">
+              {displayName}
+            </h3>
+            {isVerified && (
+              <CheckCircle className="w-5 h-5 text-white fill-[#007FFF]" />
+            )}
+          </div>
+          <p className="text-sm font-medium text-zinc-500">{roleLabel}</p>
 
-              {/* PLUS BUTTON */}
-              <div className="absolute bottom-0.5 right-0.5 w-10 h-10 rounded-full bg-[#1D7AE2] flex items-center justify-center shadow-md border-2 border-white">
-                <span className="text-white text-xl leading-none">+</span>
-              </div>
+          <div className="flex items-center justify-center gap-2 mt-4">
+            <Badge className="rounded-full hover:bg-white px-3 py-0.5 text-xs font-bold bg-white text-zinc-900 border border-zinc-900">
+              {userType}
+            </Badge>
+            {profile?.hasActiveSubscription ? (
+              <span className="flex items-center gap-1.5 text-[12px] text-zinc-500 font-bold uppercase tracking-wider">
+                <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                Active
+              </span>
+            ) : (
+              <span className="flex items-center gap-1.5 text-[12px] text-zinc-500 font-bold uppercase tracking-wider">
+                <span className="h-2 w-2 rounded-full bg-zinc-300" />
+                Inactive
+              </span>
+            )}
+          </div>
+        </div>
+
+        {isVerified && (
+          <div className="mb-8">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 text-[#007FFF] border border-blue-100">
+              <FileBadge className="h-3.5 w-3.5" />
+              <span className="text-[11px] font-semibold tracking-wide uppercase">
+                Verified Artist
+              </span>
             </div>
-
-            {/* TEXT CONTENT */}
-            <h2 className="text-xl font-semibold text-gray-900 mb-2">
-              Welcome, Name!
-            </h2>
-
-            <p className="text-gray-500 text-sm mb-4 leading-relaxed">
-              Complete your profile to increase your visibility.
-            </p>
-
-            <p className="text-gray-400 text-sm mb-6 leading-relaxed">
-              A professional headshot is your first impression. Make it count!
-            </p>
-
-            {/* CTA BUTTON */}
-            <button
-              onClick={handleSave}
-              disabled={!selectedFile || isUploading}
-              className="w-full h-12 bg-[#1D7AE2] text-white rounded-xl font-semibold shadow-md hover:bg-[#1669C1] transition disabled:opacity-50"
-            >
-              {isUploading ? "Uploading..." : "Complete Profile Setup"}
-            </button>
-
-            {/* BACK BUTTON */}
-            <button
-              onClick={() => {
-                if (!profilePhoto) setProfileMode("onboarding");
-                else setProfileMode("view");
-              }}
-              className="mt-4 text-sm text-gray-500 hover:text-gray-700"
-            >
-              Back
-            </button>
           </div>
         )}
 
-        {/* View */}
-        {profileMode === "view" &&
-          (isUploading && profilePhoto ? (
-            <ProfilePhotoSkeleton />
-          ) : (
-            <Card className="shadow-sm border-zinc-200 rounded-xl overflow-hidden bg-white">
-              <CardContent className="flex flex-col items-center py-8 px-10">
-                {/* Avatar */}
-                <div className="relative mb-4">
-                  <div className="h-28 w-28 rounded-full border border-zinc-200 shadow-md overflow-hidden">
-                    <Image
-                      src={profilePhoto}
-                      alt={displayName}
-                      width={112}
-                      height={112}
-                      className="object-cover h-full w-full"
-                    />
-                  </div>
+        {/* Stats */}
+        <div className="grid grid-cols-3 w-full border-y border-zinc-100 py-6 mb-6">
+          <div className="flex flex-col items-center gap-1 border-r border-zinc-100">
+            <span className="text-lg font-bold text-zinc-900">
+              {projects || 0}
+            </span>
+            <span className="text-[10px] text-zinc-400 uppercase font-medium">
+              Projects
+            </span>
+          </div>
+          <div className="flex flex-col items-center gap-1 border-r border-zinc-100">
+            <span className="text-lg font-bold text-zinc-900">
+              {formData?.experience?.acting_level?.length || 0}
+            </span>
+            <span className="text-[10px] text-zinc-400 uppercase font-medium">
+              Rating
+            </span>
+          </div>
+          <div className="flex flex-col items-center gap-1">
+            <span className="text-lg font-bold text-zinc-900">
+              {formData?.experience?.total_experience || 0}
+            </span>
+            <span className="text-[10px] text-zinc-400 uppercase font-medium">
+              Experience
+            </span>
+          </div>
+        </div>
 
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedFile(null);
-                      setProfileMode("upload");
-                    }}
-                    className="absolute bottom-0 right-0 p-2 bg-white text-zinc-900 rounded-full hover:bg-zinc-100 transition-colors shadow-sm ring-2 ring-white border border-zinc-200"
-                  >
-                    <Pencil className="h-4 w-4" />
-                  </button>
-                </div>
-
-                {/* Name & Role */}
-                <div className="text-center space-y-2 mb-4">
-                  <div className="flex items-center justify-center gap-2">
-                    <h3 className="text-2xl font-bold text-zinc-900 tracking-tight">
-                      {displayName}
-                    </h3>
-
-                    {isVerified && (
-                      <CheckCircle className="w-5 h-5 text-white fill-[#007FFF]" />
-                    )}
-                  </div>
-
-                  <p className="text-sm font-medium text-zinc-500">
-                    {roleLabel}
-                  </p>
-
-                  {/* Badge Row */}
-                  <div className="flex items-center justify-center gap-2 mt-4">
-                    <Badge className="rounded-full hover:bg-white px-3 py-0.5 text-xs font-bold bg-white text-zinc-900 border border-zinc-900">
-                      {userType}
-                    </Badge>
-
-                    {profile?.hasActiveSubscription ? (
-                      <span className="flex items-center gap-1.5 text-[12px] text-zinc-500 font-bold uppercase tracking-wider">
-                        <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                        Active
-                      </span>
-                    ) : (
-                      <span className="flex items-center gap-1.5 text-[12px] text-zinc-500 font-bold uppercase tracking-wider">
-                        <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                        Inactive
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                {/* Verified Badge */}
-                {isVerified && (
-                  <div className="mb-8">
-                    <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 text-[#007FFF] border border-blue-100">
-                      <FileBadge className="h-3.5 w-3.5" />
-                      <span className="text-[11px] font-semibold tracking-wide uppercase">
-                        Verified Artist
-                      </span>
-                    </div>
-                  </div>
-                )}
-
-                {/* Stats (REAL DATA READY) */}
-                <div className="grid grid-cols-3 w-full border-y border-zinc-100 py-6 mb-6">
-                  <div className="flex flex-col items-center gap-1 border-r border-zinc-100">
-                    <span className="text-lg font-bold text-zinc-900">
-                      {projects || 0}
-                    </span>
-                    <span className="text-[10px] text-zinc-400 uppercase font-medium">
-                      Projects
-                    </span>
-                  </div>
-
-                  <div className="flex flex-col items-center gap-1 border-r border-zinc-100">
-                    <span className="text-lg font-bold text-zinc-900">
-                      {formData?.experience?.acting_level?.length || 0}
-                    </span>
-                    <span className="text-[10px] text-zinc-400 uppercase font-medium">
-                      Rating
-                    </span>
-                  </div>
-
-                  <div className="flex flex-col items-center gap-1">
-                    <span className="text-lg font-bold text-zinc-900">
-                      {formData?.experience?.total_experience || 0}
-                    </span>
-                    <span className="text-[10px] text-zinc-400 uppercase font-medium">
-                      Experience
-                    </span>
-                  </div>
-                </div>
-
-                {/* Button */}
-                <div className="flex flex-col gap-3 w-full px-4">
-                  <Button
-                    variant="outline"
-                    className="w-full border-zinc-200 hover:bg-zinc-50 text-zinc-700 rounded-lg h-10 text-[14px] font-medium"
-                  >
-                    View Public Profile
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-      </div>
+        <div className="flex flex-col gap-3 w-full px-4">
+          <Button
+            variant="outline"
+            className="w-full border-zinc-200 hover:bg-zinc-50 text-zinc-700 rounded-lg h-10 text-[14px] font-medium"
+          >
+            View Public Profile
+          </Button>
+        </div>
+      </CardContent>
     </Card>
   );
 }
-

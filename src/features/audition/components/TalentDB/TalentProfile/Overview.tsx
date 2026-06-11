@@ -3,7 +3,17 @@ import { Card, CardContent } from "@/components/ui/card";
 import { ABOUT_FIELDS, PHYSICAL_FIELDS, SOCIAL_LINKS } from "../constants";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { FileText, User, Award, Globe, ExternalLink } from "lucide-react";
+import {
+  User,
+  Award,
+  Globe,
+  ExternalLink,
+  Briefcase,
+  Phone,
+  Mail,
+  UserRound,
+  UserCog,
+} from "lucide-react";
 
 const EXPERIENCE_LEVEL = {
   entry_level: "Entry Level",
@@ -81,13 +91,118 @@ export default function Overview({ userData }: any) {
 
   const languages = userData?.skills?.language_skill || [];
 
+  // Manager / Agent details — pulled from the cast/crew settings'
+  // `contact_person*` fields. `contact_person_agency` is FE-only today
+  // (the BE doesn't ship an agency field for the manager — flagged as a
+  // gap; renders only if the BE later adds it).
+  const managerName = userData?.contact_person;
+  const managerRole = userData?.contact_person_designation;
+  const managerPhone = userData?.contact_person_phone;
+  const managerEmail = userData?.contact_person_email;
+  const managerAgency = userData?.contact_person_agency;
+  const hasManagerData = !!(
+    managerName ||
+    managerRole ||
+    managerPhone ||
+    managerEmail ||
+    managerAgency
+  );
+
+  // Industry Affiliations — array of { name, language } per the design
+  // (e.g. "Bollywood (Hindi)", "Tollywood (Tamil)"). Field is FE-only
+  // today; we fall back to `[]` so the row hides cleanly.
+  const industryAffiliations: Array<{ name: string; language?: string }> =
+    Array.isArray(userData?.industry_affiliations)
+      ? userData.industry_affiliations
+      : [];
+
   return (
     <div className="space-y-6">
+      {/* Cast & Crew Management / Agency */}
+      {hasManagerData && (
+        <section id="management" className="w-full">
+          <h3 className="text-lg font-bold text-zinc-900 mb-3 flex items-center gap-2">
+            <Briefcase className="w-5 h-5 text-zinc-700" />
+            Cast &amp; Crew Management/Agency
+          </h3>
+
+          <Card className="border-zinc-300 border shadow-sm">
+            <CardContent className="p-5 space-y-4">
+              <div>
+                <span className="text-[10px] font-bold uppercase tracking-wide text-slate-400 block mb-3">
+                  Agent / Manager Details
+                </span>
+
+                <div className="flex items-center gap-5 flex-wrap">
+                  {/* Avatar + Name + Role */}
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center shrink-0">
+                      <UserRound className="w-5 h-5 text-slate-500" />
+                    </div>
+                    <div className="flex flex-col min-w-0">
+                      <span className="text-sm font-bold text-slate-900 leading-tight truncate">
+                        {managerName || "—"}
+                      </span>
+                      {managerRole && (
+                        <span className="text-xs text-slate-500 leading-tight">
+                          {managerRole}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Phone */}
+                  {managerPhone && (
+                    <>
+                      <span className="text-slate-300">|</span>
+                      <a
+                        href={`tel:${managerPhone}`}
+                        className="flex items-center gap-1.5 text-sm text-slate-900 hover:text-[#007FFF]"
+                      >
+                        <Phone className="w-4 h-4 text-slate-500" />
+                        {managerPhone}
+                      </a>
+                    </>
+                  )}
+
+                  {/* Email */}
+                  {managerEmail && (
+                    <>
+                      <span className="text-slate-300">|</span>
+                      <a
+                        href={`mailto:${managerEmail}`}
+                        className="flex items-center gap-1.5 text-sm text-[#007FFF] hover:underline"
+                      >
+                        <Mail className="w-4 h-4" />
+                        Email
+                      </a>
+                    </>
+                  )}
+                </div>
+              </div>
+
+              {/* Agency row — separate sub-card with a zinc fill,
+                  matches the design ref. Hidden when no agency on BE. */}
+              {managerAgency && (
+                <div className="rounded-lg bg-slate-50 px-4 py-2.5">
+                  <span className="text-xs font-semibold text-slate-600">
+                    Agency:{" "}
+                  </span>
+                  <span className="text-sm text-slate-900 font-medium">
+                    {managerAgency}
+                  </span>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </section>
+      )}
+
       {/* Professional Bio & Basic Details */}
       <section id="about" className="w-full">
         <h3 className="text-lg font-bold text-zinc-900 mb-3 flex items-center gap-2">
-          <FileText className="w-5 h-5 text-zinc-700" />
-          About
+          <UserCog className="w-5 h-5 text-zinc-700" />
+          Professional Bio
         </h3>
 
         <Card className="border-zinc-300 border  shadow-sm">
@@ -224,15 +339,14 @@ export default function Overview({ userData }: any) {
         </section>
       )}
 
-      {/* Union & Membership */}
-      {unions.length > 0 && (
+      {/* Union & Industry Membership */}
+      {(unions.length > 0 || industryAffiliations.length > 0) && (
         <div className="bg-white border-zinc-300 rounded-xl">
-          {/* Union Affiliations */}
-          {hasUnionData && (
+          {(hasUnionData || industryAffiliations.length > 0) && (
             <section id="union">
               <h3 className="text-lg font-bold text-zinc-900 mb-3 flex items-center gap-2">
                 <Award className="w-5 h-5 text-zinc-700" />
-                Union & Membership
+                Union &amp; Industry Membership
               </h3>
 
               <Card className="border-zinc-300 border   shadow-sm">
@@ -313,6 +427,36 @@ export default function Overview({ userData }: any) {
                           </div>
                         </Fragment>
                       ))}
+                    </div>
+                  )}
+
+                  {/* Industry Affiliations — pipe-separated list of
+                      cinema industries the talent works in (e.g.
+                      "Bollywood (Hindi) | Tollywood (Tamil)"). Hidden
+                      when the BE doesn't ship `industry_affiliations`. */}
+                  {industryAffiliations.length > 0 && (
+                    <div className="pt-2 border-t border-slate-100">
+                      <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide block mb-3">
+                        Industry Affiliations
+                      </span>
+                      <div className="flex items-center gap-3 text-sm font-medium text-slate-900 flex-wrap">
+                        {industryAffiliations.map((ind, i) => (
+                          <Fragment key={`${ind.name}-${i}`}>
+                            <span>
+                              {ind.name}
+                              {ind.language && (
+                                <span className="text-slate-500 font-normal">
+                                  {" "}
+                                  ({ind.language})
+                                </span>
+                              )}
+                            </span>
+                            {i !== industryAffiliations.length - 1 && (
+                              <span className="text-slate-300">|</span>
+                            )}
+                          </Fragment>
+                        ))}
+                      </div>
                     </div>
                   )}
                 </CardContent>
