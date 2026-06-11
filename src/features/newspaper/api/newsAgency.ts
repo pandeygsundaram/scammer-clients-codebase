@@ -56,13 +56,13 @@ export const newsAgencyAPI = {
    */
   async getListing(): Promise<NewsAgency[]> {
     try {
-      console.log('🔍 Fetching newspapers from API...');
+      
       
       const res: any = await apiClient.get('/api/newspaper/newsagency-listing/', {
         params: { media_type: 'newsagency' }
       });
 
-      console.log('📡 API Response:', res);
+     
 
       const agencies = res.data?.results || res.results || res.data || res || [];
 
@@ -128,7 +128,7 @@ export const newsAgencyAPI = {
    */
   async getDetails(id: string | number): Promise<NewspaperDetailsResponse> {
     try {
-      console.log(`🔍 Fetching details for newspaper: ${id}`);
+      
       return await apiClient.get(`/api/newspaper/live-preview-fields/${id}/`);
     } catch (error) {
       console.error('❌ Error fetching news agency details:', error);
@@ -146,7 +146,7 @@ type ApiListItem = {
 async function fetchFilterOptions(url: string): Promise<FilterOption[]> {
   const res = (await apiClient.get(url)) as any;
   const data = res
-  console.log(`📡 API Response for ${url}:`, data);
+
   const results: ApiListItem[] = data?.data?.results || [];
 
   return results.map((item) => ({

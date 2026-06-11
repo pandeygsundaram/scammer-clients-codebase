@@ -65,7 +65,7 @@ export function useEditionSchedulePricing() {
       ]);
 
       setUpcomingEntries(upcoming.map(toUIEntry));
-      console.log("Profile with deadline info:", profile);
+      
 
      if(profile){
       setDeadlineConfig(profile);
