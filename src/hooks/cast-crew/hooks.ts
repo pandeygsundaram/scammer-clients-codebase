@@ -12,7 +12,11 @@ export const getLocation = (job: any) => {
 
 // api calls
 export const saveProfile = async (profileData: FormData) => {
-  return apiClient.uploadPatch(`/accounts/user-account/`, profileData);
+  // Use the `api` wrapper here, not the raw `apiClient` — the wrapper's
+  // `uploadPatch` strips the JSON content-type so axios can compute the
+  // correct multipart boundary. `apiClient.uploadPatch` doesn't exist
+  // on the raw instance.
+  return api.uploadPatch(`/accounts/user-account/`, profileData);
 };
 
 export const savePayments = async (paymentData: FormData) => {

@@ -65,7 +65,7 @@ export function useEditionSchedulePricing() {
       ]);
 
       setUpcomingEntries(upcoming.map(toUIEntry));
-      console.log("Profile with deadline info:", profile);
+      
 
      if(profile){
       setDeadlineConfig(profile);
@@ -134,7 +134,7 @@ export function useEditionSchedulePricing() {
       try {
         const updated = await agencyProfileAPI.updateProfile(
           { booking_deadline: value },
-          deadlineConfig?.media_type
+         "magazine"
         );
 
         if (updated) setDeadlineConfig(updated);

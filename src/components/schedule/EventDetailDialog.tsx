@@ -1,9 +1,8 @@
 "use client";
 
-import { Edit2, CheckCircle, Circle } from "lucide-react";
+import { Edit2, X } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
-import { STATUS_STYLES } from "./scheduleConstants";
 import type { ScheduleEvent } from "./scheduleTypes";
 import { format, differenceInDays, parseISO } from "date-fns";
 
@@ -13,150 +12,685 @@ interface Props {
   onEdit: () => void;
 }
 
+const STATUS_CONFIG: Record<string, { bg: string; border: string; dot: string; text: string; label: string }> = {
+  "In Progress":   { bg: "rgba(0,91,196,0.1)",   border: "rgba(0,91,196,0.2)",   dot: "#005BC4", text: "#005BC4", label: "IN PROGRESS" },
+  "On Hold":       { bg: "rgba(234,88,12,0.1)",   border: "rgba(234,88,12,0.2)",  dot: "#EA580C", text: "#EA580C", label: "ON HOLD" },
+  "Needs Review":  { bg: "rgba(202,138,4,0.1)",   border: "rgba(202,138,4,0.2)", dot: "#CA8A04", text: "#CA8A04", label: "NEEDS REVIEW" },
+  "Completed":     { bg: "rgba(22,163,74,0.1)",   border: "rgba(22,163,74,0.2)",  dot: "#16A34A", text: "#16A34A", label: "COMPLETED" },
+};
+
+function isApiId(value: string): boolean {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value) || /^\d+$/.test(value);
+}
+
 export default function EventDetailDialog({ event, onClose, onEdit }: Props) {
-  const statusStyle = STATUS_STYLES[event.status] ?? STATUS_STYLES["In Progress"];
-  const isInProgress = event.status === "In Progress";
+  const status = STATUS_CONFIG[event.status] ?? STATUS_CONFIG["In Progress"];
   const dayCount = differenceInDays(parseISO(event.endDate), parseISO(event.startDate)) + 1;
+  const assignedMemberLabels = event.assignedMemberLabels?.length
+    ? event.assignedMemberLabels
+    : event.assignedMembers.filter((member) => !isApiId(member));
+  const visibleTasks = Array.from(
+    new Map(
+      event.tasks
+        .filter((task) => task.text.trim())
+        .map((task) => [task.text.replace(/\s+/g, " ").trim().toLowerCase(), task])
+    ).values()
+  );
 
   return (
     <Dialog open onOpenChange={(v) => !v && onClose()}>
-      <DialogContent className="w-[100vw] max-w-[1360px] rounded-[24px] bg-[#FCFCFD] border border-[#ECEEF2] shadow-[0_18px_48px_rgba(15,23,42,0.12)] overflow-hidden p-0 max-h-[90vh] flex flex-col gap-0 [&>button]:hidden">
+      <DialogContent
+        className="w-[100vw] p-0 flex flex-col gap-0 [&>button]:hidden overflow-hidden"
+        style={{
+          maxWidth: 580,
+          background: "#FFFFFF",
+          border: "1px solid rgba(169,180,185,0.2)",
+          boxShadow: "0px 8px 30px rgba(0,0,0,0.12)",
+          borderRadius: 8,
+          height: 835,
+          maxHeight: "90vh",
+        }}
+      >
         <VisuallyHidden>
           <DialogTitle>{event.name}</DialogTitle>
         </VisuallyHidden>
 
-        <div className="px-6 pt-6 pb-5 border-b border-[#F1F3F6]">
-          <div className="flex items-start justify-between">
-            <div>
-              <h2 className="text-[24px] leading-[32px] font-[700] tracking-[-0.02em] text-[#2B3441]">
+        {/* Modal Header */}
+        <div
+          className="flex flex-row justify-between items-start flex-shrink-0"
+          style={{ padding: "24px 24px 16px", minHeight: 101 }}
+        >
+          {/* Left: title + status row */}
+          <div style={{ display: "flex", flexDirection: "column", gap: 8, width: 310, flexShrink: 0 }}>
+            {/* Title */}
+            <div style={{ width: 310, minHeight: 32 }}>
+              <h2
+                style={{
+                  fontFamily: "Inter, sans-serif",
+                  fontWeight: 800,
+                  fontSize: 24,
+                  lineHeight: "32px",
+                  letterSpacing: "-0.6px",
+                  color: "#2A3439",
+                  margin: 0,
+                }}
+              >
                 {event.name}
               </h2>
+            </div>
 
-              <div className="flex items-center gap-3 mt-3">
-                <div className={`h-7 px-3 rounded-full border flex items-center gap-1.5 ${isInProgress ? "bg-[#DCE7F5] border-[#AFC8E8] text-[#0B63C9]" : statusStyle}`}>
-                  <div className="w-2 h-2 rounded-full bg-current" />
-                  <span className="text-[11px] font-[700] uppercase tracking-[0.04em]">
-                    {event.status}
+            {/* Status pill + timestamp */}
+            <div
+              className="flex items-center"
+              style={{ width: 310, height: 21, gap: 8 }}
+            >
+              {/* Status pill */}
+              <div
+                className="flex items-center flex-shrink-0"
+                style={{
+                  padding: "2px 8px",
+                  gap: 4,
+                  height: 21,
+                  background: status.bg,
+                  border: `1px solid ${status.border}`,
+                  borderRadius: 9999,
+                }}
+              >
+                <div style={{ width: 6, height: 6, borderRadius: 9999, background: status.dot, flexShrink: 0 }} />
+                <span
+                  style={{
+                    fontFamily: "Inter, sans-serif",
+                    fontWeight: 700,
+                    fontSize: 10,
+                    lineHeight: "15px",
+                    letterSpacing: "0.5px",
+                    textTransform: "uppercase",
+                    color: status.text,
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  {status.label}
+                </span>
+              </div>
+
+              {/* Timestamp */}
+              <div style={{ width: 77, height: 15, display: "flex", alignItems: "center", flexShrink: 0 }}>
+                <span
+                  style={{
+                    fontFamily: "Inter, sans-serif",
+                    fontWeight: 500,
+                    fontSize: 10,
+                    lineHeight: "15px",
+                    color: "#717C82",
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  Updated 2h ago
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Close button — 22.5×22.5, padding 6px, radius 4px */}
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex items-center justify-center hover:bg-gray-100 transition flex-shrink-0"
+            style={{ width: 22.5, height: 22.5, padding: 6, borderRadius: 4, border: "none", background: "transparent", cursor: "pointer", boxSizing: "content-box" }}
+          >
+            <X style={{ width: 10.5, height: 10.5, color: "#717C82" }} />
+          </button>
+        </div>
+
+        {/* Scrollable Body */}
+        <div
+          className="overflow-y-auto flex-1"
+          style={{ padding: "8px 24px 16px", display: "flex", flexDirection: "column", gap: 24, minHeight: 0 }}
+        >
+          {/* Metadata Grid */}
+          <div style={{ display: "flex", flexDirection: "row" }}>
+            {/* Production Phase */}
+            <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 4.5 }}>
+              <span
+                style={{
+                  fontFamily: "Inter, sans-serif",
+                  fontWeight: 700,
+                  fontSize: 10,
+                  lineHeight: "15px",
+                  letterSpacing: "0.5px",
+                  textTransform: "uppercase",
+                  color: "#717C82",
+                }}
+              >
+                Production Phase
+              </span>
+              <div className="flex items-center" style={{ padding: "4px 0", gap: 8, height: 28 }}>
+                <span
+                  style={{
+                    fontFamily: "Inter, sans-serif",
+                    fontWeight: 700,
+                    fontSize: 18,
+                    lineHeight: "20px",
+                    color: "#2A3439",
+                  }}
+                >
+                  {event.phase}
+                </span>
+              </div>
+            </div>
+            {/* Category */}
+            <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 4.5 }}>
+              <span
+                style={{
+                  fontFamily: "Inter, sans-serif",
+                  fontWeight: 700,
+                  fontSize: 10,
+                  lineHeight: "15px",
+                  letterSpacing: "0.5px",
+                  textTransform: "uppercase",
+                  color: "#717C82",
+                }}
+              >
+                Category
+              </span>
+              <div className="flex items-center" style={{ padding: "4px 0", gap: 8, height: 28 }}>
+                <span
+                  style={{
+                    fontFamily: "Inter, sans-serif",
+                    fontWeight: 700,
+                    fontSize: 18,
+                    lineHeight: "20px",
+                    color: "#2A3439",
+                  }}
+                >
+                  {event.category || "—"}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Timeframe Section */}
+          <div style={{ display: "flex", flexDirection: "column", gap: 8.5 }}>
+            <span
+              style={{
+                fontFamily: "Inter, sans-serif",
+                fontWeight: 700,
+                fontSize: 10,
+                lineHeight: "15px",
+                letterSpacing: "0.5px",
+                textTransform: "uppercase",
+                color: "#717C82",
+              }}
+            >
+              Timeframe
+            </span>
+            <div
+              className="flex items-center justify-between"
+              style={{
+                padding: 16,
+                background: "rgba(240,244,247,0.4)",
+                border: "1px solid rgba(169,180,185,0.1)",
+                borderRadius: 8,
+                height: 71.5,
+              }}
+            >
+              {/* Start + arrow + End */}
+              <div className="flex items-center" style={{ gap: 24 }}>
+                {/* Start */}
+                <div style={{ display: "flex", flexDirection: "column", gap: 2.5 }}>
+                  <span
+                    style={{
+                      fontFamily: "Inter, sans-serif",
+                      fontWeight: 700,
+                      fontSize: 10,
+                      lineHeight: "15px",
+                      letterSpacing: "-0.25px",
+                      textTransform: "uppercase",
+                      color: "#717C82",
+                    }}
+                  >
+                    Start
+                  </span>
+                  <span
+                    style={{
+                      fontFamily: "Inter, sans-serif",
+                      fontWeight: 700,
+                      fontSize: 14,
+                      lineHeight: "20px",
+                      color: "#2A3439",
+                    }}
+                  >
+                    {format(parseISO(event.startDate), "MMM d, yyyy")}
                   </span>
                 </div>
 
-                <span className="text-[14px] leading-[20px] font-[500] text-[#7B8794]">Updated 2h ago</span>
-              </div>
-            </div>
-          </div>
-        </div>
+                {/* Arrow */}
+                <svg width="9" height="9" viewBox="0 0 9 9" fill="none" style={{ flexShrink: 0 }}>
+                  <path d="M1 4.5H8M8 4.5L5.5 2M8 4.5L5.5 7" stroke="rgba(113,124,130,0.4)" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"/>
+                </svg>
 
-        <div className="px-6 py-6 space-y-8 overflow-y-auto">
-          <div className="grid grid-cols-2 gap-8">
-            <div>
-              <p className="text-[12px] leading-[16px] font-[700] uppercase tracking-[0.06em] text-[#98A2B3] mb-3">Production Phase</p>
-              <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-[10px] bg-[#EEF2F6] flex items-center justify-center text-[#5B6472]">⌁</div>
-                <span className="text-[16px] leading-[22px] font-[600] text-[#2B3441]">{event.phase}</span>
-              </div>
-            </div>
-
-            <div>
-              <p className="text-[12px] leading-[16px] font-[700] uppercase tracking-[0.06em] text-[#98A2B3] mb-3">Category</p>
-              <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-[10px] bg-[#EEF2F6] flex items-center justify-center text-[#5B6472]">☰</div>
-                <span className="text-[16px] leading-[22px] font-[600] text-[#2B3441]">{event.category}</span>
-              </div>
-            </div>
-          </div>
-
-          <div>
-            <p className="text-[12px] leading-[16px] font-[700] uppercase tracking-[0.06em] text-[#98A2B3] mb-3">Timeframe</p>
-            <div className="rounded-[18px] border border-[#EEF1F4] bg-white px-5 py-4 flex items-center justify-between">
-              <div className="flex items-center gap-10">
-                <div>
-                  <p className="text-[10px] font-[700] uppercase tracking-[0.05em] text-[#98A2B3] mb-1">Start</p>
-                  <p className="text-[17px] leading-[24px] font-[700] text-[#2B3441]">{format(parseISO(event.startDate), "MMM d, yyyy")}</p>
-                </div>
-
-                <div className="text-[#C7CDD4] text-lg">→</div>
-
-                <div>
-                  <p className="text-[10px] font-[700] uppercase tracking-[0.05em] text-[#98A2B3] mb-1">End</p>
-                  <p className="text-[17px] leading-[24px] font-[700] text-[#2B3441]">{format(parseISO(event.endDate), "MMM d, yyyy")}</p>
+                {/* End */}
+                <div style={{ display: "flex", flexDirection: "column", gap: 2.5 }}>
+                  <span
+                    style={{
+                      fontFamily: "Inter, sans-serif",
+                      fontWeight: 700,
+                      fontSize: 10,
+                      lineHeight: "15px",
+                      letterSpacing: "-0.25px",
+                      textTransform: "uppercase",
+                      color: "#717C82",
+                    }}
+                  >
+                    End
+                  </span>
+                  <span
+                    style={{
+                      fontFamily: "Inter, sans-serif",
+                      fontWeight: 700,
+                      fontSize: 14,
+                      lineHeight: "20px",
+                      color: "#2A3439",
+                    }}
+                  >
+                    {format(parseISO(event.endDate), "MMM d, yyyy")}
+                  </span>
                 </div>
               </div>
 
-              <div className="px-3 py-2 rounded-[10px] bg-[#2B3441] text-white text-[11px] font-[700] uppercase tracking-[0.04em]">
-                {dayCount} Days
+              {/* Days badge */}
+              <div
+                style={{
+                  padding: "4px 8px",
+                  background: "#4880FF",
+                  boxShadow: "0px 1px 2px rgba(0,0,0,0.05)",
+                  borderRadius: 4,
+                  height: 23,
+                  display: "flex",
+                  alignItems: "center",
+                }}
+              >
+                <span
+                  style={{
+                    fontFamily: "Inter, sans-serif",
+                    fontWeight: 900,
+                    fontSize: 14,
+                    lineHeight: "15px",
+                    letterSpacing: "0.5px",
+                    color: "#FFFFFF",
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  {dayCount} DAYS
+                </span>
               </div>
             </div>
           </div>
 
-          <div>
-            <div className="flex items-center justify-between mb-4">
-              <p className="text-[12px] leading-[16px] font-[700] uppercase tracking-[0.06em] text-[#98A2B3]">Sequence Tasks</p>
-              <div className="px-2 py-1 rounded-md bg-[#EEF2F6] text-[12px] leading-[16px] font-[700] text-[#7B8794]">{event.tasks.length} total</div>
-            </div>
+          {/* Sequence Tasks Section */}
+          {visibleTasks.length > 0 && (
+            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              {/* Header row with bottom border */}
+              <div
+                className="flex items-center justify-between"
+                style={{ paddingBottom: 6, borderBottom: "1px solid rgba(169,180,185,0.1)" }}
+              >
+                <span
+                  style={{
+                    fontFamily: "Inter, sans-serif",
+                    fontWeight: 700,
+                    fontSize: 10,
+                    lineHeight: "15px",
+                    letterSpacing: "0.5px",
+                    textTransform: "uppercase",
+                    color: "#717C82",
+                  }}
+                >
+                  Sequence Tasks
+                </span>
+                <div
+                  style={{
+                    padding: "2px 6px",
+                    background: "#E1E9EE",
+                    borderRadius: 4,
+                    display: "flex",
+                    alignItems: "center",
+                  }}
+                >
+                  <span
+                    style={{
+                      fontFamily: "Inter, sans-serif",
+                      fontWeight: 700,
+                      fontSize: 10,
+                      lineHeight: "15px",
+                      color: "#717C82",
+                    }}
+                  >
+                    {visibleTasks.length} total
+                  </span>
+                </div>
+              </div>
 
-            <div className="space-y-3.5">
-              {event.tasks.map((task) => (
-                <div key={task.id} className="flex items-start gap-3">
-                  {task.done ? (
-                    <div className="w-5 h-5 rounded-full border-2 border-[#2563EB] flex items-center justify-center">
-                      <div className="w-2 h-2 rounded-full bg-[#2563EB]" />
+              {/* Task rows */}
+              <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+                {visibleTasks.map((task) => (
+                  <div
+                    key={`${event.id}-task-${task.text.replace(/\s+/g, " ").trim().toLowerCase()}`}
+                    className="flex items-center"
+                    style={{
+                      padding: 8,
+                      gap: 12,
+                      minHeight: 36,
+                      borderRadius: 4,
+                      background: task.done ? "rgba(240,244,247,0.3)" : "transparent",
+                    }}
+                  >
+                    {/* Icon — outlined circle when pending, filled blue circle+check when done */}
+                    <div style={{ width: 15, height: 15, flexShrink: 0 }}>
+                      {task.done ? (
+                        <svg width="15" height="15" viewBox="0 0 15 15" fill="none">
+                          <circle cx="7.5" cy="7.5" r="7.5" fill="#005BC4"/>
+                          <path d="M4.5 7.8L6.3 9.6L10.5 5.5" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                        </svg>
+                      ) : (
+                        <svg width="15" height="15" viewBox="0 0 15 15" fill="none">
+                          <circle cx="7.5" cy="7.5" r="6.75" stroke="rgba(113,124,130,0.4)" strokeWidth="1.5" fill="none"/>
+                        </svg>
+                      )}
                     </div>
-                  ) : (
-                    <Circle className="w-5 h-5 text-[#C7CDD4]" />
-                  )}
-
-                  <p className={`text-[15px] leading-[22px] font-[500] ${task.done ? "text-[#98A2B3] line-through" : "text-[#2B3441]"}`}>
-                    {task.text}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div>
-            <p className="text-[12px] leading-[16px] font-[700] uppercase tracking-[0.06em] text-[#98A2B3] mb-4">Assigned Crew</p>
-
-            <div className="grid grid-cols-2 gap-3">
-              {event.assignedMembers.map((m) => (
-                <div key={m} className="rounded-[14px] border border-[#E8EBF0] bg-white p-3 flex items-center gap-3">
-                  <div className="w-11 h-11 rounded-full bg-[#D9DEE5] flex items-center justify-center text-sm font-semibold text-[#667085]">
-                    {m[0]}
+                    {/* Text */}
+                    <span
+                      style={{
+                        fontFamily: "Inter, sans-serif",
+                        fontWeight: 400,
+                        fontSize: 14,
+                        lineHeight: "20px",
+                        color: task.done ? "#717C82" : "#2A3439",
+                        textDecoration: task.done ? "line-through" : "none",
+                        flex: 1,
+                      }}
+                    >
+                      {task.text}
+                    </span>
                   </div>
-
-                  <div>
-                    <p className="text-[15px] leading-[21px] font-[700] text-[#2B3441]">{m}</p>
-                    <p className="text-[11px] leading-[16px] uppercase tracking-[0.05em] text-[#98A2B3] font-[700]">Crew</p>
-                  </div>
-                </div>
-              ))}
-
-              <button className="rounded-[14px] border border-dashed border-[#D8DEE6] bg-[#FCFCFD] flex items-center justify-center text-[13px] font-[700] uppercase tracking-[0.05em] text-[#7B8794] hover:bg-[#F8FAFC] transition">
-                + Assign More
-              </button>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
 
+          {/* Assigned Cast & Crew Section */}
+          {assignedMemberLabels.length > 0 && (
+            <div style={{ display: "flex", flexDirection: "column", gap: 16.5 }}>
+              <span
+                style={{
+                  fontFamily: "Inter, sans-serif",
+                  fontWeight: 700,
+                  fontSize: 10,
+                  lineHeight: "15px",
+                  letterSpacing: "1px",
+                  textTransform: "uppercase",
+                  color: "#566166",
+                }}
+              >
+                Assigned Cast &amp; Crew
+              </span>
+              <div className="flex flex-wrap" style={{ gap: 12 }}>
+                {assignedMemberLabels.map((memberLabel, index) => (
+                  <div
+                    key={`${event.id}-member-${index}`}
+                    className="flex items-center"
+                    style={{ padding: "4px 12px 4px 0px", gap: 8, borderRadius: 12 }}
+                  >
+                    {/* Avatar */}
+                    <div
+                      className="flex items-center justify-center flex-shrink-0"
+                      style={{
+                        width: 24,
+                        height: 24,
+                        borderRadius: 12,
+                        background: "#D9E4EC",
+                        boxShadow: "0px 0px 0px 1px rgba(169,180,185,0.2)",
+                        overflow: "hidden",
+                      }}
+                    >
+                      <span
+                        style={{
+                          fontFamily: "Inter, sans-serif",
+                          fontWeight: 600,
+                          fontSize: 10,
+                          color: "#566166",
+                          lineHeight: 1,
+                        }}
+                      >
+                        {memberLabel[0]?.toUpperCase()}
+                      </span>
+                    </div>
+                    {/* Name + role */}
+                    <div style={{ display: "flex", flexDirection: "column" }}>
+                      <span
+                        style={{
+                          fontFamily: "Inter, sans-serif",
+                          fontWeight: 600,
+                          fontSize: 14,
+                          lineHeight: "16px",
+                          color: "#2A3439",
+                        }}
+                      >
+                        {memberLabel}
+                      </span>
+                      <span
+                        style={{
+                          fontFamily: "Inter, sans-serif",
+                          fontWeight: 500,
+                          fontSize: 10,
+                          lineHeight: "15px",
+                          color: "#566166",
+                        }}
+                      >
+                        Crew
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Notes */}
           {event.notes && (
-            <div>
-                <p className="text-[12px] leading-[16px] font-[700] uppercase tracking-[0.06em] text-[#98A2B3] mb-3">Notes</p>
-              <div className="rounded-[14px] border border-[#E8EBF0] bg-white p-3 text-[15px] leading-[24px] text-[#2B3441]">
-                {event.notes}
+            <div style={{ display: "flex", flexDirection: "column", gap: 8.5 }}>
+              <span
+                style={{
+                  fontFamily: "Inter, sans-serif",
+                  fontWeight: 700,
+                  fontSize: 10,
+                  lineHeight: "15px",
+                  letterSpacing: "0.5px",
+                  textTransform: "uppercase",
+                  color: "#717C82",
+                }}
+              >
+                Notes
+              </span>
+              <div
+                style={{
+                  padding: 12,
+                  background: "rgba(240,244,247,0.4)",
+                  border: "1px solid rgba(169,180,185,0.1)",
+                  borderRadius: 8,
+                }}
+              >
+                <p
+                  style={{
+                    fontFamily: "Inter, sans-serif",
+                    fontWeight: 400,
+                    fontSize: 12,
+                    lineHeight: "20px",
+                    color: "#2A3439",
+                    margin: 0,
+                  }}
+                >
+                  {event.notes}
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* Attachments */}
+          {event.attachments && event.attachments.length > 0 && (
+            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              {/* Header row */}
+              <div
+                className="flex items-center justify-between"
+                style={{ paddingBottom: 6, borderBottom: "1px solid rgba(169,180,185,0.1)" }}
+              >
+                <span
+                  style={{
+                    fontFamily: "Inter, sans-serif",
+                    fontWeight: 700,
+                    fontSize: 10,
+                    lineHeight: "15px",
+                    letterSpacing: "0.5px",
+                    textTransform: "uppercase",
+                    color: "#717C82",
+                  }}
+                >
+                  Attachments
+                </span>
+                <div style={{ padding: "2px 6px", background: "#E1E9EE", borderRadius: 4, display: "flex", alignItems: "center" }}>
+                  <span style={{ fontFamily: "Inter, sans-serif", fontWeight: 700, fontSize: 10, lineHeight: "15px", color: "#717C82" }}>
+                    {event.attachments.length} total
+                  </span>
+                </div>
+              </div>
+
+              {/* File cards — 2-col grid */}
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+                {event.attachments.map((file, idx) => {
+                  const isImage = /^(png|jpg|jpeg|gif|webp|svg)$/i.test(file.fileType);
+                  const iconColor = isImage ? "#9F403D" : "#005BC4";
+                  const iconSize = isImage ? 15 : 13.5;
+                  return (
+                    <div
+                      key={idx}
+                      className="flex items-center"
+                      style={{
+                        padding: 8,
+                        gap: 8,
+                        height: 46,
+                        background: "#FFFFFF",
+                        border: "1px solid rgba(169,180,185,0.3)",
+                        boxShadow: "0px 1px 2px rgba(0,0,0,0.05)",
+                        borderRadius: 8,
+                      }}
+                    >
+                      {/* File type icon */}
+                      <div style={{ width: iconSize, height: iconSize, flexShrink: 0 }}>
+                        <svg width={iconSize} height={iconSize} viewBox="0 0 16 16" fill="none">
+                          <rect width="16" height="16" rx="2" fill={iconColor}/>
+                          <path d="M4 6h8M4 9h6" stroke="white" strokeWidth="1.3" strokeLinecap="round"/>
+                        </svg>
+                      </div>
+                      {/* Name + type */}
+                      <div style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
+                        <span
+                          className="truncate"
+                          style={{
+                            fontFamily: "Inter, sans-serif",
+                            fontWeight: 600,
+                            fontSize: 10,
+                            lineHeight: "15px",
+                            color: "#2A3439",
+                          }}
+                        >
+                          {file.name}
+                        </span>
+                        <span
+                          style={{
+                            fontFamily: "Inter, sans-serif",
+                            fontWeight: 500,
+                            fontSize: 8,
+                            lineHeight: "12px",
+                            letterSpacing: "-0.2px",
+                            textTransform: "uppercase",
+                            color: "#717C82",
+                          }}
+                        >
+                          {file.fileType}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             </div>
           )}
         </div>
 
-        <div className="px-6 py-5 border-t border-[#F1F3F6] flex items-center justify-between bg-white">
+        {/* Modal Footer */}
+        <div
+          className="flex items-center justify-between flex-shrink-0"
+          style={{
+            padding: "16px 24px",
+            borderTop: "1px solid rgba(169,180,185,0.1)",
+            background: "#FFFFFF",
+          }}
+        >
+          {/* Edit Details button */}
           <button
+            type="button"
             onClick={onEdit}
-            className="h-11 px-6 rounded-[10px] border-2 border-[#BFD7F4] bg-white text-[#0B63C9] text-[14px] font-[700] hover:bg-[#F8FBFF] transition flex items-center gap-2"
+            className="flex items-center"
+            style={{
+              padding: "8px 16px",
+              gap: 6,
+              background: "rgba(255,255,255,0.002)",
+              border: "1px solid rgba(0,91,196,0.2)",
+              boxShadow: "0px 1px 2px rgba(0,0,0,0.05)",
+              borderRadius: 4,
+              cursor: "pointer",
+              height: 34,
+            }}
           >
-            <Edit2 className="w-4 h-4" />
-            Edit Details
+            <Edit2 style={{ width: 12, height: 12, color: "#005BC4" }} />
+            <span
+              style={{
+                fontFamily: "Inter, sans-serif",
+                fontWeight: 700,
+                fontSize: 12,
+                lineHeight: "16px",
+                color: "#005BC4",
+              }}
+            >
+              Edit Details
+            </span>
           </button>
 
-          <button onClick={onClose} className="text-[14px] font-[600] text-[#667085] hover:text-[#2B3441] transition">
-            Close
+          {/* Close button */}
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex items-center justify-center"
+            style={{
+              padding: "8px 16px",
+              background: "#FFFFFF",
+              border: "0.5px solid #000000",
+              borderRadius: 4,
+              cursor: "pointer",
+              height: 32,
+            }}
+          >
+            <span
+              style={{
+                fontFamily: "Inter, sans-serif",
+                fontWeight: 700,
+                fontSize: 12,
+                lineHeight: "16px",
+                color: "#566166",
+              }}
+            >
+              Close
+            </span>
           </button>
         </div>
       </DialogContent>

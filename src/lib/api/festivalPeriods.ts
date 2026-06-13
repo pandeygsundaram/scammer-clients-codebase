@@ -65,7 +65,7 @@ export const festivalPeriodsAPI = {
           ? parseFloat(period.price_multiplier) 
           : period.price_multiplier || 1.0;
         
-        const priceIncrease = Math.round((priceMultiplier - 1) * 100);
+        const priceIncrease = priceMultiplier;
         
         return {
           id: period.id,
@@ -94,7 +94,7 @@ export const festivalPeriodsAPI = {
       return {
         id: period.id,
         name: period.name,
-        price_increase: Math.round((priceMultiplier - 1) * 100),
+        price_increase: priceMultiplier ,
         start_date: period.start_date,
         end_date: period.end_date,
         active: this.normalizeActive(period.is_active),
@@ -106,7 +106,7 @@ export const festivalPeriodsAPI = {
   },
 
   async create(period: FestivalPeriodCreate, mediaType: MediaType = "newsagency"): Promise<FestivalPeriod> {
-    const priceMultiplier = 1 + (period.price_increase / 100);
+    const priceMultiplier = period.price_increase ;
     const body = {
       name: period.name,
       start_date: period.start_date,
@@ -145,7 +145,7 @@ export const festivalPeriodsAPI = {
     if (period.start_date !== undefined) body.start_date = period.start_date;
     if (period.end_date !== undefined) body.end_date = period.end_date;
     if (period.price_increase !== undefined) {
-      body.price_multiplier = 1 + (period.price_increase / 100);
+      body.price_multiplier = period.price_increase ;
     }
     if (period.active !== undefined) {
       body.is_active = period.active;

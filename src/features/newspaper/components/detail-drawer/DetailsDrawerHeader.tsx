@@ -31,7 +31,6 @@ export function DetailsDrawerHeader({
   const iconClass = 'w-3.5 h-3.5 text-slate-500 group-hover:text-[#4880FF]';
   const label = 'text-[12px] font-semibold text-[#314158]';
 
-  console.log('Newspaper Details:', newspaper);
 
   return (
     <div className="p-4  border-b border-border bg-white flex-shrink-0">
@@ -59,7 +58,7 @@ export function DetailsDrawerHeader({
             {readership && <div className={badge}><div className={icon}><Users className={iconClass} /></div><span className={label}>{readership} Readership</span></div>}
             {circulation && <div className={badge}><div className={icon}><NewspaperIcon className={iconClass} /></div><span className={label}>{circulation} Circulation</span></div>}
             {editions && <div className={badge}><div className={icon}><Globe className={iconClass} /></div><span className={label}>{editions} Edition{Number(editions) !== 1 ? 's' : ''}</span></div>}
-            {establishedYear && <div className={badge}><div className={icon}><Calendar className={iconClass} /></div><span className={label}>{establishedYear}</span></div>}
+            {establishedYear && <div className={badge}><div className={icon}><Calendar className={iconClass} /></div><span className={label}> Est.{establishedYear}</span></div>}
           </div>
         </div>
 

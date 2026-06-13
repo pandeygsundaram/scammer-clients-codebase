@@ -7,7 +7,7 @@ export interface StatisticOption { id: string; name: string; }
 export interface StatisticItem   { id: string; name: string; value: string; }
 export interface OutlineReason   { title: string; description: string; subtitle?: string; }
 export interface OutlinePhase    { title: string; description: string; }
-export interface PaymentGateway  { id?: string; name: string; payment_link: string; }
+export interface PaymentGateway  { id?: string; name: string; payment_link?: string; details?: string; }
 
 export interface UserListItem { 
   id: string; 
@@ -84,6 +84,7 @@ export interface UserAccountData {
   company_statistics?: StatisticItem[];
   outline?: { id?: string; work_with_us?: unknown; execution_process?: unknown } | null;
   billing_details?: Partial<BillingDetails> | null;
+  business_billing_details?: Partial<BillingDetails> | null;
   user?: {
     email?: string; mobile?: string; full_name?: string;
     designation?: string; gender?: string; dob?: string;
@@ -197,18 +198,20 @@ export async function getUserAccount(): Promise<UserAccountData> {
 export async function patchUserAccount(fd: FormData): Promise<UserAccountData> {
   // Check if FormData contains any files
   let hasFiles = false;
-  for (const [_key, value] of fd.entries()) {
+  const fileKeys: string[] = [];
+  for (const [key, value] of fd.entries()) {
     if (value instanceof File) {
       hasFiles = true;
-      break;
+      fileKeys.push(key);
     }
+  }
+  if (hasFiles) {
   }
 
   let json: any;
 
   if (hasFiles) {
     // Send as FormData (multipart) if there are files
-    console.log('[patchUserAccount] Sending as FormData (has files)');
     json = await apiClient.patch('/api/accounts/user-account/', fd, {
       headers: {
         'Content-Type': undefined, // Let browser set multipart/form-data with boundary
@@ -216,7 +219,6 @@ export async function patchUserAccount(fd: FormData): Promise<UserAccountData> {
     }) as any;
   } else {
     // Convert FormData to JSON if no files
-    console.log('[patchUserAccount] Converting FormData to JSON (no files)');
     const jsonData: Record<string, any> = {};
     
     for (const [key, value] of fd.entries()) {
@@ -254,17 +256,12 @@ export async function patchUserAccount(fd: FormData): Promise<UserAccountData> {
       }
     }
     
-    console.log('[patchUserAccount] JSON payload:', JSON.stringify(jsonData, null, 2));
     try {
       json = await apiClient.patch('/api/accounts/user-account/', jsonData) as any;
     } catch (err: any) {
-      console.error('[patchUserAccount] Error response:', err.response?.data);
       throw err;
     }
   }
-  
-  console.log('[patchUserAccount] Response:', json);
-  
   // Backend returns status_code instead of status in some cases
   const isSuccess = json.status === true || json.status_code === 200 || (json.data && !json.status);
   
@@ -279,23 +276,15 @@ export async function patchUserAccount(fd: FormData): Promise<UserAccountData> {
 /** GET /api/accounts/statistics-list/?paginate=False */
 export async function getStatisticsList(): Promise<StatisticOption[]> {
   try {
-    console.log('[getStatisticsList] Calling API: /api/accounts/statistics-list/?paginate=False');
     const res = await apiClient.get('/api/accounts/statistics-list/', {
       params: { paginate: 'False' }
     }) as any;
     
-    console.log('[getStatisticsList] Raw response:', JSON.stringify(res, null, 2));
-    
     // apiClient interceptor already unwraps response.data
     // So res should be: { status_code, status, message, data: { results: [...] } }
     const results = res?.data?.results || [];
-    
-    console.log('[getStatisticsList] Extracted results:', results);
-    console.log('[getStatisticsList] Results count:', results.length);
-    
     return results as StatisticOption[];
   } catch (err) {
-    console.error('[getStatisticsList] Error:', err);
     return [];
   }
 }
@@ -355,18 +344,10 @@ export async function deleteTeamMember(memberId: string): Promise<void> {
 }
 
 export async function getUserList(): Promise<UserListItem[]> {
-  console.log('[getUserList] Fetching user list...');
-  
   // apiClient interceptor already unwraps response.data
   const json = await apiClient.get('/api/accounts/user-list/') as any;
-  
-  console.log('[getUserList] Response:', json);
-  
   // Backend returns { status_code: 200, status: true, message: "Success", data: [...] }
   const users = (json.data ?? []) as UserListItem[];
-  
-  console.log('[getUserList] Total users:', users.length);
-  
   // Return all users, including those without full_name or email
   // We'll generate placeholders in the UI
   return users;
@@ -380,120 +361,87 @@ export interface TeamMemberV2 {
   email: string | null;
   designation: string | null;
   access_type: 'can_edit' | 'can_view' | null;
-  permission: 'owner' | 'editor' | 'viewer' | null;
+  permission: 'editor' | 'viewer' | null;
   user_type: 'members' | 'experts';
   name: string | null;
   experience: string | null;
   is_active: boolean;
+  is_internal_user: boolean;
   image: string | null;
 }
 
-export async function getTeamMembersV2(userType?: 'members' | 'experts'): Promise<TeamMemberV2[]> {
+export async function getTeamMembersV2(): Promise<{ members: TeamMemberV2[]; experts: TeamMemberV2[] }>;
+export async function getTeamMembersV2(userType: 'members' | 'experts'): Promise<TeamMemberV2[]>;
+export async function getTeamMembersV2(userType?: 'members' | 'experts'): Promise<TeamMemberV2[] | { members: TeamMemberV2[]; experts: TeamMemberV2[] }> {
   const params = userType ? { user_type: userType } : {};
-  console.log('[getTeamMembersV2] Fetching with params:', params);
-  
   // apiClient interceptor already unwraps response.data
   // So res is already the response body: { status_code, message, data: { experts: [...], members: [...] } }
   const json = await apiClient.get('/api/accounts/team-management-v2/', { params }) as any;
-  
-  console.log('[getTeamMembersV2] Response:', json);
-  console.log('[getTeamMembersV2] json.data:', json.data);
-  
   // Backend returns { status_code: 200, message: "...", data: { experts: [...], members: [...] } }
   if (json.data) {
     // If filtering by experts
     if (userType === 'experts' && json.data.experts) {
-      console.log('[getTeamMembersV2] ✅ Returning experts:', json.data.experts.length);
       return json.data.experts as TeamMemberV2[];
     }
     
     // If filtering by members
     if (userType === 'members' && json.data.members) {
-      console.log('[getTeamMembersV2] ✅ Returning members:', json.data.members.length);
       return json.data.members as TeamMemberV2[];
     }
     
-    // If no filter specified, combine both experts and members
+    // If no filter specified, return the object with both arrays as backend sends it
     if (!userType) {
       const experts = (json.data.experts || []) as TeamMemberV2[];
       const members = (json.data.members || []) as TeamMemberV2[];
-      const combined = [...experts, ...members];
-      console.log('[getTeamMembersV2] ✅ Returning combined (no filter):', combined.length, '(experts:', experts.length, 'members:', members.length, ')');
-      return combined;
+      return { members, experts };
     }
     
     // Fallback: if data is directly an array
     if (Array.isArray(json.data)) {
-      console.log('[getTeamMembersV2] ✅ Returning array data:', json.data.length);
       return json.data as TeamMemberV2[];
     }
   }
-  
-  console.log('[getTeamMembersV2] ❌ No data found, returning empty array');
-  console.log('[getTeamMembersV2] Debug - userType:', userType);
-  console.log('[getTeamMembersV2] Debug - json keys:', Object.keys(json));
-  if (json.data) console.log('[getTeamMembersV2] Debug - json.data keys:', Object.keys(json.data));
-  return [];
+  return { members: [], experts: [] };
 }
 
 export async function createTeamMemberV2(data: FormData): Promise<TeamMemberV2> {
-  console.log('[createTeamMemberV2] Sending POST request...');
-  
   // apiClient interceptor already unwraps response.data
   const json = await apiClient.post('/api/accounts/team-management-v2/', data, {
     headers: { 'Content-Type': 'multipart/form-data' },
   }) as any;
-  
-  console.log('[createTeamMemberV2] Response:', json);
-  
   if (json.status === false) throw new Error(json.message ?? 'Failed to add team member');
   
   // Backend might return the created member in different structures
   // Try: json.data.experts[0], json.data, or json directly
   if (json.data?.experts?.[0]) {
-    console.log('[createTeamMemberV2] ✅ Returning from data.experts[0]');
     return json.data.experts[0] as TeamMemberV2;
   }
   if (json.data?.members?.[0]) {
-    console.log('[createTeamMemberV2] ✅ Returning from data.members[0]');
     return json.data.members[0] as TeamMemberV2;
   }
   if (json.data) {
-    console.log('[createTeamMemberV2] ✅ Returning from data');
     return json.data as TeamMemberV2;
   }
-  
-  console.log('[createTeamMemberV2] ✅ Returning json directly');
   return json as TeamMemberV2;
 }
 
 export async function updateTeamMemberV2(id: string, data: FormData): Promise<TeamMemberV2> {
-  console.log('[updateTeamMemberV2] Sending PATCH request for id:', id);
-  
   // apiClient interceptor already unwraps response.data
   const json = await apiClient.patch(`/api/accounts/team-management-v2/${id}/`, data, {
     headers: { 'Content-Type': 'multipart/form-data' },
   }) as any;
-  
-  console.log('[updateTeamMemberV2] Response:', json);
-  
   if (json.status === false) throw new Error(json.message ?? 'Failed to update team member');
   
   // Backend might return the updated member in different structures
   if (json.data?.experts?.[0]) {
-    console.log('[updateTeamMemberV2] ✅ Returning from data.experts[0]');
     return json.data.experts[0] as TeamMemberV2;
   }
   if (json.data?.members?.[0]) {
-    console.log('[updateTeamMemberV2] ✅ Returning from data.members[0]');
     return json.data.members[0] as TeamMemberV2;
   }
   if (json.data) {
-    console.log('[updateTeamMemberV2] ✅ Returning from data');
     return json.data as TeamMemberV2;
   }
-  
-  console.log('[updateTeamMemberV2] ✅ Returning json directly');
   return json as TeamMemberV2;
 }
 
@@ -503,20 +451,137 @@ export async function deleteTeamMemberV2(id: string): Promise<void> {
 
 // ── Payment Details ───────────────────────────────────────────────────────────
 
-/** PATCH /api/accounts/payment-details/ (FormData) */
+/** PATCH /api/accounts/user-account/ (FormData) - Update billing details */
 export async function patchPaymentDetails(fd: FormData): Promise<FullAccountData> {
-  const res = await apiClient.patch('/api/accounts/payment-details/', fd) as any;
-  const json = res.data || res;
-  if (!json.status) throw new Error(json.message ?? 'Failed to update payment details');
+  // billing_details never has files, so always convert to JSON
+  const jsonData: Record<string, any> = {};
+  
+  for (const [key, value] of fd.entries()) {
+    // Handle nested keys like "billing_details[gst_number]"
+    if (key.includes('[')) {
+      const singleMatch = key.match(/^([^\[]+)\[([^\]]+)\]$/);
+      if (singleMatch) {
+        const [, parentKey, childKey] = singleMatch;
+        if (!jsonData[parentKey]) jsonData[parentKey] = {};
+        jsonData[parentKey][childKey] = value;
+      } else {
+        jsonData[key] = value;
+      }
+    } else {
+      jsonData[key] = value;
+    }
+  }
+  
+  if (jsonData.billing_details) {
+  }
+  let json: any;
+  try {
+    json = await apiClient.patch('/api/accounts/user-account/', jsonData) as any;
+  } catch (err: any) {
+    throw err;
+  }
+  if (json.data?.billing_details) {
+  }
+  // Backend returns status_code instead of status in some cases
+  const isSuccess = json.status === true || json.status_code === 200 || (json.data && !json.status);
+  
+  if (!isSuccess && json.status === false) {
+    throw new Error(json.message ?? 'Failed to update payment details');
+  }
+  
+  // IMPORTANT: Return the FULL response (with data object), not just json.data
+  // This is needed for TanStack Query cache to update correctly
   return json.data as FullAccountData;
 }
 
-/** GET /api/accounts/payment-details/ */
+/**
+ * Build FormData for ONLY billing_details (separate from business_billing_details)
+ * Used by BillingTab to update billing information without touching business_billing_details
+ * 
+ * NOTE: billing_details is for subscription billing address ONLY
+ *       business_billing_details (in ProfileTab) is for GST/PAN/Bank/UPI/QR
+ */
+export function buildBillingDetailsFormData(params: {
+  billingName: string;
+  gstNumber: string;
+  billingEmail: string;
+  address: string;
+  city: string;
+  pincode: string;
+  state: string;
+  // Hidden fields that need to be preserved
+  isGstVerified?: boolean;
+  tdsType?: string;
+  bankName?: string;
+  accountNumber?: string;
+  ifscCode?: string;
+}): FormData {
+  const fd = new FormData();
+  // Build billing map exactly like business_billing_details in ProfileTab
+  const billingMap: Record<string, unknown> = {
+    billing_name: params.billingName,
+    gst_number: params.gstNumber,
+    billing_email: params.billingEmail,
+    address: params.address,
+    city: params.city,
+    pincode: params.pincode,
+    state: params.state,
+    is_gst_verified: params.isGstVerified,
+    tds_type: params.tdsType,
+    bank_name: params.bankName,
+    account_number: params.accountNumber,
+    ifsc_code: params.ifscCode,
+  };
+  // Critical fields that should always be sent (even if empty) to allow clearing/updating
+  const alwaysSendFields = ['billing_email', 'billing_name', 'address', 'city', 'state', 'pincode', 'gst_number'];
+  
+  // Append values: always send critical fields, skip empty non-critical fields
+  for (const [key, val] of Object.entries(billingMap)) {
+    if (val === undefined || val === null) continue;
+    
+    // For strings: send if non-empty OR if it's a critical field (to allow clearing)
+    if (typeof val === 'string') {
+      const isEmpty = val.trim() === '';
+      const isCritical = alwaysSendFields.includes(key);
+      
+      // Always send critical fields (even if empty) to support clearing
+      // Skip non-critical empty fields to avoid overwriting with blanks
+      if (isEmpty && !isCritical) {
+        continue;
+      }
+      
+      fd.append(`billing_details[${key}]`, val);
+      continue;
+    }
+    
+    // Convert booleans to '1' or skip them
+    if (typeof val === 'boolean') {
+      if (val) {
+        fd.append(`billing_details[${key}]`, '1');
+      }
+      continue;
+    }
+  }
+  
+  // Debug: Log all FormData entries
+  for (const [key, value] of fd.entries()) {
+  }
+  return fd;
+}
+
+/** GET /api/accounts/user-account/ - Get billing details */
 export async function getPaymentDetails(): Promise<FullAccountData> {
-  const res = await apiClient.get('/api/accounts/payment-details/') as any;
+  const res = await apiClient.get('/api/accounts/user-account/') as any;
   const json = res.data || res;
-  if (!json.status) throw new Error(json.message ?? 'Failed to get payment details');
-  return json.data as FullAccountData;
+  // Backend returns status_code instead of status in some cases
+  const isSuccess = json.status === true || json.status_code === 200 || (json.data && !json.status);
+  
+  if (!isSuccess && json.status === false) {
+    throw new Error(json.message ?? 'Failed to get payment details');
+  }
+  
+  // Return the data object if it exists, otherwise return the entire response
+  return (json.data || json) as FullAccountData;
 }
 
 /** GET /api/audition-projects/payment-master/?paginate=False&category=... */
@@ -553,12 +618,14 @@ export function buildUserAccountFormData(
   flatFields: Record<string, string | null>,
   billingDetails: Partial<BillingDetails>,
   companyStatistics: StatisticItem[],
+  paymentGateways: Array<{ name: string; label: string; placeholder: string; details: string }>,
   outline: { 
     work_with_us?: OutlineReason[]; 
     execution_process?: OutlinePhase[];
     fleet_inventory?: OutlinePhase[];
   },
-  imageFile?: File | null
+  imageFile?: File | null,
+  qrCodeFile?: File | null
 ): FormData {
   const fd = new FormData();
 
@@ -585,12 +652,19 @@ export function buildUserAccountFormData(
   };
   for (const [key, val] of Object.entries(billingMap)) {
     if (val === undefined || val === null) continue;
-    fd.append(`billing_details[${key}]`, String(val));
+    // Skip empty strings to avoid clearing values on backend
+    if (typeof val === 'string' && val.trim() === '') continue;
+    fd.append(`business_billing_details[${key}]`, String(val));
+  }
+
+  // Append QR code image if provided (nested under business_billing_details)
+  if (qrCodeFile) {
+    // Append the file with explicit filename (matching Postman format)
+    fd.append('business_billing_details[qr_code]', qrCodeFile, qrCodeFile.name);
+  } else {
   }
 
   // Filter out empty statistics and append with correct indices
-  console.log('[buildUserAccountFormData] Input companyStatistics:', companyStatistics);
-  
   // Only include statistics with valid IDs and values
   const validStatistics = companyStatistics.filter(stat => 
     stat.id && 
@@ -598,17 +672,19 @@ export function buildUserAccountFormData(
     stat.value && 
     stat.value.trim() !== ''
   );
-  
-  console.log('[buildUserAccountFormData] Valid statistics after filter:', validStatistics);
-  
   validStatistics.forEach((stat, i) => {
-    console.log(`[buildUserAccountFormData] Appending statistic ${i}:`, { label: stat.id, value: stat.value });
     fd.append(`company_statistics[${i}][label]`, stat.id);
     fd.append(`company_statistics[${i}][value]`, stat.value.trim());
   });
-  
-  console.log('[buildUserAccountFormData] Total statistics appended:', validStatistics.length);
-
+  // Append payment gateways with array format: payment_gateway[0][name], payment_gateway[0][details]
+  // Filter out empty gateways and only include those with filled details
+  const filledGateways = paymentGateways.filter(gateway => 
+    gateway.details && gateway.details.trim() !== ''
+  );
+  filledGateways.forEach((gateway, i) => {
+    fd.append(`payment_gateway[${i}][name]`, gateway.name);
+    fd.append(`payment_gateway[${i}][details]`, gateway.details.trim());
+  });
   if (outline.work_with_us && outline.work_with_us.length)
     fd.append('outline[work_with_us]', JSON.stringify(outline.work_with_us));
   if (outline.execution_process && outline.execution_process.length)
@@ -617,18 +693,17 @@ export function buildUserAccountFormData(
     fd.append('outline[fleet_inventory]', JSON.stringify(outline.fleet_inventory));
 
   if (imageFile) {
-    console.log('[buildUserAccountFormData] Appending image:', imageFile.name, imageFile.size);
     fd.append('image', imageFile);
   }
 
-  // Debug: Log all FormData entries
-  console.log('[buildUserAccountFormData] Final FormData entries:');
+  // Debug: Log all FormData entries including files
+  let fileCount = 0;
   for (const [key, value] of fd.entries()) {
-    if (key.startsWith('company_statistics')) {
-      console.log(`  ${key}: ${value}`);
+    if (value instanceof File) {
+      fileCount++;
+    } else if (key.startsWith('company_statistics') || key.startsWith('business_billing_details')) {
     }
   }
-
   return fd;
 }
 

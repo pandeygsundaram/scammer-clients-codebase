@@ -20,6 +20,7 @@ import {
   ITEMS_PER_PAGE,
   ROW_GAP_PX,
 } from "./config/constants";
+import type { SortOptionValue } from "./components/market-listing/MarketFilters";
 import type {
   FilterOption,
   FilterType,
@@ -66,7 +67,7 @@ export function usePublicationListing({
   const [locationOptions, setLocationOptions] = useState<FilterOption[]>([]);
   const [languageOptions, setLanguageOptions] = useState<FilterOption[]>([]);
   const [isFilterOptionsLoading, setIsFilterOptionsLoading] = useState(false);
-  const [sortOption, setSortOption] = useState("Popular");
+  const [sortOption, setSortOption] = useState<SortOptionValue>("newest");
   const [viewMode, setViewMode] = useState<ViewMode>("grid");
 
   const isFetchingRef = useRef(false);
@@ -132,6 +133,16 @@ selectedLocations.forEach((id) => {
   params.append("city", id);
 });
 
+        if (sortOption === "price_low_to_high") {
+          params.set("price_order", "min_to_max");
+        } else if (sortOption === "price_high_to_low") {
+          params.set("price_order", "max_to_min");
+        } else if (sortOption === "oldest") {
+          params.set("created_order", "old_to_new");
+        } else {
+          params.set("created_order", "new_to_old");
+        }
+
         const api = await newsAgencyAPI.getListingDetails(params);
 
         if (!api.data.results?.length) {
@@ -176,6 +187,7 @@ selectedLocations.forEach((id) => {
       searchQuery,
       selectedLocations,
       selectedLanguages,
+      sortOption,
     ],
   );
   const fetchFilterOptions = useCallback(async () => {
@@ -208,7 +220,7 @@ selectedLocations.forEach((id) => {
     setError(null);
     isFetchingRef.current = false;
     loadPage(1, true);
-  }, [searchQuery, selectedLocations, selectedLanguages, loadPage]);
+  }, [searchQuery, selectedLocations, selectedLanguages, sortOption, loadPage]);
 
   const toggleLocation = useCallback((value: string) => {
     setSelectedLocations((prev) =>
@@ -253,7 +265,7 @@ selectedLocations.forEach((id) => {
     setSelectedLanguages([]);
     setSelectedFormats([]);
     setSearchQuery("");
-    setSortOption("Popular");
+    setSortOption("newest");
   }, []);
 
   const hasActiveFilters =

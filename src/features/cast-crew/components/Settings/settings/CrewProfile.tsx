@@ -8,12 +8,18 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { BasicInfoSection } from "./profile/BasicInfoSection";
+import { CrewBasicInfoSection } from "./profile/CrewBasicInfoSection";
+import { CrewLocationAvailabilitySection } from "./profile/CrewLocationAvailabilitySection";
+import { CrewDepartmentRoleSection } from "./profile/CrewDepartmentRoleSection";
+import { CrewProfessionalExperienceSection } from "./profile/CrewProfessionalExperienceSection";
+import { CrewEducationTrainingSection } from "./profile/CrewEducationTrainingSection";
 import { ProfileAccordionSection } from "@/features/cast-crew/custom-ui/ProfileAccordionSection";
 import { LanguagesSection } from "./profile/LanguagesSection";
 import { UnionMembershipSection } from "./profile/UnionMembership";
 import { SocialLinksSection } from "./profile/SocialLinksSection";
-import ProfilePhotoCard from "./profile/ProfilePhotoCard";
+import CrewProfilePhotoCard from "./profile/CrewProfilePhotoCard";
+import ProfileStrengthCard from "./profile/ProfileStrengthCard";
+import ProfileVisibilityCard from "./profile/ProfileVisibilityCard";
 
 // Crew-specific sections
 import { CrewTechnicalSkillsSection } from "./profile/CrewTechnicalSkillsSection";
@@ -23,22 +29,12 @@ import { CrewCertificationsSection } from "./profile/CrewCertificationsSection";
 import type { CrewProfileFormData } from "@/features/cast-crew/types/crewProfile";
 import { initializeEmptyCrewFormData } from "@/features/cast-crew/types/crewProfile";
 import { handleSubmitProfile } from "@/features/cast-crew/utils/SaveProfileData";
-import { SkillsSection } from "./profile/SkillsSection";
 import { ApiUserAccountResponse } from "@/features/cast-crew/types/apiProfile";
 import { mapBackendToCrewForm } from "@/features/cast-crew/types/mapBackendToForm";
 import { useCastCrewStore } from "@/store/useCastCrewStore";
 import {
-  Drone,
-  Globe,
-  Handshake,
-  Link,
   Loader2,
   Scroll,
-  ScrollText,
-  Shapes,
-  Tally4,
-  TextSearch,
-  UserRound,
 } from "lucide-react";
 import { getChangedFields } from "@/features/cast-crew/utils/getChangedFields";
 import { Separator } from "@/components/ui/separator";
@@ -49,7 +45,12 @@ import { CastProfileFormData } from "@/features/cast-crew/types/castProfile";
 import { ManagerDetailsSection } from "./profile/ManagerDetailsSection";
 
 export function CrewProfile({
-  projects,
+  // `projects` is still passed by the Settings parent but the Crew
+  // profile right column no longer uses it (CrewProfilePhotoCard doesn't
+  // surface a project count like the cast variant does). Underscore
+  // prefix marks it intentionally unread to silence the lint hint
+  // without changing the public prop contract.
+  projects: _projects,
   initialProfile,
   setInitialProfile,
   onRegisterSave,
@@ -72,25 +73,38 @@ export function CrewProfile({
 
   const setProfile = useCastCrewStore((state: any) => state.setProfile);
 
-  const handleFormDataChange = (updates: Partial<CrewProfileFormData>) => {
+  // Type widened to the same union shared sections (BasicInfoSection,
+  // SkillsSection, etc.) expect. Function-parameter contravariance
+  // requires the parent's handler to accept *at least* whatever the
+  // child might pass — a narrower `Partial<CrewProfileFormData>` here
+  // would reject calls dispatching a cast-only key.
+  const handleFormDataChange = (
+    updates:
+      | Partial<CastProfileFormData>
+      | Partial<CrewProfileFormData>,
+  ) => {
     setFormData((prev: any) => ({ ...prev, ...updates }));
   };
 
   const handleSubmit = async () => {
     if (isSaving || !initialFormData) return;
 
+    const changedFields = getChangedFields(initialFormData, formData);
+    if (Object.keys(changedFields).length === 0) {
+      toast("No changes to save");
+      return;
+    }
+
     try {
       setIsSaving(true);
-      const changedFields = getChangedFields(initialFormData, formData);
-      console.log("CHANGED FIELS", changedFields);
       const res = await handleSubmitProfile(changedFields, "crew");
-      console.log("Response is", res);
       const data = res?.data;
       setProfile(data);
       setInitialProfile(data);
-      toast.success(res.message);
-    } catch (error) {
+      toast.success(res?.message || "Profile updated");
+    } catch (error: any) {
       console.error("Profile update failed", error);
+      toast.error(error?.message || "Failed to save changes. Please try again.");
     } finally {
       setIsSaving(false);
     }
@@ -103,7 +117,13 @@ export function CrewProfile({
   // }, [initialProfile]);
 
   useEffect(() => {
-    if (initialProfile && initialProfile.user_type === "crew") {
+    // Backend ships `user_type` uppercase ("CAST"/"CREW") — normalise
+    // so initialFormData actually gets set (the save handler early-returns
+    // when initialFormData is null, which silently swallows the save).
+    if (
+      initialProfile &&
+      String((initialProfile as any).user_type ?? "").toLowerCase() === "crew"
+    ) {
       const mapped = mapBackendToCrewForm(initialProfile);
       setFormData(mapped);
       setInitialFormData(mapped);
@@ -113,8 +133,6 @@ export function CrewProfile({
   useEffect(() => {
     onRegisterSave({ fn: handleSubmit, isLoading: isSaving });
   }, [formData, initialFormData, isSaving]);
-
-  console.log("FORMDATA CREW", formData);
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -127,8 +145,7 @@ export function CrewProfile({
           </div> */}
 
           {/* <div className="px-5 pb-5 pt-2"> */}
-          <BasicInfoSection
-            userType="crew"
+          <CrewBasicInfoSection
             formData={formData}
             onFormDataChange={handleFormDataChange}
           />
@@ -139,113 +156,65 @@ export function CrewProfile({
           defaultValue={["basic-info"]}
           className="space-y-6"
         >
-          <ProfileAccordionSection
-            value="skills"
-            title="Core Skills"
-            icon={Tally4}
-            completed={formData?.experience?.total_experience > 0}
-          >
-            <SkillsSection
-              userType="crew"
-              formData={formData}
-              onFormDataChange={handleFormDataChange}
-            />
-          </ProfileAccordionSection>
+          <CrewLocationAvailabilitySection
+            formData={formData}
+            onFormDataChange={handleFormDataChange}
+          />
+          <CrewDepartmentRoleSection
+            formData={formData}
+            onFormDataChange={handleFormDataChange}
+          />
+          <CrewProfessionalExperienceSection
+            formData={formData}
+            onFormDataChange={handleFormDataChange}
+          />
+          <CrewTechnicalSkillsSection
+            formData={formData}
+            onFormDataChange={handleFormDataChange}
+          />
 
-          <ProfileAccordionSection
-            value="technical"
-            title="Technical Skills & Software"
-            icon={Drone}
-            completed={formData?.software_experience?.length > 0}
-          >
-            <CrewTechnicalSkillsSection
-              formData={formData}
-              onFormDataChange={handleFormDataChange}
-            />
-          </ProfileAccordionSection>
+          {/* Equipment & Gear Owned — self-contained collapsible card. */}
+          <CrewEquipmentSection
+            formData={formData}
+            onFormDataChange={handleFormDataChange}
+          />
 
-          <ProfileAccordionSection
-            value="equipment"
-            title="Equipment"
-            icon={Shapes}
-            completed={formData?.equipments?.length > 0}
-          >
-            <CrewEquipmentSection
-              formData={formData}
-              onFormDataChange={handleFormDataChange}
-            />
-          </ProfileAccordionSection>
+          {/* Education & Training — self-contained collapsible card. */}
+          <CrewEducationTrainingSection
+            formData={formData}
+            onFormDataChange={handleFormDataChange}
+          />
 
-          <ProfileAccordionSection
-            value="certifications"
-            title="Certifications"
-            icon={ScrollText}
-            completed={formData?.certification?.certification?.length > 0}
-          >
-            <CrewCertificationsSection
-              formData={formData}
-              onFormDataChange={handleFormDataChange}
-            />
-          </ProfileAccordionSection>
+          {/* Certifications & Licenses — self-contained collapsible card. */}
+          <CrewCertificationsSection
+            formData={formData}
+            onFormDataChange={handleFormDataChange}
+          />
 
-          <ProfileAccordionSection
-            value="languages"
-            title="Languages"
-            icon={Globe}
-            completed={formData?.other_skills?.language_skill?.length > 0}
-          >
-            <LanguagesSection
-              formData={formData}
-              onFormDataChange={handleFormDataChange}
-            />
-          </ProfileAccordionSection>
+          <LanguagesSection
+            formData={formData}
+            onFormDataChange={handleFormDataChange}
+          />
 
-          <ProfileAccordionSection
-            value="union"
-            title="Union Membership"
-            icon={Handshake}
-            completed={formData?.union_membership?.primary_membership?.length > 0}
-          >
-            <UnionMembershipSection
-              formData={formData}
-              onFormDataChange={handleFormDataChange}
-            />
-          </ProfileAccordionSection>
+          <UnionMembershipSection
+            formData={formData}
+            onFormDataChange={handleFormDataChange}
+          />
 
-          <ProfileAccordionSection
-            value="social"
-            title="Social Links"
-            icon={Link}
-            completed={!!formData?.linkedin_page}
-          >
-            <SocialLinksSection
-              formData={formData}
-              onFormDataChange={handleFormDataChange}
-            />
-          </ProfileAccordionSection>
+          <SocialLinksSection
+            formData={formData}
+            onFormDataChange={handleFormDataChange}
+          />
 
-          <ProfileAccordionSection
-            value="manager"
-            title="Manager & Agent"
-            icon={UserRound}
-            completed={!!formData?.contact_person}
-          >
-            <ManagerDetailsSection
-              formData={formData}
-              onFormDataChange={handleFormDataChange}
-            />
-          </ProfileAccordionSection>
+          <ManagerDetailsSection
+            formData={formData}
+            onFormDataChange={handleFormDataChange}
+          />
 
-          <ProfileAccordionSection
-            value="documents"
-            title="Gallery"
-            icon={TextSearch}
-          >
-            <DocumentsSection
-              formData={formData}
-              onFormDataChange={handleFormDataChange}
-            />
-          </ProfileAccordionSection>
+          <DocumentsSection
+            formData={formData}
+            onFormDataChange={handleFormDataChange}
+          />
         </Accordion>
 
         {/* Save Button */}
@@ -261,14 +230,23 @@ export function CrewProfile({
         </div> */}
       </div>
 
-      {/* Right Column - Profile Photo & Quick Info */}
+      {/* Right Column - Profile Photo & Quick Info.
+          Top card sticky-pins to the viewport while user scrolls the
+          long left form; the cards below scroll normally. */}
       <div className="lg:col-span-1 flex flex-col gap-5">
-        <ProfilePhotoCard
-          initialProfile={initialProfile}
-          projects={projects.length}
+        <div className="lg:sticky lg:top-20">
+          <CrewProfilePhotoCard
+            initialProfile={initialProfile}
+            formData={formData}
+            onFormDataChange={handleFormDataChange}
+          />
+        </div>
+        <ProfileStrengthCard
           formData={formData}
-          onFormDataChange={handleFormDataChange}
+          initialProfile={initialProfile}
+          userType="crew"
         />
+        <ProfileVisibilityCard userType="crew" />
       </div>
     </div>
   );

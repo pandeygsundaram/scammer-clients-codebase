@@ -30,9 +30,9 @@ export default function RentalProducer() {
       <div className="min-h-screen bg-zinc-50 text-zinc-950 font-sans selection:bg-zinc-900 selection:text-white">
         {/* Main Content */}
         <main className="flex-1">
-          {currentView === "marketplace" && (
-            <MarketplaceView onProductSelect={handleProductSelect} />
-          )}
+          {/* {currentView === "marketplace" && ( */}
+          <MarketplaceView onProductSelect={handleProductSelect} />
+          {/* // )} */}
           {currentView === "detail" && selectedProduct && (
             <ProductDetail
               product={selectedProduct}

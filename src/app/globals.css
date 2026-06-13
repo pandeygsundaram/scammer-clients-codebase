@@ -1073,6 +1073,12 @@ select:disabled {
   color: #888;
 }
 
+/* Slate rich text editor placeholder */
+[data-slate-placeholder] {
+  color: rgba(66, 71, 82, 0.4) !important;
+  pointer-events: none;
+}
+
 /* Fix for Razorpay modal being unclickable when a Radix UI Dialog/Sheet is open */
 .razorpay-container {
   z-index: 2147483647 !important;

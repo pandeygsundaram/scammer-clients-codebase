@@ -47,6 +47,7 @@ export type MagazineIssuePricing = {
   status: string;
   price_multiplier: string;
   is_active: boolean;
+  deadline_date:string
 };
 
 export function useDetailsDrawer({
@@ -67,6 +68,7 @@ export function useDetailsDrawer({
   const [projectName, setProjectName] = useState("");
   const [adRequirements, setAdRequirements] = useState("");
   const [deadlines, setDeadlines] = useState<PublicationDeadline[]>([]);
+  const [gst, setGst] = useState<string>("");
   const [newspaperDetails, setNewspaperDetails] =
     useState<NewspaperDetails | null>(null);
   const [formats, setFormats] = useState<EnrichedAdFormat[]>([]);
@@ -150,7 +152,10 @@ export function useDetailsDrawer({
   const selectedPositionData = positions.find(
     (position) => position.id === selectedPosition,
   );
-  const selectedFormatImages = getFormatImages(selectedFormatData);
+
+  const selectedFormatImages = selectedCustomDim
+    ? getFormatImages(selectedCustomDim as any)
+    : getFormatImages(selectedFormatData);
 
   useEffect(() => {
     if (!open) return;
@@ -340,20 +345,17 @@ export function useDetailsDrawer({
           (detail as any).ad_issue_pricing,
           [],
         );
+       
       
         if (Array.isArray(parsedIssues)) {
           const activeIssues = parsedIssues
-            .filter((issue) => issue.is_active)
-            .map((issue) => ({
-              ...issue,
-              id: String(issue.id),
-            }));
+            
 
           setIssuePricing(activeIssues);
 
           if (isMagazine && activeIssues.length > 0) {
             setSelectedIssueIds((previous) =>
-              previous.length > 0 ? previous : [activeIssues[0].id],
+              previous.length > 0 ? previous : [],
             );
           }
         }
@@ -365,6 +367,14 @@ export function useDetailsDrawer({
         if (Array.isArray(parsedDeadlines)) {
           setDeadlines(parsedDeadlines);
         }
+        const parsedGst = parseBackendJSON<string>(
+          (detail as any).gst,
+          "",
+        );
+
+      
+          setGst(parsedGst);
+        
       } catch (error) {
         console.error("Error loading details:", error);
         toast.error("Failed to load details");
@@ -466,7 +476,9 @@ export function useDetailsDrawer({
     };
   };
   const baseAmount = calculateTotalPrice();
-  const gstAmount = Math.round(baseAmount * 0.18);
+ const gstRate = parseFloat(gst);
+const safeGstRate = Number.isFinite(gstRate) ? gstRate : 0;
+const gstAmount = Math.round(baseAmount * safeGstRate / 100);
 
   const priceSummary: PriceSummary = {
     baseAmount,
@@ -604,6 +616,7 @@ ad_issue_price: isMagazine ? selectedIssueIds : [],
       positions,
       dailyPricing,
       deadlines,
+      gst,
       specialDays,
       isLoading,
       allCustomDimensions,

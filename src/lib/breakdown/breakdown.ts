@@ -20,7 +20,16 @@ async function ensureAuth() {
 /**
  * Return a list of available locations (id + name)
  */
-export async function getLocations(): Promise<Array<{ id: string; name: string }>> {
+export async function getLocations(): Promise<Array<{
+  id: string;
+  name: string;
+  city?: string | null;
+  state?: string | null;
+  address?: string | null;
+  pincode?: string | null;
+  google_map_url?: string | null;
+  icon?: string | null;
+}>> {
   const session = await auth();
   if (!session?.user) return [];
 
@@ -80,6 +89,52 @@ export async function createLocation(
     }) as unknown as CreatedLocation;
   } catch (error) {
     throw new Error(`Failed to create location: ${error instanceof Error ? error.message : String(error)}`);
+  }
+}
+
+export async function updateLocation(
+  locationId: string,
+  payload: {
+    name?: string;
+    google_map_url?: string;
+    address?: string;
+    city?: string;
+    state?: string;
+    pincode?: string;
+    set_name?: string;
+    icon?: string;
+  }
+): Promise<CreatedLocation> {
+  await ensureAuth();
+
+  try {
+    try {
+      return await serverApiClient.patch(
+        DJANGO_BREAKDOWN.updateLocation(locationId),
+        payload
+      ) as unknown as CreatedLocation;
+    } catch {
+      return await serverApiClient.patch(
+        DJANGO_BREAKDOWN.updateLocationAlt(locationId),
+        payload
+      ) as unknown as CreatedLocation;
+    }
+  } catch (error) {
+    throw new Error(`Failed to update location: ${error instanceof Error ? error.message : String(error)}`);
+  }
+}
+
+export async function deleteLocation(locationId: string) {
+  await ensureAuth();
+
+  try {
+    try {
+      return await serverApiClient.delete(DJANGO_BREAKDOWN.deleteLocation(locationId));
+    } catch {
+      return await serverApiClient.delete(DJANGO_BREAKDOWN.deleteLocationAlt(locationId));
+    }
+  } catch (error) {
+    throw new Error(`Failed to delete location: ${error instanceof Error ? error.message : String(error)}`);
   }
 }
 

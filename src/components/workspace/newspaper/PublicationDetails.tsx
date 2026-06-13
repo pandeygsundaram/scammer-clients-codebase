@@ -4,7 +4,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import { motion } from "framer-motion";
-import { Save, X, Loader2 } from "lucide-react";
+import { Save, X, Loader2, Check, ChevronDown } from "lucide-react";
 import {
   agencyProfileAPI,
   LocationItem,
@@ -28,12 +28,150 @@ export interface PublicationDetailsData {
   logo: string;
   stateIds: string[];
   cityIds: string[];
+  customCity?: string;
+  custom_city?: string | null;
+  image: File | string | null;
 }
 type MediaType = "newsagency" | "magazine";
 
 interface Language {
   id: string;
   name: string;
+}
+
+type SelectOption = {
+  value: string;
+  label: string;
+  desc?: string;
+};
+
+interface CustomSelectProps {
+  value: string;
+  placeholder: string;
+  options: SelectOption[];
+  onValueChange: (value: string) => void;
+  disabled?: boolean;
+}
+
+function CustomSelect({
+  value,
+  placeholder,
+  options,
+  onValueChange,
+  disabled = false,
+}: CustomSelectProps) {
+  const [isOpen, setIsOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const selectedOption = options.find((option) => option.value === value);
+
+  useEffect(() => {
+    const handleOutsideClick = (event: MouseEvent) => {
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(event.target as Node)
+      ) {
+        setIsOpen(false);
+      }
+    };
+
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setIsOpen(false);
+    };
+
+    document.addEventListener("mousedown", handleOutsideClick);
+    document.addEventListener("keydown", handleEscape);
+
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, []);
+
+  return (
+    <div ref={containerRef} className="relative w-full">
+      <button
+        type="button"
+        disabled={disabled}
+        aria-haspopup="listbox"
+        aria-expanded={isOpen}
+        onClick={() => setIsOpen((open) => !open)}
+        className={`flex h-11 w-full items-center justify-between rounded-xl border px-3.5 text-left text-[14px] font-normal shadow-[0_1px_3px_rgba(15,23,42,0.08)] outline-none transition ${
+          disabled
+            ? "cursor-not-allowed border-[#D8DCE5] bg-[#F5F6F8] text-[#9CA3AF]"
+            : isOpen
+              ? "border-[#4880FF] bg-white ring-2 ring-[#4880FF]/15"
+              : "cursor-pointer border-[#D8DCE5] bg-white text-[#111827] hover:border-[#C7CCD6]"
+        }`}
+      >
+        <span className="flex min-w-0 items-center gap-3">
+          <span
+            className={`truncate ${selectedOption ? "text-[#111827]" : "text-[#6B7280]"}`}
+          >
+            {selectedOption?.label || placeholder}
+          </span>
+          {selectedOption?.desc && (
+            <span className=" text-[12px] font-semibold text-[#9AA8C4]">
+              {selectedOption.desc}
+            </span>
+          )}
+        </span>
+        <ChevronDown
+          className={`ml-3 h-4 w-4 shrink-0 text-[#9CA3AF] transition-transform duration-200 ${
+            isOpen ? "rotate-180" : ""
+          }`}
+        />
+      </button>
+
+      {isOpen && !disabled && (
+        <div
+          role="listbox"
+          className="absolute left-0 right-0 z-50 mt-1.5 max-h-64 overflow-y-auto rounded-xl border border-[#E5E7EB] bg-white p-1.5 shadow-[0_10px_28px_rgba(15,23,42,0.16)]"
+        >
+          {options.length === 0 ? (
+            <div className="px-3 py-2 text-[14px] text-[#9CA3AF]">
+              No options available
+            </div>
+          ) : (
+            options.map((option) => {
+              const isSelected = option.value === value;
+
+              return (
+                <button
+                  key={option.value}
+                  type="button"
+                  role="option"
+                  aria-selected={isSelected}
+                  onClick={() => {
+                    onValueChange(option.value);
+                    setIsOpen(false);
+                  }}
+                  className={`flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-left text-[14px] transition-colors ${
+                    isSelected
+                      ? "bg-[#EEF1F7] text-[#111827]"
+                      : "text-[#111827] hover:bg-[#F5F7FA]"
+                  }`}
+                >
+                  <span className="flex min-w-0 items-center gap-3">
+                    <span className="truncate text-[13px] font-medium">
+                      {option.label}
+                    </span>
+                    {option.desc && (
+                      <span className="shrink-0 text-[11px] font-semibold text-[#9AA8C4]">
+                        {option.desc}
+                      </span>
+                    )}
+                  </span>
+                  {isSelected && (
+                    <Check className="ml-3 h-4 w-4 shrink-0 text-[#667085]" />
+                  )}
+                </button>
+              );
+            })
+          )}
+        </div>
+      )}
+    </div>
+  );
 }
 
 interface PublicationDetailsProps {
@@ -54,20 +192,38 @@ export function PublicationDetails({
   states,
   cities,
 }: PublicationDetailsProps) {
-  const [formData, setFormData] = useState<PublicationDetailsData>(
-    initialData || {
-      newspaperName: "",
-      establishedYear: "",
-      language: "",
-      languageId: "",
-      schedule: "",
-      readership: "",
-      circulation: "",
-      description: "",
-      logo: "",
-      stateIds: [],
-      cityIds: [],
-    },
+  const emptyFormData: PublicationDetailsData = {
+    newspaperName: "",
+    establishedYear: "",
+    language: "",
+    languageId: "",
+    schedule: "",
+    readership: "",
+    circulation: "",
+    description: "",
+    logo: "",
+    stateIds: [],
+    cityIds: [],
+    customCity: "",
+    image: null,
+  };
+
+  const normalizeInitialData = (
+    data?: PublicationDetailsData,
+  ): PublicationDetailsData => {
+    if (!data) return emptyFormData;
+
+    return {
+      ...emptyFormData,
+      ...data,
+      stateIds: Array.isArray(data.stateIds) ? data.stateIds : [],
+      cityIds: Array.isArray(data.cityIds) ? data.cityIds : [],
+      customCity: data.customCity ?? data.custom_city ?? "",
+    };
+  };
+
+  const [formData, setFormData] = useState<PublicationDetailsData>(() =>
+    normalizeInitialData(initialData),
   );
 
   const [languages, setLanguages] = useState<Language[]>([]);
@@ -76,22 +232,26 @@ export function PublicationDetails({
   const [hasChanges, setHasChanges] = useState(false);
   const lastInitialKeyRef = useRef<string>("");
 
-  const getInitialKey = (d?: PublicationDetailsData) =>
-    d
-      ? JSON.stringify([
-          d.newspaperName,
-          d.establishedYear,
-          d.language,
-          d.languageId,
-          d.schedule,
-          d.readership,
-          d.circulation,
-          d.description,
-          d.logo,
-          d.stateIds,
-          d.cityIds,
-        ])
-      : "";
+  const getInitialKey = (d?: PublicationDetailsData) => {
+    if (!d) return "";
+
+    const normalized = normalizeInitialData(d);
+
+    return JSON.stringify([
+      normalized.newspaperName,
+      normalized.establishedYear,
+      normalized.language,
+      normalized.languageId,
+      normalized.schedule,
+      normalized.readership,
+      normalized.circulation,
+      normalized.description,
+      normalized.logo,
+      normalized.stateIds,
+      normalized.cityIds,
+      normalized.customCity,
+    ]);
+  };
 
   // ✅ CHARACTER COUNTER FOR DESCRIPTION
   const descriptionLength = formData.description?.length || 0;
@@ -116,7 +276,7 @@ export function PublicationDetails({
     try {
       setLanguagesLoading(true);
       const langs = await hoardingAPI.getLanguages();
-      //console.log(`✅ Loaded ${langs.length} languages:`, langs);
+      
       setLanguages(langs as Language[]);
 
       // If initialData has a languageId, find and set the language name
@@ -146,7 +306,8 @@ export function PublicationDetails({
     // ✅ if user has started editing, don't overwrite their typing
     if (isDirtyRef.current) return;
 
-    const incomingKey = getInitialKey(initialData);
+    const normalizedInitialData = normalizeInitialData(initialData);
+    const incomingKey = getInitialKey(normalizedInitialData);
     const currentKey = getInitialKey(formData);
 
     // ✅ if already same, do nothing
@@ -156,7 +317,7 @@ export function PublicationDetails({
     if (incomingKey === lastInitialKeyRef.current) return;
 
     lastInitialKeyRef.current = incomingKey;
-    setFormData(initialData);
+    setFormData(normalizedInitialData);
     setHasChanges(false);
   }, [initialData]); // keep only initialData
 
@@ -178,6 +339,7 @@ export function PublicationDetails({
     if (!hasChanges) return; // ✅ only after user changes
     onUpdate(formData);
   }, [formData, onUpdate, isInitialSetup, hasChanges]);
+
   const handleInputChange = (
     field: keyof PublicationDetailsData,
     value: string,
@@ -224,16 +386,17 @@ export function PublicationDetails({
         languageId: formData.languageId, // Send language UUID
         stateIds: formData.stateIds,
         cityIds: formData.cityIds,
+        customCity: formData.customCity?.trim() || "",
       };
 
-      //console.log("📤 Submitting publication details:", apiPayload);
+      
 
       const updatedProfile = await agencyProfileAPI.updatePublicationDetails(
         apiPayload,
         mediaType,
       );
 
-      //console.log("✅ Profile updated successfully:", updatedProfile);
+      
       // Extract language name and ID from response
       const languageName =
         updatedProfile.languages && updatedProfile.languages.length > 0
@@ -257,9 +420,11 @@ export function PublicationDetails({
         logo: updatedProfile.image || "",
         stateIds: updatedProfile.state?.map((s) => s.id) || [],
         cityIds: updatedProfile.city?.map((c) => c.id) || [],
+        customCity: updatedProfile.custom_city || "",
+        image: null, // Assuming image upload is handled separately
       };
 
-      //console.log("📤 Sending updated data to parent:", updatedFormData);
+      
       setFormData(updatedFormData);
 
       onSave(updatedFormData);
@@ -282,43 +447,59 @@ export function PublicationDetails({
   const handleDiscard = () => {
     if (!initialData) return;
     isDirtyRef.current = false;
-    setFormData(initialData);
+    setFormData(normalizeInitialData(initialData));
     setHasChanges(false);
   };
   const selectedState = states.find(
     (state) => state.id === formData.stateIds[0],
   );
 
-  const visibleCities = selectedState?.cities || [];
+  // Some screens provide cities inside the selected state, while others
+  // provide the current state's cities through the separate `cities` prop.
+  // Support both so an existing "Other" selection can always be resolved.
+  const visibleCities =
+    selectedState?.cities && selectedState.cities.length > 0
+      ? selectedState.cities
+      : cities;
+
+  const selectedCity = visibleCities.find(
+    (city) => city.id === formData.cityIds[0],
+  );
+
+  // Keep the input visible for saved backend data even if the state/city
+  // metadata has not finished loading yet.
+  const isCustomCitySelected =
+    selectedCity?.is_custom === true || Boolean(formData.customCity?.trim());
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
-      className="bg-white dark:bg-gray-900 rounded-2xl border border-slate-200 dark:border-gray-800 overflow-hidden shadow-sm"
+      className="bg-white rounded-2xl border border-slate-200  overflow-hidden shadow-sm"
     >
       {/* Form Header */}
-      <div className="bg-gradient-to-r from-slate-50 flex justify-between to-white dark:from-gray-800 dark:to-gray-900 px-8 py-6 border-b border-slate-200 dark:border-gray-800">
-        <div className="">
-          <h3 className="text-xl font-semibold text-slate-900 dark:text-white mb-1">
+      <div className="bg-gradient-to-r from-slate-50 flex justify-between to-white px-8 py-6 border-b border-slate-200">
+        <div>
+          <h3 className="text-xl font-semibold text-slate-900 mb-1">
             Publication Details
           </h3>
-          <p className="text-sm font-normal text-slate-500 dark:text-gray-400">
+          <p className="text-sm font-normal text-slate-500">
             {isInitialSetup
               ? "Fill in your publication information to complete the setup."
               : "Update your publication's profile information. All fields are optional."}
           </p>
         </div>
 
-        <div className="flex justify-end gap-3  ">
+        <div className="flex justify-end gap-2  ">
           {!isInitialSetup && hasChanges && (
             <button
               type="button"
               onClick={handleDiscard}
               disabled={isSaving}
-              className="px-6 py-3 bg-white dark:bg-gray-800 text-slate-700 dark:text-gray-300 border border-slate-300 dark:border-gray-700 rounded-xl font-medium hover:bg-slate-50 dark:hover:bg-gray-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+              className="px-3 py-1 bg-white text-md text-slate-700 border border-slate-300 rounded-xl font-medium hover:bg-slate-50 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
             >
               <X className="w-4.5 h-4.5" />
-              Discard Changes
+              Discard
             </button>
           )}
 
@@ -326,7 +507,7 @@ export function PublicationDetails({
             type="submit"
             form="publication-details-form"
             disabled={isSaving || languagesLoading}
-            className="px-8 py-3 bg-[#4880FF] hover:bg-[#386fe5] text-white rounded-xl font-semibold transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2.5 min-w-[180px] justify-center shadow-lg shadow-[#4880FF]/25"
+            className="px-3 py-1 bg-[#4880FF] hover:bg-[#386fe5] text-md text-white rounded-xl font-semibold transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2.5 min-w-[180px] justify-center shadow-lg shadow-[#4880FF]/25"
           >
             {isSaving ? (
               <>
@@ -346,13 +527,20 @@ export function PublicationDetails({
       </div>
 
       {/* Form Body */}
-      <form id="publication-details-form" onSubmit={handleSubmit} className="p-8">
+      <form
+        id="publication-details-form"
+        onSubmit={handleSubmit}
+        className="p-8"
+      >
         <div className="space-y-4">
           {/* Row 1: Newspaper Name & Est. Year */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-2">
-              <label className="block text-sm font-semibold text-slate-900 dark:text-white">
-                Newspaper Name
+              <label className="block text-sm font-semibold text-slate-900">
+                {mediaType == "newsagency"
+                  ? "Newspaper"
+                  : mediaType.charAt(0).toUpperCase() + mediaType.slice(1)}{" "}
+                Name
               </label>
               <input
                 type="text"
@@ -361,12 +549,12 @@ export function PublicationDetails({
                   handleInputChange("newspaperName", e.target.value)
                 }
                 placeholder="Daily Karnataka"
-                className="w-full text-[14px] px-4 py-3 bg-slate-50 dark:bg-gray-800 border border-slate-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#4880FF]/50 focus:border-[#4880FF] text-slate-900 dark:text-white placeholder:text-slate-400 transition-all font-normal"
+                className="w-full text-[14px] px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#4880FF]/50 focus:border-[#4880FF] text-slate-900 placeholder:text-slate-400 transition-all font-normal"
               />
             </div>
 
             <div className="space-y-2">
-              <label className="block text-sm font-semibold text-slate-900 dark:text-white">
+              <label className="block text-sm font-semibold text-slate-900">
                 Established Year
               </label>
               <input
@@ -378,7 +566,7 @@ export function PublicationDetails({
                 placeholder="1984"
                 maxLength={4}
                 pattern="[0-9]{0,4}"
-                className="w-full text-[14px] px-4 py-3 bg-slate-50 dark:bg-gray-800 border border-slate-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#4880FF]/50 focus:border-[#4880FF] text-slate-900 dark:text-white placeholder:text-slate-400 transition-all font-normal"
+                className="w-full text-[14px] px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#4880FF]/50 focus:border-[#4880FF] text-slate-900 placeholder:text-slate-400 transition-all font-normal"
               />
             </div>
           </div>
@@ -386,38 +574,21 @@ export function PublicationDetails({
           {/* Row 2: Language & Schedule */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-2">
-              <label className="block text-sm font-semibold text-slate-900 dark:text-white">
+              <label className="block text-sm font-semibold text-slate-900">
                 Language
               </label>
-              <div className="relative">
-                <select
-                  value={formData.languageId}
-                  onChange={(e) => handleLanguageChange(e.target.value)}
-                  disabled={languagesLoading}
-                  className="w-full text-[14px] px-4 py-3 bg-slate-50 dark:bg-gray-800 border border-slate-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#4880FF]/50 focus:border-[#4880FF] text-slate-900 dark:text-white appearance-none cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-all font-normal"
-                >
-                  <option value="">
-                    {languagesLoading
-                      ? "Loading languages..."
-                      : "Select Language"}
-                  </option>
-                  {!languagesLoading &&
-                    languages.map((lang) => (
-                      <option key={lang.id} value={lang.id}>
-                        {lang.name}
-                      </option>
-                    ))}
-                </select>
-                <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-slate-500">
-                  <svg
-                    className="h-4 w-4 fill-current"
-                    xmlns="http://www.w3.org/2000/svg"
-                    viewBox="0 0 20 20"
-                  >
-                    <path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z" />
-                  </svg>
-                </div>
-              </div>
+              <CustomSelect
+                value={formData.languageId}
+                placeholder={
+                  languagesLoading ? "Loading languages..." : "Select Language"
+                }
+                options={languages.map((lang) => ({
+                  value: lang.id,
+                  label: lang.name,
+                }))}
+                onValueChange={handleLanguageChange}
+                disabled={languagesLoading}
+              />
               {!languagesLoading && languages.length === 0 && (
                 <p className="text-xs font-normal text-red-500 mt-2 flex items-center gap-1">
                   <span>⚠️</span>
@@ -429,128 +600,94 @@ export function PublicationDetails({
             </div>
 
             <div className="space-y-2">
-              <label className="block text-sm font-semibold text-slate-900 dark:text-white">
+              <label className="block text-sm font-semibold text-slate-900">
                 Schedule
               </label>
-              {/* <div className="relative">
-                <select
-                  value={formData.schedule}
-                  onChange={(e) => handleInputChange("schedule", e.target.value)}
-                  className="w-full text-[14px] px-4 py-3 bg-slate-50 dark:bg-gray-800 border border-slate-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#4880FF]/50 focus:border-[#4880FF] text-slate-900 dark:text-white appearance-none cursor-pointer transition-all font-normal"
-                >
-                  <option value="">Select Schedule</option>
-                  <option value="daily">Daily</option>
-                  <option value="Daily Morning">Daily Morning</option>
-                  <option value="Daily Evening">Daily Evening</option>
-                  <option value="Weekly">Weekly</option>
-                  <option value="Bi-Weekly">Bi-Weekly</option>
-                  <option value="Monthly">Monthly</option>
-                </select>
-                <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-slate-500">
-                  <svg className="h-4 w-4 fill-current" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
-                    <path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z" />
-                  </svg>
-                </div>
-              </div> */}
-              <div className="relative">
-                <select
-                  value={formData.schedule}
-                  onChange={(e) =>
-                    handleInputChange("schedule", e.target.value)
-                  }
-                  className="w-full text-[14px] px-4 py-3 bg-slate-50 dark:bg-gray-800 border border-slate-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#4880FF]/50 focus:border-[#4880FF] text-slate-900 dark:text-white appearance-none cursor-pointer transition-all font-normal"
-                >
-                  <option value="">Select Schedule</option>
-
-                  {mediaType == "magazine" ? PUBLICATION_SCHEDULE_OPTIONS.map((schedule) => (
-                      <option key={schedule.value} value={schedule.value}>
-                        {schedule.label}
-                      </option>
-                    )) :
-                    NEWSPAPER_SCHEDULE_OPTIONS.map((schedule) => (
-                      <option key={schedule.value} value={schedule.value}>
-                        {schedule.label}
-                      </option>
-                    ))}
-                </select>
-
-                <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-slate-500">
-                  <svg
-                    className="h-4 w-4 fill-current"
-                    xmlns="http://www.w3.org/2000/svg"
-                    viewBox="0 0 20 20"
-                  >
-                    <path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z" />
-                  </svg>
-                </div>
-              </div>
+              <CustomSelect
+                value={formData.schedule}
+                placeholder="Select Schedule"
+                options={NEWSPAPER_SCHEDULE_OPTIONS.map((schedule) => ({
+                  value: schedule.value,
+                  label: schedule.label,
+                  desc: schedule.desc,
+                }))}
+                onValueChange={(value) => handleInputChange("schedule", value)}
+              />
             </div>
           </div>
           {/* ✅ Row 3: States & Cities */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* State Multi Select */}
             <div className="space-y-2">
-              <label className="block text-sm font-semibold text-slate-900 dark:text-white">
+              <label className="block text-sm font-semibold text-slate-900">
                 States
               </label>
-              <select
+              <CustomSelect
                 value={formData.stateIds[0] || ""}
-                onChange={(e) => {
-                  const stateId = e.target.value;
+                placeholder="Select State"
+                options={states.map((state) => ({
+                  value: state.id,
+                  label: state.name,
+                }))}
+                onValueChange={(stateId) => {
                   isDirtyRef.current = true;
-
                   setFormData((prev) => ({
                     ...prev,
                     stateIds: stateId ? [stateId] : [],
-                    cityIds: [], // reset city when state changes
+                    cityIds: [],
+                    customCity: "",
                   }));
                 }}
-                className="w-full text-[14px] px-4 py-3 bg-slate-50 dark:bg-gray-800 border border-slate-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#4880FF]/50 focus:border-[#4880FF] text-slate-900 dark:text-white appearance-none cursor-pointer transition-all font-normal"
-              >
-                <option value="">Select State</option>
-
-                {states.map((state) => (
-                  <option key={state.id} value={state.id}>
-                    {state.name}
-                  </option>
-                ))}
-              </select>
+              />
             </div>
 
             {/* City Multi Select */}
             <div className="space-y-2">
-              <label className="block text-sm font-semibold text-slate-900 dark:text-white">
+              <label className="block text-sm font-semibold text-slate-900">
                 Cities
               </label>
-              <select
+              <div className="flex  gap-2">              <CustomSelect
                 value={formData.cityIds[0] || ""}
+                placeholder={
+                  formData.stateIds[0] ? "Select City" : "Select State First"
+                }
+                options={visibleCities.map((city) => ({
+                  value: city.id,
+                  label: city.name,
+                }))}
                 disabled={!formData.stateIds[0]}
-                onChange={(e) => {
+                onValueChange={(cityId) => {
                   isDirtyRef.current = true;
                   setFormData((prev) => ({
                     ...prev,
-                    cityIds: e.target.value ? [e.target.value] : [],
+                    cityIds: cityId ? [cityId] : [],
+                    customCity: visibleCities.find((city) => city.id === cityId)
+                      ?.is_custom
+                      ? prev.customCity
+                      : "",
                   }));
                 }}
-                className="w-full text-[14px] px-4 py-3 bg-slate-50 dark:bg-gray-800 border border-slate-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#4880FF]/50 focus:border-[#4880FF] text-slate-900 dark:text-white appearance-none cursor-pointer transition-all font-normal disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                <option value="">
-                  {formData.stateIds[0] ? "Select City" : "Select State First"}
-                </option>
+              />
+              {(isCustomCitySelected || formData.customCity) && (
+                <input
+                  type="text"
+                  value={formData.customCity || ""}
+                  onChange={(e) =>
+                    handleInputChange("customCity", e.target.value)
+                  }
+                  placeholder="Enter city name"
+                  required
+                  className="w-full text-[14px] px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#4880FF]/50 focus:border-[#4880FF] text-slate-900 placeholder:text-slate-400 transition-all font-normal"
+                />
+              )}</div>
 
-                {visibleCities.map((city) => (
-                  <option key={city.id} value={city.id}>
-                    {city.name}
-                  </option>
-                ))}
-              </select>
             </div>
           </div>
 
           {/* Row 4: Readership & Circulation */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-2">
-              <label className="block  text-sm font-semibold text-slate-900 dark:text-white">
+              <label className="block  text-sm font-semibold text-slate-900">
                 Readership
               </label>
               <input
@@ -559,13 +696,13 @@ export function PublicationDetails({
                 onChange={(e) =>
                   handleInputChange("readership", e.target.value)
                 }
-                placeholder="1.2 Million"
-                className="w-full text-[14px] px-4 py-3 bg-slate-50 dark:bg-gray-800 border border-slate-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#4880FF]/50 focus:border-[#4880FF] text-slate-900 dark:text-white placeholder:text-slate-400 transition-all font-normal"
+                placeholder="Eg. 1.2 Million or 10 Lakhs"
+                className="w-full text-[14px] px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#4880FF]/50 focus:border-[#4880FF] text-slate-900 placeholder:text-slate-400 transition-all font-normal"
               />
             </div>
 
             <div className="space-y-2">
-              <label className="block text-sm font-semibold text-slate-900 dark:text-white">
+              <label className="block text-sm font-semibold text-slate-900">
                 Circulation
               </label>
               <input
@@ -574,15 +711,15 @@ export function PublicationDetails({
                 onChange={(e) => {
                   handleInputChange("circulation", e.target.value);
                 }}
-                placeholder="450,000"
-                className="w-full text-[14px] px-4 py-3 bg-slate-50 dark:bg-gray-800 border border-slate-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#4880FF]/50 focus:border-[#4880FF] text-slate-900 dark:text-white placeholder:text-slate-400 transition-all font-normal"
+                placeholder="Eg. 1.2 Million or 10 Lakhs"
+                className="w-full text-[14px] px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#4880FF]/50 focus:border-[#4880FF] text-slate-900 placeholder:text-slate-400 transition-all font-normal"
               />
             </div>
           </div>
 
           {/* ✅ Row 4: Description WITH CHARACTER COUNTER */}
           <div className="space-y-2">
-            <label className="block text-sm font-semibold text-slate-900 dark:text-white">
+            <label className="block text-sm font-semibold text-slate-900">
               Description
             </label>
             <textarea
@@ -591,10 +728,10 @@ export function PublicationDetails({
               onChange={(e) => handleDescriptionChange(e.target.value)}
               placeholder="Leading Kannada newspaper with extensive reach across Karnataka. Specializing in breaking news, politics, and business coverage."
               rows={4}
-              className="w-full text-[14px] px-4 py-3 bg-slate-50 dark:bg-gray-800 border border-slate-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#4880FF]/50 focus:border-[#4880FF] text-slate-900 dark:text-white resize-none placeholder:text-slate-400 transition-all font-normal"
+              className="w-full text-[14px] px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#4880FF]/50 focus:border-[#4880FF] text-slate-900 resize-none placeholder:text-slate-400 transition-all font-normal"
             />
             <div className="flex justify-between items-center mt-2">
-              <p className="text-xs font-normal text-slate-500 dark:text-gray-400">
+              <p className="text-xs font-normal text-slate-500">
                 Brief description of your publication and its coverage areas
               </p>
               <span
@@ -603,7 +740,7 @@ export function PublicationDetails({
                     ? "text-red-500"
                     : descriptionLength > DESCRIPTION_CHAR_LIMIT * 0.8
                       ? "text-orange-500"
-                      : "text-slate-500 dark:text-gray-400"
+                      : "text-slate-500"
                 }`}
               >
                 {descriptionLength}/{DESCRIPTION_CHAR_LIMIT}
@@ -612,13 +749,13 @@ export function PublicationDetails({
           </div>
 
           {/* Action Buttons */}
-          {/* <div className="flex justify-end gap-3 pt-6 border-t border-slate-200 dark:border-gray-800">
+          {/* <div className="flex justify-end gap-3 pt-6 border-t border-slate-200">
             {!isInitialSetup && hasChanges && (
               <button
                 type="button"
                 onClick={handleDiscard}
                 disabled={isSaving}
-                className="px-6 py-3 bg-white dark:bg-gray-800 text-slate-700 dark:text-gray-300 border border-slate-300 dark:border-gray-700 rounded-xl font-medium hover:bg-slate-50 dark:hover:bg-gray-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                className="px-6 py-3 bg-white text-slate-700 border border-slate-300 rounded-xl font-medium hover:bg-slate-50 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
               >
                 <X className="w-4.5 h-4.5" />
                 Discard Changes

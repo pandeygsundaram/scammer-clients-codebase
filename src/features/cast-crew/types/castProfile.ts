@@ -12,6 +12,13 @@ export interface CastProfileFormData extends BaseProfileFormData {
   ethnicity: string;
   user_type: string;
 
+  // Certifications & Awards — stored as a single free-text string and
+  // sent as the nested key `certification[certification]=<text>` (mirrors
+  // the BE's structured `certification.certification` field). Sibling
+  // `certification.license` / `certification.passport` enums are owned
+  // by a future section and intentionally not modelled here.
+  certification?: string;
+
   // Physical Attributes (CAST ONLY)
   physical_attribute: {
     height: any;
@@ -30,6 +37,7 @@ export interface CastProfileFormData extends BaseProfileFormData {
     clothing_size: any;
     visible_tatoo: string;
     piercing: string;
+    features?: string;
   };
 
   // Media

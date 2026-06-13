@@ -111,6 +111,10 @@ const specialIssueSurcharges = useSpecialIssueSurcharges();
           onAddSurcharge={specialIssueSurcharges.handleAddSurcharge}
           onDeleteSurcharge={specialIssueSurcharges.handleDeleteSurcharge}
           onToggleSurcharge={specialIssueSurcharges.handleToggleSurcharge}
+
+  onEditSurcharge={specialIssueSurcharges.handleEditSurcharge}
+  editingSurchargeId={specialIssueSurcharges.editingSurchargeId}
+  savingSurcharge={specialIssueSurcharges.savingSurcharge}
         />
     </div>
   );

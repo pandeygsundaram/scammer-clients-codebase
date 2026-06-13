@@ -129,7 +129,7 @@ export interface ApiCertificates {
   id: string;
   certification: unknown[];
   license: string;
-  // passport: string;
+  passport: string;
 }
 export interface ApiDocument {
   id: string;

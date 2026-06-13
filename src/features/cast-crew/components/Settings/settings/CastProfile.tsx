@@ -17,17 +17,12 @@ import { UnionMembershipSection } from "./profile/UnionMembership";
 import { SocialLinksSection } from "./profile/SocialLinksSection";
 import { DocumentsSection } from "./profile/DocumentSection";
 import {
-  Globe,
-  GraduationCap,
-  Handshake,
-  Link,
   Loader2,
   PersonStanding,
-  ShieldPlus,
-  TextSearch,
-  UserRound,
 } from "lucide-react";
 import ProfilePhotoCard from "./profile/ProfilePhotoCard";
+import ProfileStrengthCard from "./profile/ProfileStrengthCard";
+import ProfileVisibilityCard from "./profile/ProfileVisibilityCard";
 import type { CastProfileFormData } from "@/features/cast-crew/types/castProfile";
 
 import { initializeEmptyFormData } from "@/features/cast-crew/utils/formDataTransform.base";
@@ -77,39 +72,29 @@ export function CastProfile({
     setFormData((prev: any) => ({ ...prev, ...updates }));
   };
 
-  console.log("FORMDATA", formData);
-
-  // const handleSubmit = async () => {
-  //   try {
-  //     const res = await handleSubmitProfile(formData, "cast");
-  //     dispatch(setProfile(res));
-  //   } catch (error) {
-  //     console.error("Profile update failed", error);
-  //   }
-  // };
-
   const handleSubmit = async () => {
+    if (!initialFormData) return;
+    const changedFields = getChangedFields(initialFormData, formData);
+
+    if (Object.keys(changedFields).length === 0) {
+      toast("No changes to save");
+      return;
+    }
+
     try {
       setIsSaving(true);
-
-      const changedFields = getChangedFields(initialFormData, formData);
-      console.log("CHANGED", changedFields);
       const res = await handleSubmitProfile(changedFields, "cast");
-      console.log("Response is", res);
       const data = res?.data || res;
       setProfile(data);
       setInitialProfile(data);
-      toast.success(res.message);
-    } catch (error) {
-      // toast.error();
-      console.log("Profile update failed", error);
+      toast.success(res?.message || "Profile updated");
+    } catch (error: any) {
+      console.error("Profile update failed", error);
+      toast.error(error?.message || "Failed to save changes. Please try again.");
     } finally {
       setIsSaving(false);
     }
   };
-
-  // console.log("formdata", formData);
-  // console.log("initial profile", initialProfile);
 
   // useEffect(() => {
   //   if (initialProfile && initialProfile.user_type === "cast") {
@@ -118,7 +103,10 @@ export function CastProfile({
   // }, [initialProfile]);
 
   useEffect(() => {
-    if (initialProfile && initialProfile.user_type === "cast") {
+    const userType = String(
+      (initialProfile as any)?.user_type ?? "",
+    ).toLowerCase();
+    if (initialProfile && userType === "cast") {
       const mapped = mapBackendToCastForm(initialProfile);
       setFormData(mapped);
       setInitialFormData(mapped);
@@ -135,126 +123,87 @@ export function CastProfile({
       <div className="lg:col-span-2 space-y-6">
         <div className="bg-white border border-zinc-200 rounded-2xl shadow-sm">
           <BasicInfoSection
-            initialProfile={initialProfile}
             formData={formData}
             onFormDataChange={handleFormDataChange}
           />
         </div>
+
+        <PhysicalAttributesSection
+          formData={formData as CastProfileFormData}
+          onFormDataChange={handleFormDataChange}
+        />
 
         <Accordion
           type="multiple"
           defaultValue={["basic-info"]}
           className="space-y-6"
         >
-          <ProfileAccordionSection
-            value="physical"
-            title="Physical Attributes"
-            icon={PersonStanding}
-            completed={"physical_attribute" in formData && !!formData.physical_attribute}
-          >
-            <PhysicalAttributesSection
-              formData={formData as CastProfileFormData}
-              onFormDataChange={handleFormDataChange}
-            />
-          </ProfileAccordionSection>
+          <SkillsSection
+            formData={formData}
+            onFormDataChange={handleFormDataChange}
+          />
 
-          <ProfileAccordionSection
-            value="education"
-            title="Experience & Education"
-            icon={GraduationCap}
-            completed={formData.qualification.length > 0}
-          >
-            <SkillsSection
-              formData={formData}
-              onFormDataChange={handleFormDataChange}
-            />
-          </ProfileAccordionSection>
+          <SpecialSkills
+            formData={formData}
+            onFormDataChange={handleFormDataChange}
+          />
 
-          <ProfileAccordionSection
-            value="skills"
-            title="Skills"
-            icon={ShieldPlus}
-            completed={
-              !!formData?.other_skills?.other_skills?.trim() ||
-              (formData?.other_skills?.language_skill?.length ?? 0) > 0 ||
-              Object.keys(formData?.other_skills?.special_skills || {}).length > 0
-            }
-          >
-            <SpecialSkills
-              formData={formData}
-              onFormDataChange={handleFormDataChange}
-            />
-          </ProfileAccordionSection>
+          {/* Languages & Accents — self-contained collapsible card with
+              its own header + status badge, so it renders directly. */}
+          <LanguagesSection
+            formData={formData}
+            onFormDataChange={handleFormDataChange}
+          />
 
-          <ProfileAccordionSection
-            value="languages"
-            title="Languages"
-            icon={Globe}
-            completed={formData?.other_skills?.language_skill?.length > 0}
-          >
-            <LanguagesSection
-              formData={formData}
-              onFormDataChange={handleFormDataChange}
-            />
-          </ProfileAccordionSection>
+          {/* Union & Industry Memberships — self-contained collapsible
+              card with its own header, *Required indicator, and
+              completion badge. */}
+          <UnionMembershipSection
+            formData={formData}
+            onFormDataChange={handleFormDataChange}
+          />
 
-          <ProfileAccordionSection
-            value="union"
-            title="Union Membership"
-            icon={Handshake}
-            completed={formData?.union_membership?.primary_membership?.length > 0}
-          >
-            <UnionMembershipSection
-              formData={formData}
-              onFormDataChange={handleFormDataChange}
-            />
-          </ProfileAccordionSection>
+          {/* Social Media & Online Presence — self-contained collapsible card. */}
+          <SocialLinksSection
+            formData={formData}
+            onFormDataChange={handleFormDataChange}
+          />
 
-          <ProfileAccordionSection
-            value="social"
-            title="Social Links"
-            icon={Link}
-            completed={!!formData?.linkedin_page}
-          >
-            <SocialLinksSection
-              formData={formData}
-              onFormDataChange={handleFormDataChange}
-            />
-          </ProfileAccordionSection>
+          {/* Manager & Agent — self-contained collapsible card. */}
+          <ManagerDetailsSection
+            formData={formData}
+            onFormDataChange={handleFormDataChange}
+          />
 
-          <ProfileAccordionSection
-            value="manager"
-            title="Manager & Agent"
-            icon={UserRound}
-            completed={!!formData?.contact_person}
-          >
-            <ManagerDetailsSection
-              formData={formData}
-              onFormDataChange={handleFormDataChange}
-            />
-          </ProfileAccordionSection>
-
-          <ProfileAccordionSection
-            value="documents"
-            title="Gallery"
-            icon={TextSearch}
-          >
-            <DocumentsSection
-              formData={formData}
-              onFormDataChange={handleFormDataChange}
-            />
-          </ProfileAccordionSection>
+          {/* Documents & Media — self-contained collapsible card. */}
+          <DocumentsSection
+            formData={formData}
+            onFormDataChange={handleFormDataChange}
+          />
         </Accordion>
       </div>
 
-      {/* Right Column - Profile Photo & Quick Info */}
+      {/* Right Column - Profile Photo & Quick Info.
+          The top card (ProfilePhotoCard) is sticky at the top of the
+          viewport so it stays visible while the user scrolls through
+          the long-form left column. The other cards below scroll
+          normally and end up behind the sticky card as the user
+          scrolls down (each card has a white background so the visual
+          stays clean). */}
       <div className="lg:col-span-1 flex flex-col gap-5">
-        <ProfilePhotoCard
-          initialProfile={initialProfile}
-          projects={projects.length}
+        <div className="lg:sticky lg:top-20">
+          <ProfilePhotoCard
+            initialProfile={initialProfile}
+            projects={projects.length}
+            formData={formData}
+            onFormDataChange={handleFormDataChange}
+          />
+        </div>
+        <ProfileStrengthCard
           formData={formData}
-          onFormDataChange={handleFormDataChange}
+          initialProfile={initialProfile}
         />
+        <ProfileVisibilityCard />
       </div>
     </div>
   );

@@ -41,7 +41,6 @@ export function TopbarRightControls({ fallbackName }: Props) {
   const { cartCount } = useCartStore();
   const inProject = useIsInProject();
   const displayRole = role || "User";
-
   const onLogout = async () => {
     try {
       await handleSignOut();
@@ -123,6 +122,7 @@ export function TopbarRightControls({ fallbackName }: Props) {
 
       {/* Profile pill — click goes to /settings (no dropdown) */}
       <button
+        suppressHydrationWarning
         onClick={() => router.push("/settings")}
         className="flex items-center gap-2.5 pl-1.5 pr-3 py-1 rounded-2xl border border-gray-200 hover:bg-gray-50 transition cursor-pointer"
       >
@@ -156,6 +156,7 @@ export function TopbarRightControls({ fallbackName }: Props) {
 
       {/* Logout */}
       <button
+        suppressHydrationWarning
         onClick={onLogout}
         className="p-2 rounded-lg hover:bg-red-50 transition group"
         aria-label="Logout"
