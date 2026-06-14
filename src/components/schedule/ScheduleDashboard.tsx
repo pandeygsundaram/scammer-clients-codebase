@@ -1515,7 +1515,12 @@ export default function ScheduleDashboard() {
         <div className="fixed inset-0 z-[80] flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-black/30" onClick={() => setDeleteConfirm(null)} />
           <div className="relative w-full max-w-md rounded-2xl border border-[#E5E7EB] bg-white shadow-[0_18px_48px_rgba(15,23,42,0.16)] p-6">
-            <h3 className="text-lg font-semibold text-[#0F172A]">{deleteConfirm.title}</h3>
+            <div className="flex items-center gap-3 mb-1">
+              <div className="flex items-center justify-center w-9 h-9 rounded-full bg-red-100 shrink-0">
+                <Trash2 className="w-4 h-4 text-red-500" />
+              </div>
+              <h3 className="text-lg font-semibold text-[#0F172A]">{deleteConfirm.title}</h3>
+            </div>
             <p className="mt-2 text-sm text-[#64748B]">{deleteConfirm.message}</p>
             <div className="mt-6 flex items-center justify-end gap-3">
               <button
