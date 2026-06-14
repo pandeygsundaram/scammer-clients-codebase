@@ -154,12 +154,12 @@ export default function Overview({ userData }: any) {
                   {/* Phone */}
                   {managerPhone && (
                     <>
-                      <span className="text-slate-300">|</span>
+                      <span className="text-slate-300">•</span>
                       <a
                         href={`tel:${managerPhone}`}
-                        className="flex items-center gap-1.5 text-sm text-slate-900 hover:text-[#007FFF]"
+                        className="flex items-center gap-1.5 text-sm text-[#007FFF] hover:underline"
                       >
-                        <Phone className="w-4 h-4 text-slate-500" />
+                        <Phone className="w-4 h-4" />
                         {managerPhone}
                       </a>
                     </>
@@ -168,7 +168,7 @@ export default function Overview({ userData }: any) {
                   {/* Email */}
                   {managerEmail && (
                     <>
-                      <span className="text-slate-300">|</span>
+                      <span className="text-slate-300">•</span>
                       <a
                         href={`mailto:${managerEmail}`}
                         className="flex items-center gap-1.5 text-sm text-[#007FFF] hover:underline"
