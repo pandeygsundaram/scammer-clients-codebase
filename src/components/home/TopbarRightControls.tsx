@@ -15,6 +15,7 @@ import { useIsInProject } from "@/hooks/useIsInProject";
 import { useCastCrewStore } from "@/store/useCastCrewStore";
 import { handleSignOut } from "@/lib/auth/signOutServerAction";
 import { useCartStore } from "@/store/useCartStore";
+import { useState, useEffect } from "react";
 
 interface Props {
   /** Optional fallback display name, forwarded to useResolvedUser */
@@ -37,6 +38,8 @@ interface Props {
 export function TopbarRightControls({ fallbackName }: Props) {
   const { name: displayName, role, image, isLoading } = useResolvedUser(fallbackName);
   const router = useRouter();
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
   const { setProfile } = useCastCrewStore();
   const { cartCount } = useCartStore();
   const inProject = useIsInProject();
@@ -120,43 +123,45 @@ export function TopbarRightControls({ fallbackName }: Props) {
       {/* Vertical divider */}
       <div className="h-6 w-px bg-gray-300 mx-1" />
 
-      {/* Profile pill — click goes to /settings (no dropdown) */}
+      {/* Profile pill — renders skeleton until client is mounted to avoid hydration mismatch
+          from session data (name/role/image) differing between SSR and client. */}
       <button
-        suppressHydrationWarning
         onClick={() => router.push("/settings")}
         className="flex items-center gap-2.5 pl-1.5 pr-3 py-1 rounded-2xl border border-gray-200 hover:bg-gray-50 transition cursor-pointer"
       >
-        {image ? (
-          <img
-            src={image}
-            alt={displayName}
-            className="w-9 h-9 rounded-full object-cover ring-1 ring-gray-200"
-          />
+        {!mounted || isLoading ? (
+          <>
+            <FaUserCircle className="w-9 h-9 text-gray-300" />
+            <div className="text-left leading-tight space-y-1.5">
+              <div className="h-3.5 w-24 bg-gray-200 rounded animate-pulse" />
+              <div className="h-3 w-16 bg-gray-100 rounded animate-pulse" />
+            </div>
+          </>
         ) : (
-          <FaUserCircle className="w-9 h-9 text-gray-300" />
-        )}
-        {isLoading ? (
-          /* Skeleton placeholder until the authoritative profile resolves —
-             avoids flickering through session → profile values. */
-          <div className="text-left leading-tight space-y-1.5">
-            <div className="h-3.5 w-24 bg-gray-200 rounded animate-pulse" />
-            <div className="h-3 w-16 bg-gray-100 rounded animate-pulse" />
-          </div>
-        ) : (
-          <div className="text-left leading-tight">
-            <p className="font-bold text-sm text-gray-900 leading-none mb-1">
-              {displayName}
-            </p>
-            <span className="inline-block rounded-md bg-gray-100 px-2 py-0.5 text-[11px] font-semibold leading-none text-gray-600">
-              {displayRole}
-            </span>
-          </div>
+          <>
+            {image ? (
+              <img
+                src={image}
+                alt={displayName}
+                className="w-9 h-9 rounded-full object-cover ring-1 ring-gray-200"
+              />
+            ) : (
+              <FaUserCircle className="w-9 h-9 text-gray-300" />
+            )}
+            <div className="text-left leading-tight">
+              <p className="font-bold text-sm text-gray-900 leading-none mb-1">
+                {displayName}
+              </p>
+              <span className="inline-block rounded-md bg-gray-100 px-2 py-0.5 text-[11px] font-semibold leading-none text-gray-600">
+                {displayRole}
+              </span>
+            </div>
+          </>
         )}
       </button>
 
       {/* Logout */}
       <button
-        suppressHydrationWarning
         onClick={onLogout}
         className="p-2 rounded-lg hover:bg-red-50 transition group"
         aria-label="Logout"

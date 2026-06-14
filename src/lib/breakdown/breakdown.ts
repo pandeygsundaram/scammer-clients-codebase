@@ -106,19 +106,11 @@ export async function updateLocation(
   }
 ): Promise<CreatedLocation> {
   await ensureAuth();
-
   try {
-    try {
-      return await serverApiClient.patch(
-        DJANGO_BREAKDOWN.updateLocation(locationId),
-        payload
-      ) as unknown as CreatedLocation;
-    } catch {
-      return await serverApiClient.patch(
-        DJANGO_BREAKDOWN.updateLocationAlt(locationId),
-        payload
-      ) as unknown as CreatedLocation;
-    }
+    return await serverApiClient.patch(
+      DJANGO_BREAKDOWN.updateLocation(locationId),
+      payload
+    ) as unknown as CreatedLocation;
   } catch (error) {
     throw new Error(`Failed to update location: ${error instanceof Error ? error.message : String(error)}`);
   }
@@ -126,13 +118,8 @@ export async function updateLocation(
 
 export async function deleteLocation(locationId: string) {
   await ensureAuth();
-
   try {
-    try {
-      return await serverApiClient.delete(DJANGO_BREAKDOWN.deleteLocation(locationId));
-    } catch {
-      return await serverApiClient.delete(DJANGO_BREAKDOWN.deleteLocationAlt(locationId));
-    }
+    return await serverApiClient.delete(DJANGO_BREAKDOWN.deleteLocation(locationId));
   } catch (error) {
     throw new Error(`Failed to delete location: ${error instanceof Error ? error.message : String(error)}`);
   }

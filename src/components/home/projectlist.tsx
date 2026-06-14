@@ -24,6 +24,7 @@ export default function RecentProjectList() {
                 src={`https://i.pravatar.cc/24?u=${item.name}`}
                 className="h-6 w-6 rounded-full"
                 alt={item.name}
+                suppressHydrationWarning
               />
               <span>{item.name}</span>
             </div>
