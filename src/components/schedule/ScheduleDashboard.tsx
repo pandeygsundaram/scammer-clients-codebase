@@ -904,8 +904,8 @@ export default function ScheduleDashboard() {
                         }}
                         onBlur={submitRenamePhase}
                         onClick={(e) => e.stopPropagation()}
-                        className="flex-1 bg-transparent outline-none text-[12px] font-bold uppercase tracking-wide min-w-0"
-                        style={{ color: p.color }}
+                        className="flex-1 outline-none text-[12px] font-bold uppercase tracking-wide min-w-0 rounded px-1 border border-gray-300"
+                        style={{ color: p.color, background: "#ffffff" }}
                       />
                     ) : (
                       <span className="uppercase tracking-wide truncate text-[12px] font-bold" style={{ color: p.color }}>{p.name}</span>
@@ -961,7 +961,8 @@ export default function ScheduleDashboard() {
                                 }}
                                 onBlur={submitRenameCategory}
                                 onClick={(e) => e.stopPropagation()}
-                                className="flex-1 bg-transparent outline-none text-[12px] font-medium uppercase tracking-[0.03em] text-gray-600 min-w-0"
+                                className="flex-1 outline-none text-[12px] font-medium uppercase tracking-[0.03em] text-gray-600 min-w-0 rounded px-1 border border-gray-300"
+                                style={{ background: "#ffffff" }}
                               />
                             ) : (
                               <span className="text-[12px] truncate text-gray-600 font-medium uppercase tracking-[0.03em]">{cat}</span>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useEffect } from "react";
+import { useRef, useState, useEffect, useMemo } from "react";
 import { DJANGO_STRIPBOARD, DJANGO_SCHEDULE } from "@/lib/apiRoutes";
 import { api } from "@/lib/api/client";
 import apiClient from "@/lib/api-client";
@@ -112,8 +112,6 @@ export default function CallSheetOverlay({
     activeStripboardId,
     stripboardMasters,
     timelineShootingDays,
-    callSheets,
-    fetchCallSheets,
     publishDay,
     publishStripboard,
     callSheetForms,
@@ -141,12 +139,33 @@ export default function CallSheetOverlay({
     const t = currentDay.call_sheets[0]?.to_time?.slice(0, 5);
     return t ? `${t} ${parseInt(t) < 12 ? "AM" : "PM"}` : "06:00 PM";
   }
-  useEffect(() => {
-    fetchCallSheets();
-  }, [fetchCallSheets]);
+  const [previewDay, setPreviewDay] = useState<any>(null);
 
-  const rawCallSheetOptions: CallSheetOption[] =
-    currentDay.call_sheets.length > 0 ? currentDay.call_sheets : callSheets;
+  useEffect(() => {
+    if (!activeStripboardId) return;
+    apiClient
+      .get(DJANGO_STRIPBOARD.previewV2ByStripboard(activeStripboardId))
+      .then((res: any) => {
+        const list: any[] = res?.data?.data ?? res?.data ?? [];
+        const matched = list.find((d: any) => d.id === currentDay.id);
+        setPreviewDay(matched ?? null);
+      })
+      .catch(() => {});
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeStripboardId, currentDay.id, currentDay.call_sheets.length]);
+
+  // Scenes keyed by placement id → which call sheet instance they belong to
+  const sceneCallSheetIdMap = useMemo<Record<string, string>>(() => {
+    const map: Record<string, string> = {};
+    (previewDay?.stripboard_callsheets ?? []).forEach((cs: any) => {
+      (cs.scenes ?? []).forEach((sc: any) => {
+        if (sc.id) map[sc.id] = cs.id;
+      });
+    });
+    return map;
+  }, [previewDay]);
+
+  const rawCallSheetOptions: CallSheetOption[] = previewDay?.stripboard_callsheets ?? [];
 
   const [publishing, setPublishing] = useState(false);
   const [published, setPublished] = useState(showSuccessOnPublished && currentDay.status === "completed");
@@ -168,7 +187,7 @@ export default function CallSheetOverlay({
   const [lunchStart] = useState(cached?.lunchStart ?? "01:00 PM");
   const [lunchEnd] = useState(cached?.lunchEnd ?? "02:00 PM");
   const [estWrap, setEstWrap] = useState(defaultWrap);
-  const initialCallSheetId = rawCallSheetOptions[0]?.id ?? callSheets[0]?.id ?? "";
+  const initialCallSheetId = rawCallSheetOptions[0]?.id ?? "";
   const [activeCallSheetId, setActiveCallSheetId] = useState(initialCallSheetId);
 
   const [castRows, setCastRows] = useState<CastRow[]>(cached?.castRows ?? []);
@@ -215,23 +234,17 @@ export default function CallSheetOverlay({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Fetch director name from schedule-preview/v2
+  // Seed director name from previewDay once it loads
   useEffect(() => {
-    if (!activeStripboardId) return;
-    apiClient
-      .get(DJANGO_STRIPBOARD.previewV2ByStripboard(activeStripboardId))
-      .then((res: any) => {
-        const data = res?.data ?? res;
-        const director =
-          data?.director_name ??
-          data?.movie?.director_name ??
-          data?.project?.director_name ??
-          "";
-        if (director && !cached?.directorName) setDirectorName(director);
-      })
-      .catch(() => {});
+    if (!previewDay || cached?.directorName) return;
+    const director =
+      previewDay?.director_name ??
+      previewDay?.movie?.director_name ??
+      previewDay?.project?.director_name ??
+      "";
+    if (director) setDirectorName(director);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeStripboardId]);
+  }, [previewDay]);
   const [castNoteRowId, setCastNoteRowId] = useState<string | null>(null);
   const [castNotes, setCastNotes] = useState<Record<string, string>>({});
   const [crewNoteRowId, setCrewNoteRowId] = useState<string | null>(null);
@@ -565,7 +578,7 @@ export default function CallSheetOverlay({
   const activeCallSheet = callSheetOptions.find((cs) => cs.id === activeCallSheetId) ?? callSheetOptions[0];
   const activeGeneralCall = formatCallTime(activeCallSheet?.from_time) || generalCall;
   const activeEstWrap = formatCallTime(activeCallSheet?.to_time) || estWrap;
-  const fallbackCallSheetId = callSheetOptions[0]?.id ?? callSheets[0]?.id ?? "";
+  const fallbackCallSheetId = callSheetOptions[0]?.id ?? "";
 
   function callSheetTimeLabel(callSheet: CallSheetOption) {
     if (callSheet.label) return callSheet.label;
@@ -576,9 +589,14 @@ export default function CallSheetOverlay({
   }
 
   function getPlacementCallSheetId(placement: StripboardDay["scenes"][number]) {
+    // Use the server-authoritative mapping from schedule-preview/v2 when available
+    const fromPreview = sceneCallSheetIdMap[placement.id];
+    if (fromPreview && callSheetOptions.some((sheet) => sheet.id === fromPreview)) return fromPreview;
+    // Fall back to the call_sheet field on the placement (may be present on some responses)
     const raw = placement.call_sheet;
-    const rawId = typeof raw === "string" ? raw : raw?.id;
+    const rawId = typeof raw === "string" ? raw : (raw as any)?.id;
     if (rawId && callSheetOptions.some((sheet) => sheet.id === rawId)) return rawId;
+    // Last resort: infer from scene label
     const label = placement.breakdown?.scene_label ?? "";
     const nightSheet = callSheetOptions.find((sheet) => /night/i.test(sheet.name));
     const daySheet = callSheetOptions.find((sheet) => /regular|day/i.test(sheet.name)) ?? callSheetOptions[0];
@@ -597,6 +615,17 @@ export default function CallSheetOverlay({
     const ok = await switchSceneCallSheet(placementId, currentDay.id, targetCallSheetId);
     if (ok) {
       toast.success(`Scene moved to ${targetCallSheet?.name ?? "selected"} call`);
+      // Re-fetch preview data so sceneCallSheetIdMap reflects the switch
+      if (activeStripboardId) {
+        apiClient
+          .get(DJANGO_STRIPBOARD.previewV2ByStripboard(activeStripboardId))
+          .then((res: any) => {
+            const list: any[] = res?.data?.data ?? res?.data ?? [];
+            const matched = list.find((d: any) => d.id === currentDay.id);
+            setPreviewDay(matched ?? null);
+          })
+          .catch(() => {});
+      }
     } else {
       toast.error("Failed to switch scene call sheet");
     }
