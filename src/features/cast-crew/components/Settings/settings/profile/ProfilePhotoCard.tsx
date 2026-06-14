@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Camera, CheckCircle, FileBadge, Pencil, Star } from "lucide-react";
+import { Camera, CheckCircle, FileBadge, Pencil } from "lucide-react";
 import Image from "next/image";
 import { CrewProfileFormData } from "@/features/cast-crew/types/crewProfile";
 import { CastProfileFormData } from "@/features/cast-crew/types/castProfile";
@@ -33,16 +33,19 @@ export default function ProfilePhotoCard({
   // The previous `onboarding` mode was a near-duplicate of `upload` and
   // has been removed.
   const [profileMode, setProfileMode] = useState<"upload" | "view">("upload");
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [profilePhoto, setProfilePhoto] = useState("");
 
+  // Keep the displayed photo in sync with form state. Depends on
+  // `formData.image` ONLY (not the whole formData object) and does NOT
+  // trigger the upload — the upload runs once, inline in handleFileChange.
+  // The old version watched `[formData, selectedFile]` and re-ran the
+  // upload every time the upload itself mutated formData → an infinite
+  // PATCH loop and a card stuck "loading".
   useEffect(() => {
     setProfilePhoto(formData.image);
     if (formData.image) setProfileMode("view");
-    if (selectedFile) handleSave();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [formData, selectedFile]);
+  }, [formData.image]);
 
   const roleLabel = initialProfile?.user?.sub_department?.name ?? "";
 
@@ -61,28 +64,30 @@ export default function ProfilePhotoCard({
     return imageUrl;
   };
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  // Upload the picked file immediately — a single PATCH. We show an
+  // optimistic local preview while the request is in flight, then swap in
+  // the persisted server URL and push it into form state. Doing the upload
+  // here (instead of from an effect watching the file) prevents the
+  // re-entrant PATCH loop the previous implementation had.
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     if (file.size > 5 * 1024 * 1024) {
       alert("Image size must be under 5MB");
       return;
     }
-    setSelectedFile(file);
-    const previewUrl = URL.createObjectURL(file);
-    onFormDataChange({ image: previewUrl });
-  };
+    // Reset the input so picking the same file again still fires onChange.
+    e.target.value = "";
+    if (isUploading) return;
 
-  const handleSave = async () => {
-    if (!selectedFile) return;
+    const previewUrl = URL.createObjectURL(file);
+    setProfilePhoto(previewUrl);
+
     try {
       setIsUploading(true);
-      const imageUrl = await uploadProfilePhoto(selectedFile);
-      setProfileMode("view");
+      const imageUrl = await uploadProfilePhoto(file);
       setProfilePhoto(imageUrl);
-      // Push the persisted URL back into form state so the next profile
-      // save (and re-renders) use the real server URL instead of the
-      // local blob preview created in handleFileChange.
+      setProfileMode("view");
       onFormDataChange({ image: imageUrl });
     } catch (err) {
       console.error(err);
@@ -135,29 +140,15 @@ export default function ProfilePhotoCard({
           </span>
         </button>
 
-        <h2 className="text-[22px] font-bold text-zinc-900 mt-6 tracking-tight">
+        <h2 className="text-2xl font-bold text-zinc-900 mt-8 tracking-tight">
           Welcome, {firstName}!
         </h2>
-        <p className="text-[15px] font-normal text-zinc-600 mt-3 leading-snug max-w-65">
-          Complete your profile to increase your visibility to casting
-          directors.
+        <p className="text-[15px] font-normal text-zinc-600 mt-4 leading-snug max-w-65">
+          Complete your profile to increase your visibility.
         </p>
-
-        {/* Pro Tip */}
-        <div className="w-full mt-6 rounded-xl border border-blue-100 bg-blue-50/70 px-4 py-3 text-left">
-          <div className="flex items-start gap-2">
-            <Star className="w-4 h-4 text-[#007FFF] fill-[#007FFF] mt-0.5 shrink-0" />
-            <div>
-              <p className="text-[13px] font-bold text-[#007FFF] leading-none">
-                Pro Tip
-              </p>
-              <p className="text-[13px] font-normal text-zinc-700 mt-1.5 leading-snug">
-                Profiles with a headshot and demo reel get{" "}
-                <span className="font-bold text-zinc-900">5× more views</span>.
-              </p>
-            </div>
-          </div>
-        </div>
+        <p className="text-[15px] font-normal text-zinc-500 mt-6 leading-snug max-w-65">
+          A professional headshot is your first impression. Make it count!
+        </p>
 
         {/* CTA */}
         <Button
@@ -165,21 +156,10 @@ export default function ProfilePhotoCard({
             document.getElementById("profile-photo-input")?.click()
           }
           disabled={isUploading}
-          className="w-full h-12 bg-[#2D6BE3] hover:bg-[#245AC4] text-white rounded-xl text-[15px] font-bold shadow-sm mt-6 transition disabled:opacity-50"
+          className="w-full h-12 bg-[#2D6BE3] hover:bg-[#245AC4] text-white rounded-2xl text-[15px] font-bold shadow-md mt-8 transition disabled:opacity-50"
         >
           {isUploading ? "Uploading..." : "Complete Profile Setup"}
         </Button>
-
-        {/* Secondary action — design uses a subtle gray link, not a button */}
-        <button
-          type="button"
-          onClick={() => {
-            /* placeholder — caller can wire this to navigate away */
-          }}
-          className="mt-4 text-[13px] font-medium text-zinc-500 hover:text-zinc-700 transition-colors"
-        >
-          I&apos;ll do this later
-        </button>
       </Card>
     );
   }
@@ -210,36 +190,36 @@ export default function ProfilePhotoCard({
               setSelectedFile(null);
               setProfileMode("upload");
             }}
-            className="absolute bottom-0 right-0 p-2 bg-white text-zinc-900 rounded-full hover:bg-zinc-100 transition-colors shadow-sm ring-2 ring-white border border-zinc-200"
+            className="absolute bottom-0 right-0 p-2 bg-white text-[#007FFF] rounded-full hover:bg-zinc-50 transition-colors shadow-md ring-2 ring-white border border-zinc-200"
           >
             <Pencil className="h-4 w-4" />
           </button>
         </div>
 
         {/* Name & role */}
-        <div className="text-center space-y-2 mb-4">
+        <div className="text-center mb-6">
           <div className="flex items-center justify-center gap-2">
-            <h3 className="text-2xl font-bold text-zinc-900 tracking-tight">
+            <h3 className="text-[28px] leading-tight font-bold text-zinc-900 tracking-tight">
               {displayName}
             </h3>
             {isVerified && (
               <CheckCircle className="w-5 h-5 text-white fill-[#007FFF]" />
             )}
           </div>
-          <p className="text-sm font-medium text-zinc-500">{roleLabel}</p>
+          <p className="text-base font-bold text-zinc-500 mt-1">{roleLabel}</p>
 
-          <div className="flex items-center justify-center gap-2 mt-4">
-            <Badge className="rounded-full hover:bg-white px-3 py-0.5 text-xs font-bold bg-white text-zinc-900 border border-zinc-900">
+          <div className="flex items-center justify-center gap-3 mt-4">
+            <Badge className="rounded-full hover:bg-white px-4 py-1 text-sm font-bold bg-white text-zinc-900 border border-zinc-900">
               {userType}
             </Badge>
             {profile?.hasActiveSubscription ? (
-              <span className="flex items-center gap-1.5 text-[12px] text-zinc-500 font-bold uppercase tracking-wider">
-                <span className="h-2 w-2 rounded-full bg-emerald-500" />
+              <span className="flex items-center gap-1.5 text-[13px] text-zinc-600 font-bold uppercase tracking-wider">
+                <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />
                 Active
               </span>
             ) : (
-              <span className="flex items-center gap-1.5 text-[12px] text-zinc-500 font-bold uppercase tracking-wider">
-                <span className="h-2 w-2 rounded-full bg-zinc-300" />
+              <span className="flex items-center gap-1.5 text-[13px] text-zinc-600 font-bold uppercase tracking-wider">
+                <span className="h-2.5 w-2.5 rounded-full bg-zinc-300" />
                 Inactive
               </span>
             )}
@@ -247,7 +227,7 @@ export default function ProfilePhotoCard({
         </div>
 
         {isVerified && (
-          <div className="mb-8">
+          <div className="mb-6">
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 text-[#007FFF] border border-blue-100">
               <FileBadge className="h-3.5 w-3.5" />
               <span className="text-[11px] font-semibold tracking-wide uppercase">
@@ -257,38 +237,38 @@ export default function ProfilePhotoCard({
           </div>
         )}
 
-        {/* Stats */}
-        <div className="grid grid-cols-3 w-full border-y border-zinc-100 py-6 mb-6">
-          <div className="flex flex-col items-center gap-1 border-r border-zinc-100">
-            <span className="text-lg font-bold text-zinc-900">
+        {/* Stats — soft gray rounded panel, evenly spaced columns. */}
+        <div className="grid grid-cols-3 w-full rounded-2xl bg-zinc-50 border border-zinc-100 py-5 mb-6">
+          <div className="flex flex-col items-center gap-1">
+            <span className="text-2xl font-bold text-zinc-900">
               {projects || 0}
             </span>
-            <span className="text-[10px] text-zinc-400 uppercase font-medium">
+            <span className="text-[11px] text-zinc-400 uppercase font-semibold tracking-wide">
               Projects
             </span>
           </div>
-          <div className="flex flex-col items-center gap-1 border-r border-zinc-100">
-            <span className="text-lg font-bold text-zinc-900">
+          <div className="flex flex-col items-center gap-1">
+            <span className="text-2xl font-bold text-zinc-900">
               {formData?.experience?.acting_level?.length || 0}
             </span>
-            <span className="text-[10px] text-zinc-400 uppercase font-medium">
+            <span className="text-[11px] text-zinc-400 uppercase font-semibold tracking-wide">
               Rating
             </span>
           </div>
           <div className="flex flex-col items-center gap-1">
-            <span className="text-lg font-bold text-zinc-900">
+            <span className="text-2xl font-bold text-zinc-900">
               {formData?.experience?.total_experience || 0}
             </span>
-            <span className="text-[10px] text-zinc-400 uppercase font-medium">
-              Experience
+            <span className="text-[11px] text-zinc-400 uppercase font-semibold tracking-wide">
+              Exp
             </span>
           </div>
         </div>
 
-        <div className="flex flex-col gap-3 w-full px-4">
+        <div className="flex flex-col gap-3 w-full">
           <Button
             variant="outline"
-            className="w-full border-zinc-200 hover:bg-zinc-50 text-zinc-700 rounded-lg h-10 text-[14px] font-medium"
+            className="w-full border-zinc-200 hover:bg-zinc-50 text-zinc-700 rounded-2xl h-12 text-[15px] font-semibold shadow-sm"
           >
             View Public Profile
           </Button>

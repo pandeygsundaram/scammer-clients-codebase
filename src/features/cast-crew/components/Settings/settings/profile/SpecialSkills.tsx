@@ -97,28 +97,24 @@ export function SkillSection({
     { id: "Professional", name: "Professional" },
   ];
 
+  // Each section supplies its own level list (e.g. Languages uses
+  // Native/Fluent/Conversational). Fall back to the generic skill levels.
+  const levelOptions = options ?? OPTIONS;
+
   const handleAdd = () => {
     if (newName.trim()) {
       // hideLevel sections (e.g. Acting Techniques) intentionally store
       // an empty experience so the API transformer can drop the level
-      // before sending. Other sections fall back to "Basic" if the user
-      // didn't pick one.
-      const experience = hideLevel ? "" : newLevel || "Basic";
+      // before sending. Otherwise fall back to this section's first level
+      // (not a hardcoded "Basic", which isn't valid for e.g. Languages).
+      const experience = hideLevel ? "" : newLevel || levelOptions[0]?.id || "";
       onAddItem({ name: newName.trim(), experience });
       setNewName("");
-      setNewLevel("Basic");
+      // Clear back to empty so the "Level" placeholder shows again. (Was
+      // resetting to "Basic", which rendered blank for sections whose
+      // options don't include "Basic" — the Languages dropdown bug.)
+      setNewLevel("");
     }
-  };
-
-  // Suggestion-tag click directly commits the item to the list (instead
-  // of just pre-filling the text field for the user to confirm with `+`).
-  // Mirrors what the design implies — tap a chip, it's added.
-  const handleAddSuggestion = (name: string) => {
-    if (items.some((item) => item.name.toLowerCase() === name.toLowerCase())) {
-      return;
-    }
-    const experience = hideLevel ? "" : newLevel || "Basic";
-    onAddItem({ name, experience });
   };
 
   const handleKeyPress = (e: React.KeyboardEvent) => {
@@ -181,7 +177,7 @@ export function SkillSection({
                 label=""
                 value={newLevel}
                 onValueChange={(v) => setNewLevel(v)}
-                options={options ?? OPTIONS}
+                options={levelOptions}
                 placeholder="Level"
                 className="rounded-lg border-zinc-200 h-10"
               />
@@ -208,13 +204,10 @@ export function SkillSection({
               <button
                 key={tag}
                 type="button"
-                // When a level dropdown is visible we just pre-fill the
-                // input so the user can pick a level and confirm with
-                // `+`. When level is hidden (e.g. Acting Techniques)
-                // the chip commits directly to the list.
-                onClick={() =>
-                  hideLevel ? handleAddSuggestion(tag) : setNewName(tag)
-                }
+                // Pre-fill the input only — the user confirms by clicking
+                // the `+` button (or pressing Enter). Applies to every
+                // section, level dropdown shown or not.
+                onClick={() => setNewName(tag)}
                 className="inline-flex items-center px-2.5 py-1 text-xs font-medium text-zinc-600 bg-zinc-50 border border-zinc-200 rounded-md hover:bg-zinc-100 hover:text-zinc-900 transition-colors"
               >
                 <Plus className="w-3 h-3 mr-1" />

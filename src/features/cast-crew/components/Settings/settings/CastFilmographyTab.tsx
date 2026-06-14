@@ -404,7 +404,10 @@ export function CastFilmographyTab({
 
       {/* Add / Edit dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="max-w-4xl p-0 bg-white rounded-2xl overflow-hidden">
+        {/* `[&>button]:hidden` suppresses DialogContent's built-in
+            top-right close button — we render our own in the header below,
+            so without this there were two × buttons. */}
+        <DialogContent className="max-w-4xl p-0 bg-white rounded-2xl overflow-hidden [&>button]:hidden">
           <div className="px-6 py-5 flex items-start justify-between border-b border-zinc-100">
             <div>
               <DialogTitle className="text-lg font-bold text-zinc-900 tracking-tight">

@@ -181,6 +181,8 @@ export function mapBaseFromBackend(
     website: api.website ?? "",
     agency_showreel: api.agency_showreel ?? "",
     other_link: api.other_link ?? "",
+    // FE-only field — hydrates if BE starts returning it; not sent on save.
+    wikipedia: (api as any).wikipedia ?? "",
     behance_dribbble: (api as any).behance_dribbble ?? "",
     vimeo_portfolio: (api as any).vimeo_portfolio ?? "",
 
@@ -189,6 +191,11 @@ export function mapBaseFromBackend(
     contact_person_designation: api.contact_person_designation ?? "",
     contact_person_email: api.contact_person_email ?? "",
     contact_person_phone: api.contact_person_phone ?? "",
+    // New fields — `state` may come back as an id or an object; reuse the
+    // same id/name helpers the rest of the map uses.
+    contact_person_agency: (api as any).contact_person_agency ?? "",
+    contact_person_state: idOf((api as any).contact_person_state),
+    contact_person_city: nameOf((api as any).contact_person_city),
   };
 }
 

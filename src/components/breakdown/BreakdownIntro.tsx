@@ -1,5 +1,6 @@
 "use client";
 import { createScreenplay, parseFountain, createScreenplayFromParsed, getAllScreenplays, getScreenplayById } from "@/lib/screenplay/screenplay";
+import { resolveProjectColor } from "@/lib/constants/projectColors";
 import { createBreakdownFromScreenplay } from '@/lib/breakdown/breakdown';
 import { useRouter } from 'next/navigation';
 import Image from "next/image";
@@ -394,14 +395,25 @@ export default function BreakdownIntro({ movieId }: { movieId: string }) {
                                             const date = sp.updated_at || sp.created_at;
                                             const formatted = date ? new Date(date).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
                                             const version = sp.version ?? 1;
+                                            // Per-screenplay color from the project palette. Falls
+                                            // back to the first palette entry for pre-existing rows
+                                            // where `color` is null (matches the edit-screen rule).
+                                            const projectColor = resolveProjectColor(sp.color);
                                             return (
                                                 <div
                                                     key={sp.id}
                                                     onClick={() => setSelectedScreenplayId(sp.id)}
                                                     className={`flex items-center gap-3 px-4 py-3 rounded-xl cursor-pointer border transition-all ${isSelected ? 'border-blue-100 bg-blue-50' : 'border-transparent hover:bg-gray-50'}`}
                                                 >
-                                                    {/* Left blue bar for selected */}
-                                                    {isSelected && <div className="w-1 h-10 bg-blue-500 rounded-full shrink-0 -ml-1" />}
+                                                    {/* Left color bar — always visible, tinted by
+                                                        the screenplay's project color so users can
+                                                        identify a row at a glance. Selected rows
+                                                        keep the blue background tint + check icon
+                                                        as the selection cue. */}
+                                                    <div
+                                                        className="w-1 h-10 rounded-full shrink-0 -ml-1"
+                                                        style={{ backgroundColor: projectColor }}
+                                                    />
                                                     {/* Version badge */}
                                                     <div className={`text-[11px] font-bold px-2 py-1 rounded-lg shrink-0 ${isSelected ? 'bg-blue-100 text-blue-600' : 'bg-gray-100 text-gray-500'}`}>
                                                         V{version}

@@ -74,6 +74,7 @@ import { useBudgetStore } from "@/store/useBudgetStore";
 import { cartAPI } from "@/lib/api/cart";
 import { useCartStore } from "@/store/useCartStore";
 import { format, addDays } from "date-fns";
+import { useTalentLookups, resolveLookupName } from "./useTalentLookups";
 
 interface TalentProps {
   selectedTalent: any;
@@ -90,7 +91,9 @@ export default function TalentProfile({
     { image: string; orientation: "portrait" | "landscape"; index: number }[]
   >([]);
   const { selectedMovie } = useAuditionStore((state) => state);
-  
+  // Shared lookups to resolve gender / city / state ids to display names.
+  const { stateMap, cityMap, genderMap } = useTalentLookups();
+
   const [isBookingModalOpen, setIsBookingModalOpen] = useState(false);
   const [selectedBookingType, setSelectedBookingType] = useState<"daily" | "monthly" | "project">("daily");
   const [selectedRateData, setSelectedRateData] = useState<any>(null);
@@ -574,7 +577,16 @@ export default function TalentProfile({
                     <div className="flex items-center gap-1.5">
                       <MapPin className="w-4 h-4 text-zinc-500" />
                       <span>
-                        {[(data?.data || data)?.city, (data?.data || data)?.pincode]
+                        {[
+                          resolveLookupName(
+                            (data?.data || data)?.city,
+                            cityMap,
+                          ),
+                          resolveLookupName(
+                            (data?.data || data)?.state,
+                            stateMap,
+                          ),
+                        ]
                           .filter(Boolean)
                           .join(", ") || "Location N/A"}
                       </span>
@@ -586,7 +598,10 @@ export default function TalentProfile({
                     <div className="flex items-center gap-2 text-zinc-700">
                       <UserCog className="w-4 h-4 text-zinc-500" />
                       <span className="font-medium">Gender:</span>
-                      <span>{userData?.user?.gender}</span>
+                      <span>
+                        {resolveLookupName(userData?.user?.gender, genderMap) ||
+                          "N/A"}
+                      </span>
                     </div>
                   </div>
                 </div>

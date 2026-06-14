@@ -235,6 +235,12 @@ export function transformBaseProfileToFormData(
     data.append("contact_person_email", formData.contact_person_email);
   if (formData.contact_person_phone)
     data.append("contact_person_phone", formData.contact_person_phone);
+  if (formData.contact_person_agency)
+    data.append("contact_person_agency", formData.contact_person_agency);
+  if (formData.contact_person_state)
+    data.append("contact_person_state", formData.contact_person_state);
+  if (formData.contact_person_city)
+    data.append("contact_person_city", formData.contact_person_city);
 
   return data;
 }
@@ -334,6 +340,7 @@ export function initializeEmptyFormData(): CastProfileFormData {
     gallery: [],
     agency_showreel: "",
     other_link: "",
+    wikipedia: "",
     behance_dribbble: "",
     vimeo_portfolio: "",
     images: [],
@@ -341,5 +348,8 @@ export function initializeEmptyFormData(): CastProfileFormData {
     contact_person_designation: "",
     contact_person_email: "",
     contact_person_phone: "",
+    contact_person_agency: "",
+    contact_person_state: "",
+    contact_person_city: "",
   };
 }

@@ -220,10 +220,10 @@ export default function Overview({ userData }: any) {
               {/* Playing Age */}
               {userData?.user_type === "cast" && playingAge && (
                 <div>
-                  <span className="text-[10px] font-bold uppercase text-slate-400 block mb-1">
+                  <span className="text-[11px] font-bold uppercase tracking-wide text-slate-400 block mb-1">
                     Playing Age Range
                   </span>
-                  <span className="text-[14px] font-semibold text-slate-900" suppressHydrationWarning>
+                  <span className="text-base font-bold text-slate-900" suppressHydrationWarning>
                     {playingAge} Years
                   </span>
                 </div>
@@ -232,10 +232,10 @@ export default function Overview({ userData }: any) {
               {/* Experience */}
               {yearsOfExperience && (
                 <div>
-                  <span className="text-[10px] font-bold uppercase text-slate-400 block mb-1">
+                  <span className="text-[11px] font-bold uppercase tracking-wide text-slate-400 block mb-1">
                     Year of Exp.
                   </span>
-                  <span className="text-sm font-semibold text-slate-900" suppressHydrationWarning>
+                  <span className="text-base font-bold text-slate-900" suppressHydrationWarning>
                     {yearsOfExperience} Years
                   </span>
                 </div>
@@ -244,10 +244,10 @@ export default function Overview({ userData }: any) {
               {/* Experience Level */}
               {experienceLevel && (
                 <div>
-                  <span className="text-[10px] font-bold uppercase text-slate-400 block mb-1">
+                  <span className="text-[11px] font-bold uppercase tracking-wide text-slate-400 block mb-1">
                     Exp. Level
                   </span>
-                  <span className="text-sm font-semibold text-slate-900">
+                  <span className="text-base font-bold text-slate-900">
                     {experienceLevel}
                   </span>
                 </div>
@@ -256,10 +256,10 @@ export default function Overview({ userData }: any) {
               {/* Ethnicity */}
               {ethnicity && (
                 <div>
-                  <span className="text-[10px] font-bold uppercase text-slate-400 block mb-1">
+                  <span className="text-[11px] font-bold uppercase tracking-wide text-slate-400 block mb-1">
                     Ethnicity
                   </span>
-                  <span className="text-sm font-semibold text-slate-900">
+                  <span className="text-base font-bold text-slate-900">
                     {ethnicity}
                   </span>
                 </div>
@@ -269,7 +269,7 @@ export default function Overview({ userData }: any) {
             {/* Languages */}
             {languages.length > 0 && (
               <div className="pt-2 border-t border-slate-100">
-                <span className="text-[10px] font-bold uppercase text-slate-400 block mb-2">
+                <span className="text-[11px] font-bold uppercase tracking-wide text-slate-400 block mb-2">
                   Languages
                 </span>
 
@@ -324,11 +324,11 @@ export default function Overview({ userData }: any) {
                     key={field.key}
                     className="pl-6 pr-3 py-3 bg-slate-50/30 md:col-span-1 text-left"
                   >
-                    <span className="text-[10px] uppercase font-bold text-slate-400 block mb-0.5">
+                    <span className="text-[11px] uppercase font-bold tracking-wide text-slate-400 block mb-0.5">
                       {field.label}
                     </span>
 
-                    <span className="font-semibold text-slate-900 text-[14px]">
+                    <span className="font-bold text-slate-900 text-base">
                       {value}
                     </span>
                   </div>
@@ -380,53 +380,64 @@ export default function Overview({ userData }: any) {
                   {/* Membership Details */}
                   {unions?.length > 0 && (
                     <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-2 border-t border-slate-100">
-                      {unions.map((u: any) => (
-                        <Fragment key={u.id}>
-                          {/* Membership ID */}
-                          <div>
-                            <span className="text-xs text-slate-500 block mb-1 font-semibold">
-                              Membership ID
-                            </span>
-                            <span className="text-sm font-medium text-slate-900">
-                              {u?.membership_number || "—"}
-                            </span>
-                          </div>
+                      {unions.map((u: any) => {
+                        // Active when status is null/undefined, true, "true",
+                        // 1 or "1"; anything else renders the inactive (red)
+                        // chip.
+                        const s = u?.status;
+                        const isActive =
+                          s === null ||
+                          s === undefined ||
+                          s === true ||
+                          s === "true" ||
+                          s === 1 ||
+                          s === "1";
+                        return (
+                          <Fragment key={u.id}>
+                            {/* Membership ID */}
+                            <div>
+                              <span className="text-xs text-slate-500 block mb-1 font-semibold">
+                                Membership ID
+                              </span>
+                              <span className="text-sm font-medium text-slate-900">
+                                {u?.membership_number || "—"}
+                              </span>
+                            </div>
 
-                          {/* Membership Status */}
-                          <div>
-                            <span className="text-xs text-slate-500 block mb-1">
-                              Membership Status
-                            </span>
-                            <Badge
-                              variant="outline"
-                              className={
-                                u?.status === "active"
-                                  ? "border-green-200 text-green-700 bg-green-50"
-                                  : "border-zinc-200 text-zinc-600 bg-zinc-50"
-                              }
-                            >
-                              <div
-                                className={`w-1.5 h-1.5 rounded-full mr-1.5 ${
-                                  u?.status === "active"
-                                    ? "bg-green-500"
-                                    : "bg-zinc-400"
-                                }`}
-                              />
-                              {u?.status?.toUpperCase() || "Unknown"}
-                            </Badge>
-                          </div>
+                            {/* Membership Status */}
+                            <div>
+                              <span className="text-xs text-slate-500 block mb-1">
+                                Membership Status
+                              </span>
+                              <Badge
+                                variant="outline"
+                                className={
+                                  isActive
+                                    ? "border-green-200 text-green-700 bg-green-50"
+                                    : "border-red-200 text-red-700 bg-red-50"
+                                }
+                              >
+                                <div
+                                  className={`w-1.5 h-1.5 rounded-full mr-1.5 ${
+                                    isActive ? "bg-green-500" : "bg-red-500"
+                                  }`}
+                                />
+                                {isActive ? "Active" : "Inactive"}
+                              </Badge>
+                            </div>
 
-                          {/* Role / Category */}
-                          <div>
-                            <span className="text-xs text-slate-500 block mb-1">
-                              Role / Category
-                            </span>
-                            <span className="text-sm font-medium text-slate-900">
-                              {u?.role || "—"}
-                            </span>
-                          </div>
-                        </Fragment>
-                      ))}
+                            {/* Role / Category */}
+                            <div>
+                              <span className="text-xs text-slate-500 block mb-1">
+                                Role / Category
+                              </span>
+                              <span className="text-sm font-medium text-slate-900">
+                                {u?.role || "—"}
+                              </span>
+                            </div>
+                          </Fragment>
+                        );
+                      })}
                     </div>
                   )}
 
@@ -474,7 +485,7 @@ export default function Overview({ userData }: any) {
             Social Media & Links
           </h3>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 justify-start">
+          <div className="flex flex-wrap gap-3">
             {visibleLinks.map((item) => {
               const url = item.getUrl(userData);
               const Icon = item.icon;
@@ -487,30 +498,30 @@ export default function Overview({ userData }: any) {
                 <button
                   key={item.key}
                   onClick={() => window.open(url, "_blank")}
-                  className={`group relative flex items-center p-3.5 bg-white border border-zinc-300 rounded-[20px] shadow-sm hover:shadow-md transition-all duration-300 text-left w-full`}
+                  className={`group relative flex items-center gap-2.5 px-3 w-56 h-14 bg-white border border-zinc-200 rounded-xl shadow-sm hover:shadow-md transition-all duration-300 text-left`}
                 >
                   {/* Icon Container */}
                   <div
-                    className={`w-12 h-12 rounded-full flex items-center justify-center mr-4 flex-shrink-0 transition-transform group-hover:scale-105 ${item.accentBg}`}
+                    className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-transform group-hover:scale-105 ${item.accentBg}`}
                   >
-                    <Icon className={`w-6 h-6 ${item.accentColor}`} />
+                    <Icon className={`w-4 h-4 ${item.accentColor}`} />
                   </div>
 
                   {/* Content */}
-                  <div className="flex-1 min-w-0 pr-6">
-                    <div className="text-[15px] font-bold text-zinc-900 leading-tight truncate">
+                  <div className="flex-1 min-w-0 pr-5">
+                    <div className="text-[13px] font-bold text-zinc-900 leading-tight truncate">
                       {item.label}
                     </div>
                     {hasValue(sub) && (
-                      <div className="text-[13px] text-zinc-500 mt-0.5 truncate font-medium">
+                      <div className="text-[11px] text-zinc-500 truncate font-medium">
                         {sub}
                       </div>
                     )}
                   </div>
 
                   {/* External Link Icon */}
-                  <div className="absolute right-4 top-1/2 -translate-y-1/2 opacity-40 group-hover:opacity-100 transition-opacity">
-                    <ExternalLink className="w-4 h-4 text-zinc-400" />
+                  <div className="absolute right-3 top-1/2 -translate-y-1/2 opacity-40 group-hover:opacity-100 transition-opacity">
+                    <ExternalLink className="w-3.5 h-3.5 text-zinc-400" />
                   </div>
                 </button>
               );

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { TextField } from "@/features/cast-crew/custom-ui/TextField";
 import { SelectField } from "@/features/cast-crew/custom-ui/SelectField";
 import { TextareaField } from "@/features/cast-crew/custom-ui/TextareaField";
@@ -35,17 +35,47 @@ type Department = {
 
 const MAX_BIO_CHARS = 500;
 
+// Session-level cache for the static lookup lists. These survive the
+// tab-switch remount of this section so the read-only Department /
+// Primary Role selects always have their options present to resolve the
+// saved id → label (otherwise they flashed blank after a refetch).
+let lookupCache: {
+  genders: any[];
+  departments: Department[];
+  states: any[];
+  ethnicities: AttributeOption[];
+} | null = null;
+
 export function BasicInfoSection({
   userType,
   formData,
   onFormDataChange,
 }: BasicInfoSectionProps) {
-  const [genders, setGenders] = useState<any[]>([]);
-  const [states, setStates] = useState<any[]>([]);
-  const [departments, setDepartments] = useState<Department[]>([]);
-  const [subDepartments, setSubDepartments] = useState<any[]>([]);
-  const [ethnicities, setEthnicities] = useState<AttributeOption[]>([]);
+  const [genders, setGenders] = useState<any[]>(lookupCache?.genders ?? []);
+  const [states, setStates] = useState<any[]>(lookupCache?.states ?? []);
+  const [departments, setDepartments] = useState<Department[]>(
+    lookupCache?.departments ?? [],
+  );
+  // Seed sub-departments straight from the cached department so the
+  // read-only Primary Role select resolves its value on the first render
+  // after a remount (no one-frame blank).
+  const [subDepartments, setSubDepartments] = useState<any[]>(() => {
+    if (!lookupCache) return [];
+    const dept = lookupCache.departments.find(
+      (d) => d.id === formData.user.department,
+    );
+    return dept?.sub_departments ?? [];
+  });
+  const [ethnicities, setEthnicities] = useState<AttributeOption[]>(
+    lookupCache?.ethnicities ?? [],
+  );
   const [isOpen, setIsOpen] = useState(true);
+  // When on, the Stage/Screen Name mirrors the Legal/Full Name and the
+  // field becomes read-only.
+  const [sameAsLegal, setSameAsLegal] = useState(false);
+  // Guards the one-time auto-check below so it runs only on first hydration
+  // and never re-checks the box after the user manually unchecks it.
+  const sameAsLegalInitialized = useRef(false);
 
   const handleUserChange = (field: string, value: string) => {
     onFormDataChange({
@@ -56,6 +86,34 @@ export function BasicInfoSection({
   const handleChange = (field: string, value: string | number) => {
     onFormDataChange({ [field]: value });
   };
+
+  // Toggle the "Same as Legal name" checkbox. On enable we copy the legal
+  // name across immediately; the effect below keeps it synced after that.
+  const toggleSameAsLegal = (checked: boolean) => {
+    setSameAsLegal(checked);
+    if (checked) handleChange("screen_name", formData.user.full_name || "");
+  };
+
+  // Keep the screen name mirrored to the legal name while the toggle is on,
+  // so edits to the legal name flow through.
+  useEffect(() => {
+    if (sameAsLegal && formData.screen_name !== formData.user.full_name) {
+      handleChange("screen_name", formData.user.full_name || "");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sameAsLegal, formData.user.full_name]);
+
+  // One-time auto-check: when the profile first hydrates with a legal name
+  // that already equals the stage name, start with the box ticked. Runs
+  // once (guarded) so a later manual uncheck isn't overridden.
+  useEffect(() => {
+    if (sameAsLegalInitialized.current) return;
+    const legal = formData.user.full_name?.trim();
+    const stage = formData.screen_name?.trim();
+    if (!legal) return; // wait until data has hydrated
+    if (stage && stage === legal) setSameAsLegal(true);
+    sameAsLegalInitialized.current = true;
+  }, [formData.user.full_name, formData.screen_name]);
 
   // (The parent's `mapBackendToCastForm` already hydrates
   // formData.user.department + sub_department from initialProfile —
@@ -77,6 +135,10 @@ export function BasicInfoSection({
   // State-list is paginated server-side; we ask for the full set with
   // `?paginate=false` so all entries arrive in one round-trip.
   useEffect(() => {
+    // Already loaded this session — the cached lists are seeded into state
+    // above, so there's nothing to refetch.
+    if (lookupCache) return;
+
     const unwrap = (res: any): any[] => {
       if (Array.isArray(res)) return res;
       if (Array.isArray(res?.data?.results)) return res.data.results;
@@ -95,15 +157,27 @@ export function BasicInfoSection({
             api.get("/audition-projects/list-attributes/"),
           ]);
 
-        setGenders(unwrap(genderRes));
-        setDepartments(unwrap(deptRes));
-        setStates(unwrap(stateRes));
+        const nextGenders = unwrap(genderRes);
+        const nextDepartments = unwrap(deptRes) as Department[];
+        const nextStates = unwrap(stateRes);
 
         const attributesList = unwrap(attributesRes);
         const ethnicityCategory = attributesList?.find(
           (item: any) => item.category === "Ethnicity / Origin",
         );
-        setEthnicities(ethnicityCategory?.attributes || []);
+        const nextEthnicities = ethnicityCategory?.attributes || [];
+
+        // Cache for subsequent remounts, then push into local state.
+        lookupCache = {
+          genders: nextGenders,
+          departments: nextDepartments,
+          states: nextStates,
+          ethnicities: nextEthnicities,
+        };
+        setGenders(nextGenders);
+        setDepartments(nextDepartments);
+        setStates(nextStates);
+        setEthnicities(nextEthnicities);
       } catch (err) {
         console.error("Failed to load basic info data", err);
       }
@@ -183,17 +257,32 @@ export function BasicInfoSection({
                 onChange={(e) => handleUserChange("full_name", e.target.value)}
               />
 
-              {/* Stage / Screen Name */}
-              <TextField
-                label="Stage / Screen Name"
-                placeholder="Professional name (if different)"
-                value={formData.screen_name}
-                maxLength={18}
-                onChange={(e) => handleChange("screen_name", e.target.value)}
-                helperText="Maximum 18 characters"
-              />
+              {/* Stage / Screen Name — with a "Same as Legal name" toggle
+                  that mirrors the legal full name into this field. */}
+              <div>
+                <TextField
+                  label="Stage / Screen Name"
+                  placeholder="Professional name (if different)"
+                  value={formData.screen_name}
+                  maxLength={18}
+                  onChange={(e) => handleChange("screen_name", e.target.value)}
+                  disabled={sameAsLegal}
+                  helperText="Maximum 18 characters"
+                />
+                <label className="mt-2 flex items-center gap-2 cursor-pointer select-none w-fit">
+                  <input
+                    type="checkbox"
+                    checked={sameAsLegal}
+                    onChange={(e) => toggleSameAsLegal(e.target.checked)}
+                    className="h-4 w-4 rounded border-zinc-300 accent-[#2D6BE3] cursor-pointer"
+                  />
+                  <span className="text-xs font-medium text-zinc-600">
+                    Same as Legal name
+                  </span>
+                </label>
+              </div>
 
-              {/* Department (read-only from onboarding) */}
+              {/* Department — selected during onboarding, read-only here. */}
               <SelectField
                 label="Department"
                 required
@@ -201,11 +290,11 @@ export function BasicInfoSection({
                 value={formData.user.department}
                 onValueChange={handleDepartmentChange}
                 placeholder="Select department"
+                disabled
               />
 
-              {/* Primary Role Type — options come from the selected
-                  department's `sub_departments`. Disabled until a
-                  department is chosen. */}
+              {/* Primary Role Type — also locked from onboarding. Options
+                  still load so the saved value renders its label. */}
               <SelectField
                 label="Primary Role Type"
                 required
@@ -214,12 +303,8 @@ export function BasicInfoSection({
                 onValueChange={(value) =>
                   handleUserChange("sub_department", value)
                 }
-                placeholder={
-                  formData.user.department
-                    ? "Select role"
-                    : "Pick a department first"
-                }
-                disabled={!formData.user.department}
+                placeholder="Select role"
+                disabled
               />
 
               {/* Gender */}

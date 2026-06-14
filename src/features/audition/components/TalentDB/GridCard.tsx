@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { CheckCircle2, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
+import { useTalentLookups, resolveLookupName } from "./useTalentLookups";
 
 export default function GridCard({
   talents,
@@ -16,6 +17,9 @@ export default function GridCard({
   setSelectedTalent: any;
   isLoading: boolean;
 }) {
+  // Shared state/city lookups → resolve the talent's state/city ids to names.
+  const { stateMap, cityMap } = useTalentLookups();
+
   return (
     // <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
     //   {talents.map((talent) => {
@@ -124,7 +128,7 @@ export default function GridCard({
     //   })}
     // </div>
 
-    <div className="grid grid-cols-1 font-medium md:grid-cols-2 lg:grid-cols-4 gap-4">
+    <div className="grid grid-cols-1 font-medium md:grid-cols-2 lg:grid-cols-4 gap-x-4 gap-y-6">
       {isLoading ? (
         // Shimmer Loading Skeletons
         Array.from({ length: 8 }).map((_, i) => (
@@ -153,15 +157,18 @@ export default function GridCard({
                 ? "Crew"
                 : "Talent";
           const experience = talent.cast_experiences?.total_experience
-            ? `${talent.cast_experiences.total_experience} yrs`
+            ? `${talent.cast_experiences.total_experience} years`
             : "Experience N/A";
           const languages =
             talent.skills?.language_skill?.length > 0
               ? talent.skills.language_skill.map((l: any) => l.name).join(", ")
               : "Languages N/A";
+          // Show "City, State" (not the pincode), resolving ids → names via
+          // the shared lists; falls back to whatever raw value is present.
+          const cityName = resolveLookupName(talent.city, cityMap);
+          const stateName = resolveLookupName(talent.state, stateMap);
           const location =
-            [talent.city, talent.pincode].filter(Boolean).join(", ") ||
-            "Location N/A";
+            [cityName, stateName].filter(Boolean).join(", ") || "Location N/A";
           const department = talent?.user?.department;
 
           return (
@@ -178,29 +185,24 @@ export default function GridCard({
                   className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                   loading="lazy"
                 />
-
-                <Badge
-                  variant="secondary"
-                  className={`absolute top-2.5 right-2.5 z-50 text-[12px] px-2 py-0.5 shadow-sm backdrop-blur-sm ${
-                    type === "Cast"
-                      ? "bg-blue-100/90 text-blue-700 border-blue-200"
-                      : "bg-purple-100/90 text-purple-700 border-purple-200"
-                  }`}
-                >
-                  {type}
-                </Badge>
               </div>
 
               <CardContent className="p-3">
-                {/* Row 1: Name + Type */}
-                <div className="flex items-start justify-between gap-2 mb-1">
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-1.5 mb-0.5 flex-wrap">
-                      <h3 className="font-medium text-lg text-zinc-900 leading-tight truncate">
-                        {name}
-                      </h3>
-                    </div>
-                  </div>
+                {/* Row 1: Name + Type badge (inline, next to the name) */}
+                <div className="flex items-center gap-2 mb-1.5">
+                  <h3 className="font-semibold text-base text-zinc-900 leading-tight truncate min-w-0">
+                    {name}
+                  </h3>
+                  <Badge
+                    variant="secondary"
+                    className={`shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded-full border ${
+                      type === "Cast"
+                        ? "bg-violet-100 text-violet-700 border-violet-200"
+                        : "bg-pink-100 text-pink-700 border-pink-200"
+                    }`}
+                  >
+                    {type}
+                  </Badge>
                 </div>
 
                 {/* Row 2 */}

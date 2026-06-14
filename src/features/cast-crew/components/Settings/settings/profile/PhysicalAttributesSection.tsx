@@ -8,7 +8,6 @@ import type { CastProfileFormData } from "@/features/cast-crew/types/castProfile
 import { api } from "@/lib/api/client";
 import { StatusBadge } from "@/features/cast-crew/custom-ui/StatusBadge";
 import { Card } from "@/components/ui/card";
-import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
 import { ChevronDown, PersonStanding } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -224,9 +223,32 @@ export function PhysicalAttributesSection({
             </div>
 
             {/* Vital Statistics & Costume Details — dashed-border subcard
-                with a Switch. Body collapses with the toggle. */}
+                with a toggle. Body collapses with the toggle. */}
             <div className="rounded-2xl border border-dashed border-zinc-200 bg-zinc-50/60 overflow-hidden">
-              <div className="px-5 py-4 flex items-start justify-between gap-4">
+              {/* The whole header toggles the section so the switch isn't the
+                  only affordance — the switch itself is decorative
+                  (pointer-events-none) so we never double-toggle. */}
+              <div
+                role="button"
+                tabIndex={0}
+                aria-pressed={showCostumeDetails}
+                onClick={() =>
+                  handlePhysicalChange(
+                    "has_costume_details",
+                    !showCostumeDetails,
+                  )
+                }
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    handlePhysicalChange(
+                      "has_costume_details",
+                      !showCostumeDetails,
+                    );
+                  }
+                }}
+                className="pl-5 pr-6 py-4 flex items-start justify-between gap-4 cursor-pointer hover:bg-zinc-100/70 transition-colors"
+              >
                 <div className="flex flex-col min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="text-sm font-semibold text-zinc-900">
@@ -252,14 +274,23 @@ export function PhysicalAttributesSection({
                       : "Enable to add private measurements for the Costume Dept."}
                   </span>
                 </div>
-                <Switch
-                  checked={showCostumeDetails}
-                  onCheckedChange={(checked) =>
-                    handlePhysicalChange("has_costume_details", !!checked)
-                  }
-                  className="data-[state=checked]:bg-[#007FFF]"
-                  aria-label="Toggle costume details"
-                />
+                {/* Display-only toggle reflecting `showCostumeDetails`. The
+                    header row owns the click. Thumb is inset (4px gap all
+                    round) so it reads as inside the track, not fused to it. */}
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full px-1 transition-colors duration-200",
+                    showCostumeDetails ? "bg-[#007FFF]" : "bg-zinc-300",
+                  )}
+                >
+                  <span
+                    className={cn(
+                      "h-4 w-4 rounded-full bg-white shadow-sm transition-transform duration-200",
+                      showCostumeDetails ? "translate-x-5" : "translate-x-0",
+                    )}
+                  />
+                </span>
               </div>
 
               {showCostumeDetails && (
@@ -335,7 +366,10 @@ export function PhysicalAttributesSection({
                     />
                   </div>
 
-                  <div>
+                  {/* Textarea + its footnote form one unit — the note is a
+                      caption attached just below the field, not a separate
+                      20px-spaced row. */}
+                  <div className="space-y-2">
                     <TextareaField
                       label="Distinctive Features"
                       placeholder="Describe unique features like scars, birthmarks, etc..."
@@ -344,14 +378,14 @@ export function PhysicalAttributesSection({
                         handlePhysicalChange("features", e.target.value)
                       }
                     />
+                    <p className="text-[11px] text-zinc-500 leading-relaxed">
+                      These details are strictly for the{" "}
+                      <strong className="text-zinc-700">Costume Department</strong>{" "}
+                      and are{" "}
+                      <strong className="text-zinc-700">not visible</strong> on
+                      your public profile.
+                    </p>
                   </div>
-
-                  <p className="text-[11px] text-zinc-500 leading-relaxed">
-                    These details are strictly for the{" "}
-                    <strong className="text-zinc-700">Costume Department</strong>{" "}
-                    and are <strong className="text-zinc-700">not visible</strong>{" "}
-                    on your public profile.
-                  </p>
                 </div>
               )}
             </div>

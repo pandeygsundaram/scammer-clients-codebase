@@ -1,9 +1,15 @@
 "use client";
 import { createScreenplay, parseFountain, createScreenplayFromParsed,} from "@/lib/screenplay/screenplay";
+import {
+  PROJECT_COLORS,
+  DEFAULT_PROJECT_COLOR,
+  type ProjectColor,
+} from "@/lib/constants/projectColors";
 import { useRouter } from 'next/navigation';
 import Image from "next/image";
 import { useState, useEffect, useRef } from "react";
 import { IoAdd, IoCloudUpload, IoFilm } from "react-icons/io5";
+import { FileText, X } from "lucide-react";
 import WelcomeScreen from "../shared/WelcomeScreen";
 import type { ParsedScene } from '@/types/screenplay';
 
@@ -23,6 +29,10 @@ export default function ScriptIntro({ movieId }: { movieId: string }) {
    
     const [modalOpen, setModalOpen] = useState(false);
     const [projectName, setProjectName] = useState("");
+    // Per design: default selection is the FIRST color in the palette
+    // (so the picker order itself controls what "default" means).
+    const [selectedColor, setSelectedColor] =
+        useState<ProjectColor>(DEFAULT_PROJECT_COLOR);
 
     // import panel mount/visibility for animation
     const [importMounted, setImportMounted] = useState(false);
@@ -38,7 +48,7 @@ export default function ScriptIntro({ movieId }: { movieId: string }) {
         // simulate network
         // await new Promise((r) => setTimeout(r, 400));
         try {
-            const spResp = await createScreenplay({ title: projectName, movieId }) as { success: boolean; id: string };
+            const spResp = await createScreenplay({ title: projectName, movieId, color: selectedColor }) as { success: boolean; id: string };
             const screenplayId = spResp?.id;
             if (screenplayId) {
                 // redirect to write page
@@ -48,6 +58,7 @@ export default function ScriptIntro({ movieId }: { movieId: string }) {
             console.error('Create screenplay failed', err);
         }
         setProjectName("");
+        setSelectedColor(DEFAULT_PROJECT_COLOR);
         setModalOpen(false);
     };
 
@@ -92,7 +103,7 @@ export default function ScriptIntro({ movieId }: { movieId: string }) {
 
         try {
             const fullContent = (parsedScenes || []).map((s: ParsedScene) => (s.heading || '') + '\n' + ((s.lines || []) as string[]).join('\n')).join('\n\n');
-            const res = await createScreenplayFromParsed({ title: projectName, movieId, content: fullContent }) as { success: boolean; id: string };
+            const res = await createScreenplayFromParsed({ title: projectName, movieId, content: fullContent, color: selectedColor }) as { success: boolean; id: string };
             const id = res?.id;
 
             // finish progress
@@ -264,37 +275,114 @@ export default function ScriptIntro({ movieId }: { movieId: string }) {
             />
                 {modalOpen && (
                     <div className="fixed inset-0 z-50 flex items-center justify-center">
-                        <div className="absolute inset-0 bg-black/40" onClick={() => setModalOpen(false)} />
+                        <div
+                            className="absolute inset-0 bg-black/40"
+                            onClick={() => setModalOpen(false)}
+                        />
 
-                        <div className="relative bg-white rounded-2xl p-6 w-full max-w-xs shadow-2xl">
-                            <h2 className="text-lg font-semibold flex items-center gap-3">
-                                {/* <span className="inline-block w-1 h-6 bg-blue-500 rounded" /> */}
-                                <Image src="/s1.svg" alt="illustration" width={18} height={18} className="my-4 text-blue-500" />
-                                Name your Screenplay
-                            </h2>
-                            
-                            <label className="block text-sm text-gray-700 mt-4">Screenplay name (v1)</label>
-                            <input
-                                value={projectName}
-                                onChange={(e) => setProjectName(e.target.value)}
-                                placeholder="Enter screenplay name"
-                                className="mt-2 w-full px-4 py-3 rounded-xl border border-orange-300 placeholder:text-gray-300 outline-none"
-                            />
+                        <div className="relative bg-white rounded-2xl w-full max-w-md shadow-2xl">
+                            {/* Close */}
+                            <button
+                                type="button"
+                                onClick={() => setModalOpen(false)}
+                                aria-label="Close"
+                                className="absolute top-4 right-4 p-1 text-zinc-400 hover:text-zinc-700 rounded transition-colors"
+                            >
+                                <X className="w-4 h-4" />
+                            </button>
 
-                            <div className="mt-6">
+                            <div className="px-6 pt-6 pb-5">
+                                {/* Header */}
+                                <h2 className="text-xl font-bold text-zinc-900 flex items-center gap-2.5">
+                                    <FileText className="w-5 h-5 text-zinc-900" />
+                                    Create Screenplay
+                                </h2>
+
+                                {/* Name */}
+                                <div className="mt-6">
+                                    <div className="flex items-center gap-2 mb-2">
+                                        <label
+                                            htmlFor="screenplay-name"
+                                            className="text-[11px] font-bold uppercase tracking-widest text-zinc-500"
+                                        >
+                                            Screenplay Name
+                                        </label>
+                                        <span className="inline-flex items-center text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200">
+                                            V1
+                                        </span>
+                                    </div>
+                                    <input
+                                        id="screenplay-name"
+                                        value={projectName}
+                                        onChange={(e) => setProjectName(e.target.value)}
+                                        placeholder="e.g., Feature Film, TV Pilot, Short Film"
+                                        className="w-full px-0 py-2 border-0 border-b border-zinc-200 placeholder:text-zinc-400 text-zinc-900 focus:outline-none focus:border-[#3B82F6] transition-colors text-[20px] font-semibold"
+                                    />
+                                </div>
+
+                                {/* Color Palette */}
+                                <div className="mt-6">
+                                    <p className="text-[11px] font-bold uppercase tracking-widest text-zinc-500 mb-3">
+                                        Color Palette
+                                    </p>
+                                    <div className="flex items-center gap-3 flex-wrap">
+                                        {PROJECT_COLORS.map((c) => {
+                                            const isSelected = selectedColor === c.value;
+                                            return (
+                                                <button
+                                                    key={c.id}
+                                                    type="button"
+                                                    onClick={() => setSelectedColor(c.value)}
+                                                    aria-label={`Select ${c.name}`}
+                                                    aria-pressed={isSelected}
+                                                    title={c.name}
+                                                    className={`w-7 h-7 rounded-full transition-all ${
+                                                        isSelected
+                                                            ? "ring-2 ring-offset-2 scale-105"
+                                                            : "hover:scale-110"
+                                                    }`}
+                                                    style={{
+                                                        backgroundColor: c.value,
+                                                        ...(isSelected
+                                                            ? ({ ["--tw-ring-color" as never]: c.value } as React.CSSProperties)
+                                                            : {}),
+                                                    }}
+                                                />
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Footer */}
+                            <div className="px-6 py-4 border-t border-zinc-100 flex items-center gap-3">
                                 <button
+                                    type="button"
+                                    onClick={() => setModalOpen(false)}
+                                    className="flex-1 h-11 rounded-xl border border-zinc-200 text-zinc-900 font-semibold hover:bg-zinc-50 transition-colors"
+                                >
+                                    Cancel
+                                </button>
+                                <button
+                                    type="button"
+                                    disabled={!projectName.trim()}
                                     onClick={async (e) => {
                                         if (parsedScenes && parsedScenes.length > 0) {
-                                            // user provided a name for import — close modal and open preview
+                                            // user provided a name for import — close
+                                            // modal and open preview. The selected
+                                            // color is held in state and applied on
+                                            // the final import via handleImport.
                                             setModalOpen(false);
                                             setTimeout(() => setPreviewOpen(true), 150);
                                         } else {
                                             await handleCreateProject(e as React.MouseEvent);
                                         }
                                     }}
-                                    className="w-full bg-blue-500 text-white py-3 rounded-full hover:bg-blue-600 cursor-pointer"
+                                    className="flex-[1.6] h-11 rounded-xl bg-[#3B82F6] hover:bg-[#2563EB] text-white font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                                 >
-                                    {parsedScenes && parsedScenes.length > 0 ? 'Continue' : 'Create Screenplay'}
+                                    {parsedScenes && parsedScenes.length > 0
+                                        ? "Continue"
+                                        : "Create Screenplay"}
                                 </button>
                             </div>
                         </div>

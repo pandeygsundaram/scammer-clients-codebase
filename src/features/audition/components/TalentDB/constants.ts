@@ -159,9 +159,19 @@ export const PHYSICAL_FIELDS = [
   {
     key: "height",
     label: "Height",
+    // Raw value is stored in centimeters — convert to feet & inches for
+    // display, e.g. 180 cm → 5'11".
     get: (u: any) => {
-      const h = u?.physical_attribute?.height;
-      return h ? `${h} cm` : null;
+      const cm = parseFloat(u?.physical_attribute?.height);
+      if (!cm || Number.isNaN(cm) || cm <= 0) return null;
+      const totalInches = cm / 2.54;
+      let feet = Math.floor(totalInches / 12);
+      let inches = Math.round(totalInches - feet * 12);
+      if (inches === 12) {
+        feet += 1;
+        inches = 0;
+      }
+      return `${feet}'${inches}"`;
     },
   },
   {
