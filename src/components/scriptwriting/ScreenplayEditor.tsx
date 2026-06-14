@@ -2357,9 +2357,12 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
     if (!foundScene) setDropdownVisible(false);
   }, [editor]);
 
-  // Insert heading at cursor, then show time of day dropdown
+  // Insert heading at cursor, then show time of day dropdown.
+  // Format: `INT. | ` — the pipe is the canonical separator between the
+  // heading type and the time-of-day per the new scene-line spec
+  // (`1  INT. | DAY  - Scene Name`).
   const handleDropdownSelect = (heading: string) => {
-    editor.insertText(heading + ' ');
+    editor.insertText(heading + ' | ');
     setDropdownVisible(false);
     // Show time of day dropdown with full list after a brief delay to allow cursor position update
     setTimeFilteredList(TIME_OF_DAY);
@@ -2378,7 +2381,10 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
     }, 10);
   };
 
-  // Insert time of day at cursor, replacing any partial text typed after "- "
+  // Insert time of day at cursor.
+  // Format: after `INT. | ` we insert `DAY  - ` so the resulting heading
+  // reads `INT. | DAY  - <Scene Name>`. The trailing `  - ` puts the
+  // cursor right where the user starts typing the scene name.
   const handleTimeOfDaySelect = (time: string) => {
     const { selection } = editor;
     if (selection) {
@@ -2386,27 +2392,28 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
       const [blockNode] = Editor.above(editor, {
         match: n => SlateElement.isElement(n) && Editor.isBlock(editor, n),
       }) || [];
-      
+
       if (blockNode && SlateElement.isElement(blockNode) && blockNode.type === 'scene') {
         const blockText = blockNode.children?.map((c: any) => c.text).join('') || '';
-        // Find text after "- " to know how many characters to delete
-        const dashMatch = blockText.match(/-\s+(\w*)$/);
-        if (dashMatch && dashMatch[1]) {
-          // Delete the partial text and insert the full time
-          for (let i = 0; i < dashMatch[1].length; i++) {
+        // Match a partial typed after the pipe separator. We also accept
+        // a dash for backward compatibility with old `INT. - DAY` rows.
+        const sepMatch = blockText.match(/[-|]\s+(\w*)$/);
+        if (sepMatch && sepMatch[1]) {
+          // Delete the partial text and insert the full time + scene-name separator
+          for (let i = 0; i < sepMatch[1].length; i++) {
             editor.deleteBackward('character');
           }
-          editor.insertText(time);
+          editor.insertText(time + '  - ');
         } else {
-          // No partial text, just insert with "- " prefix
-          editor.insertText('- ' + time);
+          // No partial text — the pipe should already be there from
+          // handleDropdownSelect. Just append the time + scene-name separator.
+          editor.insertText(time + '  - ');
         }
       } else {
-        // Fallback: insert with "- " prefix
-        editor.insertText('- ' + time);
+        editor.insertText(time + '  - ');
       }
     } else {
-      editor.insertText('- ' + time);
+      editor.insertText(time + '  - ');
     }
     setTimeDropdownVisible(false);
     ReactEditor.focus(editor);
@@ -2619,15 +2626,16 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
               // Get current text in scene block
               const blockText = blockNode.children?.map((c: any) => c.text).join('') || '';
               
-              // Check if there's a scene heading (INT., EXT., etc.) followed by text
-              // We look for text being typed after "- " (hyphen space)
+              // Check if there's a scene heading (INT., EXT., etc.) followed by text.
+              // After the heading we look for text typed after the separator —
+              // `| ` per the new spec, with `- ` accepted for back-compat.
               const sceneHeadingMatch = blockText.match(/^(INT\.|EXT\.|INT\/EXT\.|EXT\.INT\.?)\s+/i);
               if (sceneHeadingMatch) {
                 // Get text after the scene heading
                 const afterHeading = blockText.substring(sceneHeadingMatch[0].length);
-                // Look for text after "- " that could be time of day
-                const dashMatch = afterHeading.match(/-\s+(\w*)$/);
-                
+                // Look for the partial after either `| ` (preferred) or `- ` (legacy)
+                const dashMatch = afterHeading.match(/[-|]\s+(\w*)$/);
+
                 if (dashMatch && dashMatch[1] && dashMatch[1].length >= 2) {
                   const inputToMatch = dashMatch[1];
                   const filtered = filterTimeOfDay(inputToMatch);

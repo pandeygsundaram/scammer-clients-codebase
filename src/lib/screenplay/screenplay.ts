@@ -18,7 +18,20 @@ async function ensureAuth() {
 /**
  * Create a new screenplay. Requires an authenticated user.
  */
-export async function createScreenplay({ title, movieId }: { title: string; movieId: string }): Promise<{ id: string }> {
+export async function createScreenplay({
+  title,
+  movieId,
+  color,
+}: {
+  title: string;
+  movieId: string;
+  /**
+   * Hex color from the project-color palette
+   * (`src/lib/constants/projectColors.ts`). Optional — BE stores `null`
+   * when omitted and the FE falls back to the first palette entry on
+   * display. */
+  color?: string;
+}): Promise<{ id: string }> {
   await ensureAuth();
 
   if (!title || !movieId) throw new Error('Missing required fields');
@@ -27,6 +40,7 @@ export async function createScreenplay({ title, movieId }: { title: string; movi
     return await serverApiClient.post(DJANGO_SCREENPLAY.create(), {
       title,
       movie_id: movieId,
+      ...(color !== undefined ? { color } : {}),
     }) as unknown as { id: string };
   } catch (error: unknown) {
     throw new Error(`Failed to create screenplay: ${error instanceof Error ? error.message : String(error)}`);
@@ -204,11 +218,14 @@ export async function createScreenplayFromParsed({
   movieId,
   content,
   content_json,
+  color,
 }: {
   title: string;
   movieId: string;
   content: string;
   content_json?: unknown;
+  /** See `createScreenplay` for semantics. */
+  color?: string;
 }): Promise<{ id: string }> {
   await ensureAuth();
 
@@ -220,6 +237,7 @@ export async function createScreenplayFromParsed({
       movie_id: movieId,
       content,
       content_json,
+      ...(color !== undefined ? { color } : {}),
     }) as unknown as { id: string };
   } catch (error: unknown) {
     throw new Error(`Failed to create screenplay from parsed: ${error instanceof Error ? error.message : String(error)}`);

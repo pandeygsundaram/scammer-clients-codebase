@@ -154,6 +154,11 @@ export interface BaseProfileFormData {
   website: string;
   agency_showreel: string;
   other_link: string;
+  // FE-only for now: rendered in "Social Media & Online Presence" but
+  // intentionally NOT in the PATCH payload yet. BE will add `wikipedia`
+  // persistence later — until then it hydrates from GET if present but is
+  // never sent (see formDataTransform.base.ts — no append for this key).
+  wikipedia?: string;
   // Behance / Dribbble portfolio URL (Swagger field; was missing from
   // this type). Used by the Crew "Portfolio & Online Presence" section
   // for the Behance Portfolio input.
@@ -168,4 +173,10 @@ export interface BaseProfileFormData {
   contact_person_designation: string;
   contact_person_email: string;
   contact_person_phone: string;
+  // Added for the rebuilt Manager & Agent section. BE needs to persist
+  // these three new keys (see docs/backend-api-gaps.md). `state` holds the
+  // state id, `city` holds the city name (mirrors the Basic Info convention).
+  contact_person_agency: string;
+  contact_person_state: string;
+  contact_person_city: string;
 }

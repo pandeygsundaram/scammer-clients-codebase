@@ -19,7 +19,6 @@ import { UnionMembershipSection } from "./profile/UnionMembership";
 import { SocialLinksSection } from "./profile/SocialLinksSection";
 import CrewProfilePhotoCard from "./profile/CrewProfilePhotoCard";
 import ProfileStrengthCard from "./profile/ProfileStrengthCard";
-import ProfileVisibilityCard from "./profile/ProfileVisibilityCard";
 
 // Crew-specific sections
 import { CrewTechnicalSkillsSection } from "./profile/CrewTechnicalSkillsSection";
@@ -231,22 +230,22 @@ export function CrewProfile({
       </div>
 
       {/* Right Column - Profile Photo & Quick Info.
-          Top card sticky-pins to the viewport while user scrolls the
-          long left form; the cards below scroll normally. */}
-      <div className="lg:col-span-1 flex flex-col gap-5">
-        <div className="lg:sticky lg:top-20">
+          Both the photo card and the Profile Strength card are frozen
+          together in a single sticky container while the user scrolls
+          the long left form. */}
+      <div className="lg:col-span-1">
+        <div className="lg:sticky lg:top-20 flex flex-col gap-5">
           <CrewProfilePhotoCard
             initialProfile={initialProfile}
             formData={formData}
             onFormDataChange={handleFormDataChange}
           />
+          <ProfileStrengthCard
+            formData={formData}
+            initialProfile={initialProfile}
+            userType="crew"
+          />
         </div>
-        <ProfileStrengthCard
-          formData={formData}
-          initialProfile={initialProfile}
-          userType="crew"
-        />
-        <ProfileVisibilityCard userType="crew" />
       </div>
     </div>
   );

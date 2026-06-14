@@ -22,7 +22,6 @@ import {
 } from "lucide-react";
 import ProfilePhotoCard from "./profile/ProfilePhotoCard";
 import ProfileStrengthCard from "./profile/ProfileStrengthCard";
-import ProfileVisibilityCard from "./profile/ProfileVisibilityCard";
 import type { CastProfileFormData } from "@/features/cast-crew/types/castProfile";
 
 import { initializeEmptyFormData } from "@/features/cast-crew/utils/formDataTransform.base";
@@ -184,26 +183,22 @@ export function CastProfile({
       </div>
 
       {/* Right Column - Profile Photo & Quick Info.
-          The top card (ProfilePhotoCard) is sticky at the top of the
-          viewport so it stays visible while the user scrolls through
-          the long-form left column. The other cards below scroll
-          normally and end up behind the sticky card as the user
-          scrolls down (each card has a white background so the visual
-          stays clean). */}
-      <div className="lg:col-span-1 flex flex-col gap-5">
-        <div className="lg:sticky lg:top-20">
+          Both the photo card and the Profile Strength card are frozen
+          together in a single sticky container, so the whole sidebar
+          stays in view while the user scrolls the long-form left column. */}
+      <div className="lg:col-span-1">
+        <div className="lg:sticky lg:top-20 flex flex-col gap-5">
           <ProfilePhotoCard
             initialProfile={initialProfile}
             projects={projects.length}
             formData={formData}
             onFormDataChange={handleFormDataChange}
           />
+          <ProfileStrengthCard
+            formData={formData}
+            initialProfile={initialProfile}
+          />
         </div>
-        <ProfileStrengthCard
-          formData={formData}
-          initialProfile={initialProfile}
-        />
-        <ProfileVisibilityCard />
       </div>
     </div>
   );

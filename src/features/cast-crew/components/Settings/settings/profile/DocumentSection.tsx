@@ -25,8 +25,9 @@ interface DocumentsSectionProps {
   ) => void;
 }
 
-// Max gallery items (matches design's `0 / 15` counter).
-const MAX_GALLERY = 15;
+// Max gallery items. Capped at 10 so the grid fits two rows of five
+// (upload card + up to 9 thumbnails, or 10 thumbnails once full).
+const MAX_GALLERY = 10;
 
 export function DocumentsSection({
   formData,
@@ -69,7 +70,8 @@ export function DocumentsSection({
   };
 
   // How many empty placeholder slots to render after the upload card +
-  // any uploaded thumbnails. Total visible tiles = MAX_GALLERY.
+  // any uploaded thumbnails. Total visible tiles = MAX_GALLERY (10), so the
+  // grid always fills exactly two rows of five.
   const emptySlots = Math.max(
     0,
     MAX_GALLERY - mediaFiles.length - (mediaFiles.length < MAX_GALLERY ? 1 : 0),
@@ -233,8 +235,8 @@ export function DocumentsSection({
               })}
 
               {/* Empty placeholder slots — pad up to MAX_GALLERY total tiles
-                  (counting the upload card) so the grid stays visually
-                  consistent even when only 0–1 images are present. */}
+                  (counting the upload card) so the grid stays a consistent
+                  two rows even when only 0–1 images are present. */}
               {Array.from({ length: emptySlots }).map((_, i) => (
                 <div
                   key={`empty-${i}`}

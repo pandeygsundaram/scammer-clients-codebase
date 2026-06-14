@@ -6,7 +6,6 @@ import { Card } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { StatusBadge } from "@/features/cast-crew/custom-ui/StatusBadge";
 import { TextField } from "@/features/cast-crew/custom-ui/TextField";
-import { TextareaField } from "@/features/cast-crew/custom-ui/TextareaField";
 import { BaseProfileFormData } from "@/features/cast-crew/types/baseProfile";
 import { cn } from "@/lib/utils";
 
@@ -45,7 +44,11 @@ export function SocialLinksSection({
     const hasAnySocial = SOCIAL_FIELDS.some(
       (field) => !!(formData as any)[field.key]?.trim?.(),
     );
-    return hasAnySocial || !!formData.other_link?.trim?.();
+    return (
+      hasAnySocial ||
+      !!formData.other_link?.trim?.() ||
+      !!(formData as any).wikipedia?.trim?.()
+    );
   }, [formData]);
 
   return (
@@ -86,14 +89,21 @@ export function SocialLinksSection({
                 />
               ))}
 
-              <div className="md:col-span-2">
-                <TextareaField
-                  label="Other Professional Links"
-                  placeholder="Behance, Vimeo, other platforms..."
-                  value={formData.other_link || ""}
-                  onChange={(e) => handleChange("other_link", e.target.value)}
-                />
-              </div>
+              {/* Wikipedia + Other Professional Link — laid out as a two-field
+                  row like the rows above. `wikipedia` is FE-only for now (not
+                  in the payload); `other_link` is the existing payload key. */}
+              <TextField
+                label="Wikipedia"
+                placeholder="Wikipedia article URL"
+                value={(formData as any).wikipedia || ""}
+                onChange={(e) => handleChange("wikipedia", e.target.value)}
+              />
+              <TextField
+                label="Other Professional Link"
+                placeholder="Behance, Vimeo, Google Drive, other platforms..."
+                value={formData.other_link || ""}
+                onChange={(e) => handleChange("other_link", e.target.value)}
+              />
             </div>
           </div>
         </>

@@ -116,10 +116,16 @@ export default function TalentDatabase({
 
   async function fetchDepartments(): Promise<Department[]> {
     const res: any = await api.get("/department");
-    // Handle different API response structures (direct array, results wrapper, or data.results wrapper)
+    // Probe the common response shapes. The live API returns
+    // `{ data: [...] }` (the array directly under `data`); the old code only
+    // checked `data.results`, so it fell through to [] and the Department /
+    // Role filters never populated. Roles come from each department's nested
+    // `sub_departments`, so this one call feeds both filters.
     if (Array.isArray(res)) return res;
-    if (res?.data?.results) return res.data.results;
-    if (res?.results) return res.results;
+    if (Array.isArray(res?.data)) return res.data;
+    if (Array.isArray(res?.data?.results)) return res.data.results;
+    if (Array.isArray(res?.results)) return res.results;
+    if (Array.isArray(res?.data?.data)) return res.data.data;
     return [];
   }
 
@@ -635,7 +641,23 @@ export default function TalentDatabase({
 
   useEffect(() => {
     const rawData = data as any;
-    const results = rawData?.data?.results || rawData?.results;
+    // The backend ships list payloads in a few shapes across endpoints:
+    //   { data: { results: [...] } }  (DRF-nested)
+    //   { results: [...] }
+    //   { data: [...] }               (array directly under data — same as
+    //                                   /department; this is what was
+    //                                   returning empty after filtering)
+    //   [...]                         (bare array)
+    // Probe all of them so the grid always renders the API results.
+    const results: any[] | null = Array.isArray(rawData?.data?.results)
+      ? rawData.data.results
+      : Array.isArray(rawData?.results)
+        ? rawData.results
+        : Array.isArray(rawData?.data)
+          ? rawData.data
+          : Array.isArray(rawData)
+            ? rawData
+            : null;
     if (!results) return;
 
     setTalents((prev) => {
@@ -651,15 +673,29 @@ export default function TalentDatabase({
     });
   }, [data, page]);
 
-  // Reset pagination when filters change
+  // Reset pagination when filters change.
+  //
+  // NOTE: we intentionally do NOT `setTalents([])` here. When the user
+  // returns to a previously-used filter, react-query yields its cached data
+  // synchronously, so this effect would run *after* the data effect already
+  // populated the grid and would wipe it — with no further `data` change to
+  // re-trigger a fill, leaving an empty grid. The data effect's `page === 1`
+  // branch replaces the list, so resetting the page is all that's needed and
+  // there's no stale-data flash beyond an in-flight fetch.
   useEffect(() => {
     setPage(1);
-    setTalents([]);
   }, [searchTerm, filterType, filterDepartment, filterSubcategory]);
 
   const loadMore = useCallback(() => {
     const rawData = data as any;
-    const next = rawData?.data?.links?.next || rawData?.links?.next || rawData?.page?.next;
+    // Same multi-shape handling as results: links.next (DRF) or the
+    // department-style pagination_data.next_page.
+    const next =
+      rawData?.data?.links?.next ||
+      rawData?.links?.next ||
+      rawData?.page?.next ||
+      rawData?.data?.pagination_data?.next_page ||
+      rawData?.pagination_data?.next_page;
     if (isFetching || !next) return;
     setPage((prev) => prev + 1);
   }, [isFetching, data]);
@@ -671,7 +707,7 @@ export default function TalentDatabase({
   return (
     <div className="space-y-6 w-full min-w-0 overflow-x-hidden">
       <Sheet open={!!selectedTalent} onOpenChange={(open) => !open && setSelectedTalent(null)}>
-        <SheetContent className="w-full sm:max-w-2xl lg:max-w-[1000px] p-0 h-full overflow-hidden flex flex-col border-none shadow-2xl sm:w-[90vw] md:w-[80vw] xl:w-[1000px]">
+        <SheetContent className="w-full sm:max-w-3xl p-0 h-full overflow-hidden flex flex-col border-none shadow-2xl">
           <SheetHeader className="sr-only">
             <SheetTitle>Talent Profile</SheetTitle>
             <SheetDescription>Details of the selected talent</SheetDescription>
@@ -688,7 +724,7 @@ export default function TalentDatabase({
       <div className="flex flex-col flex-1">
           {/* Sticky Header and Filters Container */}
           <div className="sticky top-0 z-40 bg-white/95 backdrop-blur-sm pt-4 pb-4 px-6 space-y-4 border-b border-zinc-200">
-            <TalentHeader onAddTalent={() => setIsAddTalentOpen(true)} />
+            <TalentHeader />
 
             <TalentFilters
               searchQuery={searchTerm}

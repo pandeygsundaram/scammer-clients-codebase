@@ -6,6 +6,7 @@ import {
   IndianRupee,
   Building2,
   Info,
+  AlertCircle,
   Lightbulb,
   Lock,
   Building as BuildingIcon,
@@ -65,6 +66,19 @@ const FACILITIES_SUGGESTIONS = [
   "5-Star Hotel Stay",
 ];
 
+// Category for the custom-requirement dropdown in the input row.
+const ENTOURAGE_CATEGORIES: LookupOption[] = [
+  { id: "personal_staff", name: "Personal Staff" },
+  { id: "facilities", name: "Facilities & Logistics" },
+];
+
+// Each entourage item remembers its category so the save can split them
+// into the BE's `logistics_personal` shape: { logistics, personal_staff }.
+// "facilities" (Facilities & Logistics) maps to the `logistics` array.
+type EntourageItem = { name: string; category: "personal_staff" | "logistics" };
+const categoryFromDropdown = (c: string): EntourageItem["category"] =>
+  c === "personal_staff" ? "personal_staff" : "logistics";
+
 // BE enum (per /accounts/payment-details/ schema) is just two values:
 //   everyone — visible to all
 //   producer — visible to verified producers only
@@ -72,7 +86,7 @@ const FACILITIES_SUGGESTIONS = [
 // support, so it's been removed here. Documented in the gaps doc.
 const VISIBILITY_OPTIONS: LookupOption[] = [
   { id: "everyone", name: "Everyone" },
-  { id: "producer", name: "Verified Producers" },
+  { id: "producer", name: "Only Producer" },
 ];
 
 const WORK_TYPE_OPTIONS: LookupOption[] = [
@@ -81,16 +95,16 @@ const WORK_TYPE_OPTIONS: LookupOption[] = [
   { id: "both", name: "Open to both" },
 ];
 
-const CURRENCY_OPTIONS: LookupOption[] = [
-  { id: "INR", name: "INR (Indian Rupee)" },
-  { id: "USD", name: "USD (US Dollar)" },
-];
+// Phone validation for the gateway numbers (PhonePe/GPay, Paytm). Optional
+// country prefix + 10–13 digits after stripping spaces/dashes/parens.
+const GATEWAY_PHONE_RE = /^\+?\d{10,13}$/;
+const isInvalidPhone = (v: string) =>
+  !!v.trim() && !GATEWAY_PHONE_RE.test(v.replace(/[\s\-()]/g, ""));
 
-// Master-data is fetched from /audition-projects/payment-master/ on
-// mount (see fetchPaymentMaster). No hardcoded fallbacks — the older
-// fallback string IDs ("milestone", "after_10_hours", etc.) were NOT
-// valid UUIDs and caused the BE to 400 the save when picked. The
-// dropdowns just show empty until the API responds (a few hundred ms).
+// Email validation for the PayPal / Billing email fields. Only flags a
+// non-empty malformed value (both are optional).
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const isInvalidEmail = (v: string) => !!v.trim() && !EMAIL_RE.test(v.trim());
 
 export function PaymentDetailsTab({
   onRegisterSave,
@@ -117,8 +131,12 @@ export function PaymentDetailsTab({
   });
 
   /* ---- Entourage & Logistics ---- */
-  const [entourageItems, setEntourageItems] = useState<string[]>([]);
+  const [entourageItems, setEntourageItems] = useState<EntourageItem[]>([]);
   const [newEntourageItem, setNewEntourageItem] = useState("");
+  // Selected category for a typed custom requirement (matches the design's
+  // middle dropdown). FE-only label for now — the entourage list is a flat
+  // string[] and the save is a stub, so the category isn't persisted yet.
+  const [entourageCategory, setEntourageCategory] = useState("facilities");
 
   /* ---- Additional notes ---- */
   const [additionalNotes, setAdditionalNotes] = useState("");
@@ -140,7 +158,6 @@ export function PaymentDetailsTab({
     bankName: "",
     accountType: "savings",
     accountNumber: "",
-    confirmAccountNumber: "",
     ifscCode: "",
     branchName: "",
   });
@@ -177,23 +194,10 @@ export function PaymentDetailsTab({
     billingEmail: "",
     invoiceFormat: "standard_invoice",
   });
-  const [paymentMethods, setPaymentMethods] = useState({
-    bankTransfer: true,
-    upi: true,
-    cheque: false,
-    cash: false,
-  });
-
-  /* ---- Lookups (populated from /audition-projects/payment-master/) ---- */
-  const [paymentCycles, setPaymentCycles] = useState<LookupOption[]>([]);
-  const [otPolicies, setOtPolicies] = useState<LookupOption[]>([]);
-  const [taxations, setTaxations] = useState<LookupOption[]>([]);
-
   /* ---- Save state ---- */
   const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
-    loadLookups();
     loadExistingPaymentDetails();
   }, []);
 
@@ -219,6 +223,26 @@ export function PaymentDetailsTab({
       if (payment.payment_cycle) setPaymentCycle(payment.payment_cycle);
       if (payment.crew_ot_policy) setOtPolicy(payment.crew_ot_policy);
       if (payment.crew_taxation) setTaxation(payment.crew_taxation);
+
+      // Entourage & Logistics — rebuild the flat list (with category) from
+      // the two separate fields: `logistics` (Facilities) and
+      // `logistics_personal` (Personal Staff).
+      const lpLogistics: string[] = Array.isArray(payment.logistics)
+        ? payment.logistics
+        : [];
+      const lpPersonal: string[] = Array.isArray(payment.logistics_personal)
+        ? payment.logistics_personal
+        : [];
+      setEntourageItems([
+        ...lpLogistics.map((name) => ({
+          name,
+          category: "logistics" as const,
+        })),
+        ...lpPersonal.map((name) => ({
+          name,
+          category: "personal_staff" as const,
+        })),
+      ]);
 
       const bills: any[] = Array.isArray(payment.bill_rates)
         ? payment.bill_rates
@@ -275,7 +299,6 @@ export function PaymentDetailsTab({
         bankName: billing.bank_name ?? "",
         accountType: BANK_ACCOUNT_TYPE_FROM_BE(billing.account_type),
         accountNumber: billing.account_number ?? "",
-        confirmAccountNumber: billing.account_number ?? "",
         ifscCode: billing.ifsc_code ?? "",
         branchName: billing.bank_branch ?? "",
       }));
@@ -317,48 +340,6 @@ export function PaymentDetailsTab({
     if (val === "current") return "current_account";
     if (val === "overdraft") return "overdraft";
     return "savings_account";
-  };
-
-  const unwrap = (res: any): any[] => {
-    if (Array.isArray(res?.data?.results)) return res.data.results;
-    if (Array.isArray(res?.results)) return res.results;
-    if (Array.isArray(res?.data)) return res.data;
-    if (Array.isArray(res)) return res;
-    return [];
-  };
-
-  // Master-data for payment_cycle / crew_ot_policy / crew_taxation lives
-  // behind a single endpoint that takes a `category` query parameter:
-  //   GET /audition-projects/payment-master/?paginate=False&category=<key>
-  // Response wraps the rows under data.results (handled by `unwrap`).
-  // Each row exposes { id (UUID), name, code, ... } — we ship the UUID
-  // back on PATCH, so name is just for the label.
-  const fetchPaymentMaster = async (category: string) => {
-    try {
-      return await api.get(
-        `/audition-projects/payment-master/?paginate=False&category=${category}`,
-      );
-    } catch (err) {
-      console.warn(`[payment-master:${category}] failed`, err);
-      return null;
-    }
-  };
-
-  const loadLookups = async () => {
-    const [pcRes, otRes, taxRes] = await Promise.all([
-      fetchPaymentMaster("crew_payment_cycle"),
-      fetchPaymentMaster("crew_ot_policy"),
-      fetchPaymentMaster("crew_taxation"),
-    ]);
-    const pcList = unwrap(pcRes);
-    const otList = unwrap(otRes);
-    const taxList = unwrap(taxRes);
-    if (pcList.length > 0)
-      setPaymentCycles(pcList.map((x: any) => ({ id: x.id, name: x.name })));
-    if (otList.length > 0)
-      setOtPolicies(otList.map((x: any) => ({ id: x.id, name: x.name })));
-    if (taxList.length > 0)
-      setTaxations(taxList.map((x: any) => ({ id: x.id, name: x.name })));
   };
 
   /* ---- Rate helpers ---- */
@@ -409,23 +390,23 @@ export function PaymentDetailsTab({
 
   /* ---- Entourage helpers ---- */
 
-  const addEntourage = (raw: string) => {
+  const addEntourage = (raw: string, category: EntourageItem["category"]) => {
     const name = raw.trim();
     if (!name) return;
-    if (entourageItems.some((x) => x.toLowerCase() === name.toLowerCase()))
+    if (entourageItems.some((x) => x.name.toLowerCase() === name.toLowerCase()))
       return;
-    setEntourageItems((prev) => [...prev, name]);
+    setEntourageItems((prev) => [...prev, { name, category }]);
     setNewEntourageItem("");
   };
 
   const removeEntourage = (name: string) =>
-    setEntourageItems((prev) => prev.filter((x) => x !== name));
+    setEntourageItems((prev) => prev.filter((x) => x.name !== name));
 
   const availableStaffSuggestions = PERSONAL_STAFF_SUGGESTIONS.filter(
-    (s) => !entourageItems.some((x) => x.toLowerCase() === s.toLowerCase()),
+    (s) => !entourageItems.some((x) => x.name.toLowerCase() === s.toLowerCase()),
   );
   const availableFacilitySuggestions = FACILITIES_SUGGESTIONS.filter(
-    (s) => !entourageItems.some((x) => x.toLowerCase() === s.toLowerCase()),
+    (s) => !entourageItems.some((x) => x.name.toLowerCase() === s.toLowerCase()),
   );
 
   /* ---- Save handler (FE-only stub for now — BE shape TBD) ---- */
@@ -477,8 +458,17 @@ export function PaymentDetailsTab({
   const handleSubmit = async () => {
     setIsSaving(true);
     try {
+      // Entourage & Logistics → two separate top-level fields per the API:
+      //   logistics          → Facilities & Logistics items
+      //   logistics_personal → Personal Staff items
       const paymentDetailsBody = {
         bill_rates: buildBillRates(),
+        logistics: entourageItems
+          .filter((x) => x.category === "logistics")
+          .map((x) => x.name),
+        logistics_personal: entourageItems
+          .filter((x) => x.category === "personal_staff")
+          .map((x) => x.name),
         open_to_unpaid_internship: openToUnpaid === "yes",
         preferred_currency: currency,
         cancellation_terms: cancellationTerms || null,
@@ -528,6 +518,12 @@ export function PaymentDetailsTab({
             return;
           }
           if (v === null || v === undefined) return;
+          // logistics_personal is a nested object — send it as a JSON
+          // string so the BE can parse `{ logistics, personal_staff }`.
+          if (typeof v === "object") {
+            fd.append(`payment_details[${k}]`, JSON.stringify(v));
+            return;
+          }
           fd.append(`payment_details[${k}]`, String(v));
         });
         // billing_details
@@ -582,7 +578,6 @@ export function PaymentDetailsTab({
     gatewayForm,
     taxEnabled,
     taxForm,
-    paymentMethods,
   ]);
 
   /* ============================================================== */
@@ -653,7 +648,7 @@ export function PaymentDetailsTab({
                     - added + inactive: white pill — click to activate
                     - added + active: solid blue pill with × — click × to remove */}
                 <div className="flex flex-wrap gap-2 mb-5">
-                  {(["per_project", "per_day", "per_month"] as RateMode[]).map(
+                  {(["per_day", "per_month", "per_project"] as RateMode[]).map(
                     (mode) => {
                       const enabled = enabledModes.includes(mode);
                       const isActive = enabled && activeMode === mode;
@@ -736,31 +731,53 @@ export function PaymentDetailsTab({
                 <p className="text-[11px] font-semibold uppercase tracking-widest text-zinc-500 mb-2">
                   Entourage &amp; Logistics
                 </p>
-                <Card className="border-zinc-200 rounded-2xl border-dashed bg-zinc-50/40 shadow-none p-5">
-                  <div className="flex items-start justify-between gap-4 mb-3">
+                <Card className="border border-dashed border-zinc-200 rounded-2xl bg-slate-50 shadow-none p-5 sm:p-6">
+                  <div className="flex items-start justify-between gap-4 mb-4">
                     <div className="min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <h5 className="text-sm font-bold text-zinc-900">
+                      <div className="flex items-center gap-2.5 flex-wrap">
+                        <h5 className="text-base font-bold text-zinc-900">
                           Entourage &amp; Logistics
                         </h5>
-                        <span className="inline-flex items-center text-[10px] font-bold tracking-wider px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 uppercase">
+                        <span className="inline-flex items-center text-[11px] font-bold tracking-wider px-2.5 py-1 rounded-md bg-amber-100 text-amber-800 border border-amber-200 uppercase">
                           Rider
                         </span>
                       </div>
-                      <p className="text-xs text-zinc-500 mt-1">
+                      <p className="text-sm text-zinc-500 mt-1">
                         Define your team and on-set requirements (Per Diem/Batta
                         applies).
                       </p>
                     </div>
-                    <span className="text-[11px] font-semibold text-zinc-600 px-2.5 py-1 rounded-full bg-white border border-zinc-200 shrink-0">
+                    <span className="text-xs font-semibold text-zinc-600 px-3 py-1.5 rounded-full bg-white border border-zinc-200 shrink-0">
                       {entourageItems.length} Added
                     </span>
                   </div>
 
-                  {/* Add custom requirement input */}
-                  <div className="flex gap-2 mb-4">
+                  {/* Chip list — sits above the input row per the design */}
+                  {entourageItems.length > 0 && (
+                    <div className="flex flex-wrap gap-2.5 mb-5">
+                      {entourageItems.map((item) => (
+                        <span
+                          key={item.name}
+                          className="inline-flex items-center pl-4 pr-2.5 py-2 bg-white border border-zinc-200 rounded-full text-sm font-semibold text-zinc-900 shadow-sm"
+                        >
+                          <span>{item.name}</span>
+                          <button
+                            type="button"
+                            onClick={() => removeEntourage(item.name)}
+                            className="ml-2.5 p-0.5 text-zinc-400 hover:text-red-600 hover:bg-red-50 rounded-full transition-colors"
+                            aria-label={`Remove ${item.name}`}
+                          >
+                            <X className="w-4 h-4" />
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Add custom requirement: input + category dropdown + Add */}
+                  <div className="flex flex-col sm:flex-row gap-2.5 mb-5">
                     <div className="relative flex-1 min-w-0">
-                      <Plus className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none" />
+                      <Plus className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none" />
                       <input
                         type="text"
                         value={newEntourageItem}
@@ -768,79 +785,85 @@ export function PaymentDetailsTab({
                         onKeyDown={(e) => {
                           if (e.key === "Enter") {
                             e.preventDefault();
-                            addEntourage(newEntourageItem);
+                            addEntourage(
+                              newEntourageItem,
+                              categoryFromDropdown(entourageCategory),
+                            );
                           }
                         }}
                         placeholder="Add custom requirement..."
-                        className="w-full h-11 pl-9 pr-3 rounded-xl border border-zinc-200 bg-white text-sm text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-[#007FFF] focus:ring-2 focus:ring-[#007FFF]/10"
+                        className="w-full h-12 pl-10 pr-3 rounded-2xl border border-zinc-200 bg-white text-sm text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-[#007FFF] focus:ring-2 focus:ring-[#007FFF]/10"
                       />
+                    </div>
+                    <div className="relative sm:w-60 shrink-0">
+                      <select
+                        value={entourageCategory}
+                        onChange={(e) => setEntourageCategory(e.target.value)}
+                        aria-label="Requirement category"
+                        className="appearance-none w-full h-12 pl-4 pr-10 rounded-2xl border border-zinc-200 bg-white text-sm font-medium text-zinc-900 focus:outline-none focus:border-[#007FFF] focus:ring-2 focus:ring-[#007FFF]/10"
+                      >
+                        {ENTOURAGE_CATEGORIES.map((opt) => (
+                          <option key={opt.id} value={opt.id}>
+                            {opt.name}
+                          </option>
+                        ))}
+                      </select>
+                      <Plus className="w-4 h-4 absolute right-3.5 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none" />
                     </div>
                     <Button
                       type="button"
-                      onClick={() => addEntourage(newEntourageItem)}
-                      className="h-11 bg-[#2D6BE3] hover:bg-[#245AC4] text-white font-semibold rounded-xl px-5"
+                      onClick={() =>
+                        addEntourage(
+                          newEntourageItem,
+                          categoryFromDropdown(entourageCategory),
+                        )
+                      }
+                      className="h-12 bg-[#2D6BE3] hover:bg-[#245AC4] text-white font-semibold rounded-2xl px-6"
                     >
                       Add
                     </Button>
                   </div>
 
-                  {/* Chip list */}
-                  {entourageItems.length > 0 && (
-                    <div className="flex flex-wrap gap-2 mb-5">
-                      {entourageItems.map((name) => (
-                        <span
-                          key={name}
-                          className="inline-flex items-center pl-3 pr-2 py-1.5 bg-white border border-zinc-200 rounded-lg text-sm shadow-sm"
-                        >
-                          <span className="text-zinc-900">{name}</span>
-                          <button
-                            type="button"
-                            onClick={() => removeEntourage(name)}
-                            className="ml-2 p-0.5 text-zinc-400 hover:text-red-600 hover:bg-red-50 rounded-full transition-colors"
-                            aria-label={`Remove ${name}`}
-                          >
-                            <X className="w-3.5 h-3.5" />
-                          </button>
-                        </span>
-                      ))}
-                    </div>
-                  )}
+                  {/* Full-width divider between the input row and the
+                      suggestion columns (bleeds to the card edges). */}
+                  <div className="h-px bg-zinc-200 -mx-5 sm:-mx-6 mb-5" />
 
-                  {/* Personal Staff suggestions */}
-                  {availableStaffSuggestions.length > 0 && (
-                    <div className="mb-4">
-                      <p className="text-[11px] font-semibold uppercase tracking-widest text-zinc-500 mb-2">
-                        Personal Staff
-                      </p>
-                      <div className="flex flex-wrap gap-2">
-                        {availableStaffSuggestions.map((s) => (
-                          <SuggestionPill
-                            key={s}
-                            label={s}
-                            onClick={() => addEntourage(s)}
-                          />
-                        ))}
+                  {/* Suggestions — two columns: Personal Staff | Facilities */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4">
+                    {availableStaffSuggestions.length > 0 && (
+                      <div>
+                        <p className="text-[11px] font-semibold uppercase tracking-widest text-zinc-500 mb-2">
+                          Personal Staff
+                        </p>
+                        <div className="flex flex-wrap gap-2">
+                          {availableStaffSuggestions.map((s) => (
+                            <SuggestionPill
+                              key={s}
+                              label={s}
+                              onClick={() => addEntourage(s, "personal_staff")}
+                            />
+                          ))}
+                        </div>
                       </div>
-                    </div>
-                  )}
+                    )}
 
-                  {/* Facilities suggestions */}
-                  {availableFacilitySuggestions.length > 0 && (
-                    <div>
-                      <p className="text-[11px] font-semibold uppercase tracking-widest text-zinc-500 mb-2">
-                        Facilities &amp; Logistics
-                      </p>
-                      <div className="flex flex-wrap gap-2">
-                        {availableFacilitySuggestions.map((s) => (
-                          <SuggestionPill
-                            key={s}
-                            label={s}
-                            onClick={() => addEntourage(s)}
-                          />
-                        ))}
+                    {availableFacilitySuggestions.length > 0 && (
+                      <div>
+                        <p className="text-[11px] font-semibold uppercase tracking-widest text-zinc-500 mb-2">
+                          Facilities &amp; Logistics
+                        </p>
+                        <div className="flex flex-wrap gap-2">
+                          {availableFacilitySuggestions.map((s) => (
+                            <SuggestionPill
+                              key={s}
+                              label={s}
+                              onClick={() => addEntourage(s, "logistics")}
+                            />
+                          ))}
+                        </div>
                       </div>
-                    </div>
-                  )}
+                    )}
+                  </div>
                 </Card>
               </section>
 
@@ -879,10 +902,10 @@ export function PaymentDetailsTab({
                     only render when active. */}
                 <Card
                   className={cn(
-                    "rounded-xl border-dashed shadow-none p-5 transition-colors",
+                    "rounded-2xl p-5 transition-colors",
                     openToUnpaid === "yes"
-                      ? "border-blue-200 bg-blue-50/40"
-                      : "border-zinc-200 bg-zinc-50/40",
+                      ? "border border-blue-200 bg-blue-50/50 shadow-sm"
+                      : "border border-zinc-200 bg-white shadow-none",
                   )}
                 >
                   <div className="flex items-center justify-between gap-4">
@@ -892,7 +915,7 @@ export function PaymentDetailsTab({
                           Open to Unpaid / Internship Projects?
                         </h5>
                         {openToUnpaid === "yes" && (
-                          <span className="inline-flex items-center text-[10px] font-bold tracking-wider px-2 py-0.5 rounded-full bg-blue-50 text-[#2D6BE3] border border-blue-200 uppercase">
+                          <span className="inline-flex items-center text-[11px] font-bold tracking-wider px-2.5 py-1 rounded-full bg-blue-50 text-[#2D6BE3] border border-blue-200 uppercase">
                             Active
                           </span>
                         )}
@@ -911,10 +934,10 @@ export function PaymentDetailsTab({
 
                   {openToUnpaid === "yes" && (
                     <div className="mt-4 pt-4 border-t border-blue-100">
-                      <div className="flex gap-2 rounded-xl bg-white border border-blue-100 p-3">
-                        <Info className="w-4 h-4 text-[#2D6BE3] shrink-0 mt-0.5" />
+                      <div className="flex gap-2.5 rounded-2xl bg-white border border-blue-100 p-4">
+                        <AlertCircle className="w-4 h-4 text-[#2D6BE3] shrink-0 mt-0.5" />
                         <p className="text-xs text-zinc-700 leading-relaxed">
-                          <span className="font-bold text-zinc-900">Note: </span>
+                          <span className="font-bold text-[#2D6BE3]">Note: </span>
                           Selecting "Yes" waives your professional fee.
                           However, standard industry practice requires
                           Production to{" "}
@@ -929,61 +952,6 @@ export function PaymentDetailsTab({
                 </Card>
               </section>
 
-              {/* Payment Preferences (merged into the same card per design) */}
-              <Separator className="bg-zinc-100" />
-              <section>
-                <h4 className="text-base font-bold text-zinc-900 tracking-tight mb-4">
-                  Payment Preferences
-                </h4>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-5">
-                  <div>
-                    <label className="text-sm font-semibold text-zinc-700 block mb-1.5">
-                      Preferred Currency
-                    </label>
-                    <div className="relative">
-                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400">
-                        ₹
-                      </span>
-                      <div className="h-11 pl-9 pr-16 rounded-xl border border-zinc-200 bg-zinc-50/50 text-sm font-medium text-zinc-900 flex items-center">
-                        {CURRENCY_OPTIONS.find((c) => c.id === currency)
-                          ?.name ?? "INR (Indian Rupee)"}
-                      </div>
-                      <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-bold tracking-wider text-zinc-500 px-2 py-0.5 rounded-md bg-zinc-100">
-                        ONLY
-                      </span>
-                    </div>
-                  </div>
-                  <SelectField
-                    label="Payment Cycle"
-                    options={paymentCycles}
-                    value={paymentCycle}
-                    onValueChange={setPaymentCycle}
-                    placeholder="Select cycle"
-                  />
-                  <SelectField
-                    label="Overtime (OT) Policy"
-                    options={otPolicies}
-                    value={otPolicy}
-                    onValueChange={setOtPolicy}
-                    placeholder="Select policy"
-                  />
-                  <SelectField
-                    label="Taxation (GST)"
-                    options={taxations}
-                    value={taxation}
-                    onValueChange={setTaxation}
-                    placeholder="Select taxation"
-                  />
-                  <div className="sm:col-span-2">
-                    <TextareaField
-                      label="Cancellation & Additional Terms"
-                      placeholder="Mention cancellation fees, travel/stay requirements (if outstation), food preferences, or specific payment milestones..."
-                      value={cancellationTerms}
-                      onChange={(e) => setCancellationTerms(e.target.value)}
-                    />
-                  </div>
-                </div>
-              </section>
             </div>
           </>
         )}
@@ -996,7 +964,7 @@ export function PaymentDetailsTab({
         <h3 className="text-lg font-bold text-zinc-900 tracking-tight pb-3 border-b border-zinc-200 px-1">
           Receiving Details
         </h3>
-        <div className="space-y-5 mt-5">
+        <Card className="border-zinc-200 rounded-2xl shadow-sm overflow-hidden bg-white divide-y divide-zinc-100 mt-5">
           <BankAccountCard
             enabled={bankEnabled}
             setEnabled={setBankEnabled}
@@ -1019,7 +987,7 @@ export function PaymentDetailsTab({
             form={gatewayForm}
             setForm={setGatewayForm}
           />
-        </div>
+        </Card>
       </div>
 
       {/* Invoice & Billing Preferences — same section-title pattern. */}
@@ -1033,8 +1001,6 @@ export function PaymentDetailsTab({
             setEnabled={setTaxEnabled}
             form={taxForm}
             setForm={setTaxForm}
-            paymentMethods={paymentMethods}
-            setPaymentMethods={setPaymentMethods}
           />
         </div>
       </div>
@@ -1466,9 +1432,9 @@ function SuggestionPill({
     <button
       type="button"
       onClick={onClick}
-      className="inline-flex items-center px-3 py-1.5 text-xs font-medium text-zinc-700 bg-white border border-zinc-200 rounded-md hover:bg-zinc-50 hover:border-zinc-300 transition-colors"
+      className="inline-flex items-center px-4 py-2 text-sm font-medium text-zinc-700 bg-white border border-zinc-200 rounded-full hover:bg-zinc-50 hover:border-zinc-300 transition-colors"
     >
-      <Plus className="w-3 h-3 mr-1" />
+      <Plus className="w-3.5 h-3.5 mr-1.5" />
       {label}
     </button>
   );
@@ -1496,7 +1462,11 @@ function YesNoToggle({
           className={cn(
             "px-5 h-8 text-xs font-semibold rounded-lg transition-all",
             value === opt
-              ? "bg-white text-zinc-900 shadow-sm border border-zinc-200"
+              ? cn(
+                  "bg-white shadow-sm border border-zinc-200",
+                  // Opting in (Yes) is emphasised blue; No stays neutral.
+                  opt === "yes" ? "text-[#2D6BE3]" : "text-zinc-900",
+                )
               : "text-zinc-500 hover:text-zinc-700",
           )}
         >
@@ -1587,7 +1557,6 @@ function BankAccountCard({
     bankName: string;
     accountType: string;
     accountNumber: string;
-    confirmAccountNumber: string;
     ifscCode: string;
     branchName: string;
   };
@@ -1597,7 +1566,7 @@ function BankAccountCard({
     setForm((prev) => ({ ...prev, [k]: v }));
 
   return (
-    <Card className="border-zinc-200 rounded-2xl shadow-sm overflow-hidden bg-white p-6">
+    <div className="p-6 sm:p-8">
       <ReceivingCardHeader
         icon={<BuildingIcon className="w-5 h-5" />}
         title="Bank Account Details"
@@ -1608,7 +1577,7 @@ function BankAccountCard({
 
       {enabled && (
         <>
-          <div className="space-y-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-5">
             <TextField
               label="Account Holder Name"
               required
@@ -1616,56 +1585,43 @@ function BankAccountCard({
               value={form.accountHolderName}
               onChange={(e) => upd("accountHolderName", e.target.value)}
             />
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-5">
-              <TextField
-                label="Bank Name"
-                required
-                placeholder="e.g., HDFC Bank, ICICI Bank"
-                value={form.bankName}
-                onChange={(e) => upd("bankName", e.target.value)}
-              />
-              <SelectField
-                label="Account Type"
-                options={[
-                  { id: "savings", name: "Savings" },
-                  { id: "current", name: "Current" },
-                ]}
-                value={form.accountType}
-                onValueChange={(v) => upd("accountType", v)}
-                placeholder="Select account type"
-              />
-              <TextField
-                label="Account Number"
-                required
-                placeholder="Enter account number"
-                value={form.accountNumber}
-                onChange={(e) => upd("accountNumber", e.target.value)}
-              />
-              <TextField
-                label="Confirm Account Number"
-                required
-                placeholder="Re-enter account number"
-                value={form.confirmAccountNumber}
-                onChange={(e) =>
-                  upd("confirmAccountNumber", e.target.value)
-                }
-              />
-              <TextField
-                label="IFSC Code"
-                required
-                placeholder="e.g., HDFC0001234"
-                value={form.ifscCode}
-                onChange={(e) =>
-                  upd("ifscCode", e.target.value.toUpperCase())
-                }
-              />
-              <TextField
-                label="Branch Name"
-                placeholder="e.g., Bandra West"
-                value={form.branchName}
-                onChange={(e) => upd("branchName", e.target.value)}
-              />
-            </div>
+            <SelectField
+              label="Account Type"
+              options={[
+                { id: "savings", name: "Savings" },
+                { id: "current", name: "Current" },
+              ]}
+              value={form.accountType}
+              onValueChange={(v) => upd("accountType", v)}
+              placeholder="Select account type"
+            />
+            <TextField
+              label="Account Number"
+              required
+              placeholder="Enter account number"
+              value={form.accountNumber}
+              onChange={(e) => upd("accountNumber", e.target.value)}
+            />
+            <TextField
+              label="Bank Name"
+              required
+              placeholder="e.g., HDFC Bank, ICICI Bank"
+              value={form.bankName}
+              onChange={(e) => upd("bankName", e.target.value)}
+            />
+            <TextField
+              label="IFSC Code"
+              required
+              placeholder="e.g., HDFC0001234"
+              value={form.ifscCode}
+              onChange={(e) => upd("ifscCode", e.target.value.toUpperCase())}
+            />
+            <TextField
+              label="Branch Name"
+              placeholder="e.g., Bandra West"
+              value={form.branchName}
+              onChange={(e) => upd("branchName", e.target.value)}
+            />
           </div>
 
           <div className="mt-5 rounded-xl bg-blue-50/70 border border-blue-100 p-4">
@@ -1683,7 +1639,7 @@ function BankAccountCard({
           </div>
         </>
       )}
-    </Card>
+    </div>
   );
 }
 
@@ -1713,7 +1669,7 @@ function UpiQrCard({
   };
 
   return (
-    <Card className="border-zinc-200 rounded-2xl shadow-sm overflow-hidden bg-white p-6">
+    <div className="p-6 sm:p-8">
       <ReceivingCardHeader
         icon={<CreditCard className="w-5 h-5" />}
         title="UPI & QR Code"
@@ -1771,7 +1727,7 @@ function UpiQrCard({
           </div>
         </div>
       )}
-    </Card>
+    </div>
   );
 }
 
@@ -1795,7 +1751,7 @@ function PaymentGatewaysCard({
     setForm((prev) => ({ ...prev, [k]: v }));
 
   return (
-    <Card className="border-zinc-200 rounded-2xl shadow-sm overflow-hidden bg-white p-6">
+    <div className="p-6 sm:p-8">
       <ReceivingCardHeader
         icon={<CreditCard className="w-5 h-5" />}
         title="Payment Gateways & Wallets"
@@ -1812,12 +1768,22 @@ function PaymentGatewaysCard({
               placeholder="+91 98765 43210"
               value={form.phonepe}
               onChange={(e) => upd("phonepe", e.target.value)}
+              error={
+                isInvalidPhone(form.phonepe)
+                  ? "Enter a valid phone number"
+                  : undefined
+              }
             />
             <TextField
               label="Paytm Number"
               placeholder="+91 98765 43210"
               value={form.paytm}
               onChange={(e) => upd("paytm", e.target.value)}
+              error={
+                isInvalidPhone(form.paytm)
+                  ? "Enter a valid phone number"
+                  : undefined
+              }
             />
             <div>
               <label className="text-sm font-semibold text-zinc-700 block mb-1.5">
@@ -1829,8 +1795,18 @@ function PaymentGatewaysCard({
                 value={form.paypal}
                 onChange={(e) => upd("paypal", e.target.value)}
                 placeholder="email@example.com"
-                className="w-full h-11 px-4 rounded-xl border border-zinc-200 bg-zinc-50/50 text-sm text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-[#007FFF] focus:ring-2 focus:ring-[#007FFF]/10 focus:bg-white transition-all"
+                className={cn(
+                  "w-full h-11 px-4 rounded-xl border bg-zinc-50/50 text-sm text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:bg-white transition-all",
+                  isInvalidEmail(form.paypal)
+                    ? "border-red-500 focus:border-red-500 focus:ring-red-500/10"
+                    : "border-zinc-200 focus:border-[#007FFF] focus:ring-[#007FFF]/10",
+                )}
               />
+              {isInvalidEmail(form.paypal) && (
+                <p className="text-xs font-medium text-red-500 mt-1">
+                  Enter a valid email address
+                </p>
+              )}
             </div>
             <div>
               <label className="text-sm font-semibold text-zinc-700 block mb-1.5">
@@ -1852,7 +1828,7 @@ function PaymentGatewaysCard({
           </p>
         </>
       )}
-    </Card>
+    </div>
   );
 }
 
@@ -1864,7 +1840,7 @@ function PaymentGatewaysCard({
 // FE had four ("Yes - Standard TDS", "Yes - Reduced TDS", "No", "Exempt")
 // — collapsed to BE-supported values here. Documented in the gaps doc.
 const TDS_OPTIONS: LookupOption[] = [
-  { id: "yes", name: "Yes - TDS Applicable" },
+  { id: "yes", name: "Yes - Standard TDS" },
   { id: "no", name: "No - TDS Not Applicable" },
 ];
 
@@ -1907,30 +1883,12 @@ const INVOICE_FORMATS: LookupOption[] = [
   { id: "proforma_invoice", name: "Proforma Invoice" },
 ];
 
-const PAYMENT_METHOD_LABELS: Array<{
-  key: keyof PaymentMethodFlags;
-  label: string;
-}> = [
-  { key: "bankTransfer", label: "Bank Transfer / NEFT / RTGS" },
-  { key: "upi", label: "UPI" },
-  { key: "cheque", label: "Cheque" },
-  { key: "cash", label: "Cash (Small Advances)" },
-];
-
-type PaymentMethodFlags = {
-  bankTransfer: boolean;
-  upi: boolean;
-  cheque: boolean;
-  cash: boolean;
-};
 
 function TaxBillingCard({
   enabled,
   setEnabled,
   form,
   setForm,
-  paymentMethods,
-  setPaymentMethods,
 }: {
   enabled: boolean;
   setEnabled: (v: boolean) => void;
@@ -1950,14 +1908,9 @@ function TaxBillingCard({
     invoiceFormat: string;
   };
   setForm: React.Dispatch<React.SetStateAction<typeof form>>;
-  paymentMethods: PaymentMethodFlags;
-  setPaymentMethods: React.Dispatch<React.SetStateAction<PaymentMethodFlags>>;
 }) {
   const upd = <K extends keyof typeof form>(k: K, v: string) =>
     setForm((prev) => ({ ...prev, [k]: v }));
-
-  const togglePayment = (k: keyof PaymentMethodFlags) =>
-    setPaymentMethods((prev) => ({ ...prev, [k]: !prev[k] }));
 
   return (
     <Card className="border-zinc-200 rounded-2xl shadow-sm overflow-hidden bg-white p-6">
@@ -2045,20 +1998,7 @@ function TaxBillingCard({
               value={form.addressLine1}
               onChange={(e) => upd("addressLine1", e.target.value)}
             />
-            <TextField
-              label="Address Line 2"
-              placeholder="Landmark, etc."
-              value={form.addressLine2}
-              onChange={(e) => upd("addressLine2", e.target.value)}
-            />
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-5">
-              <TextField
-                label="City"
-                required
-                placeholder="Mumbai"
-                value={form.city}
-                onChange={(e) => upd("city", e.target.value)}
-              />
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-x-8 gap-y-5">
               <SelectField
                 label="State"
                 required
@@ -2068,24 +2008,19 @@ function TaxBillingCard({
                 placeholder="Select state"
               />
               <TextField
+                label="City"
+                required
+                placeholder="Mumbai"
+                value={form.city}
+                onChange={(e) => upd("city", e.target.value)}
+              />
+              <TextField
                 label="Pincode"
                 required
                 placeholder="400001"
                 value={form.pincode}
                 onChange={(e) => upd("pincode", e.target.value)}
               />
-              {/* Country is read-only for now per design (locked to India) */}
-              <div>
-                <label className="text-sm font-semibold text-zinc-700 block mb-1.5">
-                  Country
-                </label>
-                <input
-                  type="text"
-                  value={form.country}
-                  disabled
-                  className="w-full h-11 px-4 rounded-xl border border-zinc-200 bg-zinc-50 text-sm text-zinc-500 cursor-not-allowed"
-                />
-              </div>
             </div>
           </div>
 
@@ -2102,8 +2037,18 @@ function TaxBillingCard({
                 value={form.billingEmail}
                 onChange={(e) => upd("billingEmail", e.target.value)}
                 placeholder="billing@example.com"
-                className="w-full h-11 px-4 rounded-xl border border-zinc-200 bg-zinc-50/50 text-sm text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-[#007FFF] focus:ring-2 focus:ring-[#007FFF]/10 focus:bg-white transition-all"
+                className={cn(
+                  "w-full h-11 px-4 rounded-xl border bg-zinc-50/50 text-sm text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:bg-white transition-all",
+                  isInvalidEmail(form.billingEmail)
+                    ? "border-red-500 focus:border-red-500 focus:ring-red-500/10"
+                    : "border-zinc-200 focus:border-[#007FFF] focus:ring-[#007FFF]/10",
+                )}
               />
+              {isInvalidEmail(form.billingEmail) && (
+                <p className="text-xs font-medium text-red-500 mt-1">
+                  Enter a valid email address
+                </p>
+              )}
             </div>
             <SelectField
               label="Invoice Format"
@@ -2114,44 +2059,6 @@ function TaxBillingCard({
             />
           </div>
 
-          {/* Payment Method Preferences — 2x2 checkbox card grid */}
-          <div className="mt-6">
-            <h5 className="text-sm font-bold text-zinc-900 mb-3">
-              Payment Method Preferences
-            </h5>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {PAYMENT_METHOD_LABELS.map(({ key, label }) => {
-                const checked = paymentMethods[key];
-                return (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() => togglePayment(key)}
-                    className={cn(
-                      "w-full flex items-center gap-3 px-4 py-3 rounded-xl border text-left transition-colors",
-                      checked
-                        ? "bg-blue-50/40 border-blue-200"
-                        : "bg-white border-zinc-200 hover:border-zinc-300",
-                    )}
-                  >
-                    <span
-                      className={cn(
-                        "inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-colors",
-                        checked
-                          ? "bg-[#2D6BE3] border-[#2D6BE3] text-white"
-                          : "bg-white border-zinc-300",
-                      )}
-                    >
-                      {checked && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
-                    </span>
-                    <span className="text-sm font-semibold text-zinc-900">
-                      {label}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
         </>
       )}
     </Card>

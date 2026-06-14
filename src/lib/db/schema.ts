@@ -160,6 +160,11 @@ export const screenplay = pgTable('screenplay', {
 
   content_hash: varchar('content_hash', { length: 128 }),
 
+  // Project color (hex string from src/lib/constants/projectColors.ts).
+  // Nullable — pre-existing screenplays may be `null`; FE falls back to
+  // the first palette entry via `resolveProjectColor()`.
+  color: varchar('color', { length: 24 }),
+
   created_at: timestamp('created_at', { mode: 'string' }).notNull(),
   updated_at: timestamp('updated_at', { mode: 'string' }).notNull(),
 });

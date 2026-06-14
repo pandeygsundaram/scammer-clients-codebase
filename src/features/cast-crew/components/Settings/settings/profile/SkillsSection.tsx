@@ -273,28 +273,26 @@ export function SkillsSection({
                 <label className="text-zinc-500 text-xs font-bold uppercase tracking-widest px-1">
                   Academic Background
                 </label>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-2">
+                <div className="grid grid-cols-1 gap-4 mt-2">
                   {formData.qualification.map((edu, idx) => (
                     <div
                       key={idx}
-                      className="flex items-start justify-between p-4 bg-white border border-zinc-200 rounded-2xl shadow-sm hover:border-[#007FFF]/30 hover:shadow-md transition-all duration-300 group"
+                      className="flex items-start justify-between gap-4 p-5 bg-white border border-zinc-200 rounded-2xl shadow-sm hover:border-zinc-300 transition-colors"
                     >
-                      <div className="space-y-1">
-                        <p className="font-bold text-zinc-900 group-hover:text-[#007FFF] transition-colors">
+                      <div className="min-w-0 space-y-1.5">
+                        <p className="text-lg font-bold text-zinc-900">
                           {edu.qualification}
                         </p>
-                        <p className="text-xs font-medium text-zinc-500 flex items-center gap-1.5">
-                          <span className="truncate max-w-37.5">
-                            {edu.college}
-                          </span>
+                        <p className="text-sm font-medium text-zinc-500 flex items-center gap-1.5">
+                          <span className="truncate">{edu.college}</span>
                           {edu.year && (
                             <>
-                              <span className="w-1 h-1 rounded-full bg-zinc-300" />
-                              <span>Class of {edu.year}</span>
+                              <span className="w-1 h-1 rounded-full bg-zinc-300 shrink-0" />
+                              <span className="shrink-0">{edu.year}</span>
                             </>
                           )}
                         </p>
-                        <span className="inline-flex mt-2 items-center px-2.5 py-1 rounded-lg text-[10px] font-bold bg-[#007FFF]/5 text-[#007FFF] border border-[#007FFF]/10 uppercase tracking-tight">
+                        <span className="inline-flex mt-1 items-center px-3 py-1 rounded-lg text-sm font-medium bg-white text-zinc-700 border border-zinc-200">
                           {INSTITUTION_TYPE.find(
                             (t) => t.id === edu.institute_type,
                           )?.name ??
@@ -304,7 +302,7 @@ export function SkillsSection({
                       <button
                         type="button"
                         onClick={() => removeEducation(idx)}
-                        className="text-zinc-300 hover:text-red-500 hover:bg-red-50 p-1.5 rounded-full transition-all"
+                        className="shrink-0 text-zinc-300 hover:text-red-500 hover:bg-red-50 p-1.5 rounded-full transition-all"
                       >
                         <X className="w-4 h-4" />
                       </button>
@@ -373,22 +371,10 @@ export function SkillsSection({
             </div>
 
             <TextareaField
-              label="Workshops & Additional Training"
-              placeholder="List any acting workshops, masterclasses, or specialized training programs you've attended..."
+              label="Workshops, Training and Certifications"
+              placeholder="List any acting workshops, masterclasses, training programs, or certifications you've received..."
               value={(formData as any).workshop ?? ""}
               onChange={(e) => handleBaseChange("workshop", e.target.value)}
-            />
-
-            {/* BE stores this at `certification.certification`; the
-                transformer wraps the value as
-                `certification[certification]=<value>` on send. */}
-            <TextareaField
-              label="Certifications & Awards"
-              placeholder="List any acting certifications or industry awards you've received..."
-              value={(formData as any).certification ?? ""}
-              onChange={(e) =>
-                handleBaseChange("certification", e.target.value)
-              }
             />
           </div>
         </>

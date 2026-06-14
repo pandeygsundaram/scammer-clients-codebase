@@ -49,7 +49,7 @@ export function TalentFilters({
   setFilterSubcategory,
 }: TalentFiltersProps) {
   return (
-    <Card>
+    <Card className="border border-zinc-200 shadow-sm rounded-xl bg-linear-to-br from-white to-zinc-50/30">
       <CardContent className="pt-6">
         <div className="space-y-4">
           {showContactedOnly && (
@@ -192,8 +192,8 @@ export function TalentFilters({
                   onClick={() => setFilterSubcategory("")}
                   className={
                     filterSubcategory === ""
-                      ? "bg-[#007FFF] hover:bg-[#0066CC] h-8 whitespace-nowrap shrink-0 text-[11px]"
-                      : "h-8 whitespace-nowrap shrink-0 text-[11px]"
+                      ? "bg-[#007FFF] hover:bg-[#0066CC] h-8 whitespace-nowrap shrink-0 text-xs"
+                      : "h-8 whitespace-nowrap shrink-0 text-xs"
                   }
                 >
                   All Roles
@@ -211,8 +211,8 @@ export function TalentFilters({
                       onClick={() => setFilterSubcategory(sub.id)}
                       className={
                         filterSubcategory === sub.id
-                          ? "bg-[#007FFF] hover:bg-[#0066CC] h-8 whitespace-nowrap shrink-0 text-[11px]"
-                          : "h-8 whitespace-nowrap shrink-0 text-[11px]"
+                          ? "bg-[#007FFF] hover:bg-[#0066CC] h-8 whitespace-nowrap shrink-0 text-xs"
+                          : "h-8 whitespace-nowrap shrink-0 text-xs"
                       }
                     >
                       {sub.name}
