@@ -262,22 +262,22 @@ export const EditorShell = ({
                         <div className="relative" ref={dotsRef}>
                             <button onClick={() => setDotsOpen(v => !v)} className="cursor-pointer bg-blue-50 rounded-lg p-2 flex items-center justify-center h-10"><Image src="/script/vc.svg" alt="Menu" width={22} height={22} /></button>
                             {dotsOpen && (
-                                <div className="absolute right-0 mt-2 w-48 bg-white rounded shadow-lg border">
-                                    <button onClick={() => { setDotsOpen(false); setDownloadOpen(true); }} className="cursor-pointer w-full text-left px-4 py-2 hover:bg-gray-50 flex items-center gap-2">
-                                        <img src="/icons/download.svg" alt="download" className="w-4 h-4" />
-                                        <span>Download PDF</span>
+                                <div className="absolute right-0 mt-2 w-60 bg-white rounded-2xl shadow-xl border border-gray-100 py-2">
+                                    <button onClick={() => { setDotsOpen(false); setDownloadOpen(true); }} className="cursor-pointer w-full text-left px-5 py-3 hover:bg-gray-50 flex items-center gap-4 transition-colors">
+                                        <img src="/icons/download.svg" alt="download" className="w-6 h-6 shrink-0" />
+                                        <span className="text-[15px] text-gray-800">Download PDF</span>
                                     </button>
-                                    <button onClick={() => { setDotsOpen(false); typeof onRenumber === 'function' && onRenumber(); }} className="cursor-pointer w-full text-left px-4 py-2 hover:bg-gray-50 flex items-center gap-2">
-                                        <img src="/icons/renumber.svg" alt="renumber" className="w-4 h-4" />
-                                        <span>Renumber</span>
+                                    <button onClick={() => { setDotsOpen(false); typeof onRenumber === 'function' && onRenumber(); }} className="cursor-pointer w-full text-left px-5 py-3 hover:bg-gray-50 flex items-center gap-4 transition-colors">
+                                        <img src="/icons/renumber.svg" alt="renumber" className="w-6 h-6 shrink-0" />
+                                        <span className="text-[15px] text-gray-800">Renumber</span>
                                     </button>
-                                    <button onClick={() => { setDotsOpen(false); typeof onAutosaveSettings === 'function' && onAutosaveSettings(); }} className="cursor-pointer w-full text-left px-4 py-2 hover:bg-gray-50 flex items-center gap-2">
-                                        <img src="/icons/save.svg" alt="autosave" className="w-4 h-4" />
-                                        <span>Autosave Settings</span>
+                                    <button onClick={() => { setDotsOpen(false); typeof onAutosaveSettings === 'function' && onAutosaveSettings(); }} className="cursor-pointer w-full text-left px-5 py-3 hover:bg-gray-50 flex items-center gap-4 transition-colors">
+                                        <img src="/icons/save.svg" alt="autosave" className="w-6 h-6 shrink-0" />
+                                        <span className="text-[15px] text-gray-800">Autosave Settings</span>
                                     </button>
-                                    <button onClick={() => { setDotsOpen(false); typeof onImportScreenplay === 'function' && onImportScreenplay(); }} className="cursor-pointer w-full text-left px-4 py-2 hover:bg-gray-50 flex items-center gap-2">
-                                        <img src="/icons/import.svg" alt="import" className="w-4 h-4" />
-                                        <span>Import Screenplay</span>
+                                    <button onClick={() => { setDotsOpen(false); typeof onImportScreenplay === 'function' && onImportScreenplay(); }} className="cursor-pointer w-full text-left px-5 py-3 hover:bg-gray-50 flex items-center gap-4 transition-colors">
+                                        <img src="/icons/import.svg" alt="import" className="w-6 h-6 shrink-0" />
+                                        <span className="text-[15px] text-gray-800">Import Screenplay</span>
                                     </button>
                                 </div>
                             )}

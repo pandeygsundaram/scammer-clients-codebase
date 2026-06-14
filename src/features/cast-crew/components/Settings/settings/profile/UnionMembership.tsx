@@ -123,7 +123,7 @@ export function UnionMembershipSection({
 
               <div className="md:col-span-2">
                 <TextareaField
-                  label="Agent / Manager Details"
+                  label="Note Details"
                   placeholder="Name, agency, contact information..."
                   value={union?.agent_details || ""}
                   onChange={(e) =>
