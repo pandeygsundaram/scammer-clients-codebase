@@ -651,7 +651,7 @@ export const useStripBoardStore = create<StripBoardStore>()(
 
       async deleteStripboard(masterId) {
         try {
-          await apiClient.delete(DJANGO_STRIPBOARD.removeStripboard(masterId, masterId));
+          await apiClient.delete(`${DJANGO_STRIPBOARD.boards()}${masterId}/`);
           set((s) => {
             const remaining = s.stripboardMasters.filter((m) => m.id !== masterId);
             return {
