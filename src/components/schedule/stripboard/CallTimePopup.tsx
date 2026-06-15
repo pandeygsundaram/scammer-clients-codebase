@@ -116,34 +116,36 @@ export default function CallTimePopup({ day, onSelectDate, onAddCustomCallSheet,
 
   const selectedIds = useMemo(() => {
     const ids = new Set<string>();
-    (activeDay.call_sheets ?? []).forEach((sheet) => {
-      ids.add(sheet.id);
-      const catalogMatch = callSheets.find(
-        (builtin) =>
-          builtin.id === sheet.id ||
-          (sheet.code && builtin.code === sheet.code) ||
-          builtin.name.toLowerCase() === sheet.name.toLowerCase()
-      );
-      if (catalogMatch) ids.add(catalogMatch.id);
-    });
+    (activeDay.call_sheets ?? []).forEach((sheet) => ids.add(sheet.id));
     return ids;
-  }, [activeDay.call_sheets, callSheets]);
+  }, [activeDay.call_sheets]);
 
-  const enabledCount = useMemo(() => {
-    const builtinSelected = callSheets.filter((sheet) => selectedIds.has(sheet.id)).length;
-    const customSelected = (customCallSheetMap[activeDay.id] ?? []).filter((sheet) =>
-      selectedIds.has(sheet.id)
-    ).length;
-    return builtinSelected + customSelected;
-  }, [callSheets, customCallSheetMap, activeDay.id, selectedIds]);
+  const enabledCount = (activeDay.call_sheets ?? []).length;
 
   const customOptions = useMemo(
     () => customCallSheetMap[activeDay.id] ?? [],
     [customCallSheetMap, activeDay.id]
   );
+
+  // Deduplicated list of call sheets actually on the day (by ID)
+  const dayAssignedOptions = useMemo(() => {
+    const seen = new Set<string>();
+    return (activeDay.call_sheets ?? []).filter((cs) => {
+      if (seen.has(cs.id)) return false;
+      seen.add(cs.id);
+      return true;
+    });
+  }, [activeDay.call_sheets]);
+
+  // Catalog items whose name isn't already on the day — available to add
+  const unassignedCatalogOptions = useMemo(() => {
+    const dayNames = new Set(dayAssignedOptions.map((cs) => cs.name.toLowerCase()));
+    return callSheets.filter((cs) => !dayNames.has(cs.name.toLowerCase()));
+  }, [callSheets, dayAssignedOptions]);
+
   const displayOptions = useMemo(
-    () => [...callSheets, ...customOptions],
-    [callSheets, customOptions]
+    () => [...dayAssignedOptions, ...unassignedCatalogOptions, ...customOptions],
+    [dayAssignedOptions, unassignedCatalogOptions, customOptions]
   );
 
   const handleOpenCustomForm = (event: MouseEvent<HTMLButtonElement>) => {
@@ -186,6 +188,10 @@ export default function CallTimePopup({ day, onSelectDate, onAddCustomCallSheet,
     const ok = await toggleCallSheetOnDay(activeDay.id, sheet);
     if (!ok) {
       toast.error("Failed to update call sheets. Please try again.");
+    } else if (!alreadySelected) {
+      toast.success(`${sheet.name} added to Day ${activeDay.day}`);
+    } else {
+      toast.success(`${sheet.name} removed from Day ${activeDay.day}`);
     }
   }
 
