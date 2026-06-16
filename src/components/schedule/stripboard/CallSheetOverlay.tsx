@@ -175,6 +175,7 @@ export default function CallSheetOverlay({
   const [locationDetail, setLocationDetail] = useState(cached?.locationDetail ?? "");
   const [locationLink, setLocationLink] = useState(cached?.locationLink ?? "");
   const [locationId, setLocationId] = useState<string | undefined>(undefined);
+  const [locationSource, setLocationSource] = useState<string>("manual");
   const [locationRaw, setLocationRaw] = useState<{ area: string; city: string; state: string; pincode: string }>({ area: "", city: "", state: "", pincode: "" });
   const [locationModalOpen, setLocationModalOpen] = useState(false);
   const [locationDraft, setLocationDraft] = useState<LocationDraft>({
@@ -387,12 +388,14 @@ export default function CallSheetOverlay({
     const loc = (activeCS.locations ?? [])[0];
     if (loc) {
       setLocationId(loc.id ? String(loc.id) : undefined);
+      setLocationSource(loc.source ?? "manual");
       setLocation(loc.name || loc.set_name || "");
       setLocationDetail([loc.address, loc.city, loc.state].filter(Boolean).join(", "));
       setLocationLink(loc.google_map_url ?? "");
       setLocationRaw({ area: loc.address ?? "", city: loc.city ?? "", state: loc.state ?? "", pincode: loc.pincode ?? "" });
     } else {
       setLocationId(undefined);
+      setLocationSource("manual");
       setLocation("");
       setLocationDetail("");
       setLocationLink("");
@@ -568,6 +571,7 @@ export default function CallSheetOverlay({
       call_sheet: activeCallSheetId,
       source: "manual",
       name: locationDraft.name.trim(),
+      set_name: locationDraft.name.trim(),
       address: locationDraft.area.trim(),
       city: locationDraft.city.trim(),
       state: locationDraft.state.trim(),
@@ -580,16 +584,27 @@ export default function CallSheetOverlay({
         .catch(() => toast.error("Failed to update location"));
     } else {
       apiClient.post(DJANGO_STRIPBOARD.location(), payload)
-        .then(() => { toast.success("Location saved"); refreshPreviewDay(); })
+        .then((res: any) => {
+          const newId = res?.data?.id ?? res?.data?.data?.id;
+          if (newId) setLocationId(String(newId));
+          toast.success("Location saved");
+          refreshPreviewDay();
+        })
         .catch(() => toast.error("Failed to save location"));
     }
   }
 
   function handleResetAddress() {
+    if (isRealCallSheet(activeCallSheetId) && locationId) {
+      apiClient.delete(DJANGO_STRIPBOARD.locationDelete(activeCallSheetId, locationId, locationSource))
+        .then(() => { toast.success("Location removed"); refreshPreviewDay(); })
+        .catch(() => toast.error("Failed to remove location"));
+    }
     setLocation("");
     setLocationDetail("");
     setLocationLink("");
     setLocationId(undefined);
+    setLocationSource("manual");
     setLocationRaw({ area: "", city: "", state: "", pincode: "" });
   }
 
