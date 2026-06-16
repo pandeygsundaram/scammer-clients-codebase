@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { Map, MapPin } from "lucide-react";
 
 function ShapesIcon() {
@@ -27,6 +28,14 @@ interface AddLocationDialogProps {
 }
 
 export default function AddLocationDialog({ draft, onDraftChange, onClose, onSave }: AddLocationDialogProps) {
+  const [pincodeError, setPincodeError] = useState(false);
+  const pincodeInvalid = draft.pincode.trim() !== "" && !/^\d{6}$/.test(draft.pincode.trim());
+
+  function handleSave() {
+    if (pincodeInvalid) { setPincodeError(true); return; }
+    onSave();
+  }
+
   return (
     <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/35 px-4">
       <div className="bg-white rounded-[12px] border border-[#E5E7EB] shadow-[0px_25px_50px_-12px_rgba(0,0,0,0.25)] w-[540px] animate-in zoom-in-95 duration-200">
@@ -116,15 +125,19 @@ export default function AddLocationDialog({ draft, onDraftChange, onClose, onSav
                 <div className="px-1 pb-2">
                   <span className="text-[12px] font-bold uppercase tracking-[1px] text-[#202224]">Pincode</span>
                 </div>
-                <div className="pb-2 border-b-2 border-[#F3F4F6]">
+                <div className={`pb-2 border-b-2 ${pincodeError && pincodeInvalid ? "border-red-400" : "border-[#F3F4F6]"}`}>
                   <input
                     type="text"
                     placeholder="123456"
+                    maxLength={6}
                     value={draft.pincode}
-                    onChange={(e) => onDraftChange({ ...draft, pincode: e.target.value })}
+                    onChange={(e) => { onDraftChange({ ...draft, pincode: e.target.value }); setPincodeError(false); }}
                     className="w-full text-[14px] font-semibold text-gray-900 placeholder:text-[#D1D5DB] placeholder:font-semibold bg-transparent outline-none"
                   />
                 </div>
+                {pincodeError && pincodeInvalid && (
+                  <span className="text-[10px] font-semibold text-red-500 mt-1">Must be 6 digits</span>
+                )}
               </div>
             </div>
 
@@ -157,8 +170,8 @@ export default function AddLocationDialog({ draft, onDraftChange, onClose, onSav
             </button>
             <button
               type="button"
-              disabled={!draft.name.trim()}
-              onClick={onSave}
+              disabled={!draft.name.trim() || (draft.pincode.trim() !== "" && pincodeInvalid)}
+              onClick={handleSave}
               className="relative w-[284px] h-10 flex items-center justify-center bg-[#2563EB] rounded-[12px] text-base font-semibold text-white shadow-[0px_4px_6px_-1px_rgba(59,130,246,0.1),0px_2px_4px_-2px_rgba(59,130,246,0.1)] disabled:opacity-40 disabled:cursor-not-allowed hover:bg-blue-700 transition-colors"
             >
               Save Address

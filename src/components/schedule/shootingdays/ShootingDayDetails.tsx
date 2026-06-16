@@ -14,12 +14,6 @@ function parseSceneLabel(label: string) {
   return { set: label, intExt: "INT", dayNight: "DAY" };
 }
 
-const DEPT_REQS = [
-  { dept: "Direction",         note: "Focus on establishing shots for Sc 01. Ensure background talent is ready by 08:30 AM.", file: "direction_notes_v2.pdf" },
-  { dept: "Camera & Lighting", note: "Use the Alexa 35 with Master Anamorphics. Standard 3-point setup with soft boxes for interior.", file: "camera_setup_v3.pdf" },
-  { dept: "Art & Set",         note: "Set must be dressed and ready for pre-light by 06:30 AM. Need extra texture on the far wall.", file: null },
-  { dept: "Costume & Makeup",  note: "Special effect makeup for the sweat/grime effect in Sc 02.", file: null },
-];
 
 function statusBadge(status: string) {
   const s = status?.toUpperCase() ?? "";
@@ -58,6 +52,7 @@ interface Props {
   day: StripboardDay;
   dayIndex: number;
   location: string;
+  v2Day?: any;
   onClose: () => void;
   onDownloadPDF: () => void;
 }
@@ -75,102 +70,104 @@ function fmtTime(t: string): string {
   return `${display}:${m.toString().padStart(2, "0")} ${suffix}`;
 }
 
-export default function TrackStatusModal({ day, dayIndex, location, onClose, onDownloadPDF }: Props) {
-  const { activeStripboardId, breakdownScenes, callSheetForms } = useStripBoardStore();
+export default function ShootingDayDetails({ day, dayIndex, location, v2Day, onClose, onDownloadPDF }: Props) {
+  const { activeStripboardId, breakdownScenes } = useStripBoardStore();
 
-  const callSheetOptions = day.call_sheets?.length > 0 ? day.call_sheets : DEFAULT_CALL_SHEETS;
+  const callSheetOptions = (v2Day?.call_sheets?.length > 0 ? v2Day.call_sheets : null) ?? (day.call_sheets?.length > 0 ? day.call_sheets : DEFAULT_CALL_SHEETS);
   const [activeCSId, setActiveCSId] = useState(callSheetOptions[0]?.id ?? "regular-call");
 
   const [filter, setFilter] = useState<"ALL" | "CAST & CREW" | "PENDING">("ALL");
   const [search, setSearch] = useState("");
   const [members, setMembers] = useState<TrackMember[]>([]);
-  const [loadingTrack, setLoadingTrack] = useState(true);
-  // pageMap: breakdownSceneId → pages string, fetched directly from breakdown listing
+  const [loadingTrack, setLoadingTrack] = useState(false);
+  // cached track data (same per stripboard, no need to re-fetch on tab switch)
+  const [trackData, setTrackData] = useState<any[]>([]);
+  const [trackLoaded, setTrackLoaded] = useState(false);
+  // pageMap: breakdownSceneId → pages string
   const [pageMap, setPageMap] = useState<Record<string, string>>({});
 
-  // Fetch pages from breakdown listing — stripboard detail doesn't include pages
+  // Reset active call sheet when day changes
+  useEffect(() => {
+    setActiveCSId(callSheetOptions[0]?.id ?? "regular-call");
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [day.id]);
+
+  // Re-initialize activeCSId when v2Day loads (store IDs may not match v2 IDs)
+  useEffect(() => {
+    if (!v2Day?.call_sheets?.length) return;
+    const validIds = v2Day.call_sheets.map((c: any) => String(c.id));
+    if (!validIds.includes(String(activeCSId))) {
+      setActiveCSId(String(v2Day.call_sheets[0].id));
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [v2Day]);
+
+  // Fetch pages from breakdown listing
   useEffect(() => {
     if (!activeStripboardId) return;
     const screenplayId = useStripBoardStore.getState().screenplays[0]?.id;
     if (!screenplayId) return;
-
-    fetchBreakdownListingRaw(screenplayId, activeStripboardId)
+    fetchBreakdownListingRaw(screenplayId)
       .then((list) => {
         const map: Record<string, string> = {};
-        list.forEach((s: any) => {
-          if (s?.id && s?.pages) map[String(s.id)] = String(s.pages);
-        });
+        list.forEach((s: any) => { if (s?.id && s?.pages) map[String(s.id)] = String(s.pages); });
         setPageMap(map);
       })
       .catch(() => {});
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeStripboardId]);
 
-  // Fetch tracking data — who viewed the call sheet, then cross-reference with
-  // the call sheet form's cast/crew rows (the members actually on this call sheet)
+  // Fetch track data once per stripboard (same data regardless of active call sheet)
   useEffect(() => {
-    if (!activeStripboardId) { setLoadingTrack(false); return; }
-    setLoadingTrack(true);
-
+    if (!activeStripboardId) { setTrackData([]); setTrackLoaded(true); return; }
     apiClient
       .get(DJANGO_STRIPBOARD.track(), { params: { stripboard_master: activeStripboardId } })
       .then((res: any) => {
         const raw = res?.data;
-        const trackData: any[] = Array.isArray(raw) ? raw : Array.isArray(raw?.data) ? raw.data : Array.isArray(raw?.results) ? raw.results : [];
-
-        const viewedNames = new Set<string>(
-          trackData.map((t: any) => (t?.user?.name ?? t?.name ?? "").toLowerCase()).filter(Boolean)
-        );
-        const viewedAt: Record<string, string> = {};
-        trackData.forEach((t: any) => {
-          const name = (t?.user?.name ?? t?.name ?? "").toLowerCase();
-          if (name && !viewedAt[name]) viewedAt[name] = t.created_at ?? "";
-        });
-
-        // Use only the members from this day's published call sheet
-        const form = callSheetForms[day.id];
-        const castMembers: TrackMember[] = (form?.castRows ?? []).map((r, i) => {
-          const name = r.artist || r.character || `Cast ${i + 1}`;
-          const nameLower = name.toLowerCase();
-          const viewed = viewedNames.has(nameLower);
-          const at = viewedAt[nameLower] ? format(new Date(viewedAt[nameLower]), "h:mm a") : "—";
-          const palette = AVATAR_COLORS[i % AVATAR_COLORS.length];
-          return {
-            id: r.id || String(i),
-            name,
-            role: r.character || "Cast",
-            initials: initials(name),
-            bg: palette.bg,
-            color: palette.color,
-            status: viewed ? "VIEWED" : "PENDING",
-            time: viewed ? at : "—",
-          };
-        });
-
-        const crewMembers: TrackMember[] = (form?.crewRows ?? []).map((r, i) => {
-          const name = r.name || `Crew ${i + 1}`;
-          const nameLower = name.toLowerCase();
-          const viewed = viewedNames.has(nameLower);
-          const at = viewedAt[nameLower] ? format(new Date(viewedAt[nameLower]), "h:mm a") : "—";
-          const palette = AVATAR_COLORS[(castMembers.length + i) % AVATAR_COLORS.length];
-          return {
-            id: r.id || `crew-${i}`,
-            name,
-            role: r.role || r.dept || "Crew",
-            initials: initials(name),
-            bg: palette.bg,
-            color: palette.color,
-            status: viewed ? "VIEWED" : "PENDING",
-            time: viewed ? at : "—",
-          };
-        });
-
-        setMembers([...castMembers, ...crewMembers]);
-        setLoadingTrack(false);
+        const list: any[] = Array.isArray(raw) ? raw : Array.isArray(raw?.data) ? raw.data : Array.isArray(raw?.results) ? raw.results : [];
+        setTrackData(list);
+        setTrackLoaded(true);
       })
-      .catch(() => setLoadingTrack(false));
+      .catch(() => { setTrackData([]); setTrackLoaded(true); });
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeStripboardId, day.id]);
+  }, [activeStripboardId]);
+
+  // Rebuild members whenever call sheet tab changes (no extra API call)
+  useEffect(() => {
+    if (!trackLoaded) return;
+    const cs = (v2Day?.call_sheets ?? []).find((c: any) => String(c.id) === activeCSId);
+    if (!cs) { setMembers([]); setLoadingTrack(false); return; }
+
+    const casts: any[] = cs.casts ?? [];
+    const crews: any[] = cs.crews ?? [];
+
+    const viewedNames = new Set<string>(trackData.map((t: any) => (t?.user?.name ?? t?.name ?? "").toLowerCase()).filter(Boolean));
+    const viewedAt: Record<string, string> = {};
+    trackData.forEach((t: any) => {
+      const name = (t?.user?.name ?? t?.name ?? "").toLowerCase();
+      if (name && !viewedAt[name]) viewedAt[name] = t.created_at ?? "";
+    });
+
+    const castMembers: TrackMember[] = casts.map((r: any, i: number) => {
+      const name = r.artist || r.character || `Cast ${i + 1}`;
+      const nameLower = name.toLowerCase();
+      const viewed = viewedNames.has(nameLower);
+      const at = viewedAt[nameLower] ? format(new Date(viewedAt[nameLower]), "h:mm a") : "—";
+      const palette = AVATAR_COLORS[i % AVATAR_COLORS.length];
+      return { id: String(r.id ?? i), name, role: r.character || "Cast", initials: initials(name), bg: palette.bg, color: palette.color, status: viewed ? "VIEWED" : "PENDING", time: viewed ? at : "—" };
+    });
+    const crewMembers: TrackMember[] = crews.map((r: any, i: number) => {
+      const name = r.name || `Crew ${i + 1}`;
+      const nameLower = name.toLowerCase();
+      const viewed = viewedNames.has(nameLower);
+      const at = viewedAt[nameLower] ? format(new Date(viewedAt[nameLower]), "h:mm a") : "—";
+      const palette = AVATAR_COLORS[(castMembers.length + i) % AVATAR_COLORS.length];
+      return { id: String(r.id ?? `crew-${i}`), name, role: r.role || r.department || "Crew", initials: initials(name), bg: palette.bg, color: palette.color, status: viewed ? "VIEWED" : "PENDING", time: viewed ? at : "—" };
+    });
+    setMembers([...castMembers, ...crewMembers]);
+    setLoadingTrack(false);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeCSId, v2Day, trackLoaded, trackData]);
 
   const dateLabel = day.date ? format(parseISO(day.date), "MMM d, yyyy") : `Day ${dayIndex}`;
   const acknowledged = members.filter(m => m.status === "VIEWED" || m.status === "ACKNOWLEDGED").length;
@@ -182,16 +179,19 @@ export default function TrackStatusModal({ day, dayIndex, location, onClose, onD
     return true;
   });
 
-  // Three-tier pages lookup: placement data → store breakdownScenes → direct API pageMap
-  const enrichedScenes = day.scenes.map(placement => {
-    const scId = placement.breakdown?.id ? String(placement.breakdown.id) : "";
+  // Scenes come directly from v2 call sheet data — no filtering needed
+  const activeCS = (v2Day?.call_sheets ?? []).find((c: any) => String(c.id) === activeCSId) ?? null;
+  const enrichedScenes = (activeCS?.scenes ?? []).map((placement: any) => {
+    const sc = placement.breakdown ?? {};
+    const scId = sc.id ? String(sc.id) : "";
     const storePages = scId ? breakdownScenes.find(s => String(s.id) === scId)?.pages : "";
-    const pages = placement.breakdown?.pages || storePages || (scId ? pageMap[scId] : "") || "";
-    return {
-      ...placement,
-      breakdown: placement.breakdown ? { ...placement.breakdown, pages } : placement.breakdown,
-    };
+    const pages = sc.pages || storePages || (scId ? pageMap[scId] : "") || "";
+    return { ...placement, breakdown: { ...sc, pages } };
   });
+  const deptReqs: any[] = activeCS?.departments ?? [];
+  const rentalEquipment: any[] = activeCS?.rental_equipment ?? [];
+  const generalNote: string = activeCS?.note ?? "";
+  const locations: any[] = activeCS?.locations ?? [];
 
   return (
     <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/50 p-4">
@@ -206,24 +206,34 @@ export default function TrackStatusModal({ day, dayIndex, location, onClose, onD
               <span style={{ fontFamily: "Manrope,Inter,sans-serif", fontWeight: 800, fontSize: 30, lineHeight: "36px", letterSpacing: "-0.75px", color: "#2B3437" }}>
                 Shooting Day {dayIndex}
               </span>
-              <div className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full" style={{ background: "#16A34A" }}>
-                <div className="rounded-full bg-white" style={{ width: 10, height: 10 }} />
-                <span style={{ fontFamily: "Inter,sans-serif", fontWeight: 700, fontSize: 10, letterSpacing: "0.5px", textTransform: "uppercase", color: "#FFFFFF" }}>
-                  Published
-                </span>
-              </div>
+              {(() => {
+                const s = (day.status ?? "").toLowerCase();
+                const cfg = s === "completed"
+                  ? { bg: "#16A34A", label: "Completed" }
+                  : s === "in_progress" || s === "in progress"
+                  ? { bg: "#2563EB", label: "In Progress" }
+                  : { bg: "#7C3AED", label: "Planned" };
+                return (
+                  <div className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full" style={{ background: cfg.bg }}>
+                    <div className="rounded-full bg-white" style={{ width: 10, height: 10 }} />
+                    <span style={{ fontFamily: "Inter,sans-serif", fontWeight: 700, fontSize: 10, letterSpacing: "0.5px", textTransform: "uppercase", color: "#FFFFFF" }}>
+                      {cfg.label}
+                    </span>
+                  </div>
+                );
+              })()}
             </div>
 
             {/* Date + location */}
             <div className="flex items-center gap-2">
               <span style={{ fontFamily: "Inter,sans-serif", fontWeight: 700, fontSize: 14, color: "#2B3437" }}>{dateLabel}</span>
               <span style={{ color: "rgba(171,179,183,0.6)", fontWeight: 600, fontSize: 14 }}>·</span>
-              <span style={{ fontFamily: "Inter,sans-serif", fontWeight: 500, fontSize: 12, color: "#586064" }}>{location}</span>
+              <span style={{ fontFamily: "Inter,sans-serif", fontWeight: 500, fontSize: 12, color: "#586064" }}>{locations.length > 0 ? locations.map((l: any) => l.name).filter(Boolean).join(", ") : location}</span>
             </div>
 
             {/* Call-sheet tab switcher */}
             <div className="flex items-center gap-1" style={{ background: "#F3F4F6", borderRadius: 10, padding: "4px 4px 4px 4px", width: "fit-content" }}>
-              {callSheetOptions.map((cs) => {
+              {callSheetOptions.map((cs: any) => {
                 const active = cs.id === activeCSId;
                 const timeLabel = `${fmtTime(cs.from_time ?? "")}–${fmtTime(cs.to_time ?? "")}`;
                 return (
@@ -271,16 +281,17 @@ export default function TrackStatusModal({ day, dayIndex, location, onClose, onD
           <div className="flex flex-col gap-4 p-5">
 
             {/* Section 1 — Location + Sunrise/Sunset */}
-            <div className="bg-white rounded-[4px] border border-[rgba(171,179,183,0.1)] shadow-[0_1px_2px_rgba(0,0,0,0.05)] px-5 py-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3 flex-1">
-                  <MapPin style={{ width: 13, height: 17, color: "#48617E", flexShrink: 0 }} />
-                  <div className="flex flex-col">
-                    <span style={{ fontFamily: "Manrope,Inter,sans-serif", fontWeight: 800, fontSize: 16, lineHeight: "24px", color: "#1B263B" }}>{location}</span>
-                    <span style={{ fontFamily: "Inter,sans-serif", fontWeight: 500, fontSize: 10, letterSpacing: "0.5px", textTransform: "uppercase", color: "#586064" }}>Primary shoot location</span>
+            <div className="bg-white rounded-[4px] border border-[rgba(171,179,183,0.1)] shadow-[0_1px_2px_rgba(0,0,0,0.05)] px-5 py-4 flex flex-col gap-3">
+              {(locations.length > 0 ? locations : [{ name: location, address: "", city: "", state: "" }]).map((loc: any, li: number) => (
+                <div key={li} className="flex items-center justify-between">
+                  <div className="flex items-center gap-3 flex-1">
+                    <MapPin style={{ width: 13, height: 17, color: "#48617E", flexShrink: 0 }} />
+                    <div className="flex flex-col">
+                      <span style={{ fontFamily: "Manrope,Inter,sans-serif", fontWeight: 800, fontSize: 16, lineHeight: "24px", color: "#1B263B" }}>{loc.name || location}</span>
+                      <span style={{ fontFamily: "Inter,sans-serif", fontWeight: 500, fontSize: 10, letterSpacing: "0.5px", textTransform: "uppercase", color: "#586064" }}>{[loc.address, loc.city, loc.state].filter(Boolean).join(", ") || "Primary shoot location"}</span>
+                    </div>
                   </div>
-                </div>
-                <div className="flex items-center gap-6 pl-6" style={{ borderLeft: "1px solid rgba(171,179,183,0.2)" }}>
+                  {li === 0 && <div className="flex items-center gap-6 pl-6" style={{ borderLeft: "1px solid rgba(171,179,183,0.2)" }}>
                   {[{ label: "SUNRISE", time: "6:24 AM", color: "#F59E0B" }, { label: "SUNSET", time: "7:18 PM", color: "#FB923C" }].map(({ label, time, color }) => (
                     <div key={label} className="flex items-center gap-2">
                       <Sun style={{ width: 16, height: 16, color }} />
@@ -290,8 +301,9 @@ export default function TrackStatusModal({ day, dayIndex, location, onClose, onD
                       </div>
                     </div>
                   ))}
+                  </div>}
                 </div>
-              </div>
+              ))}
             </div>
 
             {/* Section 2 — Scene Breakdown (pages from breakdownScenes) */}
@@ -318,9 +330,11 @@ export default function TrackStatusModal({ day, dayIndex, location, onClose, onD
                     </div>
                   ))}
                 </div>
-                {enrichedScenes.length === 0 ? (
+                {!v2Day ? (
+                  <div className="py-4 text-center text-sm text-gray-400">Loading scenes...</div>
+                ) : enrichedScenes.length === 0 ? (
                   <div className="py-4 text-center text-sm text-gray-400">No scenes scheduled</div>
-                ) : enrichedScenes.slice(0, 5).map((pl, i) => {
+                ) : enrichedScenes.slice(0, 5).map((pl: any, i: number) => {
                   const sc = pl.breakdown;
                   if (!sc) return null;
                   const { set, intExt, dayNight } = parseSceneLabel(sc.scene_label);
@@ -436,49 +450,80 @@ export default function TrackStatusModal({ day, dayIndex, location, onClose, onD
             </div>
 
             {/* Section 4 — General Notes */}
-            <div className="bg-white rounded-[8px] border border-[rgba(171,179,183,0.1)] shadow-[0_1px_2px_rgba(0,0,0,0.05)] p-5 flex flex-col gap-2">
-              <span style={{ fontFamily: "Manrope,Inter,sans-serif", fontWeight: 700, fontSize: 16, lineHeight: "24px", color: "#1E293B" }}>General Notes / Agenda</span>
-              <div className="flex flex-col gap-3 rounded-[4px]" style={{ padding: "15px 16px 16px", background: "rgba(248,250,252,0.5)", border: "1px solid #F1F5F9" }}>
-                <span style={{ fontFamily: "Inter,sans-serif", fontWeight: 400, fontSize: 12, lineHeight: "16px", color: "#334155" }}>
-                  Review safety protocols for the chase sequence. All crew must attend the 7:00 AM safety briefing at the garage location.
-                </span>
-                <div className="flex items-center gap-2 w-fit rounded-[6px]" style={{ padding: "4px 8px", background: "#FFFFFF", border: "1px solid #E2E8F0", boxShadow: "0 1px 2px rgba(0,0,0,0.05)" }}>
-                  <Clock style={{ width: 11.67, height: 11.67, color: "#64748B" }} />
-                  <span style={{ fontFamily: "Inter,sans-serif", fontWeight: 700, fontSize: 8, letterSpacing: "-0.2px", textTransform: "uppercase", color: "#475569" }}>
-                    ADDED {dateLabel} AT 06:42 AM
+            {generalNote && (
+              <div className="bg-white rounded-[8px] border border-[rgba(171,179,183,0.1)] shadow-[0_1px_2px_rgba(0,0,0,0.05)] p-5 flex flex-col gap-2">
+                <span style={{ fontFamily: "Manrope,Inter,sans-serif", fontWeight: 700, fontSize: 16, lineHeight: "24px", color: "#1E293B" }}>General Notes / Agenda</span>
+                <div className="flex flex-col gap-3 rounded-[4px]" style={{ padding: "15px 16px 16px", background: "rgba(248,250,252,0.5)", border: "1px solid #F1F5F9" }}>
+                  <span style={{ fontFamily: "Inter,sans-serif", fontWeight: 400, fontSize: 12, lineHeight: "16px", color: "#334155" }}>
+                    {generalNote}
                   </span>
                 </div>
               </div>
-            </div>
+            )}
 
-            {/* Section 5 — Departmental Requirements */}
-            <div className="flex flex-col gap-3">
-              <div className="flex items-center gap-2 px-1">
-                <FileText style={{ width: 12, height: 13, color: "#475569" }} />
-                <span style={{ fontFamily: "Manrope,Inter,sans-serif", fontWeight: 900, fontSize: 10, lineHeight: "15px", letterSpacing: "2px", textTransform: "uppercase", color: "#64748B" }}>
-                  Departmental Requirements
-                </span>
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                {DEPT_REQS.map(dept => (
-                  <div key={dept.dept} className="bg-white rounded-[8px] border border-[rgba(171,179,183,0.1)] shadow-[0_1px_2px_rgba(0,0,0,0.05)] p-5 flex flex-col justify-between" style={{ minHeight: 140 }}>
-                    <div className="flex flex-col gap-2.5 pb-3">
-                      <div className="flex items-center gap-2">
-                        <FileText style={{ width: 15, height: 12, color: "#475569" }} />
-                        <span style={{ fontFamily: "Manrope,Inter,sans-serif", fontWeight: 700, fontSize: 13, lineHeight: "20px", letterSpacing: "0.325px", textTransform: "uppercase", color: "#1E293B" }}>{dept.dept}</span>
-                      </div>
-                      <p style={{ fontFamily: "Inter,sans-serif", fontWeight: 400, fontSize: 11, lineHeight: "14px", color: "#475569" }}>{dept.note}</p>
+            {/* Section 5 — Rental Equipment */}
+            {rentalEquipment.length > 0 && (
+              <div className="bg-white rounded-[4px] border border-[rgba(171,179,183,0.1)] shadow-[0_1px_2px_rgba(0,0,0,0.05)] p-5 flex flex-col gap-4">
+                <div className="flex items-center gap-2">
+                  <FileText style={{ width: 12, height: 12, color: "rgba(88,96,100,0.8)" }} />
+                  <span style={{ fontFamily: "Manrope,Inter,sans-serif", fontWeight: 700, fontSize: 10, lineHeight: "15px", letterSpacing: "2px", textTransform: "uppercase", color: "rgba(88,96,100,0.8)" }}>
+                    Rental Equipment
+                  </span>
+                </div>
+                {rentalEquipment.map((rental: any, ri: number) => (
+                  <div key={rental.id ?? ri} className="flex flex-col gap-2">
+                    <span style={{ fontFamily: "Inter,sans-serif", fontWeight: 600, fontSize: 12, color: "#2B3437" }}>
+                      {rental.agency_name || (rental.agency ? `Agency ${String(rental.agency).slice(0, 8)}` : `Rental ${ri + 1}`)}
+                    </span>
+                    <div className="flex flex-col gap-1">
+                      {(rental.items ?? []).length === 0 ? (
+                        <span style={{ fontFamily: "Inter,sans-serif", fontWeight: 400, fontSize: 12, color: "#94A3B8" }}>No items listed</span>
+                      ) : (rental.items ?? []).map((item: any) => (
+                        <div key={item.id} className="flex items-center justify-between" style={{ padding: "6px 0", borderBottom: "1px solid #F1F4F6" }}>
+                          <span style={{ fontFamily: "Inter,sans-serif", fontWeight: 400, fontSize: 13, color: "#586064" }}>{item.name}</span>
+                          <span style={{ fontFamily: "Inter,sans-serif", fontWeight: 600, fontSize: 13, color: "#2B3437" }}>×{item.quantity}</span>
+                        </div>
+                      ))}
                     </div>
-                    {dept.file && (
-                      <div className="flex items-center gap-1.5 w-fit rounded-[2px]" style={{ padding: "2px 6px", background: "#F8FAFC", border: "1px solid #F1F5F9" }}>
-                        <Download style={{ width: 9, height: 9, color: "#94A3B8" }} />
-                        <span style={{ fontFamily: "Inter,sans-serif", fontWeight: 700, fontSize: 8, lineHeight: "12px", letterSpacing: "-0.2px", textTransform: "uppercase", color: "#64748B" }}>{dept.file}</span>
-                      </div>
-                    )}
                   </div>
                 ))}
               </div>
-            </div>
+            )}
+
+            {/* Section 6 — Departmental Requirements */}
+            {deptReqs.length > 0 && (
+              <div className="flex flex-col gap-3">
+                <div className="flex items-center gap-2 px-1">
+                  <FileText style={{ width: 12, height: 13, color: "#475569" }} />
+                  <span style={{ fontFamily: "Manrope,Inter,sans-serif", fontWeight: 900, fontSize: 10, lineHeight: "15px", letterSpacing: "2px", textTransform: "uppercase", color: "#64748B" }}>
+                    Departmental Requirements
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  {deptReqs.map((dept: any) => (
+                    <div key={dept.id} className="bg-white rounded-[8px] border border-[rgba(171,179,183,0.1)] shadow-[0_1px_2px_rgba(0,0,0,0.05)] p-5 flex flex-col justify-between" style={{ minHeight: 120 }}>
+                      <div className="flex flex-col gap-2.5 pb-3">
+                        <div className="flex items-center gap-2">
+                          <FileText style={{ width: 15, height: 12, color: "#475569" }} />
+                          <span style={{ fontFamily: "Manrope,Inter,sans-serif", fontWeight: 700, fontSize: 13, lineHeight: "20px", letterSpacing: "0.325px", textTransform: "uppercase", color: "#1E293B" }}>{dept.name}</span>
+                        </div>
+                        {dept.description && (
+                          <p style={{ fontFamily: "Inter,sans-serif", fontWeight: 400, fontSize: 11, lineHeight: "14px", color: "#475569" }}>{dept.description}</p>
+                        )}
+                      </div>
+                      {(dept.document_files ?? []).map((file: any, fi: number) => (
+                        <div key={fi} className="flex items-center gap-1.5 w-fit rounded-[2px]" style={{ padding: "2px 6px", background: "#F8FAFC", border: "1px solid #F1F5F9" }}>
+                          <Download style={{ width: 9, height: 9, color: "#94A3B8" }} />
+                          <span style={{ fontFamily: "Inter,sans-serif", fontWeight: 700, fontSize: 8, lineHeight: "12px", letterSpacing: "-0.2px", textTransform: "uppercase", color: "#64748B" }}>
+                            {typeof file === "string" ? file : file?.name ?? "File"}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
           </div>
         </div>

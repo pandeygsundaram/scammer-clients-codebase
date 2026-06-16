@@ -2,39 +2,28 @@
 
 import { useEffect, useRef, useState } from "react";
 import { X, Search, Check, Calendar, MessageCircle } from "lucide-react";
-import { useGetTalentsQuery } from "@/features/audition/lib/api/queries";
-import { addMonths, format } from "date-fns";
+import { format, addMonths } from "date-fns";
+import apiClient from "@/lib/api-client";
+import { DJANGO_STRIPBOARD } from "@/lib/apiRoutes";
 import AvailabilityCalendarPopup from "@/components/schedule/stripboard/AvailabilityCalendarPopup";
 import TalentChatPopup from "@/components/schedule/stripboard/TalentChatPopup";
 
 interface TalentBudgetPickerProps {
   open: boolean;
+  /** "talent" = user-list API, "budget" = budget-listing API */
+  mode?: "talent" | "budget";
+  movieId?: string;
   onClose: () => void;
   onConfirm: (selectedTalents: any[]) => void;
   onOpenChat?: (talent: any) => void;
 }
 
-function availabilityStatus(seed: string, dayNum: number): "available" | "tentative" | "booked" | "leave" {
-  const base = seed.split("").reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
-  const v = (base + dayNum * 17) % 10;
-  if (v < 4) return "available";
-  if (v < 6) return "tentative";
-  if (v < 8) return "booked";
-  return "leave";
-}
-
-function availabilityColor(status: "available" | "tentative" | "booked" | "leave") {
-  if (status === "available") return "bg-emerald-400 text-white";
-  if (status === "tentative") return "bg-amber-400 text-zinc-900";
-  if (status === "booked") return "bg-red-400 text-white";
-  return "bg-zinc-400 text-white";
-}
-
-export default function TalentBudgetPicker({ open, onClose, onConfirm, onOpenChat }: TalentBudgetPickerProps) {
+export default function TalentBudgetPicker({ open, mode = "talent", movieId, onClose, onConfirm, onOpenChat }: TalentBudgetPickerProps) {
   const pickerContainerRef = useRef<HTMLDivElement | null>(null);
   const [search, setSearch] = useState("");
-  const [pickerType, setPickerType] = useState<"All" | "cast" | "crew">("All");
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [talents, setTalents] = useState<any[]>([]);
+  const [loading, setLoading] = useState(false);
   const [monthOffsetByTalent, setMonthOffsetByTalent] = useState<Record<string, number>>({});
   const [activeCalendarTalentId, setActiveCalendarTalentId] = useState<string | null>(null);
   const [calendarAnchor, setCalendarAnchor] = useState<{ left: number; top: number } | null>(null);
@@ -42,15 +31,38 @@ export default function TalentBudgetPicker({ open, onClose, onConfirm, onOpenCha
   const [pickerBounds, setPickerBounds] = useState<{ left: number; top: number; width: number; height: number } | null>(null);
 
   useEffect(() => {
+    if (!open) return;
+    setLoading(true);
+    const url = mode === "budget" && movieId
+      ? DJANGO_STRIPBOARD.budgetListing(movieId)
+      : DJANGO_STRIPBOARD.userList("cast");
+
+    apiClient.get(url)
+      .then((res: any) => {
+        const raw = res?.data?.data ?? res?.data ?? res;
+        if (mode === "budget") {
+          const cast: any[] = raw?.cast ?? [];
+          setTalents(cast);
+        } else {
+          setTalents(Array.isArray(raw) ? raw : []);
+        }
+      })
+      .catch(() => setTalents([]))
+      .finally(() => setLoading(false));
+  }, [open, mode, movieId]);
+
+  useEffect(() => {
+    if (!open) {
+      setSearch("");
+      setSelected(new Set());
+    }
+  }, [open]);
+
+  useEffect(() => {
     function syncBounds() {
       const rect = pickerContainerRef.current?.getBoundingClientRect();
       if (!rect) return;
-      setPickerBounds({
-        left: rect.left,
-        top: rect.top,
-        width: rect.width,
-        height: rect.height,
-      });
+      setPickerBounds({ left: rect.left, top: rect.top, width: rect.width, height: rect.height });
     }
     if (!open) return;
     syncBounds();
@@ -62,13 +74,11 @@ export default function TalentBudgetPicker({ open, onClose, onConfirm, onOpenCha
     };
   }, [open]);
 
-  const { data: talentData, isLoading: talentLoading } = useGetTalentsQuery({
-    page: 1,
-    search: search || undefined,
-    user_type: pickerType === "All" ? undefined : pickerType,
+  const filtered = talents.filter((t) => {
+    const name = t.name ?? t.full_name ?? t.screen_name ?? "";
+    const dept = t.department ?? t.subdepartment ?? "";
+    return `${name} ${dept}`.toLowerCase().includes(search.toLowerCase());
   });
-
-  const talents: any[] = talentData?.data?.results ?? [];
 
   function toggleSelect(talent: any) {
     const id = String(talent.id);
@@ -86,8 +96,13 @@ export default function TalentBudgetPicker({ open, onClose, onConfirm, onOpenCha
   if (!open) return null;
 
   const activeCalendarTalent = activeCalendarTalentId
-    ? talents.find((t: any) => String(t.id) === activeCalendarTalentId) ?? null
+    ? filtered.find((t: any) => String(t.id) === activeCalendarTalentId) ?? null
     : null;
+
+  const title = mode === "budget" ? "Approved Budget List" : "Talent Database";
+  const subtitle = mode === "budget"
+    ? "Select cast from your approved budget"
+    : "Select and manage cast allocation for this schedule";
 
   return (
     <div className="fixed inset-0 z-[60] bg-black/10 backdrop-blur-[1px] p-6 flex items-start justify-center">
@@ -95,8 +110,8 @@ export default function TalentBudgetPicker({ open, onClose, onConfirm, onOpenCha
         <div className="px-5 py-4 border-b border-zinc-200">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-xl font-bold text-zinc-900 leading-tight">Master Budget 1</p>
-              <p className="text-xs text-zinc-500">Select and manage cast crew allocation for this schedule</p>
+              <p className="text-xl font-bold text-zinc-900 leading-tight">{title}</p>
+              <p className="text-xs text-zinc-500">{subtitle}</p>
             </div>
             <button
               onClick={onClose}
@@ -115,27 +130,22 @@ export default function TalentBudgetPicker({ open, onClose, onConfirm, onOpenCha
               className="w-full pl-8 pr-3 h-9 text-sm bg-zinc-50 border border-zinc-200 rounded-lg outline-none focus:bg-white focus:border-blue-300 transition"
             />
           </div>
-          <div className="mt-2 flex items-center gap-1.5 overflow-x-auto pb-1">
-            <button
-              onClick={() => setPickerType("All")}
-              className={`px-3 py-1 rounded-lg text-xs font-semibold whitespace-nowrap border ${pickerType === "All" ? "bg-zinc-900 text-white border-zinc-900" : "bg-white text-zinc-600 border-zinc-200 hover:bg-zinc-100"}`}
-            >
-              All
-            </button>
-            {Array.from(new Set(talents.map((t: any) => t.user?.department).filter(Boolean))).slice(0, 7).map((dept) => (
-              <span key={String(dept)} className="px-3 py-1 rounded-lg text-xs font-semibold whitespace-nowrap border border-zinc-200 text-zinc-600 bg-white">
-                {String(dept)}
-              </span>
-            ))}
-          </div>
         </div>
 
         <div className="flex items-center justify-between px-5 pt-3">
           <span className="text-[11px] font-bold text-zinc-500 uppercase tracking-wider">
-            {talentLoading ? "Loading…" : `${talents.length} Results`}
+            {loading ? "Loading…" : `${filtered.length} Results`}
           </span>
           <button
-            onClick={() => setSelected(new Set(talents.map((t) => String(t.id))))}
+            onClick={() => {
+              filtered.forEach((t) => {
+                const id = String(t.id);
+                if (!selected.has(id)) {
+                  setSelected((prev) => new Set([...prev, id]));
+                  onConfirm([t]);
+                }
+              });
+            }}
             className="text-[11px] font-bold text-blue-600 hover:text-blue-700 uppercase tracking-wider cursor-pointer"
           >
             Select All
@@ -143,17 +153,25 @@ export default function TalentBudgetPicker({ open, onClose, onConfirm, onOpenCha
         </div>
 
         <div className="flex-1 overflow-y-auto px-5 py-3 space-y-2">
-          {talentLoading ? (
+          {loading ? (
             <div className="flex items-center justify-center h-full text-sm text-zinc-400">Loading…</div>
-          ) : talents.length === 0 ? (
+          ) : filtered.length === 0 ? (
             <div className="flex items-center justify-center h-full text-sm text-zinc-400">No results found</div>
-          ) : talents.map((talent: any) => {
+          ) : filtered.map((talent: any) => {
             const id = String(talent.id);
             const isSelected = selected.has(id);
             const photo = talent.image || null;
-            const name = talent.screen_name || "Unnamed";
-            const role = talent.user?.department ?? (talent.user_type === "cast" ? "Cast" : talent.user_type === "crew" ? "Crew" : talent.user_type ?? "—");
-            const initials = name.split(" ").map((n: string) => n[0]).join("").slice(0, 2).toUpperCase();
+            const name = talent.name || talent.full_name || talent.screen_name || "Unnamed";
+            const dept = talent.department ?? talent.subdepartment ?? "—";
+            const inits = name.split(" ").map((n: string) => n[0]).join("").slice(0, 2).toUpperCase();
+
+            // Build availability map for the calendar strip
+            const availMap: Record<string, boolean> = {};
+            if (talent.availability) {
+              Object.entries(talent.availability).forEach(([date, info]: [string, any]) => {
+                availMap[date] = info?.is_available ?? true;
+              });
+            }
 
             return (
               <div
@@ -166,12 +184,12 @@ export default function TalentBudgetPicker({ open, onClose, onConfirm, onOpenCha
                     <div className="h-8 w-8 rounded-full overflow-hidden bg-zinc-100 ring-1 ring-zinc-200 shrink-0 flex items-center justify-center">
                       {photo
                         ? <img src={photo} alt={name} className="h-full w-full object-cover" />
-                        : <span className="text-xs font-bold text-zinc-500">{initials}</span>
+                        : <span className="text-xs font-bold text-zinc-500">{inits}</span>
                       }
                     </div>
                     <div className="min-w-0">
                       <p className="text-[13px] font-bold text-zinc-900 truncate">{name}</p>
-                      <p className="text-[12px] font-medium text-zinc-600 truncate">{role}</p>
+                      <p className="text-[12px] font-medium text-zinc-600 truncate">{dept}</p>
                     </div>
                     <div className="w-px h-6 bg-zinc-200 mx-1" />
                     <div className="flex items-center gap-2 text-zinc-400 ml-1">
@@ -183,9 +201,7 @@ export default function TalentBudgetPicker({ open, onClose, onConfirm, onOpenCha
                           setActiveCalendarTalentId((prev) => (prev === id ? null : id));
                         }}
                         className={`h-6 w-6 rounded-full flex items-center justify-center transition cursor-pointer ${
-                          activeCalendarTalentId === id
-                            ? "bg-zinc-800 text-white"
-                            : "hover:bg-zinc-100 hover:text-zinc-700"
+                          activeCalendarTalentId === id ? "bg-zinc-800 text-white" : "hover:bg-zinc-100 hover:text-zinc-700"
                         }`}
                         title="View calendar"
                       >
@@ -198,9 +214,7 @@ export default function TalentBudgetPicker({ open, onClose, onConfirm, onOpenCha
                           onOpenChat?.(talent);
                         }}
                         className={`relative h-7 w-7 rounded-full flex items-center justify-center transition-all ${
-                          activeChatTalentId === id
-                            ? "bg-blue-500 text-white"
-                            : "text-zinc-400 hover:text-blue-600 hover:bg-blue-100/50"
+                          activeChatTalentId === id ? "bg-blue-500 text-white" : "text-zinc-400 hover:text-blue-600 hover:bg-blue-100/50"
                         }`}
                         title={activeChatTalentId === id ? "Close chat" : "Open chat"}
                       >
@@ -213,91 +227,58 @@ export default function TalentBudgetPicker({ open, onClose, onConfirm, onOpenCha
                   </div>
                 </div>
 
-                <div className="mt-2 pt-2 border-t border-zinc-100">
-                  <div className="flex items-center justify-between mb-1">
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-[10px] font-bold text-zinc-600 uppercase tracking-wider">
-                        {format(
-                          addMonths(
-                            new Date(new Date().getFullYear(), new Date().getMonth(), 1),
-                            monthOffsetByTalent[id] ?? 0
-                          ),
-                          "MMM yyyy"
-                        )}
-                      </span>
-                      <div className="inline-flex items-center rounded-md border border-zinc-200 bg-white overflow-hidden">
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setMonthOffsetByTalent((prev) => ({ ...prev, [id]: (prev[id] ?? 0) - 1 }));
-                          }}
-                          className="h-4.5 w-4.5 text-[10px] font-bold text-zinc-500 hover:text-zinc-800 hover:bg-zinc-50 leading-none cursor-pointer"
-                          aria-label="Previous month"
-                        >
-                          &lt;
-                        </button>
-                        <div className="h-4.5 w-px bg-zinc-200" />
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setMonthOffsetByTalent((prev) => ({ ...prev, [id]: (prev[id] ?? 0) + 1 }));
-                          }}
-                          className="h-4.5 w-4.5 text-[10px] font-bold text-zinc-500 hover:text-zinc-800 hover:bg-zinc-50 leading-none cursor-pointer"
-                          aria-label="Next month"
-                        >
-                          &gt;
-                        </button>
+                {/* Availability strip */}
+                {Object.keys(availMap).length > 0 && (
+                  <div className="mt-2 pt-2 border-t border-zinc-100">
+                    <div className="flex items-center justify-between mb-1">
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-[10px] font-bold text-zinc-600 uppercase tracking-wider">
+                          {format(
+                            addMonths(new Date(new Date().getFullYear(), new Date().getMonth(), 1), monthOffsetByTalent[id] ?? 0),
+                            "MMM yyyy"
+                          )}
+                        </span>
+                        <div className="inline-flex items-center rounded-md border border-zinc-200 bg-white overflow-hidden">
+                          <button
+                            onClick={(e) => { e.stopPropagation(); setMonthOffsetByTalent((prev) => ({ ...prev, [id]: (prev[id] ?? 0) - 1 })); }}
+                            className="h-4.5 w-4.5 text-[10px] font-bold text-zinc-500 hover:text-zinc-800 hover:bg-zinc-50 leading-none cursor-pointer"
+                          >&lt;</button>
+                          <div className="h-4.5 w-px bg-zinc-200" />
+                          <button
+                            onClick={(e) => { e.stopPropagation(); setMonthOffsetByTalent((prev) => ({ ...prev, [id]: (prev[id] ?? 0) + 1 })); }}
+                            className="h-4.5 w-4.5 text-[10px] font-bold text-zinc-500 hover:text-zinc-800 hover:bg-zinc-50 leading-none cursor-pointer"
+                          >&gt;</button>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2 text-[9px] font-bold text-zinc-500">
+                        <span className="inline-flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-[1px] bg-emerald-400" />Available</span>
+                        <span className="inline-flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-[1px] bg-red-400" />Unavailable</span>
                       </div>
                     </div>
-                    <div className="flex items-center gap-2 text-[9px] font-bold text-zinc-500">
-                      <span className="inline-flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-[1px] bg-emerald-400" />Available</span>
-                      <span className="inline-flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-[1px] bg-amber-400" />Tentative</span>
-                      <span className="inline-flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-[1px] bg-red-400" />Booked</span>
-                      <span className="inline-flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-[1px] bg-zinc-400" />On Leave</span>
+                    <div className="flex gap-[1px] w-full">
+                      {Array.from({ length: 31 }, (_, i) => {
+                        const rowMonth = addMonths(new Date(new Date().getFullYear(), new Date().getMonth(), 1), monthOffsetByTalent[id] ?? 0);
+                        const dayDate = new Date(rowMonth.getFullYear(), rowMonth.getMonth(), i + 1);
+                        const dateStr = format(dayDate, "yyyy-MM-dd");
+                        const isAvail = availMap[dateStr] !== false;
+                        const isToday = dateStr === format(new Date(), "yyyy-MM-dd");
+                        return (
+                          <div
+                            key={i}
+                            title={`${dateStr} — ${isAvail ? "Available" : "Unavailable"}`}
+                            className={`flex-1 h-[14px] rounded-[1px] flex items-center justify-center text-[8px] font-bold tabular-nums select-none transition-all ${isAvail ? "bg-emerald-400 text-white" : "bg-red-400 text-white"} ${isToday ? "ring-2 ring-zinc-900 ring-offset-[1px] z-10 scale-110" : ""}`}
+                          >
+                            {i + 1}
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
-                  <div className="flex gap-[1px] w-full">
-                    {Array.from({ length: 31 }, (_, i) => i + 1).map((d) => {
-                      const status = availabilityStatus(id, d);
-                      const rowMonth = addMonths(
-                        new Date(new Date().getFullYear(), new Date().getMonth(), 1),
-                        monthOffsetByTalent[id] ?? 0
-                      );
-                      const dayDate = new Date(rowMonth.getFullYear(), rowMonth.getMonth(), d);
-                      const now = new Date();
-                      const isToday =
-                        dayDate.getDate() === now.getDate() &&
-                        dayDate.getMonth() === now.getMonth() &&
-                        dayDate.getFullYear() === now.getFullYear();
-                      const label = `${format(rowMonth, "MMM")} ${d} — ${
-                        status.charAt(0).toUpperCase() + status.slice(1)
-                      }`;
-                      return (
-                        <div
-                          key={`${id}-${d}`}
-                          title={label}
-                          className={`flex-1 h-[14px] rounded-[1px] flex items-center justify-center text-[8px] font-bold tabular-nums select-none transition-all ${
-                            availabilityColor(status)
-                          } ${
-                            isToday
-                              ? "ring-2 ring-zinc-900 ring-offset-[1px] z-10 scale-110"
-                              : ""
-                          }`}
-                        >
-                          {d}
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
+                )}
               </div>
             );
           })}
         </div>
-
-        {/* <div className="px-5 pb-4 text-[10px] text-zinc-500 font-medium">
-          Selected members are added to call sheet automatically.
-        </div> */}
       </div>
 
       <AvailabilityCalendarPopup
@@ -307,14 +288,8 @@ export default function TalentBudgetPicker({ open, onClose, onConfirm, onOpenCha
           activeCalendarTalent
             ? {
                 id: String(activeCalendarTalent.id),
-                name: activeCalendarTalent.screen_name || "Unnamed",
-                role:
-                  activeCalendarTalent.user?.department ??
-                  (activeCalendarTalent.user_type === "cast"
-                    ? "Cast"
-                    : activeCalendarTalent.user_type === "crew"
-                    ? "Crew"
-                    : activeCalendarTalent.user_type ?? "—"),
+                name: activeCalendarTalent.name || activeCalendarTalent.full_name || "Unnamed",
+                role: activeCalendarTalent.department ?? "—",
                 image: activeCalendarTalent.image || null,
               }
             : null
@@ -328,14 +303,12 @@ export default function TalentBudgetPicker({ open, onClose, onConfirm, onOpenCha
         talent={
           activeChatTalentId
             ? (() => {
-                const t = talents.find((tal: any) => String(tal.id) === activeChatTalentId);
+                const t = filtered.find((tal: any) => String(tal.id) === activeChatTalentId);
                 if (!t) return null;
                 return {
                   id: String(t.id),
-                  name: t.screen_name || "Unnamed",
-                  role:
-                    t.user?.department ??
-                    (t.user_type === "cast" ? "Cast" : t.user_type === "crew" ? "Crew" : t.user_type ?? "—"),
+                  name: t.name || t.full_name || "Unnamed",
+                  role: t.department ?? "—",
                   image: t.image || null,
                 };
               })()
