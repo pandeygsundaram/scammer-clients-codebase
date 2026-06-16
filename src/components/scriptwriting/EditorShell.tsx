@@ -211,7 +211,7 @@ export const EditorShell = ({
             {/* Main Editor Area */}
             <div className="flex-1 flex flex-col min-w-0 relative">
                 {/* Top Bar */}
-                <div className="sticky top-0 z-30 h-16 bg-white border-t border-gray-200 flex items-center justify-between gap-2 px-3 sm:px-6 overflow-x-auto">
+                <div className="sticky top-0 z-30 h-16 bg-white border-t border-gray-200 flex items-center justify-between gap-2 px-3 sm:px-6">
                     {/* Left: screenplay name and save icon */}
 
                     <div className="flex items-center gap-2 sm:space-x-3 shrink-0">
