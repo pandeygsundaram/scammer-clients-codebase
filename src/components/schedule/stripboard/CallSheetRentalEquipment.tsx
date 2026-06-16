@@ -276,29 +276,40 @@ export default function CallSheetRentalEquipment({ dayId, callSheetId, serverRen
 
   function addAgencyFromPicker(agency: ApiAgency) {
     if (addedAgencyIds.has(agency.agencyId)) return;
-    setAddedAgencyIds((prev) => new Set([...prev, agency.agencyId]));
-    const newId = `${agency.agencyId}-${Date.now()}`;
-    const initialItems = [{ id: `${newId}-item`, name: "", qty: "1" }];
-    setManualRentalAgencies((prev) => [
-      ...prev,
-      { id: newId, agencyId: agency.agencyId, initials: agency.initials, name: agency.name, items: initialItems },
-    ]);
-    // POST to API immediately with empty items — user fills in items locally
-    if (callSheetId) {
-      apiClient.post(DJANGO_STRIPBOARD.stripboardRental(), {
-        call_sheet: callSheetId,
-        agency: agency.agencyId,
-        items: [],
-      }).then(() => toast.success(`${agency.name} added to rental`))
-        .catch(() => toast.error("Failed to add agency"));
-    } else {
+    if (!callSheetId) {
+      const newId = `${agency.agencyId}-${Date.now()}`;
+      setAddedAgencyIds((prev) => new Set([...prev, agency.agencyId]));
+      setManualRentalAgencies((prev) => [...prev, { id: newId, agencyId: agency.agencyId, initials: agency.initials, name: agency.name, items: [{ id: `${newId}-item`, name: "", qty: "1" }] }]);
       toast.success(`${agency.name} added`);
+      return;
     }
+    apiClient.post(DJANGO_STRIPBOARD.stripboardRental(), {
+      call_sheet: callSheetId,
+      agency: agency.agencyId,
+      items: [],
+    }).then((res: any) => {
+      const serverId = String(res?.data?.id ?? res?.data?.data?.id ?? `${agency.agencyId}-${Date.now()}`);
+      setAddedAgencyIds((prev) => new Set([...prev, agency.agencyId]));
+      setManualRentalAgencies((prev) => [...prev, { id: serverId, agencyId: agency.agencyId, initials: agency.initials, name: agency.name, items: [{ id: `${serverId}-item`, name: "", qty: "1" }] }]);
+      toast.success(`${agency.name} added to rental`);
+    }).catch(() => toast.error("Failed to add agency"));
   }
 
   function removeAgencyFromPicker(agency: ApiAgency) {
-    setAddedAgencyIds((prev) => { const next = new Set(prev); next.delete(agency.agencyId); return next; });
-    setManualRentalAgencies((prev) => prev.filter((a) => a.agencyId !== agency.agencyId));
+    const existing = manualRentalAgencies.find((a) => a.agencyId === agency.agencyId);
+    if (!existing) return;
+    if (callSheetId) {
+      apiClient.delete(DJANGO_STRIPBOARD.stripboardRentalDelete(existing.id))
+        .then(() => {
+          setAddedAgencyIds((prev) => { const next = new Set(prev); next.delete(agency.agencyId); return next; });
+          setManualRentalAgencies((prev) => prev.filter((a) => a.agencyId !== agency.agencyId));
+          toast.success(`${agency.name} removed`);
+        })
+        .catch(() => toast.error("Failed to remove agency"));
+    } else {
+      setAddedAgencyIds((prev) => { const next = new Set(prev); next.delete(agency.agencyId); return next; });
+      setManualRentalAgencies((prev) => prev.filter((a) => a.agencyId !== agency.agencyId));
+    }
   }
 
   function addManualRentalAgency() {
@@ -312,10 +323,18 @@ export default function CallSheetRentalEquipment({ dayId, callSheetId, serverRen
 
   function removeManualRentalAgency(id: string) {
     const agency = manualRentalAgencies.find((a) => a.id === id);
-    if (agency?.agencyId) {
-      setAddedAgencyIds((prev) => { const next = new Set(prev); next.delete(agency.agencyId!); return next; });
+    if (callSheetId) {
+      apiClient.delete(DJANGO_STRIPBOARD.stripboardRentalDelete(id))
+        .then(() => {
+          if (agency?.agencyId) setAddedAgencyIds((prev) => { const next = new Set(prev); next.delete(agency.agencyId!); return next; });
+          setManualRentalAgencies((prev) => prev.filter((a) => a.id !== id));
+          toast.success("Agency removed");
+        })
+        .catch(() => toast.error("Failed to remove agency"));
+    } else {
+      if (agency?.agencyId) setAddedAgencyIds((prev) => { const next = new Set(prev); next.delete(agency.agencyId!); return next; });
+      setManualRentalAgencies((prev) => prev.filter((a) => a.id !== id));
     }
-    setManualRentalAgencies((prev) => prev.filter((a) => a.id !== id));
   }
 
   function addManualRentalItem(agencyId: string) {
@@ -333,10 +352,20 @@ export default function CallSheetRentalEquipment({ dayId, callSheetId, serverRen
   }
 
   function removeManualRentalItem(agencyId: string, itemId: string) {
-    setManualRentalAgencies((prev) => prev.map((a) => a.id === agencyId
+    const updated = manualRentalAgencies.map((a) => a.id === agencyId
       ? { ...a, items: a.items.filter((item) => item.id !== itemId) }
       : a
-    ));
+    );
+    setManualRentalAgencies(updated);
+    if (callSheetId) {
+      const agency = updated.find((a) => a.id === agencyId);
+      if (agency) {
+        apiClient.patch(DJANGO_STRIPBOARD.stripboardRental(), {
+          id: agencyId,
+          items: agency.items.map((item) => ({ name: item.name, quantity: item.qty })),
+        }).catch(() => toast.error("Failed to update items"));
+      }
+    }
   }
 
   return (

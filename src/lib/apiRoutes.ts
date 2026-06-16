@@ -276,6 +276,7 @@ export const DJANGO_STRIPBOARD = {
   // Rentals, attachments, notes, and departments
   agencyListing: () => `${DJANGO_BASE}/api/accounts/agency-listing/`,
   stripboardRental: () => `${DJANGO_BASE}/api/stripboard/striboard-rental/`,
+  stripboardRentalDelete: (id: string) => `${DJANGO_BASE}/api/stripboard/striboard-rental/?id=${id}`,
   stripboardAttachment: () => `${DJANGO_BASE}/api/stripboard/striboard-attachment/`,
   stripboardDepartments: () => `${DJANGO_BASE}/api/stripboard/striboard-departments/`,
 
