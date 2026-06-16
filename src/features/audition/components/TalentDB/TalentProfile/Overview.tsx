@@ -92,9 +92,8 @@ export default function Overview({ userData }: any) {
   const languages = userData?.skills?.language_skill || [];
 
   // Manager / Agent details — pulled from the cast/crew settings'
-  // `contact_person*` fields. `contact_person_agency` is FE-only today
-  // (the BE doesn't ship an agency field for the manager — flagged as a
-  // gap; renders only if the BE later adds it).
+  // `contact_person*` fields. BE now persists `contact_person_agency`,
+  // `contact_person_state` (UUID) and `contact_person_city` on GET + PATCH.
   const managerName = userData?.contact_person;
   const managerRole = userData?.contact_person_designation;
   const managerPhone = userData?.contact_person_phone;

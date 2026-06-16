@@ -221,6 +221,9 @@ export function transformBaseProfileToFormData(
   if (formData.agency_showreel)
     data.append("agency_showreel", formData.agency_showreel);
   if (formData.other_link) data.append("other_link", formData.other_link);
+  // Wikipedia persists under the BE key `wiki_link`.
+  if (formData.wikipedia !== undefined)
+    data.append("wiki_link", formData.wikipedia ?? "");
   if (formData.behance_dribbble)
     data.append("behance_dribbble", formData.behance_dribbble);
   if (formData.vimeo_portfolio !== undefined)

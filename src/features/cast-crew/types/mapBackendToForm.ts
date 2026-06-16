@@ -181,8 +181,9 @@ export function mapBaseFromBackend(
     website: api.website ?? "",
     agency_showreel: api.agency_showreel ?? "",
     other_link: api.other_link ?? "",
-    // FE-only field — hydrates if BE starts returning it; not sent on save.
-    wikipedia: (api as any).wikipedia ?? "",
+    // Wikipedia maps to the BE key `wiki_link` (GET + PATCH). Probe the
+    // legacy `wikipedia` key too in case an older response shape appears.
+    wikipedia: (api as any).wiki_link ?? (api as any).wikipedia ?? "",
     behance_dribbble: (api as any).behance_dribbble ?? "",
     vimeo_portfolio: (api as any).vimeo_portfolio ?? "",
 
