@@ -39,7 +39,7 @@ const MIGRATED_PREFIXES = [
 // (paid-ads, social-media, print-media/*, broadcast-media/*, etc.) used
 // to live here too — they've since moved under /budget/marketing/* (see
 // MIGRATED_PREFIXES) so only the script editor remains.
-const MIGRATED_SCRIPT_SUBROUTES = ["write"];
+const MIGRATED_SCRIPT_SUBROUTES = ["write", "docs"];
 
 function isMigratedPath(pathname: string): boolean {
   // Dashboard

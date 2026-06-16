@@ -74,7 +74,12 @@ export default function ExpFilm({ userData }: any) {
     (edu: any) => edu?.qualification || edu?.college || edu?.year,
   );
 
-  const showSection = hasSpecialSkills || hasEducation;
+  // Top-level `workshop` free-text from the cast/crew settings'
+  // "Workshops, Training and Certifications" field.
+  const workshopText = (userData?.workshop ?? "").trim();
+  const hasWorkshop = !!workshopText;
+
+  const showSection = hasSpecialSkills || hasEducation || hasWorkshop;
 
   const SkillChip = ({ name, level }: { name: string; level?: string }) => {
     const dots = levelToDots(level);
@@ -303,9 +308,12 @@ export default function ExpFilm({ userData }: any) {
               </div>
             </div>
 
-            {/* Education Details */}
+            {/* Education Details — single card, two stacked sections:
+                the education timeline and (when present) a Workshops &
+                Certificate block sharing the same card. */}
             <div className="w-full lg:w-[273px] shrink-0">
               <div className="border border-slate-200 rounded-2xl bg-white shadow-sm h-full overflow-hidden">
+                {/* Section 1 — Education Details */}
                 <div className="px-6 py-4 border-b border-slate-100">
                   <h4 className="text-[19px] font-bold text-slate-900">
                     Education Details
@@ -346,6 +354,22 @@ export default function ExpFilm({ userData }: any) {
                   )}
                   </div>
                 </div>
+
+                {/* Section 2 — Workshops & Certificate (same card) */}
+                {hasWorkshop && (
+                  <>
+                    <div className="px-6 py-4 border-b border-slate-100">
+                      <h4 className="text-[19px] font-bold text-slate-900">
+                        Workshops &amp; Certificate
+                      </h4>
+                    </div>
+                    <div className="px-6 py-5">
+                      <p className="text-[14px] text-slate-600 leading-relaxed whitespace-pre-line">
+                        {workshopText}
+                      </p>
+                    </div>
+                  </>
+                )}
               </div>
             </div>
           </div>

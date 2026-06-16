@@ -62,6 +62,40 @@ export type SceneGroup = {
   lines: string[];
 };
 
+// Screenplay Docs workspace (StudioBinder-style documents + folders)
+
+/** Generic DRF paginated response shape. */
+export interface Paginated<T> {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: T[];
+}
+
+export interface ScreenplayDoc {
+  id: string;
+  screenplay: string;
+  folder: string | null;
+  title: string;
+  content: string | null;
+  order_index: number;
+  is_pinned: boolean;
+}
+
+export interface ScreenplayDocFolder {
+  id: string;
+  screenplay: string;
+  parent: string | null;
+  name: string;
+  order_index: number;
+}
+
+/** Folder enriched with its children for recursive tree rendering. */
+export interface FolderNode extends ScreenplayDocFolder {
+  children: FolderNode[];
+  docs: ScreenplayDoc[];
+}
+
 export type ExtendedSession = {
   user: {
     id: string;

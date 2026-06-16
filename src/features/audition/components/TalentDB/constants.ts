@@ -135,6 +135,18 @@ export const SOCIAL_LINKS = [
     accentColor: "text-amber-600",
   },
   {
+    key: "wiki_link",
+    label: "Wikipedia",
+    subLabel: "View Article",
+    getUrl: (u: any) => u?.wiki_link || null,
+    icon: Globe,
+    hoverBg: "hover:bg-stone-50",
+    hoverBorder: "hover:border-stone-200",
+    accentBg: "bg-stone-100",
+    accentHoverBg: "group-hover:bg-stone-200",
+    accentColor: "text-stone-700",
+  },
+  {
     key: "other_link",
     label: "Other Link",
     subLabel: "Open Link",

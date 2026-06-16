@@ -24,6 +24,11 @@ export interface ApiUserAccountResponse {
   contact_person_designation: string | null;
   contact_person_email: string | null;
   contact_person_phone: string | null;
+  // Manager & Agent — now persisted by BE (GET + PATCH). `state` ships as a
+  // UUID, `city` as a free-text string, `agency` as free-text.
+  contact_person_agency: string | null;
+  contact_person_state: string | null;
+  contact_person_city: string | null;
   website: string;
   linkedin_page: string;
   instagram: string;
@@ -33,6 +38,7 @@ export interface ApiUserAccountResponse {
   behance_dribbble: string | null;
   agency_showreel: string;
   other_link: string;
+  wiki_link: string | null;
   profile_completion_percentage: number;
   workshop: string | null;
   willing_relocate: string | null;

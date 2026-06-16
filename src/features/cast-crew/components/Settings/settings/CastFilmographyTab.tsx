@@ -77,6 +77,16 @@ const MONTHS: LookupOption[] = [
   "JUL", "AUG", "SEP", "OCT", "NOV", "DEC",
 ].map((m) => ({ id: m, name: m }));
 
+// Expand the stored 3-letter month code (e.g. "OCT") to the full
+// uppercase name the list view's date block shows (e.g. "OCTOBER").
+const MONTH_FULL: Record<string, string> = {
+  JAN: "JANUARY", FEB: "FEBRUARY", MAR: "MARCH", APR: "APRIL",
+  MAY: "MAY", JUN: "JUNE", JUL: "JULY", AUG: "AUGUST",
+  SEP: "SEPTEMBER", OCT: "OCTOBER", NOV: "NOVEMBER", DEC: "DECEMBER",
+};
+const monthFull = (m?: string): string =>
+  m ? (MONTH_FULL[m.toUpperCase()] ?? m.toUpperCase()) : "";
+
 const ROLE_FALLBACK: LookupOption[] = [
   { id: "Lead", name: "Lead" },
   { id: "Supporting", name: "Supporting" },
@@ -353,7 +363,7 @@ export function CastFilmographyTab({
         <Card className="border-zinc-200 rounded-2xl shadow-sm bg-white px-6 py-12 text-center">
           <Film className="w-10 h-10 text-zinc-300 mx-auto mb-3" />
           <p className="text-sm font-medium text-zinc-500">
-            No credits yet. Click "Add Credit" to get started.
+            No credits yet. Click &quot;Add Credit&quot; to get started.
           </p>
         </Card>
       ) : (
@@ -427,7 +437,7 @@ export function CastFilmographyTab({
             </button>
           </div>
 
-          <div className="px-6 py-6 space-y-5 max-h-[75vh] overflow-y-auto">
+          <div className="px-6 pb-6 space-y-5 max-h-[75vh] overflow-y-auto">
             <div className="grid grid-cols-1 sm:grid-cols-12 gap-x-6 gap-y-5">
               <div className="sm:col-span-6">
                 <SelectField
@@ -683,27 +693,27 @@ function ListRow({
     <div className="group relative">
       <Card className="border-zinc-200 rounded-xl shadow-sm bg-white">
         <div className="px-5 py-4 flex items-center gap-5">
-          {/* Year block */}
+          {/* Month + Year block */}
           <div className="shrink-0 pr-5 border-r border-zinc-100">
             <p className="text-[10px] font-bold uppercase tracking-widest text-zinc-400">
-              Release
+              {monthFull(project.month) || "—"}
             </p>
             <p className="text-3xl font-bold text-zinc-900 leading-none mt-1">
               {project.year || "—"}
             </p>
           </div>
 
-          {/* Title + role */}
+          {/* Title + role name */}
           <div className="min-w-0 flex-1">
             <h4 className="text-base font-bold text-zinc-900 group-hover:text-[#2D6BE3] truncate transition-colors">
               {project.title}
             </h4>
             <div className="mt-1 flex items-center gap-2 text-sm text-zinc-500 flex-wrap">
               {project.role && <span>{project.role}</span>}
-              {project.role && category && (
+              {project.role && project.roleCategory && (
                 <span className="w-1 h-1 rounded-full bg-zinc-300" />
               )}
-              <span>{category}</span>
+              {project.roleCategory && <span>{project.roleCategory}</span>}
             </div>
           </div>
 

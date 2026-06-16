@@ -5,9 +5,10 @@ import { createEditor, Descendant, BaseEditor, Element as SlateElement, Editor, 
 import { Slate, Editable, withReact, RenderElementProps, ReactEditor, useSlateStatic } from 'slate-react';
 import { withHistory, HistoryEditor } from 'slate-history';
 import Image from 'next/image';
-import { ChevronsRight } from 'lucide-react';
+import { Lock, Unlock, Plus, X, Pencil, Info } from 'lucide-react';
 import { v4 as uuidv4 } from 'uuid';
 import { EditorShell } from './EditorShell';
+import { PROJECT_COLORS } from '@/lib/constants/projectColors';
 
 function escapeHtml(str: string) {
   return String(str)
@@ -42,7 +43,7 @@ const initialValue: Descendant[] = [
   {
     type: 'general' as BlockType,
     id: uuidv4(),
-    children: [{ text: '' }],  // Empty text node—keeps it visually blank
+    children: [{ text: '' }],  // Empty text node-keeps it visually blank
   },
 ];
 
@@ -257,34 +258,35 @@ const BlockRenderer = ({ attributes, children, element }: RenderElementProps) =>
       );
     }
     case 'action':
+      // Industry format: action sits at the left margin, full text width.
       return (
         <div
           {...attributes}
-          className="mb-4 flex items-start"
-          style={{ ...baseStyle }}
-        >
-          <span contentEditable={false} className="select-none mr-1 -ml-4 mt-0 flex-shrink-0 relative">
-            <ChevronsRight size={15} className="text-black" />
-          </span>
-          <span className="flex-1 px-1">{children}</span>
-        </div>
-      );
-    case 'character':
-      return (
-        <div
-          {...attributes}
-          className="uppercase text-center mb-1 mt-4 font-medium tracking-wide w-full"
+          className="mb-3 whitespace-pre-wrap"
           style={{ ...baseStyle }}
         >
           {children}
         </div>
       );
-    case 'parenthetical':
+    case 'character':
+      // Industry format: character cue indented ~2.2" from the left margin (≈22ch).
       return (
         <div
           {...attributes}
-          className="text-sm text-center mb-1 relative mx-auto max-w-md"
-          style={{ ...baseStyle }}
+          className="uppercase mt-3 mb-0.5 tracking-wide"
+          style={{ ...baseStyle, paddingLeft: '22ch' }}
+        >
+          {children}
+        </div>
+      );
+    case 'parenthetical':
+      // Industry format: parenthetical indented ~1.6" from the left margin (≈16ch),
+      // narrower right edge so it reads as a wrysline under the character cue.
+      return (
+        <div
+          {...attributes}
+          className="mb-0.5"
+          style={{ ...baseStyle, paddingLeft: '16ch', paddingRight: '20ch' }}
         >
           {/* Opening paren (non-editable) */}
           <span className="select-none inline" aria-hidden contentEditable={false} style={{ pointerEvents: 'none' }}>(</span>
@@ -295,20 +297,23 @@ const BlockRenderer = ({ attributes, children, element }: RenderElementProps) =>
         </div>
       );
     case 'dialogue':
+      // Industry format: dialogue block indented 1.0" left / 1.5" right from the margin
+      // (≈10ch left, 16ch right) giving the classic ~3.5" dialogue column.
       return (
         <div
           {...attributes}
-          className="text-left mb-4 px-8 sm:px-28"
-          style={{ ...baseStyle }}
+          className="text-left mb-3 whitespace-pre-wrap"
+          style={{ ...baseStyle, paddingLeft: '10ch', paddingRight: '16ch' }}
         >
           {children}
         </div>
       );
     case 'transition':
+      // Industry format: transition flush to the right margin, uppercase.
       return (
         <div
           {...attributes}
-          className="uppercase text-right mb-4 mt-4 font-medium tracking-wide px-6 sm:px-16"
+          className="uppercase text-right mb-3 mt-2 tracking-wide"
           style={{ ...baseStyle }}
         >
           {children}
@@ -319,7 +324,7 @@ const BlockRenderer = ({ attributes, children, element }: RenderElementProps) =>
       return (
         <div
           {...attributes}
-          className="mb-4 px-2"
+          className="mb-3 whitespace-pre-wrap"
           style={{ ...baseStyle }}
         >
           {children}
@@ -328,139 +333,117 @@ const BlockRenderer = ({ attributes, children, element }: RenderElementProps) =>
   }
 };
 
+// Bullet copy shown in the "Key points about locking a screenplay" expander.
+const LOCK_KEY_POINTS = [
+  'A locked screenplay can still be edited at any time.',
+  'If you add a new scene, it will automatically be labeled with a letter after the previous scene number (e.g., Scene 2A), preserving the sequence of scenes.',
+  "When you're ready to move into production planning, sync your locked screenplay to the project.",
+  'You can re-sync your screenplay at any stage.',
+  'Re-syncing applies all updates-new scenes, omitted scenes, and other changes-across your entire project.',
+];
+
 const SCENE_HEADINGS = ['INT.', 'EXT.', 'INT/EXT.', 'EXT.INT'];
 const TIME_OF_DAY = ['DAY', 'NIGHT', 'DAY/NIGHT', 'DAWN', 'DUSK', 'CONTINUOUS', 'LATER', 'MOMENTS LATER'];
 const CHARACTER_EXTENSIONS = ['(V.O.)', '(O.S.)', '(O.C.)', "(CONT'D)", '(PRE-LAP)', '(FILTER)'];
 
-// SceneJumper component - shows scene numbers on the right side for quick navigation
-function SceneJumper({ scenes, onJumpToScene, visible }: { scenes: { id: string; label: string; index: number }[]; onJumpToScene: (sceneId: string) => void; visible: boolean }) {
-  const PAGE_SIZE = 5;
-  const totalPages = Math.max(1, Math.ceil(scenes.length / PAGE_SIZE));
-  const [activeIndex, setActiveIndex] = React.useState(0);
+// Split a scene heading like "INT. SEPPALA CABIN - NOME - NIGHT" into the
+// location type (INT/EXT), the time of day (DAY/NIGHT/…) and the remaining
+// location text. Anything it can't classify is returned untouched as `location`.
+function parseSceneHeading(heading: string): { type: string | null; time: string | null; location: string } {
+  let rest = (heading || '').trim();
+  let type: string | null = null;
 
-  // Keep activeIndex in range when scenes change
-  React.useEffect(() => {
-    setActiveIndex(i => {
-      if (scenes.length === 0) return 0;
-      return Math.min(Math.max(0, i), scenes.length - 1);
-    });
-  }, [scenes.length]);
+  const upper = rest.toUpperCase();
+  for (const h of SCENE_HEADINGS) {
+    if (upper.startsWith(h)) {
+      type = h.replace(/\.$/, ''); // "INT." -> "INT"
+      rest = rest.slice(h.length).trim();
+      break;
+    }
+  }
 
-  const page = Math.floor(activeIndex / PAGE_SIZE);
-  const pageStart = page * PAGE_SIZE;
-  const pageScenes = scenes.slice(pageStart, pageStart + PAGE_SIZE);
+  let time: string | null = null;
+  const parts = rest.split(/\s*[-–—]\s*/);
+  if (parts.length > 1) {
+    const last = parts[parts.length - 1].trim().toUpperCase();
+    if (TIME_OF_DAY.includes(last)) {
+      time = last;
+      parts.pop();
+      rest = parts.join(' - ').trim();
+    }
+  }
 
-  const buildPageItems = (current: number, total: number) => {
-    if (total <= 7) return Array.from({ length: total }, (_, i) => i);
-    const items: Array<number | 'ellipsis'> = [];
-    const push = (v: number | 'ellipsis') => {
-      if (items.length && items[items.length - 1] === v) return;
-      items.push(v);
-    };
+  return { type, time, location: rest };
+}
 
-    push(0);
-
-    const left = Math.max(1, current - 1);
-    const right = Math.min(total - 2, current + 1);
-
-    if (left > 1) push('ellipsis');
-    for (let i = left; i <= right; i++) push(i);
-    if (right < total - 2) push('ellipsis');
-
-    push(total - 1);
-    return items;
-  };
-
-  const pageItems = buildPageItems(page, totalPages);
+// SceneJumper component - a vertical "timeline" of dashes on the right side.
+// Each scene is a small dash; hovering reveals a balloon with the scene heading
+// and a short preview, and clicking navigates to that scene. The active dash is
+// auto-highlighted as the user scrolls (scrollspy).
+function SceneJumper({ scenes, onJumpToScene, visible }: { scenes: { id: string; label: string; index: number; title: string; preview: string[] }[]; onJumpToScene: (sceneId: string) => void; visible: boolean }) {
+  // The active dash is driven by clicks only (no scrollspy).
+  const [activeId, setActiveId] = React.useState<string | null>(null);
 
   if (!visible || scenes.length === 0) return null;
-  
+
   return (
-    <div className="fixed right-4 top-1/2 -translate-y-1/2 z-20 flex flex-col bg-white/90 backdrop-blur-sm rounded-lg shadow-lg border border-gray-200 p-2 max-h-[70vh]">
-
-      <div className="text-xs text-gray-500 px-2 py-1 border-b border-gray-100">
-        Scenes: {scenes.length}
-      </div>
-
-      <div className="flex flex-col gap-1 py-1 overflow-y-auto">
-      {pageScenes.map((scene, localIdx) => {
-        const absoluteIdx = pageStart + localIdx;
-        const isActive = absoluteIdx === activeIndex;
+    <div
+      className="fixed right-0 top-1/2 -translate-y-1/2 z-20 flex flex-col items-end justify-center pr-2 pl-6"
+      style={{ height: `${scenes.length * 14}px`, maxHeight: '82vh' }}
+    >
+      {scenes.map((scene) => {
+        const isActive = scene.id === activeId;
+        const { type, time, location } = parseSceneHeading(scene.title);
+        const titleText = location || scene.title;
         return (
-        <button
-          key={scene.id}
-          onClick={() => {
-            setActiveIndex(absoluteIdx);
-            onJumpToScene(scene.id);
-          }}
-          className={`px-3 py-1.5 text-sm font-mono rounded transition-colors duration-150 text-center min-w-[40px] cursor-pointer ${isActive ? 'bg-blue-50 text-blue-600' : 'text-gray-700 hover:bg-blue-50 hover:text-blue-600'}`}
-          title={`Jump to Scene ${scene.label}`}
-        >
-          {scene.label}
-        </button>
+          <button
+            key={scene.id}
+            type="button"
+            onClick={() => { setActiveId(scene.id); onJumpToScene(scene.id); }}
+            aria-label={`Jump to scene ${scene.label}: ${scene.title}`}
+            className="group/dash relative flex min-h-0 w-full flex-1 items-center justify-end cursor-pointer"
+          >
+            {/* Balloon: scene heading + preview */}
+            <div className="pointer-events-none absolute right-full mr-3 z-10 w-72 origin-right scale-95 opacity-0 transition-all duration-150 group-hover/dash:scale-100 group-hover/dash:opacity-100">
+              <div className="relative rounded-xl bg-white px-3.5 py-2.5 text-left shadow-xl ring-1 ring-gray-100 border border-gray-100">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-semibold uppercase tracking-wide text-blue-500">
+                    Scene {scene.label}
+                  </span>
+                  {(type || time) && (
+                    <span className="shrink-0 rounded-none bg-gray-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-gray-600">
+                      {type}
+                      {type && time && <span className="mx-1 text-gray-300">|</span>}
+                      {time}
+                    </span>
+                  )}
+                </div>
+                <div className="mt-0.5 text-sm font-semibold uppercase leading-snug text-gray-900 break-words">
+                  {titleText}
+                </div>
+                {scene.preview.length > 0 && (
+                  <div className="mt-1.5 space-y-0.5 border-t border-gray-100 pt-1.5">
+                    {scene.preview.map((p, i) => (
+                      <div key={i} className="truncate text-[11px] leading-relaxed text-gray-500">{p}</div>
+                    ))}
+                  </div>
+                )}
+                {/* Arrow */}
+                <span className="absolute left-full top-1/2 -translate-y-1/2 border-[6px] border-transparent border-l-white" />
+              </div>
+            </div>
+
+            {/* Dash */}
+            <span
+              className={`block rounded-full transition-all duration-150 ${
+                isActive
+                  ? 'h-[3px] w-7 bg-blue-500'
+                  : 'h-[2px] w-4 bg-gray-300 group-hover/dash:w-7 group-hover/dash:bg-gray-500'
+              }`}
+            />
+          </button>
         );
       })}
-      </div>
-
-      {scenes.length > 1 ? (
-        <div className="pt-1 border-t border-gray-100">
-          {totalPages > 1 ? (
-            <div className="px-1 pb-1 flex items-center justify-center gap-1 flex-wrap">
-              {pageItems.map((it, idx) =>
-                it === 'ellipsis' ? (
-                  <span key={`e-${idx}`} className="text-xs text-gray-400 px-1 select-none">…</span>
-                ) : (
-                  <button
-                    key={it}
-                    onClick={() => {
-                      // Move the window to that page (does not jump until a scene is selected)
-                      const nextIndex = Math.min(Math.max(0, it * PAGE_SIZE), Math.max(0, scenes.length - 1));
-                      setActiveIndex(nextIndex);
-                    }}
-                    className={`px-2 py-0.5 text-xs rounded cursor-pointer ${page === it ? 'bg-blue-50 text-blue-600 font-semibold' : 'text-gray-600 hover:bg-gray-100'}`}
-                    title={`Page ${it + 1}`}
-                  >
-                    {it + 1}
-                  </button>
-                )
-              )}
-            </div>
-          ) : null}
-
-          <div className="flex items-center justify-between gap-2">
-          <button
-            onClick={() => {
-              setActiveIndex(i => {
-                const next = Math.max(0, i - 1);
-                const s = scenes[next];
-                if (s) onJumpToScene(s.id);
-                return next;
-              });
-            }}
-            disabled={activeIndex === 0}
-            className={`flex-1 px-2 py-1 text-xs rounded cursor-pointer ${activeIndex === 0 ? 'text-gray-300 cursor-not-allowed' : 'text-gray-600 hover:bg-gray-100'}`}
-            title="Previous scene"
-          >
-            ↑
-          </button>
-          <button
-            onClick={() => {
-              setActiveIndex(i => {
-                const next = Math.min(scenes.length - 1, i + 1);
-                const s = scenes[next];
-                if (s) onJumpToScene(s.id);
-                return next;
-              });
-            }}
-            disabled={activeIndex >= scenes.length - 1}
-            className={`flex-1 px-2 py-1 text-xs rounded cursor-pointer ${activeIndex >= scenes.length - 1 ? 'text-gray-300 cursor-not-allowed' : 'text-gray-600 hover:bg-gray-100'}`}
-            title="Next scene"
-          >
-            ↓
-          </button>
-          </div>
-        </div>
-      ) : null}
     </div>
   );
 }
@@ -591,41 +574,80 @@ function BlockTypeDropdown({ position, visible, onSelect, highlightedIndex, onHo
   );
 }
 
-function SceneHeadingDropdown({
-  position,
-  onSelect,
-  visible
-}: {
-  position: { top: number; left: number } | null;
-  onSelect: (heading: string) => void;
-  visible: boolean;
-}) {
-  if (!visible || !position) return null;
-  return (
-    <div style={{ position: 'fixed', top: position.top, left: position.left, zIndex: 1000 }}
-      className="bg-white border border-gray-200 rounded shadow-md px-2 py-1 flex space-x-2 animate-fade-in">
-      {SCENE_HEADINGS.map(h => (
-        <button key={h} className="px-2 py-1 hover:bg-blue-50 rounded text-xs font-mono" onMouseDown={e => { e.preventDefault(); onSelect(h); }}>{h}</button>
-      ))}
-    </div>
-  );
-}
-
-function TimeOfDayDropdown({
+// Reusable searchable, vertical suggestion dropdown.
+// Renders a compact search box on top of a scrollable vertical list so it stays
+// usable on small screens (the old horizontal layouts overflowed off-screen).
+// The search box is intentionally NOT auto-focused so the user can keep typing
+// in the editor; it's an opt-in filter for mouse/touch users. Keyboard nav
+// (Arrow Up/Down, Enter, Escape) works while the search box is focused.
+function SearchableSuggestionDropdown({
   position,
   onSelect,
   visible,
   onClose,
-  filteredList = TIME_OF_DAY
+  items,
+  placeholder = 'Search…',
 }: {
   position: { top: number; left: number } | null;
-  onSelect: (time: string) => void;
+  onSelect: (value: string) => void;
   visible: boolean;
   onClose?: () => void;
-  filteredList?: string[];
+  items: string[];
+  placeholder?: string;
 }) {
   const ref = React.useRef<HTMLDivElement | null>(null);
-  
+  const listRef = React.useRef<HTMLDivElement | null>(null);
+  const [query, setQuery] = React.useState('');
+  const [highlighted, setHighlighted] = React.useState(0);
+  const [top, setTop] = React.useState<number | null>(position ? position.top : null);
+
+  // reset query/highlight whenever the dropdown re-opens
+  React.useEffect(() => {
+    if (visible) {
+      setQuery('');
+      setHighlighted(0);
+    }
+  }, [visible]);
+
+  // filter items: start-matches first, then contains, preserving original order
+  const filtered = React.useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return items;
+    const starts: string[] = [];
+    const contains: string[] = [];
+    for (const it of items) {
+      const lower = it.toLowerCase();
+      if (lower.startsWith(q)) starts.push(it);
+      else if (lower.includes(q)) contains.push(it);
+    }
+    return [...starts, ...contains];
+  }, [items, query]);
+
+  // keep highlight within range as the filtered list changes
+  React.useEffect(() => {
+    setHighlighted(h => (h >= filtered.length ? 0 : h));
+  }, [filtered.length]);
+
+  // compute vertical placement (flip above if it would overflow bottom)
+  React.useEffect(() => {
+    if (!visible || !position) return;
+    const el = ref.current;
+    const compute = () => {
+      if (!el) return;
+      const h = el.clientHeight || 0;
+      const padding = 8;
+      let desiredTop = position.top;
+      if (position.top + h + padding > window.innerHeight) {
+        desiredTop = Math.max(padding, position.top - h - padding);
+      }
+      if (desiredTop < padding) desiredTop = padding;
+      setTop(desiredTop);
+    };
+    const raf = requestAnimationFrame(() => compute());
+    window.addEventListener('resize', compute);
+    return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', compute); };
+  }, [position, visible, filtered.length]);
+
   // outside click -> close
   React.useEffect(() => {
     if (!visible) return;
@@ -640,51 +662,66 @@ function TimeOfDayDropdown({
     return () => document.removeEventListener('mousedown', onDocDown);
   }, [visible, onClose]);
 
-  if (!visible || !position || filteredList.length === 0) return null;
-  return (
-    <div ref={ref} style={{ position: 'fixed', top: position.top, left: position.left, zIndex: 1000 }}
-      className="bg-white border border-gray-200 rounded shadow-md px-2 py-1 flex flex-wrap gap-1 max-w-xs animate-fade-in">
-      {filteredList.map(t => (
-        <button key={t} className="px-2 py-1 hover:bg-blue-50 rounded text-xs font-mono" onMouseDown={e => { e.preventDefault(); onSelect(t); }}>{t}</button>
-      ))}
-    </div>
-  );
-}
-
-function CharacterExtensionDropdown({
-  position,
-  onSelect,
-  visible,
-  onClose
-}: {
-  position: { top: number; left: number } | null;
-  onSelect: (ext: string) => void;
-  visible: boolean;
-  onClose?: () => void;
-}) {
-  const ref = React.useRef<HTMLDivElement | null>(null);
-  
-  // outside click -> close
+  // keep the highlighted item scrolled into view
   React.useEffect(() => {
-    if (!visible) return;
-    function onDocDown(e: MouseEvent) {
-      const el = ref.current;
-      if (!el) return;
-      if (!el.contains(e.target as Node)) {
-        onClose?.();
-      }
-    }
-    document.addEventListener('mousedown', onDocDown);
-    return () => document.removeEventListener('mousedown', onDocDown);
-  }, [visible, onClose]);
+    const list = listRef.current;
+    if (!list) return;
+    const node = list.children[highlighted] as HTMLElement | undefined;
+    node?.scrollIntoView({ block: 'nearest' });
+  }, [highlighted]);
 
   if (!visible || !position) return null;
+
+  const handleSearchKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setHighlighted(i => (filtered.length ? (i + 1) % filtered.length : 0));
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setHighlighted(i => (filtered.length ? (i - 1 + filtered.length) % filtered.length : 0));
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      const value = filtered[highlighted];
+      if (value) onSelect(value);
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      onClose?.();
+    }
+  };
+
   return (
-    <div ref={ref} style={{ position: 'fixed', top: position.top, left: position.left, zIndex: 1000 }}
-      className="bg-white border border-gray-200 rounded shadow-md px-2 py-1 flex flex-wrap gap-1 max-w-xs animate-fade-in">
-      {CHARACTER_EXTENSIONS.map(ext => (
-        <button key={ext} className="px-2 py-1 hover:bg-blue-50 rounded text-xs font-mono" onMouseDown={e => { e.preventDefault(); onSelect(ext); }}>{ext}</button>
-      ))}
+    <div
+      ref={ref}
+      style={{ position: 'fixed', top: top ?? position.top, left: position.left, zIndex: 1000 }}
+      className="bg-white border border-gray-200 rounded-lg shadow-lg p-1.5 w-52 max-w-[calc(100vw-1.5rem)] animate-fade-in"
+    >
+      <input
+        type="text"
+        value={query}
+        onChange={e => { setQuery(e.target.value); setHighlighted(0); }}
+        onKeyDown={handleSearchKeyDown}
+        onMouseDown={e => e.stopPropagation()}
+        placeholder={placeholder}
+        className="w-full mb-1.5 px-2 py-1.5 text-xs border border-gray-200 rounded outline-none focus:border-blue-400"
+      />
+      <div ref={listRef} className="max-h-56 overflow-y-auto">
+        {filtered.length === 0 ? (
+          <div className="px-2 py-2 text-xs text-gray-400">No matches</div>
+        ) : (
+          filtered.map((value, idx) => (
+            <button
+              key={value}
+              onMouseEnter={() => setHighlighted(idx)}
+              onMouseDown={e => { e.preventDefault(); onSelect(value); }}
+              className={`block w-full text-left px-2 py-1.5 rounded text-xs font-mono cursor-pointer ${
+                highlighted === idx ? 'bg-blue-100 text-blue-900' : 'hover:bg-blue-50'
+              }`}
+            >
+              {value}
+            </button>
+          ))
+        )}
+      </div>
     </div>
   );
 }
@@ -930,8 +967,56 @@ function filterCharacterNames(input: string, allNames: string[]): string[] {
   return scored.map(item => item.name);
 }
 
+// Editor plugin that guarantees every block keeps a unique `id`. Copy/paste (and
+// duplicating a scene) clones nodes carrying their original ids, which collides
+// with the source and breaks React keys / scene highlighting. This intercepts
+// node insertions (paste, programmatic load, etc.) and regenerates any id that is
+// missing or already present in the document. It also heals older documents that
+// were saved with duplicate ids the next time they are loaded.
+const withUniqueIds = (editor: Editor) => {
+  const { apply } = editor;
+
+  const collectIds = (nodes: any[], set: Set<string>) => {
+    for (const n of nodes) {
+      if (SlateElement.isElement(n)) {
+        if ((n as any).id) set.add((n as any).id);
+        if (Array.isArray(n.children)) collectIds(n.children as any[], set);
+      }
+    }
+  };
+
+  const reassign = (node: any, existing: Set<string>): any => {
+    if (!SlateElement.isElement(node)) return node;
+    let id = (node as any).id;
+    if (!id || existing.has(id)) id = uuidv4();
+    existing.add(id);
+    const children = Array.isArray(node.children)
+      ? node.children.map((c: any) => reassign(c, existing))
+      : node.children;
+    return { ...node, id, children };
+  };
+
+  editor.apply = (op) => {
+    if (op.type === 'insert_node' && SlateElement.isElement(op.node)) {
+      const existing = new Set<string>();
+      collectIds(editor.children as any[], existing);
+      return apply({ ...op, node: reassign(op.node, existing) });
+    }
+    if (op.type === 'split_node' && op.properties && (op.properties as any).id) {
+      const existing = new Set<string>();
+      collectIds(editor.children as any[], existing);
+      if (existing.has((op.properties as any).id)) {
+        return apply({ ...op, properties: { ...op.properties, id: uuidv4() } } as any);
+      }
+    }
+    return apply(op);
+  };
+
+  return editor;
+};
+
 export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: string, screenName?: string }) => {
-  const editor = useMemo(() => withHistory(withReact(createEditor())), []);
+  const editor = useMemo(() => withUniqueIds(withHistory(withReact(createEditor()))), []);
   const [activeBlockType, setActiveBlockType] = useState<BlockType>('general');
   // not using controlled value; we will load into editor imperatively when available
   // Dropdown state
@@ -962,7 +1047,7 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
   const [charExtDropdownPos, setCharExtDropdownPos] = useState<{ top: number; left: number } | null>(null);
   const [charExtDropdownVisible, setCharExtDropdownVisible] = useState(false);
   // Scene list for scene jumper
-  const [sceneList, setSceneList] = useState<{ id: string; label: string; index: number }[]>([]);
+  const [sceneList, setSceneList] = useState<{ id: string; label: string; index: number; title: string; preview: string[] }[]>([]);
   // Scene label editing state
   const [editingSceneLabelId, setEditingSceneLabelId] = useState<string | null>(null);
   // Revisions sidebar
@@ -1322,6 +1407,15 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
   // lock/unlock UI state
   const [locked, setLocked] = useState<boolean>(true);
   const [lockModalOpen, setLockModalOpen] = useState<boolean>(false);
+  const [lockKeyPointsOpen, setLockKeyPointsOpen] = useState<boolean>(false);
+  // drives the slide-in transition for the lock/unlock side panel
+  const [lockPanelIn, setLockPanelIn] = useState<boolean>(false);
+  useEffect(() => {
+    if (!lockModalOpen) { setLockPanelIn(false); return; }
+    // flip to the docked position on the next frame so the transition runs
+    const id = requestAnimationFrame(() => setLockPanelIn(true));
+    return () => cancelAnimationFrame(id);
+  }, [lockModalOpen]);
   // import preview modal state
   const [importPreviewOpen, setImportPreviewOpen] = useState(false);
   const [importPreviewContent, setImportPreviewContent] = useState<string | null>(null);
@@ -1775,6 +1869,37 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
       }
     }
 
+    // StudioBinder-style Tab / Shift+Tab: cycle the current block's element type.
+    // (Dropdown-specific Tab handling above already returned, so this only runs
+    // for plain editing with no suggestion popup open.)
+    if (
+      event.key === 'Tab' &&
+      !event.altKey && !event.ctrlKey && !event.metaKey &&
+      !blockDropdownVisible && !characterDropdownVisible && !transitionDropdownVisible &&
+      !dropdownVisible && !timeDropdownVisible && !charExtDropdownVisible
+    ) {
+      event.preventDefault();
+      const cycle: BlockType[] = ['scene', 'action', 'character', 'dialogue', 'parenthetical', 'transition'];
+      const { selection } = editor;
+      if (selection) {
+        const [node, path] = Editor.above(editor, {
+          match: n => SlateElement.isElement(n) && Editor.isBlock(editor, n),
+        }) || [];
+        if (node && path && SlateElement.isElement(node)) {
+          const curIdx = cycle.indexOf((node as any).type as BlockType);
+          const dir = event.shiftKey ? -1 : 1;
+          const base = curIdx === -1 ? 0 : curIdx;
+          const nextType = cycle[(base + dir + cycle.length) % cycle.length];
+          Transforms.setNodes(editor, { type: nextType }, { at: path });
+          setActiveBlockType(nextType);
+          const start = Editor.start(editor, path);
+          Transforms.select(editor, { anchor: start, focus: start });
+          ReactEditor.focus(editor);
+        }
+      }
+      return;
+    }
+
     // Handle Enter for logical block flow and empty block dropdown
     if (event.key === 'Enter') {
       const { selection } = editor;
@@ -1818,6 +1943,9 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
             }, 0);
             return;
           }
+          // Industry "next element" flow on Enter:
+          //   scene → action, character → dialogue, parenthetical → dialogue,
+          //   dialogue → action, transition → scene (start a new scene).
           let newBlock: CustomElement | null = null;
           if (blockNode.type === 'scene') {
             newBlock = { type: 'action', id: uuidv4(), children: [{ text: '' }] };
@@ -1827,6 +1955,8 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
             newBlock = { type: 'action', id: uuidv4(), children: [{ text: '' }] };
           } else if (blockNode.type === 'parenthetical') {
             newBlock = { type: 'dialogue', id: uuidv4(), children: [{ text: '' }] };
+          } else if (blockNode.type === 'transition') {
+            newBlock = { type: 'scene', id: uuidv4(), children: [{ text: '' }] };
           }
           if (newBlock) {
             event.preventDefault();
@@ -1840,7 +1970,7 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
         }
       }
     }
-  }, [editor, blockDropdownVisible, blockDropdownIndex, transitionDropdownVisible, transitionFilteredList, transitionDropdownIndex, currentTransitionBlockPath, characterDropdownVisible, characterFilteredList, characterDropdownIndex]);
+  }, [editor, blockDropdownVisible, blockDropdownIndex, transitionDropdownVisible, transitionFilteredList, transitionDropdownIndex, currentTransitionBlockPath, characterDropdownVisible, characterFilteredList, characterDropdownIndex, dropdownVisible, timeDropdownVisible, charExtDropdownVisible]);
 
   const handleBlockTypeChange = useCallback((type: BlockType) => {
     setActiveBlockType(type);
@@ -2358,7 +2488,7 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
   }, [editor]);
 
   // Insert heading at cursor, then show time of day dropdown.
-  // Format: `INT. | ` — the pipe is the canonical separator between the
+  // Format: `INT. | ` - the pipe is the canonical separator between the
   // heading type and the time-of-day per the new scene-line spec
   // (`1  INT. | DAY  - Scene Name`).
   const handleDropdownSelect = (heading: string) => {
@@ -2405,7 +2535,7 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
           }
           editor.insertText(time + '  - ');
         } else {
-          // No partial text — the pipe should already be there from
+          // No partial text - the pipe should already be there from
           // handleDropdownSelect. Just append the time + scene-name separator.
           editor.insertText(time + '  - ');
         }
@@ -2459,14 +2589,30 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
   // Update scene list when editor content changes
   const updateSceneList = useCallback(() => {
     const nodes = editor.children as any[];
-    const scenes: { id: string; label: string; index: number }[] = [];
+    const nodeText = (n: any) =>
+      SlateElement.isElement(n) && Array.isArray(n.children)
+        ? n.children.map((c: any) => (c && typeof c.text === 'string' ? c.text : '')).join('').trim()
+        : '';
+    const scenes: { id: string; label: string; index: number; title: string; preview: string[] }[] = [];
     for (let i = 0; i < nodes.length; i++) {
       const node = nodes[i];
       if (SlateElement.isElement(node) && node.type === 'scene') {
+        const label = node.sceneLabel || String(scenes.length + 1);
+        const heading = nodeText(node);
+        // Collect a short preview from the blocks that follow, up to the next scene
+        const preview: string[] = [];
+        for (let j = i + 1; j < nodes.length && preview.length < 3; j++) {
+          const next = nodes[j];
+          if (SlateElement.isElement(next) && next.type === 'scene') break;
+          const t = nodeText(next);
+          if (t) preview.push(t.length > 80 ? t.slice(0, 80).trimEnd() + '…' : t);
+        }
         scenes.push({
           id: node.id,
-          label: node.sceneLabel || String(scenes.length + 1),
-          index: i
+          label,
+          index: i,
+          title: heading || `Scene ${label}`,
+          preview,
         });
       }
     }
@@ -2487,12 +2633,39 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
         const revJsonStr = JSON.stringify(currentContent || []);
         const projectJsonStr = JSON.stringify(projectContentRow || []);
         if (revJsonStr !== projectJsonStr) {
+          // last-modified timestamp for the message, e.g. "Jun 16 @ 5:33pm"
+          const tsSource = currentRev?.updated_at ?? lastEditAt;
+          let tsText = '';
+          if (tsSource) {
+            const d = new Date(tsSource as any);
+            if (!isNaN(d.getTime())) {
+              const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+              let h = d.getHours();
+              const ampm = h >= 12 ? 'pm' : 'am';
+              h = h % 12 || 12;
+              const mm = String(d.getMinutes()).padStart(2, '0');
+              tsText = `${months[d.getMonth()]} ${d.getDate()} @ ${h}:${mm}${ampm}`;
+            }
+          }
           return (
-            <div className="px-4 max-w-3xl m-auto relative flex items-center justify-center gap-2">
-              
-              <img src="/script/alert.svg" alt="Unsynced Changes" className="w-5 h-5" />
-              <div className="font-semibold">Unsynced Changes:</div>
-                <div className="text-black">This revision has not been synced to the project yet.</div>
+            <div className="w-full max-w-[860px] mx-auto flex items-center gap-3 rounded-lg border border-amber-200/70 bg-[#FBF6E6] px-4 py-3 shadow-sm">
+              <span className="shrink-0 w-6 h-6 rounded-full bg-amber-100 border border-amber-200/80 flex items-center justify-center text-amber-700">
+                <Info className="w-3.5 h-3.5" strokeWidth={2.25} />
+              </span>
+              <p className="flex-1 text-sm leading-snug text-amber-800">
+                <span className="font-bold text-amber-900">Unsynced Changes:</span>{' '}
+                {tsText
+                  ? <>This screenplay was last modified on {tsText}, but has not been synced to the project yet.</>
+                  : <>This screenplay has not been synced to the project yet.</>}
+              </p>
+              <button
+                type="button"
+                onClick={() => setUnsyncedBannerDismissed(true)}
+                aria-label="Dismiss"
+                className="shrink-0 p-1 rounded text-amber-700/50 hover:text-amber-900 hover:bg-amber-100/60 transition-colors cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
             </div>
           );
         }
@@ -2503,6 +2676,7 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
       screenName={screenName}
       onSave={handleSave}
       isSaving={isSaving}
+      lastSavedAt={lastSavedAt}
       onToggleRevisions={toggleRevisions}
       revisionsOpen={revisionsOpen}
       revisions={revisions}
@@ -2627,7 +2801,7 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
               const blockText = blockNode.children?.map((c: any) => c.text).join('') || '';
               
               // Check if there's a scene heading (INT., EXT., etc.) followed by text.
-              // After the heading we look for text typed after the separator —
+              // After the heading we look for text typed after the separator -
               // `| ` per the new spec, with `- ` accepted for back-compat.
               const sceneHeadingMatch = blockText.match(/^(INT\.|EXT\.|INT\/EXT\.|EXT\.INT\.?)\s+/i);
               if (sceneHeadingMatch) {
@@ -2728,15 +2902,22 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
           }
         }}
       >
-        <div className="mx-auto w-full max-w-3xl px-4 sm:px-8 lg:px-20 ">
+        {/* Fixed-width screenplay "page" column. Width is set in ch so the
+            ch-based element indents map to true industry proportions (≈6" text
+            area at 10 cpi). Font-size steps down on small screens and, because
+            every indent is in ch, the whole page scales proportionally. */}
+        <div
+          className="mx-auto text-[13px] sm:text-[15px] md:text-[16px] leading-tight"
+          style={{ width: '62ch', maxWidth: '100%', fontFamily: SCRIPT_FONT }}
+        >
           <Editable
             renderElement={renderElement}
             onKeyDown={handleKeyDown}
             className="outline-none"
           />
-          <SceneHeadingDropdown position={dropdownPos} visible={dropdownVisible} onSelect={handleDropdownSelect} />
-          <TimeOfDayDropdown position={timeDropdownPos} visible={timeDropdownVisible} onSelect={handleTimeOfDaySelect} onClose={() => setTimeDropdownVisible(false)} filteredList={timeFilteredList} />
-          <CharacterExtensionDropdown position={charExtDropdownPos} visible={charExtDropdownVisible} onSelect={handleCharExtSelect} onClose={() => setCharExtDropdownVisible(false)} />
+          <SearchableSuggestionDropdown position={dropdownPos} visible={dropdownVisible} items={SCENE_HEADINGS} onSelect={handleDropdownSelect} onClose={() => setDropdownVisible(false)} placeholder="Search INT / EXT…" />
+          <SearchableSuggestionDropdown position={timeDropdownPos} visible={timeDropdownVisible} items={timeFilteredList} onSelect={handleTimeOfDaySelect} onClose={() => setTimeDropdownVisible(false)} placeholder="Search time of day…" />
+          <SearchableSuggestionDropdown position={charExtDropdownPos} visible={charExtDropdownVisible} items={CHARACTER_EXTENSIONS} onSelect={handleCharExtSelect} onClose={() => setCharExtDropdownVisible(false)} placeholder="Search extension…" />
           <BlockTypeDropdown position={blockDropdownPos} visible={blockDropdownVisible} highlightedIndex={blockDropdownIndex} onHover={(i) => setBlockDropdownIndex(i)} onClose={() => setBlockDropdownVisible(false)} onSelect={(t) => {
             // Convert current empty block to selected type and focus
             const { selection } = editor;
@@ -2861,56 +3042,144 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
         delayMs={autosaveDelayMs}
       />
     </EditorShell>
-    {/* Rename Modal */}
+    {/* Rename Modal — styled to match the Create Screenplay / Name & Color dialog */}
     {renameModal.open && (
       <div className="fixed inset-0 z-50 flex items-center justify-center">
         <div className="absolute inset-0 bg-black/40" onClick={() => setRenameModal({ open: false, revisionId: undefined, name: '' })} />
-        <div className="relative bg-white rounded-2xl p-6 w-full max-w-lg shadow-2xl">
-          <h2 className="text-lg font-semibold flex items-center gap-3">
-            <Image src="/s1.svg" alt="illustration" width={18} height={18} className="my-4 text-blue-500" />
-            Rename Revision
-          </h2>
-          <label className="block text-sm text-gray-700 mt-4">Revision name</label>
-          <input value={renameModal.name} onChange={(e) => setRenameModal(v => ({ ...v, name: e.target.value }))} placeholder="Enter revision name" className="mt-2 w-full px-4 py-3 rounded-xl border border-gray-200 placeholder:text-gray-300 outline-none" />
-          <label className="block text-sm text-gray-700 mt-4">Color</label>
-          <div className="mt-2 flex items-center gap-3">
-            {/* palette: define a compact set of colors matching layout (can expand later) */}
-            {[
-              '#3B82F6', // blue
-              '#34D399', // green
-              '#F97316', // orange
-              '#F43F5E', // red/pink
-              '#A78BFA', // purple
-              '#FBBF24', // yellow
-              '#9CA3AF', // gray
-            ].map(c => (
-              <button key={c} onClick={() => setRenameColor(c)} className={`cursor-pointer w-8 h-8 rounded-full border ${renameColor === c ? 'ring-2 ring-offset-1 ring-blue-400' : ''}`} style={{ background: c }} aria-label={`Pick color ${c}`} />
-            ))}
-            <button onClick={() => setRenameColor(null)} className={`cursor-pointer ml-2 px-3 py-1 rounded border ${renameColor === null ? 'bg-gray-100' : ''}`}>Clear</button>
+        <div className="relative bg-white rounded-2xl w-full max-w-md shadow-2xl">
+          {/* Close */}
+          <button
+            type="button"
+            onClick={() => setRenameModal({ open: false, revisionId: undefined, name: '' })}
+            aria-label="Close"
+            className="absolute top-4 right-4 p-1 text-zinc-400 hover:text-zinc-700 rounded transition-colors cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
+
+          <div className="px-6 pt-6 pb-5">
+            {/* Header */}
+            <h2 className="text-xl font-bold text-zinc-900 flex items-center gap-2.5">
+              <Pencil className="w-5 h-5 text-[#3B82F6]" />
+              Rename Revision
+            </h2>
+
+            {/* Revision name */}
+            <div className="mt-6">
+              <label htmlFor="rename-revision-name" className="text-[11px] font-bold uppercase tracking-widest text-zinc-500">
+                Revision Name
+              </label>
+              <input
+                id="rename-revision-name"
+                value={renameModal.name}
+                onChange={(e) => setRenameModal(v => ({ ...v, name: e.target.value }))}
+                placeholder="Enter revision name"
+                className="mt-2 w-full px-0 py-2 border-0 border-b border-zinc-200 placeholder:text-zinc-400 text-zinc-900 focus:outline-none focus:border-[#3B82F6] transition-colors text-[20px] font-semibold"
+              />
+            </div>
+
+            {/* Color Palette */}
+            <div className="mt-6">
+              <p className="text-[11px] font-bold uppercase tracking-widest text-zinc-500 mb-3">Color Palette</p>
+              <div className="flex items-center gap-3 flex-wrap">
+                {PROJECT_COLORS.map((c) => {
+                  const isSelected = renameColor === c.value;
+                  return (
+                    <button
+                      key={c.id}
+                      type="button"
+                      onClick={() => setRenameColor(c.value)}
+                      aria-label={`Select ${c.name}`}
+                      aria-pressed={isSelected}
+                      title={c.name}
+                      className={`cursor-pointer w-7 h-7 rounded-full transition-all ${isSelected ? 'ring-2 ring-offset-2 scale-105' : 'hover:scale-110'}`}
+                      style={{
+                        backgroundColor: c.value,
+                        ...(isSelected
+                          ? ({ ['--tw-ring-color' as never]: c.value } as React.CSSProperties)
+                          : {}),
+                      }}
+                    />
+                  );
+                })}
+              </div>
+            </div>
           </div>
-          <div className="mt-6 flex justify-end gap-3">
-            <button onClick={() => setRenameModal({ open: false, revisionId: undefined, name: '' })} className="px-4 py-2 border rounded cursor-pointer">Cancel</button>
-            <button onClick={confirmRename} className="px-6 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 cursor-pointer">Save</button>
+
+          {/* Footer */}
+          <div className="px-6 py-4 border-t border-zinc-100 flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setRenameModal({ open: false, revisionId: undefined, name: '' })}
+              className="flex-1 h-11 rounded-xl border border-zinc-200 text-zinc-900 font-semibold hover:bg-zinc-50 transition-colors cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={confirmRename}
+              className="flex-[1.6] h-11 rounded-xl bg-[#3B82F6] hover:bg-[#2563EB] text-white font-semibold transition-colors cursor-pointer"
+            >
+              Save
+            </button>
           </div>
         </div>
       </div>
     )}
-    {/** Lock modal state (opens when EditorShell's lock button is clicked) */}
+    {/** Lock / Unlock panel (opens when EditorShell's lock button is clicked).
+        Anchored under the toolbar on the right, matching the design. */}
     {lockModalOpen && (
-      <div className="fixed inset-0 z-50 flex items-center justify-center">
-        <div className="absolute inset-0 bg-black/40" onClick={() => setLockModalOpen(false)} />
-        <div className="relative bg-white rounded-2xl p-6 w-full max-w-lg shadow-2xl">
+      <div className="fixed inset-0 z-50" onClick={() => { setLockModalOpen(false); setLockKeyPointsOpen(false); }}>
+        <div
+          className={`absolute top-16 right-0 w-[92vw] sm:w-[560px] lg:w-[640px] max-h-[calc(100vh-4rem)] overflow-y-auto bg-white rounded-l-3xl shadow-2xl border-y border-l border-gray-100 px-6 sm:px-10 py-8 sm:py-10 transform transition-transform duration-300 ease-out ${lockPanelIn ? 'translate-x-0' : 'translate-x-full'}`}
+          onClick={(e) => e.stopPropagation()}
+        >
           <div className="flex flex-col items-center text-center">
-            <Image src={locked ? '/script/unlock.svg' : '/script/l.svg'} alt="lock-icon" width={56} height={56} />
-            <h2 className="text-xl font-semibold mt-4">{locked ? 'Unlock your screenplay?' : 'Lock your screenplay?'}</h2>
-            <p className="text-sm text-gray-600 mt-3">
+            <div className="w-16 h-16 rounded-full bg-blue-50 flex items-center justify-center">
+              {locked
+                ? <Unlock className="w-7 h-7 text-blue-500" strokeWidth={2} />
+                : <Lock className="w-7 h-7 text-blue-500" strokeWidth={2} />}
+            </div>
+            <h2 className="text-2xl font-bold text-gray-900 mt-6">{locked ? 'Unlock your screenplay?' : 'Lock your screenplay?'}</h2>
+            <p className="text-base text-gray-600 mt-4 leading-relaxed">
               {locked
                 ? 'Unlocking a script enables edits without triggering automatic scene renumbering or marking deleted scenes as \u201comitted\u201d.'
                 : "Once your screenplay is finalised and you're ready to begin production planning, it's time to lock it. Locking a screenplay assigns scene numbers to each heading, ensuring that everyone on the production team works with the same clear point of reference."}
             </p>
-            <div className="mt-6 w-full">
-              <button onClick={() => { setLocked(!locked); setLockModalOpen(false); setToast({ type: 'success', message: locked ? 'Screenplay unlocked' : 'Screenplay locked' }); setTimeout(() => setToast(null), 2600); }} className="w-full px-6 py-3 bg-blue-500 text-white rounded hover:bg-blue-600 cursor-pointer">Apply Now</button>
+          </div>
+
+          {/* Lock variant: collapsible key-points section */}
+          {!locked && (
+            <div className="mt-6 border-t border-gray-100 pt-5">
+              <button
+                onClick={() => setLockKeyPointsOpen(o => !o)}
+                className="w-full flex items-center justify-between gap-3 cursor-pointer text-left"
+              >
+                <span className="text-lg font-bold text-gray-900">Key points about locking a screenplay</span>
+                <span className="shrink-0 w-7 h-7 rounded-full border border-gray-300 text-gray-400 flex items-center justify-center">
+                  {lockKeyPointsOpen ? <X className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
+                </span>
+              </button>
+              {lockKeyPointsOpen && (
+                <ul className="mt-4 space-y-4 text-left">
+                  {LOCK_KEY_POINTS.map((pt, i) => (
+                    <li key={i} className="flex gap-2.5 text-[15px] leading-relaxed text-gray-600">
+                      <span className="mt-2 w-1.5 h-1.5 rounded-full bg-gray-400 shrink-0" aria-hidden />
+                      <span>{pt}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
+          )}
+
+          <div className={`${!locked ? 'mt-6 border-t border-gray-100 pt-6' : 'mt-8'} flex justify-center`}>
+            <button
+              onClick={() => { setLocked(!locked); setLockModalOpen(false); setLockKeyPointsOpen(false); setToast({ type: 'success', message: locked ? 'Screenplay unlocked' : 'Screenplay locked' }); setTimeout(() => setToast(null), 2600); }}
+              className="px-14 py-3.5 bg-blue-500 hover:bg-blue-600 text-white text-base font-semibold rounded-2xl cursor-pointer transition-colors"
+            >
+              Apply Now
+            </button>
           </div>
         </div>
       </div>
@@ -3010,7 +3279,7 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
         <div className="relative bg-white rounded-2xl p-6 w-full max-w-lg shadow-2xl">
           <h2 className="text-lg font-semibold flex items-center gap-3">
             <Image src="/s1.svg" alt="import" width={18} height={18} />
-            Import — Name & Color
+            Import - Name & Color
           </h2>
           <label className="block text-sm text-gray-700 mt-4">Revision name</label>
           <input value={importRevisionName} onChange={(e) => setImportRevisionName(e.target.value)} className="mt-2 w-full px-4 py-3 rounded-xl border border-gray-200 outline-none" />
@@ -3124,7 +3393,7 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
           <div className="p-6 border-b flex items-center justify-between">
             <div>
               <h3 className="text-lg font-semibold">Sync Script</h3>
-              <p className="text-sm text-gray-500">Review scenes — click a scene to expand and compare contents.</p>
+              <p className="text-sm text-gray-500">Review scenes - click a scene to expand and compare contents.</p>
             </div>
             <div>
               <button onClick={() => setSyncDiffOpen(false)} className="text-sm text-gray-500 cursor-pointer">Close</button>

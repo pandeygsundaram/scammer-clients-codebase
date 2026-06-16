@@ -126,6 +126,45 @@ export const DJANGO_SCREENPLAY = {
   deleteCensorRow: (screenplayId: string, rowId: string) => `${DJANGO_BASE}/api/screenplay/${screenplayId}/censor/${rowId}/delete/`,
 };
 
+/**
+ * Screenplay Docs + Folders (StudioBinder-style document workspace).
+ *
+ * The list endpoints officially document only `search`/`page`/`page_count`,
+ * but documents and folders are scoped to a screenplay — we pass
+ * `?screenplay=<id>` and fall back to client-side filtering if the backend
+ * ignores it (see docs/backend-api-gaps.md).
+ */
+export interface DocsListParams {
+  screenplayId?: string;
+  search?: string;
+  page?: number;
+  pageCount?: number;
+}
+
+const docsListQuery = (p?: DocsListParams) => {
+  const qs = new URLSearchParams();
+  if (p?.screenplayId) qs.set("screenplay", p.screenplayId);
+  if (p?.search) qs.set("search", p.search);
+  if (p?.page) qs.set("page", String(p.page));
+  if (p?.pageCount) qs.set("page_count", String(p.pageCount));
+  const query = qs.toString();
+  return query ? `?${query}` : "";
+};
+
+export const DJANGO_SCREENPLAY_DOCS = {
+  // Documents
+  docsList: (p?: DocsListParams) =>
+    `${DJANGO_BASE}/api/screenplay/screenplay-docs/${docsListQuery(p)}`,
+  docCreate: () => `${DJANGO_BASE}/api/screenplay/screenplay-docs/`,
+  doc: (id: string) => `${DJANGO_BASE}/api/screenplay/screenplay-docs/${id}/`,
+
+  // Folders
+  foldersList: (p?: DocsListParams) =>
+    `${DJANGO_BASE}/api/screenplay/screenplay-folder/${docsListQuery(p)}`,
+  folderCreate: () => `${DJANGO_BASE}/api/screenplay/screenplay-folder/`,
+  folder: (id: string) => `${DJANGO_BASE}/api/screenplay/screenplay-folder/${id}/`,
+};
+
 export const DJANGO_BREAKDOWN = {
   // Location operations
   locations: () => `${DJANGO_BASE}/api/breakdown/locations/`,
