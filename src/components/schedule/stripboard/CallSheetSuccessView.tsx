@@ -22,6 +22,7 @@ interface CallSheetSuccessViewProps {
   location: string;
   totalPages: number;
   enabledBlocks: CallSheet[];
+  sceneCSMap: Record<string, string>;
   onClose: () => void;
   onDownloadPDF: () => void;
 }
@@ -47,6 +48,7 @@ export default function CallSheetSuccessView({
   crewCount,
   location,
   enabledBlocks,
+  sceneCSMap,
   onClose,
   onDownloadPDF,
 }: CallSheetSuccessViewProps) {
@@ -178,10 +180,9 @@ export default function CallSheetSuccessView({
                 const iconColor = isNight ? "#615FFF" : "#FE9A00";
                 const from = formatTime(cs.from_time ?? (isNight ? "19:00" : "07:00"));
                 const to = formatTime(cs.to_time ?? (isNight ? "03:00" : "18:00"));
-                const scenes = day.scenes.filter((p) => {
-                  const isNightScene = /\bNIGHT\b/i.test(p.breakdown?.scene_label ?? "");
-                  return isNight ? isNightScene : !isNightScene;
-                });
+                const scenes = day.scenes.filter((p) =>
+                  sceneCSMap[String(p.id)] === cs.id
+                );
 
                 return (
                   <div
