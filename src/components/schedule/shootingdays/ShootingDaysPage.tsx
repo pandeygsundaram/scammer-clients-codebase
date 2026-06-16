@@ -3,9 +3,12 @@
 import { useState, useEffect } from "react";
 import { parseISO } from "date-fns";
 import { LayoutGrid, List, CheckCircle2, Clock, Clock3, CalendarDays, PlayCircle, ChevronDown, Users, MapPin, Pencil } from "lucide-react";
-import TrackStatusModal from "@/components/schedule/stripboard/TrackStatusModal";
+import ShootingDayDetails from "@/components/schedule/shootingdays/ShootingDayDetails";
 import { useStripBoardStore, stripboardDayToPageData, type ShootingDayPageData } from "@/store/useStripBoardStore";
+import { useScheduleStore } from "@/store/useScheduleStore";
 import { useSelectedMovieId } from "@/hooks/useSelectedMovieId";
+import apiClient from "@/lib/api-client";
+import { DJANGO_STRIPBOARD } from "@/lib/apiRoutes";
 
 type DayStatus = "Completed" | "In Progress" | "Planned";
 
@@ -26,6 +29,7 @@ function sceneColor(ie: string, dn: string): string {
 
 export default function ShootingDaysPage() {
   const { stripboardMasters, activeStripboardId, loading, fetchStripboards } = useStripBoardStore();
+  const { activeTimelineId } = useScheduleStore();
   const movieId: string = useSelectedMovieId();
 
   const activeBoard = stripboardMasters.find((m) => m.id === activeStripboardId);
@@ -40,12 +44,27 @@ export default function ShootingDaysPage() {
   const detailDay = activeBoard?.stripboard.find((day) => day.id === detailDayId) ?? null;
   const detailDayIndex = detailDay ? detailDay.day : 0;
 
+  // v2 shooting days data keyed by day id
+  const [v2DaysMap, setV2DaysMap] = useState<Record<string, any>>({});
+
   useEffect(() => {
-    // Fetch stripboards if not yet loaded (they carry all the day data we need)
     if (!movieId || stripboardMasters.length > 0) return;
     fetchStripboards(movieId);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [movieId]);
+
+  useEffect(() => {
+    if (!activeTimelineId) return;
+    apiClient.get(DJANGO_STRIPBOARD.shootingDaysV2(activeTimelineId))
+      .then((res: any) => {
+        const days: any[] = res?.data?.data ?? res?.data ?? [];
+        const map: Record<string, any> = {};
+        days.forEach((d: any) => { map[String(d.id)] = d; });
+        setV2DaysMap(map);
+      })
+      .catch(() => {});
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeTimelineId]);
 
   function handleDownloadTrackStatusPDF() {
     if (!detailDay) return;
@@ -159,10 +178,11 @@ export default function ShootingDaysPage() {
       </div>
 
       {detailDay && (
-        <TrackStatusModal
+        <ShootingDayDetails
           day={detailDay}
           dayIndex={detailDayIndex}
           location={Array.from(new Set(detailDay.scenes.map((scene) => scene.breakdown?.shoot_location).filter(Boolean))).join(", ") || "Location not set"}
+          v2Day={v2DaysMap[String(detailDay.id)] ?? null}
           onClose={() => setDetailDayId(null)}
           onDownloadPDF={handleDownloadTrackStatusPDF}
         />
