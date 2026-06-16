@@ -228,12 +228,12 @@ export default function ShootingDayDetails({ day, dayIndex, location, v2Day, onC
             <div className="flex items-center gap-2">
               <span style={{ fontFamily: "Inter,sans-serif", fontWeight: 700, fontSize: 14, color: "#2B3437" }}>{dateLabel}</span>
               <span style={{ color: "rgba(171,179,183,0.6)", fontWeight: 600, fontSize: 14 }}>·</span>
-              <span style={{ fontFamily: "Inter,sans-serif", fontWeight: 500, fontSize: 12, color: "#586064" }}>{locations[0]?.name || location}</span>
+              <span style={{ fontFamily: "Inter,sans-serif", fontWeight: 500, fontSize: 12, color: "#586064" }}>{locations.length > 0 ? locations.map((l: any) => l.name).filter(Boolean).join(", ") : location}</span>
             </div>
 
             {/* Call-sheet tab switcher */}
             <div className="flex items-center gap-1" style={{ background: "#F3F4F6", borderRadius: 10, padding: "4px 4px 4px 4px", width: "fit-content" }}>
-              {callSheetOptions.map((cs) => {
+              {callSheetOptions.map((cs: any) => {
                 const active = cs.id === activeCSId;
                 const timeLabel = `${fmtTime(cs.from_time ?? "")}–${fmtTime(cs.to_time ?? "")}`;
                 return (
@@ -281,16 +281,17 @@ export default function ShootingDayDetails({ day, dayIndex, location, v2Day, onC
           <div className="flex flex-col gap-4 p-5">
 
             {/* Section 1 — Location + Sunrise/Sunset */}
-            <div className="bg-white rounded-[4px] border border-[rgba(171,179,183,0.1)] shadow-[0_1px_2px_rgba(0,0,0,0.05)] px-5 py-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3 flex-1">
-                  <MapPin style={{ width: 13, height: 17, color: "#48617E", flexShrink: 0 }} />
-                  <div className="flex flex-col">
-                    <span style={{ fontFamily: "Manrope,Inter,sans-serif", fontWeight: 800, fontSize: 16, lineHeight: "24px", color: "#1B263B" }}>{locations[0]?.name || location}</span>
-                    <span style={{ fontFamily: "Inter,sans-serif", fontWeight: 500, fontSize: 10, letterSpacing: "0.5px", textTransform: "uppercase", color: "#586064" }}>{[locations[0]?.address, locations[0]?.city, locations[0]?.state].filter(Boolean).join(", ") || "Primary shoot location"}</span>
+            <div className="bg-white rounded-[4px] border border-[rgba(171,179,183,0.1)] shadow-[0_1px_2px_rgba(0,0,0,0.05)] px-5 py-4 flex flex-col gap-3">
+              {(locations.length > 0 ? locations : [{ name: location, address: "", city: "", state: "" }]).map((loc: any, li: number) => (
+                <div key={li} className="flex items-center justify-between">
+                  <div className="flex items-center gap-3 flex-1">
+                    <MapPin style={{ width: 13, height: 17, color: "#48617E", flexShrink: 0 }} />
+                    <div className="flex flex-col">
+                      <span style={{ fontFamily: "Manrope,Inter,sans-serif", fontWeight: 800, fontSize: 16, lineHeight: "24px", color: "#1B263B" }}>{loc.name || location}</span>
+                      <span style={{ fontFamily: "Inter,sans-serif", fontWeight: 500, fontSize: 10, letterSpacing: "0.5px", textTransform: "uppercase", color: "#586064" }}>{[loc.address, loc.city, loc.state].filter(Boolean).join(", ") || "Primary shoot location"}</span>
+                    </div>
                   </div>
-                </div>
-                <div className="flex items-center gap-6 pl-6" style={{ borderLeft: "1px solid rgba(171,179,183,0.2)" }}>
+                  {li === 0 && <div className="flex items-center gap-6 pl-6" style={{ borderLeft: "1px solid rgba(171,179,183,0.2)" }}>
                   {[{ label: "SUNRISE", time: "6:24 AM", color: "#F59E0B" }, { label: "SUNSET", time: "7:18 PM", color: "#FB923C" }].map(({ label, time, color }) => (
                     <div key={label} className="flex items-center gap-2">
                       <Sun style={{ width: 16, height: 16, color }} />
@@ -300,8 +301,9 @@ export default function ShootingDayDetails({ day, dayIndex, location, v2Day, onC
                       </div>
                     </div>
                   ))}
+                  </div>}
                 </div>
-              </div>
+              ))}
             </div>
 
             {/* Section 2 — Scene Breakdown (pages from breakdownScenes) */}

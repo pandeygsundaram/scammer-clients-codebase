@@ -54,8 +54,14 @@ export default function ShootingDaysPage() {
   }, [movieId]);
 
   useEffect(() => {
-    if (!activeTimelineId) return;
-    apiClient.get(DJANGO_STRIPBOARD.shootingDaysV2(activeTimelineId))
+    const timelineId = activeTimelineId ?? (() => {
+      try {
+        const raw = localStorage.getItem("schedule-storage");
+        return raw ? JSON.parse(raw)?.state?.activeTimelineId : null;
+      } catch { return null; }
+    })();
+    if (!timelineId) return;
+    apiClient.get(DJANGO_STRIPBOARD.shootingDaysV2(timelineId))
       .then((res: any) => {
         const days: any[] = res?.data?.data ?? res?.data ?? [];
         const map: Record<string, any> = {};

@@ -1066,17 +1066,70 @@ export default function CallSheetOverlay({
               ))}
             </div>
 
-            <CallSheetLocationSection
-              location={location}
-              locationDetail={locationDetail}
-              locationLink={locationLink}
-              onAddAddress={() => setLocationModalOpen(true)}
-              onEditAddress={(draft) => {
-                setLocationDraft({ ...draft, ...locationRaw, name: location, link: locationLink });
-                setLocationModalOpen(true);
-              }}
-              onResetAddress={handleResetAddress}
-            />
+            {(() => {
+              const activeCS = (previewDay?.stripboard_callsheets ?? []).find((cs: any) => cs.id === activeCallSheetId);
+              const activeLocations: any[] = activeCS?.locations ?? [];
+              if (activeLocations.length === 0) {
+                return (
+                  <CallSheetLocationSection
+                    location={location}
+                    locationDetail={locationDetail}
+                    locationLink={locationLink}
+                    onAddAddress={() => {
+                      setLocationId(undefined);
+                      setLocationSource("manual");
+                      setLocationDraft({ name: "", area: "", city: "", state: "", pincode: "", link: "" });
+                      setLocationModalOpen(true);
+                    }}
+                    onEditAddress={(draft) => {
+                      setLocationDraft({ ...draft, ...locationRaw, name: location, link: locationLink });
+                      setLocationModalOpen(true);
+                    }}
+                    onResetAddress={handleResetAddress}
+                  />
+                );
+              }
+              return (
+                <div className="flex flex-col">
+                  {activeLocations.map((loc: any, i: number) => {
+                    const locId = String(loc.id ?? "");
+                    const locName = loc.name || loc.set_name || "";
+                    const locDetail = [loc.address, [loc.city, loc.state, loc.pincode].filter(Boolean).join(", ")].filter(Boolean).join("\n");
+                    const locLink = loc.google_map_url ?? "";
+                    const locSource = loc.source ?? "manual";
+                    return (
+                      <CallSheetLocationSection
+                        key={locId}
+                        location={locName}
+                        showHeader={i === 0}
+                        locationDetail={locDetail}
+                        locationLink={locLink}
+                        onAddAddress={() => {
+                          setLocationId(undefined);
+                          setLocationSource("manual");
+                          setLocationDraft({ name: "", area: "", city: "", state: "", pincode: "", link: "" });
+                          setLocationModalOpen(true);
+                        }}
+                        onEditAddress={() => {
+                          setLocationId(locId || undefined);
+                          setLocationSource(locSource);
+                          setLocationRaw({ area: loc.address ?? "", city: loc.city ?? "", state: loc.state ?? "", pincode: loc.pincode ?? "" });
+                          setLocationDraft({ name: locName, area: loc.address ?? "", city: loc.city ?? "", state: loc.state ?? "", pincode: loc.pincode ?? "", link: locLink });
+                          setLocationModalOpen(true);
+                        }}
+                        onResetAddress={() => {
+                          if (isRealCallSheet(activeCallSheetId) && locId) {
+                            apiClient.delete(DJANGO_STRIPBOARD.locationDelete(activeCallSheetId, locId, locSource))
+                              .then(() => { toast.success("Location removed"); refreshPreviewDay(); })
+                              .catch(() => toast.error("Failed to remove location"));
+                          }
+                        }}
+                      />
+                    );
+                  })}
+                </div>
+              );
+            })()}
 
             {/* Import Cast & Crew Members */}
             <div className="mt-[1.12rem] flex flex-col items-start self-stretch border-t border-gray-200 pt-4">
