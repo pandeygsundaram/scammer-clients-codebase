@@ -189,10 +189,10 @@ export default function ProfileSettings({
               key={t.id}
               onClick={() => setActiveTab(t.id)}
               className={cn(
-                'whitespace-nowrap px-6 md:px-9 py-3 text-base font-semibold transition-colors border-b-2 focus:outline-none',
+                'whitespace-nowrap px-4 md:px-5 lg:px-7 py-3 text-sm font-medium transition-colors border-b-2 focus:outline-none',
                 activeTab === t.id
                   ? 'border-[#007FFF] text-[#007FFF]'
-                  : 'border-transparent text-zinc-500 hover:text-zinc-800'
+                  : 'border-transparent text-[#71717B] hover:text-zinc-800'
               )}
             >
               {t.label}

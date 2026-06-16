@@ -34,6 +34,7 @@ export interface Team {
 }
 
 export interface BillingDetails {
+  id?: string;              // Billing details ID from backend
   billing_name: string;
   registered_company: string;
   gst_number: string;       is_gst_verified: boolean;
@@ -271,6 +272,11 @@ export async function patchUserAccount(fd: FormData): Promise<UserAccountData> {
   
   // Return the data object if it exists, otherwise return the entire response
   return (json.data || json) as UserAccountData;
+}
+
+/** DELETE /api/accounts/qr-code/delete/?billing_id={id} */
+export async function deleteQrCode(billingId: string): Promise<void> {
+  await apiClient.delete(`/api/accounts/qr-code/delete/?billing_id=${billingId}`);
 }
 
 /** GET /api/accounts/statistics-list/?paginate=False */
@@ -646,6 +652,10 @@ export function buildUserAccountFormData(
     ifsc_code:          billingDetails.ifsc_code,
     account_type:       billingDetails.account_type,
     bank_branch:        billingDetails.bank_branch,
+    address:            billingDetails.address,
+    city:               billingDetails.city,
+    pincode:            billingDetails.pincode,
+    state:              billingDetails.state,
     upi_id:             billingDetails.upi_id,
     is_registered:      billingDetails.is_registered,
     is_digital_invoice: billingDetails.is_digital_invoice,

@@ -15,6 +15,7 @@ import {
 
 import {
   buildUserAccountFormData,
+  deleteQrCode,
   type UserAccountData,
   type BillingDetails,
   type StatisticItem,
@@ -26,6 +27,8 @@ import {
   useUpdateUserAccount,
   useStatisticsList,
 } from '@/lib/api/hooks';
+
+import ConfirmationModal from '@/components/ui/ConfirmationModal';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 function cn(...c: (string | boolean | undefined | null)[]) { return c.filter(Boolean).join(' '); }
@@ -200,6 +203,8 @@ export default function ProfileTab({ onSaved, registerSave }: {
   const [isBankDetailsOpen, setIsBankDetailsOpen] = useState(true);
   const [isDigitalPaymentsOpen, setIsDigitalPaymentsOpen] = useState(true);
   const [isPaymentGatewaysOpen, setIsPaymentGatewaysOpen] = useState(true);
+  const [showQrDeleteModal, setShowQrDeleteModal] = useState(false);
+  const [isDeletingQr, setIsDeletingQr] = useState(false);
 
   // Outline state (kept local, saved via patchUserAccount)
   const [reasons, setReasons] = useState([
@@ -275,6 +280,7 @@ export default function ProfileTab({ onSaved, registerSave }: {
       const bd = billingSource;
       
       setBilling({
+        id: bd.id,  // Store billing ID for QR delete
         billing_name: n(bd.billing_name), registered_company: n(bd.registered_company),
         gst_number: n(bd.gst_number), is_gst_verified: bd.is_gst_verified ?? false,
         pan_number: n(bd.pan_number), is_pan_verified: bd.is_pan_verified ?? false,
@@ -430,6 +436,37 @@ export default function ProfileTab({ onSaved, registerSave }: {
     setBilling(prev => ({ ...prev, qr_code: blobUrl }));
   };
 
+  const handleQrDelete = async () => {
+    // Check if we have a billing ID
+    if (!billing.id) {
+      alert('Billing ID not found. Cannot delete QR code.');
+      setShowQrDeleteModal(false);
+      return;
+    }
+
+    setIsDeletingQr(true);
+    try {
+      // Call the API to delete QR code from backend
+      await deleteQrCode(billing.id);
+      
+      // Clear the QR code from state
+      setBilling(prev => ({ ...prev, qr_code: null }));
+      setPendingQrFile(null);
+      
+      // Clear the file input
+      if (qrInputRef.current) {
+        qrInputRef.current.value = '';
+      }
+      
+      // Close the modal
+      setShowQrDeleteModal(false);
+    } catch (error: any) {
+      alert(`Failed to delete QR code: ${error.message || 'Unknown error'}`);
+    } finally {
+      setIsDeletingQr(false);
+    }
+  };
+
   const set = (field: string, value: string) => setFormData(prev => ({ ...prev, [field]: value }));
   const setBF = (field: keyof BillingDetails, value: unknown) =>
     setBilling(prev => ({ ...prev, [field]: value ?? (typeof prev[field] === 'boolean' ? false : '') }));
@@ -460,13 +497,14 @@ export default function ProfileTab({ onSaved, registerSave }: {
         <div className="lg:col-span-2 space-y-6">
 
           {/* Company Profile */}
-          <Card>
+          <Card data-section="company-profile">
             <CardHeader>
-              <h3 className="text-xl font-bold text-zinc-900">Company Profile & Address</h3>
-              <p className="text-sm text-zinc-500 mt-0.5">Primary details about your agency identity and registered location.</p>
+              <div className="settings-section-header">
+                <h3 className="settings-section-heading">Company Profile & Address</h3>
+                <p className="settings-section-subheading">Primary details about your agency identity and registered location.</p>
+              </div>
             </CardHeader>
             <CardContent>
-              <Sep />
               <div className="space-y-5 pt-4">
                 <Field label="Register Company Name as per Government" required>
                   <input value={formData.registered_name} onChange={e => set('registered_name', e.target.value)} className={inputCls} />
@@ -524,46 +562,68 @@ export default function ProfileTab({ onSaved, registerSave }: {
           {/* Contact Info */}
           <Card>
             <CardHeader>
-              <h3 className="text-xl font-bold text-zinc-900">Contact Information</h3>
-              <p className="text-sm text-zinc-500 mt-0.5">How clients and partners can reach you.</p>
+              <div className='settings-section-header'>
+                <h3 className="settings-section-heading">Contact Information</h3>
+                <p className="settings-section-subheading">How clients and partners can reach you.</p>
+              </div>
             </CardHeader>
             <CardContent>
-              <Sep />
               <div className="space-y-4 pt-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <Field label="Contact Person Name"><input value={formData.contact_person} onChange={e => set('contact_person', e.target.value)} className={inputCls} /></Field>
                   <Field label="Designation"><input value={formData.contact_person_designation} onChange={e => set('contact_person_designation', e.target.value)} className={inputCls} /></Field>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <Field label="Email Address" required>
-                    <div className="relative"><Mail className="absolute left-3 top-2.5 h-4 w-4 text-zinc-400" />
-                      <input 
-                        type="email" 
-                        value={formData.contact_person_email} 
-                        onChange={e => set('contact_person_email', e.target.value)} 
-                        pattern="[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$"
-                        className={cn(inputCls, 'pl-9')} 
-                        placeholder="johndoe@gmail.com"
-                      />
-                    </div>
-                  </Field>
-                  <Field label="Phone Number" required>
-                    <div className="relative"><Phone className="absolute left-3 top-2.5 h-4 w-4 text-zinc-400" />
-                      <input 
-                        type="tel" 
-                        value={formData.contact_person_phone} 
-                        onChange={e => {
-                          const value = e.target.value.replace(/\D/g, '');
-                          if (value.length <= 10) {
-                            set('contact_person_phone', value);
-                          }
-                        }} 
-                        placeholder="10-digit mobile number"
-                        maxLength={10}
-                        className={cn(inputCls, 'pl-9')} 
-                      />
-                    </div>
-                  </Field>
+                  <div>
+                    <Field label="Email Address" required>
+                      <div className="relative"><Mail className="absolute left-3 top-2.5 h-4 w-4 text-zinc-400" />
+                        <input 
+                          type="email" 
+                          value={formData.contact_person_email} 
+                          onChange={e => set('contact_person_email', e.target.value.toLowerCase().trim())} 
+                          className={cn(inputCls, 'pl-9')} 
+                          placeholder="johndoe@gmail.com"
+                        />
+                      </div>
+                    </Field>
+                    {formData.contact_person_email && (
+                      /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(formData.contact_person_email) ? (
+                        <p className="text-xs text-emerald-600 mt-1">✓ Valid email format</p>
+                      ) : (
+                        <p className="text-xs text-red-500 mt-1">Invalid email format (e.g., user@example.com)</p>
+                      )
+                    )}
+                    {!formData.contact_person_email && <p className="text-xs text-zinc-400 mt-1">Enter a valid email address for business communication</p>}
+                  </div>
+                  <div>
+                    <Field label="Phone Number" required>
+                      <div className="relative"><Phone className="absolute left-3 top-2.5 h-4 w-4 text-zinc-400" />
+                        <input 
+                          type="tel" 
+                          value={formData.contact_person_phone} 
+                          onChange={e => {
+                            const value = e.target.value.replace(/\D/g, '');
+                            if (value.length <= 10) {
+                              set('contact_person_phone', value);
+                            }
+                          }} 
+                          placeholder="10-digit mobile number"
+                          maxLength={10}
+                          className={cn(inputCls, 'pl-9')} 
+                        />
+                      </div>
+                    </Field>
+                    {formData.contact_person_phone && (
+                      formData.contact_person_phone.length === 10 && /^[6-9][0-9]{9}$/.test(formData.contact_person_phone) ? (
+                        <p className="text-xs text-emerald-600 mt-1">✓ Valid mobile number</p>
+                      ) : formData.contact_person_phone.length > 0 && formData.contact_person_phone.length < 10 ? (
+                        <p className="text-xs text-amber-500 mt-1">Enter 10 digits ({formData.contact_person_phone.length}/10)</p>
+                      ) : formData.contact_person_phone.length === 10 ? (
+                        <p className="text-xs text-red-500 mt-1">Invalid mobile number (must start with 6, 7, 8, or 9)</p>
+                      ) : null
+                    )}
+                    {!formData.contact_person_phone && <p className="text-xs text-zinc-400 mt-1">Enter 10-digit Indian mobile number</p>}
+                  </div>
                 </div>
                 {(userInfo.email || userInfo.mobile) && (
                   <div className="pt-4 border-t border-zinc-100">
@@ -581,8 +641,10 @@ export default function ProfileTab({ onSaved, registerSave }: {
           {/* Billing Details */}
           <Card>
             <CardHeader>
-              <h3 className="text-xl font-bold text-zinc-900">Business Billing Details</h3>
-              <p className="text-sm text-zinc-500 mt-0.5">Financial information (GST, PAN, Bank) for invoicing and tax purposes.</p>
+              <div className='settings-section-header'>
+                <h3 className="settings-section-heading">Business Billing Details</h3>
+                <p className="settings-section-subheading">Financial information (GST, PAN, Bank) for invoicing and tax purposes.</p>
+              </div>
             </CardHeader>
             <CardContent>
               <Sep />
@@ -595,26 +657,87 @@ export default function ProfileTab({ onSaved, registerSave }: {
                       {billing.is_gst_verified ? <VerifiedBadge verified /> : (billing.gst_number ? <PendingBadge /> : null)}
                     </div>
                     <div className="relative"><FileText className="absolute left-3 top-2.5 h-4 w-4 text-zinc-400" />
-                      <input value={billing.gst_number} onChange={e => setBF('gst_number', e.target.value)} readOnly={billing.is_gst_verified}
-                        className={cn(inputCls, 'pl-9', billing.is_gst_verified && 'text-zinc-500')} /></div>
+                      <input 
+                        value={billing.gst_number} 
+                        onChange={e => {
+                          const value = e.target.value.toUpperCase().trim();
+                          setBF('gst_number', value);
+                        }}
+                        readOnly={billing.is_gst_verified}
+                        placeholder="22AAAAA0000A1Z5"
+                        maxLength={15}
+                        className={cn(inputCls, 'pl-9', billing.is_gst_verified && 'text-zinc-500', !billing.is_gst_verified && 'pr-24')} 
+                      />
+                      {!billing.is_gst_verified && billing.gst_number && <button className="absolute right-1 top-1 bottom-1 px-3 text-xs font-semibold text-emerald-600 hover:text-emerald-700">Verify Now</button>}
+                    </div>
+                    {billing.gst_number && !billing.is_gst_verified && (
+                      /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/.test(billing.gst_number) ? (
+                        <p className="text-xs text-emerald-600 mt-1.5">✓ Valid GST format</p>
+                      ) : (
+                        <p className="text-xs text-red-500 mt-1.5">Invalid GST format (15 characters: 22AAAAA0000A1Z5)</p>
+                      )
+                    )}
+                    {!billing.gst_number && <p className="text-xs text-zinc-400 mt-1.5">Format: 22AAAAA0000A1Z5 (15 characters)</p>}
                   </div>
                   <div>
                     <div className="flex items-center justify-between mb-1.5">
                       <label className="block text-sm font-medium text-zinc-700">PAN Number</label>
-                      {billing.is_pan_verified ? <VerifiedBadge verified /> : <PendingBadge />}
+                      {billing.is_pan_verified ? <VerifiedBadge verified /> : (billing.pan_number ? <PendingBadge /> : null)}
                     </div>
                     <div className="relative"><CreditCard className="absolute left-3 top-2.5 h-4 w-4 text-zinc-400" />
-                      <input value={billing.pan_number} onChange={e => setBF('pan_number', e.target.value)} className={cn(inputCls, 'pl-9 pr-24')} />
-                      {!billing.is_pan_verified && <button className="absolute right-1 top-1 bottom-1 px-3 text-xs font-semibold text-emerald-600 hover:text-emerald-700">Verify Now</button>}
+                      <input 
+                        value={billing.pan_number} 
+                        onChange={e => {
+                          const value = e.target.value.toUpperCase().trim();
+                          if (value.length <= 10) {
+                            setBF('pan_number', value);
+                          }
+                        }}
+                        readOnly={billing.is_pan_verified}
+                        placeholder="ABCDE1234F"
+                        maxLength={10}
+                        className={cn(inputCls, 'pl-9', billing.is_pan_verified && 'text-zinc-500', !billing.is_pan_verified && 'pr-24')} 
+                      />
+                      {!billing.is_pan_verified && billing.pan_number && <button className="absolute right-1 top-1 bottom-1 px-3 text-xs font-semibold text-emerald-600 hover:text-emerald-700">Verify Now</button>}
                     </div>
+                    {billing.pan_number && !billing.is_pan_verified && (
+                      /^[A-Z]{5}[0-9]{4}[A-Z]{1}$/.test(billing.pan_number) ? (
+                        <p className="text-xs text-emerald-600 mt-1.5">✓ Valid PAN format</p>
+                      ) : (
+                        <p className="text-xs text-red-500 mt-1.5">Invalid PAN format (10 characters: ABCDE1234F)</p>
+                      )
+                    )}
+                    {!billing.pan_number && <p className="text-xs text-zinc-400 mt-1.5">Format: ABCDE1234F (10 characters)</p>}
                   </div>
                   <div>
                     <div className="flex items-center justify-between mb-1.5">
                       <label className="block text-sm font-medium text-zinc-700">TAN Number</label>
-                      <VerifiedBadge verified={billing.is_tan_verified} />
+                      {billing.is_tan_verified ? <VerifiedBadge verified /> : (billing.tan_number ? <PendingBadge /> : null)}
                     </div>
-                    <input value={billing.tan_number} onChange={e => setBF('tan_number', e.target.value)} readOnly={billing.is_tan_verified}
-                      className={cn(inputCls, billing.is_tan_verified && 'text-zinc-500')} />
+                    <div className="relative">
+                      <input 
+                        value={billing.tan_number} 
+                        onChange={e => {
+                          const value = e.target.value.toUpperCase().trim();
+                          if (value.length <= 10) {
+                            setBF('tan_number', value);
+                          }
+                        }}
+                        readOnly={billing.is_tan_verified}
+                        placeholder="ABCD12345E"
+                        maxLength={10}
+                        className={cn(inputCls, billing.is_tan_verified && 'text-zinc-500', !billing.is_tan_verified && 'pr-24')} 
+                      />
+                      {!billing.is_tan_verified && billing.tan_number && <button className="absolute right-1 top-1 bottom-1 px-3 text-xs font-semibold text-emerald-600 hover:text-emerald-700">Verify Now</button>}
+                    </div>
+                    {billing.tan_number && !billing.is_tan_verified && (
+                      /^[A-Z]{4}[0-9]{5}[A-Z]{1}$/.test(billing.tan_number) ? (
+                        <p className="text-xs text-emerald-600 mt-1.5">✓ Valid TAN format</p>
+                      ) : (
+                        <p className="text-xs text-red-500 mt-1.5">Invalid TAN format (10 characters: ABCD12345E)</p>
+                      )
+                    )}
+                    {!billing.tan_number && <p className="text-xs text-zinc-400 mt-1.5">Format: ABCD12345E (10 characters)</p>}
                   </div>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -704,7 +827,22 @@ export default function ProfileTab({ onSaved, registerSave }: {
 
                     {/* QR Code Upload Section */}
                     <div>
-                      <label className="block text-sm font-medium text-zinc-700 mb-1.5">UPI QR Code</label>
+                      <div className="flex items-center justify-between mb-1.5">
+                        <label className="block text-sm font-medium text-zinc-700">UPI QR Code</label>
+                        {billing.qr_code && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              setShowQrDeleteModal(true);
+                            }}
+                            className="text-xs font-medium text-red-500 hover:text-red-600 transition-colors flex items-center gap-1"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                            Delete
+                          </button>
+                        )}
+                      </div>
                       <input 
                         ref={qrInputRef}
                         type="file" 
@@ -715,7 +853,7 @@ export default function ProfileTab({ onSaved, registerSave }: {
                       <button
                         type="button"
                         onClick={() => qrInputRef.current?.click()}
-                        className="relative w-full h-32 flex flex-col items-center justify-center gap-3 border-2 border-dashed border-zinc-200 rounded-xl hover:border-[#007FFF] hover:bg-blue-50/30 transition-all group overflow-hidden"
+                        className="relative w-full h-[150px] flex flex-col items-center justify-center gap-3 border-2 border-dashed border-zinc-200 rounded-xl hover:border-[#007FFF] hover:bg-blue-50/30 transition-all group overflow-hidden"
                       >
                         {billing.qr_code ? (
                           <>
@@ -770,6 +908,11 @@ export default function ProfileTab({ onSaved, registerSave }: {
                           value={gateway.details} 
                           onChange={e => {
                             let value = e.target.value;
+                            
+                            // Handle email formatting for PayPal
+                            if (gateway.name === 'paypal') {
+                              value = value.toLowerCase().trim();
+                            }
                             
                             // Handle phone number formatting for PhonePe and Paytm
                             if (gateway.name === 'phonepe' || gateway.name === 'paytm') {
@@ -830,6 +973,17 @@ export default function ProfileTab({ onSaved, registerSave }: {
                             <p className="text-xs text-red-500 mt-1">Format: +91 XXXXX XXXXX (10 digits)</p>
                           ) : null
                         )}
+                        {/* Validation feedback for PayPal email */}
+                        {gateway.name === 'paypal' && gateway.details && (
+                          /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(gateway.details) ? (
+                            <p className="text-xs text-emerald-600 mt-1">✓ Valid email format</p>
+                          ) : (
+                            <p className="text-xs text-red-500 mt-1">Invalid email format (e.g., user@example.com)</p>
+                          )
+                        )}
+                        {gateway.name === 'paypal' && !gateway.details && (
+                          <p className="text-xs text-zinc-400 mt-1">Enter your PayPal registered email address</p>
+                        )}
                       </div>
                     ))}
                   </div>
@@ -843,51 +997,99 @@ export default function ProfileTab({ onSaved, registerSave }: {
         {/* Sidebar */}
         <div className="lg:col-span-1">
           <div className="sticky top-6 space-y-6">
-            {/* Agency card */}
-            <Card>
-              <CardContent className="flex flex-col items-center py-8 px-6">
-                <div className="relative mb-5">
-                  <div className="w-28 h-28 rounded-full border border-zinc-200 shadow-md overflow-hidden bg-zinc-100 flex items-center justify-center">
-                    {formData.image
-                      ? <img src={formData.image} alt="Logo" className="w-full h-full object-cover" />
-                      : <span className="text-3xl font-bold text-zinc-300">{(formData.brand_name || formData.registered_name || 'AG').slice(0, 2).toUpperCase()}</span>}
+            {/* Agency card - Show welcome state for new users, full card for existing users */}
+            {(!formData.image && !formData.established_year) ? (
+              /* Welcome State for First-Time Users */
+              <Card>
+                <CardContent className="flex flex-col items-center py-8 px-6">
+                  {/* Upload Circle with Dashed Border */}
+                  <div className="relative mb-8">
+                    <button
+                      onClick={() => fileInputRef.current?.click()}
+                      className="w-32 h-32 rounded-full border-2 border-dashed border-zinc-300 bg-zinc-50 flex flex-col items-center justify-center hover:border-[#007FFF] hover:bg-blue-50/30 transition-all group cursor-pointer"
+                    >
+                      <svg className="w-8 h-8 text-zinc-400 group-hover:text-[#007FFF] transition-colors mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+                      </svg>
+                      <span className="text-[10px] font-bold text-zinc-400 group-hover:text-[#007FFF] transition-colors uppercase tracking-wide">Upload</span>
+                    </button>
+                    {/* Blue Plus Button */}
+                    <div 
+                    onClick={() => fileInputRef.current?.click()}
+                    className="absolute bottom-0 right-0 w-8 h-8 bg-[#007FFF] cursor-pointer rounded-full flex items-center justify-center shadow-lg ring-4 ring-white">
+                      <Plus className="w-4 h-4 text-white" strokeWidth={3} />
+                    </div>
                   </div>
-                  <button onClick={() => fileInputRef.current?.click()}
-                    className="absolute bottom-0 right-0 p-2 bg-white text-zinc-900 rounded-full hover:bg-zinc-100 transition-colors shadow-sm ring-2 ring-white cursor-pointer border border-zinc-200">
-                    <Edit2 className="h-4 w-4" />
+                  <input ref={fileInputRef} type="file" accept="image/*" onChange={handleImageUpload} className="hidden" />
+
+                  {/* Welcome Message */}
+                  <div className="text-center space-y-3 mb-7">
+                    <h3 className="text-2xl font-bold text-zinc-900">Welcome, {formData.registered_name || formData.brand_name || 'Name'}!</h3>
+                    <p className="text-sm text-[#71717B] font-medium max-w-xs">Complete your profile to increase your visibility.</p>
+                  </div>
+
+                  {/* Encouragement Text */}
+                  <p className="text-sm text-[#71717B] font-normal text-center max-w-xs mb-8">
+                    A professional logo is your first impression. Make it count!
+                  </p>
+
+                  {/* Complete Profile Button */}
+                  <button 
+                    onClick={() => {
+                      // Scroll to Company Profile section
+                      const companyProfileSection = document.querySelector('[data-section="company-profile"]');
+                      if (companyProfileSection) {
+                        companyProfileSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                      }
+                    }}
+                    className="w-full h-12 bg-[#007FFF] hover:bg-[#0066CC] text-white rounded-xl text-sm font-semibold transition-colors shadow-sm"
+                  >
+                    Complete Profile Setup
                   </button>
-                </div>
-                <input ref={fileInputRef} type="file" accept="image/*" onChange={handleImageUpload} className="hidden" />
-                <div className="text-center space-y-1.5">
-                  <h3 className="text-2xl font-bold text-zinc-900 tracking-tight">{formData.brand_name || formData.registered_name || 'Your Agency'}</h3>
-                  <div className="flex items-center justify-center gap-2 my-6">
-                    <span className="inline-flex items-center px-3 py-0.5 rounded-full text-xs font-bold bg-white text-zinc-900 border border-zinc-900">Pro Plan</span>
-                    <span className="flex items-center gap-1.5 text-xs text-zinc-500 font-bold uppercase tracking-wider"><span className="h-2 w-2 rounded-full bg-emerald-500" /> Active</span>
+                </CardContent>
+              </Card>
+            ) : (
+              /* Full Agency Card for Users with Image or Established Year */
+              <Card>
+                <CardContent className="flex flex-col items-center py-8 px-6">
+                  <div className="relative mb-5">
+                    <div className="w-28 h-28 rounded-full border border-zinc-200 shadow-md overflow-hidden bg-zinc-100 flex items-center justify-center">
+                      {formData.image
+                        ? <img src={formData.image} alt="Logo" className="w-full h-full object-cover" />
+                        : <span className="text-3xl font-bold text-zinc-300">{(formData.brand_name || formData.registered_name || 'AG').slice(0, 2).toUpperCase()}</span>}
+                    </div>
+                    <button onClick={() => fileInputRef.current?.click()}
+                      className="absolute bottom-0 right-0 p-2 bg-white text-zinc-900 rounded-full hover:bg-zinc-100 transition-colors shadow-sm ring-2 ring-white cursor-pointer border border-zinc-200">
+                      <Edit2 className="h-4 w-4" />
+                    </button>
                   </div>
-                </div>
-                {/* <div className="mb-8">
-                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 text-[#007FFF] border border-blue-100">
-                    <FileBadge className="h-3.5 w-3.5" />
-                    <span className="text-xs font-semibold tracking-wide uppercase">Verified Agency</span>
+                  <input ref={fileInputRef} type="file" accept="image/*" onChange={handleImageUpload} className="hidden" />
+                  <div className="text-center space-y-1.5">
+                    <h3 className="text-2xl font-bold text-zinc-900 tracking-tight">{formData.brand_name || formData.registered_name || 'Your Agency'}</h3>
+                    <div className="flex items-center justify-center gap-2 my-6">
+                      <span className="inline-flex items-center px-3 py-0.5 rounded-full text-xs font-bold bg-white text-zinc-900 border border-zinc-900">Pro Plan</span>
+                      <span className="flex items-center gap-1.5 text-xs text-zinc-500 font-bold uppercase tracking-wider"><span className="h-2 w-2 rounded-full bg-emerald-500" /> Active</span>
+                    </div>
                   </div>
-                </div> */}
-                <div className="grid grid-cols-3 bg-[#FAFAFACC] rounded-2xl w-full border-[#F4F4F5CC] py-6 mb-6">
-                  <div className="flex flex-col items-center gap-1 border-r border-zinc-100">
-                    <span className="text-lg font-bold text-zinc-900">500+</span>
-                    <span className="text-xs text-zinc-400 uppercase font-medium">Inventory</span>
+                  <div className="grid grid-cols-3 bg-[#FAFAFACC] rounded-2xl w-full border-[#F4F4F5CC] py-6 mb-6">
+                    <div className="flex flex-col items-center gap-1 border-r border-zinc-100">
+                      <span className="text-lg font-bold text-zinc-900">500+</span>
+                      <span className="text-xs text-zinc-400 uppercase font-medium">Inventory</span>
+                    </div>
+                    <div className="flex flex-col items-center gap-1 border-r border-zinc-100">
+                      <span className="text-lg font-bold text-zinc-900">4.9</span>
+                      <span className="text-xs text-zinc-400 uppercase font-medium">Rating</span>
+                    </div>
+                    <div className="flex flex-col items-center gap-1">
+                      <span className="text-lg font-bold text-zinc-900">{formData.established_year ? `${new Date().getFullYear() - parseInt(formData.established_year)}y` : '—'}</span>
+                      <span className="text-xs text-zinc-400 uppercase font-medium">EXP</span>
+                    </div>
                   </div>
-                  <div className="flex flex-col items-center gap-1 border-r border-zinc-100">
-                    <span className="text-lg font-bold text-zinc-900">4.9</span>
-                    <span className="text-xs text-zinc-400 uppercase font-medium">Rating</span>
-                  </div>
-                  <div className="flex flex-col items-center gap-1">
-                    <span className="text-lg font-bold text-zinc-900">{formData.established_year ? `${new Date().getFullYear() - parseInt(formData.established_year)}y` : '—'}</span>
-                    <span className="text-xs text-zinc-400 uppercase font-medium">EXP</span>
-                  </div>
-                </div>
-                <button className="w-full md:w-[300px] h-10 shadow-sm border border-zinc-200 hover:bg-zinc-50 text-zinc-700 rounded-lg text-sm font-medium transition-colors">View Public Profile</button>
-              </CardContent>
-            </Card>
+                  <button className="w-full md:w-[300px] h-10 shadow-sm border border-zinc-200 hover:bg-zinc-50 text-zinc-700 rounded-lg text-sm font-medium transition-colors">View Public Profile</button>
+                </CardContent>
+              </Card>
+            )}
 
             {/* Profile completion */}
             <Card>
@@ -916,6 +1118,19 @@ export default function ProfileTab({ onSaved, registerSave }: {
       </div>
 
       {/* Save is handled by the ProfileSettings header button */}
+
+      {/* QR Code Delete Confirmation Modal */}
+      <ConfirmationModal
+        isOpen={showQrDeleteModal}
+        onClose={() => setShowQrDeleteModal(false)}
+        onConfirm={handleQrDelete}
+        title="Delete QR Code"
+        message="Are you sure you want to delete this QR code? All associated data will be permanently removed."
+        confirmText="Delete Item"
+        cancelText="Cancel"
+        variant="danger"
+        isLoading={isDeletingQr}
+      />
     </div>
   );
 }

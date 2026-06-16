@@ -1019,6 +1019,23 @@ a {
 }
 
 /* =========================
+   SETTINGS COMPONENTS
+========================= */
+@layer components {
+  .settings-section-header{
+    @apply space-y-1 pb-3 border-b border-zinc-200;
+  }
+
+  .settings-section-heading {
+    @apply text-xl font-semibold text-[#18181B];
+  }
+
+  .settings-section-subheading {
+    @apply text-sm text-[#71717B];
+  }
+}
+
+/* =========================
    FOCUS STATES
    `select` is intentionally NOT in this selector group: the inline
    filter/sort dropdowns must stay ring-free per design. Components that
