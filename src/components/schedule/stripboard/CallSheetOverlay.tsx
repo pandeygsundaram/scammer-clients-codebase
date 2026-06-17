@@ -8,6 +8,7 @@ import { useAuditionStore } from "@/store/useAuditionStore";
 import { Plus, Paperclip, Clock, FileText, Users, ArrowRight, ChevronDown } from "lucide-react";
 import type { StripboardDay, CallSheetCastRow, CallSheetCrewRow } from "@/store/useStripBoardStore";
 import { useStripBoardStore } from "@/store/useStripBoardStore";
+import { useSelectedMovieId } from "@/hooks/useSelectedMovieId";
 import { format, parseISO } from "date-fns";
 import toast from "react-hot-toast";
 import TalentBudgetPicker from "@/components/schedule/stripboard/TalentBudgetPicker";
@@ -107,6 +108,7 @@ export default function CallSheetOverlay({
   showSuccessOnPublished = true,
 }: Props) {
   const { selectedMovie } = useAuditionStore();
+  const movieId = useSelectedMovieId();
 
   const {
     activeStripboardId,
@@ -167,7 +169,9 @@ export default function CallSheetOverlay({
     return map;
   }, [previewDay]);
 
-  const rawCallSheetOptions: CallSheetOption[] = previewDay?.stripboard_callsheets ?? [];
+  const rawCallSheetOptions: CallSheetOption[] = previewDay?.stripboard_callsheets?.length
+    ? previewDay.stripboard_callsheets
+    : (day.call_sheets ?? []);
 
   const [publishing, setPublishing] = useState(false);
   const [published, setPublished] = useState(showSuccessOnPublished && currentDay.status === "completed");
@@ -334,6 +338,7 @@ export default function CallSheetOverlay({
   const savedCastIds = useRef(new Set<string>());
   const savedCrewIds = useRef(new Set<string>());
   const castDebounceMap = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
+  const castNoteDebounceMap = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
   const crewDebounceMap = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
   const notesDebounce = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -371,8 +376,12 @@ export default function CallSheetOverlay({
       artist: c.artist ?? "",
       pickup: c.pickup_time?.slice(0, 5) ?? "",
       onSet: c.onset_time?.slice(0, 5) ?? "",
+      source: c.source ?? "scene",
     })));
     savedCastIds.current = new Set(casts.map((c: any) => String(c.id)));
+    const notesFromServer: Record<string, string> = {};
+    casts.forEach((c: any) => { if (c.note) notesFromServer[String(c.id)] = c.note; });
+    setCastNotes((prev) => ({ ...prev, ...notesFromServer }));
 
     const crews: any[] = activeCS.crews ?? [];
     setCrewRows(crews.map((c: any) => ({
@@ -569,7 +578,7 @@ export default function CallSheetOverlay({
     if (!isRealCallSheet(activeCallSheetId)) return;
     const payload: Record<string, string> = {
       call_sheet: activeCallSheetId,
-      source: "manual",
+      source: locationId ? locationSource : "manual",
       name: locationDraft.name.trim(),
       set_name: locationDraft.name.trim(),
       address: locationDraft.area.trim(),
@@ -651,23 +660,35 @@ export default function CallSheetOverlay({
   }
   function updateCast(id: string, field: keyof CastRow, val: string) {
     setCastRows((r) => r.map((c) => c.id === id ? { ...c, [field]: val } : c));
-    if (!isRealCallSheet(activeCallSheetId) || savedCastIds.current.has(id)) return;
+    if (!isRealCallSheet(activeCallSheetId)) return;
     clearTimeout(castDebounceMap.current[id]);
     castDebounceMap.current[id] = setTimeout(() => {
       setCastRows((rows) => {
         const row = rows.find((c) => c.id === id);
-        if (!row || !row.character || row.character === "ROLE") return rows;
-        savedCastIds.current.add(id);
-        apiClient.post(DJANGO_STRIPBOARD.stripboardCast(), {
-          call_sheet: activeCallSheetId,
-          character: row.character,
-          artist: row.artist,
-          ...(toApiTime(row.pickup) ? { pickup_time: toApiTime(row.pickup) } : {}),
-          ...(toApiTime(row.onSet) ? { onset_time: toApiTime(row.onSet) } : {}),
-        }).catch(() => { savedCastIds.current.delete(id); });
+        if (!row) return rows;
+        if (savedCastIds.current.has(id)) {
+          apiClient.patch(DJANGO_STRIPBOARD.stripboardCast(), {
+            id,
+            call_sheet: activeCallSheetId,
+            ...(toApiTime(row.pickup) ? { pickup_time: toApiTime(row.pickup) } : {}),
+            ...(toApiTime(row.onSet) ? { onset_time: toApiTime(row.onSet) } : {}),
+            source: row.source ?? "scene",
+          }).then(() => toast.success("Cast updated"))
+            .catch(() => toast.error("Failed to update cast"));
+        } else {
+          if (!row.character || row.character === "ROLE") return rows;
+          savedCastIds.current.add(id);
+          apiClient.post(DJANGO_STRIPBOARD.stripboardCast(), {
+            call_sheet: activeCallSheetId,
+            character: row.character,
+            artist: row.artist,
+            ...(toApiTime(row.pickup) ? { pickup_time: toApiTime(row.pickup) } : {}),
+            ...(toApiTime(row.onSet) ? { onset_time: toApiTime(row.onSet) } : {}),
+          }).catch(() => { savedCastIds.current.delete(id); });
+        }
         return rows;
       });
-    }, 1200);
+    }, 1000);
   }
 
   function addCrewRow() {
@@ -675,9 +696,7 @@ export default function CallSheetOverlay({
     toast.success("Crew row added");
   }
   function addCrewElement(dept: string, member: { id: string; name: string; role: string }) {
-    // Check duplicate before setState to avoid side effects running twice (React strict mode)
     if (crewRows.some((row) => row.id === member.id)) return;
-    setCrewRows((rows) => [...rows, { id: member.id, dept, role: member.role, name: member.name, pickup: "", onSet: activeGeneralCall }]);
     if (isRealCallSheet(activeCallSheetId)) {
       apiClient.post(DJANGO_STRIPBOARD.stripboardCrew(), {
         element: member.id,
@@ -685,10 +704,11 @@ export default function CallSheetOverlay({
       }).then((res: any) => {
         const newId = res?.data?.id ? String(res.data.id) : member.id;
         savedCrewIds.current.add(newId);
-        setCrewRows((r) => r.map((c) => c.id === member.id ? { ...c, id: newId } : c));
+        setCrewRows((rows) => [...rows, { id: newId, dept, role: member.role, name: member.name, pickup: "", onSet: activeGeneralCall }]);
         toast.success(`${member.name} added to crew`);
       }).catch(() => toast.error("Failed to add crew element"));
     } else {
+      setCrewRows((rows) => [...rows, { id: member.id, dept, role: member.role, name: member.name, pickup: "", onSet: activeGeneralCall }]);
       toast.success(`${member.name} added to crew`);
     }
   }
@@ -1305,7 +1325,7 @@ export default function CallSheetOverlay({
             <div className={callSheetTableSectionClass}>
             <CrewCallTimesTable
               rows={crewRows}
-              elementGroups={apiCrewElementGroups.length > 0 ? apiCrewElementGroups : CREW_ELEMENT_GROUPS}
+              elementGroups={apiCrewElementGroups}
               elementOpen={crewElementOpen}
               elementSearch={crewElementSearch}
               onToggleElementOpen={() => setCrewElementOpen((open) => !open)}
@@ -1516,7 +1536,7 @@ export default function CallSheetOverlay({
         <TalentBudgetPicker
           open={budgetPickerOpen}
           mode="budget"
-          movieId={stripboardMasters.find((m) => m.id === activeStripboardId)?.movie ?? undefined}
+          movieId={movieId}
           onClose={() => setBudgetPickerOpen(false)}
           onConfirm={handleBudgetConfirm}
         />
@@ -1535,7 +1555,22 @@ export default function CallSheetOverlay({
             eyebrow="Cast Note"
             title={`${activeCastNoteRow.character || "Role"} - ${activeCastNoteRow.artist || "New Artist"}`}
             note={castNotes[activeCastNoteRow.id] ?? ""}
-            onNoteChange={(note) => setCastNotes((notes) => ({ ...notes, [activeCastNoteRow.id]: note }))}
+            onNoteChange={(note) => {
+              setCastNotes((notes) => ({ ...notes, [activeCastNoteRow.id]: note }));
+              if (isRealCallSheet(activeCallSheetId) && savedCastIds.current.has(activeCastNoteRow.id)) {
+                clearTimeout(castNoteDebounceMap.current[activeCastNoteRow.id]);
+                castNoteDebounceMap.current[activeCastNoteRow.id] = setTimeout(() => {
+                  const row = castRows.find((c) => c.id === activeCastNoteRow.id);
+                  apiClient.patch(DJANGO_STRIPBOARD.stripboardCast(), {
+                    id: activeCastNoteRow.id,
+                    call_sheet: activeCallSheetId,
+                    note,
+                    source: row?.source ?? "scene",
+                  }).then(() => toast.success("Note saved"))
+                    .catch(() => toast.error("Failed to save note"));
+                }, 1000);
+              }
+            }}
             onClose={() => setCastNoteRowId(null)}
           />
         )}
