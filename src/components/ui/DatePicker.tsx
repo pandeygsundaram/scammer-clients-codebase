@@ -108,16 +108,16 @@ export default function DatePicker({
   const weekDays = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
 
   return (
-    <div className="relative w-full space-y-2" ref={containerRef}>
+    <div className="relative w-full" ref={containerRef}>
       {label && (
-        <label className="text-sm font-medium text-zinc-700">{label}</label>
+        <label className="text-sm font-medium text-zinc-700 block mb-2">{label}</label>
       )}
 
       <button
         type="button"
         ref={buttonRef}
         onClick={() => setIsOpen(!isOpen)}
-        className="w-full h-9 rounded-md bg-gray-100 px-3 mt-2
+        className="w-full h-9 rounded-md bg-gray-100 px-3
         flex items-center justify-between text-left hover:border-zinc-300"
       >
         <span className={value ? "text-zinc-900" : "text-zinc-400"}>
@@ -133,15 +133,7 @@ export default function DatePicker({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -8, scale: 0.98 }}
             transition={{ duration: 0.18 }}
-            className="fixed z-[9999] bg-white rounded-xl shadow-2xl border border-slate-200 p-4 w-[340px]"
-            style={{
-              top: buttonRef.current
-                ? buttonRef.current.getBoundingClientRect().bottom + 8
-                : 0,
-              left: buttonRef.current
-                ? buttonRef.current.getBoundingClientRect().left
-                : 0,
-            }}
+            className="absolute top-full left-0 z-50 bg-white rounded-xl shadow-2xl border border-slate-200 p-4 w-[340px] mt-2"
           >
             {/* HEADER */}
             <div className="flex items-center justify-between mb-4">

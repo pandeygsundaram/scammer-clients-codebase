@@ -55,12 +55,14 @@ export function StudioListRow({
   onArchive,
   onStatusChange,
   onViewBookings,
+  onEdit,
 }: {
   studio: any;
   onDelete: (id: string) => void;
   onArchive: (id: string) => void;
   onStatusChange: (id: string, status: string) => void;
   onViewBookings: (studio: Studio) => void;
+  onEdit?: (studio: any) => void;
 }) {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [archiveDialogOpen, setArchiveDialogOpen] = useState(false);
@@ -196,7 +198,12 @@ export function StudioListRow({
               </Tooltip>
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <Button variant="ghost" size="icon" className="h-7 w-7">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-7 w-7"
+                    onClick={() => onEdit?.(studio)}
+                  >
                     <Pencil className="h-3.5 w-3.5 text-zinc-400" />
                   </Button>
                 </TooltipTrigger>

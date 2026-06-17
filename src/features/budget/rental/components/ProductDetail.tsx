@@ -219,6 +219,7 @@ export function ProductDetail({ product, onBack }: ProductDetailProps) {
         addOnlineConform,
         applyTDS,
         discountAmount,
+        productDetails,
       ),
     [
       serviceType,
@@ -234,42 +235,71 @@ export function ProductDetail({ product, onBack }: ProductDetailProps) {
       bundleItems,
       discountAmount,
       fullSuiteMixType,
+      productDetails,
     ],
   );
 
-  // Set default billing mode when service changes
-  React.useEffect(() => {
-    if (isAudio) {
-      setServiceType("dubbing");
-      setBillingMode("hourly");
-    } else if (isPost) {
-      if (product.subType === "Editing") setServiceType("editing");
-      else if (product.subType === "DI/Color") setServiceType("di");
-      else setServiceType("full_suite");
-      setBillingMode("hourly");
-    } else if (isVFX) {
-      setServiceType("cgi");
-      setBillingMode("per_sec");
+  // Set default service type and billing mode when productDetails loads
+  useEffect(() => {
+    const serviceRates = productDetails?.details?.assets_details?.service_rates;
+    if (serviceRates && serviceRates.length > 0) {
+      const currentServiceExists = serviceRates.some((sr: any) => sr.service?.code === serviceType);
+      if (!currentServiceExists) {
+        const firstService = serviceRates[0];
+        const firstServiceCode = firstService?.service?.code;
+        if (firstServiceCode) {
+          setServiceType(firstServiceCode);
+          const firstRateCode = firstService?.rates?.[0]?.rate_type?.code;
+          if (firstRateCode) {
+            setBillingMode(firstRateCode);
+          }
+        }
+      }
     } else {
-      setBillingMode("shift_8");
+      if (isAudio) {
+        setServiceType("dubbing");
+        setBillingMode("hourly");
+      } else if (isPost) {
+        if (product.subType === "Editing") setServiceType("editing");
+        else if (product.subType === "DI/Color") setServiceType("di");
+        else setServiceType("full_suite");
+        setBillingMode("hourly");
+      } else if (isVFX) {
+        setServiceType("cgi");
+        setBillingMode("per_sec");
+      } else {
+        setBillingMode("shift_8");
+      }
     }
-  }, [product.subType, isAudio, isPost, isVFX]);
+  }, [productDetails, product.subType, isAudio, isPost, isVFX, serviceType]);
 
   // Update billing mode when service type specifically changes (user interaction)
-  React.useEffect(() => {
-    if (isAudio) {
-      if (serviceType === "dubbing") setBillingMode("hourly");
-      if (serviceType === "sfx") setBillingMode("per_min");
-      if (serviceType === "mixing") setBillingMode("mix_atmos");
-    } else if (isPost) {
-      if (serviceType === "editing") setBillingMode("hourly");
-      if (serviceType === "di") setBillingMode("hourly");
-    } else if (isVFX) {
-      if (serviceType === "cgi") setBillingMode("per_sec");
-      if (serviceType === "comp") setBillingMode("per_shot_simple");
-      if (serviceType === "advanced") setBillingMode("vp_stage_day");
+  useEffect(() => {
+    const serviceRates = productDetails?.details?.assets_details?.service_rates;
+    if (serviceRates && serviceRates.length > 0) {
+      const activeService = serviceRates.find((sr: any) => sr.service?.code === serviceType);
+      if (activeService && activeService.rates && activeService.rates.length > 0) {
+        const firstRateCode = activeService.rates[0]?.rate_type?.code;
+        if (firstRateCode) {
+          setBillingMode(firstRateCode);
+        }
+      }
+    } else {
+      if (isAudio) {
+        if (serviceType === "dubbing") setBillingMode("hourly");
+        if (serviceType === "sfx") setBillingMode("per_min");
+        if (serviceType === "mixing") setBillingMode("mix_atmos");
+      } else if (isPost) {
+        if (serviceType === "editing") setBillingMode("hourly");
+        if (serviceType === "di") setBillingMode("hourly");
+      } else if (isVFX) {
+        if (serviceType === "cgi") setBillingMode("per_sec");
+        if (serviceType === "comp") setBillingMode("per_shot_simple");
+        if (serviceType === "advanced") setBillingMode("vp_stage_day");
+      }
     }
-  }, [serviceType, isAudio, isPost, isVFX]);
+    setOutputFormats([]);
+  }, [serviceType, productDetails, isAudio, isPost, isVFX]);
 
   // Icon helper
   const getIcon = (key: string) => {

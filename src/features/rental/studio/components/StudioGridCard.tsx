@@ -57,12 +57,14 @@ export function StudioGridCard({
   onArchive,
   onStatusChange,
   onViewBookings,
+  onEdit,
 }: {
   studio: any;
   onDelete: (id: string) => void;
   onArchive: (id: string) => void;
   onStatusChange: (id: string, status: string) => void;
   onViewBookings: (studio: Studio) => void;
+  onEdit?: (studio: any) => void;
 }) {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [archiveDialogOpen, setArchiveDialogOpen] = useState(false);
@@ -273,6 +275,7 @@ export function StudioGridCard({
             variant="outline"
             size="sm"
             className="flex-1 h-7 text-[11px] gap-1 rounded-lg"
+            onClick={() => onEdit?.(studio)}
           >
             <Pencil className="h-3 w-3" />
             Edit

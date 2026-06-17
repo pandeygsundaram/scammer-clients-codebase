@@ -43,6 +43,7 @@ interface AddStudioPanelProps {
   onSave: (studio: any) => void;
   studioType: StudioType;
   setStudioType: (studioType: StudioType) => void;
+  editingStudio?: any | null;
 }
 
 export const AddStudioPanel = ({
@@ -51,6 +52,7 @@ export const AddStudioPanel = ({
   onSave,
   studioType,
   setStudioType,
+  editingStudio = null,
 }: AddStudioPanelProps) => {
   const { data, isLoading, error } = useRentalCategories("studio");
   const { data: serviceFields } = useGetServicesField(
@@ -79,6 +81,37 @@ export const AddStudioPanel = ({
     establishedYear: "",
     about: "",
   });
+
+  // Populate form with editingStudio data when editingStudio changes
+  useEffect(() => {
+    if (editingStudio) {
+      setForm({
+        name: editingStudio?.rental_item?.name || "",
+        location: editingStudio?.rental_item?.city?.id || "",
+        studioState: editingStudio?.rental_item?.state?.id || "",
+        responseTime: editingStudio?.rental_item?.response_time || "",
+        establishedYear: editingStudio?.rental_item?.established_year || "",
+        about: editingStudio?.rental_item?.about || "",
+      });
+      setSubType(editingStudio?.rental_item?.sub_types || []);
+      setPolicies(editingStudio?.rental_item?.policies || []);
+      setFeatures(editingStudio?.rental_item?.features || []);
+      setGstSlab(editingStudio?.rental_item?.gst_slab || null);
+    } else {
+      setForm({
+        name: "",
+        location: "",
+        studioState: "",
+        responseTime: "",
+        establishedYear: "",
+        about: "",
+      });
+      setSubType([]);
+      setPolicies([]);
+      setFeatures([]);
+      setGstSlab(null);
+    }
+  }, [editingStudio, open]);
 
   console.log(form, "form");
 

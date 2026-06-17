@@ -12,8 +12,136 @@ export const calculateCommercials = (
   addOnlineConform: boolean,
   applyTDS: boolean,
   discountAmount: number,
+  productDetails?: any,
 ) => {
   let baseCost = 0;
+  let labCost = 0;
+
+  const serviceRates = productDetails?.details?.assets_details?.service_rates;
+  const hasDynamicRates = serviceRates && serviceRates.length > 0;
+
+  if (hasDynamicRates) {
+    const selectedServiceRate = serviceRates.find(
+      (sr: any) => sr.service?.code === serviceType
+    );
+
+    const isBulk = billingMode === "movie_pkg" || billingMode === "bulk";
+    const isFullSuite = serviceType === "full_suite";
+    const applyDiscount = isBulk || isFullSuite;
+
+    // 1. Base Cost Calculation
+    if (isFullSuite) {
+      if (isAudio) {
+        if (bundleItems.dubbing) {
+          const dubbingService = serviceRates.find(
+            (sr: any) => sr.service?.code === "voice_dialogue" || sr.service?.code === "dubbing"
+          );
+          baseCost += parseFloat(dubbingService?.full_movie_price || "0");
+        }
+        if (bundleItems.sfx) {
+          const sfxService = serviceRates.find(
+            (sr: any) => sr.service?.code === "sound_design" || sr.service?.code === "sfx"
+          );
+          baseCost += parseFloat(sfxService?.full_movie_price || "0");
+        }
+        if (bundleItems.mixing) {
+          const mixingService = serviceRates.find(
+            (sr: any) => sr.service?.code === "mix_mastering" || sr.service?.code === "mixing"
+          );
+          baseCost += parseFloat(mixingService?.full_movie_price || "0");
+        }
+        if (bundleItems.songs) {
+          baseCost += 150000; // Est flat fee for 5 songs
+        }
+      } else if (isPost) {
+        if (bundleItems.editing) {
+          const editingService = serviceRates.find(
+            (sr: any) => sr.service?.code === "editing"
+          );
+          baseCost += parseFloat(editingService?.full_movie_price || "0");
+        }
+        if (bundleItems.di) {
+          const diService = serviceRates.find(
+            (sr: any) => sr.service?.code === "di" || sr.service?.code === "mix_mastering"
+          );
+          baseCost += parseFloat(diService?.full_movie_price || "0");
+        }
+      } else if (isVFX) {
+        const vfxService = serviceRates.find(
+          (sr: any) => sr.service?.code === "full_suite" || sr.service?.code === "vfx"
+        );
+        baseCost += parseFloat(vfxService?.full_movie_price || "0");
+      }
+    } else if (selectedServiceRate) {
+      const activeRate = selectedServiceRate.rates?.find(
+        (r: any) => r.rate_type?.code === billingMode
+      );
+      if (activeRate) {
+        const price = parseFloat(activeRate.price || "0");
+        let discountPercent = 0;
+        if (activeRate.rate_type_discount && activeRate.rate_type_discount.length > 0) {
+          const applicableDiscounts = activeRate.rate_type_discount.filter(
+            (d: any) => quantity >= (d.value || 0)
+          );
+          if (applicableDiscounts.length > 0) {
+            applicableDiscounts.sort((a: any, b: any) => (b.value || 0) - (a.value || 0));
+            discountPercent = applicableDiscounts[0].discount_percent || 0;
+          }
+        }
+        const isFixed = activeRate.rate_type?.is_fixed;
+        baseCost = price * (isFixed ? 1 : quantity) * (1 - discountPercent / 100);
+      }
+    }
+
+    // 2. Deliverables (Lab Charges) Calculation
+    if (selectedServiceRate?.service_deliverable) {
+      selectedServiceRate.service_deliverable.forEach((deliv: any) => {
+        if (outputFormats.includes(deliv.id)) {
+          let price = parseFloat(deliv.price || "0");
+          if (applyDiscount) {
+            const discountFactor = isFullSuite ? 0.5 : 0.7;
+            price = Math.ceil(price * discountFactor);
+          }
+          labCost += price;
+        }
+      });
+    }
+
+    // 3. Additional Cost (Add-ons)
+    let additionalCost = 0;
+    if (addOnlineConform) {
+      additionalCost += 20000;
+    }
+
+    const totalBeforeDiscount = baseCost + labCost + additionalCost;
+    const platformFee = Math.ceil(totalBeforeDiscount * 0.03); // 3% Platform Fee
+    const subTotal = Math.max(
+      0,
+      totalBeforeDiscount + platformFee - discountAmount,
+    );
+    const gst = subTotal * 0.18;
+    const grossTotal = subTotal + gst;
+    const tds = applyTDS ? subTotal * 0.1 : 0;
+    const netPayable = grossTotal - tds;
+    const advanceAmount = Math.ceil(netPayable * 0.3);
+
+    return {
+      baseCost,
+      labCost,
+      additionalCost,
+      platformFee,
+      subTotal,
+      gst,
+      grossTotal,
+      tds,
+      netPayable,
+      advanceAmount,
+      applyDiscount,
+      isFullSuite,
+      discountAmount,
+    };
+  }
+
   const isBulk = billingMode === "movie_pkg";
   const isFullSuite = serviceType === "full_suite";
   const applyDiscount = isBulk || isFullSuite; // Discount for Bulk or Full Suite
@@ -117,7 +245,7 @@ export const calculateCommercials = (
       baseCost = (details.pricing.lockout || 0) * quantity;
   }
 
-  let labCost = 0;
+  labCost = 0;
   const currentOutputs = details.pricing.service_outputs
     ? details.pricing.service_outputs[serviceType]
     : details.pricing.outputs;

@@ -59,14 +59,24 @@ export const StudiosView = ({
   const queryClient = useQueryClient();
   // const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
 
+  const [editingStudio, setEditingStudio] = useState<any | null>(null);
+
   // Handle save from the Add Studio panel
   const handlePanelSave = async (data: any) => {
     try {
-      await addStudio(buildFormData(data, serviceFields));
+      if (editingStudio) {
+        // Handle edit/update logic here if needed, or update mutation
+        // Since we are updating, we can call mutate or handle it
+        const formData = buildFormData(data, serviceFields);
+        mutate({ id: editingStudio.id, body: formData });
+      } else {
+        await addStudio(buildFormData(data, serviceFields));
+      }
     } catch (error) {
       console.error(error);
     }
     setPanelOpen(false);
+    setEditingStudio(null);
   };
 
   // if (isLoading) return <div>Loading...</div>;
@@ -111,14 +121,29 @@ export const StudiosView = ({
     mutate({ id, body: formData });
   };
 
+  const handleEditStudio = (studio: any) => {
+    setEditingStudio(studio);
+    const type = studio?.rental_item?.category?.name?.split(" ")?.[0] as StudioType;
+    if (type) {
+      setStudioType(type);
+    }
+    setPanelOpen(true);
+  };
+
+  const handleClosePanel = () => {
+    setPanelOpen(false);
+    setEditingStudio(null);
+  };
+
   return (
     <div>
       <AddStudioPanel
         open={panelOpen}
-        onClose={() => setPanelOpen(false)}
+        onClose={handleClosePanel}
         onSave={handlePanelSave}
         studioType={studioType}
         setStudioType={setStudioType}
+        editingStudio={editingStudio}
       />
       <StudioResearchPanel
         open={researchOpen}
@@ -165,6 +190,7 @@ export const StudiosView = ({
                       onArchive={handleArchiveStudio}
                       onStatusChange={handleChangeStatus}
                       onViewBookings={setBookingsPanelStudio}
+                      onEdit={handleEditStudio}
                     />
                   )}
                 </div>
@@ -184,6 +210,7 @@ export const StudiosView = ({
                   onArchive={handleArchiveStudio}
                   onStatusChange={handleChangeStatus}
                   onViewBookings={setBookingsPanelStudio}
+                  onEdit={handleEditStudio}
                 />
               )}
             </div>
