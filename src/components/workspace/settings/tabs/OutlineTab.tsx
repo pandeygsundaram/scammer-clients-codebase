@@ -5,6 +5,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { Loader2, AlertTriangle, Plus, Trash2 } from 'lucide-react';
+import toast from 'react-hot-toast';
 
 import {
   buildUserAccountFormData,
@@ -63,10 +64,10 @@ export default function OutlineTab({ registerSave, accountType = 'market' }: Out
   const { mutate: updateAccount, isPending: isSaving } = useUpdateUserAccount();
 
   // Local state for form editing
-  const [reasons, setReasons] = useState<OutlineReason[]>([]);
-  const [phases, setPhases] = useState<OutlinePhase[]>([]);
+  const [reasons, setReasons] = useState<OutlineReason[]>([{ title: '', description: '' }]);
+  const [phases, setPhases] = useState<OutlinePhase[]>([{ title: '', description: '' }]);
 
-  const [statistics, setStatistics] = useState<StatisticItem[]>([]);
+  const [statistics, setStatistics] = useState<StatisticItem[]>([{ id: '', name: '', value: '' }]);
 
   const [socialMedia, setSocialMedia] = useState({
     website: '',
@@ -92,6 +93,9 @@ export default function OutlineTab({ registerSave, accountType = 'market' }: Out
       const ww = parseOutlineField(outlineData.work_with_us);
       if (ww.length) {
         setReasons(ww as OutlineReason[]);
+      } else {
+        // Clear stale state when backend returns empty
+        setReasons([{ title: '', description: '' }]);
       }
       
       // Load process/inventory based on account type
@@ -101,7 +105,14 @@ export default function OutlineTab({ registerSave, accountType = 'market' }: Out
       const ep = parseOutlineField((outlineData as any)[processField]);
       if (ep.length) {
         setPhases(ep as OutlinePhase[]);
+      } else {
+        // Clear stale state when backend returns empty
+        setPhases([{ title: '', description: '' }]);
       }
+    } else {
+      // No outline data at all - reset to defaults
+      setReasons([{ title: '', description: '' }]);
+      setPhases([{ title: '', description: '' }]);
     }
 
     // Load company statistics - handle nested label structure
@@ -135,7 +146,9 @@ export default function OutlineTab({ registerSave, accountType = 'market' }: Out
       
       setStatistics(validStats);
     } else {
-      setStatistics([]);
+      // CRITICAL: Clear stale state when backend returns no statistics
+      // This prevents previously loaded statistics from remaining visible
+      setStatistics([{ id: '', name: '', value: '' }]);
     }
 
     // Load social media
@@ -181,6 +194,7 @@ export default function OutlineTab({ registerSave, accountType = 'market' }: Out
       flatFields,
       {}, // No billing
       statistics,
+      [], // No payment gateways
       outlineData,
       null // No image
     );
@@ -192,7 +206,7 @@ export default function OutlineTab({ registerSave, accountType = 'market' }: Out
           resolve();
         },
         onError: (err) => {
-          alert(`Save failed: ${(err as Error).message}`);
+          toast.error(`Save failed: ${(err as Error).message}`);
           reject(err);
         },
       });
@@ -244,7 +258,7 @@ export default function OutlineTab({ registerSave, accountType = 'market' }: Out
       // Check for duplicates (same label already exists)
       const isDuplicate = statistics.some((stat, i) => i !== idx && stat.id === value);
       if (isDuplicate) {
-        alert('This statistic label is already added. Please choose a different one.');
+        toast.error('This statistic label is already added. Please choose a different one.');
         return;
       }
       const option = statisticOptions.find(o => o.id === value);
@@ -299,9 +313,9 @@ export default function OutlineTab({ registerSave, accountType = 'market' }: Out
         {/* Why Work With Us - Shows first on mobile and desktop left */}
         <Card className="h-[600px] flex flex-col">
           <CardHeader>
-            <div className="space-y-2 pb-3 border-b border-zinc-200">
-              <h3 className="text-lg font-bold text-zinc-900">Why Work With Us?</h3>
-              <p className="text-sm text-zinc-500">Highlight your agency's unique value propositions</p>
+            <div className="settings-section-header">
+              <h3 className="settings-section-heading">Why Work With Us?</h3>
+              <p className="settings-section-subheading">Highlight your agency's unique value propositions</p>
             </div>
           </CardHeader>
           <CardContent className="flex-1 overflow-y-auto space-y-4">
@@ -360,9 +374,9 @@ export default function OutlineTab({ registerSave, accountType = 'market' }: Out
         {/* Execution Process / Fleet & Inventory - Shows second on mobile, desktop right */}
         <Card className="h-[600px] flex flex-col">
           <CardHeader>
-            <div className="space-y-2 pb-3 border-b border-zinc-200">
-              <h3 className="text-lg font-bold text-zinc-900">{processTitle}</h3>
-              <p className="text-sm text-zinc-500">{processSubtitle}</p>
+            <div className="settings-section-header">
+              <h3 className="settings-section-heading">{processTitle}</h3>
+              <p className="settings-section-subheading">{processSubtitle}</p>
             </div>
           </CardHeader>
           <CardContent className="flex-1 overflow-y-auto space-y-4">
@@ -420,9 +434,9 @@ export default function OutlineTab({ registerSave, accountType = 'market' }: Out
         {/* Social Media & Online Presence - Shows third on mobile */}
         <Card className="h-[520px] flex flex-col">
           <CardHeader>
-            <div className="space-y-2 pb-3 border-b border-zinc-200">
-              <h3 className="text-lg font-bold text-zinc-900">Social Media & Online Presence</h3>
-              <p className="text-sm text-zinc-500">Connect your digital footprint to your agency profile.</p>
+            <div className="settings-section-header">
+              <h3 className="settings-section-heading">Social Media & Online Presence</h3>
+              <p className="settings-section-subheading">Connect your digital footprint to your agency profile.</p>
             </div>
           </CardHeader>
           <CardContent className="flex-1 overflow-y-auto space-y-4">
@@ -521,9 +535,9 @@ export default function OutlineTab({ registerSave, accountType = 'market' }: Out
         {/* Company Statistics - Shows fourth on mobile, matches Social Media height */}
         <Card className="h-[520px] flex flex-col">
           <CardHeader>
-            <div className="space-y-2 pb-3 border-b border-zinc-200">
-              <h3 className="text-lg font-bold text-zinc-900">Company Statistics</h3>
-              <p className="text-sm text-zinc-500">Key metrics displayed on your portfolio header</p>
+            <div className="settings-section-header">
+              <h3 className="settings-section-heading">Company Statistics</h3>
+              <p className="settings-section-subheading">Key metrics displayed on your portfolio header</p>
             </div>
           </CardHeader>
           <CardContent className="flex-1 overflow-y-auto space-y-3">

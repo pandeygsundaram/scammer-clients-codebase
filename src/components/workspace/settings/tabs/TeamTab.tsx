@@ -5,7 +5,8 @@
 // 2. Meet the Team (external experts - user_type: 'experts')
 
 import React, { useState, useRef, useCallback, useMemo, useEffect } from 'react';
-import { Loader2, Plus, Trash2, Upload, X, Users, AlertTriangle, ExternalLink, Edit2, Search } from 'lucide-react';
+import { Loader2, Plus, Trash2, Upload, X, Users, AlertTriangle, ExternalLink, Edit2, Search, Info } from 'lucide-react';
+import toast from 'react-hot-toast';
 import {
   useAllTeamMembers,
   useUserList,
@@ -14,6 +15,7 @@ import {
   useDeleteTeamMember,
 } from '@/lib/api/hooks';
 import type { TeamMemberV2, UserListItem } from '@/lib/api/services/accountService';
+import ConfirmationModal from '@/components/ui/ConfirmationModal';
 
 // ─── Custom Permission Dropdown ───────────────────────────────────────────────
 function PermissionDropdown({
@@ -206,7 +208,7 @@ function InviteMemberModal({
         onSuccess();
       },
       onError: (error: any) => {
-        alert(`Failed to add member: ${error.message || 'Unknown error'}`);
+        toast.error(`Failed to add member: ${error.message || 'Unknown error'}`);
       },
     });
   }, [addMember, onSuccess]);
@@ -217,7 +219,7 @@ function InviteMemberModal({
         onSuccess();
       },
       onError: (error: any) => {
-        alert(`Failed to remove member: ${error.message || 'Unknown error'}`);
+        toast.error(`Failed to remove member: ${error.message || 'Unknown error'}`);
       },
     });
   }, [deleteMember, onSuccess]);
@@ -432,7 +434,7 @@ function AddExpertModal({
     if (!file) return;
 
     if (file.size > 5 * 1024 * 1024) {
-      alert('Image must be less than 5MB');
+      toast.error('Image must be less than 5MB');
       return;
     }
 
@@ -445,19 +447,19 @@ function AddExpertModal({
 
     // Validation
     if (!formData.name.trim()) {
-      alert('Full Name is required');
+      toast.error('Full Name is required');
       return;
     }
     if (!formData.designation.trim()) {
-      alert('Role/Designation is required');
+      toast.error('Role/Designation is required');
       return;
     }
     if (!formData.experience.trim()) {
-      alert('Experience is required');
+      toast.error('Experience is required');
       return;
     }
     if (!isEditMode && !formData.image) {
-      alert('Profile Photo is required');
+      toast.error('Profile Photo is required');
       return;
     }
 
@@ -479,7 +481,7 @@ function AddExpertModal({
           onClose();
         },
         onError: (error: any) => {
-          alert(`Failed to update member: ${error.message || 'Unknown error'}`);
+          toast.error(`Failed to update member: ${error.message || 'Unknown error'}`);
         },
       });
     } else {
@@ -491,7 +493,7 @@ function AddExpertModal({
           onClose();
         },
         onError: (error: any) => {
-          alert(`Failed to add member: ${error.message || 'Unknown error'}`);
+          toast.error(`Failed to add member: ${error.message || 'Unknown error'}`);
         },
       });
     }
@@ -613,199 +615,6 @@ function AddExpertModal({
 }
 
 
-// ─── Delete Confirmation Modal ────────────────────────────────────────────────
-function DeleteConfirmModal({
-  isOpen,
-  onClose,
-  onConfirm,
-  memberName,
-  isDeleting,
-}: {
-  isOpen: boolean;
-  onClose: () => void;
-  onConfirm: () => void;
-  memberName: string;
-  isDeleting: boolean;
-}) {
-  if (!isOpen) return null;
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center px-4 bg-black/30">
-      <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-md">
-        <div className="p-6 space-y-4">
-          <div className="flex items-center justify-center w-12 h-12 bg-red-100 rounded-full mx-auto">
-            <AlertTriangle className="h-6 w-6 text-red-600" />
-          </div>
-
-          <div className="text-center">
-            <h3 className="text-lg font-bold text-zinc-900">Delete Member</h3>
-            <p className="text-sm text-zinc-500 mt-2">
-              Are you sure you want to remove <span className="font-semibold">"{memberName}"</span> from the team? This action cannot be undone.
-            </p>
-          </div>
-
-          <div className="flex items-center gap-3 pt-2">
-            <button
-              onClick={onClose}
-              disabled={isDeleting}
-              className="flex-1 h-10 px-4 text-sm font-medium text-zinc-700 border border-zinc-200 rounded-lg hover:bg-zinc-50 transition-colors disabled:opacity-50"
-            >
-              Cancel
-            </button>
-            <button
-              onClick={onConfirm}
-              disabled={isDeleting}
-              className="flex-1 h-10 px-4 bg-red-600 text-white rounded-lg text-sm font-medium hover:bg-red-700 transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
-            >
-              {isDeleting ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  Deleting...
-                </>
-              ) : (
-                'Delete'
-              )}
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// ─── Permission Change Confirmation Modal ─────────────────────────────────────
-function PermissionChangeModal({
-  isOpen,
-  onClose,
-  onConfirm,
-  memberName,
-  currentPermission,
-  newPermission,
-  isUpdating,
-}: {
-  isOpen: boolean;
-  onClose: () => void;
-  onConfirm: () => void;
-  memberName: string;
-  currentPermission: string;
-  newPermission: string;
-  isUpdating: boolean;
-}) {
-  if (!isOpen) return null;
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center px-4 bg-black/30">
-      <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-md">
-        <div className="p-6 space-y-4">
-          <div className="flex items-center justify-center w-12 h-12 bg-blue-100 rounded-full mx-auto">
-            <AlertTriangle className="h-6 w-6 text-blue-600" />
-          </div>
-
-          <div className="text-center">
-            <h3 className="text-lg font-bold text-zinc-900">Change Permission</h3>
-            <p className="text-sm text-zinc-500 mt-2">
-              Are you sure you want to change <span className="font-semibold">"{memberName}"</span>'s permission from{' '}
-              <span className="font-semibold capitalize">{currentPermission}</span> to{' '}
-              <span className="font-semibold capitalize">{newPermission}</span>?
-            </p>
-          </div>
-
-          <div className="flex items-center gap-3 pt-2">
-            <button
-              onClick={onClose}
-              disabled={isUpdating}
-              className="flex-1 h-10 px-4 text-sm font-medium text-zinc-700 border border-zinc-200 rounded-lg hover:bg-zinc-50 transition-colors disabled:opacity-50"
-            >
-              Cancel
-            </button>
-            <button
-              onClick={onConfirm}
-              disabled={isUpdating}
-              className="flex-1 h-10 px-4 bg-[#007FFF] text-white rounded-lg text-sm font-medium hover:bg-[#0066CC] transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
-            >
-              {isUpdating ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  Updating...
-                </>
-              ) : (
-                'Confirm'
-              )}
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// ─── Role Change Confirmation Modal ───────────────────────────────────────────
-function RoleChangeModal({
-  isOpen,
-  onClose,
-  onConfirm,
-  memberName,
-  currentRole,
-  newRole,
-  isUpdating,
-}: {
-  isOpen: boolean;
-  onClose: () => void;
-  onConfirm: () => void;
-  memberName: string;
-  currentRole: string;
-  newRole: string;
-  isUpdating: boolean;
-}) {
-  if (!isOpen) return null;
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center px-4 bg-black/30">
-      <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-md">
-        <div className="p-6 space-y-4">
-          <div className="flex items-center justify-center w-12 h-12 bg-blue-100 rounded-full mx-auto">
-            <AlertTriangle className="h-6 w-6 text-blue-600" />
-          </div>
-
-          <div className="text-center">
-            <h3 className="text-lg font-bold text-zinc-900">Change Role</h3>
-            <p className="text-sm text-zinc-500 mt-2">
-              Are you sure you want to change <span className="font-semibold">"{memberName}"</span>'s role from{' '}
-              <span className="font-semibold">"{currentRole}"</span> to{' '}
-              <span className="font-semibold">"{newRole}"</span>?
-            </p>
-          </div>
-
-          <div className="flex items-center gap-3 pt-2">
-            <button
-              onClick={onClose}
-              disabled={isUpdating}
-              className="flex-1 h-10 px-4 text-sm font-medium text-zinc-700 border border-zinc-200 rounded-lg hover:bg-zinc-50 transition-colors disabled:opacity-50"
-            >
-              Cancel
-            </button>
-            <button
-              onClick={onConfirm}
-              disabled={isUpdating}
-              className="flex-1 h-10 px-4 bg-[#007FFF] text-white rounded-lg text-sm font-medium hover:bg-[#0066CC] transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
-            >
-              {isUpdating ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  Updating...
-                </>
-              ) : (
-                'Confirm'
-              )}
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-
 // ─── TeamTab Main Component ───────────────────────────────────────────────────
 export default function TeamTab() {
   // Modals state
@@ -895,21 +704,26 @@ export default function TeamTab() {
         refetch();
       },
       onError: (error: any) => {
-        alert(`Failed to update permission: ${error.message || 'Unknown error'}`);
+        toast.error(`Failed to update permission: ${error.message || 'Unknown error'}`);
         setPermissionChangeState(null);
       },
     });
   }, [permissionChangeState, updateMember, refetch]);
 
   const handleRoleChange = useCallback((member: TeamMemberV2, newRole: string) => {
-    if (newRole.trim() === (member.designation || '')) {
+    const trimmedRole = newRole.trim();
+    
+    // If empty or unchanged, just cancel editing
+    if (!trimmedRole || trimmedRole === (member.designation || '')) {
       setEditingRoleId(null);
+      setTempRole('');
       return;
     }
 
+    // Show confirmation modal for role change
     setRoleChangeState({
       member,
-      newRole: newRole.trim(),
+      newRole: trimmedRole,
     });
   }, []);
 
@@ -933,7 +747,7 @@ export default function TeamTab() {
         refetch();
       },
       onError: (error: any) => {
-        alert(`Failed to update role: ${error.message || 'Unknown error'}`);
+        toast.error(`Failed to update role: ${error.message || 'Unknown error'}`);
         setRoleChangeState(null);
         setEditingRoleId(null);
         setTempRole('');
@@ -949,7 +763,7 @@ export default function TeamTab() {
         setDeletingMember(null);
       },
       onError: (error: any) => {
-        alert(`Failed to delete member: ${error.message || 'Unknown error'}`);
+        toast.error(`Failed to delete member: ${error.message || 'Unknown error'}`);
       },
     });
   }, [deletingMember, deleteMember]);
@@ -972,12 +786,12 @@ export default function TeamTab() {
         <div className="px-6 py-5 border-b border-zinc-100">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div className="space-y-1">
-              <h3 className="text-xl font-bold text-zinc-900">Team Management</h3>
-              <p className="text-sm text-zinc-500">Manage access and permissions for your agency members.</p>
+              <h3 className="settings-section-heading">Team Management</h3>
+              <p className="settings-section-subheading">Manage access and permissions for your agency members.</p>
             </div>
             <button
               onClick={() => setIsInviteMemberModalOpen(true)}
-              className="h-10 px-5 bg-[#007FFF] hover:bg-[#0066CC] text-white rounded-lg text-sm font-medium flex items-center gap-2 shadow-sm transition-colors"
+              className="h-10 px-5 bg-[#007FFF] hover:bg-[#0066CC] text-white rounded-[14px] text-sm font-medium flex items-center gap-2 shadow-sm transition-colors"
             >
               <Plus className="h-4 w-4" />
               Invite Member
@@ -1095,6 +909,7 @@ export default function TeamTab() {
                           onChange={(e) => setTempRole(e.target.value)}
                           onKeyDown={(e) => {
                             if (e.key === 'Enter') {
+                              e.preventDefault();
                               handleRoleChange(member, tempRole);
                             } else if (e.key === 'Escape') {
                               setEditingRoleId(null);
@@ -1102,11 +917,14 @@ export default function TeamTab() {
                             }
                           }}
                           onBlur={() => {
-                            setEditingRoleId(null);
-                            setTempRole('');
+                            // Only cancel if modal is not open
+                            if (!roleChangeState) {
+                              setEditingRoleId(null);
+                              setTempRole('');
+                            }
                           }}
                           autoFocus
-                          className="w-full h-10 px-4 text-sm font-medium text-zinc-900 bg-white border-2 border-emerald-500 rounded-full focus:outline-none focus:ring-2 focus:ring-emerald-500/20 transition-all"
+                          className="w-full h-10 px-4 text-sm font-medium text-zinc-900 bg-white border border-zinc-200 rounded-full hover:border-zinc-300 hover:bg-zinc-50 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 transition-all"
                           placeholder="Enter role"
                         />
                       ) : (
@@ -1115,7 +933,7 @@ export default function TeamTab() {
                             setEditingRoleId(member.id);
                             setTempRole(member.designation || 'Role');
                           }}
-                          className="w-full h-10 px-4 text-sm font-medium text-zinc-900 bg-white border-2 border-zinc-200 rounded-full hover:bg-zinc-50 hover:border-emerald-500 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all text-left truncate"
+                          className="w-full h-10 px-4 text-sm font-medium text-zinc-900 bg-transparent border border-transparent rounded-full hover:border-zinc-200 hover:bg-zinc-50 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 transition-all text-left truncate"
                         >
                           {member.designation || 'Role'}
                         </button>
@@ -1148,13 +966,15 @@ export default function TeamTab() {
       <Card>
         <div className="px-6 py-5 border-b border-zinc-100">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div className="space-y-1">
-              <h3 className="text-xl font-bold text-zinc-900">Meet the Team</h3>
-              <p className="text-sm text-zinc-500">External experts and collaborators working with your team.</p>
+            <div className="space-y-1 relative">
+              {/* Vertical Capsule Accent Strip */}
+              <div className="absolute left-0 top-0 bottom-0 w-1 h-[25px] bg-[#155DFC] rounded-full"></div>
+              <h3 className="settings-section-heading pl-4">Meet the Team</h3>
+              <p className="settings-section-subheading pl-4">External experts and collaborators working with your team.</p>
             </div>
             <button
               onClick={() => setIsAddExpertModalOpen(true)}
-              className="h-10 px-5 bg-[#007FFF] hover:bg-[#0066CC] text-white rounded-lg text-sm font-medium flex items-center gap-2 shadow-sm transition-colors"
+              className="h-10 px-5 bg-[#007FFF] hover:bg-[#0066CC] text-white rounded-[14px] text-sm font-medium flex items-center gap-2 shadow-sm transition-colors"
             >
               <Plus className="h-4 w-4" />
               Add Manual Team
@@ -1162,7 +982,7 @@ export default function TeamTab() {
           </div>
         </div>
 
-        <div className="px-6 py-6">
+        <div className="px-6 pt-12 pb-6">
           {/* Loading State */}
           {isLoading && (
             <div className="flex items-center justify-center gap-2 text-zinc-400 text-sm py-12">
@@ -1198,14 +1018,14 @@ export default function TeamTab() {
           {!isLoading && !error && experts.length > 0 && (
             <div className="relative">
               <div className="overflow-x-auto pb-4 -mx-6 px-6 scrollbar-thin scrollbar-thumb-zinc-300 scrollbar-track-zinc-100">
-                <div className="flex gap-6 lg:grid lg:grid-cols-3 xl:grid-cols-4">
+                <div className="flex gap-6">
                   {experts.map((member, index) => (
                     <div
                       key={`team-expert-${member.id}-${index}`}
-                      className="group relative bg-white border border-zinc-200 rounded-xl overflow-hidden shadow-sm hover:shadow-lg transition-all shrink-0 w-[280px] lg:w-auto"
+                      className="group relative bg-white border border-zinc-200 rounded-xl overflow-hidden shadow-sm hover:shadow-lg transition-all shrink-0 w-[280px] lg:w-[270px] lg:h-[410px]"
                     >
                       {/* Image Container */}
-                      <div className="relative h-64 bg-zinc-100 overflow-hidden">
+                      <div className="relative h-64 lg:h-[270px] bg-zinc-100 overflow-hidden">
                         {member.image ? (
                           <img
                             src={member.image}
@@ -1262,14 +1082,14 @@ export default function TeamTab() {
                         <div className="w-full h-px bg-zinc-200 mb-2"></div>
 
                         {/* View Profile Button - Only show if is_internal_user is true */}
-                        {member.is_internal_user && (
+                        {member.is_internal_user ? (
                           <button
-                            className="w-full h-8 flex items-center justify-between text-xs font-normal text-zinc-500 hover:text-zinc-900 transition-colors group"
-                            onClick={() => alert('Profile view coming soon')}
+                            className="w-full h-8 flex items-center justify-between text-xs font-normal text-zinc-500 hover:text-zinc-900 transition-colors group/btn"
+                            onClick={() => toast('Profile view coming soon', { icon: '🔔' })}
                           >
                             <span>View Profile</span>
                             <svg
-                              className="h-4 w-4 text-zinc-400 group-hover:text-zinc-600 transition-colors"
+                              className="h-4 w-4 text-zinc-400 group-hover/btn:text-zinc-600 transition-colors"
                               fill="none"
                               stroke="currentColor"
                               viewBox="0 0 24 24"
@@ -1277,6 +1097,10 @@ export default function TeamTab() {
                               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                             </svg>
                           </button>
+                        ) : (
+                          <div className="w-full h-8 flex items-center justify-center">
+                            <span className="text-xs text-[#E7000B] font-medium">You add Manual</span>
+                          </div>
                         )}
 
                         {/* Edit/Delete buttons - Mobile & Tablet only */}
@@ -1299,6 +1123,8 @@ export default function TeamTab() {
                       </div>
                     </div>
                   ))}
+                  {/* Spacer for right padding */}
+                  <div className="shrink-0 w-2"></div>
                 </div>
               </div>
 
@@ -1345,53 +1171,63 @@ export default function TeamTab() {
       />
 
       {/* Delete Confirmation Modal */}
-      <DeleteConfirmModal
+      <ConfirmationModal
         isOpen={!!deletingMember}
         onClose={() => setDeletingMember(null)}
         onConfirm={confirmDelete}
-        memberName={
+        title="Delete Member"
+        message={`Are you sure you want to delete this ${
           deletingMember?.name ||
           (typeof deletingMember?.user === 'object' ? deletingMember.user?.full_name : null) ||
-          'this member'
-        }
-        isDeleting={isDeleting}
+          'member'
+        }? All associated data will be permanently removed.`}
+        confirmText="Delete Item"
+        cancelText="Cancel"
+        variant="danger"
+        isLoading={isDeleting}
       />
 
       {/* Permission Change Confirmation Modal */}
-      <PermissionChangeModal
+      <ConfirmationModal
         isOpen={!!permissionChangeState}
         onClose={() => setPermissionChangeState(null)}
         onConfirm={confirmPermissionChange}
-        memberName={
+        title="Change Permission"
+        message={`Are you sure you want to change ${
           permissionChangeState?.member.name ||
           (typeof permissionChangeState?.member.user === 'object'
             ? permissionChangeState.member.user?.full_name
             : null) ||
           'this member'
-        }
-        currentPermission={permissionChangeState?.member.permission || 'viewer'}
-        newPermission={permissionChangeState?.newPermission || 'viewer'}
-        isUpdating={isUpdatingPermission}
+        }'s permission from ${permissionChangeState?.member.permission || 'viewer'} to ${permissionChangeState?.newPermission || 'viewer'}?`}
+        confirmText="Confirm"
+        cancelText="Cancel"
+        variant="warning"
+        icon={<Info className="w-6 h-6" />}
+        isLoading={isUpdatingPermission}
       />
 
       {/* Role Change Confirmation Modal */}
-      <RoleChangeModal
+      <ConfirmationModal
         isOpen={!!roleChangeState}
         onClose={() => {
           setRoleChangeState(null);
           setEditingRoleId(null);
         }}
         onConfirm={confirmRoleChange}
-        memberName={
+        title="Change Role"
+        message={`Are you sure you want to change "${
           roleChangeState?.member.name ||
           (typeof roleChangeState?.member.user === 'object'
             ? roleChangeState.member.user?.full_name
             : null) ||
           'this member'
-        }
-        currentRole={roleChangeState?.member.designation || 'Role'}
-        newRole={roleChangeState?.newRole || ''}
-        isUpdating={isUpdatingPermission}
+        }'s" role from "${roleChangeState?.member.designation || 'Role'}" to "${roleChangeState?.newRole || ''}"?`}
+        confirmText="Confirm Change"
+        cancelText="Cancel"
+        variant="info"
+        icon={<Edit2 className="w-6 h-6" />}
+        isLoading={isUpdatingPermission}
       />
     </div>
   );
