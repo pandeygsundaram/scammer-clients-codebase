@@ -143,7 +143,7 @@ export const diTeam = [
 export const getDetails = (
   type: string,
   subType: string,
-  productDetails: any,
+  productDetails?: any,
 ) => {
   const base = {
     intro:

@@ -169,8 +169,8 @@ export const SimplifiedBookingBudget = ({
   );
 
   return (
-    <div className="lg:col-span-4 lg:row-span-3">
-      <div className="bg-white rounded-3xl p-6 border border-zinc-100 shadow-sm sticky top-6">
+    <div className="lg:col-span-5 lg:row-span-3">
+      <div className="bg-white rounded-3xl p-6 border border-zinc-100 shadow-sm sticky top-[102px]">
         <div className="mb-6 pb-4 border-b border-zinc-200">
           <div className="flex justify-between items-center mb-2">
             <div className="hidden">
@@ -886,7 +886,7 @@ export const SimplifiedBookingBudget = ({
                       </span>
                       . No middlemen. All communications are confidential. GST
                       (18%) &amp; TDS (if applicable) will be detailed in the
-                      studio's quote. Platform fee of 3% applies on confirmed
+                      studio&apos;s quote. Platform fee of 3% applies on confirmed
                       bookings.
                     </div>
                   </div>
