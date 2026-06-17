@@ -5,6 +5,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { Loader2, AlertTriangle, Plus, Trash2 } from 'lucide-react';
+import toast from 'react-hot-toast';
 
 import {
   buildUserAccountFormData,
@@ -92,8 +93,10 @@ export default function OutlineTab({ registerSave, accountType = 'market' }: Out
       const ww = parseOutlineField(outlineData.work_with_us);
       if (ww.length) {
         setReasons(ww as OutlineReason[]);
+      } else {
+        // Clear stale state when backend returns empty
+        setReasons([{ title: '', description: '' }]);
       }
-      // If no data from server, keep the default empty entry
       
       // Load process/inventory based on account type
       // Market: execution_process
@@ -102,8 +105,14 @@ export default function OutlineTab({ registerSave, accountType = 'market' }: Out
       const ep = parseOutlineField((outlineData as any)[processField]);
       if (ep.length) {
         setPhases(ep as OutlinePhase[]);
+      } else {
+        // Clear stale state when backend returns empty
+        setPhases([{ title: '', description: '' }]);
       }
-      // If no data from server, keep the default empty entry
+    } else {
+      // No outline data at all - reset to defaults
+      setReasons([{ title: '', description: '' }]);
+      setPhases([{ title: '', description: '' }]);
     }
 
     // Load company statistics - handle nested label structure
@@ -136,8 +145,11 @@ export default function OutlineTab({ registerSave, accountType = 'market' }: Out
         .filter((s): s is StatisticItem => s !== null && !!s.id && !!s.value);
       
       setStatistics(validStats);
+    } else {
+      // CRITICAL: Clear stale state when backend returns no statistics
+      // This prevents previously loaded statistics from remaining visible
+      setStatistics([{ id: '', name: '', value: '' }]);
     }
-    // If no data from server, keep the default empty entry
 
     // Load social media
     setSocialMedia({
@@ -194,7 +206,7 @@ export default function OutlineTab({ registerSave, accountType = 'market' }: Out
           resolve();
         },
         onError: (err) => {
-          alert(`Save failed: ${(err as Error).message}`);
+          toast.error(`Save failed: ${(err as Error).message}`);
           reject(err);
         },
       });
@@ -246,7 +258,7 @@ export default function OutlineTab({ registerSave, accountType = 'market' }: Out
       // Check for duplicates (same label already exists)
       const isDuplicate = statistics.some((stat, i) => i !== idx && stat.id === value);
       if (isDuplicate) {
-        alert('This statistic label is already added. Please choose a different one.');
+        toast.error('This statistic label is already added. Please choose a different one.');
         return;
       }
       const option = statisticOptions.find(o => o.id === value);

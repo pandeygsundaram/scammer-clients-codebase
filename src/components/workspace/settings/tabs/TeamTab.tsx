@@ -6,6 +6,7 @@
 
 import React, { useState, useRef, useCallback, useMemo, useEffect } from 'react';
 import { Loader2, Plus, Trash2, Upload, X, Users, AlertTriangle, ExternalLink, Edit2, Search, Info } from 'lucide-react';
+import toast from 'react-hot-toast';
 import {
   useAllTeamMembers,
   useUserList,
@@ -207,7 +208,7 @@ function InviteMemberModal({
         onSuccess();
       },
       onError: (error: any) => {
-        alert(`Failed to add member: ${error.message || 'Unknown error'}`);
+        toast.error(`Failed to add member: ${error.message || 'Unknown error'}`);
       },
     });
   }, [addMember, onSuccess]);
@@ -218,7 +219,7 @@ function InviteMemberModal({
         onSuccess();
       },
       onError: (error: any) => {
-        alert(`Failed to remove member: ${error.message || 'Unknown error'}`);
+        toast.error(`Failed to remove member: ${error.message || 'Unknown error'}`);
       },
     });
   }, [deleteMember, onSuccess]);
@@ -433,7 +434,7 @@ function AddExpertModal({
     if (!file) return;
 
     if (file.size > 5 * 1024 * 1024) {
-      alert('Image must be less than 5MB');
+      toast.error('Image must be less than 5MB');
       return;
     }
 
@@ -446,19 +447,19 @@ function AddExpertModal({
 
     // Validation
     if (!formData.name.trim()) {
-      alert('Full Name is required');
+      toast.error('Full Name is required');
       return;
     }
     if (!formData.designation.trim()) {
-      alert('Role/Designation is required');
+      toast.error('Role/Designation is required');
       return;
     }
     if (!formData.experience.trim()) {
-      alert('Experience is required');
+      toast.error('Experience is required');
       return;
     }
     if (!isEditMode && !formData.image) {
-      alert('Profile Photo is required');
+      toast.error('Profile Photo is required');
       return;
     }
 
@@ -480,7 +481,7 @@ function AddExpertModal({
           onClose();
         },
         onError: (error: any) => {
-          alert(`Failed to update member: ${error.message || 'Unknown error'}`);
+          toast.error(`Failed to update member: ${error.message || 'Unknown error'}`);
         },
       });
     } else {
@@ -492,7 +493,7 @@ function AddExpertModal({
           onClose();
         },
         onError: (error: any) => {
-          alert(`Failed to add member: ${error.message || 'Unknown error'}`);
+          toast.error(`Failed to add member: ${error.message || 'Unknown error'}`);
         },
       });
     }
@@ -614,73 +615,6 @@ function AddExpertModal({
 }
 
 
-// ─── Role Change Confirmation Modal ───────────────────────────────────────────
-function RoleChangeModal({
-  isOpen,
-  onClose,
-  onConfirm,
-  memberName,
-  currentRole,
-  newRole,
-  isUpdating,
-}: {
-  isOpen: boolean;
-  onClose: () => void;
-  onConfirm: () => void;
-  memberName: string;
-  currentRole: string;
-  newRole: string;
-  isUpdating: boolean;
-}) {
-  if (!isOpen) return null;
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center px-4 bg-black/30">
-      <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-md">
-        <div className="p-6 space-y-4">
-          <div className="flex items-center justify-center w-12 h-12 bg-blue-100 rounded-full mx-auto">
-            <AlertTriangle className="h-6 w-6 text-blue-600" />
-          </div>
-
-          <div className="text-center">
-            <h3 className="text-lg font-bold text-zinc-900">Change Role</h3>
-            <p className="text-sm text-zinc-500 mt-2">
-              Are you sure you want to change <span className="font-semibold">"{memberName}"</span>'s role from{' '}
-              <span className="font-semibold">"{currentRole}"</span> to{' '}
-              <span className="font-semibold">"{newRole}"</span>?
-            </p>
-          </div>
-
-          <div className="flex items-center gap-3 pt-2">
-            <button
-              onClick={onClose}
-              disabled={isUpdating}
-              className="flex-1 h-10 px-4 text-sm font-medium text-zinc-700 border border-zinc-200 rounded-lg hover:bg-zinc-50 transition-colors disabled:opacity-50"
-            >
-              Cancel
-            </button>
-            <button
-              onClick={onConfirm}
-              disabled={isUpdating}
-              className="flex-1 h-10 px-4 bg-[#007FFF] text-white rounded-lg text-sm font-medium hover:bg-[#0066CC] transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
-            >
-              {isUpdating ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  Updating...
-                </>
-              ) : (
-                'Confirm'
-              )}
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-
 // ─── TeamTab Main Component ───────────────────────────────────────────────────
 export default function TeamTab() {
   // Modals state
@@ -770,21 +704,26 @@ export default function TeamTab() {
         refetch();
       },
       onError: (error: any) => {
-        alert(`Failed to update permission: ${error.message || 'Unknown error'}`);
+        toast.error(`Failed to update permission: ${error.message || 'Unknown error'}`);
         setPermissionChangeState(null);
       },
     });
   }, [permissionChangeState, updateMember, refetch]);
 
   const handleRoleChange = useCallback((member: TeamMemberV2, newRole: string) => {
-    if (newRole.trim() === (member.designation || '')) {
+    const trimmedRole = newRole.trim();
+    
+    // If empty or unchanged, just cancel editing
+    if (!trimmedRole || trimmedRole === (member.designation || '')) {
       setEditingRoleId(null);
+      setTempRole('');
       return;
     }
 
+    // Show confirmation modal for role change
     setRoleChangeState({
       member,
-      newRole: newRole.trim(),
+      newRole: trimmedRole,
     });
   }, []);
 
@@ -808,7 +747,7 @@ export default function TeamTab() {
         refetch();
       },
       onError: (error: any) => {
-        alert(`Failed to update role: ${error.message || 'Unknown error'}`);
+        toast.error(`Failed to update role: ${error.message || 'Unknown error'}`);
         setRoleChangeState(null);
         setEditingRoleId(null);
         setTempRole('');
@@ -824,7 +763,7 @@ export default function TeamTab() {
         setDeletingMember(null);
       },
       onError: (error: any) => {
-        alert(`Failed to delete member: ${error.message || 'Unknown error'}`);
+        toast.error(`Failed to delete member: ${error.message || 'Unknown error'}`);
       },
     });
   }, [deletingMember, deleteMember]);
@@ -970,6 +909,7 @@ export default function TeamTab() {
                           onChange={(e) => setTempRole(e.target.value)}
                           onKeyDown={(e) => {
                             if (e.key === 'Enter') {
+                              e.preventDefault();
                               handleRoleChange(member, tempRole);
                             } else if (e.key === 'Escape') {
                               setEditingRoleId(null);
@@ -977,8 +917,11 @@ export default function TeamTab() {
                             }
                           }}
                           onBlur={() => {
-                            setEditingRoleId(null);
-                            setTempRole('');
+                            // Only cancel if modal is not open
+                            if (!roleChangeState) {
+                              setEditingRoleId(null);
+                              setTempRole('');
+                            }
                           }}
                           autoFocus
                           className="w-full h-10 px-4 text-sm font-medium text-zinc-900 bg-white border border-zinc-200 rounded-full hover:border-zinc-300 hover:bg-zinc-50 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 transition-all"
@@ -1142,7 +1085,7 @@ export default function TeamTab() {
                         {member.is_internal_user ? (
                           <button
                             className="w-full h-8 flex items-center justify-between text-xs font-normal text-zinc-500 hover:text-zinc-900 transition-colors group/btn"
-                            onClick={() => alert('Profile view coming soon')}
+                            onClick={() => toast('Profile view coming soon', { icon: '🔔' })}
                           >
                             <span>View Profile</span>
                             <svg
@@ -1265,23 +1208,26 @@ export default function TeamTab() {
       />
 
       {/* Role Change Confirmation Modal */}
-      <RoleChangeModal
+      <ConfirmationModal
         isOpen={!!roleChangeState}
         onClose={() => {
           setRoleChangeState(null);
           setEditingRoleId(null);
         }}
         onConfirm={confirmRoleChange}
-        memberName={
+        title="Change Role"
+        message={`Are you sure you want to change "${
           roleChangeState?.member.name ||
           (typeof roleChangeState?.member.user === 'object'
             ? roleChangeState.member.user?.full_name
             : null) ||
           'this member'
-        }
-        currentRole={roleChangeState?.member.designation || 'Role'}
-        newRole={roleChangeState?.newRole || ''}
-        isUpdating={isUpdatingPermission}
+        }'s" role from "${roleChangeState?.member.designation || 'Role'}" to "${roleChangeState?.newRole || ''}"?`}
+        confirmText="Confirm Change"
+        cancelText="Cancel"
+        variant="info"
+        icon={<Edit2 className="w-6 h-6" />}
+        isLoading={isUpdatingPermission}
       />
     </div>
   );

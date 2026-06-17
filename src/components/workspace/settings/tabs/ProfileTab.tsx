@@ -12,12 +12,13 @@ import {
   AlertTriangle, CheckCircle2, Edit2, FileBadge,
   FileText, CreditCard, Trash2, QrCode
 } from 'lucide-react';
+import toast from 'react-hot-toast';
 
 import {
   buildUserAccountFormData,
   deleteQrCode,
   type UserAccountData,
-  type BillingDetails,
+  type BusinessBillingDetails,
   type StatisticItem,
   type StatisticOption,
 } from '@/lib/api/services/accountService';
@@ -50,17 +51,37 @@ const inputCls = 'w-full h-9 px-3 text-sm rounded-lg border border-zinc-200 bg-z
 const selectCls = 'w-full h-9 px-3 text-sm rounded-lg border border-zinc-200 bg-zinc-50/50 shadow-sm transition-colors focus:outline-none focus:ring-1 focus:ring-[#007FFF] focus:ring-offset-0 focus:border-[#007FFF]';
 const textareaCls = 'w-full px-3 py-2 text-sm rounded-lg border border-zinc-200 bg-zinc-50/50 shadow-sm focus:outline-none focus:ring-1 focus:ring-[#007FFF] focus:ring-offset-0 focus:border-[#007FFF] focus:bg-white resize-none';
 
-const DEFAULT_BILLING: BillingDetails = {
-  billing_name: '', registered_company: '',
-  gst_number: '', is_gst_verified: false,
-  pan_number: '', is_pan_verified: false,
-  tan_number: '', is_tan_verified: false,
-  tds_type: '', business_type: '',
-  bank_name: '', account_number: '', ifsc_code: '',
-  account_type: '', bank_branch: '',
-  address: '', pincode: '', city: '', state: '',
-  upi_id: '', qr_code: null,
-  is_registered: false, is_digital_invoice: false,
+const DEFAULT_BILLING: BusinessBillingDetails = {
+  id: '',
+  billing_name: null,
+  registered_company: null,
+  gst_number: '',
+  is_gst_verified: false,
+  pan_number: '',
+  is_pan_verified: false,
+  tan_number: '',
+  is_tan_verified: false,
+  tds_type: '',
+  business_type: '',
+  bank_name: '',
+  account_number: '',
+  ifsc_code: '',
+  account_type: '',
+  account_holder_name: null,
+  bank_branch: '',
+  address: '',
+  pincode: '',
+  city: '',
+  state: '',
+  upi_id: '',
+  qr_code: null,
+  is_registered: false,
+  billing_email: null,
+  is_preferred_bank_transfer: false,
+  is_preferred_upi: false,
+  is_preferred_cheque: false,
+  is_preferred_cash: false,
+  is_digital_invoice: false,
 };
 
 // ─── Micro UI ─────────────────────────────────────────────────────────────────
@@ -196,7 +217,7 @@ export default function ProfileTab({ onSaved, registerSave }: {
   const [userInfo, setUserInfo]             = useState({ email: '', mobile: '', full_name: '', designation: '' });
   const [completionPct, setCompletionPct]   = useState(0);
   const [sameAsRegistered, setSameAsRegistered] = useState(false);
-  const [billing, setBilling]               = useState<BillingDetails>(DEFAULT_BILLING);
+  const [billing, setBilling]               = useState<BusinessBillingDetails>(DEFAULT_BILLING);
   const [statistics, setStatistics]         = useState<StatisticItem[]>([]);
 
   // Collapsible sections state
@@ -275,23 +296,41 @@ export default function ProfileTab({ onSaved, registerSave }: {
     }
 
     // Try business_billing_details first, fallback to billing_details for backward compatibility
-    const billingSource = userData.business_billing_details || userData.billing_details;
+    const billingSource = userData.business_billing_details;
     if (billingSource) {
       const bd = billingSource;
       
       setBilling({
-        id: bd.id,  // Store billing ID for QR delete
-        billing_name: n(bd.billing_name), registered_company: n(bd.registered_company),
-        gst_number: n(bd.gst_number), is_gst_verified: bd.is_gst_verified ?? false,
-        pan_number: n(bd.pan_number), is_pan_verified: bd.is_pan_verified ?? false,
-        tan_number: n(bd.tan_number), is_tan_verified: bd.is_tan_verified ?? false,
-        tds_type: n(bd.tds_type), business_type: n(bd.business_type),
-        bank_name: n(bd.bank_name), account_number: n(bd.account_number),
-        ifsc_code: n(bd.ifsc_code), account_type: n(bd.account_type),
-        bank_branch: n(bd.bank_branch), address: n(bd.address),
-        pincode: n(bd.pincode), city: n(bd.city), state: n(bd.state),
-        upi_id: n(bd.upi_id), qr_code: bd.qr_code ?? null,
-        is_registered: bd.is_registered ?? false, is_digital_invoice: bd.is_digital_invoice ?? false,
+        id: bd.id || '',  // Store billing ID for QR delete
+        billing_name: bd.billing_name ?? null,
+        registered_company: bd.registered_company ?? null,
+        gst_number: bd.gst_number || '',
+        is_gst_verified: bd.is_gst_verified ?? false,
+        pan_number: bd.pan_number || '',
+        is_pan_verified: bd.is_pan_verified ?? false,
+        tan_number: bd.tan_number || '',
+        is_tan_verified: bd.is_tan_verified ?? false,
+        tds_type: bd.tds_type || '',
+        business_type: bd.business_type || '',
+        bank_name: bd.bank_name || '',
+        account_number: bd.account_number || '',
+        ifsc_code: bd.ifsc_code || '',
+        account_type: bd.account_type || '',
+        account_holder_name: bd.account_holder_name ?? null,
+        bank_branch: bd.bank_branch || '',
+        address: bd.address || '',
+        pincode: bd.pincode || '',
+        city: bd.city || '',
+        state: bd.state || '',
+        upi_id: bd.upi_id || '',
+        qr_code: bd.qr_code ?? null,
+        is_registered: bd.is_registered ?? false,
+        billing_email: bd.billing_email ?? null,
+        is_preferred_bank_transfer: bd.is_preferred_bank_transfer ?? false,
+        is_preferred_upi: bd.is_preferred_upi ?? false,
+        is_preferred_cheque: bd.is_preferred_cheque ?? false,
+        is_preferred_cash: bd.is_preferred_cash ?? false,
+        is_digital_invoice: bd.is_digital_invoice ?? false,
       });
     }
 
@@ -392,7 +431,7 @@ export default function ProfileTab({ onSaved, registerSave }: {
           resolve();
         },
         onError: (err) => {
-          alert(`Save failed: ${(err as Error).message}`);
+          toast.error(`Save failed: ${(err as Error).message}`);
           reject(err);
         },
       });
@@ -405,7 +444,7 @@ export default function ProfileTab({ onSaved, registerSave }: {
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (file.size > 2 * 1024 * 1024) { alert('Max 2MB'); return; }
+    if (file.size > 2 * 1024 * 1024) { toast.error('Max 2MB'); return; }
     setPendingImageFile(file);
     setFormData(prev => ({ ...prev, image: URL.createObjectURL(file) }));
   };
@@ -420,13 +459,13 @@ export default function ProfileTab({ onSaved, registerSave }: {
     // Validate file type
     const validTypes = ['image/png', 'image/jpeg', 'image/jpg'];
     if (!validTypes.includes(file.type)) {
-      alert('Only PNG or JPG files are allowed');
+      toast.error('Only PNG or JPG files are allowed');
       return;
     }
     
     // Validate file size (max 2MB)
     if (file.size > 2 * 1024 * 1024) {
-      alert('Max 2MB');
+      toast.error('Max 2MB');
       return;
     }
     
@@ -439,7 +478,7 @@ export default function ProfileTab({ onSaved, registerSave }: {
   const handleQrDelete = async () => {
     // Check if we have a billing ID
     if (!billing.id) {
-      alert('Billing ID not found. Cannot delete QR code.');
+      toast.error('Billing ID not found. Cannot delete QR code.');
       setShowQrDeleteModal(false);
       return;
     }
@@ -461,14 +500,14 @@ export default function ProfileTab({ onSaved, registerSave }: {
       // Close the modal
       setShowQrDeleteModal(false);
     } catch (error: any) {
-      alert(`Failed to delete QR code: ${error.message || 'Unknown error'}`);
+      toast.error(`Failed to delete QR code: ${error.message || 'Unknown error'}`);
     } finally {
       setIsDeletingQr(false);
     }
   };
 
   const set = (field: string, value: string) => setFormData(prev => ({ ...prev, [field]: value }));
-  const setBF = (field: keyof BillingDetails, value: unknown) =>
+  const setBF = (field: keyof BusinessBillingDetails, value: unknown) =>
     setBilling(prev => ({ ...prev, [field]: value ?? (typeof prev[field] === 'boolean' ? false : '') }));
 
   const completionPctLocal = useMemo(() => {

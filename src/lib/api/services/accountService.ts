@@ -33,20 +33,58 @@ export interface Team {
   movie_team: TeamMemberEntry[];
 }
 
+// Subscription billing details (used in BillingTab for subscription address)
 export interface BillingDetails {
-  id?: string;              // Billing details ID from backend
+  id?: string;
   billing_name: string;
-  registered_company: string;
-  gst_number: string;       is_gst_verified: boolean;
-  pan_number: string;       is_pan_verified: boolean;
-  tan_number: string;       is_tan_verified: boolean;
-  tds_type: string;         business_type: string;
-  bank_name: string;        account_number: string; ifsc_code: string;
-  account_type: string;     bank_branch: string;
-  address: string;          pincode: string; city: string; state: string;
-  upi_id: string;           qr_code: string | null;
-  is_registered: boolean;   is_digital_invoice: boolean;
-  billing_email?: string;   invoice_format?: string;
+  registered_company: string | null;
+  bank_branch: string | null;
+  gst_number: string;
+  is_gst_verified: boolean;
+  tds_type: string | null;
+  bank_name: string | null;
+  account_number: string | null;
+  ifsc_code: string | null;
+  address: string;
+  city: string;
+  pincode: string;
+  state: string;
+  billing_email: string;
+}
+
+// Business billing details (used in ProfileTab for comprehensive business info)
+export interface BusinessBillingDetails {
+  id: string;  // Always present from backend
+  registered_company: string | null;
+  billing_name: string | null;
+  gst_number: string;
+  is_gst_verified: boolean;
+  pan_number: string;
+  is_pan_verified: boolean;
+  tan_number: string;
+  is_tan_verified: boolean;
+  tds_type: string;
+  business_type: string;
+  account_type: string;
+  account_holder_name: string | null;
+  bank_branch: string;
+  bank_name: string;
+  account_number: string;
+  ifsc_code: string;
+  address: string;
+  city: string;
+  pincode: string;
+  state: string;
+  is_registered: boolean;
+  billing_email: string | null;
+  is_preferred_bank_transfer: boolean;
+  is_preferred_upi: boolean;
+  is_preferred_cheque: boolean;
+  is_preferred_cash: boolean;
+  is_digital_invoice: boolean;
+  upi_id: string;
+  qr_code: string | null;
+  invoice_format?: string;
 }
 
 export interface UserAccountData {
@@ -84,8 +122,8 @@ export interface UserAccountData {
   payment_gateway?: PaymentGateway[];
   company_statistics?: StatisticItem[];
   outline?: { id?: string; work_with_us?: unknown; execution_process?: unknown } | null;
-  billing_details?: Partial<BillingDetails> | null;
-  business_billing_details?: Partial<BillingDetails> | null;
+  billing_details?: Partial<BillingDetails> | null;  // Subscription billing (BillingTab)
+  business_billing_details?: Partial<BusinessBillingDetails> | null;  // Business billing (ProfileTab)
   user?: {
     email?: string; mobile?: string; full_name?: string;
     designation?: string; gender?: string; dob?: string;
@@ -132,17 +170,8 @@ export interface PaymentDetailsData {
 export interface FullAccountData {
   id: string;
   payment_details: PaymentDetailsData;
-  billing_details: BillingDetails & {
-    id: string;
-    account_holder_name: string | null;
-    is_preferred_bank_transfer: boolean;
-    is_preferred_upi: boolean;
-    is_preferred_cheque: boolean;
-    is_preferred_cash: boolean;
-    billing_email?: string;
-    invoice_format?: string;
-    crew_taxation?: string | null;
-  };
+  billing_details: BillingDetails;  // Subscription billing (used in BillingTab)
+  business_billing_details?: BusinessBillingDetails;  // Business billing (used in ProfileTab)
 }
 
 export interface SubscriptionPlan {
@@ -622,7 +651,7 @@ export async function getTransactionDetails(): Promise<TransactionDetails> {
 
 export function buildUserAccountFormData(
   flatFields: Record<string, string | null>,
-  billingDetails: Partial<BillingDetails>,
+  billingDetails: Partial<BusinessBillingDetails>,
   companyStatistics: StatisticItem[],
   paymentGateways: Array<{ name: string; label: string; placeholder: string; details: string }>,
   outline: { 
@@ -695,12 +724,36 @@ export function buildUserAccountFormData(
     fd.append(`payment_gateway[${i}][name]`, gateway.name);
     fd.append(`payment_gateway[${i}][details]`, gateway.details.trim());
   });
-  if (outline.work_with_us && outline.work_with_us.length)
-    fd.append('outline[work_with_us]', JSON.stringify(outline.work_with_us));
-  if (outline.execution_process && outline.execution_process.length)
-    fd.append('outline[execution_process]', JSON.stringify(outline.execution_process));
-  if (outline.fleet_inventory && outline.fleet_inventory.length)
-    fd.append('outline[fleet_inventory]', JSON.stringify(outline.fleet_inventory));
+  // Filter and append outline data - only include entries with non-empty title AND description
+  if (outline.work_with_us && outline.work_with_us.length) {
+    const filledWorkWithUs = outline.work_with_us.filter(item => 
+      item.title && item.title.trim() !== '' && 
+      item.description && item.description.trim() !== ''
+    );
+    if (filledWorkWithUs.length) {
+      fd.append('outline[work_with_us]', JSON.stringify(filledWorkWithUs));
+    }
+  }
+  
+  if (outline.execution_process && outline.execution_process.length) {
+    const filledExecutionProcess = outline.execution_process.filter(item => 
+      item.title && item.title.trim() !== '' && 
+      item.description && item.description.trim() !== ''
+    );
+    if (filledExecutionProcess.length) {
+      fd.append('outline[execution_process]', JSON.stringify(filledExecutionProcess));
+    }
+  }
+  
+  if (outline.fleet_inventory && outline.fleet_inventory.length) {
+    const filledFleetInventory = outline.fleet_inventory.filter(item => 
+      item.title && item.title.trim() !== '' && 
+      item.description && item.description.trim() !== ''
+    );
+    if (filledFleetInventory.length) {
+      fd.append('outline[fleet_inventory]', JSON.stringify(filledFleetInventory));
+    }
+  }
 
   if (imageFile) {
     fd.append('image', imageFile);
