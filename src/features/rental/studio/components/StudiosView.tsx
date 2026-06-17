@@ -28,6 +28,8 @@ interface StudiosViewProps {
   researchOpen: boolean;
   setResearchOpen: (open: boolean) => void;
   viewMode: "grid" | "list";
+  activeTab: string;
+  searchQuery: string;
 }
 
 export const StudiosView = ({
@@ -36,6 +38,8 @@ export const StudiosView = ({
   researchOpen,
   setResearchOpen,
   viewMode,
+  activeTab,
+  searchQuery,
 }: StudiosViewProps) => {
   const [studioType, setStudioType] = useState<StudioType>("Audio");
   const [bookingsPanelStudio, setBookingsPanelStudio] = useState<Studio | null>(
@@ -53,8 +57,6 @@ export const StudiosView = ({
   );
 
   const queryClient = useQueryClient();
-  const [activeTab, setActiveTab] = useState("all");
-  const [searchQuery, setSearchQuery] = useState("");
   // const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
 
   // Handle save from the Add Studio panel
@@ -70,13 +72,25 @@ export const StudiosView = ({
   // if (isLoading) return <div>Loading...</div>;
   // if (isError) return <div>Error loading studios</div>;
 
-  const filteredStudios = studiosList?.data?.results.filter((s: any) => {
-    const matchesTab = activeTab === "all" || s.type === activeTab;
+  const filteredStudios = studiosList?.data?.results?.filter((s: any) => {
+    const categoryName = s?.rental_item?.category?.name || "";
+    const matchesTab =
+      activeTab === "all" ||
+      categoryName.toLowerCase().includes(activeTab.toLowerCase());
+
+    const name = s?.rental_item?.name || "";
+    const cityName = s?.rental_item?.city?.name || "";
+    const stateName = s?.rental_item?.state?.name || "";
+    const description = s?.rental_item?.description || "";
+
+    const searchLower = searchQuery.toLowerCase();
     const matchesSearch =
       searchQuery === "" ||
-      s.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      s.location.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      s.description.toLowerCase().includes(searchQuery.toLowerCase());
+      name.toLowerCase().includes(searchLower) ||
+      cityName.toLowerCase().includes(searchLower) ||
+      stateName.toLowerCase().includes(searchLower) ||
+      description.toLowerCase().includes(searchLower);
+
     return matchesTab && matchesSearch;
   });
 
