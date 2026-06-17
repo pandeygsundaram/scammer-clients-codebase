@@ -137,6 +137,7 @@ export interface CallSheetCastRow {
   artist: string;
   pickup: string;
   onSet: string;
+  source?: string;
 }
 
 export interface CallSheetCrewRow {
