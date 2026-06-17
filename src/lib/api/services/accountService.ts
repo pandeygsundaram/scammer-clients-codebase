@@ -724,35 +724,26 @@ export function buildUserAccountFormData(
     fd.append(`payment_gateway[${i}][name]`, gateway.name);
     fd.append(`payment_gateway[${i}][details]`, gateway.details.trim());
   });
-  // Filter and append outline data - only include entries with non-empty title AND description
-  if (outline.work_with_us && outline.work_with_us.length) {
-    const filledWorkWithUs = outline.work_with_us.filter(item => 
-      item.title && item.title.trim() !== '' && 
-      item.description && item.description.trim() !== ''
-    );
-    if (filledWorkWithUs.length) {
-      fd.append('outline[work_with_us]', JSON.stringify(filledWorkWithUs));
-    }
+  // Filter and append outline data - only include entries with at least one non-empty field
+  const nonEmptyReasons = (outline.work_with_us ?? []).filter(
+    (r) => r.title?.trim() || r.description?.trim()
+  );
+  if (nonEmptyReasons.length) {
+    fd.append('outline[work_with_us]', JSON.stringify(nonEmptyReasons));
   }
   
-  if (outline.execution_process && outline.execution_process.length) {
-    const filledExecutionProcess = outline.execution_process.filter(item => 
-      item.title && item.title.trim() !== '' && 
-      item.description && item.description.trim() !== ''
-    );
-    if (filledExecutionProcess.length) {
-      fd.append('outline[execution_process]', JSON.stringify(filledExecutionProcess));
-    }
+  const nonEmptyExecutionProcess = (outline.execution_process ?? []).filter(
+    (r) => r.title?.trim() || r.description?.trim()
+  );
+  if (nonEmptyExecutionProcess.length) {
+    fd.append('outline[execution_process]', JSON.stringify(nonEmptyExecutionProcess));
   }
   
-  if (outline.fleet_inventory && outline.fleet_inventory.length) {
-    const filledFleetInventory = outline.fleet_inventory.filter(item => 
-      item.title && item.title.trim() !== '' && 
-      item.description && item.description.trim() !== ''
-    );
-    if (filledFleetInventory.length) {
-      fd.append('outline[fleet_inventory]', JSON.stringify(filledFleetInventory));
-    }
+  const nonEmptyFleetInventory = (outline.fleet_inventory ?? []).filter(
+    (r) => r.title?.trim() || r.description?.trim()
+  );
+  if (nonEmptyFleetInventory.length) {
+    fd.append('outline[fleet_inventory]', JSON.stringify(nonEmptyFleetInventory));
   }
 
   if (imageFile) {
