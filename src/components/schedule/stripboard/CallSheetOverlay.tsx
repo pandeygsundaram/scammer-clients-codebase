@@ -791,9 +791,11 @@ export default function CallSheetOverlay({
       setCastRows((rows) => {
         const row = rows.find((c) => c.id === id);
         if (!row) return rows;
-        if (savedCastIds.current.has(id)) {
+        if (savedCastIds.current.has(id) && isRealCallSheet(id)) {
+          const castRowIndex = rows.findIndex((c) => c.id === id);
           apiClient.patch(DJANGO_STRIPBOARD.stripboardCast(), {
             id,
+            cast_id: row.castId || String(castRowIndex + 1),
             call_sheet: activeCallSheetId,
             character: row.character,
             artist: row.artist,
@@ -801,7 +803,10 @@ export default function CallSheetOverlay({
             ...(toApiTime(row.onSet) ? { onset_time: toApiTime(row.onSet) } : {}),
             source: row.source ?? "scene",
           }).then(() => toast.success("Cast updated"))
-            .catch(() => toast.error("Failed to update cast"));
+            .catch((err: any) => {
+              console.error("Cast PATCH failed:", err?.response?.data ?? err?.message);
+              toast.error("Failed to update cast");
+            });
         } else {
           if (!row.character.trim() && !row.artist.trim() && !toApiTime(row.pickup) && !toApiTime(row.onSet)) return rows;
           if (castPostInFlight.current.has(id)) return rows;
