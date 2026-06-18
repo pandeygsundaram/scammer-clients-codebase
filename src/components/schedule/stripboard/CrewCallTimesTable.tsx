@@ -69,7 +69,7 @@ export default function CrewCallTimesTable({
               <div className="absolute right-0 top-full z-50 mt-2">
                 <CrewElementPicker
                   groups={elementGroups}
-                  addedIds={new Set(rows.map((row) => row.id))}
+                  addedIds={new Set(rows.map((row) => row.elementId ?? row.id))}
                   search={elementSearch}
                   onSearchChange={onElementSearchChange}
                   onAdd={onAddElement}
@@ -96,30 +96,34 @@ export default function CrewCallTimesTable({
             </tr>
           </thead>
           <tbody>
-            {rows.length === 0 ? (
+            {rows.length === 0 && (
               <tr>
-                <td colSpan={8} className="border-b border-gray-800 py-4 text-center text-gray-400 italic text-xs">
-                  No crew required
+                <td colSpan={8} className="border-b border-gray-800 px-3 py-3 text-center text-gray-400">
+                  No crew added yet.{" "}
+                  <button onClick={onAddRow} className="text-blue-500 hover:underline cursor-pointer">Add a row</button>
                 </td>
               </tr>
-            ) : rows.map((row, i) => (
+            )}
+            {rows.map((row, i) => (
               <tr key={`${row.id}-${i}`} className="hover:bg-gray-50/50 group">
                 <td className="border-b border-r border-gray-800 px-1 py-2 text-center text-[10px] text-gray-500">{i + 1}</td>
                 <td className="border-b border-r border-gray-800 px-2 py-2 text-left">
                   <span className="inline-block rounded bg-gray-100 px-2 py-0.5 font-mono text-[11px] font-black tracking-wide text-gray-900">
-                    CRW-{String(i + 1).padStart(3, "0")}
+                    {row.crewId || "—"}
                   </span>
                 </td>
                 <td className="border-b border-r border-gray-800 px-1 py-1 font-bold uppercase text-xs p-0">
                   <input
-                    value={row.dept || "DEPT"}
+                    value={row.dept}
+                    placeholder="DEPT"
                     onChange={(e) => onUpdateRow(row.id, "dept", e.target.value)}
                     className="w-full h-full px-2 py-1 bg-transparent focus:bg-blue-50 focus:outline-none uppercase font-bold text-[14px]"
                   />
                 </td>
                 <td className="border-b border-r border-gray-800 px-1 py-1 font-bold uppercase text-xs p-0">
                   <input
-                    value={row.role || "ROLE"}
+                    value={row.role}
+                    placeholder="ROLE"
                     onChange={(e) => onUpdateRow(row.id, "role", e.target.value)}
                     className="w-full h-full px-2 py-1 bg-transparent focus:bg-blue-50 focus:outline-none uppercase font-bold text-[14px]"
                   />
@@ -133,7 +137,8 @@ export default function CrewCallTimesTable({
                       {initials(row.name || "New Crew")}
                     </div>
                     <input
-                      value={row.name || "New Crew Member"}
+                      value={row.name}
+                      placeholder="Name"
                       onChange={(e) => onUpdateRow(row.id, "name", e.target.value)}
                       className="flex-1 min-w-0 py-1 bg-transparent focus:bg-blue-50 focus:outline-none font-medium text-[14px]"
                     />

@@ -133,6 +133,7 @@ export interface BoardInput {
 
 export interface CallSheetCastRow {
   id: string;
+  castId?: string | null;
   character: string;
   artist: string;
   pickup: string;
@@ -142,6 +143,8 @@ export interface CallSheetCastRow {
 
 export interface CallSheetCrewRow {
   id: string;
+  elementId?: string;
+  crewId?: string | null;
   dept: string;
   role: string;
   name: string;
