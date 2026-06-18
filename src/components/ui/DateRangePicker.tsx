@@ -159,17 +159,17 @@ export default function DateRangePicker({
   const weekDays = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
 
   return (
-    <div className="relative w-full">
+    <div className="relative ">
       {/* Input Field */}
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className="w-full px-3 py-2 bg-gray-100 rounded-md text-left focus:outline-none text-gray-900 flex items-center justify-between h-9"
+        className="w-full px-2 py-2 bg-gray-50 border border-gray-200 rounded-lg text-left focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-gray-900 flex items-center gap-3"
       >
-        <span className={value.start ? "text-zinc-900" : "text-zinc-400"}>
+        <Calendar className="w-5 h-5 text-gray-400" />
+        <span className={value.start ? "text-gray-900" : "text-gray-400"}>
           {getDisplayValue()}
         </span>
-        <Calendar className="w-4 h-4 text-zinc-400 shrink-0" />
       </button>
 
       {/* Calendar Dropdown */}
@@ -195,7 +195,7 @@ export default function DateRangePicker({
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -10, scale: 0.95 }}
               transition={{ duration: 0.2, ease: "easeOut" }}
-              className="absolute top-full right-0 mt-2 bg-white rounded-xl shadow-2xl border border-gray-200 z-20 p-4"
+              className="absolute top-full left-2/3 -translate-x-1/2 mt-2 bg-white rounded-xl shadow-2xl border border-gray-200 z-20 p-4"
               style={{ pointerEvents: "auto" }}
             >
               {/* Two Month View */}

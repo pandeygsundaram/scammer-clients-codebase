@@ -2,13 +2,12 @@
 
 import { Clock } from "lucide-react";
 import { useMemo, useState } from "react";
-import * as PopoverPrimitive from "@radix-ui/react-popover";
 import {
   Popover,
+  PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 
 const hours = Array.from({ length: 12 }, (_, i) =>
   (i + 1).toString().padStart(2, "0"),
@@ -60,21 +59,7 @@ export function TimePicker({ value, onChange }: any) {
         </Button>
       </PopoverTrigger>
 
-      <PopoverPrimitive.Content 
-        align="center"
-        sideOffset={4}
-        className={cn(
-          "bg-white text-popover-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 z-50 origin-(--radix-popover-content-transform-origin) rounded-md border p-4 shadow-md outline-hidden w-[260px]",
-        )}
-        onOpenAutoFocus={(e) => e.preventDefault()}
-        onCloseAutoFocus={(e) => e.preventDefault()}
-        onPointerDownOutside={(e) => {
-          // Prevent closing or locking scroll if interacting with the scrollbar
-          if (e.target instanceof HTMLElement && e.target.closest(".overflow-y-auto")) {
-            e.preventDefault();
-          }
-        }}
-      >
+      <PopoverContent className="w-[260px] p-4">
         <div className="flex justify-between gap-2">
           {/* HOURS */}
           <div className="flex flex-col items-center w-full">
@@ -142,7 +127,7 @@ export function TimePicker({ value, onChange }: any) {
             </div>
           </div>
         </div>
-      </PopoverPrimitive.Content>
+      </PopoverContent>
     </Popover>
   );
 }

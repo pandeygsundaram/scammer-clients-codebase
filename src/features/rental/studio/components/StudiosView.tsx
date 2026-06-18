@@ -67,10 +67,10 @@ export const StudiosView = ({
       if (editingStudio) {
         // Handle edit/update logic here if needed, or update mutation
         // Since we are updating, we can call mutate or handle it
-        const formData = buildFormData(data, serviceFields);
+        const formData = buildFormData(data, serviceFields, true);
         mutate({ id: editingStudio.id, body: formData });
       } else {
-        await addStudio(buildFormData(data, serviceFields));
+        await addStudio(buildFormData(data, serviceFields, false));
       }
     } catch (error) {
       console.error(error);

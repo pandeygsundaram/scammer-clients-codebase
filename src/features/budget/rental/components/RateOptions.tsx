@@ -86,7 +86,7 @@ export function RateOption({
               `₹${displayPrice}`
             )}
           </span>
-          <span className="text-[12px] text-zinc-500 font-medium font-bold">
+          <span className="text-[12px] text-zinc-500 font-bold">
             {isSelected && showInput && quantity
               ? id === "movie_pkg"
                 ? "Upto 150mins or 20 days (Max)"
@@ -97,23 +97,32 @@ export function RateOption({
           </span>
         </div>
         {isSelected && showInput && (
-          <div
-            className={cn(
-              "flex items-center gap-1 bg-zinc-100 rounded-md px-2 py-1",
-              id === "movie_pkg" && "hidden",
-            )}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <Input
-              type="number"
-              value={quantity}
-              onChange={(e) => setQuantity(Number(e.target.value))}
-              className="h-5 w-8 text-center text-lg font-bold p-0 border-none bg-transparent focus-visible:ring-0 text-zinc-900 leading-none !shadow-none"
-            />
-            <span className="text-[9px] text-zinc-500 font-bold uppercase">
-              {inputLabel}
-            </span>
-          </div>
+          inputLabel === "Hours" || inputLabel === "Days" ? (
+            <div className="flex items-center gap-1 bg-zinc-100 rounded-lg px-2.5 py-1 text-zinc-900 border border-zinc-200 shrink-0">
+              <span className="text-sm font-black leading-none">{quantity}</span>
+              <span className="text-[10px] text-zinc-500 font-bold uppercase leading-none pl-0.5">
+                {inputLabel === "Hours" ? "Hours" : "Days"}
+              </span>
+            </div>
+          ) : (
+            <div
+              className={cn(
+                "flex items-center gap-1 bg-zinc-100 rounded-md px-2 py-1",
+                id === "movie_pkg" && "hidden",
+              )}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <Input
+                type="number"
+                value={quantity}
+                onChange={(e) => setQuantity(Number(e.target.value))}
+                className="h-5 w-8 text-center text-lg font-bold p-0 border-none bg-transparent focus-visible:ring-0 text-zinc-900 leading-none !shadow-none"
+              />
+              <span className="text-[9px] text-zinc-500 font-bold uppercase">
+                {inputLabel}
+              </span>
+            </div>
+          )
         )}
       </div>
     </div>

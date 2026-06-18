@@ -33,7 +33,7 @@ import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { addDays, set } from "date-fns";
+import { addDays, set, differenceInDays } from "date-fns";
 import { DateRange } from "react-day-picker";
 import {
   Dialog,
@@ -101,14 +101,39 @@ export function ProductDetail({ product, onBack }: ProductDetailProps) {
     0, 1, 2, 3, 4, 5,
   ]);
   const [dateRange, setDateRange] = useState<DateRange | undefined>({
-    from: new Date(2025, 11, 11),
-    to: addDays(new Date(2025, 11, 11), 3),
+    from: new Date(),
+    to: addDays(new Date(), 3),
   });
   const [outputFormats, setOutputFormats] = useState<string[]>([]);
 
-  // Auto-calculate quantity for hourly (single & multi-day)
+  const serviceRates = productDetails?.details?.assets_details?.service_rates;
+  const hasDynamicRates = serviceRates && serviceRates.length > 0;
+
+  const selectedServiceRate = useMemo(() => {
+    return serviceRates?.find((sr: any) => sr.service?.code === serviceType);
+  }, [serviceRates, serviceType]);
+
+  const activeRate = useMemo(() => {
+    return selectedServiceRate?.rates?.find((r: any) => r.rate_type?.code === billingMode);
+  }, [selectedServiceRate, billingMode]);
+
+  const isHourlyBilling = useMemo(() => {
+    if (hasDynamicRates) {
+      return activeRate?.rate_type?.unit === "hour";
+    }
+    return billingMode === "hourly";
+  }, [hasDynamicRates, activeRate, billingMode]);
+
+  const isDailyBilling = useMemo(() => {
+    if (hasDynamicRates) {
+      return activeRate?.rate_type?.unit === "day";
+    }
+    return billingMode === "daily";
+  }, [hasDynamicRates, activeRate, billingMode]);
+
+  // Auto-calculate quantity for hourly (single & multi-day) and daily
   useEffect(() => {
-    if (billingMode === "hourly" && timeSlot.start && timeSlot.end) {
+    if (isHourlyBilling && timeSlot.start && timeSlot.end) {
       const startH =
         parseInt(timeSlot.start.split(":")[0]) +
         parseInt(timeSlot.start.split(":")[1] || "0") / 60;
@@ -134,8 +159,15 @@ export function ProductDetail({ product, onBack }: ProductDetailProps) {
         const total = Math.ceil(hoursPerDay);
         if (total > 0) setQuantity(total);
       }
+    } else if (isDailyBilling) {
+      if (isMultiDay && dateRange?.from && dateRange?.to) {
+        const totalDays = differenceInDays(dateRange.to, dateRange.from) + 1;
+        if (totalDays > 0) setQuantity(totalDays);
+      } else {
+        setQuantity(1);
+      }
     }
-  }, [billingMode, isMultiDay, dateRange, timeSlot, selectedDays]);
+  }, [isHourlyBilling, isDailyBilling, isMultiDay, dateRange, timeSlot, selectedDays]);
 
   // Gallery State
   const [selectedImage, setSelectedImage] = useState(0);
@@ -782,6 +814,8 @@ export function ProductDetail({ product, onBack }: ProductDetailProps) {
             setDateRange={setDateRange}
             timeSlot={timeSlot}
             financials={financials}
+            isHourlyBilling={isHourlyBilling}
+            isDailyBilling={isDailyBilling}
           />
         </div>
       </SheetContent>
