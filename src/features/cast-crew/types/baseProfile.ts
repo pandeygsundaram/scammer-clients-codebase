@@ -154,10 +154,9 @@ export interface BaseProfileFormData {
   website: string;
   agency_showreel: string;
   other_link: string;
-  // FE-only for now: rendered in "Social Media & Online Presence" but
-  // intentionally NOT in the PATCH payload yet. BE will add `wikipedia`
-  // persistence later — until then it hydrates from GET if present but is
-  // never sent (see formDataTransform.base.ts — no append for this key).
+  // Wikipedia article URL. Persisted by BE under the key `wiki_link` —
+  // the transform appends it as `wiki_link` and the mapper hydrates it
+  // from `wiki_link` (see formDataTransform.base.ts / mapBackendToForm.ts).
   wikipedia?: string;
   // Behance / Dribbble portfolio URL (Swagger field; was missing from
   // this type). Used by the Crew "Portfolio & Online Presence" section

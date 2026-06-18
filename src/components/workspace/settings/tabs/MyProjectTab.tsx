@@ -5,6 +5,7 @@
 
 import React, { useState, useRef, useMemo, useEffect, useCallback } from 'react';
 import { Search, Filter, Plus, ExternalLink, Loader2, AlertTriangle, X, Upload, Check, Edit2, Trash2 } from 'lucide-react';
+import toast from 'react-hot-toast';
 import {
   useFilmography,
   useCreateFilmography,
@@ -294,7 +295,7 @@ function NewProjectModal({
     if (!file) return;
 
     if (file.size > 5 * 1024 * 1024) {
-      alert('Image must be less than 5MB');
+      toast.error('Image must be less than 5MB');
       return;
     }
 
@@ -309,7 +310,7 @@ function NewProjectModal({
     // However, we'll keep basic validation for better UX
     // Only validate that at least project_title is provided
     if (!formData.project_title.trim()) {
-      alert('Project title is required');
+      toast.error('Project title is required');
       return;
     }
 
@@ -336,7 +337,7 @@ function NewProjectModal({
           onClose();
         },
         onError: (error) => {
-          alert(`Failed to update project: ${error.message}`);
+          toast.error(`Failed to update project: ${error.message}`);
         },
       });
     } else {
@@ -347,7 +348,7 @@ function NewProjectModal({
           onClose();
         },
         onError: (error) => {
-          alert(`Failed to create project: ${error.message}`);
+          toast.error(`Failed to create project: ${error.message}`);
         },
       });
     }
@@ -685,7 +686,7 @@ export default function MyProjectTab() {
         setDeletingProject(null);
       },
       onError: (error) => {
-        alert(`Failed to delete project: ${error.message}`);
+        toast.error(`Failed to delete project: ${error.message}`);
       },
     });
   }, [deletingProject, deleteProject]);

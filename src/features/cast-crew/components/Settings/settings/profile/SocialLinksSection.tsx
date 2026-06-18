@@ -90,8 +90,8 @@ export function SocialLinksSection({
               ))}
 
               {/* Wikipedia + Other Professional Link — laid out as a two-field
-                  row like the rows above. `wikipedia` is FE-only for now (not
-                  in the payload); `other_link` is the existing payload key. */}
+                  row like the rows above. `wikipedia` persists under the BE
+                  key `wiki_link`; `other_link` is the existing payload key. */}
               <TextField
                 label="Wikipedia"
                 placeholder="Wikipedia article URL"

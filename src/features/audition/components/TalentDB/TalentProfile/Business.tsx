@@ -888,7 +888,15 @@ export default function Business({
                                       <span className="text-[14px] font-bold font-mono bg-zinc-50 px-3 py-1 rounded-lg border border-zinc-100">
                                           {userData?.billing_details
                                               ?.account_number
-                                              ? `**** ${userData.billing_details.account_number.slice(-4)}`
+                                              ? String(
+                                                    userData.billing_details
+                                                        .account_number,
+                                                )
+                                                    .replace(/\s+/g, "")
+                                                    .replace(
+                                                        /(\d{4})(?=\d)/g,
+                                                        "$1 ",
+                                                    )
                                               : "—"}
                                       </span>
                                   </div>
@@ -913,14 +921,14 @@ export default function Business({
                                       {userData?.billing_details?.gst_number ? (
                                           <Badge
                                               variant="outline"
-                                              className="border-emerald-200 bg-emerald-50 text-emerald-700 font-bold px-3 py-1 rounded-full"
+                                              className="border-emerald-200 bg-emerald-50 text-emerald-700 font-bold px-3 py-1 rounded-lg"
                                           >
                                               Available
                                           </Badge>
                                       ) : (
                                           <Badge
                                               variant="outline"
-                                              className="border-red-200 bg-red-50 text-red-700 font-bold px-3 py-1 rounded-full"
+                                              className="border-red-200 bg-red-50 text-red-700 font-bold px-3 py-1 rounded-lg"
                                           >
                                               Not Available
                                           </Badge>

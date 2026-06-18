@@ -1,119 +1,139 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Circle, CircleCheck, Link2, Plus, Search, Trash2, Users, X } from "lucide-react";
+import { Circle, CircleCheck, Plus, Search, Trash2, Users, X } from "lucide-react";
+import toast from "react-hot-toast";
+import apiClient from "@/lib/api-client";
+import { DJANGO_STRIPBOARD } from "@/lib/apiRoutes";
 import { useSelectedMovieId } from "@/hooks/useSelectedMovieId";
 import { callSheetActionButtonClass, interFontStyle } from "@/components/schedule/stripboard/callSheetUtils";
 
+type ApiAgency = {
+  agencyId: string;
+  name: string;
+  initials: string;
+};
+
 type ManualRentalAgency = {
   id: string;
+  agencyId?: string; // set when added from element picker
   initials?: string;
   name: string;
-  contact: string;
-  phone: string;
   items: { id: string; name: string; qty: string }[];
 };
 
-type RentalElementAgency = {
-  initials: string;
-  name: string;
-  contact: string;
-  phone: string;
-};
-
-
-const RENTAL_ELEMENT_GROUPS = [
-  {
-    label: "Camera & Lenses",
-    agencies: [
-      { initials: "LC", name: "Lumiere Camera Rentals", contact: "Vikram Iyer", phone: "+91 98201 22345" },
-      { initials: "AR", name: "Arri Rental India", contact: "Suresh Nair", phone: "+91 98765 43210" },
-      { initials: "CM", name: "Cinerent Mumbai", contact: "Anand Shah", phone: "+91 99001 12345" },
-    ],
-  },
-  {
-    label: "Lighting & Grip",
-    agencies: [
-      { initials: "SG", name: "Skyline Grip & Lighting", contact: "Mahesh Pawar", phone: "+91 97400 11220" },
-      { initials: "GI", name: "GripMaster India", contact: "Ravi Desai", phone: "+91 98100 55678" },
-      { initials: "LR", name: "Lumex Rentals", contact: "Priya Menon", phone: "+91 93456 78901" },
-    ],
-  },
-  {
-    label: "Sound",
-    agencies: [
-      { initials: "SP", name: "SoundGear Pro", contact: "Arun Pillai", phone: "+91 90000 34567" },
-      { initials: "B&", name: "Boom & Beyond", contact: "Kiran Joshi", phone: "+91 91234 56789" },
-    ],
-  },
-  {
-    label: "Transport & Vehicles",
-    agencies: [
-      { initials: "FI", name: "FilmFleet India", contact: "Deepak Rao", phone: "+91 98888 12345" },
-      { initials: "A", name: "ArtistWheels", contact: "Neha Kulkarni", phone: "+91 97777 98765" },
-    ],
-  },
-  {
-    label: "Art & Props",
-    agencies: [
-      { initials: "PM", name: "PropHouse Mumbai", contact: "Sanjay Gupta", phone: "+91 96543 21098" },
-      { initials: "SC", name: "SetDecor Co.", contact: "Meera Singh", phone: "+91 95432 10987" },
-    ],
-  },
-];
-
-function initials(name: string) {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase())
-    .join("") || "—";
+function agencyInitials(name: string) {
+  return name.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase()).join("") || "—";
 }
 
+interface RentalElementPickerProps {
+  agencies: ApiAgency[];
+  search: string;
+  addedIds: Set<string>;
+  onSearchChange: (v: string) => void;
+  onClose: () => void;
+  onAdd: (agency: ApiAgency) => void;
+  onRemove: (agency: ApiAgency) => void;
+  loading: boolean;
+}
 
-interface ManualRentalAgencyCardProps {
+function RentalElementPicker({ agencies, search, addedIds, onSearchChange, onClose, onAdd, onRemove, loading }: RentalElementPickerProps) {
+  const filtered = agencies.filter((a) => a.name.toLowerCase().includes(search.toLowerCase()));
+  const sorted = [...filtered].sort((a, b) => {
+    const aAdded = addedIds.has(a.agencyId);
+    const bAdded = addedIds.has(b.agencyId);
+    return aAdded === bAdded ? 0 : aAdded ? -1 : 1;
+  });
+
+  return (
+    <div
+      className="flex flex-col items-center bg-white border border-[#F3F4F6] rounded-2xl overflow-hidden shadow-[0_20px_40px_-8px_rgba(0,0,0,0.15),0_8px_16px_-4px_rgba(0,0,0,0.08)] mb-4"
+      style={{ width: 400, paddingTop: 16, paddingRight: 8, paddingBottom: 8, paddingLeft: 8, gap: 12 }}
+    >
+      <div className="flex items-center justify-between w-full px-2 -mt-2 mb-1">
+        <span className="text-[10px] font-black uppercase tracking-widest text-gray-400">Rental Agencies</span>
+        <button type="button" onClick={onClose} className="text-gray-400 hover:text-gray-700 transition-colors">
+          <X className="w-3.5 h-3.5" />
+        </button>
+      </div>
+
+      <div className="relative shrink-0 w-full px-2">
+        <Search className="absolute text-[#9CA3AF] pointer-events-none" style={{ width: 13.5, height: 13.5, left: 22, top: 14 }} />
+        <input
+          value={search}
+          onChange={(e) => onSearchChange(e.target.value)}
+          placeholder="Search rental agencies..."
+          className="w-full bg-[#F3F4F6] border border-[#F3F4F6] rounded-xl outline-none text-sm text-[#111827] placeholder:text-[#9CA3AF]"
+          style={{ height: 42, paddingTop: 11, paddingBottom: 12, paddingLeft: 40, paddingRight: 16 }}
+        />
+      </div>
+
+      <div className="flex flex-col overflow-y-auto w-full px-2" style={{ maxHeight: 280, gap: 4 }}>
+        {loading ? (
+          <div className="py-8 text-center text-sm text-[#9CA3AF]">Loading agencies...</div>
+        ) : sorted.length === 0 ? (
+          <div className="py-8 text-center text-sm text-[#9CA3AF]">No agencies found</div>
+        ) : sorted.map((agency) => {
+          const isAdded = addedIds.has(agency.agencyId);
+          return (
+            <div
+              key={agency.agencyId}
+              className={`flex items-center justify-between rounded-xl px-3 py-2.5 cursor-pointer transition-colors ${isAdded ? "border-2 border-[#E5E7EB]" : "hover:bg-[#F9FAFB]"}`}
+              onClick={() => isAdded ? onRemove(agency) : onAdd(agency)}
+            >
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-gray-900 text-white flex items-center justify-center text-[12px] font-black shrink-0 select-none">
+                  {agency.initials}
+                </div>
+                <span className="text-[13px] font-bold text-[#111827]">{agency.name}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                {isAdded && (
+                  <span className="text-[10px] font-black uppercase tracking-wider text-[#16A34A] bg-[#F0FDF4] px-2 py-0.5 rounded">
+                    Selected
+                  </span>
+                )}
+                {isAdded
+                  ? <CircleCheck className="w-4 h-4 text-blue-500" />
+                  : <Circle className="w-4 h-4 text-gray-300" />
+                }
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function ManualRentalAgencyCard({
+  agency,
+  onRemove,
+  onAddItem,
+  onUpdateItem,
+  onRemoveItem,
+}: {
   agency: ManualRentalAgency;
-  onUpdateAgency: (id: string, field: keyof Omit<ManualRentalAgency, "id" | "items">, value: string) => void;
-  onRemoveAgency: (id: string) => void;
+  onRemove: (id: string) => void;
   onAddItem: (agencyId: string) => void;
   onUpdateItem: (agencyId: string, itemId: string, field: "name" | "qty", value: string) => void;
   onRemoveItem: (agencyId: string, itemId: string) => void;
-}
-
-function ManualRentalAgencyCard({ agency, onUpdateAgency, onRemoveAgency, onAddItem, onUpdateItem, onRemoveItem }: ManualRentalAgencyCardProps) {
+}) {
   return (
     <div className="border border-gray-200 rounded-xl bg-white overflow-hidden group/card">
       <div className="flex items-start gap-3 px-4 pt-4 pb-3 border-b border-gray-100">
         <div className="w-11 h-11 rounded-xl bg-gray-900 text-white flex items-center justify-center text-[13px] font-black shrink-0 select-none">
-          {agency.initials ?? (initials(agency.name) === "—" ? "?" : initials(agency.name))}
+          {agency.initials ?? agencyInitials(agency.name)}
         </div>
         <div className="flex-1 min-w-0">
-          <input
-            placeholder="Agency Name"
-            value={agency.name}
-            onChange={(e) => onUpdateAgency(agency.id, "name", e.target.value)}
-            className="w-full text-[15px] font-black text-gray-900 bg-transparent outline-none focus:bg-blue-50 rounded px-1 -ml-1 leading-tight"
-          />
-          <div className="flex items-center gap-1 mt-0.5">
-            <input
-              placeholder="Contact name"
-              value={agency.contact}
-              onChange={(e) => onUpdateAgency(agency.id, "contact", e.target.value)}
-              className="text-[12px] text-gray-500 bg-transparent outline-none focus:bg-blue-50 rounded px-1 -ml-1 w-28"
-            />
-            <span className="text-gray-300 text-[11px]">·</span>
-            <input
-              placeholder="+91 00000 00000"
-              value={agency.phone}
-              onChange={(e) => onUpdateAgency(agency.id, "phone", e.target.value)}
-              className="text-[12px] text-gray-500 bg-transparent outline-none focus:bg-blue-50 rounded px-1 flex-1 min-w-0"
-            />
-          </div>
+          <p className="text-[15px] font-black text-gray-900 leading-tight">{agency.name || "Unnamed Agency"}</p>
+          {agency.agencyId && (
+            <p className="text-[10px] text-gray-400 font-medium mt-0.5">ID: {agency.agencyId.slice(0, 8)}…</p>
+          )}
         </div>
         <button
           type="button"
-          onClick={() => onRemoveAgency(agency.id)}
+          onClick={() => onRemove(agency.id)}
           className="p-1 rounded text-gray-300 hover:text-red-500 hover:bg-red-50 opacity-0 group-hover/card:opacity-100 transition-all shrink-0"
         >
           <Trash2 className="w-[13px] h-[13px]" />
@@ -144,7 +164,7 @@ function ManualRentalAgencyCard({ agency, onUpdateAgency, onRemoveAgency, onAddI
           </div>
         ))}
       </div>
-      <div className="px-4 py-2.5 border-t border-gray-100 flex items-center justify-between">
+      <div className="px-4 py-2.5 border-t border-gray-100">
         <button
           type="button"
           onClick={() => onAddItem(agency.id)}
@@ -152,320 +172,207 @@ function ManualRentalAgencyCard({ agency, onUpdateAgency, onRemoveAgency, onAddI
         >
           <Plus className="w-[11px] h-[11px]" strokeWidth={3} /> Add Item
         </button>
-        <div className="flex items-center gap-1.5 flex-wrap justify-end" />
       </div>
     </div>
   );
 }
 
-interface RentalElementPickerProps {
-  search: string;
-  addedRentalAgencies: Record<string, boolean>;
-  onSearchChange: (value: string) => void;
-  onClose: () => void;
-  onAddAgency: (agency: RentalElementAgency) => void;
-  onRemoveAgency: (agency: RentalElementAgency) => void;
-}
-
-function AgencyAvatar({ initials }: { initials: string }) {
-  return (
-    <div
-      className="flex items-center justify-center rounded-full border-2 border-white bg-[#E5E7EB] overflow-hidden shrink-0"
-      style={{ width: 40, height: 40, boxShadow: "0 1px 2px rgba(0,0,0,0.05)" }}
-    >
-      <span style={{ fontSize: 16, fontWeight: 700, color: "#4B5563" }}>{initials}</span>
-    </div>
-  );
-}
-
-function RentalAddedRow({ agency, agencyId, onRemove }: { agency: RentalElementAgency; agencyId: string; onRemove: (a: RentalElementAgency) => void }) {
-  return (
-    <div
-      className="shrink-0 flex flex-row items-center justify-between rounded-xl border-2 border-[#E5E7EB]"
-      style={{ height: "68px", padding: "12px 16px" }}
-    >
-      {/* Left group */}
-      <div className="flex flex-row items-center">
-        {/* Dark ID badge */}
-        <div
-          className="flex items-center justify-center rounded bg-[#111827] shadow-[0_1px_2px_rgba(0,0,0,0.05)]"
-          style={{ width: "56px", height: "20px", padding: "4px 0px 5px" }}
-        >
-          <span className="font-[Inter] text-center text-white" style={{ fontSize: "10px", fontWeight: 900, lineHeight: "15px" }}>
-            {agencyId}
-          </span>
-        </div>
-        {/* Chain link connector */}
-        <div style={{ paddingLeft: "16px" }}>
-          <Link2 style={{ width: "15px", height: "15px", color: "#9CA3AF" }} />
-        </div>
-        {/* Avatar */}
-        <div style={{ paddingLeft: "16px" }}>
-          <AgencyAvatar initials={agency.initials} />
-        </div>
-        {/* Name + contact */}
-        <div className="flex flex-col" style={{ paddingLeft: "16px" }}>
-          <span className="font-[Inter] text-[#111827]" style={{ fontSize: "14px", fontWeight: 700, lineHeight: "20px" }}>
-            {agency.name}
-          </span>
-          <span className="font-[Inter] uppercase text-[#2E72D2]" style={{ fontSize: "10px", fontWeight: 700, lineHeight: "15px", letterSpacing: "0.5px" }}>
-            {agency.contact}
-          </span>
-        </div>
-      </div>
-      {/* Right group */}
-      <div className="flex flex-row items-center" style={{ width: "141.72px", height: "19px", gap: "4px" }}>
-        <div style={{ width: "79.72px", height: "19px", paddingRight: "8px" }}>
-          <div className="flex items-center rounded-[4px] bg-[#F0FDF4]" style={{ width: "71.72px", height: "19px", padding: "2px 8px" }}>
-            <span className="font-[Inter] uppercase text-[#16A34A]" style={{ fontSize: "10px", fontWeight: 900, lineHeight: "15px", letterSpacing: "0.5px" }}>
-              SELECTED
-            </span>
-          </div>
-        </div>
-        <div className="flex items-center" style={{ width: "28.67px", height: "16.67px", paddingLeft: "12px" }}>
-          <button type="button" title="Deselect" className="flex items-center hover:opacity-80 transition-opacity" onClick={() => onRemove(agency)}>
-            <CircleCheck style={{ width: "16.67px", height: "16.67px", color: "#2E72D2" }} />
-          </button>
-        </div>
-        <div className="flex items-center" style={{ width: "25.33px", height: "15px", paddingLeft: "12px" }}>
-          <button type="button" title="Remove" className="flex items-center hover:opacity-80 transition-opacity" onClick={() => onRemove(agency)}>
-            <Trash2 style={{ width: "13.33px", height: "15px", color: "#EF4444" }} />
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function RentalAvailableRow({ agency, agencyId, onAdd }: { agency: RentalElementAgency; agencyId: string; onAdd: (a: RentalElementAgency) => void }) {
-  return (
-    <div
-      className="shrink-0 flex flex-row items-center justify-between rounded-xl hover:bg-[#F9FAFB] transition-colors cursor-pointer"
-      style={{ height: "56px", padding: "8px 16px" }}
-      onClick={() => onAdd(agency)}
-    >
-      {/* Left group */}
-      <div className="flex flex-row items-center">
-        {/* Light ID badge */}
-        <div
-          className="flex items-center justify-center rounded bg-[#F3F4F6] border border-[#E5E7EB] shadow-[0_1px_2px_rgba(0,0,0,0.05)]"
-          style={{ width: "56px", height: "24px", padding: "3px 0px 4px" }}
-        >
-          <span className="font-[Inter] text-center text-[#111827]" style={{ fontSize: "10px", fontWeight: 700, lineHeight: "15px" }}>
-            {agencyId}
-          </span>
-        </div>
-        {/* Chain link connector */}
-        <div style={{ paddingLeft: "16px" }}>
-          <Link2 style={{ width: "15px", height: "15px", color: "#D1D5DB" }} />
-        </div>
-        {/* Avatar */}
-        <div style={{ paddingLeft: "16px" }}>
-          <AgencyAvatar initials={agency.initials} />
-        </div>
-        {/* Name + contact */}
-        <div className="flex flex-col" style={{ paddingLeft: "16px" }}>
-          <span className="font-[Inter] text-[#111827]" style={{ fontSize: "14px", fontWeight: 700, lineHeight: "20px" }}>
-            {agency.name}
-          </span>
-          <span className="font-[Inter] uppercase text-[#9CA3AF]" style={{ fontSize: "10px", fontWeight: 700, lineHeight: "15px", letterSpacing: "0.5px" }}>
-            {agency.contact}
-          </span>
-        </div>
-      </div>
-      {/* Right group */}
-      <div className="flex flex-row items-center" onClick={(e) => e.stopPropagation()}>
-        <button type="button" title="Add" className="flex items-center hover:opacity-70 transition-opacity" onClick={(e) => { e.stopPropagation(); onAdd(agency); }}>
-          <Circle style={{ width: "16.67px", height: "16.67px", color: "#D1D5DB" }} />
-        </button>
-        <div style={{ paddingLeft: "12px" }}>
-          <button type="button" title="Remove" className="flex items-center hover:opacity-70 transition-opacity" onClick={(e) => e.stopPropagation()}>
-            <Trash2 style={{ width: "13.33px", height: "15px", color: "#D1D5DB" }} />
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function RentalElementPicker({ search, addedRentalAgencies, onSearchChange, onClose, onAddAgency, onRemoveAgency }: RentalElementPickerProps) {
-  const allAgencies = RENTAL_ELEMENT_GROUPS.flatMap((g) => g.agencies);
-  const filtered = allAgencies.filter((a) =>
-    `${a.name} ${a.contact} ${a.phone}`.toLowerCase().includes(search.toLowerCase())
-  );
-  const sorted = [...filtered].sort((a, b) => {
-    const aAdded = Boolean(addedRentalAgencies[a.name]);
-    const bAdded = Boolean(addedRentalAgencies[b.name]);
-    return aAdded === bAdded ? 0 : aAdded ? -1 : 1;
-  });
-
-  return (
-    <div
-      className="flex flex-col items-center bg-white border border-[#F3F4F6] rounded-2xl overflow-hidden shadow-[0_20px_40px_-8px_rgba(0,0,0,0.15),0_8px_16px_-4px_rgba(0,0,0,0.08)] mb-4"
-      style={{ width: "518px", paddingTop: "16px", paddingRight: "8px", paddingBottom: "8px", paddingLeft: "8px", gap: "12px" }}
-    >
-      {/* Close row */}
-      <div className="flex items-center justify-between w-full px-2 -mt-2 mb-1">
-        <span className="text-[10px] font-black uppercase tracking-widest text-gray-400">Rental Agencies</span>
-        <button type="button" onClick={onClose} className="text-gray-400 hover:text-gray-700 transition-colors">
-          <X className="w-3.5 h-3.5" />
-        </button>
-      </div>
-
-      {/* Search */}
-      <div className="relative shrink-0" style={{ width: "484px" }}>
-        <Search
-          className="absolute text-[#9CA3AF] pointer-events-none"
-          style={{ width: "13.5px", height: "13.5px", left: "14.25px", top: "14.25px" }}
-        />
-        <input
-          value={search}
-          onChange={(e) => onSearchChange(e.target.value)}
-          placeholder="Search rental agencies..."
-          className="w-full bg-[#F3F4F6] border border-[#F3F4F6] rounded-xl outline-none font-[Inter] text-sm text-[#111827] placeholder:text-[#9CA3AF]"
-          style={{ height: "42px", paddingTop: "11px", paddingBottom: "12px", paddingLeft: "40px", paddingRight: "16px" }}
-        />
-      </div>
-
-      {/* List */}
-      <div className="flex flex-col overflow-y-auto" style={{ width: "500px", maxHeight: "248px", gap: "4px" }}>
-        {sorted.length === 0 ? (
-          <div className="py-8 text-center text-sm text-[#9CA3AF]">No agencies found</div>
-        ) : (
-          sorted.map((agency, i) => {
-            const agencyId = `AGY${String(i + 1).padStart(2, "0")}`;
-            return Boolean(addedRentalAgencies[agency.name]) ? (
-              <RentalAddedRow key={agency.name} agency={agency} agencyId={agencyId} onRemove={onRemoveAgency} />
-            ) : (
-              <RentalAvailableRow key={agency.name} agency={agency} agencyId={agencyId} onAdd={onAddAgency} />
-            );
-          })
-        )}
-      </div>
-    </div>
-  );
-}
-
-export default function CallSheetRentalEquipment({ dayId }: { dayId: string }) {
+export default function CallSheetRentalEquipment({ dayId, callSheetId, serverRentals = [] }: { dayId: string; callSheetId?: string; serverRentals?: any[] }) {
   const movieId = useSelectedMovieId();
   const [rentalElementOpen, setRentalElementOpen] = useState(false);
   const [rentalElementSearch, setRentalElementSearch] = useState("");
+  const [apiAgencies, setApiAgencies] = useState<ApiAgency[]>([]);
+  const [agenciesLoading, setAgenciesLoading] = useState(false);
 
-  const [addedRentalAgencies, setAddedRentalAgencies] = useState<Record<string, boolean>>({});
+  const [addedAgencyIds, setAddedAgencyIds] = useState<Set<string>>(new Set());
   const [manualRentalAgencies, setManualRentalAgencies] = useState<ManualRentalAgency[]>([]);
   const [storageMounted, setStorageMounted] = useState(false);
+  const [seededFromServer, setSeededFromServer] = useState(false);
 
-  const storageKey = movieId && dayId ? `rental-equipment-${movieId}-${dayId}` : null;
+  const keyId = callSheetId || dayId;
+  const storageKey = movieId && keyId ? `rental-equipment-${movieId}-${keyId}` : null;
 
-  // Hydrate from localStorage — re-runs when movie or day changes
+  // Fetch agency list from API
+  useEffect(() => {
+    setAgenciesLoading(true);
+    apiClient.get(DJANGO_STRIPBOARD.agencyListing())
+      .then((res: any) => {
+        const list: any[] = res?.data?.data ?? res?.data ?? [];
+        setApiAgencies(list.map((a: any) => {
+          const name = a.brand_name ?? a.registered_name ?? a.screen_name ?? `Agency ${String(a.id).slice(0, 6)}`;
+          return { agencyId: String(a.id), name, initials: agencyInitials(name) };
+        }));
+      })
+      .catch(() => {})
+      .finally(() => setAgenciesLoading(false));
+  }, []);
+
+  // Seed from server data whenever the call sheet changes (serverRentals comes from previewDay)
+  useEffect(() => {
+    setSeededFromServer(false);
+    if (!serverRentals || serverRentals.length === 0) {
+      setAddedAgencyIds(new Set());
+      setManualRentalAgencies([]);
+      setSeededFromServer(true);
+      return;
+    }
+    const seededIds = new Set<string>();
+    const seeded: ManualRentalAgency[] = serverRentals.map((r: any) => {
+      const agId = String(r.agency ?? "");
+      if (agId) seededIds.add(agId);
+      // Resolve display name: agency_name from API → lookup in apiAgencies → fallback
+      const resolvedName = r.agency_name
+        ?? apiAgencies.find((a) => a.agencyId === agId)?.name
+        ?? (agId ? `Agency ${agId.slice(0, 6)}` : "Agency");
+      return {
+        id: String(r.id),
+        agencyId: agId || undefined,
+        initials: agencyInitials(resolvedName),
+        name: resolvedName,
+        items: (r.items ?? []).map((item: any) => ({
+          id: String(item.id),
+          name: item.name ?? "",
+          qty: String(item.quantity ?? "1"),
+        })),
+      };
+    });
+    setAddedAgencyIds(seededIds);
+    setManualRentalAgencies(seeded);
+    setSeededFromServer(true);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [callSheetId, serverRentals.length]);
+
+  // Hydrate from localStorage only if server gave us nothing
   useEffect(() => {
     setStorageMounted(false);
-    if (!storageKey) return;
+    if (!storageKey || !seededFromServer) return;
+    if (serverRentals && serverRentals.length > 0) {
+      // Server data takes priority — skip localStorage
+      setStorageMounted(true);
+      return;
+    }
     try {
       const raw = localStorage.getItem(storageKey);
       if (raw) {
         const parsed = JSON.parse(raw);
-        setAddedRentalAgencies(parsed.addedRentalAgencies ?? {});
+        setAddedAgencyIds(new Set(parsed.addedAgencyIds ?? []));
         setManualRentalAgencies(parsed.manualRentalAgencies ?? []);
-      } else {
-        setAddedRentalAgencies({});
-        setManualRentalAgencies([]);
       }
     } catch {}
     setStorageMounted(true);
-  }, [storageKey]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [storageKey, seededFromServer]);
 
   // Persist on change — only after initial hydration
   useEffect(() => {
     if (!storageMounted || !storageKey) return;
-    localStorage.setItem(storageKey, JSON.stringify({ addedRentalAgencies, manualRentalAgencies }));
-  }, [addedRentalAgencies, manualRentalAgencies, storageMounted, storageKey]);
+    localStorage.setItem(storageKey, JSON.stringify({
+      addedAgencyIds: Array.from(addedAgencyIds),
+      manualRentalAgencies,
+    }));
+  }, [addedAgencyIds, manualRentalAgencies, storageMounted, storageKey]);
 
-  const rentalItemCount = manualRentalAgencies.reduce(
-    (total, agency) => total + agency.items.length,
-    0
-  );
+  const rentalItemCount = manualRentalAgencies.reduce((total, a) => total + a.items.length, 0);
 
-  function addManualRentalAgency(prefill?: RentalElementAgency) {
+  function addAgencyFromPicker(agency: ApiAgency) {
+    if (addedAgencyIds.has(agency.agencyId)) return;
+    if (!callSheetId) {
+      const newId = `${agency.agencyId}-${Date.now()}`;
+      setAddedAgencyIds((prev) => new Set([...prev, agency.agencyId]));
+      setManualRentalAgencies((prev) => [...prev, { id: newId, agencyId: agency.agencyId, initials: agency.initials, name: agency.name, items: [{ id: `${newId}-item`, name: "", qty: "1" }] }]);
+      toast.success(`${agency.name} added`);
+      return;
+    }
+    apiClient.post(DJANGO_STRIPBOARD.stripboardRental(), {
+      call_sheet: callSheetId,
+      agency: agency.agencyId,
+      items: [],
+    }).then((res: any) => {
+      const serverId = String(res?.data?.id ?? res?.data?.data?.id ?? `${agency.agencyId}-${Date.now()}`);
+      setAddedAgencyIds((prev) => new Set([...prev, agency.agencyId]));
+      setManualRentalAgencies((prev) => [...prev, { id: serverId, agencyId: agency.agencyId, initials: agency.initials, name: agency.name, items: [{ id: `${serverId}-item`, name: "", qty: "1" }] }]);
+      toast.success(`${agency.name} added to rental`);
+    }).catch(() => toast.error("Failed to add agency"));
+  }
+
+  function removeAgencyFromPicker(agency: ApiAgency) {
+    const existing = manualRentalAgencies.find((a) => a.agencyId === agency.agencyId);
+    if (!existing) return;
+    if (callSheetId) {
+      apiClient.delete(DJANGO_STRIPBOARD.stripboardRentalDelete(existing.id))
+        .then(() => {
+          setAddedAgencyIds((prev) => { const next = new Set(prev); next.delete(agency.agencyId); return next; });
+          setManualRentalAgencies((prev) => prev.filter((a) => a.agencyId !== agency.agencyId));
+          toast.success(`${agency.name} removed`);
+        })
+        .catch(() => toast.error("Failed to remove agency"));
+    } else {
+      setAddedAgencyIds((prev) => { const next = new Set(prev); next.delete(agency.agencyId); return next; });
+      setManualRentalAgencies((prev) => prev.filter((a) => a.agencyId !== agency.agencyId));
+    }
+  }
+
+  function addManualRentalAgency() {
     const id = Date.now().toString();
-    setManualRentalAgencies((agencies) => [
-      ...agencies,
-      {
-        id,
-        initials: prefill?.initials,
-        name: prefill?.name ?? "",
-        contact: prefill?.contact ?? "",
-        phone: prefill?.phone ?? "",
-        items: [{ id: `${id}-item`, name: "", qty: "1" }],
-      },
+    setManualRentalAgencies((prev) => [
+      ...prev,
+      { id, name: "", items: [{ id: `${id}-item`, name: "", qty: "1" }] },
     ]);
-  }
-
-  function addRentalElementAgency(agency: RentalElementAgency) {
-    setAddedRentalAgencies((agenciesByName) => ({ ...agenciesByName, [agency.name]: true }));
-    setManualRentalAgencies((agencies) => {
-      if (agencies.some((manualAgency) => manualAgency.name === agency.name)) return agencies;
-      const id = `${agency.name}-${Date.now()}`;
-      return [
-        ...agencies,
-        {
-          id,
-          initials: agency.initials,
-          name: agency.name,
-          contact: agency.contact,
-          phone: agency.phone,
-          items: [{ id: `${id}-item`, name: "", qty: "1" }],
-        },
-      ];
-    });
-  }
-
-  function removeRentalElementAgency(agency: RentalElementAgency) {
-    setAddedRentalAgencies((prev) => {
-      const next = { ...prev };
-      delete next[agency.name];
-      return next;
-    });
-    setManualRentalAgencies((agencies) => agencies.filter((a) => a.name !== agency.name));
-  }
-
-  function updateManualRentalAgency(id: string, field: keyof Omit<ManualRentalAgency, "id" | "items">, value: string) {
-    setManualRentalAgencies((agencies) => agencies.map((agency) => agency.id === id ? { ...agency, [field]: value } : agency));
+    toast.success("Vendor added");
   }
 
   function removeManualRentalAgency(id: string) {
-    setManualRentalAgencies((agencies) => agencies.filter((agency) => agency.id !== id));
+    const agency = manualRentalAgencies.find((a) => a.id === id);
+    if (callSheetId) {
+      apiClient.delete(DJANGO_STRIPBOARD.stripboardRentalDelete(id))
+        .then(() => {
+          if (agency?.agencyId) setAddedAgencyIds((prev) => { const next = new Set(prev); next.delete(agency.agencyId!); return next; });
+          setManualRentalAgencies((prev) => prev.filter((a) => a.id !== id));
+          toast.success("Agency removed");
+        })
+        .catch(() => toast.error("Failed to remove agency"));
+    } else {
+      if (agency?.agencyId) setAddedAgencyIds((prev) => { const next = new Set(prev); next.delete(agency.agencyId!); return next; });
+      setManualRentalAgencies((prev) => prev.filter((a) => a.id !== id));
+    }
   }
 
   function addManualRentalItem(agencyId: string) {
-    setManualRentalAgencies((agencies) => agencies.map((agency) => agency.id === agencyId ? {
-      ...agency,
-      items: [...agency.items, { id: `${agencyId}-${Date.now()}`, name: "", qty: "1" }],
-    } : agency));
+    setManualRentalAgencies((prev) => prev.map((a) => a.id === agencyId
+      ? { ...a, items: [...a.items, { id: `${agencyId}-${Date.now()}`, name: "", qty: "1" }] }
+      : a
+    ));
   }
 
   function updateManualRentalItem(agencyId: string, itemId: string, field: "name" | "qty", value: string) {
-    setManualRentalAgencies((agencies) => agencies.map((agency) => agency.id === agencyId ? {
-      ...agency,
-      items: agency.items.map((item) => item.id === itemId ? { ...item, [field]: value } : item),
-    } : agency));
+    setManualRentalAgencies((prev) => prev.map((a) => a.id === agencyId
+      ? { ...a, items: a.items.map((item) => item.id === itemId ? { ...item, [field]: value } : item) }
+      : a
+    ));
   }
 
   function removeManualRentalItem(agencyId: string, itemId: string) {
-    setManualRentalAgencies((agencies) => agencies.map((agency) => agency.id === agencyId ? {
-      ...agency,
-      items: agency.items.filter((item) => item.id !== itemId),
-    } : agency));
+    const updated = manualRentalAgencies.map((a) => a.id === agencyId
+      ? { ...a, items: a.items.filter((item) => item.id !== itemId) }
+      : a
+    );
+    setManualRentalAgencies(updated);
+    if (callSheetId) {
+      const agency = updated.find((a) => a.id === agencyId);
+      if (agency) {
+        apiClient.patch(DJANGO_STRIPBOARD.stripboardRental(), {
+          id: agencyId,
+          items: agency.items.map((item) => ({ name: item.name, quantity: item.qty })),
+        }).catch(() => toast.error("Failed to update items"));
+      }
+    }
   }
 
   return (
     <div className="w-full">
       <div className="flex w-full items-end justify-between mb-2 pb-1 border-b border-gray-800">
         <div className="flex items-center gap-3">
-          <h3
-            className="text-[0.875rem] font-black uppercase leading-[1.25rem] tracking-[0.0875rem] text-[#101828]"
-            style={interFontStyle}
-          >
+          <h3 className="text-[0.875rem] font-black uppercase leading-[1.25rem] tracking-[0.0875rem] text-[#101828]" style={interFontStyle}>
             Rentals & Equipment
           </h3>
           <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
@@ -484,7 +391,7 @@ export default function CallSheetRentalEquipment({ dayId }: { dayId: string }) {
           <span className="w-px h-4 bg-gray-300" />
           <button
             type="button"
-            onClick={() => addManualRentalAgency()}
+            onClick={addManualRentalAgency}
             className={`${callSheetActionButtonClass} cursor-pointer`}
             style={interFontStyle}
           >
@@ -495,12 +402,14 @@ export default function CallSheetRentalEquipment({ dayId }: { dayId: string }) {
               <div className="fixed inset-0 z-40" onClick={() => setRentalElementOpen(false)} />
               <div className="absolute right-0 top-full z-50 mt-2">
                 <RentalElementPicker
+                  agencies={apiAgencies}
                   search={rentalElementSearch}
-                  addedRentalAgencies={addedRentalAgencies}
+                  addedIds={addedAgencyIds}
+                  loading={agenciesLoading}
                   onSearchChange={setRentalElementSearch}
                   onClose={() => setRentalElementOpen(false)}
-                  onAddAgency={addRentalElementAgency}
-                  onRemoveAgency={removeRentalElementAgency}
+                  onAdd={addAgencyFromPicker}
+                  onRemove={removeAgencyFromPicker}
                 />
               </div>
             </>
@@ -514,8 +423,7 @@ export default function CallSheetRentalEquipment({ dayId }: { dayId: string }) {
             <ManualRentalAgencyCard
               key={agency.id}
               agency={agency}
-              onUpdateAgency={updateManualRentalAgency}
-              onRemoveAgency={removeManualRentalAgency}
+              onRemove={removeManualRentalAgency}
               onAddItem={addManualRentalItem}
               onUpdateItem={updateManualRentalItem}
               onRemoveItem={removeManualRentalItem}
@@ -523,29 +431,12 @@ export default function CallSheetRentalEquipment({ dayId }: { dayId: string }) {
           ))}
         </div>
       ) : (
-        <div style={{ paddingTop: "8px" }}>
+        <div style={{ paddingTop: 8 }}>
           <div
             className="flex items-center justify-center"
-            style={{
-              width: "752px",
-              height: "82px",
-              background: "rgba(249, 250, 251, 0.4)",
-              border: "1px dashed #D1D5DC",
-              borderRadius: "14px",
-              padding: "32px 0px",
-            }}
+            style={{ width: "752px", height: 82, background: "rgba(249,250,251,0.4)", border: "1px dashed #D1D5DC", borderRadius: 14, padding: "32px 0" }}
           >
-            <span
-              style={{
-                fontFamily: "Poppins, sans-serif",
-                fontStyle: "italic",
-                fontWeight: 400,
-                fontSize: "12px",
-                lineHeight: "16px",
-                textAlign: "center",
-                color: "#99A1AF",
-              }}
-            >
+            <span style={{ fontFamily: "Poppins,sans-serif", fontStyle: "italic", fontWeight: 400, fontSize: 12, lineHeight: "16px", textAlign: "center", color: "#99A1AF" }}>
               No rental agencies added — use &ldquo;Add From Element&rdquo; or &ldquo;Add Agency&rdquo;
             </span>
           </div>

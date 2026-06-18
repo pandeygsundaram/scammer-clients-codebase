@@ -74,6 +74,9 @@ export function ScriptTopbarTabs({
               label="Docs"
               icon="/icons/finance.svg"
               active={isActive("Docs")}
+              onClick={() =>
+                scriptId && router.push(`/script/${scriptId}/docs`)
+              }
             />
             <Tab
               label="Censor Script"

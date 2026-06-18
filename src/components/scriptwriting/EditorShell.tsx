@@ -2,6 +2,8 @@
 
 import React from 'react';
 import Image from 'next/image';
+import { Pencil, X } from 'lucide-react';
+import { PROJECT_COLORS } from '@/lib/constants/projectColors';
 
 type BlockType = 'scene' | 'action' | 'character' | 'parenthetical' | 'dialogue' | 'transition' | 'general';
 
@@ -41,6 +43,7 @@ export const EditorShell = ({
     screenName,
     onSave,
     isSaving,
+    lastSavedAt,
     onToggleRevisions,
     revisionsOpen,
     revisions,
@@ -67,6 +70,7 @@ export const EditorShell = ({
     locked?: boolean;
     onToggleLock?: () => void;
     currentRevisionId?: string | null;
+    lastSavedAt?: number | null;
 }) => {
     // Sync name/color modal state
     const [syncName, setSyncName] = React.useState('');
@@ -79,28 +83,29 @@ export const EditorShell = ({
             setSyncColor(null);
         }
     }, [syncNameOpen]);
-    // helper to format updated_at as relative "X ago" strings
-    function formatTimeAgo(dateInput?: string | number | Date | null) {
+    // absolute date-time formatter, e.g. "Aug 11 @ 7:35pm"
+    function formatDateTime(dateInput?: string | number | Date | null) {
         if (!dateInput) return '';
         const date = typeof dateInput === 'string' || typeof dateInput === 'number' ? new Date(dateInput) : dateInput;
         if (isNaN(date.getTime())) return '';
+        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        let h = date.getHours();
+        const ampm = h >= 12 ? 'pm' : 'am';
+        h = h % 12 || 12;
+        const mm = String(date.getMinutes()).padStart(2, '0');
+        return `${months[date.getMonth()]} ${date.getDate()} @ ${h}:${mm}${ampm}`;
+    }
 
-        const now = new Date();
-        const seconds = Math.floor((now.getTime() - date.getTime()) / 1000);
-        if (seconds < 5) return 'just now';
-        if (seconds < 60) return `${seconds} ${seconds === 1 ? 'second' : 'seconds'} ago`;
-        const minutes = Math.floor(seconds / 60);
-        if (minutes < 60) return `${minutes} ${minutes === 1 ? 'minute' : 'minutes'} ago`;
-        const hours = Math.floor(minutes / 60);
-        if (hours < 24) return `${hours} ${hours === 1 ? 'hour' : 'hours'} ago`;
-        const days = Math.floor(hours / 24);
-        if (days < 7) return `${days} ${days === 1 ? 'day' : 'days'} ago`;
-        const weeks = Math.floor(days / 7);
-        if (weeks < 5) return `${weeks} ${weeks === 1 ? 'week' : 'weeks'} ago`;
-        const months = Math.floor(days / 30);
-        if (months < 12) return `${months} ${months === 1 ? 'month' : 'months'} ago`;
-        const years = Math.floor(days / 365);
-        return `${years} ${years === 1 ? 'year' : 'years'} ago`;
+    // clock-only formatter, e.g. "5:33pm"
+    function formatClock(dateInput?: string | number | Date | null) {
+        if (!dateInput) return '';
+        const date = typeof dateInput === 'string' || typeof dateInput === 'number' ? new Date(dateInput) : dateInput;
+        if (isNaN(date.getTime())) return '';
+        let h = date.getHours();
+        const ampm = h >= 12 ? 'pm' : 'am';
+        h = h % 12 || 12;
+        const mm = String(date.getMinutes()).padStart(2, '0');
+        return `${h}:${mm}${ampm}`;
     }
 
     const RevisionListItem = ({ revision, screenName, onLoadRevision, onRevisionAction, active }: { revision: Revision | Record<string, unknown>; screenName?: string; onLoadRevision?: (rev: Revision | Record<string, unknown>) => void; onRevisionAction?: (action: 'rename' | 'duplicate' | 'remove', revisionId: string) => void; active?: boolean }) => {
@@ -122,19 +127,21 @@ export const EditorShell = ({
         }, []);
 
         return (
-            <li className={`p-2 rounded cursor-pointer ${active ? 'bg-blue-50 border-l-4 border-blue-400' : 'bg-white '}`}>
+            <li className={`px-2 py-3 rounded-xl cursor-pointer transition-colors ${active ? 'bg-blue-50' : 'bg-white hover:bg-gray-50'}`}>
                 <div className="flex items-center gap-3 flex-row">
-                    <div className="flex-shrink-0 w-10 h-10 rounded-lg flex items-center justify-center" style={rev.color ? { background: rev.color } : {}}>
-                        <span className={`${rev.color ? 'text-white' : 'text-blue-600'} font-medium text-sm`}>V{rev.version}</span>
+                    <div className="flex-shrink-0 w-12 h-12 rounded-2xl flex items-center justify-center bg-blue-50" style={rev.color ? { background: rev.color } : {}}>
+                        <span className={`${rev.color ? 'text-white' : 'text-blue-600'} font-bold text-lg`}>V{rev.version}</span>
                     </div>
-                    <div className="flex-1" onClick={() => onLoadRevision?.(revision)}>
-                        {/* <div className="text-sm font-medium text-gray-900">{screenName || `Revision ${rev.version}`}</div> */}
-                        <div className="text-sm font-medium text-gray-900">{rev.note ? rev.note : ''}</div>
-                        <div className="text-xs text-blue-500 italic">{rev.updated_at ? `${formatTimeAgo(rev.updated_at)}` : ''}</div>
-
+                    <div className="flex-1 min-w-0" onClick={() => onLoadRevision?.(revision)}>
+                        <div className="text-base font-semibold text-gray-900 truncate leading-tight">{rev.note ? rev.note : (screenName || 'Untitled screenplay')}</div>
+                        {rev.updated_at ? (
+                            <div className="text-xs italic text-blue-500 truncate mt-0.5">
+                                {active ? '*Most recent sync · ' : ''}{formatDateTime(rev.updated_at)}
+                            </div>
+                        ) : null}
                     </div>
-                    <div className="relative" ref={ref}>
-                        <button onClick={(e) => { e.stopPropagation(); setOpen(o => !o); }} className="text-xs text-gray-400 ml-2 cursor-pointer hover:bg-gray-100 rounded-full p-1">
+                    <div className="relative shrink-0" ref={ref}>
+                        <button onClick={(e) => { e.stopPropagation(); setOpen(o => !o); }} className="text-xs text-gray-400 cursor-pointer hover:bg-gray-100 rounded-full p-1.5">
                             <img src="/3.svg" alt="Options" width={18} height={18} />
                         </button>
                         {open && (
@@ -167,30 +174,65 @@ export const EditorShell = ({
     const [includeFooter, setIncludeFooter] = React.useState(true);
     const [includeWatermark, setIncludeWatermark] = React.useState(false);
     const [includeTitlePage, setIncludeTitlePage] = React.useState(false);
+
+    // Shared Screenplay Revisions content — rendered both as the inline secondary
+    // nav (md+) and as the mobile overlay drawer.
+    const revisionsBody = (
+        <>
+            {screenName ? <div className="text-sm font-semibold text-gray-900 truncate mb-0.5">{screenName}</div> : null}
+            <div className="text-md font-bold mb-3">Screenplay Revisions</div>
+            {loadingRevisions ? (
+                <div className="text-xs text-gray-500">Loading…</div>
+            ) : (
+                <ul className="space-y-3 my-2">
+                    {revisions && revisions.length ? (
+                        revisions.map((r) => {
+                            const rev = r as Revision;
+                            return (
+                                <RevisionListItem key={rev.id}
+                                    revision={r}
+                                    screenName={screenName}
+                                    onLoadRevision={onLoadRevision}
+                                    onRevisionAction={onRevisionAction}
+                                    active={currentRevisionId === rev.id}
+                                />
+                            );
+                        })
+                    ) : (
+                        <li className="text-xs text-gray-500">No revisions</li>
+                    )}
+                </ul>
+            )}
+        </>
+    );
+
     return (
         <div className="flex flex-1 h-full bg-[#f6f7fb]">
             {/* Main Editor Area */}
-            <div className="flex-1 flex flex-col">
+            <div className="flex-1 flex flex-col min-w-0 relative">
                 {/* Top Bar */}
-                <div className="sticky top-0 z-30 h-16 bg-white border-t border-gray-200 flex items-center justify-between px-6">
+                <div className="sticky top-0 z-30 h-16 bg-white border-t border-gray-200 flex items-center justify-between gap-2 px-3 sm:px-6">
                     {/* Left: screenplay name and save icon */}
 
-                    <div className="flex items-center space-x-3">
+                    <div className="flex items-center gap-2 sm:space-x-3 shrink-0">
 
                         {/* revision sidebar toggle button */}
                         <button className='cursor-pointer p-1 rounded-md transition-all duration-200 hover:bg-gray-100' onClick={() => onToggleRevisions?.()} aria-pressed={revisionsOpen}>
                             <Image src="/script/toggle.svg" alt="Character" width={20} height={20} />
                         </button>
-                        {/* show the current revision's name being edited */}
-                        <span className="font-medium text-lg text-gray-900">
-                            {(() => {
-                                if (currentRevisionId && revisions) {
-                                    const currentRev = revisions.find((r: any) => r.id === currentRevisionId) as Revision | undefined;
-                                    if (currentRev?.note) return currentRev.note;
-                                }
-                                return screenName;
-                            })()}
-                        </span>
+                        {/* show the current screenplay name + version being edited */}
+                        {(() => {
+                            const currentRev = (currentRevisionId && revisions)
+                                ? (revisions.find((r: any) => r.id === currentRevisionId) as Revision | undefined)
+                                : undefined;
+                            const title = currentRev?.note || screenName || 'Untitled screenplay';
+                            return (
+                                <div className="flex flex-col min-w-0 leading-tight">
+                                    <span className="font-medium text-base sm:text-lg text-gray-900 truncate max-w-[40vw] sm:max-w-xs">{title}</span>
+                                    {currentRev ? <span className="text-xs text-gray-400">Version {currentRev.version}</span> : null}
+                                </div>
+                            );
+                        })()}
                         {/* save button here - always enabled so user can click anytime */}
                         <button
                             className="flex items-center gap-2 cursor-pointer p-1 rounded-md transition-all duration-200 hover:bg-gray-100"
@@ -204,13 +246,17 @@ export const EditorShell = ({
                             ) : (
                                 <Image src="/script/save.svg" alt="Character" width={24} height={24} />
                             )}
+                            {/* last-saved timestamp, StudioBinder-style "Save @ 5:33pm" */}
+                            <span className="hidden sm:inline text-xs text-gray-400 whitespace-nowrap">
+                                {isSaving ? 'Saving…' : (lastSavedAt ? `Saved @ ${formatClock(lastSavedAt)}` : 'Save')}
+                            </span>
                         </button>
 
 
                     </div>
                     <div>   <br /><br /><br /></div>
                     {/* Center: block type icons */}
-                    <div className="flex items-center space-x-6">
+                    <div className="flex items-center gap-1 sm:space-x-6 shrink-0">
                         {['scene', 'action', 'character', 'dialogue', 'parenthetical', 'transition', 'general'].map((type) => (
                             <button
                                 key={type}
@@ -243,7 +289,7 @@ export const EditorShell = ({
                     </div>
 
                     {/* Right: sync and other controls */}
-                    <div className="flex items-center space-x-4">
+                    <div className="flex items-center gap-2 sm:space-x-4 shrink-0">
 
 
                         <button onClick={() => onSync?.()}
@@ -297,41 +343,33 @@ export const EditorShell = ({
                     </div>
                 </div>
 
-                {/* Editor Content */}
-                <div className="flex-1 overflow-auto py-8 px-4 flex justify-center">
-                    <div className={`max-w-[1200px] min-h-[1100px] rounded-sm p-4 flex items-start gap-6 ${revisionsOpen ? 'w-full' : 'w-[calc(100%-288px)]'}`}>
-                        {revisionsOpen ? (
-                            <aside className="min-h-[1100px] w-72 border-r border-gray-300 p-4 overflow-auto">
-                                <div className="text-md font-bold mb-3">Screenplay Revisions</div>
-                                {loadingRevisions ? (
-                                    <div className="text-xs text-gray-500">Loading…</div>
-                                ) : (
-                                    <ul className="space-y-3 my-2">
-                                        {revisions && revisions.length ? (
-                                            revisions.map((r) => {
-                                                const rev = r as Revision;
-                                                return (
-                                                    <RevisionListItem key={rev.id}
-                                                        revision={r}
-                                                        screenName={screenName}
-                                                        onLoadRevision={onLoadRevision}
-                                                        onRevisionAction={onRevisionAction}
-                                                        active={currentRevisionId === rev.id}
-                                                    />
-                                                );
-                                            })
-                                        ) : (
-                                            <li className="text-xs text-gray-500">No revisions</li>
-                                        )}
-                                    </ul>
-                                )}
-                            </aside>
-                        ) : null}
-                        <div className="flex-1 min-h-[1100px] px-8 py-20 bg-white ">
-                            {children}
-                        </div>
+                {/* Editor Content — the script "page" is centered in the full editor
+                    width and is NOT affected by the revisions nav, so it never moves
+                    when the nav is toggled. */}
+                <div className="flex-1 min-w-0 overflow-auto py-4 sm:py-8 px-2 sm:px-4 flex justify-center">
+                    <div className="w-full max-w-[860px] min-h-[1100px] px-3 sm:px-8 py-10 sm:py-20 bg-white rounded-sm shadow-sm">
+                        {children}
                     </div>
                 </div>
+
+                {/* Revisions secondary nav — overlays the left gutter starting right
+                    below the toolbar (md+). Being an overlay means it doesn't push or
+                    recenter the script page. */}
+                {revisionsOpen ? (
+                    <aside className="hidden md:flex absolute top-16 left-0 bottom-0 w-72 z-20 flex-col border-r border-gray-200 bg-white overflow-auto p-4 shadow-sm">
+                        {revisionsBody}
+                    </aside>
+                ) : null}
+
+                {/* Small screens: revisions as an overlay drawer below the toolbar */}
+                {revisionsOpen ? (
+                    <div className="md:hidden fixed inset-x-0 top-16 bottom-0 z-40">
+                        <div className="absolute inset-0 bg-black/40" onClick={() => onToggleRevisions?.()} />
+                        <aside className="absolute left-0 top-0 bottom-0 w-72 max-w-[85vw] bg-white border-r border-gray-200 overflow-auto p-4 shadow-xl">
+                            {revisionsBody}
+                        </aside>
+                    </div>
+                ) : null}
             </div>
             {/* Download Sidebar Modal */}
             {downloadOpen && (
@@ -356,35 +394,91 @@ export const EditorShell = ({
                     </div>
                 </div>
             )}
-            {/* Sync Name/Color Modal */}
+            {/* Sync Name/Color Modal — styled to match the Create Screenplay dialog */}
             {syncNameOpen && (
                 <div className="fixed inset-0 z-[1100] flex items-center justify-center">
                     <div className="absolute inset-0 bg-black/40" onClick={() => onSyncNameClose?.()} />
-                    <div className="relative bg-white rounded-2xl p-6 w-full max-w-lg shadow-2xl">
-                        <h2 className="text-lg font-semibold flex items-center gap-3">
-                            <Image src="/s1.svg" alt="illustration" width={18} height={18} className="my-4 text-blue-500" />
-                            Name & Color
-                        </h2>
-                        <label className="block text-sm text-gray-700 mt-4">Revision name</label>
-                        <input value={syncName} onChange={(e) => setSyncName(e.target.value)} placeholder="Enter revision name" className="mt-2 w-full px-4 py-3 rounded-xl border border-gray-200 placeholder:text-gray-300 outline-none" />
-                        <label className="block text-sm text-gray-700 mt-4">Color</label>
-                        <div className="mt-2 flex items-center gap-3">
-                            {[
-                                '#3B82F6', // blue
-                                '#34D399', // green
-                                '#F97316', // orange
-                                '#F43F5E', // red/pink
-                                '#A78BFA', // purple
-                                '#FBBF24', // yellow
-                                '#9CA3AF', // gray
-                            ].map(c => (
-                                <button key={c} onClick={() => setSyncColor(c)} className={`cursor-pointer w-8 h-8 rounded-full border ${syncColor === c ? 'ring-2 ring-offset-1 ring-blue-400' : ''}`} style={{ background: c }} aria-label={`Pick color ${c}`} />
-                            ))}
-                            <button onClick={() => setSyncColor(null)} className={`cursor-pointer ml-2 px-3 py-1 rounded border ${syncColor === null ? 'bg-gray-100' : ''}`}>Clear</button>
+                    <div className="relative bg-white rounded-2xl w-full max-w-md shadow-2xl">
+                        {/* Close */}
+                        <button
+                            type="button"
+                            onClick={() => onSyncNameClose?.()}
+                            aria-label="Close"
+                            className="absolute top-4 right-4 p-1 text-zinc-400 hover:text-zinc-700 rounded transition-colors cursor-pointer"
+                        >
+                            <X className="w-4 h-4" />
+                        </button>
+
+                        <div className="px-6 pt-6 pb-5">
+                            {/* Header */}
+                            <h2 className="text-xl font-bold text-zinc-900 flex items-center gap-2.5">
+                                <Pencil className="w-5 h-5 text-[#3B82F6]" />
+                                Name &amp; Color
+                            </h2>
+
+                            {/* Revision name */}
+                            <div className="mt-6">
+                                <label
+                                    htmlFor="revision-name"
+                                    className="text-[11px] font-bold uppercase tracking-widest text-zinc-500"
+                                >
+                                    Revision Name
+                                </label>
+                                <input
+                                    id="revision-name"
+                                    value={syncName}
+                                    onChange={(e) => setSyncName(e.target.value)}
+                                    placeholder="Enter revision name"
+                                    className="mt-2 w-full px-0 py-2 border-0 border-b border-zinc-200 placeholder:text-zinc-400 text-zinc-900 focus:outline-none focus:border-[#3B82F6] transition-colors text-[20px] font-semibold"
+                                />
+                            </div>
+
+                            {/* Color Palette */}
+                            <div className="mt-6">
+                                <p className="text-[11px] font-bold uppercase tracking-widest text-zinc-500 mb-3">
+                                    Color Palette
+                                </p>
+                                <div className="flex items-center gap-3 flex-wrap">
+                                    {PROJECT_COLORS.map((c) => {
+                                        const isSelected = syncColor === c.value;
+                                        return (
+                                            <button
+                                                key={c.id}
+                                                type="button"
+                                                onClick={() => setSyncColor(c.value)}
+                                                aria-label={`Select ${c.name}`}
+                                                aria-pressed={isSelected}
+                                                title={c.name}
+                                                className={`cursor-pointer w-7 h-7 rounded-full transition-all ${isSelected ? 'ring-2 ring-offset-2 scale-105' : 'hover:scale-110'}`}
+                                                style={{
+                                                    backgroundColor: c.value,
+                                                    ...(isSelected
+                                                        ? ({ ['--tw-ring-color' as never]: c.value } as React.CSSProperties)
+                                                        : {}),
+                                                }}
+                                            />
+                                        );
+                                    })}
+                                </div>
+                            </div>
                         </div>
-                        <div className="mt-6 flex justify-end gap-3">
-                            <button onClick={() => onSyncNameClose?.()} className="px-4 py-2 border rounded cursor-pointer">Cancel</button>
-                            <button onClick={() => onSyncNameConfirm?.(syncName, syncColor)} className="px-6 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 cursor-pointer">Continue</button>
+
+                        {/* Footer */}
+                        <div className="px-6 py-4 border-t border-zinc-100 flex items-center gap-3">
+                            <button
+                                type="button"
+                                onClick={() => onSyncNameClose?.()}
+                                className="flex-1 h-11 rounded-xl border border-zinc-200 text-zinc-900 font-semibold hover:bg-zinc-50 transition-colors cursor-pointer"
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => onSyncNameConfirm?.(syncName, syncColor)}
+                                className="flex-[1.6] h-11 rounded-xl bg-[#3B82F6] hover:bg-[#2563EB] text-white font-semibold transition-colors cursor-pointer"
+                            >
+                                Continue
+                            </button>
                         </div>
                     </div>
                 </div>
