@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Circle, CircleCheck, Plus, Search, Trash2, Users, X } from "lucide-react";
 import toast from "react-hot-toast";
 import apiClient from "@/lib/api-client";
@@ -21,6 +21,12 @@ type ManualRentalAgency = {
   name: string;
   items: { id: string; name: string; qty: string }[];
 };
+
+const RENTAL_ITEM_SAVE_DELAY_MS = 2500;
+
+function isUuid(value: string) {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
+}
 
 function agencyInitials(name: string) {
   return name.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase()).join("") || "—";
@@ -177,7 +183,17 @@ function ManualRentalAgencyCard({
   );
 }
 
-export default function CallSheetRentalEquipment({ dayId, callSheetId, serverRentals = [] }: { dayId: string; callSheetId?: string; serverRentals?: any[] }) {
+export default function CallSheetRentalEquipment({
+  dayId,
+  callSheetId,
+  serverRentals = [],
+  onRentalsChanged,
+}: {
+  dayId: string;
+  callSheetId?: string;
+  serverRentals?: any[];
+  onRentalsChanged?: () => void;
+}) {
   const movieId = useSelectedMovieId();
   const [rentalElementOpen, setRentalElementOpen] = useState(false);
   const [rentalElementSearch, setRentalElementSearch] = useState("");
@@ -188,6 +204,8 @@ export default function CallSheetRentalEquipment({ dayId, callSheetId, serverRen
   const [manualRentalAgencies, setManualRentalAgencies] = useState<ManualRentalAgency[]>([]);
   const [storageMounted, setStorageMounted] = useState(false);
   const [seededFromServer, setSeededFromServer] = useState(false);
+  const rentalPatchDebounceMap = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
+  const pendingRentalItemIds = useRef(new Set<string>());
 
   const keyId = callSheetId || dayId;
   const storageKey = movieId && keyId ? `rental-equipment-${movieId}-${keyId}` : null;
@@ -229,8 +247,8 @@ export default function CallSheetRentalEquipment({ dayId, callSheetId, serverRen
         agencyId: agId || undefined,
         initials: agencyInitials(resolvedName),
         name: resolvedName,
-        items: (r.items ?? []).map((item: any) => ({
-          id: String(item.id),
+        items: (r.items ?? []).map((item: any, index: number) => ({
+          id: item.id ? String(item.id) : `server-item-${String(r.id)}-${index}`,
           name: item.name ?? "",
           qty: String(item.quantity ?? "1"),
         })),
@@ -238,9 +256,9 @@ export default function CallSheetRentalEquipment({ dayId, callSheetId, serverRen
     });
     setAddedAgencyIds(seededIds);
     setManualRentalAgencies(seeded);
+    pendingRentalItemIds.current.clear();
     setSeededFromServer(true);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [callSheetId, serverRentals.length]);
+  }, [callSheetId, serverRentals, apiAgencies]);
 
   // Hydrate from localStorage only if server gave us nothing
   useEffect(() => {
@@ -273,6 +291,33 @@ export default function CallSheetRentalEquipment({ dayId, callSheetId, serverRen
   }, [addedAgencyIds, manualRentalAgencies, storageMounted, storageKey]);
 
   const rentalItemCount = manualRentalAgencies.reduce((total, a) => total + a.items.length, 0);
+
+  function saveRentalItem(agencyId: string, itemId: string, agencies: ManualRentalAgency[]) {
+    if (!callSheetId) return;
+    const agency = agencies.find((a) => a.id === agencyId);
+    if (!agency) return;
+    const item = agency.items.find((candidate) => candidate.id === itemId);
+    if (!item?.name.trim()) return;
+    clearTimeout(rentalPatchDebounceMap.current[itemId]);
+    rentalPatchDebounceMap.current[itemId] = setTimeout(() => {
+      const isSavedItem = isUuid(item.id);
+      if (!isSavedItem && pendingRentalItemIds.current.has(item.id)) return;
+      if (!isSavedItem) pendingRentalItemIds.current.add(item.id);
+      apiClient.patch(DJANGO_STRIPBOARD.stripboardRental(), {
+        id: agencyId,
+        items: [{
+          ...(isSavedItem ? { id: item.id } : {}),
+          name: item.name,
+          quantity: item.qty || "1",
+        }],
+      }).then(() => {
+        onRentalsChanged?.();
+      }).catch(() => {
+        if (!isSavedItem) pendingRentalItemIds.current.delete(item.id);
+        toast.error("Failed to update rental items");
+      });
+    }, RENTAL_ITEM_SAVE_DELAY_MS);
+  }
 
   function addAgencyFromPicker(agency: ApiAgency) {
     if (addedAgencyIds.has(agency.agencyId)) return;
@@ -312,15 +357,6 @@ export default function CallSheetRentalEquipment({ dayId, callSheetId, serverRen
     }
   }
 
-  function addManualRentalAgency() {
-    const id = Date.now().toString();
-    setManualRentalAgencies((prev) => [
-      ...prev,
-      { id, name: "", items: [{ id: `${id}-item`, name: "", qty: "1" }] },
-    ]);
-    toast.success("Vendor added");
-  }
-
   function removeManualRentalAgency(id: string) {
     const agency = manualRentalAgencies.find((a) => a.id === id);
     if (callSheetId) {
@@ -338,33 +374,39 @@ export default function CallSheetRentalEquipment({ dayId, callSheetId, serverRen
   }
 
   function addManualRentalItem(agencyId: string) {
-    setManualRentalAgencies((prev) => prev.map((a) => a.id === agencyId
-      ? { ...a, items: [...a.items, { id: `${agencyId}-${Date.now()}`, name: "", qty: "1" }] }
-      : a
-    ));
+    setManualRentalAgencies((prev) => {
+      return prev.map((a) => a.id === agencyId
+        ? { ...a, items: [...a.items, { id: `${agencyId}-${Date.now()}`, name: "", qty: "1" }] }
+        : a
+      );
+    });
   }
 
   function updateManualRentalItem(agencyId: string, itemId: string, field: "name" | "qty", value: string) {
-    setManualRentalAgencies((prev) => prev.map((a) => a.id === agencyId
-      ? { ...a, items: a.items.map((item) => item.id === itemId ? { ...item, [field]: value } : item) }
-      : a
-    ));
+    setManualRentalAgencies((prev) => {
+      const next = prev.map((a) => a.id === agencyId
+        ? { ...a, items: a.items.map((item) => item.id === itemId ? { ...item, [field]: value } : item) }
+        : a
+      );
+      saveRentalItem(agencyId, itemId, next);
+      return next;
+    });
   }
 
   function removeManualRentalItem(agencyId: string, itemId: string) {
+    const item = manualRentalAgencies
+      .find((a) => a.id === agencyId)
+      ?.items.find((candidate) => candidate.id === itemId);
     const updated = manualRentalAgencies.map((a) => a.id === agencyId
       ? { ...a, items: a.items.filter((item) => item.id !== itemId) }
       : a
     );
     setManualRentalAgencies(updated);
-    if (callSheetId) {
-      const agency = updated.find((a) => a.id === agencyId);
-      if (agency) {
-        apiClient.patch(DJANGO_STRIPBOARD.stripboardRental(), {
-          id: agencyId,
-          items: agency.items.map((item) => ({ name: item.name, quantity: item.qty })),
-        }).catch(() => toast.error("Failed to update items"));
-      }
+    if (callSheetId && item && isUuid(item.id)) {
+      apiClient.delete(DJANGO_STRIPBOARD.stripboardRentalItemDelete(item.id))
+        .then(() => onRentalsChanged?.())
+        .catch(() => toast.error("Failed to delete rental item"));
+      return;
     }
   }
 
@@ -387,15 +429,6 @@ export default function CallSheetRentalEquipment({ dayId, callSheetId, serverRen
             style={interFontStyle}
           >
             <Users className="w-3 h-3" /> Add From Element
-          </button>
-          <span className="w-px h-4 bg-gray-300" />
-          <button
-            type="button"
-            onClick={addManualRentalAgency}
-            className={`${callSheetActionButtonClass} cursor-pointer`}
-            style={interFontStyle}
-          >
-            <Plus className="w-3 h-3" /> Add Agency
           </button>
           {rentalElementOpen && (
             <>
@@ -437,7 +470,7 @@ export default function CallSheetRentalEquipment({ dayId, callSheetId, serverRen
             style={{ width: "752px", height: 82, background: "rgba(249,250,251,0.4)", border: "1px dashed #D1D5DC", borderRadius: 14, padding: "32px 0" }}
           >
             <span style={{ fontFamily: "Poppins,sans-serif", fontStyle: "italic", fontWeight: 400, fontSize: 12, lineHeight: "16px", textAlign: "center", color: "#99A1AF" }}>
-              No rental agencies added — use &ldquo;Add From Element&rdquo; or &ldquo;Add Agency&rdquo;
+              No rental agencies added — use &ldquo;Add From Element&rdquo; to get started
             </span>
           </div>
         </div>

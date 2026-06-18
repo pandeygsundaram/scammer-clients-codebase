@@ -1,11 +1,11 @@
 "use client";
 
 import { useRef, useState, useEffect, useMemo } from "react";
-import { DJANGO_STRIPBOARD, DJANGO_SCHEDULE } from "@/lib/apiRoutes";
+import { DJANGO_BREAKDOWN, DJANGO_STRIPBOARD, DJANGO_SCHEDULE } from "@/lib/apiRoutes";
 import { api } from "@/lib/api/client";
 import apiClient from "@/lib/api-client";
 import { useAuditionStore } from "@/store/useAuditionStore";
-import { Plus, Paperclip, Clock, FileText, Users, ArrowRight, ChevronDown } from "lucide-react";
+import { Plus, Paperclip, Clock, FileText, Users, ArrowRight, ChevronDown, X } from "lucide-react";
 import type { StripboardDay, CallSheetCastRow, CallSheetCrewRow } from "@/store/useStripBoardStore";
 import { useStripBoardStore } from "@/store/useStripBoardStore";
 import { useSelectedMovieId } from "@/hooks/useSelectedMovieId";
@@ -59,7 +59,8 @@ type PickedTalent = {
     image?: string | null;
   };
 };
-type DeptCard = { id?: string; name: string; description: string; files: string[] };
+type AttachmentFile = { id?: string; url: string };
+type DeptCard = { id?: string; name: string; description: string; files: AttachmentFile[] };
 type CallSheetOption = {
   id: string;
   name: string;
@@ -67,36 +68,25 @@ type CallSheetOption = {
   to_time?: string;
   label?: string;
 };
-type CrewGroupMember = { id: string; name: string; role: string; imageUrl?: string };
-const CREW_ELEMENT_GROUPS: { dept: string; label: string; members: CrewGroupMember[] }[] = [
-  {
-    dept: "Direction",
-    label: "Direction Department",
-    members: [
-      { id: "CRW-001", name: "Prashant Neel", role: "Director" },
-      { id: "CRW-002", name: "Rishab Shetty", role: "Assoc. Director" },
-      { id: "CRW-003", name: "Raj B. Shetty", role: "1st AD" },
-      { id: "CRW-004", name: "Hemanth Rao", role: "Script Sup." },
-    ],
-  },
-  {
-    dept: "Camera",
-    label: "Camera Department",
-    members: [
-      { id: "CRW-005", name: "Bhuvan Gowda", role: "DOP" },
-      { id: "CRW-006", name: "Karthik", role: "Focus Puller" },
-      { id: "CRW-007", name: "Arvind", role: "Gaffer" },
-    ],
-  },
-  {
-    dept: "Art",
-    label: "Art Department",
-    members: [
-      { id: "CRW-008", name: "Ullas Hydur", role: "Art Director" },
-      { id: "CRW-009", name: "Ravi", role: "Set Dresser" },
-    ],
-  },
-];
+type CrewGroupMember = { id: string; name: string; role: string; userId?: string; imageUrl?: string };
+type CrewElementGroup = { dept: string; label: string; members: CrewGroupMember[] };
+
+function asApiList(value: any): any[] {
+  if (Array.isArray(value)) return value;
+  if (Array.isArray(value?.data)) return value.data;
+  if (Array.isArray(value?.data?.data)) return value.data.data;
+  if (Array.isArray(value?.results)) return value.results;
+  return [];
+}
+
+function normalizeAttachmentFile(value: any): AttachmentFile | null {
+  const url = typeof value === "string" ? value : value?.file ?? value?.url ?? value?.name ?? value?.original_name ?? "";
+  if (!url) return null;
+  return {
+    id: value?.id ? String(value.id) : undefined,
+    url,
+  };
+}
 
 export default function CallSheetOverlay({
   day,
@@ -113,6 +103,8 @@ export default function CallSheetOverlay({
   const {
     activeStripboardId,
     stripboardMasters,
+    breakdownScenes,
+    screenplays,
     timelineShootingDays,
     publishDay,
     publishStripboard,
@@ -146,7 +138,7 @@ export default function CallSheetOverlay({
     apiClient
       .get(DJANGO_STRIPBOARD.previewV2ByStripboard(activeStripboardId))
       .then((res: any) => {
-        const list: any[] = res?.data?.data ?? res?.data ?? [];
+        const list = asApiList(res);
         const matched = list.find((d: any) => d.id === currentDay.id);
         setPreviewDay(matched ?? null);
       })
@@ -202,7 +194,8 @@ export default function CallSheetOverlay({
   const [budgetPickerOpen, setBudgetPickerOpen] = useState(false);
   const [castRows, setCastRows] = useState<CastRow[]>([]);
   const [crewRows, setCrewRows] = useState<CrewRow[]>([]);
-  const [apiCrewElementGroups, setApiCrewElementGroups] = useState<typeof CREW_ELEMENT_GROUPS>([]);
+  const [apiCastElements, setApiCastElements] = useState<CastElement[]>([]);
+  const [apiCrewElementGroups, setApiCrewElementGroups] = useState<CrewElementGroup[]>([]);
   const [generalNotes, setGeneralNotes] = useState(cached?.generalNotes ?? "");
   // Seed immediately from store (populated when user entered the project)
   const storeDirector = (selectedMovie as any)?.director_name ?? "";
@@ -233,6 +226,28 @@ export default function CallSheetOverlay({
     }).catch(() => {});
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeEventId]);
+
+  useEffect(() => {
+    const screenplayId = screenplays[0]?.id;
+    if (!screenplayId) {
+      setApiCastElements([]);
+      return;
+    }
+    apiClient
+      .get(DJANGO_BREAKDOWN.elementCastList(screenplayId))
+      .then((res: any) => {
+        const list = asApiList(res?.data?.data?.results ?? res?.data?.results ?? res?.results ?? res);
+        setApiCastElements(list
+          .map((cast: any) => ({
+            id: String(cast.id),
+            character: cast.screen_name ?? cast.name ?? cast.character ?? "",
+            imageUrl: cast.image ?? cast.image_url ?? undefined,
+          }))
+          .filter((cast: CastElement) => cast.character.trim())
+        );
+      })
+      .catch(() => setApiCastElements([]));
+  }, [screenplays]);
 
   // Fetch producer name from the logged-in user's settings (GET /api/accounts/user-account/)
   useEffect(() => {
@@ -300,7 +315,7 @@ export default function CallSheetOverlay({
       if (activeStripboardId) {
         apiClient.get(DJANGO_STRIPBOARD.previewV2ByStripboard(activeStripboardId))
           .then((res: any) => {
-            const list: any[] = res?.data?.data ?? res?.data ?? [];
+            const list = asApiList(res);
             const matched = list.find((d: any) => d.id === currentDay.id);
             setPreviewDay(matched ?? null);
           })
@@ -313,7 +328,7 @@ export default function CallSheetOverlay({
   const [addingDept, setAddingDept] = useState(false);
   const [newDeptName, setNewDeptName] = useState("");
   const deptDebounceMap = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
-  const [generalAttachments, setGeneralAttachments] = useState<string[]>([]);
+  const [generalAttachments, setGeneralAttachments] = useState<AttachmentFile[]>([]);
 
   const generalFileRef = useRef<HTMLInputElement>(null);
   const deptFileRefs = useRef<Record<string, HTMLInputElement | null>>({});
@@ -337,9 +352,12 @@ export default function CallSheetOverlay({
   // Track which manual row IDs have already been POSTed so we don't double-send
   const savedCastIds = useRef(new Set<string>());
   const savedCrewIds = useRef(new Set<string>());
+  // Guard against sending PATCH with a temp timestamp ID while POST is still in-flight
+  const castPostInFlight = useRef(new Set<string>());
   const castDebounceMap = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
   const castNoteDebounceMap = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
   const crewDebounceMap = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
+  const crewNoteDebounceMap = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
   const notesDebounce = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Ensure activeCallSheetId is a real UUID from previewDay's stripboard_callsheets.
@@ -372,6 +390,7 @@ export default function CallSheetOverlay({
     const casts: any[] = activeCS.casts ?? [];
     setCastRows(casts.map((c: any) => ({
       id: String(c.id),
+      castId: c.cast_id ?? null,
       character: c.character ?? "",
       artist: c.artist ?? "",
       pickup: c.pickup_time?.slice(0, 5) ?? "",
@@ -383,15 +402,42 @@ export default function CallSheetOverlay({
     casts.forEach((c: any) => { if (c.note) notesFromServer[String(c.id)] = c.note; });
     setCastNotes((prev) => ({ ...prev, ...notesFromServer }));
 
-    const crews: any[] = activeCS.crews ?? [];
-    setCrewRows(crews.map((c: any) => ({
-      id: String(c.id),
-      dept: c.department ?? c.dept ?? "",
-      role: c.role ?? "",
-      name: c.name ?? "",
-      pickup: c.pickup_time?.slice(0, 5) ?? "",
-      onSet: c.onset_time?.slice(0, 5) ?? "",
-    })));
+    const crewMembers = apiCrewElementGroups.flatMap((g) =>
+      g.members.map((member) => ({ ...member, dept: g.dept }))
+    );
+    const crews: any[] = (activeCS.crews ?? []).filter((c: any) => {
+      const elementId = c.element ?? c.user ?? c.crew_id ?? undefined;
+      const elementMatch = elementId
+        ? crewMembers.find((m) => m.id === String(elementId) || m.userId === String(elementId))
+        : undefined;
+      return Boolean(
+        c.name?.trim()
+        || c.department?.trim()
+        || c.dept?.trim()
+        || c.role?.trim()
+        || c.crew_id
+        || elementMatch
+      );
+    });
+    const crewNotesFromServer: Record<string, string> = {};
+    setCrewRows(crews.map((c: any) => {
+      const elementId = c.element ?? c.user ?? c.crew_id ?? undefined;
+      const elementMatch = elementId
+        ? crewMembers.find((m) => m.id === String(elementId) || m.userId === String(elementId))
+        : undefined;
+      return {
+        id: String(c.id),
+        elementId: elementId ? String(elementId) : undefined,
+        crewId: c.crew_id ?? null,
+        dept: c.department ?? c.dept ?? elementMatch?.dept ?? "",
+        role: c.role ?? elementMatch?.role ?? "",
+        name: c.name?.trim() || elementMatch?.name || "",
+        pickup: c.pickup_time?.slice(0, 5) ?? "",
+        onSet: c.onset_time?.slice(0, 5) ?? "",
+      };
+    }));
+    crews.forEach((c: any) => { if (c.note) crewNotesFromServer[String(c.id)] = c.note; });
+    setCrewNotes((prev) => ({ ...prev, ...crewNotesFromServer }));
     savedCrewIds.current = new Set(crews.map((c: any) => String(c.id)));
 
     const loc = (activeCS.locations ?? [])[0];
@@ -413,15 +459,23 @@ export default function CallSheetOverlay({
 
     setGeneralNotes(activeCS.note ?? "");
 
+    const serverAttachments: any[] = activeCS.attachments ?? activeCS.files ?? [];
+    setGeneralAttachments(
+      serverAttachments
+        .map(normalizeAttachmentFile)
+        .filter((a): a is AttachmentFile => Boolean(a))
+    );
+
     const depts: any[] = activeCS.departments ?? [];
     setDeptCards(depts.map((d: any) => ({
       id: d.id ? String(d.id) : undefined,
       name: d.name ?? "",
       description: d.description ?? "",
-      files: (d.document_files ?? []).map((f: any) => f.name ?? f),
+      files: (d.document_files ?? [])
+        .map(normalizeAttachmentFile)
+        .filter((a): a is AttachmentFile => Boolean(a)),
     })));
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeCallSheetId, previewDay]);
+  }, [activeCallSheetId, previewDay, apiCrewElementGroups]);
 
   // Fetch crew elements from API for the active call sheet
   useEffect(() => {
@@ -429,14 +483,19 @@ export default function CallSheetOverlay({
     apiClient
       .get(DJANGO_STRIPBOARD.crewElements(activeCallSheetId))
       .then((res: any) => {
-        const list: any[] = res?.data?.data ?? res?.data ?? [];
+        const list = asApiList(res);
         if (list.length === 0) { setApiCrewElementGroups([]); return; }
         // Group by department
-        const byDept: Record<string, { id: string; name: string; role: string }[]> = {};
+        const byDept: Record<string, CrewGroupMember[]> = {};
         list.forEach((el: any) => {
           const dept = el.department ?? el.sub_department ?? "General";
           if (!byDept[dept]) byDept[dept] = [];
-          byDept[dept].push({ id: String(el.id), name: el.name ?? "Unnamed", role: el.sub_department ?? "" });
+          byDept[dept].push({
+            id: String(el.id),
+            name: el.name ?? "Unnamed",
+            role: el.sub_department ?? "",
+            userId: el.user ? String(el.user) : undefined,
+          });
         });
         setApiCrewElementGroups(
           Object.entries(byDept).map(([dept, members]) => ({ dept, label: dept, members }))
@@ -456,11 +515,19 @@ export default function CallSheetOverlay({
       const fd = new FormData();
       fd.append("call_sheet", activeCallSheetId);
       Array.from(files).forEach(f => fd.append("files", f));
-      await api.uploadFile(DJANGO_STRIPBOARD.stripboardAttachment(), fd);
-      const names = Array.from(files).map(f => f.name);
-      setGeneralAttachments(prev => [...prev, ...names]);
+      const result: any = await api.uploadFile(DJANGO_STRIPBOARD.stripboardAttachment(), fd);
+      const serverFiles = asApiList(result?.files ?? result?.data?.files ?? result?.attachments ?? result?.data ?? result);
+      const uploaded: AttachmentFile[] =
+        serverFiles
+          .map(normalizeAttachmentFile)
+          .filter((a): a is AttachmentFile => Boolean(a));
+      if (uploaded.length > 0) {
+        setGeneralAttachments(prev => [...prev, ...uploaded]);
+      }
       toast.success(`${files.length} file${files.length > 1 ? "s" : ""} attached`);
-    } catch {
+      refreshPreviewDay();
+    } catch (e: any) {
+      console.error("Attachment upload failed:", e?.message);
       toast.error("Failed to attach file.");
     }
   }
@@ -482,17 +549,74 @@ export default function CallSheetOverlay({
       const res: any = await (cardId
         ? api.uploadPatch(DJANGO_STRIPBOARD.stripboardDepartments(), fd)
         : api.uploadFile(DJANGO_STRIPBOARD.stripboardDepartments(), fd));
-      const names = Array.from(files).map(f => f.name);
-      const newId = res?.data?.id ? String(res.data.id) : cardId;
+      const newId = res?.data?.id ?? res?.id ? String(res?.data?.id ?? res?.id) : cardId;
+      const resFiles = asApiList(res?.files ?? res?.data?.files ?? res?.document_files ?? []);
+      const newFiles: AttachmentFile[] =
+        resFiles.length > 0
+          ? resFiles
+              .map(normalizeAttachmentFile)
+              .filter((a): a is AttachmentFile => Boolean(a))
+          : Array.from(files).map((f) => ({ url: f.name }));
       setDeptCards((prev) => prev.map((d) =>
         (cardId ? d.id === cardId : d.name === cardName)
-          ? { ...d, id: newId, files: [...d.files, ...names] }
+          ? { ...d, id: newId, files: [...d.files, ...newFiles] }
           : d
       ));
       toast.success(`${files.length} file${files.length > 1 ? "s" : ""} attached to ${cardName}`);
+      // Refresh previewDay so document_files IDs are seeded — required for deletion
+      refreshPreviewDay();
     } catch {
       toast.error("Failed to attach file.");
     }
+  }
+
+  async function handleDeleteAttachment(
+    attachment: AttachmentFile,
+    type: "general",
+    deptCardId?: undefined,
+    deptCardName?: undefined
+  ): Promise<void>;
+  async function handleDeleteAttachment(
+    attachment: AttachmentFile,
+    type: "dept",
+    deptCardId: string | undefined,
+    deptCardName: string
+  ): Promise<void>;
+  async function handleDeleteAttachment(
+    attachment: AttachmentFile,
+    type: "general" | "dept",
+    deptCardId?: string,
+    deptCardName?: string
+  ) {
+    if (attachment.id && isRealCallSheet(activeCallSheetId)) {
+      try {
+        if (type === "general") {
+          await apiClient.delete(DJANGO_STRIPBOARD.stripboardAttachment(), {
+            params: { id: attachment.id, call_sheet: activeCallSheetId },
+          });
+        } else {
+          await apiClient.delete(DJANGO_STRIPBOARD.stripboardDepartmentsDeleteFile(), {
+            params: { id: attachment.id },
+          });
+        }
+      } catch (e: any) {
+        console.error("Delete attachment failed:", e?.message);
+        toast.error("Failed to delete attachment.");
+        return;
+      }
+    }
+    if (type === "general") {
+      setGeneralAttachments((prev) => prev.filter((a) => a.url !== attachment.url));
+    } else {
+      setDeptCards((prev) =>
+        prev.map((d) =>
+          (deptCardId ? d.id === deptCardId : d.name === deptCardName)
+            ? { ...d, files: d.files.filter((f) => f.url !== attachment.url) }
+            : d
+        )
+      );
+    }
+    toast.success("Attachment removed");
   }
 
   function updateDeptDescription(cardId: string | undefined, cardName: string, value: string) {
@@ -620,7 +744,7 @@ export default function CallSheetOverlay({
   function addCastRow() {
     setCastRows((r) => [
       ...r,
-      { id: Date.now().toString(), character: "ROLE", artist: "New Artist", pickup: "TBD", onSet: activeGeneralCall },
+      { id: Date.now().toString(), character: "", artist: "", pickup: "", onSet: activeGeneralCall },
     ]);
     toast.success("Cast row added");
   }
@@ -645,10 +769,11 @@ export default function CallSheetOverlay({
     }
   }
   function removeCastRow(id: string) {
+    const row = castRows.find((c) => c.id === id);
     setCastRows((r) => r.filter((c) => c.id !== id));
     if (isRealCallSheet(activeCallSheetId)) {
       apiClient.delete(DJANGO_STRIPBOARD.stripboardCast(), {
-        params: { cast_id: id, callsheet_id: activeCallSheetId, source: "manual" },
+        params: { cast_id: id, callsheet_id: activeCallSheetId, source: row?.source ?? "scene" },
       }).then(() => { toast.success("Cast member removed"); refreshPreviewDay(); })
         .catch(() => toast.error("Failed to remove cast member"));
     } else {
@@ -670,21 +795,36 @@ export default function CallSheetOverlay({
           apiClient.patch(DJANGO_STRIPBOARD.stripboardCast(), {
             id,
             call_sheet: activeCallSheetId,
+            character: row.character,
+            artist: row.artist,
             ...(toApiTime(row.pickup) ? { pickup_time: toApiTime(row.pickup) } : {}),
             ...(toApiTime(row.onSet) ? { onset_time: toApiTime(row.onSet) } : {}),
             source: row.source ?? "scene",
           }).then(() => toast.success("Cast updated"))
             .catch(() => toast.error("Failed to update cast"));
         } else {
-          if (!row.character || row.character === "ROLE") return rows;
-          savedCastIds.current.add(id);
+          if (!row.character.trim() && !row.artist.trim() && !toApiTime(row.pickup) && !toApiTime(row.onSet)) return rows;
+          if (castPostInFlight.current.has(id)) return rows;
+          castPostInFlight.current.add(id);
+          const rowIndex = rows.findIndex((c) => c.id === id);
+          const fallbackCastId = row.castId || String(rowIndex + 1);
           apiClient.post(DJANGO_STRIPBOARD.stripboardCast(), {
+            cast_id: fallbackCastId,
             call_sheet: activeCallSheetId,
-            character: row.character,
+            character: row.character.trim() || "ROLE",
             artist: row.artist,
             ...(toApiTime(row.pickup) ? { pickup_time: toApiTime(row.pickup) } : {}),
             ...(toApiTime(row.onSet) ? { onset_time: toApiTime(row.onSet) } : {}),
-          }).catch(() => { savedCastIds.current.delete(id); });
+          }).then((res: any) => {
+            castPostInFlight.current.delete(id);
+            const serverId = String(res?.data?.id ?? res?.id ?? id);
+            savedCastIds.current.add(serverId);
+            if (serverId !== id) {
+              setCastRows((r) => r.map((c) => c.id === id ? { ...c, id: serverId } : c));
+            }
+          }).catch(() => {
+            castPostInFlight.current.delete(id);
+          });
         }
         return rows;
       });
@@ -696,19 +836,28 @@ export default function CallSheetOverlay({
     toast.success("Crew row added");
   }
   function addCrewElement(dept: string, member: { id: string; name: string; role: string }) {
-    if (crewRows.some((row) => row.id === member.id)) return;
+    if (crewRows.some((row) => (row.elementId ?? row.id) === member.id)) return;
+    const tempId = `pending-${member.id}`;
+    setCrewRows((rows) => [...rows, { id: tempId, elementId: member.id, crewId: null, dept, role: member.role, name: member.name, pickup: "", onSet: activeGeneralCall }]);
     if (isRealCallSheet(activeCallSheetId)) {
       apiClient.post(DJANGO_STRIPBOARD.stripboardCrew(), {
         element: member.id,
         call_sheet: activeCallSheetId,
       }).then((res: any) => {
-        const newId = res?.data?.id ? String(res.data.id) : member.id;
+        const newId = String(res?.data?.id ?? res?.id ?? member.id);
+        const crewId = res?.data?.crew_id ?? res?.crew_id ?? null;
         savedCrewIds.current.add(newId);
-        setCrewRows((rows) => [...rows, { id: newId, dept, role: member.role, name: member.name, pickup: "", onSet: activeGeneralCall }]);
+        setCrewRows((r) => r.map((c) =>
+          c.id === tempId ? { ...c, id: newId, crewId, elementId: member.id } : c
+        ));
+        setCrewNoteRowId((id) => (id === tempId ? newId : id));
         toast.success(`${member.name} added to crew`);
-      }).catch(() => toast.error("Failed to add crew element"));
+        refreshPreviewDay();
+      }).catch(() => {
+        setCrewRows((r) => r.filter((c) => c.id !== tempId));
+        toast.error("Failed to add crew element");
+      });
     } else {
-      setCrewRows((rows) => [...rows, { id: member.id, dept, role: member.role, name: member.name, pickup: "", onSet: activeGeneralCall }]);
       toast.success(`${member.name} added to crew`);
     }
   }
@@ -728,21 +877,44 @@ export default function CallSheetOverlay({
   }
   function updateCrew(id: string, field: keyof CrewRow, val: string) {
     setCrewRows((r) => r.map((c) => c.id === id ? { ...c, [field]: val } : c));
-    if (!isRealCallSheet(activeCallSheetId) || savedCrewIds.current.has(id)) return;
+    if (!isRealCallSheet(activeCallSheetId)) return;
     clearTimeout(crewDebounceMap.current[id]);
     crewDebounceMap.current[id] = setTimeout(() => {
       setCrewRows((rows) => {
         const row = rows.find((c) => c.id === id);
-        if (!row || !row.name) return rows;
-        savedCrewIds.current.add(id);
-        apiClient.post(DJANGO_STRIPBOARD.stripboardCrew(), {
-          call_sheet: activeCallSheetId,
-          department: row.dept,
-          role: row.role,
-          name: row.name,
-          ...(toApiTime(row.pickup) ? { pickup_time: toApiTime(row.pickup) } : {}),
-          ...(toApiTime(row.onSet) ? { onset_time: toApiTime(row.onSet) } : {}),
-        }).catch(() => { savedCrewIds.current.delete(id); });
+        if (!row) return rows;
+        if (savedCrewIds.current.has(id)) {
+          apiClient.patch(DJANGO_STRIPBOARD.stripboardCrew(), {
+            id,
+            name: row.name,
+            department: row.dept,
+            role: row.role,
+            ...(toApiTime(row.pickup) ? { pickup_time: toApiTime(row.pickup) } : {}),
+            ...(toApiTime(row.onSet) ? { onset_time: toApiTime(row.onSet) } : {}),
+          }).catch(() => toast.error("Failed to update crew"));
+        } else if (row.name.trim() || row.dept.trim() || row.role.trim()) {
+          const rowIndex = rows.findIndex((c) => c.id === id);
+          const fallbackCrewId = row.crewId || String(rowIndex + 1);
+          savedCrewIds.current.add(id);
+          apiClient.post(DJANGO_STRIPBOARD.stripboardCrew(), {
+            call_sheet: activeCallSheetId,
+            cast_id: fallbackCrewId,
+            department: row.dept,
+            role: row.role,
+            name: row.name,
+            ...(toApiTime(row.pickup) ? { pickup_time: toApiTime(row.pickup) } : {}),
+            ...(toApiTime(row.onSet) ? { onset_time: toApiTime(row.onSet) } : {}),
+          }).then((res: any) => {
+            const serverId = String(res?.data?.id ?? res?.id ?? id);
+            savedCrewIds.current.delete(id);
+            savedCrewIds.current.add(serverId);
+            setCrewRows((r) => r.map((c) => c.id === id ? { ...c, id: serverId } : c));
+            refreshPreviewDay();
+          }).catch(() => {
+            savedCrewIds.current.delete(id);
+            toast.error("Failed to add crew");
+          });
+        }
         return rows;
       });
     }, 1200);
@@ -871,7 +1043,7 @@ export default function CallSheetOverlay({
         apiClient
           .get(DJANGO_STRIPBOARD.previewV2ByStripboard(activeStripboardId))
           .then((res: any) => {
-            const list: any[] = res?.data?.data ?? res?.data ?? [];
+            const list = asApiList(res);
             const matched = list.find((d: any) => d.id === currentDay.id);
             setPreviewDay(matched ?? null);
           })
@@ -890,23 +1062,26 @@ export default function CallSheetOverlay({
     }
     setSwitchMenuPlacementId((id) => (id === placementId ? null : placementId));
   }
-  const castElements = [
-    // Characters extracted from the day's scenes
-    ...Array.from(
-      new Set(
-        currentDay.scenes.flatMap((placement) => placement.breakdown?.characters ?? [])
-          .map((character) => character.trim())
-          .filter(Boolean)
-      )
-    ).map((character) => ({
-      id: `cast-element-${character.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`,
-      character,
-    })),
-    // All crew members (directors, supporting actors, etc.)
-    ...CREW_ELEMENT_GROUPS.flatMap((group) =>
-      group.members.map((m) => ({ id: m.id, character: m.name, imageUrl: m.imageUrl }))
-    ),
-  ];
+  const castElementsByName = new Map<string, CastElement>();
+  apiCastElements.forEach((element) => {
+    castElementsByName.set(element.character.toLowerCase(), element);
+  });
+  [
+    ...currentDay.scenes.flatMap((placement) => placement.breakdown?.characters ?? []),
+    ...breakdownScenes.flatMap((scene) => scene.characters ?? []),
+  ]
+    .map((character) => character.trim())
+    .filter(Boolean)
+    .forEach((character) => {
+      const key = character.toLowerCase();
+      if (!castElementsByName.has(key)) {
+        castElementsByName.set(key, {
+          id: `cast-element-${character.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`,
+          character,
+        });
+      }
+    });
+  const castElements = Array.from(castElementsByName.values());
   const dateLabel = format(parseISO(currentDay.date), "EEEE, d MMM yyyy").toUpperCase();
   const totalPages = currentDay.scenes.reduce((acc, p) => {
     const n = parseFloat(p.breakdown?.pages ?? "0");
@@ -1345,6 +1520,7 @@ export default function CallSheetOverlay({
               dayId={currentDay.id}
               callSheetId={isRealCallSheet(activeCallSheetId) ? activeCallSheetId : undefined}
               serverRentals={(previewDay?.stripboard_callsheets ?? []).find((cs: any) => cs.id === activeCallSheetId)?.rental_equipment ?? []}
+              onRentalsChanged={refreshPreviewDay}
             />
             </div>
 
@@ -1386,11 +1562,30 @@ export default function CallSheetOverlay({
               />
               {generalAttachments.length > 0 && (
                 <div className="flex flex-wrap gap-1.5 mt-1.5">
-                  {generalAttachments.map((name, i) => (
-                    <span key={i} className="flex items-center gap-1 text-[10px] bg-blue-50 text-blue-600 border border-blue-200 px-2 py-0.5 rounded">
-                      <Paperclip className="w-2.5 h-2.5" />{name}
-                    </span>
-                  ))}
+                  {generalAttachments.map((att, i) => {
+                    const label = `Attachment ${i + 1}`;
+                    const isUrl = /^https?:\/\//i.test(att.url);
+                    return (
+                      <span key={i} className="flex items-center gap-1 text-[10px] bg-blue-50 text-blue-600 border border-blue-200 px-2 py-0.5 rounded">
+                        <Paperclip className="w-2.5 h-2.5 shrink-0" />
+                        {isUrl ? (
+                          <a href={att.url} target="_blank" rel="noopener noreferrer" className="hover:underline">
+                            {label}
+                          </a>
+                        ) : (
+                          <span>{label}</span>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteAttachment(att, "general")}
+                          className="ml-0.5 text-blue-300 hover:text-red-500 transition-colors"
+                          title="Remove attachment"
+                        >
+                          <X className="w-2.5 h-2.5" />
+                        </button>
+                      </span>
+                    );
+                  })}
                 </div>
               )}
             </div>
@@ -1471,11 +1666,30 @@ export default function CallSheetOverlay({
                       </div>
                       {card.files.length > 0 && (
                         <div className="flex shrink-0 flex-wrap gap-1 px-5 pb-3">
-                          {card.files.map((name, i) => (
-                            <span key={i} className="flex items-center gap-1 rounded border border-blue-200 bg-blue-50 px-1.5 py-0.5 text-[9px] text-blue-600">
-                              <Paperclip className="h-2 w-2" />{name}
-                            </span>
-                          ))}
+                          {card.files.map((att, i) => {
+                            const label = `File ${i + 1}`;
+                            const isUrl = /^https?:\/\//i.test(att.url);
+                            return (
+                              <span key={i} className="flex items-center gap-1 rounded border border-blue-200 bg-blue-50 px-1.5 py-0.5 text-[9px] text-blue-600">
+                                <Paperclip className="h-2 w-2 shrink-0" />
+                                {isUrl ? (
+                                  <a href={att.url} target="_blank" rel="noopener noreferrer" className="hover:underline">
+                                    {label}
+                                  </a>
+                                ) : (
+                                  <span>{label}</span>
+                                )}
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteAttachment(att, "dept", card.id, card.name)}
+                                  className="ml-0.5 text-blue-300 hover:text-red-500 transition-colors"
+                                  title="Remove"
+                                >
+                                  <X className="w-2 h-2" />
+                                </button>
+                              </span>
+                            );
+                          })}
                         </div>
                       )}
                     </div>
@@ -1576,13 +1790,25 @@ export default function CallSheetOverlay({
         )}
 
         {activeCrewNoteRow && (
-          <CallSheetNoteDialog
-            eyebrow="Crew Note"
-            title={`${activeCrewNoteRow.role || "Role"} - ${activeCrewNoteRow.name || "Crew Member"}`}
-            note={crewNotes[activeCrewNoteRow.id] ?? ""}
-            onNoteChange={(note) => setCrewNotes((notes) => ({ ...notes, [activeCrewNoteRow.id]: note }))}
-            onClose={() => setCrewNoteRowId(null)}
-          />
+        <CallSheetNoteDialog
+          eyebrow="Crew Note"
+          title={`${activeCrewNoteRow.role || "Role"} - ${activeCrewNoteRow.name || "Crew Member"}`}
+          note={crewNotes[activeCrewNoteRow.id] ?? ""}
+          onNoteChange={(note) => {
+            setCrewNotes((notes) => ({ ...notes, [activeCrewNoteRow.id]: note }));
+            if (isRealCallSheet(activeCallSheetId) && savedCrewIds.current.has(activeCrewNoteRow.id)) {
+              clearTimeout(crewNoteDebounceMap.current[activeCrewNoteRow.id]);
+              crewNoteDebounceMap.current[activeCrewNoteRow.id] = setTimeout(() => {
+                apiClient.patch(DJANGO_STRIPBOARD.stripboardCrew(), {
+                  id: activeCrewNoteRow.id,
+                  note,
+                }).then(() => toast.success("Note saved"))
+                  .catch(() => toast.error("Failed to save note"));
+              }, 1000);
+            }
+          }}
+          onClose={() => setCrewNoteRowId(null)}
+        />
         )}
 
         <CallSheetFooter

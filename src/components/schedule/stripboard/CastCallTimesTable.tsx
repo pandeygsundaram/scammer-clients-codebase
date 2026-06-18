@@ -112,7 +112,7 @@ export default function CastCallTimesTable({
                   <td className="border-b border-r border-gray-800 px-3 py-2 text-center text-xs text-gray-500">{i + 1}</td>
                   <td className="border-b border-r border-gray-800 px-2 py-2 text-center">
                     <span className="inline-block rounded bg-gray-100 px-2 py-0.5 text-[11px] font-black font-mono tracking-wide text-gray-900">
-                      C{String(i + 1).padStart(3, "0")}
+                      {row.castId || "—"}
                     </span>
                   </td>
                   <td className="border-b border-r border-gray-800 px-1 py-1 font-bold uppercase text-xs p-0">
