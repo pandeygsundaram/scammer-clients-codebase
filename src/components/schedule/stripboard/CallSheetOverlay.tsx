@@ -338,7 +338,8 @@ export default function CallSheetOverlay({
 
   function toApiTime(t: string): string | undefined {
     if (!t?.trim()) return undefined;
-    if (/^\d{2}:\d{2}(:\d{2})?$/.test(t)) return t.slice(0, 5);
+    if (/^\d{2}:\d{2}:\d{2}$/.test(t)) return t;
+    if (/^\d{2}:\d{2}$/.test(t)) return `${t}:00`;
     const m = t.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)?$/i);
     if (!m) return undefined;
     let h = parseInt(m[1]);
@@ -346,8 +347,11 @@ export default function CallSheetOverlay({
     const period = m[3]?.toUpperCase();
     if (period === "PM" && h !== 12) h += 12;
     if (period === "AM" && h === 12) h = 0;
-    return `${h.toString().padStart(2, "0")}:${min}`;
+    return `${h.toString().padStart(2, "0")}:${min}:00`;
   }
+
+  const castRowsRef = useRef(castRows);
+  useEffect(() => { castRowsRef.current = castRows; }, [castRows]);
 
   // Track which manual row IDs have already been POSTed so we don't double-send
   const savedCastIds = useRef(new Set<string>());
@@ -619,6 +623,25 @@ export default function CallSheetOverlay({
     toast.success("Attachment removed");
   }
 
+  function updateDeptName(cardId: string | undefined, oldName: string, newName: string) {
+    setDeptCards((prev) => prev.map((d) =>
+      (cardId ? d.id === cardId : d.name === oldName) ? { ...d, name: newName } : d
+    ));
+    if (!isRealCallSheet(activeCallSheetId) || !cardId) return;
+    const currentDescription = deptCards.find((d) => d.id === cardId)?.description ?? "";
+    clearTimeout(deptDebounceMap.current[`name-${cardId}`]);
+    deptDebounceMap.current[`name-${cardId}`] = setTimeout(() => {
+      const fd = new FormData();
+      fd.append("id", cardId);
+      fd.append("call_sheet", activeCallSheetId);
+      fd.append("name", newName);
+      fd.append("description", currentDescription);
+      api.uploadPatch(DJANGO_STRIPBOARD.stripboardDepartments(), fd)
+        .then(() => toast.success("Department name updated"))
+        .catch(() => toast.error("Failed to update department name"));
+    }, 1000);
+  }
+
   function updateDeptDescription(cardId: string | undefined, cardName: string, value: string) {
     setDeptCards((prev) => prev.map((d) =>
       (cardId ? d.id === cardId : d.name === cardName) ? { ...d, description: value } : d
@@ -788,51 +811,45 @@ export default function CallSheetOverlay({
     if (!isRealCallSheet(activeCallSheetId)) return;
     clearTimeout(castDebounceMap.current[id]);
     castDebounceMap.current[id] = setTimeout(() => {
-      setCastRows((rows) => {
-        const row = rows.find((c) => c.id === id);
-        if (!row) return rows;
-        if (savedCastIds.current.has(id) && isRealCallSheet(id)) {
-          const castRowIndex = rows.findIndex((c) => c.id === id);
-          apiClient.patch(DJANGO_STRIPBOARD.stripboardCast(), {
-            id,
-            cast_id: row.castId || String(castRowIndex + 1),
-            call_sheet: activeCallSheetId,
-            character: row.character,
-            artist: row.artist,
-            ...(toApiTime(row.pickup) ? { pickup_time: toApiTime(row.pickup) } : {}),
-            ...(toApiTime(row.onSet) ? { onset_time: toApiTime(row.onSet) } : {}),
-            source: row.source ?? "scene",
-          }).then(() => toast.success("Cast updated"))
-            .catch((err: any) => {
-              console.error("Cast PATCH failed:", err?.response?.data ?? err?.message);
-              toast.error("Failed to update cast");
-            });
-        } else {
-          if (!row.character.trim() && !row.artist.trim() && !toApiTime(row.pickup) && !toApiTime(row.onSet)) return rows;
-          if (castPostInFlight.current.has(id)) return rows;
-          castPostInFlight.current.add(id);
-          const rowIndex = rows.findIndex((c) => c.id === id);
-          const fallbackCastId = row.castId || String(rowIndex + 1);
-          apiClient.post(DJANGO_STRIPBOARD.stripboardCast(), {
-            cast_id: fallbackCastId,
-            call_sheet: activeCallSheetId,
-            character: row.character.trim() || "ROLE",
-            artist: row.artist,
-            ...(toApiTime(row.pickup) ? { pickup_time: toApiTime(row.pickup) } : {}),
-            ...(toApiTime(row.onSet) ? { onset_time: toApiTime(row.onSet) } : {}),
-          }).then((res: any) => {
-            castPostInFlight.current.delete(id);
-            const serverId = String(res?.data?.id ?? res?.id ?? id);
-            savedCastIds.current.add(serverId);
-            if (serverId !== id) {
-              setCastRows((r) => r.map((c) => c.id === id ? { ...c, id: serverId } : c));
-            }
-          }).catch(() => {
-            castPostInFlight.current.delete(id);
+      const rows = castRowsRef.current;
+      const row = rows.find((c) => c.id === id);
+      if (!row) return;
+      if (savedCastIds.current.has(id) && isRealCallSheet(id)) {
+        apiClient.patch(DJANGO_STRIPBOARD.stripboardCast(), {
+          id,
+          call_sheet: activeCallSheetId,
+          ...(toApiTime(row.pickup) ? { pickup_time: toApiTime(row.pickup) } : {}),
+          ...(toApiTime(row.onSet) ? { onset_time: toApiTime(row.onSet) } : {}),
+          source: row.source ?? "scene",
+        }).then(() => toast.success("Cast updated"))
+          .catch((err: any) => {
+            console.error("Cast PATCH failed:", err?.response?.data ?? err?.message);
+            toast.error("Failed to update cast");
           });
-        }
-        return rows;
-      });
+      } else {
+        if (!row.character.trim() && !row.artist.trim() && !toApiTime(row.pickup) && !toApiTime(row.onSet)) return;
+        if (castPostInFlight.current.has(id)) return;
+        castPostInFlight.current.add(id);
+        const rowIndex = rows.findIndex((c) => c.id === id);
+        const fallbackCastId = row.castId || String(rowIndex + 1);
+        apiClient.post(DJANGO_STRIPBOARD.stripboardCast(), {
+          cast_id: fallbackCastId,
+          call_sheet: activeCallSheetId,
+          character: row.character.trim() || "ROLE",
+          artist: row.artist,
+          ...(toApiTime(row.pickup) ? { pickup_time: toApiTime(row.pickup) } : {}),
+          ...(toApiTime(row.onSet) ? { onset_time: toApiTime(row.onSet) } : {}),
+        }).then((res: any) => {
+          castPostInFlight.current.delete(id);
+          const serverId = String(res?.data?.id ?? res?.id ?? id);
+          savedCastIds.current.add(serverId);
+          if (serverId !== id) {
+            setCastRows((r) => r.map((c) => c.id === id ? { ...c, id: serverId } : c));
+          }
+        }).catch(() => {
+          castPostInFlight.current.delete(id);
+        });
+      }
     }, 1000);
   }
 
@@ -1628,9 +1645,12 @@ export default function CallSheetOverlay({
                       ].join(" ")}
                     >
                       <div className="flex shrink-0 items-center justify-between px-5 pb-2 pt-4">
-                        <p className={deptTitleClass} style={interFontStyle}>
-                          {card.name}
-                        </p>
+                        <input
+                          value={card.name}
+                          onChange={(e) => updateDeptName(card.id, card.name, e.target.value)}
+                          className={`${deptTitleClass} bg-transparent focus:outline-none focus:bg-blue-50 rounded px-1 -mx-1`}
+                          style={interFontStyle}
+                        />
                         <div className="flex items-center gap-2">
                           <button
                             type="button"
