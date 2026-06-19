@@ -29,9 +29,9 @@ export function BudgetWorkspaceShell({
   }, [movieId, lists.length, fetchLists]);
 
   return (
-    <main className="flex-1 flex min-h-0 overflow-hidden">
+    <main className="flex-1 flex min-h-0">
       <BudgetSidebar />
-      <div className="flex-1 min-h-0 overflow-hidden flex flex-col">
+      <div className="flex-1 min-h-0 flex flex-col">
         {children}
       </div>
     </main>

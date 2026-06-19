@@ -52,7 +52,6 @@ import {
 } from "@/components/ui/popover";
 import { ImageWithFallback } from "./ImageWithFallback";
 import { cn } from "@/lib/utils";
-import { StudioPortfolio } from "./StudioPortfolio";
 import {
   useAddToBudget,
   useAssetDetails,
@@ -76,20 +75,18 @@ import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 interface ProductDetailProps {
   product: any;
   onBack: () => void;
+  onViewPortfolio: () => void;
 }
 
 // Mock Detail Data Generator - India Context
 
-export function ProductDetail({ product, onBack }: ProductDetailProps) {
+export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetailProps) {
   const details: PricingData = useMemo(
     () => getDetails(product.type, product.subType),
     [product],
   );
   const { data: productDetails } = useAssetDetails(product?.id);
   const { data: budgetData, isLoading } = useBudgetDetails();
-
-  // View State
-  const [viewMode, setViewMode] = useState<"details" | "portfolio">("details");
 
   // State
   const [serviceType, setServiceType] = useState("dubbing"); // dubbing, sfx, mixing, full_suite
@@ -358,17 +355,8 @@ export function ProductDetail({ product, onBack }: ProductDetailProps) {
     return <Info className="h-5 w-5" />;
   };
 
-  if (viewMode === "portfolio") {
-    return (
-      <StudioPortfolio
-        product={product}
-        onBack={() => setViewMode("details")}
-      />
-    );
-  }
-
   return (
-    <Sheet open={viewMode === "details"} onOpenChange={onBack}>
+    <Sheet open={true} onOpenChange={(open) => { if (!open) onBack(); }}>
       <VisuallyHidden>
         <SheetTitle>Product Details</SheetTitle>
       </VisuallyHidden>
@@ -561,7 +549,7 @@ export function ProductDetail({ product, onBack }: ProductDetailProps) {
                       </Button>
                       <Button
                         className="flex-1 h-9 bg-white hover:bg-zinc-50 text-zinc-900 border border-zinc-200 rounded-xl font-bold text-sm shadow-sm transition-all hover:border-zinc-300 hover:shadow-md"
-                        onClick={() => setViewMode("portfolio")}
+                        onClick={onViewPortfolio}
                       >
                         View Portfolio
                       </Button>
@@ -621,7 +609,7 @@ export function ProductDetail({ product, onBack }: ProductDetailProps) {
                       <Button
                         variant="link"
                         className="text-sm font-bold text-[#4880FF] hover:text-[#4880FF]/80 h-auto p-0 no-underline mt-1"
-                        onClick={() => setViewMode("portfolio")}
+                        onClick={onViewPortfolio}
                       >
                         View All
                       </Button>

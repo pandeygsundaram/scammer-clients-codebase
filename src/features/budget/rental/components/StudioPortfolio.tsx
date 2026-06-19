@@ -3,25 +3,35 @@
 import React, { useState } from "react";
 import {
   ArrowLeft,
-  Star,
-  MapPin,
-  Award,
-  Music,
   Calendar,
-  Play,
-  ExternalLink,
   Globe,
-  Shield,
+  MessageSquare,
+  Share2,
+  Facebook,
+  Instagram,
+  Youtube,
+  Twitter,
+  MapPin,
+  Mail,
+  Phone,
+  FileText,
+  Film,
+  Award,
+  Users,
+  Search,
+  Filter,
+  ExternalLink,
+  ChevronRight,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { ImageWithFallback } from "./ImageWithFallback";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { toast } from "sonner";
+import { cn } from "@/lib/utils";
+import { useAssetDetails } from "../api/queries";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import {
-  audioAwards,
   audioProjects,
   audioTeam,
-  diAwards,
   diProjects,
   diTeam,
 } from "../config";
@@ -31,304 +41,834 @@ interface StudioPortfolioProps {
   onBack: () => void;
 }
 
+const tabs = [
+  // { id: "inventory", label: "Inventory", icon: Package },
+  { id: "about", label: "About", icon: FileText },
+  { id: "projects", label: "Projects", icon: Film },
+  // { id: "awards", label: "Awards", icon: Award },
+  { id: "team", label: "Team", icon: Users },
+  // { id: "reviews", label: "Reviews", icon: Star },
+] as const;
+
 export function StudioPortfolio({ product, onBack }: StudioPortfolioProps) {
-  const [activeTab, setActiveTab] = useState("projects");
-  const isDI = product.subType === "DI/Color";
+  const [activeTab, setActiveTab] = useState<
+    "inventory" | "about" | "projects" | "awards" | "team" | "reviews"
+  >("about");
+  const [projectSearchQuery, setProjectSearchQuery] = useState("");
+
+  const { data: productDetails, isLoading } = useAssetDetails(product?.id);
+  const agencyDetails = productDetails?.details?.agency_details || productDetails?.agency_details;
+
+  const isDI = product?.subType === "DI/Color";
   const projects = isDI ? diProjects : audioProjects;
-  const awards = isDI ? diAwards : audioAwards;
   const team = isDI ? diTeam : audioTeam;
 
-  return (
-    <div className="min-h-screen bg-white font-sans animate-in fade-in slide-in-from-bottom-4 duration-500">
-      {/* Header / Cover */}
-      <div className="relative h-[300px] bg-zinc-900 overflow-hidden">
-        <ImageWithFallback
-          src={product.image}
-          alt="Cover"
-          className="w-full h-full object-cover opacity-40"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-black via-black/50 to-transparent" />
+  // Real or fallback details matching Figma design
+  const coverImage = productDetails?.details?.assets_details?.rental_item?.image || product?.image || product?.images?.[0] || "https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?auto=format&fit=crop&w=600&q=80";
+  const title = productDetails?.name || productDetails?.details?.name || product?.title || "Not provided";
+  const website = agencyDetails?.website || product?.website;
+  const estYear = agencyDetails?.established_year || product?.establishedYear;
+  const gstNumber = agencyDetails?.gst_number || product?.gstNumber || "Not provided";
+  const tanNumber = agencyDetails?.tan_number || product?.tanNumber || "Not provided";
+  const aboutText = agencyDetails?.about_text || agencyDetails?.about || productDetails?.details?.description || product?.aboutText;
+  const username = agencyDetails?.username || (title && title !== "Not provided" ? `@${title.toLowerCase().replace(/\s+/g, "")}` : undefined);
 
-        <div className="absolute top-6 left-6 z-10">
-          <Button
-            variant="secondary"
-            className="bg-white/10 hover:bg-white/20 text-white backdrop-blur-md border-none gap-2 rounded-full"
+  const socialLinks = {
+    facebook: agencyDetails?.facebook,
+    instagram: agencyDetails?.instagram,
+    youtube: agencyDetails?.youtube,
+    twitter: agencyDetails?.twitter,
+  };
+
+  // The backend API response has a typo key "flimography" inside the details object.
+  // We check both the typo and the correct spelling at the details and agency_details levels.
+  const apiFilmography =
+    productDetails?.details?.flimography ||
+    productDetails?.details?.filmography ||
+    agencyDetails?.flimography ||
+    agencyDetails?.filmography ||
+    [];
+
+  const apiTeam =
+    productDetails?.details?.team ||
+    agencyDetails?.team ||
+    productDetails?.details?.team_members ||
+    agencyDetails?.team_members ||
+    [];
+
+  const handleShare = () => {
+    if (typeof window !== "undefined") {
+      navigator.clipboard.writeText(window.location.href);
+      toast.success("Link copied to clipboard!");
+    }
+  };
+
+  const handleMessage = () => {
+    toast.info(`Connecting you with ${title}...`);
+  };
+
+  return (
+    <div className="w-full min-h-screen bg-[#F2F2F2] p-4 md:p-6 lg:p-8 font-sans flex flex-col gap-6 animate-in fade-in duration-300">
+      {/* Header Top Bar */}
+      <div className="w-full flex justify-between items-center bg-white/90 backdrop-blur-md rounded-2xl p-3 px-5 border border-zinc-200/60 shadow-sm sticky top-4 z-40">
+        <div className="flex items-center gap-3">
+          <button
             onClick={onBack}
+            className="group flex items-center justify-center w-10 h-10 rounded-full border border-zinc-200 hover:bg-zinc-50 transition-colors"
+            aria-label="Back to Booking"
           >
-            <ArrowLeft className="h-4 w-4" /> Back to Booking
-          </Button>
+            <ArrowLeft className="h-5 w-5 text-zinc-600 group-hover:-translate-x-0.5 transition-transform" />
+          </button>
+          <span 
+            onClick={onBack}
+            className="text-zinc-700 hover:text-zinc-900 cursor-pointer font-bold text-sm select-none"
+          >
+            Back to Booking
+          </span>
         </div>
 
-        <div className="absolute bottom-8 left-6 md:left-12 right-6">
-          <div className="max-w-4xl">
-            <div className="flex items-center gap-3 mb-3">
-              <Badge className="bg-amber-500 text-black border-none font-bold">
-                Premium Partner
-              </Badge>
-              <div className="flex items-center gap-1 text-amber-400 font-bold text-sm">
-                <Star className="h-4 w-4 fill-amber-400" /> {product.rating}
+        <Button
+          onClick={handleShare}
+          variant="outline"
+          className="rounded-full border border-zinc-200 px-5 py-2 flex items-center gap-2 hover:bg-zinc-50 text-zinc-700 hover:text-zinc-900 font-semibold text-sm shadow-sm h-10 transition-all"
+        >
+          <Share2 className="h-4 w-4" />
+          Share
+        </Button>
+      </div>
+
+      {/* Main Profile Card */}
+      <div className="w-full bg-white rounded-[32px] border border-zinc-200/80 shadow-md p-6 md:p-8 lg:p-10 flex flex-col lg:flex-row gap-8 lg:gap-10">
+        
+        {/* Left Column: Image and Message Action */}
+        <div className="w-full lg:w-[320px] lg:shrink-0 flex flex-col gap-4">
+          <div className="w-full aspect-[4/3] rounded-[24px] overflow-hidden bg-zinc-100 border border-zinc-100 shadow-inner relative">
+            <ImageWithFallback
+              src={coverImage}
+              alt={title}
+              className="w-full h-full object-cover"
+            />
+          </div>
+          
+          <div className="flex flex-col gap-3">
+            <span className="text-[11px] font-bold text-zinc-400 tracking-[0.15em] uppercase text-center mt-2">
+              RESPONSE &lt; 2 HOURS
+            </span>
+            <Button
+              onClick={handleMessage}
+              className="w-full h-12 bg-white border border-zinc-200 text-zinc-900 hover:bg-zinc-50 rounded-xl font-bold text-xs tracking-wider transition-all flex items-center justify-center gap-2 shadow-sm uppercase"
+            >
+              <MessageSquare className="h-4 w-4 text-zinc-500" />
+              Message Agency
+            </Button>
+          </div>
+        </div>
+
+        {/* Right Column: Title, Metadata & Info */}
+        <div className="flex-1 flex flex-col justify-between min-w-0">
+          <div>
+            {/* Agency Name */}
+            <h1 className="text-2xl md:text-3xl lg:text-[36px] font-bold text-zinc-900 tracking-tight leading-tight mb-2">
+              {title}
+            </h1>
+
+            {/* Est & Website info */}
+            {(estYear || website) && (
+              <div className="flex flex-wrap items-center gap-3 text-sm text-zinc-500 font-medium mb-5">
+                {estYear && (
+                  <span className="flex items-center gap-1.5">
+                    <Calendar className="h-4 w-4 text-zinc-400" />
+                    Est. {estYear}
+                  </span>
+                )}
+                {estYear && website && <span className="h-4 w-px bg-zinc-200"></span>}
+                {website && (
+                  <a
+                    href={`https://${website}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-1.5 hover:text-zinc-900 underline decoration-zinc-300 underline-offset-4 decoration-1 hover:decoration-zinc-800 transition-colors"
+                  >
+                    <Globe className="h-4 w-4 text-zinc-400" />
+                    {website}
+                  </a>
+                )}
+              </div>
+            )}
+
+            <hr className="w-full h-px bg-zinc-200/80 my-5 border-none" />
+
+            {/* Registry Details & Socials (Side by Side) */}
+            <div className="flex flex-col md:flex-row justify-between items-start gap-8 mt-6">
+              {/* Left block: Registry Details */}
+              <div className="flex flex-col gap-4 flex-1">
+                <span className="text-[10px] font-bold tracking-wider text-zinc-400 uppercase">
+                  Registered Entity • Digital Invoice Ready
+                </span>
+                <div className="flex gap-12">
+                  <div className="flex flex-col">
+                    <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider">
+                      GST Number
+                    </span>
+                    <span className="text-[14px] font-bold text-zinc-800 mt-1 select-all">
+                      {gstNumber}
+                    </span>
+                  </div>
+                  <div className="flex flex-col">
+                    <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider">
+                      TAN Number
+                    </span>
+                    <span className="text-[14px] font-bold text-zinc-800 mt-1 select-all">
+                      {tanNumber}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Right block: Connect & Follow */}
+              {(socialLinks.facebook || socialLinks.instagram || socialLinks.youtube || socialLinks.twitter || username) && (
+                <div className="flex flex-col gap-4">
+                  <span className="text-[10px] font-bold tracking-wider text-zinc-400 uppercase md:text-right">
+                    Connect & Follow
+                  </span>
+                  <div className="flex items-center gap-2">
+                    {[
+                      { icon: Facebook, label: "Facebook", link: socialLinks.facebook },
+                      { icon: Instagram, label: "Instagram", link: socialLinks.instagram },
+                      { icon: Youtube, label: "Youtube", link: socialLinks.youtube },
+                      { icon: Twitter, label: "Twitter", link: socialLinks.twitter },
+                    ].filter(social => social.link && social.link !== "#").map((social, idx) => {
+                      const IconComponent = social.icon;
+                      return (
+                        <button
+                          key={idx}
+                          onClick={() => {
+                            if (social.link) {
+                              window.open(social.link, "_blank", "noopener,noreferrer");
+                            }
+                          }}
+                          className="w-8 h-8 rounded-full border border-zinc-200 flex items-center justify-center text-zinc-500 hover:text-zinc-900 hover:border-zinc-300 transition-colors bg-white shadow-sm"
+                          aria-label={`Visit ${social.label}`}
+                        >
+                          <IconComponent className="h-4 w-4" />
+                        </button>
+                      );
+                    })}
+                    {username && (
+                      <button
+                        onClick={() => toast.info(`Visiting profile ${username}...`)}
+                        className="bg-zinc-50 hover:bg-zinc-100 text-zinc-600 hover:text-zinc-900 border border-zinc-200 text-xs font-bold px-3 py-1 rounded-full transition-colors ml-1 shadow-sm font-mono"
+                      >
+                        {username}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Stats Bar Grid */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-6 mt-10 pt-8 border-t border-zinc-100">
+            {[
+              { value: "2,400+", label: "Inventory Items" },
+              { value: "450+", label: "Films Supported" },
+              { value: "15 Yrs", label: "Market Presence" },
+              { value: "24/7 On-Call", label: "Support" },
+            ].map((stat, idx) => (
+              <div key={idx} className="flex flex-col relative border-r border-zinc-200 last:border-r-0 pr-4">
+                <span className="text-2xl md:text-3xl font-black text-zinc-950 tracking-tight">
+                  {stat.value}
+                </span>
+                <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider mt-1">
+                  {stat.label}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+      </div>
+
+      <Tabs value={activeTab} onValueChange={(val) => setActiveTab(val as any)} className="w-full flex flex-col gap-6 mt-2">
+        {/* Navigation Tabs */}
+        <div className="w-full bg-white border-b border-zinc-200 px-6 md:px-8 flex items-center">
+          <TabsList className="flex gap-8 -mb-px overflow-x-auto no-scrollbar bg-transparent p-0 h-auto rounded-none justify-start w-full">
+            {tabs.map((tab) => {
+              const IconComponent = tab.icon;
+              return (
+                <TabsTrigger
+                  key={tab.id}
+                  value={tab.id}
+                  className={cn(
+                    "relative flex items-center gap-2 py-4 px-1 text-sm font-semibold transition-all outline-none rounded-none bg-transparent shadow-none border-b-2 border-transparent data-[state=active]:bg-transparent data-[state=active]:text-blue-600 data-[state=active]:border-blue-600 text-zinc-500 hover:text-zinc-800 data-[state=active]:shadow-none data-[state=active]:font-bold data-[state=active]:border-b-2 data-[state=active]:border-blue-600",
+                  )}
+                >
+                  <IconComponent className="h-4 w-4 text-current" />
+                  <span>{tab.label}</span>
+                </TabsTrigger>
+              );
+            })}
+          </TabsList>
+        </div>
+
+      {/* {activeTab === "inventory" && (
+        <div className="w-full bg-white rounded-[24px] border border-zinc-200/80 shadow-sm p-6 md:p-8 mt-2 animate-in fade-in duration-300">
+          <div className="flex items-center gap-2.5 mb-2">
+            <div className="w-1.5 h-6 bg-blue-600 rounded-full"></div>
+            <h3 className="text-xl font-bold text-zinc-900">Our Fleet & Inventory</h3>
+          </div>
+          <p className="text-xs text-zinc-500 mb-6 pl-4">
+            Comprehensive production support infrastructure.
+          </p>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 pl-4">
+            {[
+              { num: "01", category: "WAREHOUSES", value: "3 Locations", desc: "Hyderabad & Mumbai" },
+              { num: "02", category: "PRODUCTION VEHICLES", value: "45+ Units", desc: "Vanity, Generators, Trucks" },
+              { num: "03", category: "CAMERA & LIGHTS", value: "Top Brands", desc: "ARRI, Sony, Red, Cooke" },
+              { num: "04", category: "PROPS & COSTUMES", value: "10,000+ SKUs", desc: "Period & Modern Assets" },
+              { num: "05", category: "AUDIO STUDIOS", value: "Dolby Certified", desc: "Dubbing, Foley, Mixing" },
+              { num: "06", category: "VIDEO SUITES", value: "4K Workflow", desc: "DI, Editing, VFX" },
+            ].map((item, idx) => (
+              <div
+                key={idx}
+                className="bg-zinc-50/50 border border-zinc-200/60 rounded-[20px] p-5 relative overflow-hidden flex flex-col justify-between h-32 hover:shadow-md transition-shadow"
+              >
+                <div className="absolute top-4 right-5 text-[48px] font-black text-zinc-200/40 select-none">
+                  {item.num}
+                </div>
+                
+                <div>
+                  <div className="w-6 h-1 bg-blue-600 rounded-full mb-3"></div>
+                  <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider">
+                    {item.category}
+                  </span>
+                  <h4 className="text-[16px] font-bold text-zinc-900 mt-0.5">
+                    {item.value}
+                  </h4>
+                </div>
+                
+                <p className="text-xs text-zinc-500 font-medium">
+                  {item.desc}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )} */}
+
+      <TabsContent value="about" className="w-full mt-0 focus-visible:outline-none">
+        <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-6 mt-2 animate-in fade-in duration-300">
+          {/* Left Column: About Card & Fleet/Inventory Card */}
+          <div className="lg:col-span-8 flex flex-col gap-6">
+            {/* About Card */}
+            <div className="bg-white rounded-[24px] border border-zinc-200/80 shadow-sm p-6 md:p-8 flex flex-col gap-4 relative overflow-hidden">
+              <div className="flex items-center gap-2.5 z-10">
+                <div className="w-1.5 h-6 bg-blue-600 rounded-full"></div>
+                <h2 className="text-xl font-bold text-zinc-900">About {title}</h2>
+              </div>
+              <div className="text-sm text-zinc-600 leading-relaxed space-y-4 max-w-[85%] relative z-10 pl-4">
+                <p>
+                  {aboutText || (
+                    <>
+                      Established in {estYear}, <span className="text-zinc-900 font-medium">{title}</span> is the film industry&apos;s most comprehensive production support agency. We provide an <strong className="font-bold text-zinc-900">end-to-end ecosystem</strong> of physical assets required for film, TV, and commercial production.
+                    </>
+                  )}
+                </p>
+                <p>
+                  Our massive inventory includes state-of-the-art Shooting Equipment (Cameras, Lights, Grips), Production Vehicles (Vanity Vans, Generators), fully equipped Audio/Video Studios, exclusive Shooting Locations, Period Props, and extensive Costume wardrobes.
+                </p>
+              </div>
+              <Film className="absolute right-4 top-1/2 -translate-y-1/2 w-40 h-40 text-zinc-200/20 -rotate-12 pointer-events-none select-none hidden md:block" />
+            </div>
+
+            {/* Our Fleet & Inventory Section */}
+            <div className="bg-white rounded-[24px] border border-zinc-200/80 shadow-sm p-6 md:p-8">
+              <div className="flex items-center gap-2.5 mb-2">
+                <div className="w-1.5 h-6 bg-blue-600 rounded-full"></div>
+                <h3 className="text-xl font-bold text-zinc-900">Our Fleet & Inventory</h3>
+              </div>
+              <p className="text-xs text-zinc-500 mb-6 pl-4">
+                Comprehensive production support infrastructure.
+              </p>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                {[
+                  { num: "01", category: "WAREHOUSES", value: "3 Locations", desc: "Hyderabad & Mumbai" },
+                  { num: "02", category: "PRODUCTION VEHICLES", value: "45+ Units", desc: "Vanity, Generators, Trucks" },
+                  { num: "03", category: "CAMERA & LIGHTS", value: "Top Brands", desc: "ARRI, Sony, Red, Cooke" },
+                  { num: "04", category: "PROPS & COSTUMES", value: "10,000+ SKUs", desc: "Period & Modern Assets" },
+                  { num: "05", category: "AUDIO STUDIOS", value: "Dolby Certified", desc: "Dubbing, Foley, Mixing" },
+                  { num: "06", category: "VIDEO SUITES", value: "4K Workflow", desc: "DI, Editing, VFX" },
+                ].map((item, idx) => (
+                  <div
+                    key={idx}
+                    className="bg-zinc-50/50 border border-zinc-200/60 rounded-[20px] p-5 relative overflow-hidden flex flex-col justify-between h-32 hover:shadow-md transition-shadow"
+                  >
+                    <div className="absolute right-4 bottom-2 text-[96px] font-black text-zinc-200/15 select-none leading-none">
+                      {item.num}
+                    </div>
+                    
+                    <div>
+                      <div className="w-6 h-1 bg-blue-600 rounded-full mb-3"></div>
+                      <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider">
+                        {item.category}
+                      </span>
+                      <h4 className="text-[16px] font-bold text-zinc-900 mt-0.5">
+                        {item.value}
+                      </h4>
+                    </div>
+                    
+                    <p className="text-xs text-zinc-500 font-medium">
+                      {item.desc}
+                    </p>
+                  </div>
+                ))}
               </div>
             </div>
-            <h1 className="text-4xl md:text-5xl font-bold text-white mb-2">
-              {product.title}
-            </h1>
-            <div className="flex flex-wrap items-center gap-4 text-zinc-300 text-sm">
-              <span className="flex items-center gap-1">
-                <MapPin className="h-4 w-4" /> {product.location}
-              </span>
-              <span className="hidden md:inline">•</span>
-              <span className="flex items-center gap-1">
-                <Globe className="h-4 w-4" /> www.amstudios.in
-              </span>
-              <span className="hidden md:inline">•</span>
-              <span className="flex items-center gap-1">
-                <Calendar className="h-4 w-4" /> Est. 2010
-              </span>
+          </div>
+
+          {/* Right Column: Contact Info Card */}
+          <div className="lg:col-span-4 bg-white rounded-[24px] border border-zinc-200/80 shadow-sm p-6 flex flex-col gap-5 h-fit">
+            <h3 className="text-lg font-bold text-zinc-950 px-1">Rental Desk</h3>
+            <div className="flex flex-col gap-6 mt-1">
+              {/* Main Warehouse */}
+              <div className="flex items-start gap-3">
+                <MapPin className="h-5 w-5 text-blue-600 shrink-0 mt-0.5" />
+                <div>
+                  <h4 className="font-bold text-sm text-zinc-900 leading-tight">Main Warehouse</h4>
+                  <p className="text-xs text-zinc-500 mt-1 leading-relaxed">
+                    {agencyDetails?.address || productDetails?.details?.city?.name || "Address not provided"}
+                  </p>
+                  <button
+                    onClick={() => toast.info("Showing map view...")}
+                    className="text-xs text-blue-600 font-bold hover:underline mt-2 flex items-center gap-1"
+                  >
+                    View on Map <ExternalLink className="h-3 w-3" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Quotations */}
+              <div className="flex items-start gap-3">
+                <Mail className="h-5 w-5 text-blue-600 shrink-0 mt-0.5" />
+                <div>
+                  <h4 className="font-bold text-sm text-zinc-900 leading-tight">Quotations</h4>
+                  {agencyDetails?.email ? (
+                    <a href={`mailto:${agencyDetails.email}`} className="text-xs text-zinc-500 hover:text-zinc-800 hover:underline mt-1 block font-medium">
+                      {agencyDetails.email}
+                    </a>
+                  ) : (
+                    <span className="text-xs text-zinc-400 mt-1 block font-medium">Not provided</span>
+                  )}
+                </div>
+              </div>
+
+              {/* On Call */}
+              <div className="flex items-start gap-3">
+                <Phone className="h-5 w-5 text-blue-600 shrink-0 mt-0.5" />
+                <div>
+                  <h4 className="font-bold text-sm text-zinc-900 leading-tight">On Call</h4>
+                  {agencyDetails?.phone ? (
+                    <a href={`tel:${agencyDetails.phone}`} className="text-xs text-zinc-700 hover:text-zinc-900 transition-colors mt-1 block font-medium">
+                      {agencyDetails.phone}
+                    </a>
+                  ) : (
+                    <span className="text-xs text-zinc-400 mt-1 block font-medium">Contact unavailable</span>
+                  )}
+                  <p className="text-[10px] text-zinc-400 mt-0.5">Mon-Sat, 9am - 7pm</p>
+                </div>
+              </div>
             </div>
           </div>
         </div>
-      </div>
+      </TabsContent>
 
-      {/* Main Content */}
-      <div className="max-w-[1200px] mx-auto p-6 -mt-8 relative z-10">
-        <div className="bg-white rounded-2xl shadow-xl border border-zinc-100 min-h-[600px] p-2">
-          <Tabs
-            defaultValue="projects"
-            className="w-full"
-            onValueChange={setActiveTab}
-          >
-            <div className="border-b border-zinc-100 px-6 py-4 flex justify-between items-center">
-              <TabsList className="bg-transparent gap-6 p-0 h-auto">
-                {["Projects", "About", "Awards", "Team"].map((tab) => (
-                  <TabsTrigger
-                    key={tab}
-                    value={tab.toLowerCase()}
-                    className="data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-black rounded-none px-0 py-2 text-zinc-500 data-[state=active]:text-black text-base font-bold"
-                  >
-                    {tab}
-                  </TabsTrigger>
-                ))}
-              </TabsList>
-              <Button className="bg-black text-white hover:bg-zinc-800 rounded-full px-6">
-                Contact Studio
-              </Button>
+      <TabsContent value="projects" className="w-full mt-0 focus-visible:outline-none">
+        {(() => {
+        if (isLoading) {
+          return (
+            <div className="w-full bg-white rounded-[24px] border border-zinc-200/80 shadow-sm p-6 md:p-8 mt-2 animate-in fade-in duration-300 flex flex-col gap-4">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-zinc-100 pb-6 mb-2 animate-pulse">
+                <div className="space-y-2 flex-1">
+                  <div className="h-6 bg-zinc-200 rounded w-1/4" />
+                  <div className="h-4 bg-zinc-100 rounded w-1/3" />
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className="h-8 bg-zinc-100 rounded-full w-40" />
+                  <div className="h-8 bg-zinc-100 rounded-full w-20" />
+                </div>
+              </div>
+              {[1, 2, 3].map((n) => (
+                <div key={n} className="flex flex-col md:flex-row md:items-center justify-between p-4 md:p-5 rounded-[20px] border border-zinc-200 bg-white animate-pulse gap-4">
+                  <div className="flex items-center">
+                    <div className="w-24 h-12 bg-zinc-100 rounded-lg" />
+                    <div className="h-10 w-px bg-zinc-200 mx-5 hidden md:block" />
+                  </div>
+                  <div className="flex-1 space-y-2">
+                    <div className="h-4 bg-zinc-100 rounded w-1/3" />
+                    <div className="h-3 bg-zinc-100 rounded w-1/4" />
+                  </div>
+                  <div className="h-10 bg-zinc-100 rounded w-24 hidden md:block" />
+                </div>
+              ))}
+            </div>
+          );
+        }
+
+        const activeProductions = apiFilmography.length > 0
+          ? apiFilmography.map((p: any) => ({
+              title: p.project_title || p.title || "Untitled Project",
+              month: p.month || "Unknown",
+              year: p.year ? String(p.year) : "Unknown",
+              services: p.stats || p.services || p.character_name || p.role || "Services Rendered",
+              client: p.production || p.client || p.productionHouse || "Client",
+              status: p.status || "Completed",
+              image: p.image || "https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?auto=format&fit=crop&w=300&q=80",
+              watchUrl: p.project_link || p.watchUrl || "#",
+              award: p.award || p.awards,
+            }))
+          : projects.map((p: any) => ({
+              title: p.title,
+              month: p.month || "OCTOBER",
+              year: p.year,
+              services: p.role || p.services || "Services Rendered",
+              client: p.client || p.production || "Client",
+              status: p.status || "Completed",
+              image: p.image,
+              watchUrl: p.watchUrl || "#",
+              award: p.award,
+            }));
+
+        const filtered = activeProductions.filter((p: any) => 
+          p.title.toLowerCase().includes(projectSearchQuery.toLowerCase()) ||
+          p.services.toLowerCase().includes(projectSearchQuery.toLowerCase()) ||
+          p.client.toLowerCase().includes(projectSearchQuery.toLowerCase())
+        );
+
+        return (
+          <div className="w-full bg-white rounded-[24px] border border-zinc-200/80 shadow-sm p-6 md:p-8 mt-2 animate-in fade-in duration-300">
+            {/* Header row */}
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-zinc-100 pb-6 mb-6">
+              <div>
+                <h3 className="text-xl font-bold text-zinc-950">Active Productions</h3>
+                <p className="text-xs text-zinc-500 mt-1">
+                  Manage and track the films currently serviced by the agency.
+                </p>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
+                  <input
+                    type="text"
+                    value={projectSearchQuery}
+                    onChange={(e) => setProjectSearchQuery(e.target.value)}
+                    placeholder="Search projects..."
+                    className="pl-9 pr-4 py-1.5 bg-zinc-50 border border-zinc-200 rounded-full text-xs text-zinc-850 placeholder-zinc-400 focus:outline-none focus:ring-1 focus:ring-blue-600 w-56 transition-all"
+                  />
+                </div>
+                <Button
+                  variant="outline"
+                  className="rounded-full border border-zinc-200 px-4 py-1.5 h-8 text-xs font-semibold text-zinc-700 hover:text-zinc-900 bg-white flex items-center gap-1.5 shadow-sm"
+                  onClick={() => toast.info("Filter clicked")}
+                >
+                  <Filter className="h-3.5 w-3.5" />
+                  Filter
+                </Button>
+              </div>
             </div>
 
-            <div className="p-6">
-              <TabsContent
-                value="projects"
-                className="mt-0 space-y-8 animate-in fade-in slide-in-from-right-4 duration-300"
-              >
-                <div className="flex justify-between items-end">
-                  <div>
-                    <h2 className="text-2xl font-bold text-zinc-900">
-                      Featured Work
-                    </h2>
-                    <p className="text-zinc-500">
-                      Highlights from our recent theatrical and OTT releases.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {projects.map((project, i) => (
-                    <div key={i} className="group cursor-pointer">
-                      <div className="relative aspect-[3/4] md:aspect-video rounded-xl overflow-hidden mb-3 bg-zinc-100">
-                        <ImageWithFallback
-                          src={project.image}
-                          alt={project.title}
-                          className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                        />
-                        <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                          <div className="bg-white/20 backdrop-blur-md p-3 rounded-full text-white border border-white/30">
-                            <Play className="h-6 w-6 fill-white" />
-                          </div>
-                        </div>
-                        <div className="absolute top-3 left-3">
-                          <Badge className="bg-black/60 backdrop-blur-sm border-none text-white hover:bg-black/70">
-                            {project.year}
-                          </Badge>
-                        </div>
+            {/* List of cards */}
+            <div className="flex flex-col gap-4">
+              {filtered.length > 0 ? (
+                filtered.map((project: any, i: number) => (
+                  <div
+                    key={i}
+                    className="flex flex-col md:flex-row md:items-center justify-between p-4 md:p-5 rounded-[20px] border border-zinc-200 bg-white hover:shadow-md transition-all gap-4"
+                  >
+                    {/* Left: Date info */}
+                    <div className="flex items-center">
+                      <div className="w-24 shrink-0 flex flex-col items-center text-center">
+                        <span className="text-[10px] font-bold text-zinc-400 tracking-wider uppercase">
+                          {project.month}
+                        </span>
+                        <span className="text-2xl font-black text-zinc-950 tracking-tight mt-0.5">
+                          {project.year}
+                        </span>
                       </div>
-                      <h3 className="text-lg font-bold text-zinc-900 group-hover:text-blue-600 transition-colors flex items-center gap-2">
+                      
+                      {/* Vertical line divider */}
+                      <div className="h-10 w-px bg-zinc-200 mx-5 hidden md:block" />
+                    </div>
+
+                    {/* Middle-Left: Title, details, award */}
+                    <div className="flex-1 min-w-0">
+                      <h4 className="font-bold text-zinc-900 text-[17px] leading-snug">
                         {project.title}
-                        <ExternalLink className="h-3 w-3 opacity-0 group-hover:opacity-100 transition-opacity" />
-                      </h3>
-                      <p className="text-sm font-medium text-zinc-900 mb-1">
-                        {project.role}
-                      </p>
-                      <p className="text-sm text-zinc-500 line-clamp-2 leading-relaxed">
-                        {project.description}
-                      </p>
-                      <div className="flex flex-wrap gap-2 mt-3">
-                        {project.tags.map((tag) => (
-                          <span
-                            key={tag}
-                            className="text-[10px] font-bold uppercase tracking-wider text-zinc-400 bg-zinc-50 px-2 py-1 rounded-md border border-zinc-100"
-                          >
-                            {tag}
-                          </span>
-                        ))}
+                      </h4>
+                      <div className="flex flex-wrap items-center gap-2.5 mt-1.5">
+                        <span className="text-xs text-zinc-500 font-medium">
+                          {project.services}
+                        </span>
+                        {project.award && (
+                          <div className="flex items-center gap-1 bg-zinc-100 text-zinc-600 border border-zinc-200/50 rounded-full px-2.5 py-0.5 text-[10px] font-bold">
+                            <Award className="h-3 w-3 text-zinc-500" />
+                            <span>{project.award}</span>
+                          </div>
+                        )}
                       </div>
                     </div>
-                  ))}
-                </div>
-              </TabsContent>
 
-              <TabsContent
-                value="about"
-                className="mt-0 animate-in fade-in slide-in-from-right-4 duration-300"
-              >
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-12">
-                  <div className="lg:col-span-2 space-y-6">
-                    <h2 className="text-2xl font-bold text-zinc-900">
-                      About AM Studios
-                    </h2>
-                    <p className="text-zinc-600 leading-relaxed text-lg">
-                      Founded in 2010, AM Studios has established itself as one
-                      of India's premier post-production facilities. Designed by
-                      world-renowned acousticians, our facility offers a
-                      sanctuary for creativity and technical excellence.
-                      <br />
-                      <br />
-                      We specialize in immersive audio formats including Dolby
-                      Atmos HE and theatrical mixing. Our facility has been the
-                      birthplace of sound for over 150 feature films and
-                      numerous OTT series.
-                    </p>
-
-                    <div className="grid grid-cols-2 gap-4 pt-4">
-                      <div className="p-4 bg-zinc-50 rounded-xl border border-zinc-100">
-                        <Music className="h-6 w-6 text-purple-600 mb-2" />
-                        <h4 className="font-bold text-zinc-900">
-                          Dolby Certified
-                        </h4>
-                        <p className="text-sm text-zinc-500">
-                          Official Dolby Atmos Premier Studio certification.
-                        </p>
-                      </div>
-                      <div className="p-4 bg-zinc-50 rounded-xl border border-zinc-100">
-                        <Shield className="h-6 w-6 text-green-600 mb-2" />
-                        <h4 className="font-bold text-zinc-900">
-                          TPN Verified
-                        </h4>
-                        <p className="text-sm text-zinc-500">
-                          Trusted Partner Network security compliant.
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                  <div className="space-y-6">
-                    <h3 className="font-bold text-zinc-900">Studio Specs</h3>
-                    <div className="space-y-4">
-                      {[
-                        { label: "Total Area", value: "5000 Sq. Ft." },
-                        { label: "Studios", value: "4 Suites" },
-                        { label: "Power", value: "Dual Grid + DG" },
-                        { label: "Parking", value: "10 Slots" },
-                      ].map((item) => (
-                        <div
-                          key={item.label}
-                          className="flex justify-between items-center border-b border-zinc-100 pb-2"
+                    {/* Middle-Right: Client name, status, watch link */}
+                    <div className="flex items-center justify-between md:justify-end gap-12 text-right md:w-[260px] shrink-0">
+                      <div className="flex flex-col items-start md:items-end text-left md:text-right">
+                        <span className="font-bold text-sm text-zinc-800">
+                          {project.client}
+                        </span>
+                        <span className="text-[9px] font-bold tracking-wider text-zinc-400 uppercase mt-0.5">
+                          {project.status}
+                        </span>
+                        <a
+                          href={project.watchUrl}
+                          onClick={(e) => {
+                            e.preventDefault();
+                            toast.info(`Opening stream for ${project.title}...`);
+                          }}
+                          className="text-xs text-blue-600 font-bold hover:underline mt-1.5 flex items-center gap-1"
                         >
-                          <span className="text-zinc-500">{item.label}</span>
-                          <span className="font-medium text-zinc-900">
-                            {item.value}
-                          </span>
-                        </div>
-                      ))}
+                          Watch
+                          <ExternalLink className="h-3 w-3" />
+                        </a>
+                      </div>
+                    </div>
+
+                    {/* Right: Image thumbnail */}
+                    <div className="w-24 aspect-[1.58] rounded-xl overflow-hidden bg-zinc-100 border border-zinc-200/50 shrink-0">
+                      <ImageWithFallback
+                        src={project.image}
+                        alt={project.title}
+                        className="w-full h-full object-cover"
+                      />
                     </div>
                   </div>
+                ))
+              ) : (
+                <div className="text-center py-10 text-zinc-400 text-sm">
+                  No active productions match your search query.
                 </div>
-              </TabsContent>
+              )}
+            </div>
+          </div>
+        );
+        })()}
+      </TabsContent>
 
-              <TabsContent
-                value="awards"
-                className="mt-0 animate-in fade-in slide-in-from-right-4 duration-300"
+      {/* {activeTab === "awards" && (
+        <div className="w-full bg-white rounded-[24px] border border-zinc-200/80 shadow-sm p-6 md:p-8 mt-2 animate-in fade-in duration-300">
+          <div className="flex items-center gap-2.5 mb-2">
+            <div className="w-1.5 h-6 bg-blue-600 rounded-full"></div>
+            <h3 className="text-xl font-bold text-zinc-900">Awards & Recognition</h3>
+          </div>
+          <p className="text-xs text-zinc-500 mb-6 pl-4">
+            Highlights of our studio&apos;s industry achievements and milestones.
+          </p>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 pl-4">
+            {awards.map((award, i) => (
+              <div
+                key={i}
+                className="p-5 rounded-[20px] border border-zinc-200/60 bg-zinc-50/30 flex gap-4 items-start hover:shadow-md transition-all group"
               >
-                <div className="space-y-4 max-w-2xl">
-                  <h2 className="text-2xl font-bold text-zinc-900 mb-6">
-                    Awards & Recognition
-                  </h2>
-                  {awards.map((award, i) => (
+                <div className="h-10 w-10 rounded-full bg-blue-50 flex items-center justify-center border border-blue-100 text-blue-600 shrink-0">
+                  <Award className="h-5 w-5" />
+                </div>
+                <div>
+                  <Badge className="bg-blue-50 text-blue-600 border-none font-bold text-[10px] uppercase tracking-wider mb-2">
+                    {award.year}
+                  </Badge>
+                  <h4 className="font-bold text-base text-zinc-900 leading-tight">
+                    {award.title}
+                  </h4>
+                  <p className="text-xs text-zinc-500 mt-1 font-medium">
+                    {award.org}
+                  </p>
+                  {award.project && (
+                    <p className="text-xs text-blue-600 font-bold mt-2 uppercase tracking-wide">
+                      Project: {award.project}
+                    </p>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )} */}
+
+      <TabsContent value="team" className="w-full mt-0 focus-visible:outline-none">
+        {(() => {
+          const activeTeam = apiTeam.length > 0
+            ? apiTeam.map((member: any) => ({
+                name: member.name || member.full_name || "Unnamed Member",
+                role: member.role || member.designation || "Staff",
+                exp: member.exp || member.experience || "N/A",
+                image: member.image || member.avatar || member.profile_image || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=200&auto=format&fit=crop",
+              }))
+            : team;
+
+          return (
+            <div className="w-full bg-white rounded-[24px] border border-zinc-200/80 shadow-sm p-6 md:p-8 mt-2 animate-in fade-in duration-300">
+              <div className="flex items-center gap-2.5 mb-2">
+                <div className="w-1.5 h-6 bg-blue-600 rounded-full"></div>
+                <h3 className="text-xl font-bold text-zinc-950">Meet the Team</h3>
+              </div>
+              <p className="text-xs text-zinc-500 mb-6 pl-4">
+                The experts managing your production needs.
+              </p>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 pl-4">
+                {activeTeam.length > 0 ? (
+                  activeTeam.map((member: any, i: number) => (
                     <div
                       key={i}
-                      className="flex items-center gap-4 p-4 rounded-xl border border-zinc-100 hover:border-zinc-300 transition-colors bg-white hover:bg-zinc-50"
+                      className="bg-white rounded-[24px] border border-zinc-200 overflow-hidden flex flex-col hover:shadow-md transition-all group"
                     >
-                      <div className="h-12 w-12 bg-amber-100 rounded-full flex items-center justify-center shrink-0">
-                        <Award className="h-6 w-6 text-amber-600" />
-                      </div>
-                      <div className="flex-1">
-                        <h4 className="font-bold text-zinc-900">
-                          {award.title}
-                        </h4>
-                        <p className="text-sm text-zinc-500">
-                          {award.org} • {award.year}
-                        </p>
-                      </div>
-                      <Badge variant="outline" className="text-zinc-500">
-                        {award.project}
-                      </Badge>
-                    </div>
-                  ))}
-
-                  <div className="mt-8 p-6 bg-zinc-900 rounded-xl text-center">
-                    <Award className="h-8 w-8 text-amber-400 mx-auto mb-3" />
-                    <p className="text-zinc-400 text-sm">
-                      Our work has been nominated for
-                    </p>
-                    <p className="text-white font-bold text-xl">
-                      3 National Awards & 12 Filmfare Awards
-                    </p>
-                  </div>
-                </div>
-              </TabsContent>
-
-              <TabsContent
-                value="team"
-                className="mt-0 animate-in fade-in slide-in-from-right-4 duration-300"
-              >
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  {team.map((member, i) => (
-                    <div
-                      key={i}
-                      className="flex gap-4 p-4 rounded-xl border border-zinc-100 hover:border-zinc-300 transition-all bg-white group"
-                    >
-                      <div className="h-20 w-20 rounded-full overflow-hidden shrink-0">
+                      {/* Image */}
+                      <div className="aspect-square w-full overflow-hidden bg-zinc-100 relative">
                         <ImageWithFallback
                           src={member.image}
                           alt={member.name}
-                          className="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all"
+                          className="w-full h-full object-cover group-hover:scale-102 transition-transform duration-500"
                         />
                       </div>
-                      <div>
-                        <h3 className="font-bold text-lg text-zinc-900">
-                          {member.name}
-                        </h3>
-                        <p className="text-blue-600 font-medium text-sm">
-                          {member.role}
-                        </p>
-                        <p className="text-zinc-400 text-xs mt-1">
-                          {member.exp} Experience
-                        </p>
-                        <div className="mt-3 flex gap-2">
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            className="h-7 text-xs"
+
+                      {/* Details */}
+                      <div className="flex-1 p-5 flex flex-col justify-between">
+                        <div>
+                          <div className="flex justify-between items-center w-full gap-2">
+                            <h4 className="font-bold text-[16px] text-zinc-950 truncate">
+                              {member.name}
+                            </h4>
+                            <span className="text-[10px] font-bold text-zinc-500 border border-zinc-200 rounded-full px-2 py-0.5 whitespace-nowrap bg-zinc-50">
+                              {member.exp}
+                            </span>
+                          </div>
+                          <p className="text-xs text-zinc-500 font-medium mt-1">
+                            {member.role}
+                          </p>
+                        </div>
+
+                        <div>
+                          {/* Divider line */}
+                          <div className="h-px bg-zinc-100 my-4" />
+
+                          {/* Footer Row */}
+                          <div
+                            onClick={() => toast.info(`Viewing profile for ${member.name}...`)}
+                            className="flex items-center justify-between text-xs font-semibold text-zinc-500 hover:text-zinc-800 transition-colors cursor-pointer"
                           >
-                            View Credits
-                          </Button>
+                            <span>View Profile</span>
+                            <div className="h-6 w-6 rounded-full bg-zinc-50 hover:bg-zinc-100 flex items-center justify-center border border-zinc-200 text-zinc-500 shadow-sm">
+                              <ChevronRight className="h-3.5 w-3.5" />
+                            </div>
+                          </div>
                         </div>
                       </div>
                     </div>
-                  ))}
-                </div>
-              </TabsContent>
+                  ))
+                ) : (
+                  <div className="text-center py-10 text-zinc-400 text-sm col-span-full">
+                    No team members listed.
+                  </div>
+                )}
+              </div>
             </div>
-          </Tabs>
+          );
+        })()}
+      </TabsContent>
+
+      {/* {activeTab === "reviews" && (
+        <div className="w-full bg-white rounded-[24px] border border-zinc-200/80 shadow-sm p-6 md:p-8 mt-2 animate-in fade-in duration-300">
+          <div className="flex items-center gap-2.5 mb-2">
+            <div className="w-1.5 h-6 bg-blue-600 rounded-full"></div>
+            <h3 className="text-xl font-bold text-zinc-900">Customer Reviews</h3>
+          </div>
+          <p className="text-xs text-zinc-500 mb-6 pl-4">
+            What industry professionals say about their experience with us.
+          </p>
+
+          <div className="flex flex-col gap-5 pl-4">
+            {[
+              {
+                reviewer: "Rajesh Kumar",
+                role: "Executive Producer",
+                rating: 5,
+                comment: "Absolutely top-notch facility. The Dolby Atmos mixing suite is one of the best in the country. Highly professional team and smooth workflow.",
+                date: "2 weeks ago",
+                avatarBg: "bg-blue-100 text-blue-600"
+              },
+              {
+                reviewer: "Priya Sharma",
+                role: "Film Director",
+                rating: 5,
+                comment: "We completed our entire sound post-production here. The acoustic treatment is perfect, and the equipment list is unmatched.",
+                date: "1 month ago",
+                avatarBg: "bg-emerald-100 text-emerald-600"
+              },
+              {
+                reviewer: "Vikram Rathore",
+                role: "Line Producer",
+                rating: 4,
+                comment: "Great experience booking their cameras and vanity vans. Everything was in excellent condition, and the on-site support was very prompt.",
+                date: "2 months ago",
+                avatarBg: "bg-purple-100 text-purple-600"
+              }
+            ].map((review, i) => (
+              <div
+                key={i}
+                className="p-5 rounded-[20px] border border-zinc-200/60 bg-zinc-50/30 flex gap-4 hover:shadow-md transition-all"
+              >
+                <div className={cn("h-10 w-10 rounded-full flex items-center justify-center font-bold text-sm shrink-0 shadow-sm", review.avatarBg)}>
+                  {review.reviewer.split(" ").map(n => n[0]).join("")}
+                </div>
+                <div className="flex-1">
+                  <div className="flex items-center justify-between flex-wrap gap-2">
+                    <div>
+                      <h4 className="font-bold text-zinc-900 text-sm leading-tight">
+                        {review.reviewer}
+                      </h4>
+                      <p className="text-xs text-zinc-400 font-medium mt-0.5">
+                        {review.role}
+                      </p>
+                    </div>
+                    <span className="text-xs text-zinc-400 font-medium">
+                      {review.date}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-0.5 mt-2">
+                    {Array.from({ length: 5 }).map((_, idx) => (
+                      <Star
+                        key={idx}
+                        className={cn(
+                          "h-3.5 w-3.5",
+                          idx < review.rating
+                            ? "fill-amber-400 text-amber-400"
+                            : "text-zinc-200"
+                        )}
+                      />
+                    ))}
+                  </div>
+                  <p className="text-sm text-zinc-600 mt-3 leading-relaxed">
+                    {review.comment}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
-      </div>
+      )} */}
+      </Tabs>
     </div>
   );
 }

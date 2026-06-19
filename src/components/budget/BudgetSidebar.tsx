@@ -127,7 +127,10 @@ export default function BudgetSidebar() {
 
   if (collapsed) {
     return (
-      <aside className="w-[52px] flex-shrink-0 bg-white border-r border-gray-100 flex flex-col items-center pt-4 gap-4">
+      <aside
+        className="w-[52px] flex-shrink-0 bg-white border-r border-gray-100 flex flex-col items-center pt-4 gap-4 sticky top-14 h-[calc(100vh-3.5rem)] self-start"
+        style={{ overscrollBehavior: "contain" }}
+      >
         <button
           onClick={() => setCollapsed(false)}
           className="p-2 rounded-lg hover:bg-gray-100 transition cursor-pointer"
@@ -141,7 +144,10 @@ export default function BudgetSidebar() {
   }
 
   return (
-    <aside className="w-[200px] flex-shrink-0 bg-white border-r border-gray-100 flex flex-col">
+    <aside
+      className="w-[200px] flex-shrink-0 bg-white border-r border-gray-100 flex flex-col sticky top-14 h-[calc(100vh-3.5rem)] self-start"
+      style={{ overscrollBehavior: "contain" }}
+    >
       {/* Budget Planning button - resets to the dashboard cards view (the
           "all budgets" overview), not the line-items detail of whichever
           list happens to be active. */}
@@ -187,7 +193,10 @@ export default function BudgetSidebar() {
         {/* Rows are capped at five visible (≈ 5 × 36px row + 4 × 6px gap
             = 204px). Anything above that scrolls inside this container,
             leaving the Filter By section below at its natural size. */}
-        <div className="flex flex-col gap-1.5 max-h-[220px] overflow-y-auto pr-1">
+        <div
+          className="flex flex-col gap-1.5 max-h-[220px] overflow-y-auto pr-1"
+          style={{ overscrollBehavior: "contain" }}
+        >
           {lists.map((list) => {
             // A list row is highlighted only when the user is actively
             // viewing that list — on the dashboard route, and the current
@@ -257,7 +266,10 @@ export default function BudgetSidebar() {
       </div>
 
       {/* Production Articles */}
-      <div className="p-3 flex-1 overflow-y-auto">
+      <div
+        className="p-3 flex-1 overflow-y-auto"
+        style={{ overscrollBehavior: "contain" }}
+      >
         <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
           Production Articles
         </p>
