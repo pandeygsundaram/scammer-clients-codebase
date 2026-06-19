@@ -8,6 +8,7 @@ export const audioProjects = [
     description:
       "Complete Dolby Atmos mixing for the global blockbuster. Handled over 2000 tracks of audio including complex action sequences.",
     tags: ["Feature Film", "Dolby Atmos", "Action"],
+    award: "National Film Award",
   },
   {
     title: "KGF Chapter 2",
@@ -18,6 +19,7 @@ export const audioProjects = [
     description:
       "Managed multi-language dubbing coordination for 5 languages. Created signature sound effects for high-octane sequences.",
     tags: ["Feature Film", "Multi-Language", "Sound Design"],
+    award: "IRA Award",
   },
   {
     title: "Coke Studio Season 14",
@@ -41,6 +43,7 @@ export const diProjects = [
     description:
       "Handled the complete color pipeline for this futuristic epic. Created distinct look vocabularies for different time periods and worlds.",
     tags: ["Feature Film", "HDR", "VFX Heavy"],
+    award: "National Film Award",
   },
   {
     title: "Jawan",
@@ -51,6 +54,7 @@ export const diProjects = [
     description:
       "Delivered high-contrast, stylized looks for high-octane action sequences. Worked closely with the DP to enhance the visual narrative.",
     tags: ["Feature Film", "Action", "Blockbuster"],
+    award: "Apollo Award",
   },
   {
     title: "Made in Heaven S2",
@@ -61,6 +65,7 @@ export const diProjects = [
     description:
       "Maintained consistent visual tone across 7 episodes. Focused on rich skin tones and luxurious interior aesthetics.",
     tags: ["Web Series", "Drama", "4K HDR"],
+    award: "OTT Award",
   },
 ];
 

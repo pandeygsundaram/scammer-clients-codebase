@@ -36,6 +36,8 @@ export default function RentalProducer() {
           {currentView === "portfolio" && selectedProduct && (
             <StudioPortfolio
               product={selectedProduct}
+              // Deliberately keep selectedProduct set so that the ProductDetail booking
+              // sheet re-opens when coming back from the portfolio view ("Back to Booking")
               onBack={() => setCurrentView("marketplace")}
             />
           )}

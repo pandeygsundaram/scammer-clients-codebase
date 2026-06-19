@@ -52,7 +52,6 @@ import {
 } from "@/components/ui/popover";
 import { ImageWithFallback } from "./ImageWithFallback";
 import { cn } from "@/lib/utils";
-import { StudioPortfolio } from "./StudioPortfolio";
 import {
   useAddToBudget,
   useAssetDetails,

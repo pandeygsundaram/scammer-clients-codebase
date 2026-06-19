@@ -14,31 +14,26 @@ import {
   MapPin,
   Mail,
   Phone,
-  Play,
-  Package,
   FileText,
   Film,
   Award,
   Users,
-  Star,
   Search,
   Filter,
   ExternalLink,
   ChevronRight,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { ImageWithFallback } from "./ImageWithFallback";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { useAssetDetails } from "../api/queries";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import {
   audioProjects,
   audioTeam,
   diProjects,
   diTeam,
-  audioAwards,
-  diAwards,
 } from "../config";
 
 interface StudioPortfolioProps {
@@ -67,26 +62,25 @@ export function StudioPortfolio({ product, onBack }: StudioPortfolioProps) {
   const isDI = product?.subType === "DI/Color";
   const projects = isDI ? diProjects : audioProjects;
   const team = isDI ? diTeam : audioTeam;
-  const awards = isDI ? diAwards : audioAwards;
 
   // Real or fallback details matching Figma design
   const coverImage = productDetails?.details?.assets_details?.rental_item?.image || product?.image || product?.images?.[0] || "https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?auto=format&fit=crop&w=600&q=80";
-  const title = productDetails?.name || productDetails?.details?.name || product?.title || "AM Rentals";
-  const website = agencyDetails?.website || product?.website || "amrentals.in";
-  const estYear = agencyDetails?.established_year || product?.establishedYear || "2008";
-  const gstNumber = agencyDetails?.gst_number || product?.gstNumber || "36AABCR1234F1Z1";
-  const tanNumber = agencyDetails?.tan_number || product?.tanNumber || "HYDA01234E";
+  const title = productDetails?.name || productDetails?.details?.name || product?.title || "Not provided";
+  const website = agencyDetails?.website || product?.website;
+  const estYear = agencyDetails?.established_year || product?.establishedYear;
+  const gstNumber = agencyDetails?.gst_number || product?.gstNumber || "Not provided";
+  const tanNumber = agencyDetails?.tan_number || product?.tanNumber || "Not provided";
   const aboutText = agencyDetails?.about_text || agencyDetails?.about || productDetails?.details?.description || product?.aboutText;
-  const username = agencyDetails?.username || `@${title.toLowerCase().replace(/\s+/g, "")}`;
+  const username = agencyDetails?.username || (title && title !== "Not provided" ? `@${title.toLowerCase().replace(/\s+/g, "")}` : undefined);
 
   const socialLinks = {
-    facebook: agencyDetails?.facebook || "#",
-    instagram: agencyDetails?.instagram || "#",
-    youtube: agencyDetails?.youtube || "#",
-    twitter: agencyDetails?.twitter || "#",
+    facebook: agencyDetails?.facebook,
+    instagram: agencyDetails?.instagram,
+    youtube: agencyDetails?.youtube,
+    twitter: agencyDetails?.twitter,
   };
 
-  const apiFilmography = agencyDetails?.flimography || agencyDetails?.filmography || [];
+  const apiFilmography = agencyDetails?.filmography || [];
 
   const handleShare = () => {
     if (typeof window !== "undefined") {
@@ -165,22 +159,28 @@ export function StudioPortfolio({ product, onBack }: StudioPortfolioProps) {
             </h1>
 
             {/* Est & Website info */}
-            <div className="flex flex-wrap items-center gap-3 text-sm text-zinc-500 font-medium mb-5">
-              <span className="flex items-center gap-1.5">
-                <Calendar className="h-4 w-4 text-zinc-400" />
-                Est. {estYear}
-              </span>
-              <span className="h-4 w-px bg-zinc-200"></span>
-              <a
-                href={`https://${website}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-1.5 hover:text-zinc-900 underline decoration-zinc-300 underline-offset-4 decoration-1 hover:decoration-zinc-800 transition-colors"
-              >
-                <Globe className="h-4 w-4 text-zinc-400" />
-                {website}
-              </a>
-            </div>
+            {(estYear || website) && (
+              <div className="flex flex-wrap items-center gap-3 text-sm text-zinc-500 font-medium mb-5">
+                {estYear && (
+                  <span className="flex items-center gap-1.5">
+                    <Calendar className="h-4 w-4 text-zinc-400" />
+                    Est. {estYear}
+                  </span>
+                )}
+                {estYear && website && <span className="h-4 w-px bg-zinc-200"></span>}
+                {website && (
+                  <a
+                    href={`https://${website}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-1.5 hover:text-zinc-900 underline decoration-zinc-300 underline-offset-4 decoration-1 hover:decoration-zinc-800 transition-colors"
+                  >
+                    <Globe className="h-4 w-4 text-zinc-400" />
+                    {website}
+                  </a>
+                )}
+              </div>
+            )}
 
             <hr className="w-full h-px bg-zinc-200/80 my-5 border-none" />
 
@@ -212,43 +212,45 @@ export function StudioPortfolio({ product, onBack }: StudioPortfolioProps) {
               </div>
 
               {/* Right block: Connect & Follow */}
-              <div className="flex flex-col gap-4">
-                <span className="text-[10px] font-bold tracking-wider text-zinc-400 uppercase md:text-right">
-                  Connect & Follow
-                </span>
-                <div className="flex items-center gap-2">
-                  {[
-                    { icon: Facebook, label: "Facebook", link: socialLinks.facebook },
-                    { icon: Instagram, label: "Instagram", link: socialLinks.instagram },
-                    { icon: Youtube, label: "Youtube", link: socialLinks.youtube },
-                    { icon: Twitter, label: "Twitter", link: socialLinks.twitter },
-                  ].map((social, idx) => {
-                    const IconComponent = social.icon;
-                    return (
+              {(socialLinks.facebook || socialLinks.instagram || socialLinks.youtube || socialLinks.twitter || username) && (
+                <div className="flex flex-col gap-4">
+                  <span className="text-[10px] font-bold tracking-wider text-zinc-400 uppercase md:text-right">
+                    Connect & Follow
+                  </span>
+                  <div className="flex items-center gap-2">
+                    {[
+                      { icon: Facebook, label: "Facebook", link: socialLinks.facebook },
+                      { icon: Instagram, label: "Instagram", link: socialLinks.instagram },
+                      { icon: Youtube, label: "Youtube", link: socialLinks.youtube },
+                      { icon: Twitter, label: "Twitter", link: socialLinks.twitter },
+                    ].filter(social => social.link && social.link !== "#").map((social, idx) => {
+                      const IconComponent = social.icon;
+                      return (
+                        <button
+                          key={idx}
+                          onClick={() => {
+                            if (social.link) {
+                              window.open(social.link, "_blank", "noopener,noreferrer");
+                            }
+                          }}
+                          className="w-8 h-8 rounded-full border border-zinc-200 flex items-center justify-center text-zinc-500 hover:text-zinc-900 hover:border-zinc-300 transition-colors bg-white shadow-sm"
+                          aria-label={`Visit ${social.label}`}
+                        >
+                          <IconComponent className="h-4 w-4" />
+                        </button>
+                      );
+                    })}
+                    {username && (
                       <button
-                        key={idx}
-                        onClick={() => {
-                          if (social.link && social.link !== "#") {
-                            window.open(social.link, "_blank");
-                          } else {
-                            toast.info(`Visiting ${social.label}...`);
-                          }
-                        }}
-                        className="w-8 h-8 rounded-full border border-zinc-200 flex items-center justify-center text-zinc-500 hover:text-zinc-900 hover:border-zinc-300 transition-colors bg-white shadow-sm"
-                        aria-label={`Visit ${social.label}`}
+                        onClick={() => toast.info(`Visiting profile ${username}...`)}
+                        className="bg-zinc-50 hover:bg-zinc-100 text-zinc-600 hover:text-zinc-900 border border-zinc-200 text-xs font-bold px-3 py-1 rounded-full transition-colors ml-1 shadow-sm font-mono"
                       >
-                        <IconComponent className="h-4 w-4" />
+                        {username}
                       </button>
-                    );
-                  })}
-                  <button
-                    onClick={() => toast.info(`Visiting profile ${username}...`)}
-                    className="bg-zinc-50 hover:bg-zinc-100 text-zinc-600 hover:text-zinc-900 border border-zinc-200 text-xs font-bold px-3 py-1 rounded-full transition-colors ml-1 shadow-sm font-mono"
-                  >
-                    {username}
-                  </button>
+                    )}
+                  </div>
                 </div>
-              </div>
+              )}
             </div>
           </div>
 
@@ -274,33 +276,27 @@ export function StudioPortfolio({ product, onBack }: StudioPortfolioProps) {
 
       </div>
 
-      {/* Navigation Tabs */}
-      <div className="w-full bg-white border-b border-zinc-200 mt-2 px-6 md:px-8 flex items-center">
-        <div className="flex gap-8 -mb-px overflow-x-auto no-scrollbar">
-          {tabs.map((tab) => {
-            const isActive = activeTab === tab.id;
-            const IconComponent = tab.icon;
-            return (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={cn(
-                  "relative flex items-center gap-2 py-4 px-1 text-sm font-semibold transition-colors outline-none",
-                  isActive
-                    ? "text-blue-600 font-bold"
-                    : "text-zinc-500 hover:text-zinc-800"
-                )}
-              >
-                <IconComponent className={cn("h-4 w-4", isActive ? "text-blue-600" : "text-zinc-400")} />
-                <span>{tab.label}</span>
-                {isActive && (
-                  <span className="absolute bottom-0 left-0 right-0 h-[3px] bg-blue-600 rounded-full animate-in fade-in duration-200" />
-                )}
-              </button>
-            );
-          })}
+      <Tabs value={activeTab} onValueChange={(val) => setActiveTab(val as any)} className="w-full flex flex-col gap-6 mt-2">
+        {/* Navigation Tabs */}
+        <div className="w-full bg-white border-b border-zinc-200 px-6 md:px-8 flex items-center">
+          <TabsList className="flex gap-8 -mb-px overflow-x-auto no-scrollbar bg-transparent p-0 h-auto rounded-none justify-start w-full">
+            {tabs.map((tab) => {
+              const IconComponent = tab.icon;
+              return (
+                <TabsTrigger
+                  key={tab.id}
+                  value={tab.id}
+                  className={cn(
+                    "relative flex items-center gap-2 py-4 px-1 text-sm font-semibold transition-all outline-none rounded-none bg-transparent shadow-none border-b-2 border-transparent data-[state=active]:bg-transparent data-[state=active]:text-blue-600 data-[state=active]:border-blue-600 text-zinc-500 hover:text-zinc-800 data-[state=active]:shadow-none data-[state=active]:font-bold data-[state=active]:border-b-2 data-[state=active]:border-blue-600",
+                  )}
+                >
+                  <IconComponent className="h-4 w-4 text-current" />
+                  <span>{tab.label}</span>
+                </TabsTrigger>
+              );
+            })}
+          </TabsList>
         </div>
-      </div>
 
       {/* {activeTab === "inventory" && (
         <div className="w-full bg-white rounded-[24px] border border-zinc-200/80 shadow-sm p-6 md:p-8 mt-2 animate-in fade-in duration-300">
@@ -348,7 +344,7 @@ export function StudioPortfolio({ product, onBack }: StudioPortfolioProps) {
         </div>
       )} */}
 
-      {activeTab === "about" && (
+      <TabsContent value="about" className="w-full mt-0 focus-visible:outline-none">
         <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-6 mt-2 animate-in fade-in duration-300">
           {/* Left Column: About Card & Fleet/Inventory Card */}
           <div className="lg:col-span-8 flex flex-col gap-6">
@@ -445,9 +441,13 @@ export function StudioPortfolio({ product, onBack }: StudioPortfolioProps) {
                 <Mail className="h-5 w-5 text-blue-600 shrink-0 mt-0.5" />
                 <div>
                   <h4 className="font-bold text-sm text-zinc-900 leading-tight">Quotations</h4>
-                  <a href={`mailto:${agencyDetails?.email || "bookings@amrentals.in"}`} className="text-xs text-zinc-500 hover:text-zinc-800 hover:underline mt-1 block font-medium">
-                    {agencyDetails?.email || "bookings@amrentals.in"}
-                  </a>
+                  {agencyDetails?.email ? (
+                    <a href={`mailto:${agencyDetails.email}`} className="text-xs text-zinc-500 hover:text-zinc-800 hover:underline mt-1 block font-medium">
+                      {agencyDetails.email}
+                    </a>
+                  ) : (
+                    <span className="text-xs text-zinc-400 mt-1 block font-medium">Not provided</span>
+                  )}
                 </div>
               </div>
 
@@ -456,18 +456,23 @@ export function StudioPortfolio({ product, onBack }: StudioPortfolioProps) {
                 <Phone className="h-5 w-5 text-blue-600 shrink-0 mt-0.5" />
                 <div>
                   <h4 className="font-bold text-sm text-zinc-900 leading-tight">On Call</h4>
-                  <a href={`tel:${agencyDetails?.phone || "+919876543210"}`} className="text-xs text-zinc-700 hover:text-zinc-900 transition-colors mt-1 block font-medium">
-                    {agencyDetails?.phone || "+91 98765 43210"}
-                  </a>
+                  {agencyDetails?.phone ? (
+                    <a href={`tel:${agencyDetails.phone}`} className="text-xs text-zinc-700 hover:text-zinc-900 transition-colors mt-1 block font-medium">
+                      {agencyDetails.phone}
+                    </a>
+                  ) : (
+                    <span className="text-xs text-zinc-400 mt-1 block font-medium">Contact unavailable</span>
+                  )}
                   <p className="text-[10px] text-zinc-400 mt-0.5">Mon-Sat, 9am - 7pm</p>
                 </div>
               </div>
             </div>
           </div>
         </div>
-      )}
+      </TabsContent>
 
-      {activeTab === "projects" && (() => {
+      <TabsContent value="projects" className="w-full mt-0 focus-visible:outline-none">
+        {(() => {
         if (isLoading) {
           return (
             <div className="w-full bg-white rounded-[24px] border border-zinc-200/80 shadow-sm p-6 md:p-8 mt-2 animate-in fade-in duration-300 flex flex-col gap-4">
@@ -508,8 +513,9 @@ export function StudioPortfolio({ product, onBack }: StudioPortfolioProps) {
               status: p.status || "Completed",
               image: p.image || "https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?auto=format&fit=crop&w=300&q=80",
               watchUrl: p.project_link || p.watchUrl || "#",
+              award: p.award || p.awards,
             }))
-          : (isDI ? diProjects : audioProjects).map((p: any) => ({
+          : projects.map((p: any) => ({
               title: p.title,
               month: p.month || "OCTOBER",
               year: p.year,
@@ -518,6 +524,7 @@ export function StudioPortfolio({ product, onBack }: StudioPortfolioProps) {
               status: p.status || "Completed",
               image: p.image,
               watchUrl: p.watchUrl || "#",
+              award: p.award,
             }));
 
         const filtered = activeProductions.filter((p: any) => 
@@ -591,10 +598,12 @@ export function StudioPortfolio({ product, onBack }: StudioPortfolioProps) {
                         <span className="text-xs text-zinc-500 font-medium">
                           {project.services}
                         </span>
-                        <div className="flex items-center gap-1 bg-zinc-100 text-zinc-600 border border-zinc-200/50 rounded-full px-2.5 py-0.5 text-[10px] font-bold">
-                          <Award className="h-3 w-3 text-zinc-500" />
-                          <span>National Film Award</span>
-                        </div>
+                        {project.award && (
+                          <div className="flex items-center gap-1 bg-zinc-100 text-zinc-600 border border-zinc-200/50 rounded-full px-2.5 py-0.5 text-[10px] font-bold">
+                            <Award className="h-3 w-3 text-zinc-500" />
+                            <span>{project.award}</span>
+                          </div>
+                        )}
                       </div>
                     </div>
 
@@ -639,7 +648,8 @@ export function StudioPortfolio({ product, onBack }: StudioPortfolioProps) {
             </div>
           </div>
         );
-      })()}
+        })()}
+      </TabsContent>
 
       {/* {activeTab === "awards" && (
         <div className="w-full bg-white rounded-[24px] border border-zinc-200/80 shadow-sm p-6 md:p-8 mt-2 animate-in fade-in duration-300">
@@ -682,7 +692,7 @@ export function StudioPortfolio({ product, onBack }: StudioPortfolioProps) {
         </div>
       )} */}
 
-      {activeTab === "team" && (
+      <TabsContent value="team" className="w-full mt-0 focus-visible:outline-none">
         <div className="w-full bg-white rounded-[24px] border border-zinc-200/80 shadow-sm p-6 md:p-8 mt-2 animate-in fade-in duration-300">
           <div className="flex items-center gap-2.5 mb-2">
             <div className="w-1.5 h-6 bg-blue-600 rounded-full"></div>
@@ -693,32 +703,7 @@ export function StudioPortfolio({ product, onBack }: StudioPortfolioProps) {
           </p>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 pl-4">
-            {[
-              {
-                name: "Rajesh Kumar",
-                role: "Head of Operations",
-                exp: "15+ Years",
-                image: "https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?auto=format&fit=crop&w=300&q=80"
-              },
-              {
-                name: "Sneha Reddy",
-                role: "Booking Manager",
-                exp: "8+ Years",
-                image: "https://images.unsplash.com/photo-1619164816991-22d393238d8f?auto=format&fit=crop&w=300&q=80"
-              },
-              {
-                name: "Vikram Singh",
-                role: "Technical Head",
-                exp: "12+ Years",
-                image: "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=300&q=80"
-              },
-              {
-                name: "Priya Menon",
-                role: "Props Curator",
-                exp: "6+ Years",
-                image: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=300&q=80"
-              }
-            ].map((member, i) => (
+            {team.map((member, i) => (
               <div
                 key={i}
                 className="bg-white rounded-[24px] border border-zinc-200 overflow-hidden flex flex-col hover:shadow-md transition-all group"
@@ -768,7 +753,7 @@ export function StudioPortfolio({ product, onBack }: StudioPortfolioProps) {
             ))}
           </div>
         </div>
-      )}
+      </TabsContent>
 
       {/* {activeTab === "reviews" && (
         <div className="w-full bg-white rounded-[24px] border border-zinc-200/80 shadow-sm p-6 md:p-8 mt-2 animate-in fade-in duration-300">
@@ -850,6 +835,7 @@ export function StudioPortfolio({ product, onBack }: StudioPortfolioProps) {
           </div>
         </div>
       )} */}
+      </Tabs>
     </div>
   );
 }
