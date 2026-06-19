@@ -206,39 +206,30 @@ export const getFullSuiteConfig = () => ({
   },
 });
 
-export const buildInitialServices = () => {
-  const init: Record<string, ServicePricing> = {};
-
-  serviceConfig.Audio.forEach((s) => {
-    const isMixMaster = s.key === "mix_mastering";
-    const isSoundDesign = s.key === "sound_design";
-    const isFullSuite = s.key === "full_suite";
-
-    init[s.key] = {
-      ...baseService,
-      rateType: isMixMaster
-        ? "mix_master"
-        : isSoundDesign
-          ? "minute_reel"
-          : "standard",
-      mixFormats: isMixMaster ? getMixFormats() : [],
-      fullSuiteConfig: isFullSuite ? getFullSuiteConfig() : undefined,
-    };
-  });
-
-  return init;
-};
-
-export const buildFormData = (data: any, serviceFields: any): FormData => {
+export const buildFormData = (data: any, serviceFields: any, isEdit = false): FormData => {
   const formData = new FormData();
 
   // 🟢 Basic Details
-  formData.append("rental_item[category]", data.studioType);
-  formData.append("rental_item[services]", JSON.stringify(data.subType));
-  formData.append("rental_item[name]", data.name);
-  formData.append("rental_item[description]", data.about);
-  formData.append("rental_item[city]", data.location);
-  formData.append("rental_item[state]", data.studioState);
+  if (isEdit) {
+    formData.append(
+      "rental_item",
+      JSON.stringify({
+        category: data.studioType,
+        services: data.subType,
+        name: data.name,
+        description: data.about,
+        city: data.location,
+        state: data.studioState,
+      }),
+    );
+  } else {
+    formData.append("rental_item[category]", data.studioType);
+    formData.append("rental_item[services]", JSON.stringify(data.subType));
+    formData.append("rental_item[name]", data.name);
+    formData.append("rental_item[description]", data.about);
+    formData.append("rental_item[city]", data.location);
+    formData.append("rental_item[state]", data.studioState);
+  }
   formData.append("response_time", data.responseTime);
   formData.append("established_year", data.establishedYear);
 
@@ -264,8 +255,16 @@ export const buildFormData = (data: any, serviceFields: any): FormData => {
     formData.append(`layouts[${i}]`, JSON.stringify(layout));
   });
 
-  data?.photos?.forEach((photo: any, index: number) => {
-    formData.append(`images[${index}]`, photo?.file);
+  let imageIndex = 0;
+  let existingImageIndex = 0;
+  data?.photos?.forEach((photo: any) => {
+    if (photo?.file) {
+      formData.append(`images[${imageIndex}]`, photo.file);
+      imageIndex++;
+    } else if (photo?.id) {
+      formData.append(`existing_images[${existingImageIndex}]`, photo.id);
+      existingImageIndex++;
+    }
   });
 
   // 🔴 Pricing (services)
@@ -278,7 +277,7 @@ export const buildFormData = (data: any, serviceFields: any): FormData => {
     )?.[0];
     const rateType = (type: string) =>
       requiredService?.rate_type?.filter(
-        (rate: any) => rate?.unit === "hour",
+        (rate: any) => rate?.unit === type,
       )?.[0]?.id;
 
     formData.append(`pricing[${pricingIndex}][service]`, requiredService?.id);
@@ -326,15 +325,19 @@ export const buildFormData = (data: any, serviceFields: any): FormData => {
       });
     }
 
-    rateTypes.forEach((rate: any, j: number) => {
-      formData.append(
-        `pricing[${pricingIndex}][rate_types][${j}][rate_type]`,
-        rate.rate_type,
-      );
-      formData.append(
-        `pricing[${pricingIndex}][rate_types][${j}][price]`,
-        rate.price,
-      );
+    let rateTypeIndex = 0;
+    rateTypes.forEach((rate: any) => {
+      if (rate.rate_type) {
+        formData.append(
+          `pricing[${pricingIndex}][rate_types][${rateTypeIndex}][rate_type]`,
+          rate.rate_type,
+        );
+        formData.append(
+          `pricing[${pricingIndex}][rate_types][${rateTypeIndex}][price]`,
+          rate.price,
+        );
+        rateTypeIndex++;
+      }
     });
 
     // Discounts

@@ -19,8 +19,8 @@ import {
   sectionNav,
 } from "../../config/addStudio";
 import {
-  buildInitialServices,
   buildSectionsFromConfig,
+  buildServiceConfig,
 } from "../../utils/addStudio";
 import { cn } from "@/lib/utils";
 import { Separator } from "@/components/ui/separator";
@@ -43,6 +43,7 @@ interface AddStudioPanelProps {
   onSave: (studio: any) => void;
   studioType: StudioType;
   setStudioType: (studioType: StudioType) => void;
+  editingStudio?: any | null;
 }
 
 export const AddStudioPanel = ({
@@ -51,6 +52,7 @@ export const AddStudioPanel = ({
   onSave,
   studioType,
   setStudioType,
+  editingStudio = null,
 }: AddStudioPanelProps) => {
   const { data, isLoading, error } = useRentalCategories("studio");
   const { data: serviceFields } = useGetServicesField(
@@ -60,6 +62,7 @@ export const AddStudioPanel = ({
   );
 
   const scrollRef = useRef<HTMLDivElement>(null);
+  const prevSubTypeRef = useRef<string>("");
   const [subType, setSubType] = useState<string[]>([]);
   const [policies, setPolicies] = useState<PolicyItem[]>([]);
   const [features, setFeatures] = useState<string[]>([]);
@@ -80,7 +83,255 @@ export const AddStudioPanel = ({
     about: "",
   });
 
-  console.log(form, "form");
+  const hasInitializedRef = useRef<string | null>(null);
+
+  // Populate form with editingStudio data when editingStudio changes
+  useEffect(() => {
+    if (!open) {
+      hasInitializedRef.current = null;
+      return;
+    }
+
+    // Determine the unique key for initialization:
+    // If editingStudio is present, we initialize when editingStudio or studioType changes.
+    // If editingStudio is null, we only initialize once per open session.
+    const initKey = editingStudio 
+      ? `${editingStudio.id || editingStudio.rental_item?.id || "edit"}::${studioType}`
+      : "new";
+
+    if (hasInitializedRef.current === initKey) return;
+    hasInitializedRef.current = initKey;
+
+    if (editingStudio) {
+      setForm({
+        name: editingStudio?.rental_item?.name || "",
+        location: editingStudio?.rental_item?.city?.id || "",
+        studioState: editingStudio?.rental_item?.state?.id || "",
+        responseTime: editingStudio?.response_time || editingStudio?.rental_item?.response_time || "",
+        establishedYear: editingStudio?.established_year || editingStudio?.rental_item?.established_year || "",
+        about: editingStudio?.rental_item?.description || editingStudio?.rental_item?.about || editingStudio?.description || "",
+      });
+
+      const mapServiceToSubType = (val: string) => {
+        const clean = val.toLowerCase().trim();
+        if (clean.includes("voice") || clean.includes("dubbing") || clean.includes("dialogue")) {
+          return "Voice & Dialogue";
+        }
+        if (clean.includes("design") || clean.includes("sfx")) {
+          return "Sound Design";
+        }
+        if (clean.includes("mix") || clean.includes("master") || clean.includes("mixing")) {
+          return "Mix & Mastering";
+        }
+        if (clean.includes("editing")) {
+          return "Editing";
+        }
+        if (clean.includes("colour") || clean.includes("color") || clean.includes("di")) {
+          return "DI Colourist";
+        }
+        if (clean.includes("full")) {
+          return studioType === "Audio" ? "Full Suite" : "Full Suite Studio";
+        }
+        return val;
+      };
+
+      const serviceRates = editingStudio?.service_rates || [];
+
+      // Services / subtype selection
+      let subTypesVal = editingStudio?.rental_item?.sub_types || editingStudio?.rental_item?.services || editingStudio?.sub_types || editingStudio?.services || [];
+      if (typeof subTypesVal === "string") {
+        try {
+          subTypesVal = JSON.parse(subTypesVal);
+        } catch (e) {
+          subTypesVal = [];
+        }
+      }
+      let mappedSubTypes: string[] = [];
+      if (Array.isArray(subTypesVal)) {
+        mappedSubTypes = subTypesVal.map((item: any) => {
+          if (typeof item === "string") return item;
+          if (item && typeof item === "object") {
+            return item.name || item.code || item.title || "";
+          }
+          return "";
+        }).filter(Boolean);
+      }
+      mappedSubTypes = mappedSubTypes.map(mapServiceToSubType);
+
+      // If subTypes is empty, fallback to active service codes from service_rates
+      if (mappedSubTypes.length === 0 && serviceRates.length > 0) {
+        serviceRates.forEach((sr: any) => {
+          const code = sr.service?.code || sr.service?.name;
+          if (code) {
+            const mapped = mapServiceToSubType(code);
+            if (mapped && !mappedSubTypes.includes(mapped)) {
+              mappedSubTypes.push(mapped);
+            }
+          }
+        });
+      }
+      setSubType(mappedSubTypes);
+
+      // Policies mapping
+      const policiesVal = editingStudio?.rental_item?.policies || editingStudio?.policies || [];
+      setPolicies(
+        policiesVal.map((p: any) => ({
+          id: p.id || p.heading || crypto.randomUUID(),
+          heading: p.title || p.heading || "",
+          details: p.description || p.details || "",
+          isEditing: false,
+        }))
+      );
+
+      // Features / amenities mapping
+      let amenitiesVal = editingStudio?.amenities || editingStudio?.rental_item?.amenities || editingStudio?.rental_item?.features || [];
+      if (typeof amenitiesVal === "string") {
+        try {
+          amenitiesVal = JSON.parse(amenitiesVal);
+        } catch (e) {
+          amenitiesVal = [];
+        }
+      }
+      let mappedAmenities: string[] = [];
+      if (Array.isArray(amenitiesVal)) {
+        mappedAmenities = amenitiesVal.map((item: any) => {
+          if (typeof item === "string") return item;
+          if (item && typeof item === "object") {
+            return item.name || item.code || item.title || "";
+          }
+          return "";
+        }).filter(Boolean);
+      }
+      setFeatures(mappedAmenities);
+
+      // GST Slab
+      setGstSlab(editingStudio?.rental_item?.gst_slab || editingStudio?.gst_slab || editingStudio?.gst || null);
+
+      // Integrations / tags mapping
+      let tagsVal = editingStudio?.tags || editingStudio?.rental_item?.tags || [];
+      if (typeof tagsVal === "string") {
+        try {
+          tagsVal = JSON.parse(tagsVal);
+        } catch (e) {
+          tagsVal = [];
+        }
+      }
+      let mappedTags: string[] = [];
+      if (Array.isArray(tagsVal)) {
+        mappedTags = tagsVal.map((item: any) => {
+          if (typeof item === "string") return item;
+          if (item && typeof item === "object") {
+            return item.name || item.code || item.title || "";
+          }
+          return "";
+        }).filter(Boolean);
+      }
+      setSelectedIntegrations(mappedTags);
+
+      // Layouts / equipment sections
+      const layoutsVal = editingStudio?.layouts || editingStudio?.rental_item?.layouts || editingStudio?.agency_layout || [];
+      if (Array.isArray(layoutsVal) && layoutsVal.length > 0) {
+        setEquipmentSections(
+          layoutsVal.map((l: any) => {
+            let fieldDataObj = l.field_data || {};
+            if (typeof fieldDataObj === "string") {
+              try {
+                fieldDataObj = JSON.parse(fieldDataObj);
+              } catch (e) {
+                fieldDataObj = {};
+              }
+            }
+            return {
+              id: l.id || crypto.randomUUID(),
+              title: l.name || "",
+              subtitle: l.description || "",
+              fields: Object.entries(fieldDataObj).map(([label, value]: any) => ({
+                id: crypto.randomUUID(),
+                label,
+                value: String(value),
+              })),
+              isCollapsed: false,
+            };
+          })
+        );
+      }
+
+      // Photos
+      const imagesVal = editingStudio?.rental_item?.images || editingStudio?.images || [];
+      setPhotos(
+        imagesVal.map((img: any) => ({
+          id: img.id || crypto.randomUUID(),
+          url: img.image || img.url || "",
+          name: img.name || (img.image ? img.image.split("/").pop() : "image"),
+          file: null as any,
+        }))
+      );
+
+      // Services / pricing mapping
+      const initialServices = buildServiceConfig(studioType);
+      serviceRates.forEach((sr: any) => {
+        const code = sr.service?.code;
+        if (code && initialServices[code]) {
+          const rates = sr.rates || [];
+          const hourlyRateObj = rates.find((r: any) => r.rate_type?.unit === "hour");
+          const dayShiftRateObj = rates.find((r: any) => r.rate_type?.unit === "day");
+          const perMinuteRateObj = rates.find((r: any) => r.rate_type?.unit === "minute");
+          const perReelRateObj = rates.find((r: any) => r.rate_type?.unit === "reel");
+
+          // Map discount tiers from the first rate type (usually hourly)
+          const firstRateObj = rates[0];
+          const discountsVal = firstRateObj?.rate_type_discount || firstRateObj?.discounts || [];
+          const volumeDiscountTiers = discountsVal.map((d: any) => ({
+            id: d.id || crypto.randomUUID(),
+            days: String(d.value || ""),
+            percentOff: String(d.discount_percent || ""),
+          }));
+
+          const deliverablesVal = sr.service_deliverable || sr.deliverables || [];
+          const deliverables = deliverablesVal.map((d: any) => ({
+            id: d.id || crypto.randomUUID(),
+            heading: d.name || d.heading || "",
+            description: d.description || "",
+            price: String(d.price || ""),
+            isEditing: false,
+          }));
+
+          initialServices[code] = {
+            ...initialServices[code],
+            enabled: true,
+            hourlyRate: hourlyRateObj ? String(hourlyRateObj.price || "") : "",
+            dayShiftRate: dayShiftRateObj ? String(dayShiftRateObj.price || "") : "",
+            perMinuteRate: perMinuteRateObj ? String(perMinuteRateObj.price || "") : "",
+            perReelRate: perReelRateObj ? String(perReelRateObj.price || "") : "",
+            fullPackageMaxDuration: String(sr.full_movie_hour || ""),
+            fullPackagePrice: String(sr.full_movie_price || ""),
+            volumeDiscountTiers,
+            deliverables,
+          };
+        }
+      });
+      setServices(initialServices);
+      prevSubTypeRef.current = `${studioType}::${[...mappedSubTypes].sort().join(",")}`;
+    } else {
+      setForm({
+        name: "",
+        location: "",
+        studioState: "",
+        responseTime: "",
+        establishedYear: "",
+        about: "",
+      });
+      setSubType([]);
+      setPolicies([]);
+      setFeatures([]);
+      setGstSlab(null);
+      setSelectedIntegrations([]);
+      setPhotos([]);
+      setEquipmentSections([]);
+      setServices(buildServiceConfig(studioType));
+      prevSubTypeRef.current = "";
+    }
+  }, [editingStudio, open, studioType]);
 
   const [selectedIntegrations, setSelectedIntegrations] = useState<string[]>(
     [],
@@ -103,7 +354,7 @@ export const AddStudioPanel = ({
     null,
   );
   const [services, setServices] =
-    useState<Record<string, ServicePricing>>(buildInitialServices);
+    useState<Record<string, ServicePricing>>(() => buildServiceConfig(studioType));
   const [showPreview, setShowPreview] = useState(true);
   const [photos, setPhotos] = useState<GalleryPhoto[]>([]);
   const [activeSection, setActiveSection] = useState("details");
@@ -132,7 +383,6 @@ export const AddStudioPanel = ({
       }
     }, 50);
   };
-  const prevSubTypeRef = useRef<string>("");
   useEffect(() => {
     const key = `${studioType}::${[...subType].sort().join(",")}`;
     if (key !== prevSubTypeRef.current) {

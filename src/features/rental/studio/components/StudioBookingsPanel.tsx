@@ -193,7 +193,7 @@ export function StudioBookingsPanel({
             {/* Studio Thumbnail */}
             <div className="h-10 w-14 rounded-lg overflow-hidden shrink-0 relative">
               <img
-                src={studio?.rental_item?.images?.[0].image}
+                src={studio?.rental_item?.images?.[0]?.image}
                 alt={studio.name}
                 className="w-full h-full object-cover"
               />

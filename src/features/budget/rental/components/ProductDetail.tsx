@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useState, useMemo, useEffect, useRef } from "react";
 import {
   ArrowLeft,
   Star,
@@ -33,7 +33,7 @@ import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { addDays, set } from "date-fns";
+import { addDays, set, differenceInDays } from "date-fns";
 import { DateRange } from "react-day-picker";
 import {
   Dialog,
@@ -98,14 +98,39 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
     0, 1, 2, 3, 4, 5,
   ]);
   const [dateRange, setDateRange] = useState<DateRange | undefined>({
-    from: new Date(2025, 11, 11),
-    to: addDays(new Date(2025, 11, 11), 3),
+    from: new Date(),
+    to: addDays(new Date(), 3),
   });
   const [outputFormats, setOutputFormats] = useState<string[]>([]);
 
-  // Auto-calculate quantity for hourly (single & multi-day)
+  const serviceRates = productDetails?.details?.assets_details?.service_rates;
+  const hasDynamicRates = serviceRates && serviceRates.length > 0;
+
+  const selectedServiceRate = useMemo(() => {
+    return serviceRates?.find((sr: any) => sr.service?.code === serviceType);
+  }, [serviceRates, serviceType]);
+
+  const activeRate = useMemo(() => {
+    return selectedServiceRate?.rates?.find((r: any) => r.rate_type?.code === billingMode);
+  }, [selectedServiceRate, billingMode]);
+
+  const isHourlyBilling = useMemo(() => {
+    if (hasDynamicRates) {
+      return activeRate?.rate_type?.unit === "hour";
+    }
+    return billingMode === "hourly";
+  }, [hasDynamicRates, activeRate, billingMode]);
+
+  const isDailyBilling = useMemo(() => {
+    if (hasDynamicRates) {
+      return activeRate?.rate_type?.unit === "day";
+    }
+    return billingMode === "daily";
+  }, [hasDynamicRates, activeRate, billingMode]);
+
+  // Auto-calculate quantity for hourly (single & multi-day) and daily
   useEffect(() => {
-    if (billingMode === "hourly" && timeSlot.start && timeSlot.end) {
+    if (isHourlyBilling && timeSlot.start && timeSlot.end) {
       const startH =
         parseInt(timeSlot.start.split(":")[0]) +
         parseInt(timeSlot.start.split(":")[1] || "0") / 60;
@@ -131,8 +156,15 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
         const total = Math.ceil(hoursPerDay);
         if (total > 0) setQuantity(total);
       }
+    } else if (isDailyBilling) {
+      if (isMultiDay && dateRange?.from && dateRange?.to) {
+        const totalDays = differenceInDays(dateRange.to, dateRange.from) + 1;
+        if (totalDays > 0) setQuantity(totalDays);
+      } else {
+        setQuantity(1);
+      }
     }
-  }, [billingMode, isMultiDay, dateRange, timeSlot, selectedDays]);
+  }, [isHourlyBilling, isDailyBilling, isMultiDay, dateRange, timeSlot, selectedDays]);
 
   // Gallery State
   const [selectedImage, setSelectedImage] = useState(0);
@@ -216,6 +248,7 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
         addOnlineConform,
         applyTDS,
         discountAmount,
+        productDetails,
       ),
     [
       serviceType,
@@ -231,41 +264,81 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
       bundleItems,
       discountAmount,
       fullSuiteMixType,
+      productDetails,
     ],
   );
 
-  // Set default billing mode when service changes
-  React.useEffect(() => {
-    if (isAudio) {
-      setServiceType("dubbing");
-      setBillingMode("hourly");
-    } else if (isPost) {
-      if (product.subType === "Editing") setServiceType("editing");
-      else if (product.subType === "DI/Color") setServiceType("di");
-      else setServiceType("full_suite");
-      setBillingMode("hourly");
-    } else if (isVFX) {
-      setServiceType("cgi");
-      setBillingMode("per_sec");
-    } else {
-      setBillingMode("shift_8");
+  // Keep a ref of productDetails to prevent background updates from triggering effects
+  const productDetailsRef = useRef(productDetails);
+  useEffect(() => {
+    productDetailsRef.current = productDetails;
+  }, [productDetails]);
+
+  // Track the last initialized product ID to ensure we only run initialization once per product
+  const lastInitializedProductIdRef = useRef<string | null>(null);
+
+  // Set default service type and billing mode when productDetails loads
+  useEffect(() => {
+    const serviceRates = productDetails?.details?.assets_details?.service_rates;
+    
+    if (productDetails && lastInitializedProductIdRef.current !== product.id) {
+      if (serviceRates && serviceRates.length > 0) {
+        const firstService = serviceRates[0];
+        const firstServiceCode = firstService?.service?.code;
+        if (firstServiceCode) {
+          setServiceType(firstServiceCode);
+          const firstRateCode = firstService?.rates?.[0]?.rate_type?.code;
+          if (firstRateCode) {
+            setBillingMode(firstRateCode);
+          }
+        }
+      } else {
+        if (isAudio) {
+          setServiceType("dubbing");
+          setBillingMode("hourly");
+        } else if (isPost) {
+          if (product.subType === "Editing") setServiceType("editing");
+          else if (product.subType === "DI/Color") setServiceType("di");
+          else setServiceType("full_suite");
+          setBillingMode("hourly");
+        } else if (isVFX) {
+          setServiceType("cgi");
+          setBillingMode("per_sec");
+        } else {
+          setBillingMode("shift_8");
+        }
+      }
+      lastInitializedProductIdRef.current = product.id;
     }
-  }, [product.subType, isAudio, isPost, isVFX]);
+  }, [productDetails, product.id, product.subType, isAudio, isPost, isVFX]);
 
   // Update billing mode when service type specifically changes (user interaction)
-  React.useEffect(() => {
-    if (isAudio) {
-      if (serviceType === "dubbing") setBillingMode("hourly");
-      if (serviceType === "sfx") setBillingMode("per_min");
-      if (serviceType === "mixing") setBillingMode("mix_atmos");
-    } else if (isPost) {
-      if (serviceType === "editing") setBillingMode("hourly");
-      if (serviceType === "di") setBillingMode("hourly");
-    } else if (isVFX) {
-      if (serviceType === "cgi") setBillingMode("per_sec");
-      if (serviceType === "comp") setBillingMode("per_shot_simple");
-      if (serviceType === "advanced") setBillingMode("vp_stage_day");
+  useEffect(() => {
+    const latestDetails = productDetailsRef.current;
+    const serviceRates = latestDetails?.details?.assets_details?.service_rates;
+    if (serviceRates && serviceRates.length > 0) {
+      const activeService = serviceRates.find((sr: any) => sr.service?.code === serviceType);
+      if (activeService && activeService.rates && activeService.rates.length > 0) {
+        const firstRateCode = activeService.rates[0]?.rate_type?.code;
+        if (firstRateCode) {
+          setBillingMode(firstRateCode);
+        }
+      }
+    } else {
+      if (isAudio) {
+        if (serviceType === "dubbing") setBillingMode("hourly");
+        if (serviceType === "sfx") setBillingMode("per_min");
+        if (serviceType === "mixing") setBillingMode("mix_atmos");
+      } else if (isPost) {
+        if (serviceType === "editing") setBillingMode("hourly");
+        if (serviceType === "di") setBillingMode("hourly");
+      } else if (isVFX) {
+        if (serviceType === "cgi") setBillingMode("per_sec");
+        if (serviceType === "comp") setBillingMode("per_shot_simple");
+        if (serviceType === "advanced") setBillingMode("vp_stage_day");
+      }
     }
+    setOutputFormats([]);
   }, [serviceType, isAudio, isPost, isVFX]);
 
   // Icon helper
@@ -287,10 +360,10 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
       <VisuallyHidden>
         <SheetTitle>Product Details</SheetTitle>
       </VisuallyHidden>
-      <SheetContent className="w-full sm:max-w-[65vw] p-0 gap-0 flex flex-col overflow-hidden [&>[data-radix-collection-item]]:hidden [&>button]:!hidden bg-[#F2F2F2]">
-        <div className="min-h-screen bg-[#F2F2F2] p-4 md:p-6 lg:p-8 font-sans">
+      <SheetContent className="w-full sm:max-w-[940px] p-0 gap-0 flex flex-col overflow-hidden [&>[data-radix-collection-item]]:hidden [&>button]:!hidden">
+        <div className="min-h-screen bg-[#F2F2F2] p-4 lg:p-6 font-sans overflow-auto">
           {/* Navigation - Top Bar */}
-          <div className="max-w-[1600px] mx-auto mb-6 bg-white/90 backdrop-blur-md rounded-2xl p-3 px-5 border border-zinc-200/60 shadow-sm flex justify-between items-center sticky top-4 z-40 transition-all duration-300">
+          <div className="mb-6 bg-white/90 backdrop-blur-md rounded-2xl p-3 px-5 border border-zinc-200/60 shadow-sm flex justify-between items-center sticky top-0 z-40 transition-all duration-300">
             <div className="flex items-center gap-4 md:gap-6">
               <Button
                 variant="ghost"
@@ -307,27 +380,27 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
                 <h1 className="font-bold text-zinc-900 leading-none mb-1 tracking-tight text-[24px]">
                   {product.title}
                 </h1>
-                {details.badges ? (
+                {productDetails?.details?.assets_details?.tags?.length ? (
                   <div className="flex items-center gap-2 mt-1">
                     <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">
                       Integrated For:
                     </span>
                     <div className="flex gap-1.5">
-                      {details.badges.slice(0, 4).map((badge: string) => (
+                      {productDetails.details.assets_details.tags.slice(0, 4).map((tag: string) => (
                         <Badge
-                          key={badge}
+                          key={tag}
                           variant="outline"
                           className="bg-white text-zinc-600 border-zinc-200 font-medium px-2 py-0.5 rounded-md text-[10px] shadow-sm h-5"
                         >
-                          {badge}
+                          {tag}
                         </Badge>
                       ))}
-                      {details.badges.length > 4 && (
+                      {productDetails.details.assets_details.tags.length > 4 && (
                         <Badge
                           variant="outline"
                           className="bg-white text-zinc-500 border-zinc-200 font-medium px-1.5 py-0.5 rounded-md text-[10px] shadow-sm h-5"
                         >
-                          +{details.badges.length - 4}
+                          +{productDetails.details.assets_details.tags.length - 4}
                         </Badge>
                       )}
                     </div>
@@ -367,7 +440,7 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
 
           <div className="max-w-[1600px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-4 md:gap-6 auto-rows-auto">
             {/* 1. Main Visual & Studio Info Column */}
-            <div className="lg:col-span-8 lg:row-span-2 flex flex-col gap-8 font-sans">
+            <div className="lg:col-span-7 lg:row-span-2 flex flex-col gap-8 font-sans">
               {/* A. Image Gallery (Product Style) */}
               <div className="bg-white rounded-[24px] p-5 border border-zinc-100 shadow-sm flex flex-col gap-4">
                 {/* Main Image */}
@@ -406,9 +479,9 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
               {/* B. Studio Header Info (Compact Version) & About & Recent Work Grid */}
               <div className="grid grid-cols-1 md:grid-cols-7 gap-4">
                 {/* Left Column: Header & About (Span 4) */}
-                <div className="md:col-span-4 flex flex-col gap-4">
+                <div className="md:col-span-12 flex flex-col gap-4">
                   {/* Studio Header Card */}
-                  <div className="bg-white rounded-[24px] p-5 border border-zinc-100 shadow-sm flex flex-col gap-5 max-w-[96%]">
+                  <div className="bg-white rounded-[24px] p-5 border border-zinc-100 shadow-sm flex flex-col gap-5 max-w-full">
                     {/* Top Section: Image & Info */}
                     <div className="flex gap-4 items-start">
                       {/* Image */}
@@ -461,9 +534,9 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
 
                         {/* Est Row */}
                         <div className="flex items-center gap-2 text-xs text-zinc-500 font-medium">
-                          <span>Est. 2015</span>
+                          <span>Est. {productDetails?.details?.assets_details?.established_year || "--"}</span>
                           <span className="text-zinc-400">•</span>
-                          <span>Response time: &lt; 2 hours</span>
+                          <span>Response time: {productDetails?.details?.assets_details?.response_time || "--"}</span>
                         </div>
                       </div>
                     </div>
@@ -502,33 +575,22 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
                       {productDetails?.details?.description}
                     </p>
 
-                    <div className="flex flex-wrap gap-2 pt-1">
-                      {(
-                        details.features || [
-                          { label: "24/7 Access" },
-                          { label: "WiFi" },
-                          { label: "CCTV" },
-                          { label: "Biometric" },
-                          { label: "2' 4' wheeler parking" },
-                          { label: "Pantry" },
-                          { label: "Power BackUp" },
-                          { label: "Private Lounge" },
-                        ]
-                      ).map((feature: any, idx: number) => (
-                        <div
-                          key={idx}
-                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-50 text-zinc-700 text-xs font-medium hover:bg-zinc-100 transition-colors border border-zinc-100/50"
-                        >
-                          <Check className="h-3 w-3 text-green-500" />{" "}
-                          {feature.label || feature}
-                        </div>
-                      ))}
-                    </div>
+                    {(productDetails?.details?.assets_details?.amenities?.length > 0) && (
+                      <div className="flex flex-wrap gap-2 pt-1">
+                        {productDetails.details.assets_details.amenities.map((amenity: string, idx: number) => (
+                          <div
+                            key={idx}
+                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-50 text-zinc-700 text-xs font-medium hover:bg-zinc-100 transition-colors border border-zinc-100/50"
+                          >
+                            <Check className="h-3 w-3 text-green-500" />{" "}
+                            {amenity}
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
-                </div>
 
-                {/* Right Column: Recent Work (Span 3) */}
-                <div className="md:col-span-3">
+                  {/* Recent Work */}
                   <div className="bg-white rounded-[24px] p-6 border border-zinc-100 shadow-sm h-full flex flex-col gap-6">
                     <div className="flex items-start justify-between">
                       <div className="flex items-center gap-3">
@@ -553,53 +615,60 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
                       </Button>
                     </div>
                     <div className="flex flex-col gap-5">
-                      {details.recentWork &&
-                        details.recentWork
+                      {productDetails?.details?.flimography?.length > 0 ? (
+                        productDetails.details.flimography
                           .slice(0, 3)
                           .map((work: any, i: number) => (
                             <div
                               key={i}
                               className="flex h-24 items-stretch group cursor-pointer rounded-2xl border border-zinc-200 bg-white hover:border-zinc-300 hover:shadow-md transition-all overflow-hidden"
                             >
-                              {/* Poster */}
-                              <div className="w-20 shrink-0 bg-zinc-100 relative">
-                                <ImageWithFallback
-                                  src={workImages[i % 4]}
-                                  alt={work.title}
-                                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                                />
-                              </div>
-
-                              {/* Info */}
+                              {work.image && (
+                                <div className="w-20 shrink-0 bg-zinc-100 relative">
+                                  <ImageWithFallback
+                                    src={work.image}
+                                    alt={work.title || "Filmography"}
+                                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                                  />
+                                </div>
+                              )}
                               <div className="flex-1 flex flex-col justify-center px-4 py-2 gap-1.5">
                                 <h4 className="font-bold text-[16px] text-zinc-900 leading-tight line-clamp-1">
                                   {work.title}
                                 </h4>
-                                <div className="flex flex-wrap items-center gap-2">
-                                  <Badge
-                                    variant="secondary"
-                                    className="bg-zinc-50 text-zinc-600 text-[12px] hover:bg-zinc-100 border border-zinc-200 px-2 py-0 h-5 font-medium rounded-md shadow-none"
-                                  >
-                                    {work.type}
-                                  </Badge>
-                                  <span className="text-[12px] text-zinc-400 font-medium">
-                                    {i === 0
-                                      ? "June 2024"
-                                      : i === 1
-                                        ? "July 2024"
-                                        : "Sept 2023"}
-                                  </span>
-                                </div>
-                                <p className="text-[12px] text-zinc-500 font-medium line-clamp-1">
-                                  {i === 0
-                                    ? "Vyjayanthi Movies"
-                                    : i === 1
-                                      ? "Excel Entertainment"
-                                      : "Red Chillies Ent."}
-                                </p>
+                                {(work.type || work.year) && (
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    {work.type && (
+                                      <Badge
+                                        variant="secondary"
+                                        className="bg-zinc-50 text-zinc-600 text-[12px] hover:bg-zinc-100 border border-zinc-200 px-2 py-0 h-5 font-medium rounded-md shadow-none"
+                                      >
+                                        {work.type}
+                                      </Badge>
+                                    )}
+                                    {work.year && (
+                                      <span className="text-[12px] text-zinc-400 font-medium">
+                                        {work.year}
+                                      </span>
+                                    )}
+                                  </div>
+                                )}
+                                {work.role && (
+                                  <p className="text-[12px] text-zinc-500 font-medium line-clamp-1">
+                                    {work.role}
+                                  </p>
+                                )}
                               </div>
                             </div>
-                          ))}
+                          ))
+                      ) : (
+                        <div className="flex flex-col items-center justify-center py-8 text-center">
+                          <Film className="h-10 w-10 text-zinc-300 mb-3" />
+                          <p className="text-sm text-zinc-400 font-medium">
+                            No filmography added yet
+                          </p>
+                        </div>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -642,56 +711,48 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
               setIsBookingOpen={setIsBookingOpen}
             />
 
-            {/* 4. Portfolio / Works Block (Hidden for Rich Details as we have specialized list) */}
-            {!showRichDetails && (
+            {/* 4. Portfolio / Works Block (Hidden for Rich Details as we have specialized list) - TODO */}
+            {/* {!showRichDetails && (
               <div className="lg:col-span-3 bg-zinc-900 rounded-3xl p-8 text-white relative overflow-hidden">
-                {/* Fallback for other studio types */}
+                Fallback for other studio types
               </div>
-            )}
+            )} */}
 
-            {/* 5. Specs Grid (Rich Details Specialized vs Others) */}
-            {showRichDetails && details.technical_details ? (
-              <div className="lg:col-span-12 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {Object.entries({
-                  ...details.technical_details,
-                  ...(isAudio ? { ...audioSpecsGrid } : {}),
-                }).map(([key, section]: [string, any]) => (
+            {/* 5. Specs Grid (from API agency_layout) */}
+            {/* {(showRichDetails && productDetails?.details?.assets_details?.agency_layout?.length > 0) ? ( */}
+            {(productDetails?.details?.assets_details?.agency_layout?.length > 0 && productDetails?.details?.assets_details?.agency_layout?.some((s: any) => s.name)) ? (
+              <div className="lg:col-span-12 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-6">
+                {productDetails.details.assets_details.agency_layout.map((section: any) => (
                   <div
-                    key={key}
+                    key={section.id}
                     className="bg-white rounded-3xl p-6 border border-zinc-100 shadow-sm hover:shadow-md transition-shadow"
                   >
                     <div className="flex items-center gap-3 mb-4">
                       <div className="h-10 w-10 rounded-full bg-blue-50 flex items-center justify-center border border-blue-100 text-blue-600">
-                        {section.icon === "volume-2" ? (
-                          <Volume2 className="h-5 w-5" />
-                        ) : section.icon === "layers" ? (
-                          <Layers className="h-5 w-5" />
-                        ) : section.icon === "zap" ? (
-                          <Zap className="h-5 w-5" />
-                        ) : (
-                          getIcon(section.icon)
-                        )}
+                        <Info className="h-5 w-5" />
                       </div>
                       <div>
                         <h3 className="font-bold text-zinc-900 leading-tight">
-                          {key}
+                          {section.name}
                         </h3>
-                        <p className="text-[12px] text-zinc-400">
-                          {section.description}
-                        </p>
+                        {section.description && (
+                          <p className="text-[12px] text-zinc-400">
+                            {section.description}
+                          </p>
+                        )}
                       </div>
                     </div>
                     <div className="space-y-3">
-                      {section.items.map((item: any, idx: number) => (
+                      {Object.entries(section.field_data || {}).map(([label, value]: [string, any], idx: number) => (
                         <div
                           key={idx}
                           className="flex justify-between items-center text-sm border-b border-zinc-50 pb-2 last:border-0 last:pb-0"
                         >
                           <span className="text-zinc-500 font-[Inter]">
-                            {item.label}
+                            {label}
                           </span>
                           <span className="font-medium text-zinc-900 text-right font-[Inter]">
-                            {item.value}
+                            {value || "-"}
                           </span>
                         </div>
                       ))}
@@ -752,6 +813,8 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
             setDateRange={setDateRange}
             timeSlot={timeSlot}
             financials={financials}
+            isHourlyBilling={isHourlyBilling}
+            isDailyBilling={isDailyBilling}
           />
         </div>
       </SheetContent>

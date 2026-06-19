@@ -17,6 +17,7 @@ interface DatePickerProps {
   minDate?: string;
   maxDate?: string;
   placeholder?: string;
+  align?: "left" | "right" | "auto";
 }
 
 const MONTHS = [
@@ -41,6 +42,7 @@ export default function DatePicker({
   minDate,
   maxDate,
   placeholder = "Select date",
+  align = "auto",
 }: DatePickerProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [showMonthPicker, setShowMonthPicker] = useState(false);
@@ -48,13 +50,26 @@ export default function DatePicker({
 
   const [currentMonth, setCurrentMonth] = useState(() => {
     if (value) return new Date(value + "T00:00:00");
+    if (minDate) return new Date(minDate + "T00:00:00");
     return new Date();
   });
+
+  // JM - Handle calender selecting previous date
+  useEffect(() => {
+    if (value) {
+      setCurrentMonth(new Date(value + "T00:00:00"));
+    }
+  }, [value]);
   const buttonRef = useRef<HTMLButtonElement>(null);
 
   const containerRef = useRef<HTMLDivElement>(null);
 
-  const formatDate = (date: Date) => date.toISOString().split("T")[0];
+  const formatDate = (date: Date) => {
+    const y = date.getFullYear();
+    const m = (date.getMonth() + 1).toString().padStart(2, "0");
+    const d = date.getDate().toString().padStart(2, "0");
+    return `${y}-${m}-${d}`;
+  };
 
   const formatDisplay = (dateStr: string) => {
     if (!dateStr) return "";
@@ -134,12 +149,23 @@ export default function DatePicker({
             exit={{ opacity: 0, y: -8, scale: 0.98 }}
             transition={{ duration: 0.18 }}
             className="fixed z-[9999] bg-white rounded-xl shadow-2xl border border-slate-200 p-4 w-[340px]"
-            style={{
+            style={{ // JM - Handle position of calander
               top: buttonRef.current
                 ? buttonRef.current.getBoundingClientRect().bottom + 8
                 : 0,
               left: buttonRef.current
-                ? buttonRef.current.getBoundingClientRect().left
+                ? (() => {
+                    const rect = buttonRef.current.getBoundingClientRect();
+                    if (align === "right") {
+                      return rect.right - 340;
+                    }
+                    if (align === "auto" && typeof window !== "undefined") {
+                      if (rect.left + 340 > window.innerWidth) {
+                        return Math.max(8, rect.right - 340);
+                      }
+                    }
+                    return rect.left;
+                  })()
                 : 0,
             }}
           >

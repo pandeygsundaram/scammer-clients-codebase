@@ -169,8 +169,8 @@ export const SimplifiedBookingBudget = ({
   );
 
   return (
-    <div className="lg:col-span-4 lg:row-span-3">
-      <div className="bg-white rounded-3xl p-6 border border-zinc-100 shadow-sm sticky top-6">
+    <div className="lg:col-span-5 lg:row-span-3">
+      <div className="bg-white rounded-3xl p-6 border border-zinc-100 shadow-sm sticky top-[102px]">
         <div className="mb-6 pb-4 border-b border-zinc-200">
           <div className="flex justify-between items-center mb-2">
             <div className="hidden">
@@ -194,42 +194,50 @@ export const SimplifiedBookingBudget = ({
 
         <div className="space-y-6">
           {/* A. Service Selector (Upfront) */}
-          {isAudio ? (
+          {productDetails?.details?.assets_details?.service_rates && productDetails.details.assets_details.service_rates.length > 0 ? (
             <div className="space-y-2">
               <Label className="text-xs font-bold text-zinc-900 uppercase tracking-widest">
                 Select Service
               </Label>
               <div className="grid grid-cols-4 gap-2">
-                {[
-                  { id: "dubbing", label: "Voice & Dialog", icon: Mic },
-                  { id: "sfx", label: "Sound Design", icon: Volume2 },
-                  { id: "mixing", label: "Mix Rooms", icon: Speaker },
-                  { id: "full_suite", label: "Full Suite", icon: Layers },
-                ].map((s) => (
-                  <div
-                    key={s.id}
-                    onClick={() => setServiceType(s.id)}
-                    className={cn(
-                      "flex flex-col items-center justify-center gap-2 p-2 rounded-xl border-2 cursor-pointer transition-all hover:bg-zinc-50",
-                      serviceType === s.id
-                        ? "border-black bg-zinc-50 text-black"
-                        : "border-transparent bg-zinc-100 text-zinc-500 hover:border-zinc-200",
-                    )}
-                  >
-                    <s.icon
+                {productDetails.details.assets_details.service_rates.map((sr: any) => {
+                  const id = sr.service?.code;
+                  const label = sr.service?.name;
+                  
+                  let IconComponent = Info;
+                  if (id === "voice_dialogue" || id === "dubbing") IconComponent = Mic;
+                  else if (id === "sound_design" || id === "sfx") IconComponent = Volume2;
+                  else if (id === "mix_mastering" || id === "mixing") IconComponent = Speaker;
+                  else if (id === "full_suite") IconComponent = Layers;
+                  else if (id === "editing") IconComponent = Monitor;
+                  else if (id === "di") IconComponent = Tv;
+
+                  return (
+                    <div
+                      key={id}
+                      onClick={() => setServiceType(id)}
                       className={cn(
-                        "h-4 w-4",
-                        serviceType === s.id ? "text-black" : "text-zinc-400",
+                        "flex flex-col items-center justify-center gap-2 p-2 rounded-xl border-2 cursor-pointer transition-all hover:bg-zinc-50",
+                        serviceType === id
+                          ? "border-black bg-zinc-50 text-black"
+                          : "border-transparent bg-zinc-100 text-zinc-500 hover:border-zinc-200",
                       )}
-                    />
-                    <span className="font-bold uppercase text-center leading-tight text-[10px]">
-                      {s.label}
-                    </span>
-                  </div>
-                ))}
+                    >
+                      <IconComponent
+                        className={cn(
+                          "h-4 w-4",
+                          serviceType === id ? "text-black" : "text-zinc-400",
+                        )}
+                      />
+                      <span className="font-bold uppercase text-center leading-tight text-[10px]">
+                        {label}
+                      </span>
+                    </div>
+                  );
+                })}
               </div>
             </div>
-          ) : isPost ? (
+          ) : isAudio ? (
             <div className="space-y-2">
               <Label className="text-xs font-bold text-zinc-900 uppercase tracking-widest">
                 Select Post-Prod Service
@@ -294,6 +302,7 @@ export const SimplifiedBookingBudget = ({
             timeSlot={timeSlot}
             setTimeSlot={setTimeSlot}
             isPost={isPost}
+            productDetails={productDetails}
           />
 
           {/* Special Add-ons for DI Studio */}
@@ -336,7 +345,109 @@ export const SimplifiedBookingBudget = ({
           )}
 
           {/* B.2. Output & Deliverables Section (Restored) */}
-          {(details.pricing.service_outputs
+          {productDetails?.details?.assets_details?.service_rates && productDetails.details.assets_details.service_rates.length > 0 ? (
+            (() => {
+              const selectedServiceRate = productDetails.details.assets_details.service_rates.find(
+                (sr: any) => sr.service?.code === serviceType
+              );
+              if (!selectedServiceRate?.service_deliverable || selectedServiceRate.service_deliverable.length === 0) return null;
+
+              return (
+                <div className="space-y-3">
+                  <div className="flex justify-between items-center px-1">
+                    <Label className="text-[11px] font-black text-zinc-900 uppercase tracking-widest">
+                      Deliverables & Mastering
+                    </Label>
+                    {financials.applyDiscount && (
+                      <Badge
+                        variant="secondary"
+                        className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100 text-[10px] border-none px-2 h-5 font-bold tracking-tight"
+                      >
+                        {financials.isFullSuite ? "50%" : "30%"} BUNDLE SAVE
+                      </Badge>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-1 gap-2.5">
+                    {selectedServiceRate.service_deliverable.map((deliv: any) => {
+                      const key = deliv.id;
+                      const name = deliv.name;
+                      const description = deliv.description;
+                      const price = parseFloat(deliv.price || "0");
+                      const isSelected = outputFormats.includes(key);
+
+                      // Discount calculation for display logic
+                      const originalPrice = price;
+                      const discountedPrice = financials.applyDiscount
+                        ? Math.ceil(price * (financials.isFullSuite ? 0.5 : 0.7))
+                        : price;
+
+                      return (
+                        <div
+                          key={key}
+                          onClick={() => {
+                            if (isSelected)
+                              setOutputFormats(
+                                outputFormats.filter((f) => f !== key),
+                              );
+                            else setOutputFormats([...outputFormats, key]);
+                          }}
+                          className={cn(
+                            "group flex items-center justify-between p-3.5 rounded-xl border-[1.5px] transition-all duration-200 cursor-pointer select-none",
+                            isSelected
+                              ? "border-zinc-600 bg-white shadow-sm"
+                              : "border-zinc-100 bg-zinc-50 hover:border-zinc-200",
+                          )}
+                        >
+                          <div className="flex items-start gap-3.5">
+                            <div
+                              className={cn(
+                                "mt-0.5 h-5 w-5 rounded-md border flex items-center justify-center transition-all shrink-0",
+                                isSelected
+                                  ? "bg-zinc-900 border-zinc-900 text-white"
+                                  : "bg-white border-zinc-300 text-transparent group-hover:border-zinc-400",
+                              )}
+                            >
+                              <Check className="h-3.5 w-3.5" strokeWidth={3} />
+                            </div>
+                            <div className="flex flex-col gap-0.5">
+                              <span
+                                className={cn(
+                                  "text-xs font-bold uppercase tracking-wide leading-none",
+                                  isSelected ? "text-zinc-900" : "text-zinc-700",
+                                )}
+                              >
+                                {name}
+                              </span>
+                              <span className="text-[12px] text-zinc-500 font-medium leading-tight max-w-[200px] truncate">
+                                {description || "Professional delivery format"}
+                              </span>
+                            </div>
+                          </div>
+
+                          <div className="text-right shrink-0 pl-4">
+                            {financials.applyDiscount ? (
+                              <div className="flex flex-col items-end leading-none">
+                                <span className="text-[10px] text-zinc-400 line-through font-medium mb-0.5">
+                                  ₹{originalPrice.toLocaleString()}
+                                </span>
+                                <span className="text-sm font-black text-emerald-600">
+                                  +₹{discountedPrice.toLocaleString()}
+                                </span>
+                              </div>
+                            ) : (
+                              <span className="text-sm font-bold text-zinc-900">
+                                +₹{originalPrice.toLocaleString()}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })()
+          ) : (details.pricing.service_outputs
             ? details.pricing.service_outputs[serviceType]
             : details.pricing.outputs) && (
             <div className="space-y-3">
@@ -886,7 +997,7 @@ export const SimplifiedBookingBudget = ({
                       </span>
                       . No middlemen. All communications are confidential. GST
                       (18%) &amp; TDS (if applicable) will be detailed in the
-                      studio's quote. Platform fee of 3% applies on confirmed
+                      studio&apos;s quote. Platform fee of 3% applies on confirmed
                       bookings.
                     </div>
                   </div>

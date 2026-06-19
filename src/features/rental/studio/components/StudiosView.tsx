@@ -21,6 +21,8 @@ import { buildFormData } from "../utils/addStudio";
 import { useQueryClient } from "@tanstack/react-query";
 import { StudioListRow } from "./StudioListCard";
 import { StudioBookingsPanel } from "./StudioBookingsPanel";
+import { toast } from "react-hot-toast";
+import { mapToStudioType } from "../config/addStudio";
 
 interface StudiosViewProps {
   panelOpen: boolean;
@@ -28,6 +30,8 @@ interface StudiosViewProps {
   researchOpen: boolean;
   setResearchOpen: (open: boolean) => void;
   viewMode: "grid" | "list";
+  activeTab: string;
+  searchQuery: string;
 }
 
 export const StudiosView = ({
@@ -36,6 +40,8 @@ export const StudiosView = ({
   researchOpen,
   setResearchOpen,
   viewMode,
+  activeTab,
+  searchQuery,
 }: StudiosViewProps) => {
   const [studioType, setStudioType] = useState<StudioType>("Audio");
   const [bookingsPanelStudio, setBookingsPanelStudio] = useState<Studio | null>(
@@ -44,7 +50,7 @@ export const StudiosView = ({
   const { data: studiosList } = useStudiosListAgency();
 
   const { mutate: deleteStudioById, isPending } = useDeleteStudio();
-  const { mutate } = useUpdateStudio();
+  const { mutate, mutateAsync: updateStudioAsync } = useUpdateStudio();
   const { data, isLoading, error } = useRentalCategories("studio");
   const { data: serviceFields } = useGetServicesField(
     data?.data?.results?.filter((item: any) =>
@@ -53,30 +59,53 @@ export const StudiosView = ({
   );
 
   const queryClient = useQueryClient();
-  const [activeTab, setActiveTab] = useState("all");
-  const [searchQuery, setSearchQuery] = useState("");
   // const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
+
+  const [editingStudio, setEditingStudio] = useState<any | null>(null);
 
   // Handle save from the Add Studio panel
   const handlePanelSave = async (data: any) => {
     try {
-      await addStudio(buildFormData(data, serviceFields));
-    } catch (error) {
+      if (editingStudio) {
+        const formData = buildFormData(data, serviceFields, true);
+        await updateStudioAsync({ id: editingStudio.id, body: formData });
+        toast.success("Studio updated successfully");
+      } else {
+        const formData = buildFormData(data, serviceFields, false);
+        await addStudio(formData);
+        toast.success("Studio created successfully");
+        queryClient.invalidateQueries({ queryKey: ["studios-agency"] });
+      }
+      setPanelOpen(false);
+      setEditingStudio(null);
+    } catch (error: any) {
       console.error(error);
+      toast.error(error?.message || "Failed to save studio. Please try again.");
     }
-    setPanelOpen(false);
   };
 
   // if (isLoading) return <div>Loading...</div>;
   // if (isError) return <div>Error loading studios</div>;
 
-  const filteredStudios = studiosList?.data?.results.filter((s: any) => {
-    const matchesTab = activeTab === "all" || s.type === activeTab;
+  const filteredStudios = studiosList?.data?.results?.filter((s: any) => {
+    const categoryName = s?.rental_item?.category?.name || "";
+    const matchesTab =
+      activeTab === "all" ||
+      categoryName.toLowerCase().includes(activeTab.toLowerCase());
+
+    const name = s?.rental_item?.name || "";
+    const cityName = s?.rental_item?.city?.name || "";
+    const stateName = s?.rental_item?.state?.name || "";
+    const description = s?.rental_item?.description || "";
+
+    const searchLower = searchQuery.toLowerCase();
     const matchesSearch =
       searchQuery === "" ||
-      s.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      s.location.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      s.description.toLowerCase().includes(searchQuery.toLowerCase());
+      name.toLowerCase().includes(searchLower) ||
+      cityName.toLowerCase().includes(searchLower) ||
+      stateName.toLowerCase().includes(searchLower) ||
+      description.toLowerCase().includes(searchLower);
+
     return matchesTab && matchesSearch;
   });
 
@@ -97,14 +126,30 @@ export const StudiosView = ({
     mutate({ id, body: formData });
   };
 
+  const handleEditStudio = (studio: any) => {
+    setEditingStudio(studio);
+    const categoryCode = studio?.rental_item?.category?.code;
+    const type = categoryCode ? mapToStudioType[categoryCode] : null;
+    if (type) {
+      setStudioType(type);
+    }
+    setPanelOpen(true);
+  };
+
+  const handleClosePanel = () => {
+    setPanelOpen(false);
+    setEditingStudio(null);
+  };
+
   return (
     <div>
       <AddStudioPanel
         open={panelOpen}
-        onClose={() => setPanelOpen(false)}
+        onClose={handleClosePanel}
         onSave={handlePanelSave}
         studioType={studioType}
         setStudioType={setStudioType}
+        editingStudio={editingStudio}
       />
       <StudioResearchPanel
         open={researchOpen}
@@ -151,6 +196,7 @@ export const StudiosView = ({
                       onArchive={handleArchiveStudio}
                       onStatusChange={handleChangeStatus}
                       onViewBookings={setBookingsPanelStudio}
+                      onEdit={handleEditStudio}
                     />
                   )}
                 </div>
@@ -170,6 +216,7 @@ export const StudiosView = ({
                   onArchive={handleArchiveStudio}
                   onStatusChange={handleChangeStatus}
                   onViewBookings={setBookingsPanelStudio}
+                  onEdit={handleEditStudio}
                 />
               )}
             </div>

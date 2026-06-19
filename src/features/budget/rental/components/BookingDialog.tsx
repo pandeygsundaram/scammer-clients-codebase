@@ -44,6 +44,8 @@ type BookingDialogProps = {
   setDateRange: (dateRange: DateRange | undefined) => void;
   timeSlot: { start: string; end: string };
   financials: any;
+  isHourlyBilling?: boolean;
+  isDailyBilling?: boolean;
 };
 
 export const BookingDialog = ({
@@ -61,6 +63,8 @@ export const BookingDialog = ({
   timeSlot,
   setDateRange,
   financials,
+  isHourlyBilling = false,
+  isDailyBilling = false,
 }: BookingDialogProps) => {
   const [bookingStep, setBookingStep] = useState<"summary" | "payment" | "otp">(
     "summary",
@@ -230,7 +234,7 @@ export const BookingDialog = ({
                 <CrewSelection />
               </div>
 
-              {billingMode === "hourly" && dateRange?.from ? (
+              {(isHourlyBilling || isDailyBilling) && dateRange?.from ? (
                 <div className="flex-1 flex flex-col pt-1">
                   <div className="flex justify-between items-end mb-4 mt-6">
                     <div>
@@ -264,7 +268,7 @@ export const BookingDialog = ({
                         </div>
                       </div>
 
-                      {isMultiDay && (
+                      {isMultiDay && isHourlyBilling && (
                         <div className="pl-11">
                           <div className="flex gap-1 flex-wrap">
                             {["M", "T", "W", "T", "F", "S", "S"].map((d, i) => (
@@ -285,22 +289,24 @@ export const BookingDialog = ({
                       )}
                     </div>
 
-                    <div className="p-3 rounded-xl bg-zinc-50 border border-zinc-100 flex items-center gap-3">
-                      <div className="h-8 w-8 rounded-full bg-white border border-zinc-200 flex items-center justify-center text-zinc-500 shrink-0 shadow-sm">
-                        <Clock className="h-4 w-4" />
-                      </div>
-                      <div className="min-w-0">
-                        <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block">
-                          Time Slot
-                        </span>
-                        <div className="text-[13px] font-semibold text-zinc-900 truncate">
-                          {timeSlot.start} - {timeSlot.end}{" "}
-                          <span className="text-zinc-400 font-normal">
-                            ({isMultiDay ? "Daily" : "Single Session"})
+                    {!isDailyBilling && (
+                      <div className="p-3 rounded-xl bg-zinc-50 border border-zinc-100 flex items-center gap-3">
+                        <div className="h-8 w-8 rounded-full bg-white border border-zinc-200 flex items-center justify-center text-zinc-500 shrink-0 shadow-sm">
+                          <Clock className="h-4 w-4" />
+                        </div>
+                        <div className="min-w-0">
+                          <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block">
+                            Time Slot
                           </span>
+                          <div className="text-[13px] font-semibold text-zinc-900 truncate">
+                            {timeSlot.start} - {timeSlot.end}{" "}
+                            <span className="text-zinc-400 font-normal">
+                              ({isMultiDay ? "Daily" : "Single Session"})
+                            </span>
+                          </div>
                         </div>
                       </div>
-                    </div>
+                    )}
 
                     <div className="p-3 rounded-xl bg-blue-50/50 border border-blue-100 flex items-center gap-3">
                       <div className="h-8 w-8 rounded-full bg-white border border-blue-100 flex items-center justify-center text-blue-600 shrink-0 shadow-sm">
@@ -311,7 +317,7 @@ export const BookingDialog = ({
                           Total Duration
                         </span>
                         <div className="text-[13px] font-bold text-blue-900">
-                          {quantity} Total Hours
+                          {quantity} {isDailyBilling ? (quantity === 1 ? "Day" : "Days") : "Total Hours"}
                         </div>
                       </div>
                     </div>
@@ -703,7 +709,7 @@ export const BookingDialog = ({
                         <div className="mt-3 flex gap-2 items-start bg-blue-50 p-2.5 rounded-lg border border-blue-100">
                           <Info className="h-4 w-4 shrink-0 text-blue-600 mt-0.5" />
                           <p className="text-xs text-blue-800 leading-snug font-[Inter]">
-                            You'll receive a <b>booking OTP</b> immediately
+                            You&apos;ll receive a <b>booking OTP</b> immediately
                             after paying the ₹10 fee. Show this OTP at the
                             studio to verify and start your session.
                           </p>
@@ -751,7 +757,7 @@ export const BookingDialog = ({
 
                   {/* Resend Link */}
                   <p className="text-xs text-zinc-400 mb-8">
-                    Didn't receive the code?{" "}
+                    Didn&apos;t receive the code?{" "}
                     <button className="text-[#4880FF] font-medium hover:underline">
                       Resend OTP
                     </button>

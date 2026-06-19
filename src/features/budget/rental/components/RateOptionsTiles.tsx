@@ -4,6 +4,8 @@ import { RateOption } from "./RateOptions";
 import { CalendarDays, Clock } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { format } from "date-fns";
+import DatePicker from "@/components/ui/DatePicker";
+import { TimePicker } from "@/components/ui/TimePicker";
 import {
   Accordion,
   AccordionContent,
@@ -61,6 +63,7 @@ type RateOptionsTilesProps = {
   timeSlot: { start: string; end: string };
   setTimeSlot: React.Dispatch<SetStateAction<{ start: string; end: string }>>;
   isPost: boolean;
+  productDetails?: any;
 };
 
 export const RateOptionsTiles = ({
@@ -84,7 +87,18 @@ export const RateOptionsTiles = ({
   timeSlot,
   setTimeSlot,
   isPost,
+  productDetails,
 }: RateOptionsTilesProps) => {
+  const serviceRates = productDetails?.details?.assets_details?.service_rates;
+  const hasDynamicRates = serviceRates && serviceRates.length > 0;
+
+  const selectedServiceRate = serviceRates?.find(
+    (sr: any) => sr.service?.code === serviceType
+  );
+  const activeRate = selectedServiceRate?.rates?.find(
+    (r: any) => r.rate_type?.code === billingMode
+  );
+
   return (
     <div className="space-y-2">
       <Label className="text-xs font-bold text-zinc-900 uppercase tracking-widest">
@@ -93,8 +107,455 @@ export const RateOptionsTiles = ({
           : "Select Rate Plan"}
       </Label>
       <div className="grid grid-cols-1 gap-2">
-        {/* Full Suite Logic */}
-        {isAudio && serviceType === "full_suite" && (
+        {/* DYNAMIC RATES LOGIC */}
+        {hasDynamicRates && serviceType === "full_suite" && (
+          <div className="space-y-2">
+            {isAudio ? (
+              <>
+                <BundleOption
+                  label="Dubbing Suite"
+                  sub={`Complete Package (${serviceRates.find((sr: any) => sr.service?.code === "voice_dialogue" || sr.service?.code === "dubbing")?.full_movie_hour || "200"} Hrs)`}
+                  price={parseFloat(serviceRates.find((sr: any) => sr.service?.code === "voice_dialogue" || sr.service?.code === "dubbing")?.full_movie_price || "0")}
+                  checked={bundleItems.dubbing}
+                  onCheckedChange={(c: boolean) =>
+                    setBundleItems((prev) => ({ ...prev, dubbing: c }))
+                  }
+                />
+                <BundleOption
+                  label="Song Recording"
+                  sub="Album Package (5 Songs)"
+                  price={150000}
+                  checked={bundleItems.songs}
+                  onCheckedChange={(c: boolean) =>
+                    setBundleItems((prev) => ({ ...prev, songs: c }))
+                  }
+                />
+                <BundleOption
+                  label="Sound Design (SFX)"
+                  sub="Feature Length Package"
+                  price={parseFloat(serviceRates.find((sr: any) => sr.service?.code === "sound_design" || sr.service?.code === "sfx")?.full_movie_price || "0")}
+                  checked={bundleItems.sfx}
+                  onCheckedChange={(c: boolean) =>
+                    setBundleItems((prev) => ({ ...prev, sfx: c }))
+                  }
+                />
+                <BundleOption
+                  label="Mixing & Mastering"
+                  sub={
+                    (fullSuiteMixType === "5.1"
+                      ? "5.1 Surround"
+                      : fullSuiteMixType === "7.1"
+                        ? "7.1 Surround"
+                        : "Dolby Atmos") + " Package"
+                  }
+                  price={parseFloat(serviceRates.find((sr: any) => sr.service?.code === "mix_mastering" || sr.service?.code === "mixing")?.full_movie_price || "0")}
+                  checked={bundleItems.mixing}
+                  onCheckedChange={(c: boolean) =>
+                    setBundleItems((prev) => ({ ...prev, mixing: c }))
+                  }
+                />
+                {bundleItems.mixing && (
+                  <div className="pl-9 flex gap-2 mt-1 mb-2">
+                    {[
+                      { id: "5.1", label: "5.1 Surround" },
+                      { id: "7.1", label: "7.1 Surround" },
+                      { id: "atmos", label: "Dolby Atmos" },
+                    ].map((type) => (
+                      <button
+                        key={type.id}
+                        onClick={() => setFullSuiteMixType(type.id as any)}
+                        className={cn(
+                          "px-2.5 py-1 rounded-md text-[11px] font-bold border transition-all uppercase whitespace-nowrap",
+                          fullSuiteMixType === type.id
+                            ? "bg-[#4880FF] text-white border-[#4880FF] shadow-sm"
+                            : "bg-white text-zinc-400 border-zinc-200 hover:border-zinc-300 hover:text-zinc-600",
+                        )}
+                      >
+                        {type.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </>
+            ) : isPost ? (
+              <>
+                <BundleOption
+                  label="Offline Editing"
+                  sub="Complete Feature Package"
+                  price={parseFloat(serviceRates.find((sr: any) => sr.service?.code === "editing")?.full_movie_price || "0")}
+                  checked={bundleItems.editing}
+                  onCheckedChange={(c: boolean) =>
+                    setBundleItems((prev) => ({ ...prev, editing: c }))
+                  }
+                />
+                <BundleOption
+                  label="DI & Colour Grading"
+                  sub="Complete Feature Package"
+                  price={parseFloat(serviceRates.find((sr: any) => sr.service?.code === "di" || sr.service?.code === "mix_mastering")?.full_movie_price || "0")}
+                  checked={bundleItems.di}
+                  onCheckedChange={(c: boolean) =>
+                    setBundleItems((prev) => ({ ...prev, di: c }))
+                  }
+                />
+              </>
+            ) : null}
+          </div>
+        )}
+
+        {hasDynamicRates && serviceType !== "full_suite" && (() => {
+          // Deduplicate rates by rate_type?.code, preferring the one with discounts
+          const uniqueRatesMap = new Map();
+          selectedServiceRate?.rates?.forEach((rate: any) => {
+            const code = rate.rate_type?.code;
+            if (!code) return;
+            const existing = uniqueRatesMap.get(code);
+            if (!existing) {
+              uniqueRatesMap.set(code, rate);
+            } else {
+              const existingDiscounts = existing.rate_type_discount?.length || 0;
+              const currentDiscounts = rate.rate_type_discount?.length || 0;
+              if (currentDiscounts > existingDiscounts) {
+                uniqueRatesMap.set(code, rate);
+              }
+            }
+          });
+          const uniqueRates = Array.from(uniqueRatesMap.values());
+
+          return uniqueRates?.map((rate: any) => {
+            const rateCode = rate.rate_type?.code;
+            const rateName = rate.rate_type?.name;
+            const price = parseFloat(rate.price || "0");
+            const unit = rate.rate_type?.unit;
+            const isFixed = rate.rate_type?.is_fixed;
+
+            return (
+              <div key={rate.id} className="space-y-2">
+                <RateOption
+                  id={rateCode}
+                  label={rateName}
+                  price={price}
+                  unit={isFixed ? "fixed" : `/ ${unit}`}
+                  selected={billingMode}
+                  onSelect={setBillingMode}
+                  showInput={!isFixed}
+                  quantity={quantity}
+                  setQuantity={setQuantity}
+                  inputLabel={
+                    unit === "hour"
+                      ? "Hours"
+                      : unit === "day"
+                        ? "Days"
+                        : unit === "minute" || unit === "min"
+                          ? "Mins"
+                          : "Qty"
+                  }
+                />
+                
+                {/* If hourly is selected, show Requested Slot */}
+                {billingMode === rateCode && unit === "hour" && (
+                  <div className="ml-1 pl-4 border-l-2 border-zinc-100 my-2 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <Label className="text-[10px] text-zinc-500 font-bold uppercase">
+                        Requested Slot
+                      </Label>
+                      <div className="flex items-center gap-2">
+                        <Label
+                          onClick={() => setIsMultiDay(false)}
+                          className={cn(
+                            "text-[10px] font-medium cursor-pointer transition-colors",
+                            !isMultiDay ? "text-zinc-900" : "text-zinc-400",
+                          )}
+                        >
+                          Single Day
+                        </Label>
+                        <Switch
+                          id="multi-day-dynamic"
+                          checked={isMultiDay}
+                          onCheckedChange={setIsMultiDay}
+                          className="scale-75 origin-center border-zinc-200x"
+                        />
+                        <Label
+                          htmlFor="multi-day-dynamic"
+                          className={cn(
+                            "text-[10px] font-medium cursor-pointer transition-colors",
+                            isMultiDay ? "text-zinc-900" : "text-zinc-400",
+                          )}
+                        >
+                          Multi Day
+                        </Label>
+                      </div>
+                    </div>
+
+                    {isMultiDay ? (
+                      <div className="space-y-2">
+                        <div className="grid grid-cols-2 gap-2">
+                          <div>
+                            <Label className="text-[10px] text-zinc-500 font-bold uppercase mb-1 block">
+                              Start Date
+                            </Label>
+                            <DatePicker
+                              value={
+                                dateRange?.from
+                                  ? format(dateRange.from, "yyyy-MM-dd")
+                                  : ""
+                              }
+                              onChange={(dateStr) => {
+                                const fromDate = dateStr ? new Date(dateStr + "T00:00:00") : undefined;
+                                setDateRange((prev) => ({
+                                  from: fromDate,
+                                  to: prev?.to && fromDate && prev.to >= fromDate ? prev.to : fromDate,
+                                }));
+                              }}
+                              minDate={format(new Date(), "yyyy-MM-dd")}
+                            />
+                          </div>
+                          <div>
+                            <Label className="text-[10px] text-zinc-500 font-bold uppercase mb-1 block">
+                              End Date
+                            </Label>
+                            <DatePicker
+                              value={
+                                dateRange?.to
+                                  ? format(dateRange.to, "yyyy-MM-dd")
+                                  : ""
+                              }
+                              onChange={(dateStr) => {
+                                const toDate = dateStr ? new Date(dateStr + "T00:00:00") : undefined;
+                                setDateRange((prev) => ({
+                                  from: prev?.from,
+                                  to: toDate && prev?.from && toDate >= prev.from ? toDate : prev?.from,
+                                }));
+                              }}
+                              minDate={
+                                dateRange?.from
+                                  ? format(dateRange.from, "yyyy-MM-dd")
+                                  : format(new Date(), "yyyy-MM-dd")
+                              }
+                            />
+                          </div>
+                        </div>
+                        <div className="grid grid-cols-2 gap-2">
+                          <div>
+                            <Label className="text-[10px] text-zinc-500 font-bold uppercase">
+                              Start Time
+                            </Label>
+                            <TimePicker
+                              value={timeSlot.start}
+                              onChange={(time: string) =>
+                                setTimeSlot((prev) => ({
+                                  ...prev,
+                                  start: time,
+                                }))
+                              }
+                            />
+                          </div>
+                          <div>
+                            <Label className="text-[10px] text-zinc-500 font-bold uppercase">
+                              End Time
+                            </Label>
+                            <TimePicker
+                              value={timeSlot.end}
+                              onChange={(time: string) =>
+                                setTimeSlot((prev) => ({
+                                  ...prev,
+                                  end: time,
+                                }))
+                              }
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-2 gap-2">
+                        <div className="col-span-2">
+                          <Label className="text-[10px] text-zinc-500 font-bold uppercase">
+                            Date
+                          </Label>
+                          <DatePicker
+                            value={
+                              dateRange?.from
+                                ? format(dateRange.from, "yyyy-MM-dd")
+                                : ""
+                            }
+                            onChange={(dateStr) => {
+                              const d = dateStr ? new Date(dateStr + "T00:00:00") : undefined;
+                              setDateRange({ from: d, to: d });
+                            }}
+                            minDate={format(new Date(), "yyyy-MM-dd")}
+                          />
+                        </div>
+                        <div>
+                          <Label className="text-[10px] text-zinc-500 font-bold uppercase">
+                            Start Time
+                          </Label>
+                          <TimePicker
+                            value={timeSlot.start}
+                            onChange={(time: string) =>
+                              setTimeSlot((prev) => ({
+                                ...prev,
+                                start: time,
+                              }))
+                            }
+                          />
+                        </div>
+                        <div>
+                          <Label className="text-[10px] text-zinc-500 font-bold uppercase">
+                            End Time
+                          </Label>
+                          <TimePicker
+                            value={timeSlot.end}
+                            onChange={(time: string) =>
+                              setTimeSlot((prev) => ({
+                                ...prev,
+                                end: time,
+                              }))
+                            }
+                          />
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* If daily is selected, show Requested Slot */}
+                {billingMode === rateCode && unit === "day" && (
+                  <div className="ml-1 pl-4 border-l-2 border-zinc-100 my-2 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <Label className="text-[10px] text-zinc-500 font-bold uppercase">
+                        Requested Slot
+                      </Label>
+                      <div className="flex items-center gap-2">
+                        <Label
+                          onClick={() => setIsMultiDay(false)}
+                          className={cn(
+                            "text-[10px] font-medium cursor-pointer transition-colors",
+                            !isMultiDay ? "text-zinc-900" : "text-zinc-400",
+                          )}
+                        >
+                          Single Day
+                        </Label>
+                        <Switch
+                          id="multi-day-dynamic-day"
+                          checked={isMultiDay}
+                          onCheckedChange={setIsMultiDay}
+                          className="scale-75 origin-center"
+                        />
+                        <Label
+                          htmlFor="multi-day-dynamic-day"
+                          className={cn(
+                            "text-[10px] font-medium cursor-pointer transition-colors",
+                            isMultiDay ? "text-zinc-900" : "text-zinc-400",
+                          )}
+                        >
+                          Multi Day
+                        </Label>
+                      </div>
+                    </div>
+
+                    {isMultiDay ? (
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <Label className="text-[10px] text-zinc-500 font-bold uppercase mb-1 block">
+                            Start Date
+                          </Label>
+                          <DatePicker
+                            value={
+                              dateRange?.from
+                                ? format(dateRange.from, "yyyy-MM-dd")
+                                : ""
+                            }
+                            onChange={(dateStr) => {
+                              const fromDate = dateStr ? new Date(dateStr + "T00:00:00") : undefined;
+                              setDateRange((prev) => ({
+                                from: fromDate,
+                                to: prev?.to && fromDate && prev.to >= fromDate ? prev.to : fromDate,
+                              }));
+                            }}
+                            minDate={format(new Date(), "yyyy-MM-dd")}
+                          />
+                        </div>
+                        <div>
+                          <Label className="text-[10px] text-zinc-500 font-bold uppercase mb-1 block">
+                            End Date
+                          </Label>
+                          <DatePicker
+                            value={
+                              dateRange?.to
+                                ? format(dateRange.to, "yyyy-MM-dd")
+                                : ""
+                            }
+                            onChange={(dateStr) => {
+                              const toDate = dateStr ? new Date(dateStr + "T00:00:00") : undefined;
+                              setDateRange((prev) => ({
+                                from: prev?.from,
+                                to: toDate && prev?.from && toDate >= prev.from ? toDate : prev?.from,
+                              }));
+                            }}
+                            minDate={
+                              dateRange?.from
+                                ? format(dateRange.from, "yyyy-MM-dd")
+                                : format(new Date(), "yyyy-MM-dd")
+                            }
+                          />
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-2 gap-2">
+                        <div className="col-span-2">
+                          <Label className="text-[10px] text-zinc-500 font-bold uppercase">
+                            Date
+                          </Label>
+                          <DatePicker
+                            value={
+                              dateRange?.from
+                                ? format(dateRange.from, "yyyy-MM-dd")
+                                : ""
+                            }
+                            onChange={(dateStr) => {
+                              const d = dateStr ? new Date(dateStr + "T00:00:00") : undefined;
+                              setDateRange({ from: d, to: d });
+                            }}
+                            minDate={format(new Date(), "yyyy-MM-dd")}
+                          />
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* If daily is selected, show discounts */}
+                {billingMode === rateCode && rate.rate_type_discount && rate.rate_type_discount.length > 0 && (
+                  <div className="mt-3 bg-zinc-50 p-3 rounded-xl border border-zinc-100">
+                    <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest block mb-2">
+                      Duration Discounts
+                    </span>
+                    <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
+                      {rate.rate_type_discount.map((tier: any) => (
+                        <div
+                          key={tier.id}
+                          className="flex-shrink-0 bg-white border border-zinc-200 rounded-lg p-2 min-w-[70px] flex flex-col items-center justify-center text-center"
+                        >
+                          <span className="text-sm font-bold text-[#4880FF]">
+                            {tier.discount_percent}% Off
+                          </span>
+                          <span className="text-zinc-500 font-medium uppercase text-[10px]">
+                            {tier.value}+ {unit}s
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          });
+        })()}
+
+        {/* STATIC FALLBACK LOGIC */}
+        {!hasDynamicRates && (
+          <>
+            {/* Full Suite Logic */}
+            {isAudio && serviceType === "full_suite" && (
           <div className="space-y-2">
             <BundleOption
               label="Dubbing Suite"
@@ -433,30 +894,135 @@ export const RateOptionsTiles = ({
               inputLabel="Bulk Hours"
             />
             {billingMode === "daily" && (
-              <div className="mt-3 bg-zinc-50 p-3 rounded-xl border border-zinc-100">
-                <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest block mb-2">
-                  Duration Discounts
-                </span>
-                <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
-                  {[
-                    { label: "3+ Days", value: "5%" },
-                    { label: "7+ Days", value: "10%" },
-                    { label: "10+ Days", value: "15%" },
-                    { label: "15+ Days", value: "20%" },
-                    { label: "30+ Days", value: "25%" },
-                  ].map((tier) => (
-                    <div
-                      key={tier.label}
-                      className="flex-shrink-0 bg-white border border-zinc-200 rounded-lg p-2 min-w-[70px] flex flex-col items-center justify-center text-center"
-                    >
-                      <span className="text-sm font-bold text-zinc-900">
-                        {tier.value}
-                      </span>
-                      <span className="text-zinc-500 font-medium uppercase text-[10px]">
-                        {tier.label}
-                      </span>
+              <div className="space-y-3">
+                <div className="ml-1 pl-4 border-l-2 border-zinc-100 my-2 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <Label className="text-[10px] text-zinc-500 font-bold uppercase">
+                      Requested Slot
+                    </Label>
+                    <div className="flex items-center gap-2">
+                      <Label
+                        onClick={() => setIsMultiDay(false)}
+                        className={cn(
+                          "text-[10px] font-medium cursor-pointer transition-colors",
+                          !isMultiDay ? "text-zinc-900" : "text-zinc-400",
+                        )}
+                      >
+                        Single Day
+                      </Label>
+                      <Switch
+                        id="multi-day-dub-daily"
+                        checked={isMultiDay}
+                        onCheckedChange={setIsMultiDay}
+                        className="scale-75 origin-center"
+                      />
+                      <Label
+                        htmlFor="multi-day-dub-daily"
+                        className={cn(
+                          "text-[10px] font-medium cursor-pointer transition-colors",
+                          isMultiDay ? "text-zinc-900" : "text-zinc-400",
+                        )}
+                      >
+                        Multi Day
+                      </Label>
                     </div>
-                  ))}
+                  </div>
+
+                  {isMultiDay ? (
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <Label className="text-[10px] text-zinc-500 font-bold uppercase mb-1 block">
+                          Start Date
+                        </Label>
+                        <DatePicker
+                          value={
+                            dateRange?.from
+                              ? format(dateRange.from, "yyyy-MM-dd")
+                              : ""
+                          }
+                          onChange={(dateStr) => {
+                            const fromDate = dateStr ? new Date(dateStr + "T00:00:00") : undefined;
+                            setDateRange((prev) => ({
+                              from: fromDate,
+                              to: prev?.to && fromDate && prev.to >= fromDate ? prev.to : fromDate,
+                            }));
+                          }}
+                          minDate={format(new Date(), "yyyy-MM-dd")}
+                        />
+                      </div>
+                      <div>
+                        <Label className="text-[10px] text-zinc-500 font-bold uppercase mb-1 block">
+                          End Date
+                        </Label>
+                        <DatePicker
+                          value={
+                            dateRange?.to
+                              ? format(dateRange.to, "yyyy-MM-dd")
+                              : ""
+                          }
+                          onChange={(dateStr) => {
+                            const toDate = dateStr ? new Date(dateStr + "T00:00:00") : undefined;
+                            setDateRange((prev) => ({
+                              from: prev?.from,
+                              to: toDate && prev?.from && toDate >= prev.from ? toDate : prev?.from,
+                            }));
+                          }}
+                          minDate={
+                            dateRange?.from
+                              ? format(dateRange.from, "yyyy-MM-dd")
+                              : format(new Date(), "yyyy-MM-dd")
+                          }
+                        />
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-2 gap-2">
+                      <div className="col-span-2">
+                        <Label className="text-[10px] text-zinc-500 font-bold uppercase">
+                          Date
+                        </Label>
+                        <DatePicker
+                          value={
+                            dateRange?.from
+                              ? format(dateRange.from, "yyyy-MM-dd")
+                              : ""
+                          }
+                          onChange={(dateStr) => {
+                            const d = dateStr ? new Date(dateStr + "T00:00:00") : undefined;
+                            setDateRange({ from: d, to: d });
+                          }}
+                          minDate={format(new Date(), "yyyy-MM-dd")}
+                        />
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                <div className="mt-3 bg-zinc-50 p-3 rounded-xl border border-zinc-100">
+                  <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest block mb-2">
+                    Duration Discounts
+                  </span>
+                  <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
+                    {[
+                      { label: "3+ Days", value: "5%" },
+                      { label: "7+ Days", value: "10%" },
+                      { label: "10+ Days", value: "15%" },
+                      { label: "15+ Days", value: "20%" },
+                      { label: "30+ Days", value: "25%" },
+                    ].map((tier) => (
+                      <div
+                        key={tier.label}
+                        className="flex-shrink-0 bg-white border border-zinc-200 rounded-lg p-2 min-w-[70px] flex flex-col items-center justify-center text-center"
+                      >
+                        <span className="text-sm font-bold text-zinc-900">
+                          {tier.value}
+                        </span>
+                        <span className="text-zinc-500 font-medium uppercase text-[10px]">
+                          {tier.label}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               </div>
             )}
@@ -835,7 +1401,7 @@ export const RateOptionsTiles = ({
                         </div>
                       </div>
                     </div>
-                    <div className="flex gap-1 justify-between">
+                    {/* <div className="flex gap-1 justify-between">
                       {["M", "T", "W", "T", "F", "S", "S"].map((d, i) => {
                         const isSelected = selectedDays.includes(i);
                         return (
@@ -859,7 +1425,7 @@ export const RateOptionsTiles = ({
                           </div>
                         );
                       })}
-                    </div>
+                    </div> */}
                     <div className="grid grid-cols-2 gap-2">
                       <div>
                         <Label className="text-[10px] text-zinc-500 font-bold uppercase">
@@ -980,6 +1546,110 @@ export const RateOptionsTiles = ({
               setQuantity={setQuantity}
               inputLabel="Days"
             />
+            {billingMode === "daily" && (
+              <div className="ml-1 pl-4 border-l-2 border-zinc-100 my-2 space-y-2">
+                <div className="flex items-center justify-between">
+                  <Label className="text-[10px] text-zinc-500 font-bold uppercase">
+                    Requested Slot
+                  </Label>
+                  <div className="flex items-center gap-2">
+                    <Label
+                      onClick={() => setIsMultiDay(false)}
+                      className={cn(
+                        "text-[10px] font-medium cursor-pointer transition-colors",
+                        !isMultiDay ? "text-zinc-900" : "text-zinc-400",
+                      )}
+                    >
+                      Single Day
+                    </Label>
+                    <Switch
+                      id="multi-day-edit-daily"
+                      checked={isMultiDay}
+                      onCheckedChange={setIsMultiDay}
+                      className="scale-75 origin-center"
+                    />
+                    <Label
+                      htmlFor="multi-day-edit-daily"
+                      className={cn(
+                        "text-[10px] font-medium cursor-pointer transition-colors",
+                        isMultiDay ? "text-zinc-900" : "text-zinc-400",
+                      )}
+                    >
+                      Multi Day
+                    </Label>
+                  </div>
+                </div>
+
+                {isMultiDay ? (
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <Label className="text-[10px] text-zinc-500 font-bold uppercase mb-1 block">
+                        Start Date
+                      </Label>
+                      <DatePicker
+                        value={
+                          dateRange?.from
+                            ? format(dateRange.from, "yyyy-MM-dd")
+                            : ""
+                        }
+                        onChange={(dateStr) => {
+                          const fromDate = dateStr ? new Date(dateStr + "T00:00:00") : undefined;
+                          setDateRange((prev) => ({
+                            from: fromDate,
+                            to: prev?.to && fromDate && prev.to >= fromDate ? prev.to : fromDate,
+                          }));
+                        }}
+                        minDate={format(new Date(), "yyyy-MM-dd")}
+                      />
+                    </div>
+                    <div>
+                      <Label className="text-[10px] text-zinc-500 font-bold uppercase mb-1 block">
+                        End Date
+                      </Label>
+                      <DatePicker
+                        value={
+                          dateRange?.to
+                            ? format(dateRange.to, "yyyy-MM-dd")
+                            : ""
+                        }
+                        onChange={(dateStr) => {
+                          const toDate = dateStr ? new Date(dateStr + "T00:00:00") : undefined;
+                          setDateRange((prev) => ({
+                            from: prev?.from,
+                            to: toDate && prev?.from && toDate >= prev.from ? toDate : prev?.from,
+                          }));
+                        }}
+                        minDate={
+                          dateRange?.from
+                            ? format(dateRange.from, "yyyy-MM-dd")
+                            : format(new Date(), "yyyy-MM-dd")
+                        }
+                      />
+                    </div>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="col-span-2">
+                      <Label className="text-[10px] text-zinc-500 font-bold uppercase">
+                        Date
+                      </Label>
+                      <DatePicker
+                        value={
+                          dateRange?.from
+                            ? format(dateRange.from, "yyyy-MM-dd")
+                            : ""
+                        }
+                        onChange={(dateStr) => {
+                          const d = dateStr ? new Date(dateStr + "T00:00:00") : undefined;
+                          setDateRange({ from: d, to: d });
+                        }}
+                        minDate={format(new Date(), "yyyy-MM-dd")}
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
             <RateOption
               id="movie_pkg"
               label="Movie Package"
@@ -1029,6 +1699,7 @@ export const RateOptionsTiles = ({
             />
           </>
         )}
+        </>)}
       </div>
     </div>
   );
