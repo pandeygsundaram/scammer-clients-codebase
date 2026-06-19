@@ -333,8 +333,6 @@ export const AddStudioPanel = ({
     }
   }, [editingStudio, open, studioType]);
 
-  console.log(form, "form");
-
   const [selectedIntegrations, setSelectedIntegrations] = useState<string[]>(
     [],
   );
