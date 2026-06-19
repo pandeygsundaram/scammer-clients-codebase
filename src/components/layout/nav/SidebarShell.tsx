@@ -240,6 +240,7 @@ export function SidebarShell({ menu, pages }: SidebarShellProps) {
               : "overflow-visible",
             sidebarExpanded ? "px-3" : "px-2"
           )}
+          style={{ overscrollBehavior: "contain" }}
         >
           <ul className="space-y-1.5 my-4">
             {menu.map((entry) =>

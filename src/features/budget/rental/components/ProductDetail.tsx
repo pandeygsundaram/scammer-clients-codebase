@@ -76,20 +76,18 @@ import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 interface ProductDetailProps {
   product: any;
   onBack: () => void;
+  onViewPortfolio: () => void;
 }
 
 // Mock Detail Data Generator - India Context
 
-export function ProductDetail({ product, onBack }: ProductDetailProps) {
+export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetailProps) {
   const details: PricingData = useMemo(
     () => getDetails(product.type, product.subType),
     [product],
   );
   const { data: productDetails } = useAssetDetails(product?.id);
   const { data: budgetData, isLoading } = useBudgetDetails();
-
-  // View State
-  const [viewMode, setViewMode] = useState<"details" | "portfolio">("details");
 
   // State
   const [serviceType, setServiceType] = useState("dubbing"); // dubbing, sfx, mixing, full_suite
@@ -285,21 +283,12 @@ export function ProductDetail({ product, onBack }: ProductDetailProps) {
     return <Info className="h-5 w-5" />;
   };
 
-  if (viewMode === "portfolio") {
-    return (
-      <StudioPortfolio
-        product={product}
-        onBack={() => setViewMode("details")}
-      />
-    );
-  }
-
   return (
-    <Sheet open={viewMode === "details"} onOpenChange={onBack}>
+    <Sheet open={true} onOpenChange={(open) => { if (!open) onBack(); }}>
       <VisuallyHidden>
         <SheetTitle>Product Details</SheetTitle>
       </VisuallyHidden>
-      <SheetContent className="w-full sm:max-w-[65vw] p-0 gap-0 flex flex-col overflow-hidden [&>[data-radix-collection-item]]:hidden [&>button]:!hidden">
+      <SheetContent className="w-full sm:max-w-[65vw] p-0 gap-0 flex flex-col overflow-hidden [&>[data-radix-collection-item]]:hidden [&>button]:!hidden bg-[#F2F2F2]">
         <div className="min-h-screen bg-[#F2F2F2] p-4 md:p-6 lg:p-8 font-sans">
           {/* Navigation - Top Bar */}
           <div className="max-w-[1600px] mx-auto mb-6 bg-white/90 backdrop-blur-md rounded-2xl p-3 px-5 border border-zinc-200/60 shadow-sm flex justify-between items-center sticky top-4 z-40 transition-all duration-300">
@@ -488,7 +477,7 @@ export function ProductDetail({ product, onBack }: ProductDetailProps) {
                       </Button>
                       <Button
                         className="flex-1 h-9 bg-white hover:bg-zinc-50 text-zinc-900 border border-zinc-200 rounded-xl font-bold text-sm shadow-sm transition-all hover:border-zinc-300 hover:shadow-md"
-                        onClick={() => setViewMode("portfolio")}
+                        onClick={onViewPortfolio}
                       >
                         View Portfolio
                       </Button>
@@ -559,7 +548,7 @@ export function ProductDetail({ product, onBack }: ProductDetailProps) {
                       <Button
                         variant="link"
                         className="text-sm font-bold text-[#4880FF] hover:text-[#4880FF]/80 h-auto p-0 no-underline mt-1"
-                        onClick={() => setViewMode("portfolio")}
+                        onClick={onViewPortfolio}
                       >
                         View All
                       </Button>

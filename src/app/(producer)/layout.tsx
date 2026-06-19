@@ -13,7 +13,7 @@ export default function ProducerLayout({ children }: ProducerLayoutProps) {
     <SidebarLayoutWrapper>
       {/* Category-driven Sidebar (single reusable shell, content from registry) */}
       <Sidebar />
-      <div className="flex-1 flex flex-col min-w-0 overflow-x-hidden transition-all duration-300">
+      <div className="flex-1 flex flex-col min-w-0 transition-all duration-300" style={{ overflowX: "clip" }}>
         {/* Shared Topbar — only renders when a page opts in via useTopbarSlot.
             Unmigrated pages continue rendering their own inline Topbar. */}
         <TopbarWithSlots />
