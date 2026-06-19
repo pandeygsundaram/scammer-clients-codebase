@@ -146,6 +146,7 @@ export default function CrewCallTimesTable({
                 </td>
                 <td className="border-b border-r border-gray-800 px-1 py-1 text-center font-bold text-xs font-mono p-0">
                   <input
+                    type="time"
                     value={row.onSet}
                     onChange={(e) => onUpdateRow(row.id, "onSet", e.target.value)}
                     className="w-full h-full px-1 py-1 text-center bg-transparent focus:bg-blue-50 focus:outline-none font-mono font-bold text-gray-900 text-[14px]"
