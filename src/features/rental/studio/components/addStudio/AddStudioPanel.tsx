@@ -83,17 +83,24 @@ export const AddStudioPanel = ({
     about: "",
   });
 
-  const hasInitializedRef = useRef(false);
+  const hasInitializedRef = useRef<string | null>(null);
 
   // Populate form with editingStudio data when editingStudio changes
   useEffect(() => {
     if (!open) {
-      hasInitializedRef.current = false;
+      hasInitializedRef.current = null;
       return;
     }
 
-    if (hasInitializedRef.current) return;
-    hasInitializedRef.current = true;
+    // Determine the unique key for initialization:
+    // If editingStudio is present, we initialize when editingStudio or studioType changes.
+    // If editingStudio is null, we only initialize once per open session.
+    const initKey = editingStudio 
+      ? `${editingStudio.id || editingStudio.rental_item?.id || "edit"}::${studioType}`
+      : "new";
+
+    if (hasInitializedRef.current === initKey) return;
+    hasInitializedRef.current = initKey;
 
     if (editingStudio) {
       setForm({

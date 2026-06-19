@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useState, useMemo, useEffect, useRef } from "react";
 import {
   ArrowLeft,
   Star,
@@ -271,12 +271,21 @@ export function ProductDetail({ product, onBack }: ProductDetailProps) {
     ],
   );
 
+  // Keep a ref of productDetails to prevent background updates from triggering effects
+  const productDetailsRef = useRef(productDetails);
+  useEffect(() => {
+    productDetailsRef.current = productDetails;
+  }, [productDetails]);
+
+  // Track the last initialized product ID to ensure we only run initialization once per product
+  const lastInitializedProductIdRef = useRef<string | null>(null);
+
   // Set default service type and billing mode when productDetails loads
   useEffect(() => {
     const serviceRates = productDetails?.details?.assets_details?.service_rates;
-    if (serviceRates && serviceRates.length > 0) {
-      const currentServiceExists = serviceRates.some((sr: any) => sr.service?.code === serviceType);
-      if (!currentServiceExists) {
+    
+    if (productDetails && lastInitializedProductIdRef.current !== product.id) {
+      if (serviceRates && serviceRates.length > 0) {
         const firstService = serviceRates[0];
         const firstServiceCode = firstService?.service?.code;
         if (firstServiceCode) {
@@ -286,28 +295,30 @@ export function ProductDetail({ product, onBack }: ProductDetailProps) {
             setBillingMode(firstRateCode);
           }
         }
-      }
-    } else {
-      if (isAudio) {
-        setServiceType("dubbing");
-        setBillingMode("hourly");
-      } else if (isPost) {
-        if (product.subType === "Editing") setServiceType("editing");
-        else if (product.subType === "DI/Color") setServiceType("di");
-        else setServiceType("full_suite");
-        setBillingMode("hourly");
-      } else if (isVFX) {
-        setServiceType("cgi");
-        setBillingMode("per_sec");
       } else {
-        setBillingMode("shift_8");
+        if (isAudio) {
+          setServiceType("dubbing");
+          setBillingMode("hourly");
+        } else if (isPost) {
+          if (product.subType === "Editing") setServiceType("editing");
+          else if (product.subType === "DI/Color") setServiceType("di");
+          else setServiceType("full_suite");
+          setBillingMode("hourly");
+        } else if (isVFX) {
+          setServiceType("cgi");
+          setBillingMode("per_sec");
+        } else {
+          setBillingMode("shift_8");
+        }
       }
+      lastInitializedProductIdRef.current = product.id;
     }
-  }, [productDetails, product.subType, isAudio, isPost, isVFX, serviceType]);
+  }, [productDetails, product.id, product.subType, isAudio, isPost, isVFX]);
 
   // Update billing mode when service type specifically changes (user interaction)
   useEffect(() => {
-    const serviceRates = productDetails?.details?.assets_details?.service_rates;
+    const latestDetails = productDetailsRef.current;
+    const serviceRates = latestDetails?.details?.assets_details?.service_rates;
     if (serviceRates && serviceRates.length > 0) {
       const activeService = serviceRates.find((sr: any) => sr.service?.code === serviceType);
       if (activeService && activeService.rates && activeService.rates.length > 0) {
@@ -331,7 +342,7 @@ export function ProductDetail({ product, onBack }: ProductDetailProps) {
       }
     }
     setOutputFormats([]);
-  }, [serviceType, productDetails, isAudio, isPost, isVFX]);
+  }, [serviceType, isAudio, isPost, isVFX]);
 
   // Icon helper
   const getIcon = (key: string) => {

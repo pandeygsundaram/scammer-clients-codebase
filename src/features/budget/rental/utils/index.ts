@@ -84,8 +84,8 @@ export const calculateCommercials = (
             (d: any) => quantity >= (d.value || 0)
           );
           if (applicableDiscounts.length > 0) {
-            applicableDiscounts.sort((a: any, b: any) => (b.value || 0) - (a.value || 0));
-            discountPercent = applicableDiscounts[0].discount_percent || 0;
+            const sortedDiscounts = [...applicableDiscounts].sort((a: any, b: any) => (b.value || 0) - (a.value || 0));
+            discountPercent = sortedDiscounts[0].discount_percent || 0;
           }
         }
         const isFixed = activeRate.rate_type?.is_fixed;

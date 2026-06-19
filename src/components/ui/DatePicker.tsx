@@ -58,10 +58,8 @@ export default function DatePicker({
   useEffect(() => {
     if (value) {
       setCurrentMonth(new Date(value + "T00:00:00"));
-    } else if (minDate) {
-      setCurrentMonth(new Date(minDate + "T00:00:00"));
     }
-  }, [value, minDate]);
+  }, [value]);
   const buttonRef = useRef<HTMLButtonElement>(null);
 
   const containerRef = useRef<HTMLDivElement>(null);

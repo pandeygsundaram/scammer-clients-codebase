@@ -21,6 +21,8 @@ import { buildFormData } from "../utils/addStudio";
 import { useQueryClient } from "@tanstack/react-query";
 import { StudioListRow } from "./StudioListCard";
 import { StudioBookingsPanel } from "./StudioBookingsPanel";
+import { toast } from "react-hot-toast";
+import { mapToStudioType } from "../config/addStudio";
 
 interface StudiosViewProps {
   panelOpen: boolean;
@@ -48,7 +50,7 @@ export const StudiosView = ({
   const { data: studiosList } = useStudiosListAgency();
 
   const { mutate: deleteStudioById, isPending } = useDeleteStudio();
-  const { mutate } = useUpdateStudio();
+  const { mutate, mutateAsync: updateStudioAsync } = useUpdateStudio();
   const { data, isLoading, error } = useRentalCategories("studio");
   const { data: serviceFields } = useGetServicesField(
     data?.data?.results?.filter((item: any) =>
@@ -65,18 +67,21 @@ export const StudiosView = ({
   const handlePanelSave = async (data: any) => {
     try {
       if (editingStudio) {
-        // Handle edit/update logic here if needed, or update mutation
-        // Since we are updating, we can call mutate or handle it
         const formData = buildFormData(data, serviceFields, true);
-        mutate({ id: editingStudio.id, body: formData });
+        await updateStudioAsync({ id: editingStudio.id, body: formData });
+        toast.success("Studio updated successfully");
       } else {
-        await addStudio(buildFormData(data, serviceFields, false));
+        const formData = buildFormData(data, serviceFields, false);
+        await addStudio(formData);
+        toast.success("Studio created successfully");
+        queryClient.invalidateQueries({ queryKey: ["studios-agency"] });
       }
-    } catch (error) {
+      setPanelOpen(false);
+      setEditingStudio(null);
+    } catch (error: any) {
       console.error(error);
+      toast.error(error?.message || "Failed to save studio. Please try again.");
     }
-    setPanelOpen(false);
-    setEditingStudio(null);
   };
 
   // if (isLoading) return <div>Loading...</div>;
@@ -123,7 +128,8 @@ export const StudiosView = ({
 
   const handleEditStudio = (studio: any) => {
     setEditingStudio(studio);
-    const type = studio?.rental_item?.category?.name?.split(" ")?.[0] as StudioType;
+    const categoryCode = studio?.rental_item?.category?.code;
+    const type = categoryCode ? mapToStudioType[categoryCode] : null;
     if (type) {
       setStudioType(type);
     }
