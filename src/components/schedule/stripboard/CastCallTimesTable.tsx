@@ -129,11 +129,11 @@ export default function CastCallTimesTable({
                     </div>
                   </td>
                   <td className="border-b border-r border-gray-800 px-1 py-1 text-center text-xs text-gray-500 font-mono p-0">
-                    <input value={row.pickup} onChange={(e) => onUpdateRow(row.id, "pickup", e.target.value)}
+                    <input type="time" value={row.pickup} onChange={(e) => onUpdateRow(row.id, "pickup", e.target.value)}
                       className="w-full h-full px-1 py-1 text-center bg-transparent focus:bg-blue-50 focus:outline-none font-mono text-gray-500 text-[14px]" />
                   </td>
                   <td className="border-b border-r border-gray-800 px-1 py-1 text-center font-bold text-xs font-mono p-0">
-                    <input value={row.onSet} onChange={(e) => onUpdateRow(row.id, "onSet", e.target.value)}
+                    <input type="time" value={row.onSet} onChange={(e) => onUpdateRow(row.id, "onSet", e.target.value)}
                       className="w-full h-full px-1 py-1 text-center bg-transparent focus:bg-blue-50 focus:outline-none font-mono font-bold text-gray-900 text-[14px]" />
                   </td>
                   <td className="border-b border-r border-gray-800 px-1 py-1 text-center">
