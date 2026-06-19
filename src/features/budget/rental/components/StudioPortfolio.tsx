@@ -57,7 +57,7 @@ export function StudioPortfolio({ product, onBack }: StudioPortfolioProps) {
   const [projectSearchQuery, setProjectSearchQuery] = useState("");
 
   const { data: productDetails, isLoading } = useAssetDetails(product?.id);
-  const agencyDetails = productDetails?.agency_details;
+  const agencyDetails = productDetails?.details?.agency_details || productDetails?.agency_details;
 
   const isDI = product?.subType === "DI/Color";
   const projects = isDI ? diProjects : audioProjects;
@@ -80,7 +80,14 @@ export function StudioPortfolio({ product, onBack }: StudioPortfolioProps) {
     twitter: agencyDetails?.twitter,
   };
 
-  const apiFilmography = agencyDetails?.filmography || [];
+  // The backend API response has a typo key "flimography" inside the details object.
+  // We check both the typo and the correct spelling at the details and agency_details levels.
+  const apiFilmography =
+    productDetails?.details?.flimography ||
+    productDetails?.details?.filmography ||
+    agencyDetails?.flimography ||
+    agencyDetails?.filmography ||
+    [];
 
   const handleShare = () => {
     if (typeof window !== "undefined") {
