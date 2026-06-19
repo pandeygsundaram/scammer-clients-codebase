@@ -89,6 +89,13 @@ export function StudioPortfolio({ product, onBack }: StudioPortfolioProps) {
     agencyDetails?.filmography ||
     [];
 
+  const apiTeam =
+    productDetails?.details?.team ||
+    agencyDetails?.team ||
+    productDetails?.details?.team_members ||
+    agencyDetails?.team_members ||
+    [];
+
   const handleShare = () => {
     if (typeof window !== "undefined") {
       navigator.clipboard.writeText(window.location.href);
@@ -432,7 +439,7 @@ export function StudioPortfolio({ product, onBack }: StudioPortfolioProps) {
                 <div>
                   <h4 className="font-bold text-sm text-zinc-900 leading-tight">Main Warehouse</h4>
                   <p className="text-xs text-zinc-500 mt-1 leading-relaxed">
-                    {agencyDetails?.address || productDetails?.details?.city?.name || "Plot No. 88, Film Nagar, Jubilee Hills, Hyderabad"}
+                    {agencyDetails?.address || productDetails?.details?.city?.name || "Address not provided"}
                   </p>
                   <button
                     onClick={() => toast.info("Showing map view...")}
@@ -700,66 +707,85 @@ export function StudioPortfolio({ product, onBack }: StudioPortfolioProps) {
       )} */}
 
       <TabsContent value="team" className="w-full mt-0 focus-visible:outline-none">
-        <div className="w-full bg-white rounded-[24px] border border-zinc-200/80 shadow-sm p-6 md:p-8 mt-2 animate-in fade-in duration-300">
-          <div className="flex items-center gap-2.5 mb-2">
-            <div className="w-1.5 h-6 bg-blue-600 rounded-full"></div>
-            <h3 className="text-xl font-bold text-zinc-950">Meet the Team</h3>
-          </div>
-          <p className="text-xs text-zinc-500 mb-6 pl-4">
-            The experts managing your production needs.
-          </p>
+        {(() => {
+          const activeTeam = apiTeam.length > 0
+            ? apiTeam.map((member: any) => ({
+                name: member.name || member.full_name || "Unnamed Member",
+                role: member.role || member.designation || "Staff",
+                exp: member.exp || member.experience || "N/A",
+                image: member.image || member.avatar || member.profile_image || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=200&auto=format&fit=crop",
+              }))
+            : team;
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 pl-4">
-            {team.map((member, i) => (
-              <div
-                key={i}
-                className="bg-white rounded-[24px] border border-zinc-200 overflow-hidden flex flex-col hover:shadow-md transition-all group"
-              >
-                {/* Image */}
-                <div className="aspect-square w-full overflow-hidden bg-zinc-100 relative">
-                  <ImageWithFallback
-                    src={member.image}
-                    alt={member.name}
-                    className="w-full h-full object-cover group-hover:scale-102 transition-transform duration-500"
-                  />
-                </div>
+          return (
+            <div className="w-full bg-white rounded-[24px] border border-zinc-200/80 shadow-sm p-6 md:p-8 mt-2 animate-in fade-in duration-300">
+              <div className="flex items-center gap-2.5 mb-2">
+                <div className="w-1.5 h-6 bg-blue-600 rounded-full"></div>
+                <h3 className="text-xl font-bold text-zinc-950">Meet the Team</h3>
+              </div>
+              <p className="text-xs text-zinc-500 mb-6 pl-4">
+                The experts managing your production needs.
+              </p>
 
-                {/* Details */}
-                <div className="flex-1 p-5 flex flex-col justify-between">
-                  <div>
-                    <div className="flex justify-between items-center w-full gap-2">
-                      <h4 className="font-bold text-[16px] text-zinc-950 truncate">
-                        {member.name}
-                      </h4>
-                      <span className="text-[10px] font-bold text-zinc-500 border border-zinc-200 rounded-full px-2 py-0.5 whitespace-nowrap bg-zinc-50">
-                        {member.exp}
-                      </span>
-                    </div>
-                    <p className="text-xs text-zinc-500 font-medium mt-1">
-                      {member.role}
-                    </p>
-                  </div>
-
-                  <div>
-                    {/* Divider line */}
-                    <div className="h-px bg-zinc-100 my-4" />
-
-                    {/* Footer Row */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 pl-4">
+                {activeTeam.length > 0 ? (
+                  activeTeam.map((member: any, i: number) => (
                     <div
-                      onClick={() => toast.info(`Viewing profile for ${member.name}...`)}
-                      className="flex items-center justify-between text-xs font-semibold text-zinc-500 hover:text-zinc-800 transition-colors cursor-pointer"
+                      key={i}
+                      className="bg-white rounded-[24px] border border-zinc-200 overflow-hidden flex flex-col hover:shadow-md transition-all group"
                     >
-                      <span>View Profile</span>
-                      <div className="h-6 w-6 rounded-full bg-zinc-50 hover:bg-zinc-100 flex items-center justify-center border border-zinc-200 text-zinc-500 shadow-sm">
-                        <ChevronRight className="h-3.5 w-3.5" />
+                      {/* Image */}
+                      <div className="aspect-square w-full overflow-hidden bg-zinc-100 relative">
+                        <ImageWithFallback
+                          src={member.image}
+                          alt={member.name}
+                          className="w-full h-full object-cover group-hover:scale-102 transition-transform duration-500"
+                        />
+                      </div>
+
+                      {/* Details */}
+                      <div className="flex-1 p-5 flex flex-col justify-between">
+                        <div>
+                          <div className="flex justify-between items-center w-full gap-2">
+                            <h4 className="font-bold text-[16px] text-zinc-950 truncate">
+                              {member.name}
+                            </h4>
+                            <span className="text-[10px] font-bold text-zinc-500 border border-zinc-200 rounded-full px-2 py-0.5 whitespace-nowrap bg-zinc-50">
+                              {member.exp}
+                            </span>
+                          </div>
+                          <p className="text-xs text-zinc-500 font-medium mt-1">
+                            {member.role}
+                          </p>
+                        </div>
+
+                        <div>
+                          {/* Divider line */}
+                          <div className="h-px bg-zinc-100 my-4" />
+
+                          {/* Footer Row */}
+                          <div
+                            onClick={() => toast.info(`Viewing profile for ${member.name}...`)}
+                            className="flex items-center justify-between text-xs font-semibold text-zinc-500 hover:text-zinc-800 transition-colors cursor-pointer"
+                          >
+                            <span>View Profile</span>
+                            <div className="h-6 w-6 rounded-full bg-zinc-50 hover:bg-zinc-100 flex items-center justify-center border border-zinc-200 text-zinc-500 shadow-sm">
+                              <ChevronRight className="h-3.5 w-3.5" />
+                            </div>
+                          </div>
+                        </div>
                       </div>
                     </div>
+                  ))
+                ) : (
+                  <div className="text-center py-10 text-zinc-400 text-sm col-span-full">
+                    No team members listed.
                   </div>
-                </div>
+                )}
               </div>
-            ))}
-          </div>
-        </div>
+            </div>
+          );
+        })()}
       </TabsContent>
 
       {/* {activeTab === "reviews" && (
