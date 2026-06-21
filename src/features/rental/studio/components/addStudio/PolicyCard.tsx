@@ -27,7 +27,7 @@ export const PolicyCard = ({ policy, setPolicies }: PolicyCardProps) => {
   return (
     <>
       {policy.isEditing ? (
-        <div className="space-y-2">
+        <div className="space-y-3">
           <div className="flex items-center gap-2">
             <Input
               value={policy.heading}
@@ -35,31 +35,31 @@ export const PolicyCard = ({ policy, setPolicies }: PolicyCardProps) => {
                 updatePolicy(policy.id, "heading", e.target.value)
               }
               placeholder="Policy heading"
-              className="h-8 text-[13px] font-semibold flex-1 focus-visible:ring-[#007FFF]"
+              className="h-9 text-[13px] font-semibold flex-1 focus-visible:ring-[#007FFF] border-zinc-200 rounded-lg shadow-sm"
             />
             <Button
               type="button"
               variant="ghost"
               size="icon"
-              className="h-8 w-8 text-zinc-400 hover:text-red-500 hover:bg-red-50 rounded-md shrink-0"
+              className="h-9 w-9 text-zinc-400 hover:text-zinc-600 hover:bg-zinc-100 rounded-md shrink-0"
               onClick={() => deletePolicy(policy.id)}
             >
-              <Trash2 className="h-3.5 w-3.5" />
+              <Trash2 className="h-4 w-4" />
             </Button>
             <Button
               type="button"
               size="icon"
-              className="h-8 w-8 bg-[#007FFF] hover:bg-[#0066CC] rounded-md shrink-0"
+              className="h-9 w-9 bg-[#007FFF] hover:bg-[#0066CC] rounded-lg shrink-0 text-white shadow-sm"
               onClick={() => updatePolicy(policy.id, "isEditing", false)}
             >
-              <Check className="h-3.5 w-3.5" />
+              <Check className="h-4 w-4" />
             </Button>
           </div>
           <Textarea
             value={policy.details}
             onChange={(e) => updatePolicy(policy.id, "details", e.target.value)}
-            placeholder="Policy details..."
-            className="min-h-[50px] text-[12px] focus-visible:ring-[#007FFF]"
+            placeholder="Enter policy details..."
+            className="min-h-[60px] text-[13px] bg-[#F3F3F5] border border-transparent focus-visible:!border-[#007FFF] focus-visible:!ring-0 focus-visible:!ring-offset-0 outline-none focus:outline-none rounded-lg resize-none p-3 placeholder:text-zinc-600 shadow-none"
           />
         </div>
       ) : (

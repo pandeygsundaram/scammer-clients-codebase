@@ -48,8 +48,11 @@ export const BasicInfo = ({
   studioType,
   setSelectedIntegrations,
 }: BasicInfoProps) => {
-  const { data: cities } = useGetCities();
   const { data: states } = useGetStates();
+
+  const statesData = Array.isArray(states) ? states : (states?.data?.results || states?.data || []);
+  const selectedStateObj = statesData.find((s: any) => s.id === form?.studioState);
+  const availableCities = selectedStateObj?.cities || [];
 
   const toggleIntegration = (val: string) => {
     setSelectedIntegrations((prev) =>
@@ -67,8 +70,13 @@ export const BasicInfo = ({
 
   const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
+    const remainingSlots = 12 - photos.length;
 
-    const newPhotos = files.map((file) => ({
+    if (remainingSlots <= 0) return;
+
+    const allowedFiles = files.slice(0, remainingSlots);
+
+    const newPhotos = allowedFiles.map((file) => ({
       id: crypto.randomUUID(),
       name: file.name,
       url: URL.createObjectURL(file),
@@ -103,14 +111,14 @@ export const BasicInfo = ({
                   <Select
                     value={form?.studioState}
                     onValueChange={(value) =>
-                      setForm({ ...form, studioState: value })
+                      setForm({ ...form, studioState: value, location: "" })
                     }
                   >
                     <SelectTrigger className="h-9 text-[13px] focus:ring-[#007FFF]">
                       <SelectValue placeholder="Select state" />
                     </SelectTrigger>
                     <SelectContent className="z-[200]">
-                      {states?.data?.results?.map(
+                      {statesData?.map(
                         (item: { id: string; name: string }) => {
                           return (
                             <SelectItem key={item?.id} value={item?.id}>
@@ -131,12 +139,13 @@ export const BasicInfo = ({
                     onValueChange={(value) =>
                       setForm({ ...form, location: value })
                     }
+                    disabled={!form?.studioState}
                   >
                     <SelectTrigger className="h-9 text-[13px] focus:ring-[#007FFF]">
                       <SelectValue placeholder="Select city" />
                     </SelectTrigger>
                     <SelectContent className="z-[200]">
-                      {cities?.data?.results?.map(
+                      {availableCities?.map(
                         (item: { id: string; name: string }) => {
                           return (
                             <SelectItem key={item?.id} value={item?.id}>
@@ -276,7 +285,7 @@ export const BasicInfo = ({
                       <button
                         key={s}
                         type="button"
-                        onClick={() => setFeatures((prev) => [...prev, s])}
+                        onClick={() => setFeatureInput(s)}
                         className="inline-flex items-center gap-1 rounded-full border border-dashed border-zinc-300 bg-white px-2.5 py-1 text-[10px] text-zinc-500 hover:border-[#007FFF] hover:text-[#007FFF] hover:bg-[#007FFF]/5 transition-colors"
                       >
                         <Plus className="h-2.5 w-2.5" />
@@ -328,8 +337,24 @@ export const BasicInfo = ({
             {/* Gallery Section */}
             <div>
               <div className="pt-6 border-t border-zinc-100 space-y-3">
-                <div className="flex items-center gap-2">
-                  <Label className="text-[14px]">Gallery</Label>
+                <div className="flex items-center justify-between">
+                  <div className="space-y-1">
+                    <h3 className="text-[15px] font-semibold text-[#1B242D]">
+                      Professional Gallery
+                    </h3>
+                    <p className="text-[13px] text-slate-500">
+                      Showcase your best headshots and production stills.
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <span className="text-[11px] font-semibold text-slate-500 tracking-wider uppercase">
+                      COUNT
+                    </span>
+                    <div className="flex items-center gap-1 text-[13px] font-medium text-slate-500 bg-[#F3F4F6] px-3 py-1.5 rounded-full">
+                      <span className="text-[#1B242D] font-bold text-[15px]">{photos.length}</span>
+                      <span>/ 12</span>
+                    </div>
+                  </div>
                 </div>
 
                 <div>
@@ -340,14 +365,19 @@ export const BasicInfo = ({
                     accept="image/*"
                     onChange={handlePhotoUpload}
                     className="hidden"
+                    disabled={photos.length >= 12}
                   />
 
                   <button
                     type="button"
+                    disabled={photos.length >= 12}
                     onClick={() =>
                       document.getElementById("gallery-upload")?.click()
                     }
-                    className="group relative flex w-full items-center justify-center gap-4 rounded-xl border border-dashed border-zinc-300 bg-white py-6 px-4 transition-all hover:border-[#007FFF] hover:bg-[#007FFF]/[0.02] hover:shadow-sm"
+                    className={cn(
+                      "group relative flex w-full items-center justify-center gap-4 rounded-xl border border-dashed border-zinc-300 bg-white py-6 px-4 transition-all hover:border-[#007FFF] hover:bg-[#007FFF]/[0.02] hover:shadow-sm",
+                      photos.length >= 12 ? "opacity-50 cursor-not-allowed pointer-events-none" : ""
+                    )}
                   >
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-zinc-50 text-zinc-400 ring-1 ring-zinc-200/50 group-hover:bg-[#007FFF]/10 group-hover:text-[#007FFF] group-hover:ring-[#007FFF]/20 transition-all">
                       <Upload className="h-5 w-5" />

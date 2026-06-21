@@ -17,8 +17,7 @@ import {
 import { serviceConfig } from "../../config/addStudio";
 import { StudioType } from "../../types/addStudio";
 import { cn } from "@/lib/utils";
-import { Calendar } from "@/features/cast-crew/components/Settings/settings/profile/DateField";
-
+import { Calendar } from "lucide-react";
 export const BookingFormView = ({ services, studioType }: any) => {
   const enabledServices = serviceConfig[studioType as StudioType].filter(
     (sc) => services[sc.key]?.enabled,
@@ -62,7 +61,6 @@ export const BookingFormView = ({ services, studioType }: any) => {
   }
   return (
     <>
-      return (
       <div className="px-4 py-4 space-y-4">
         {/* ── SELECT SERVICE ── */}
         <div>
@@ -588,7 +586,6 @@ export const BookingFormView = ({ services, studioType }: any) => {
           </div>
         )}
       </div>
-      );
     </>
   );
 };

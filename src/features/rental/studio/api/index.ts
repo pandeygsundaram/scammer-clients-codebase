@@ -70,7 +70,7 @@ export const updateStudio = async (body: FormData, id: string) => {
   const token = await getAuthToken();
 
   const res = await axios.patch(
-    `${DJANGO_BASE}/api/rental/rental-details/${id}/basic-details`,
+    `${process.env.NEXT_PUBLIC_DJANGO_BASE_URL}/api/rental/rental-details/${id}/basic-details/`,
     body,
     {
       headers: {
@@ -102,7 +102,7 @@ export const getStates = async () => {
   const token = await getAuthToken();
 
   const response = await axios.get(
-    `${process.env.NEXT_PUBLIC_DJANGO_BASE_URL}/api/hoarding/state-list/`,
+    `${process.env.NEXT_PUBLIC_DJANGO_BASE_URL}/api/hoarding/state-list/?paginate=false`,
     {
       headers: {
         "Content-Type": "application/json",

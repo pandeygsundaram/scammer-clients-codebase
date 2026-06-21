@@ -210,26 +210,12 @@ export const buildFormData = (data: any, serviceFields: any, isEdit = false): Fo
   const formData = new FormData();
 
   // 🟢 Basic Details
-  if (isEdit) {
-    formData.append(
-      "rental_item",
-      JSON.stringify({
-        category: data.studioType,
-        services: data.subType,
-        name: data.name,
-        description: data.about,
-        city: data.location,
-        state: data.studioState,
-      }),
-    );
-  } else {
-    formData.append("rental_item[category]", data.studioType);
-    formData.append("rental_item[services]", JSON.stringify(data.subType));
-    formData.append("rental_item[name]", data.name);
-    formData.append("rental_item[description]", data.about);
-    formData.append("rental_item[city]", data.location);
-    formData.append("rental_item[state]", data.studioState);
-  }
+  formData.append("rental_item[category]", data.studioType);
+  formData.append("rental_item[services]", JSON.stringify(data.subType));
+  formData.append("rental_item[name]", data.name);
+  formData.append("rental_item[description]", data.about);
+  formData.append("rental_item[city]", data.location);
+  formData.append("rental_item[state]", data.studioState);
   formData.append("response_time", data.responseTime);
   formData.append("established_year", data.establishedYear);
 
@@ -239,20 +225,18 @@ export const buildFormData = (data: any, serviceFields: any, isEdit = false): Fo
 
   // 🔵 Layouts (equipmentSections → layouts[])
   data.equipmentSections.forEach((section: any, i: number) => {
-    const layout = {
-      name: section.title,
-      description: section.description || "",
-      field_data: section.fields.reduce(
-        (acc: Record<string, string>, f: any) => {
-          acc[f.label] = f.value;
-          return acc;
-        },
-        {},
-      ),
-      is_active: true,
-    };
+    const fieldData = section.fields.reduce(
+      (acc: Record<string, string>, f: any) => {
+        acc[f.label] = f.value;
+        return acc;
+      },
+      {},
+    );
 
-    formData.append(`layouts[${i}]`, JSON.stringify(layout));
+    formData.append(`layouts[${i}][name]`, section.title);
+    formData.append(`layouts[${i}][description]`, section.description || "");
+    formData.append(`layouts[${i}][field_data]`, JSON.stringify(fieldData));
+    formData.append(`layouts[${i}][is_active]`, "true");
   });
 
   let imageIndex = 0;
@@ -280,7 +264,10 @@ export const buildFormData = (data: any, serviceFields: any, isEdit = false): Fo
         (rate: any) => rate?.unit === type,
       )?.[0]?.id;
 
-    formData.append(`pricing[${pricingIndex}][service]`, requiredService?.id);
+    const serviceId = requiredService?.id || service.serviceId;
+    if (serviceId) {
+      formData.append(`pricing[${pricingIndex}][service]`, serviceId);
+    }
 
     // Full package
     if (service.fullPackagePrice) {

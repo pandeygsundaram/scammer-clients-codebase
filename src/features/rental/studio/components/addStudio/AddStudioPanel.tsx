@@ -206,6 +206,8 @@ export const AddStudioPanel = ({
 
       // GST Slab
       setGstSlab(editingStudio?.rental_item?.gst_slab || editingStudio?.gst_slab || editingStudio?.gst || null);
+      // const rawGst = editingStudio?.rental_item?.gst_slab ?? editingStudio?.gst_slab ?? editingStudio?.gst;
+      // setGstSlab(rawGst !== null && rawGst !== undefined && rawGst !== "" ? String(rawGst) : null);
 
       // Integrations / tags mapping
       let tagsVal = editingStudio?.tags || editingStudio?.rental_item?.tags || [];
@@ -299,6 +301,7 @@ export const AddStudioPanel = ({
           initialServices[code] = {
             ...initialServices[code],
             enabled: true,
+            // serviceId: sr.service?.id,
             hourlyRate: hourlyRateObj ? String(hourlyRateObj.price || "") : "",
             dayShiftRate: dayShiftRateObj ? String(dayShiftRateObj.price || "") : "",
             perMinuteRate: perMinuteRateObj ? String(perMinuteRateObj.price || "") : "",
