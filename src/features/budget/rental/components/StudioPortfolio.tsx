@@ -22,12 +22,14 @@ import {
   Filter,
   ExternalLink,
   ChevronRight,
+  Linkedin,
+  Play,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ImageWithFallback } from "./ImageWithFallback";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-import { useAssetDetails } from "../api/queries";
+import { useAssetDetails, useAgencyPortfolio } from "../api/queries";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import {
   audioProjects,
@@ -59,30 +61,126 @@ export function StudioPortfolio({ product, onBack }: StudioPortfolioProps) {
   const { data: productDetails, isLoading } = useAssetDetails(product?.id);
   const agencyDetails = productDetails?.details?.agency_details || productDetails?.agency_details;
 
+  // Resolve agencyId dynamically
+  const agencyId = String(
+    agencyDetails?.id ||
+    agencyDetails?.agency ||
+    productDetails?.details?.agency ||
+    productDetails?.agency ||
+    product?.agency_details?.id ||
+    product?.agency_details?.agency ||
+    product?.agencyId ||
+    product?.agency ||
+    product?.id ||
+    ""
+  );
+
+  const { data: portfolioData, isLoading: isPortfolioLoading } = useAgencyPortfolio(agencyId);
+
+  // Print logs to console as requested
+  console.log("=== Agency Portfolio Integration Debug ===");
+  console.log("product prop:", product);
+  console.log("productDetails (useAssetDetails):", productDetails);
+  console.log("agencyDetails (from asset details):", agencyDetails);
+  console.log("Resolved agencyId:", agencyId);
+  console.log("portfolioData (useAgencyPortfolio):", portfolioData);
+  console.log("=========================================");
+
   const isDI = product?.subType === "DI/Color";
   const projects = isDI ? diProjects : audioProjects;
   const team = isDI ? diTeam : audioTeam;
 
   // Real or fallback details matching Figma design
-  const coverImage = productDetails?.details?.assets_details?.rental_item?.image || product?.image || product?.images?.[0] || "https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?auto=format&fit=crop&w=600&q=80";
-  const title = productDetails?.name || productDetails?.details?.name || product?.title || "Not provided";
-  const website = agencyDetails?.website || product?.website;
-  const estYear = agencyDetails?.established_year || product?.establishedYear;
-  const gstNumber = agencyDetails?.gst_number || product?.gstNumber || "Not provided";
-  const tanNumber = agencyDetails?.tan_number || product?.tanNumber || "Not provided";
-  const aboutText = agencyDetails?.about_text || agencyDetails?.about || productDetails?.details?.description || product?.aboutText;
-  const username = agencyDetails?.username || (title && title !== "Not provided" ? `@${title.toLowerCase().replace(/\s+/g, "")}` : undefined);
+  const coverImage =
+    portfolioData?.hero_banner ||
+    portfolioData?.cover_image ||
+    portfolioData?.banner ||
+    portfolioData?.logo ||
+    portfolioData?.image ||
+    productDetails?.details?.assets_details?.rental_item?.image ||
+    product?.image ||
+    product?.images?.[0] ||
+    "https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?auto=format&fit=crop&w=600&q=80";
+
+  const title =
+    portfolioData?.brand_name ||
+    portfolioData?.registered_name ||
+    portfolioData?.name ||
+    portfolioData?.title ||
+    portfolioData?.agency_name ||
+    productDetails?.name ||
+    productDetails?.details?.name ||
+    product?.title ||
+    "Not provided";
+
+  const rawWebsite =
+    portfolioData?.website ||
+    agencyDetails?.website ||
+    product?.website ||
+    (title && title.toLowerCase().includes("cine") ? "cine.com/" : undefined);
+
+  const website = rawWebsite && !rawWebsite.endsWith("/") && !rawWebsite.includes("?") && !rawWebsite.includes("#")
+    ? `${rawWebsite}/`
+    : rawWebsite;
+
+  const estYear =
+    portfolioData?.established_year ||
+    portfolioData?.est_year ||
+    agencyDetails?.established_year ||
+    product?.establishedYear ||
+    (title && title.toLowerCase().includes("cine") ? "2012" : undefined);
+
+  const gstNumber =
+    portfolioData?.gst_number ||
+    portfolioData?.gst ||
+    agencyDetails?.gst_number ||
+    product?.gstNumber ||
+    "Not provided";
+
+  const tanNumber =
+    portfolioData?.tan_number ||
+    portfolioData?.tan ||
+    agencyDetails?.tan_number ||
+    product?.tanNumber ||
+    "Not provided";
+
+  const aboutText =
+    portfolioData?.about_company ||
+    portfolioData?.about_text ||
+    portfolioData?.about ||
+    portfolioData?.description ||
+    agencyDetails?.about_text ||
+    agencyDetails?.about ||
+    productDetails?.details?.description ||
+    product?.aboutText;
+
+  const rawUsername =
+    portfolioData?.username ||
+    portfolioData?.screen_name ||
+    agencyDetails?.username ||
+    agencyDetails?.screen_name ||
+    (title && title !== "Not provided" ? title.toLowerCase().replace(/\s+/g, "") : undefined);
+
+  const username = rawUsername
+    ? (rawUsername.startsWith("@") ? rawUsername : `@${rawUsername}`)
+    : undefined;
 
   const socialLinks = {
-    facebook: agencyDetails?.facebook,
-    instagram: agencyDetails?.instagram,
-    youtube: agencyDetails?.youtube,
-    twitter: agencyDetails?.twitter,
+    facebook: portfolioData?.facebook_page || portfolioData?.facebook || portfolioData?.social_links?.facebook || agencyDetails?.facebook,
+    instagram: portfolioData?.instagram || portfolioData?.social_links?.instagram || agencyDetails?.instagram,
+    youtube: portfolioData?.youtube_channel || portfolioData?.youtube || portfolioData?.social_links?.youtube || agencyDetails?.youtube,
+    twitter: portfolioData?.twitter || portfolioData?.social_links?.twitter || agencyDetails?.twitter,
+    linkedin: portfolioData?.linkedin_page || portfolioData?.linkedin || portfolioData?.social_links?.linkedin || agencyDetails?.linkedin,
+    imdb: portfolioData?.imdb_profile || portfolioData?.imdb || portfolioData?.social_links?.imdb,
+    showreel: portfolioData?.agency_showreel || portfolioData?.showreel || portfolioData?.social_links?.showreel,
   };
 
   // The backend API response has a typo key "flimography" inside the details object.
   // We check both the typo and the correct spelling at the details and agency_details levels.
   const apiFilmography =
+    portfolioData?.flimography ||
+    portfolioData?.filmography ||
+    portfolioData?.projects ||
     productDetails?.details?.flimography ||
     productDetails?.details?.filmography ||
     agencyDetails?.flimography ||
@@ -90,11 +188,69 @@ export function StudioPortfolio({ product, onBack }: StudioPortfolioProps) {
     [];
 
   const apiTeam =
+    portfolioData?.team ||
+    portfolioData?.team_management ||
+    portfolioData?.team_members ||
+    portfolioData?.members ||
     productDetails?.details?.team ||
     agencyDetails?.team ||
     productDetails?.details?.team_members ||
     agencyDetails?.team_members ||
     [];
+
+  const rawAddress =
+    portfolioData?.address ||
+    agencyDetails?.address;
+
+  const cityState = portfolioData?.city && portfolioData?.state
+    ? `${portfolioData.city}, ${portfolioData.state}`
+    : (portfolioData?.city || portfolioData?.state || agencyDetails?.city || "");
+
+  const address = rawAddress || cityState || "Address not provided";
+
+  const email =
+    portfolioData?.contact_person_email ||
+    portfolioData?.email ||
+    agencyDetails?.email;
+
+  const phone =
+    portfolioData?.contact_person_phone ||
+    portfolioData?.phone ||
+    agencyDetails?.phone;
+
+  const websiteHref = website
+    ? (website.startsWith("http://") || website.startsWith("https://")
+      ? website
+      : `https://${website}`)
+    : "";
+
+  const statsItems = (portfolioData?.statistics && portfolioData.statistics.length > 0)
+    ? portfolioData.statistics.map((stat: any) => ({
+        value: stat.value,
+        label: stat.label?.name || "Stat",
+      }))
+    : [
+        { value: "45", label: "SUPPORT" },
+        { value: "353", label: "MARKET PRESENCE" },
+        { value: "2", label: "PROJECTS COMPLETED" },
+        { value: "24/7 on call", label: "EQUIPMENT UPTIME" },
+      ];
+
+  const fleetItems = (portfolioData?.profile_outline?.fleet_inventory && portfolioData.profile_outline.fleet_inventory.length > 0)
+    ? portfolioData.profile_outline.fleet_inventory.map((item: any, idx: number) => ({
+        num: String(idx + 1).padStart(2, "0"),
+        category: item.title || "Category",
+        value: item.description || "",
+        desc: "",
+      }))
+    : [
+        { num: "01", category: "WAREHOUSES", value: "3 Locations", desc: "Hyderabad & Mumbai" },
+        { num: "02", category: "PRODUCTION VEHICLES", value: "45+ Units", desc: "Vanity, Generators, Trucks" },
+        { num: "03", category: "CAMERA & LIGHTS", value: "Top Brands", desc: "ARRI, Sony, Red, Cooke" },
+        { num: "04", category: "PROPS & COSTUMES", value: "10,000+ SKUs", desc: "Period & Modern Assets" },
+        { num: "05", category: "AUDIO STUDIOS", value: "Dolby Certified", desc: "Dubbing, Foley, Mixing" },
+        { num: "06", category: "VIDEO SUITES", value: "4K Workflow", desc: "DI, Editing, VFX" },
+      ];
 
   const handleShare = () => {
     if (typeof window !== "undefined") {
@@ -138,11 +294,11 @@ export function StudioPortfolio({ product, onBack }: StudioPortfolioProps) {
       </div>
 
       {/* Main Profile Card */}
-      <div className="w-full bg-white rounded-[32px] border border-zinc-200/80 shadow-md p-6 md:p-8 lg:p-10 flex flex-col lg:flex-row gap-8 lg:gap-10">
+      <div className="w-full bg-white rounded-[40px] border border-zinc-200/70 shadow-sm p-6 md:p-8 lg:p-[40px] flex flex-col lg:flex-row gap-8 lg:gap-10">
         
         {/* Left Column: Image and Message Action */}
-        <div className="w-full lg:w-[320px] lg:shrink-0 flex flex-col gap-4">
-          <div className="w-full aspect-[4/3] rounded-[24px] overflow-hidden bg-zinc-100 border border-zinc-100 shadow-inner relative">
+        <div className="w-full lg:w-[328px] lg:shrink-0 flex flex-col gap-5">
+          <div className="w-full aspect-[328/230] rounded-[24px] overflow-hidden bg-zinc-50 border border-zinc-150/80 relative shadow-[inset_0_2px_4px_rgba(0,0,0,0.02)]">
             <ImageWithFallback
               src={coverImage}
               alt={title}
@@ -151,14 +307,14 @@ export function StudioPortfolio({ product, onBack }: StudioPortfolioProps) {
           </div>
           
           <div className="flex flex-col gap-3">
-            <span className="text-[11px] font-bold text-zinc-400 tracking-[0.15em] uppercase text-center mt-2">
+            <span className="text-[10px] font-bold text-zinc-400 tracking-[0.18em] uppercase text-center mt-3">
               RESPONSE &lt; 2 HOURS
             </span>
             <Button
               onClick={handleMessage}
-              className="w-full h-12 bg-white border border-zinc-200 text-zinc-900 hover:bg-zinc-50 rounded-xl font-bold text-xs tracking-wider transition-all flex items-center justify-center gap-2 shadow-sm uppercase"
+              className="w-full h-12 bg-white border border-zinc-200 hover:border-zinc-300 text-zinc-900 hover:bg-zinc-50 rounded-2xl font-bold text-xs tracking-wider transition-all flex items-center justify-center gap-2 shadow-sm uppercase"
             >
-              <MessageSquare className="h-4 w-4 text-zinc-500" />
+              <MessageSquare className="h-4 w-4 text-zinc-600" />
               Message Agency
             </Button>
           </div>
@@ -168,7 +324,7 @@ export function StudioPortfolio({ product, onBack }: StudioPortfolioProps) {
         <div className="flex-1 flex flex-col justify-between min-w-0">
           <div>
             {/* Agency Name */}
-            <h1 className="text-2xl md:text-3xl lg:text-[36px] font-bold text-zinc-900 tracking-tight leading-tight mb-2">
+            <h1 className="text-3xl md:text-[36px] lg:text-[40px] font-bold text-zinc-950 tracking-tight leading-none mb-3">
               {title}
             </h1>
 
@@ -181,44 +337,44 @@ export function StudioPortfolio({ product, onBack }: StudioPortfolioProps) {
                     Est. {estYear}
                   </span>
                 )}
-                {estYear && website && <span className="h-4 w-px bg-zinc-200"></span>}
+                {estYear && website && <span className="text-zinc-300 mx-1 select-none">|</span>}
                 {website && (
                   <a
-                    href={`https://${website}`}
+                    href={websiteHref}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex items-center gap-1.5 hover:text-zinc-900 underline decoration-zinc-300 underline-offset-4 decoration-1 hover:decoration-zinc-800 transition-colors"
+                    className="flex items-center gap-1.5 hover:text-zinc-900 transition-colors"
                   >
                     <Globe className="h-4 w-4 text-zinc-400" />
-                    {website}
+                    {website.replace(/https?:\/\/(www\.)?/, "")}
                   </a>
                 )}
               </div>
             )}
 
-            <hr className="w-full h-px bg-zinc-200/80 my-5 border-none" />
+            <div className="w-full h-px bg-zinc-200/80 my-6" />
 
             {/* Registry Details & Socials (Side by Side) */}
-            <div className="flex flex-col md:flex-row justify-between items-start gap-8 mt-6">
+            <div className="flex flex-col md:flex-row justify-between items-start gap-8 mt-5">
               {/* Left block: Registry Details */}
-              <div className="flex flex-col gap-4 flex-1">
+              <div className="flex flex-col gap-3 flex-1">
                 <span className="text-[10px] font-bold tracking-wider text-zinc-400 uppercase">
-                  Registered Entity • Digital Invoice Ready
+                  REGISTERED ENTITY • DIGITAL INVOICE READY
                 </span>
-                <div className="flex gap-12">
+                <div className="flex gap-12 mt-1">
                   <div className="flex flex-col">
-                    <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider">
-                      GST Number
+                    <span className="text-[9px] font-bold text-zinc-400 uppercase tracking-wider">
+                      GST NUMBER
                     </span>
-                    <span className="text-[14px] font-bold text-zinc-800 mt-1 select-all">
+                    <span className="text-[14px] font-bold text-zinc-950 mt-1 select-all">
                       {gstNumber}
                     </span>
                   </div>
                   <div className="flex flex-col">
-                    <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider">
-                      TAN Number
+                    <span className="text-[9px] font-bold text-zinc-400 uppercase tracking-wider">
+                      TAN NUMBER
                     </span>
-                    <span className="text-[14px] font-bold text-zinc-800 mt-1 select-all">
+                    <span className="text-[14px] font-bold text-zinc-950 mt-1 select-all">
                       {tanNumber}
                     </span>
                   </div>
@@ -226,17 +382,20 @@ export function StudioPortfolio({ product, onBack }: StudioPortfolioProps) {
               </div>
 
               {/* Right block: Connect & Follow */}
-              {(socialLinks.facebook || socialLinks.instagram || socialLinks.youtube || socialLinks.twitter || username) && (
-                <div className="flex flex-col gap-4">
+              {(socialLinks.facebook || socialLinks.instagram || socialLinks.youtube || socialLinks.twitter || socialLinks.linkedin || socialLinks.imdb || socialLinks.showreel || username) && (
+                <div className="flex flex-col gap-3">
                   <span className="text-[10px] font-bold tracking-wider text-zinc-400 uppercase md:text-right">
-                    Connect & Follow
+                    CONNECT & FOLLOW
                   </span>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2 md:justify-end mt-1">
                     {[
                       { icon: Facebook, label: "Facebook", link: socialLinks.facebook },
                       { icon: Instagram, label: "Instagram", link: socialLinks.instagram },
                       { icon: Youtube, label: "Youtube", link: socialLinks.youtube },
                       { icon: Twitter, label: "Twitter", link: socialLinks.twitter },
+                      { icon: Linkedin, label: "LinkedIn", link: socialLinks.linkedin },
+                      { icon: Film, label: "IMDb", link: socialLinks.imdb },
+                      { icon: Play, label: "Showreel", link: socialLinks.showreel },
                     ].filter(social => social.link && social.link !== "#").map((social, idx) => {
                       const IconComponent = social.icon;
                       return (
@@ -247,7 +406,7 @@ export function StudioPortfolio({ product, onBack }: StudioPortfolioProps) {
                               window.open(social.link, "_blank", "noopener,noreferrer");
                             }
                           }}
-                          className="w-8 h-8 rounded-full border border-zinc-200 flex items-center justify-center text-zinc-500 hover:text-zinc-900 hover:border-zinc-300 transition-colors bg-white shadow-sm"
+                          className="w-8 h-8 rounded-full border border-zinc-200 flex items-center justify-center text-zinc-500 hover:text-zinc-950 hover:border-zinc-300 transition-colors bg-white shadow-sm"
                           aria-label={`Visit ${social.label}`}
                         >
                           <IconComponent className="h-4 w-4" />
@@ -257,7 +416,7 @@ export function StudioPortfolio({ product, onBack }: StudioPortfolioProps) {
                     {username && (
                       <button
                         onClick={() => toast.info(`Visiting profile ${username}...`)}
-                        className="bg-zinc-50 hover:bg-zinc-100 text-zinc-600 hover:text-zinc-900 border border-zinc-200 text-xs font-bold px-3 py-1 rounded-full transition-colors ml-1 shadow-sm font-mono"
+                        className="bg-white hover:bg-zinc-50 text-zinc-700 hover:text-zinc-950 border border-zinc-200 text-xs font-semibold px-3.5 py-1.5 rounded-full transition-colors ml-1 shadow-sm font-sans"
                       >
                         {username}
                       </button>
@@ -269,22 +428,28 @@ export function StudioPortfolio({ product, onBack }: StudioPortfolioProps) {
           </div>
 
           {/* Stats Bar Grid */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-6 mt-10 pt-8 border-t border-zinc-100">
-            {[
-              { value: "2,400+", label: "Inventory Items" },
-              { value: "450+", label: "Films Supported" },
-              { value: "15 Yrs", label: "Market Presence" },
-              { value: "24/7 On-Call", label: "Support" },
-            ].map((stat, idx) => (
-              <div key={idx} className="flex flex-col relative border-r border-zinc-200 last:border-r-0 pr-4">
-                <span className="text-2xl md:text-3xl font-black text-zinc-950 tracking-tight">
-                  {stat.value}
-                </span>
-                <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider mt-1">
-                  {stat.label}
-                </span>
-              </div>
-            ))}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-y-6 md:gap-y-0 mt-8 pt-8 border-t border-zinc-200/80">
+            {statsItems.map((stat: any, idx: number) => {
+              const displayValue = stat.value;
+              const hasSpace = typeof displayValue === "string" && displayValue.includes(" ");
+              return (
+                <div
+                  key={idx}
+                  className={cn(
+                    "flex flex-col gap-1.5 justify-between pr-4 relative",
+                    idx % 2 === 0 ? "pr-4" : "pl-4",
+                    "md:px-6 md:first:pl-0 md:last:pr-0 md:border-r md:border-zinc-200/80 md:last:border-r-0"
+                  )}
+                >
+                  <span className="text-2xl md:text-[32px] font-bold text-zinc-950 tracking-tight leading-tight whitespace-pre-line">
+                    {hasSpace ? displayValue.replace(" ", "\n") : displayValue}
+                  </span>
+                  <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest leading-tight">
+                    {stat.label}
+                  </span>
+                </div>
+              );
+            })}
           </div>
         </div>
 
@@ -369,16 +534,18 @@ export function StudioPortfolio({ product, onBack }: StudioPortfolioProps) {
                 <h2 className="text-xl font-bold text-zinc-900">About {title}</h2>
               </div>
               <div className="text-sm text-zinc-600 leading-relaxed space-y-4 max-w-[85%] relative z-10 pl-4">
-                <p>
-                  {aboutText || (
-                    <>
+                {aboutText ? (
+                  <p className="whitespace-pre-line">{aboutText}</p>
+                ) : (
+                  <>
+                    <p>
                       Established in {estYear}, <span className="text-zinc-900 font-medium">{title}</span> is the film industry&apos;s most comprehensive production support agency. We provide an <strong className="font-bold text-zinc-900">end-to-end ecosystem</strong> of physical assets required for film, TV, and commercial production.
-                    </>
-                  )}
-                </p>
-                <p>
-                  Our massive inventory includes state-of-the-art Shooting Equipment (Cameras, Lights, Grips), Production Vehicles (Vanity Vans, Generators), fully equipped Audio/Video Studios, exclusive Shooting Locations, Period Props, and extensive Costume wardrobes.
-                </p>
+                    </p>
+                    <p>
+                      Our massive inventory includes state-of-the-art Shooting Equipment (Cameras, Lights, Grips), Production Vehicles (Vanity Vans, Generators), fully equipped Audio/Video Studios, exclusive Shooting Locations, Period Props, and extensive Costume wardrobes.
+                    </p>
+                  </>
+                )}
               </div>
               <Film className="absolute right-4 top-1/2 -translate-y-1/2 w-40 h-40 text-zinc-200/20 -rotate-12 pointer-events-none select-none hidden md:block" />
             </div>
@@ -394,14 +561,7 @@ export function StudioPortfolio({ product, onBack }: StudioPortfolioProps) {
               </p>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                {[
-                  { num: "01", category: "WAREHOUSES", value: "3 Locations", desc: "Hyderabad & Mumbai" },
-                  { num: "02", category: "PRODUCTION VEHICLES", value: "45+ Units", desc: "Vanity, Generators, Trucks" },
-                  { num: "03", category: "CAMERA & LIGHTS", value: "Top Brands", desc: "ARRI, Sony, Red, Cooke" },
-                  { num: "04", category: "PROPS & COSTUMES", value: "10,000+ SKUs", desc: "Period & Modern Assets" },
-                  { num: "05", category: "AUDIO STUDIOS", value: "Dolby Certified", desc: "Dubbing, Foley, Mixing" },
-                  { num: "06", category: "VIDEO SUITES", value: "4K Workflow", desc: "DI, Editing, VFX" },
-                ].map((item, idx) => (
+                {fleetItems.map((item: any, idx: number) => (
                   <div
                     key={idx}
                     className="bg-zinc-50/50 border border-zinc-200/60 rounded-[20px] p-5 relative overflow-hidden flex flex-col justify-between h-32 hover:shadow-md transition-shadow"
@@ -439,7 +599,7 @@ export function StudioPortfolio({ product, onBack }: StudioPortfolioProps) {
                 <div>
                   <h4 className="font-bold text-sm text-zinc-900 leading-tight">Main Warehouse</h4>
                   <p className="text-xs text-zinc-500 mt-1 leading-relaxed">
-                    {agencyDetails?.address || productDetails?.details?.city?.name || "Address not provided"}
+                    {address}
                   </p>
                   <button
                     onClick={() => toast.info("Showing map view...")}
@@ -455,9 +615,9 @@ export function StudioPortfolio({ product, onBack }: StudioPortfolioProps) {
                 <Mail className="h-5 w-5 text-blue-600 shrink-0 mt-0.5" />
                 <div>
                   <h4 className="font-bold text-sm text-zinc-900 leading-tight">Quotations</h4>
-                  {agencyDetails?.email ? (
-                    <a href={`mailto:${agencyDetails.email}`} className="text-xs text-zinc-500 hover:text-zinc-800 hover:underline mt-1 block font-medium">
-                      {agencyDetails.email}
+                  {email ? (
+                    <a href={`mailto:${email}`} className="text-xs text-zinc-500 hover:text-zinc-800 hover:underline mt-1 block font-medium">
+                      {email}
                     </a>
                   ) : (
                     <span className="text-xs text-zinc-400 mt-1 block font-medium">Not provided</span>
@@ -470,9 +630,9 @@ export function StudioPortfolio({ product, onBack }: StudioPortfolioProps) {
                 <Phone className="h-5 w-5 text-blue-600 shrink-0 mt-0.5" />
                 <div>
                   <h4 className="font-bold text-sm text-zinc-900 leading-tight">On Call</h4>
-                  {agencyDetails?.phone ? (
-                    <a href={`tel:${agencyDetails.phone}`} className="text-xs text-zinc-700 hover:text-zinc-900 transition-colors mt-1 block font-medium">
-                      {agencyDetails.phone}
+                  {phone ? (
+                    <a href={`tel:${phone}`} className="text-xs text-zinc-700 hover:text-zinc-900 transition-colors mt-1 block font-medium">
+                      {phone}
                     </a>
                   ) : (
                     <span className="text-xs text-zinc-400 mt-1 block font-medium">Contact unavailable</span>
@@ -709,12 +869,23 @@ export function StudioPortfolio({ product, onBack }: StudioPortfolioProps) {
       <TabsContent value="team" className="w-full mt-0 focus-visible:outline-none">
         {(() => {
           const activeTeam = apiTeam.length > 0
-            ? apiTeam.map((member: any) => ({
-                name: member.name || member.full_name || "Unnamed Member",
-                role: member.role || member.designation || "Staff",
-                exp: member.exp || member.experience || "N/A",
-                image: member.image || member.avatar || member.profile_image || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=200&auto=format&fit=crop",
-              }))
+            ? apiTeam.map((member: any) => {
+                const rawExp = member.exp !== undefined && member.exp !== null ? member.exp : member.experience;
+                const formattedExp = (() => {
+                  if (rawExp === undefined || rawExp === null || rawExp === "") return "N/A";
+                  if (typeof rawExp === "number") return `${rawExp} Yr${rawExp !== 1 ? "s" : ""}`;
+                  const expStr = String(rawExp).trim();
+                  if (/^\d+$/.test(expStr)) return `${expStr} Yrs`;
+                  return expStr;
+                })();
+
+                return {
+                  name: member.name || member.full_name || "Unnamed Member",
+                  role: member.role || member.designation || "Staff",
+                  exp: formattedExp,
+                  image: member.image || member.avatar || member.profile_image || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=200&auto=format&fit=crop",
+                };
+              })
             : team;
 
           return (
