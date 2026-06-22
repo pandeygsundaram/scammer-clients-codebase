@@ -133,11 +133,13 @@ export function DocsEditor({
         </div>
       </div>
 
-      {/* Body — folder sidebar and the document column sit side by side, so
-          the "Folder structure" header and the "Document name" strip share a
-          row (matching the design). */}
-      <div className="flex min-h-0 flex-1">
-        {!collapsed ? sidebar : null}
+      {/* Body — the document column always spans the full width and stays
+          centered. The folder sidebar OVERLAYS the left gutter (absolute), so
+          opening/closing it never reflows or recenters the page. */}
+      <div className="relative flex min-h-0 flex-1">
+        {!collapsed ? (
+          <div className="absolute inset-y-0 left-0 z-20">{sidebar}</div>
+        ) : null}
 
         <div className="flex min-w-0 flex-1 flex-col">
           {/* Strip 2 — document name + actions, aligned to the page width so

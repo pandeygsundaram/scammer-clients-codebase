@@ -127,13 +127,13 @@ export const EditorShell = ({
         }, []);
 
         return (
-            <li className={`px-2 py-3 rounded-xl cursor-pointer transition-colors ${active ? 'bg-blue-50' : 'bg-white hover:bg-gray-50'}`}>
+            <li className={`px-2 py-1 rounded-xl cursor-pointer transition-colors ${active ? 'bg-blue-50' : 'bg-white hover:bg-gray-50'}`}>
                 <div className="flex items-center gap-3 flex-row">
                     <div className="flex-shrink-0 w-12 h-12 rounded-2xl flex items-center justify-center bg-blue-50" style={rev.color ? { background: rev.color } : {}}>
                         <span className={`${rev.color ? 'text-white' : 'text-blue-600'} font-bold text-lg`}>V{rev.version}</span>
                     </div>
                     <div className="flex-1 min-w-0" onClick={() => onLoadRevision?.(revision)}>
-                        <div className="text-base font-semibold text-gray-900 truncate leading-tight">{rev.note ? rev.note : (screenName || 'Untitled screenplay')}</div>
+                        <div className="text-[13px] font-semibold text-gray-900 truncate leading-tight">{rev.note ? rev.note : (screenName || 'Untitled screenplay')}</div>
                         {rev.updated_at ? (
                             <div className="text-xs italic text-blue-500 truncate mt-0.5">
                                 {active ? '*Most recent sync · ' : ''}{formatDateTime(rev.updated_at)}
@@ -179,7 +179,7 @@ export const EditorShell = ({
     // nav (md+) and as the mobile overlay drawer.
     const revisionsBody = (
         <>
-            {screenName ? <div className="text-sm font-semibold text-gray-900 truncate mb-0.5">{screenName}</div> : null}
+            {/* {screenName ? <div className="text-sm font-semibold text-gray-900 truncate mb-0.5">{screenName}</div> : null} */}
             <div className="text-md font-bold mb-3">Screenplay Revisions</div>
             {loadingRevisions ? (
                 <div className="text-xs text-gray-500">Loading…</div>
@@ -211,10 +211,12 @@ export const EditorShell = ({
             {/* Main Editor Area */}
             <div className="flex-1 flex flex-col min-w-0 relative">
                 {/* Top Bar */}
-                <div className="sticky top-0 z-30 h-16 bg-white border-t border-gray-200 flex items-center justify-between gap-2 px-3 sm:px-6">
-                    {/* Left: screenplay name and save icon */}
+                <div className="sticky top-0 z-30 h-16 bg-white border-t border-gray-200 flex items-center gap-2 px-3 sm:px-6">
+                    {/* Left: screenplay name and save icon. flex-1 (balanced with the
+                        right section) so the center block stays centered and does NOT
+                        shift when the revision title changes width. */}
 
-                    <div className="flex items-center gap-2 sm:space-x-3 shrink-0">
+                    <div className="flex items-center gap-2 sm:space-x-3 flex-1 min-w-0">
 
                         {/* revision sidebar toggle button */}
                         <button className='cursor-pointer p-1 rounded-md transition-all duration-200 hover:bg-gray-100' onClick={() => onToggleRevisions?.()} aria-pressed={revisionsOpen}>
@@ -252,9 +254,10 @@ export const EditorShell = ({
                             </span>
                         </button>
 
+                        {/* vertical divider separating the title/save block from the rest */}
+                        <div className="h-8 w-px bg-gray-200 shrink-0" aria-hidden="true" />
 
                     </div>
-                    <div>   <br /><br /><br /></div>
                     {/* Center: block type icons */}
                     <div className="flex items-center gap-1 sm:space-x-6 shrink-0">
                         {['scene', 'action', 'character', 'dialogue', 'parenthetical', 'transition', 'general'].map((type) => (
@@ -288,8 +291,9 @@ export const EditorShell = ({
                         </button>
                     </div>
 
-                    {/* Right: sync and other controls */}
-                    <div className="flex items-center gap-2 sm:space-x-4 shrink-0">
+                    {/* Right: sync and other controls. flex-1 + justify-end balances
+                        the left section so the center block stays centered. */}
+                    <div className="flex items-center gap-2 sm:space-x-4 flex-1 justify-end">
 
 
                         <button onClick={() => onSync?.()}
@@ -328,13 +332,12 @@ export const EditorShell = ({
                                 </div>
                             )}
                         </div>
-                        <button className="bg-blue-50 rounded-lg p-2"><Image src="/script/gr.svg" alt="Chat" width={22} height={22} /></button>
                     </div>
                 </div>
 
                 {/* Top banner area (renders under the top bar, outside the white editor canvas).
                     Reserve vertical space to avoid layout shift when banner appears. */}
-                <div className="px-6 pt-10 min-h-[65px] relative">
+                <div className="px-6 pt-10 min-h-[65px] relative mt-2">
                     {/* absolute-position banner so it doesn't push content when it appears/disappears */}
                     <div className="absolute inset-0 flex items-end justify-center pointer-events-none">
                         <div className="w-full flex justify-center pointer-events-auto">
@@ -356,7 +359,7 @@ export const EditorShell = ({
                     below the toolbar (md+). Being an overlay means it doesn't push or
                     recenter the script page. */}
                 {revisionsOpen ? (
-                    <aside className="hidden md:flex absolute top-16 left-0 bottom-0 w-72 z-20 flex-col border-r border-gray-200 bg-white overflow-auto p-4 shadow-sm">
+                    <aside className="mt-[2px] hidden md:flex absolute top-16 left-0 bottom-0 w-72 z-20 flex-col border-r border-gray-200 bg-white overflow-auto p-4 shadow-sm">
                         {revisionsBody}
                     </aside>
                 ) : null}
