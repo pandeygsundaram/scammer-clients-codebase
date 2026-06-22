@@ -342,8 +342,8 @@ const LOCK_KEY_POINTS = [
   'Re-syncing applies all updates-new scenes, omitted scenes, and other changes-across your entire project.',
 ];
 
-const SCENE_HEADINGS = ['INT.', 'EXT.', 'INT/EXT.', 'EXT.INT'];
-const TIME_OF_DAY = ['DAY', 'NIGHT', 'DAY/NIGHT', 'DAWN', 'DUSK', 'CONTINUOUS', 'LATER', 'MOMENTS LATER'];
+const SCENE_HEADINGS = ['INT', 'EXT', 'INT/EXT', 'EXT/INT'];
+const TIME_OF_DAY = ['DAY', 'NIGHT', 'DAY/NIGHT', 'NIGHT/DAY', 'DAWN', 'DUSK', 'CONTINUOUS', 'LATER', 'MOMENTS LATER'];
 const CHARACTER_EXTENSIONS = ['(V.O.)', '(O.S.)', '(O.C.)', "(CONT'D)", '(PRE-LAP)', '(FILTER)'];
 
 // Split a scene heading like "INT. SEPPALA CABIN - NOME - NIGHT" into the
@@ -354,10 +354,13 @@ function parseSceneHeading(heading: string): { type: string | null; time: string
   let type: string | null = null;
 
   const upper = rest.toUpperCase();
-  for (const h of SCENE_HEADINGS) {
+  // Match the most specific (longest) heading first so "INT" doesn't shadow
+  // "INT/EXT". Tolerate a legacy trailing dot ("INT." -> "INT").
+  const orderedHeadings = [...SCENE_HEADINGS].sort((a, b) => b.length - a.length);
+  for (const h of orderedHeadings) {
     if (upper.startsWith(h)) {
-      type = h.replace(/\.$/, ''); // "INT." -> "INT"
-      rest = rest.slice(h.length).trim();
+      type = h.replace(/\.$/, '');
+      rest = rest.slice(h.length).replace(/^\./, '').trim();
       break;
     }
   }
@@ -587,6 +590,7 @@ function SearchableSuggestionDropdown({
   onClose,
   items,
   placeholder = 'Search…',
+  searchable = true,
 }: {
   position: { top: number; left: number } | null;
   onSelect: (value: string) => void;
@@ -594,6 +598,7 @@ function SearchableSuggestionDropdown({
   onClose?: () => void;
   items: string[];
   placeholder?: string;
+  searchable?: boolean;
 }) {
   const ref = React.useRef<HTMLDivElement | null>(null);
   const listRef = React.useRef<HTMLDivElement | null>(null);
@@ -695,15 +700,17 @@ function SearchableSuggestionDropdown({
       style={{ position: 'fixed', top: top ?? position.top, left: position.left, zIndex: 1000 }}
       className="bg-white border border-gray-200 rounded-lg shadow-lg p-1.5 w-52 max-w-[calc(100vw-1.5rem)] animate-fade-in"
     >
-      <input
-        type="text"
-        value={query}
-        onChange={e => { setQuery(e.target.value); setHighlighted(0); }}
-        onKeyDown={handleSearchKeyDown}
-        onMouseDown={e => e.stopPropagation()}
-        placeholder={placeholder}
-        className="w-full mb-1.5 px-2 py-1.5 text-xs border border-gray-200 rounded outline-none focus:border-blue-400"
-      />
+      {searchable && (
+        <input
+          type="text"
+          value={query}
+          onChange={e => { setQuery(e.target.value); setHighlighted(0); }}
+          onKeyDown={handleSearchKeyDown}
+          onMouseDown={e => e.stopPropagation()}
+          placeholder={placeholder}
+          className="w-full mb-1.5 px-2 py-1.5 text-xs border border-gray-200 rounded outline-none focus:border-blue-400"
+        />
+      )}
       <div ref={listRef} className="max-h-56 overflow-y-auto">
         {filtered.length === 0 ? (
           <div className="px-2 py-2 text-xs text-gray-400">No matches</div>
@@ -1111,7 +1118,7 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
     const heading = scene.heading || '';
     const lines: string[] = Array.isArray(scene.lines) ? scene.lines : (scene.lines ? [scene.lines] : []);
 
-    const headingRe = /^\s*(INT\.|EXT\.|INT\/EXT\.|EXT\.INT\.|INT|EXT)\b/i;
+    const headingRe = /^\s*(INT\/EXT|EXT\/INT|INT|EXT)\.?\b/i;
     const isAllCaps = (s: string) => {
       const t = s.trim();
       if (!t) return false;
@@ -2140,7 +2147,7 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
   // Build content_json using same heuristics as server-side builder
         const buildContentJsonFromText = (raw: string) => {
           const lines = (raw || '').replace(/\r/g, '').split('\n');
-          const headingRe = /^\s*(INT\.|EXT\.|INT\/EXT\.|EXT\.INT\.|INT|EXT)\b/i;
+          const headingRe = /^\s*(INT\/EXT|EXT\/INT|INT|EXT)\.?\b/i;
 
           const isAllCaps = (s: string) => {
             const t = s.trim();
@@ -2533,17 +2540,17 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
           for (let i = 0; i < sepMatch[1].length; i++) {
             editor.deleteBackward('character');
           }
-          editor.insertText(time + '  - ');
+          editor.insertText(time + ' - ');
         } else {
           // No partial text - the pipe should already be there from
           // handleDropdownSelect. Just append the time + scene-name separator.
-          editor.insertText(time + '  - ');
+          editor.insertText(time + ' - ');
         }
       } else {
-        editor.insertText(time + '  - ');
+        editor.insertText(time + ' - ');
       }
     } else {
-      editor.insertText(time + '  - ');
+      editor.insertText(time + ' - ');
     }
     setTimeDropdownVisible(false);
     ReactEditor.focus(editor);
@@ -2803,7 +2810,7 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
               // Check if there's a scene heading (INT., EXT., etc.) followed by text.
               // After the heading we look for text typed after the separator -
               // `| ` per the new spec, with `- ` accepted for back-compat.
-              const sceneHeadingMatch = blockText.match(/^(INT\.|EXT\.|INT\/EXT\.|EXT\.INT\.?)\s+/i);
+              const sceneHeadingMatch = blockText.match(/^(INT\/EXT|EXT\/INT|INT|EXT)\.?\s+/i);
               if (sceneHeadingMatch) {
                 // Get text after the scene heading
                 const afterHeading = blockText.substring(sceneHeadingMatch[0].length);
@@ -2915,8 +2922,8 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
             onKeyDown={handleKeyDown}
             className="outline-none"
           />
-          <SearchableSuggestionDropdown position={dropdownPos} visible={dropdownVisible} items={SCENE_HEADINGS} onSelect={handleDropdownSelect} onClose={() => setDropdownVisible(false)} placeholder="Search INT / EXT…" />
-          <SearchableSuggestionDropdown position={timeDropdownPos} visible={timeDropdownVisible} items={timeFilteredList} onSelect={handleTimeOfDaySelect} onClose={() => setTimeDropdownVisible(false)} placeholder="Search time of day…" />
+          <SearchableSuggestionDropdown position={dropdownPos} visible={dropdownVisible} items={SCENE_HEADINGS} onSelect={handleDropdownSelect} onClose={() => setDropdownVisible(false)} searchable={false} />
+          <SearchableSuggestionDropdown position={timeDropdownPos} visible={timeDropdownVisible} items={timeFilteredList} onSelect={handleTimeOfDaySelect} onClose={() => setTimeDropdownVisible(false)} searchable={false} />
           <SearchableSuggestionDropdown position={charExtDropdownPos} visible={charExtDropdownVisible} items={CHARACTER_EXTENSIONS} onSelect={handleCharExtSelect} onClose={() => setCharExtDropdownVisible(false)} placeholder="Search extension…" />
           <BlockTypeDropdown position={blockDropdownPos} visible={blockDropdownVisible} highlightedIndex={blockDropdownIndex} onHover={(i) => setBlockDropdownIndex(i)} onClose={() => setBlockDropdownVisible(false)} onSelect={(t) => {
             // Convert current empty block to selected type and focus
