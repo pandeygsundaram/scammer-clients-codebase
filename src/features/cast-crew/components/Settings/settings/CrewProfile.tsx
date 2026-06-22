@@ -8,11 +8,8 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { CrewBasicInfoSection } from "./profile/CrewBasicInfoSection";
-import { CrewLocationAvailabilitySection } from "./profile/CrewLocationAvailabilitySection";
-import { CrewDepartmentRoleSection } from "./profile/CrewDepartmentRoleSection";
-import { CrewProfessionalExperienceSection } from "./profile/CrewProfessionalExperienceSection";
-import { CrewEducationTrainingSection } from "./profile/CrewEducationTrainingSection";
+import { BasicInfoSection } from "./profile/BasicInfoSection";
+import { SkillsSection } from "./profile/SkillsSection";
 import { ProfileAccordionSection } from "@/features/cast-crew/custom-ui/ProfileAccordionSection";
 import { LanguagesSection } from "./profile/LanguagesSection";
 import { UnionMembershipSection } from "./profile/UnionMembership";
@@ -144,7 +141,12 @@ export function CrewProfile({
           </div> */}
 
           {/* <div className="px-5 pb-5 pt-2"> */}
-          <CrewBasicInfoSection
+          {/* Reuse the Cast Basic Information section for crew. Passing
+              userType="crew" hides the cast-only Playing Age Range and
+              Ethnicity fields; Department & Primary Role Type stay
+              read-only (prefilled from the onboarding step). */}
+          <BasicInfoSection
+            userType="crew"
             formData={formData}
             onFormDataChange={handleFormDataChange}
           />
@@ -155,41 +157,38 @@ export function CrewProfile({
           defaultValue={["basic-info"]}
           className="space-y-6"
         >
-          <CrewLocationAvailabilitySection
+          {/* Professional Experience & Training — reuses the Cast section
+              (Years of Experience, Experience Level, Academic Background &
+              Workshops). Replaces the former crew-specific Professional
+              Experience + Education & Training cards. */}
+          <SkillsSection
+            userType="crew"
             formData={formData}
             onFormDataChange={handleFormDataChange}
           />
-          <CrewDepartmentRoleSection
-            formData={formData}
-            onFormDataChange={handleFormDataChange}
-          />
-          <CrewProfessionalExperienceSection
-            formData={formData}
-            onFormDataChange={handleFormDataChange}
-          />
+          {/* Technical Skills & Software Proficiency — sits directly after
+              Professional Experience & Training. */}
           <CrewTechnicalSkillsSection
             formData={formData}
             onFormDataChange={handleFormDataChange}
           />
 
-          {/* Equipment & Gear Owned — self-contained collapsible card. */}
+          {/* Equipment & Gear Operation — sits directly below Technical
+              Skills & Software Proficiency. */}
           <CrewEquipmentSection
             formData={formData}
             onFormDataChange={handleFormDataChange}
           />
 
-          {/* Education & Training — self-contained collapsible card. */}
-          <CrewEducationTrainingSection
-            formData={formData}
-            onFormDataChange={handleFormDataChange}
-          />
-
-          {/* Certifications & Licenses — self-contained collapsible card. */}
+          {/* Certifications & Licenses — sits directly after Equipment &
+              Gear Operation. */}
           <CrewCertificationsSection
             formData={formData}
             onFormDataChange={handleFormDataChange}
           />
 
+          {/* Languages, Union, Social, Manager & Documents — all reuse the
+              shared Cast sections so the UI/UX stays identical. */}
           <LanguagesSection
             formData={formData}
             onFormDataChange={handleFormDataChange}
