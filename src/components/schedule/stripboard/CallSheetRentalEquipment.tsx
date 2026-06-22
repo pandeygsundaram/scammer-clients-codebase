@@ -247,11 +247,13 @@ export default function CallSheetRentalEquipment({
         agencyId: agId || undefined,
         initials: agencyInitials(resolvedName),
         name: resolvedName,
-        items: (r.items ?? []).map((item: any, index: number) => ({
-          id: item.id ? String(item.id) : `server-item-${String(r.id)}-${index}`,
-          name: item.name ?? "",
-          qty: String(item.quantity ?? "1"),
-        })),
+        items: (r.items ?? [])
+          .filter((item: any) => item.id)
+          .map((item: any) => ({
+            id: String(item.id),
+            name: item.name ?? "",
+            qty: String(item.quantity ?? "1"),
+          })),
       };
     });
     setAddedAgencyIds(seededIds);

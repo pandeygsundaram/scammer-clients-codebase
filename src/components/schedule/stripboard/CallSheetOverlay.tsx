@@ -353,11 +353,18 @@ export default function CallSheetOverlay({
   const castRowsRef = useRef(castRows);
   useEffect(() => { castRowsRef.current = castRows; }, [castRows]);
 
+  const crewRowsRef = useRef(crewRows);
+  useEffect(() => { crewRowsRef.current = crewRows; }, [crewRows]);
+
+  const apiCrewElementGroupsRef = useRef(apiCrewElementGroups);
+  useEffect(() => { apiCrewElementGroupsRef.current = apiCrewElementGroups; }, [apiCrewElementGroups]);
+
   // Track which manual row IDs have already been POSTed so we don't double-send
   const savedCastIds = useRef(new Set<string>());
   const savedCrewIds = useRef(new Set<string>());
   // Guard against sending PATCH with a temp timestamp ID while POST is still in-flight
   const castPostInFlight = useRef(new Set<string>());
+  const crewPostInFlight = useRef(new Set<string>());
   const castDebounceMap = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
   const castNoteDebounceMap = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
   const crewDebounceMap = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
@@ -406,7 +413,7 @@ export default function CallSheetOverlay({
     casts.forEach((c: any) => { if (c.note) notesFromServer[String(c.id)] = c.note; });
     setCastNotes((prev) => ({ ...prev, ...notesFromServer }));
 
-    const crewMembers = apiCrewElementGroups.flatMap((g) =>
+    const crewMembers = apiCrewElementGroupsRef.current.flatMap((g) =>
       g.members.map((member) => ({ ...member, dept: g.dept }))
     );
     const crews: any[] = (activeCS.crews ?? []).filter((c: any) => {
@@ -479,7 +486,8 @@ export default function CallSheetOverlay({
         .map(normalizeAttachmentFile)
         .filter((a): a is AttachmentFile => Boolean(a)),
     })));
-  }, [activeCallSheetId, previewDay, apiCrewElementGroups]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeCallSheetId, previewDay]);
 
   // Fetch crew elements from API for the active call sheet
   useEffect(() => {
@@ -767,14 +775,14 @@ export default function CallSheetOverlay({
   function addCastRow() {
     setCastRows((r) => [
       ...r,
-      { id: Date.now().toString(), character: "", artist: "", pickup: "", onSet: activeGeneralCall },
+      { id: Date.now().toString(), character: "", artist: "", pickup: "", onSet: activeGeneralCall, source: "manual" },
     ]);
     toast.success("Cast row added");
   }
   function addCastElement(element: CastElement) {
     // Check duplicate before setState to avoid side effects running twice (React strict mode)
     if (castRows.some((row) => row.character.toLowerCase() === element.character.toLowerCase())) return;
-    setCastRows((rows) => [...rows, { id: element.id, character: element.character, artist: "", pickup: "", onSet: activeGeneralCall }]);
+    setCastRows((rows) => [...rows, { id: element.id, character: element.character, artist: "", pickup: "", onSet: activeGeneralCall, source: "scene" }]);
     if (isRealCallSheet(activeCallSheetId)) {
       apiClient.post(DJANGO_STRIPBOARD.stripboardCast(), {
         cast_id: element.id,
@@ -902,43 +910,43 @@ export default function CallSheetOverlay({
     if (!isRealCallSheet(activeCallSheetId)) return;
     clearTimeout(crewDebounceMap.current[id]);
     crewDebounceMap.current[id] = setTimeout(() => {
-      setCrewRows((rows) => {
-        const row = rows.find((c) => c.id === id);
-        if (!row) return rows;
-        if (savedCrewIds.current.has(id)) {
-          apiClient.patch(DJANGO_STRIPBOARD.stripboardCrew(), {
-            id,
-            name: row.name,
-            department: row.dept,
-            role: row.role,
-            ...(toApiTime(row.pickup) ? { pickup_time: toApiTime(row.pickup) } : {}),
-            ...(toApiTime(row.onSet) ? { onset_time: toApiTime(row.onSet) } : {}),
-          }).catch(() => toast.error("Failed to update crew"));
-        } else if (row.name.trim() || row.dept.trim() || row.role.trim()) {
-          const rowIndex = rows.findIndex((c) => c.id === id);
-          const fallbackCrewId = row.crewId || String(rowIndex + 1);
-          savedCrewIds.current.add(id);
-          apiClient.post(DJANGO_STRIPBOARD.stripboardCrew(), {
-            call_sheet: activeCallSheetId,
-            cast_id: fallbackCrewId,
-            department: row.dept,
-            role: row.role,
-            name: row.name,
-            ...(toApiTime(row.pickup) ? { pickup_time: toApiTime(row.pickup) } : {}),
-            ...(toApiTime(row.onSet) ? { onset_time: toApiTime(row.onSet) } : {}),
-          }).then((res: any) => {
-            const serverId = String(res?.data?.id ?? res?.id ?? id);
-            savedCrewIds.current.delete(id);
-            savedCrewIds.current.add(serverId);
+      const rows = crewRowsRef.current;
+      const row = rows.find((c) => c.id === id);
+      if (!row) return;
+      if (savedCrewIds.current.has(id)) {
+        apiClient.patch(DJANGO_STRIPBOARD.stripboardCrew(), {
+          id,
+          name: row.name,
+          department: row.dept,
+          role: row.role,
+          ...(toApiTime(row.pickup) ? { pickup_time: toApiTime(row.pickup) } : {}),
+          ...(toApiTime(row.onSet) ? { onset_time: toApiTime(row.onSet) } : {}),
+        }).catch(() => toast.error("Failed to update crew"));
+      } else if (row.name.trim() || row.dept.trim() || row.role.trim()) {
+        if (crewPostInFlight.current.has(id)) return;
+        crewPostInFlight.current.add(id);
+        const rowIndex = rows.findIndex((c) => c.id === id);
+        const fallbackCrewId = row.crewId || String(rowIndex + 1);
+        apiClient.post(DJANGO_STRIPBOARD.stripboardCrew(), {
+          call_sheet: activeCallSheetId,
+          cast_id: fallbackCrewId,
+          department: row.dept,
+          role: row.role,
+          name: row.name,
+          ...(toApiTime(row.pickup) ? { pickup_time: toApiTime(row.pickup) } : {}),
+          ...(toApiTime(row.onSet) ? { onset_time: toApiTime(row.onSet) } : {}),
+        }).then((res: any) => {
+          crewPostInFlight.current.delete(id);
+          const serverId = String(res?.data?.id ?? res?.id ?? id);
+          savedCrewIds.current.add(serverId);
+          if (serverId !== id) {
             setCrewRows((r) => r.map((c) => c.id === id ? { ...c, id: serverId } : c));
-            refreshPreviewDay();
-          }).catch(() => {
-            savedCrewIds.current.delete(id);
-            toast.error("Failed to add crew");
-          });
-        }
-        return rows;
-      });
+          }
+        }).catch(() => {
+          crewPostInFlight.current.delete(id);
+          toast.error("Failed to add crew");
+        });
+      }
     }, 1200);
   }
   function handleDownloadPDF() {
@@ -1799,7 +1807,7 @@ export default function CallSheetOverlay({
               if (isRealCallSheet(activeCallSheetId) && savedCastIds.current.has(activeCastNoteRow.id)) {
                 clearTimeout(castNoteDebounceMap.current[activeCastNoteRow.id]);
                 castNoteDebounceMap.current[activeCastNoteRow.id] = setTimeout(() => {
-                  const row = castRows.find((c) => c.id === activeCastNoteRow.id);
+                  const row = castRowsRef.current.find((c) => c.id === activeCastNoteRow.id);
                   apiClient.patch(DJANGO_STRIPBOARD.stripboardCast(), {
                     id: activeCastNoteRow.id,
                     call_sheet: activeCallSheetId,
