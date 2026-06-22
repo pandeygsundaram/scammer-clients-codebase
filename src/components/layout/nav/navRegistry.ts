@@ -149,6 +149,7 @@ function producerNav(ctx: NavContext): CategoryNav {
     return {
       menu,
       pages: [
+        { icon: MessageSquare, label: "Messages", href: "/messages", capability: "messages" },
         { icon: "/icons/cal.svg", label: "Calendar", href: "/calendar", capability: "calendar" },
         { icon: "/icons/contact.svg", label: "Contacts", href: "/contacts", capability: "contacts" },
       ],
@@ -161,6 +162,7 @@ function producerNav(ctx: NavContext): CategoryNav {
       { icon: "/icons/cinema.svg", label: "Movies", href: "/movies", capability: "movies" },
     ],
     pages: [
+      { icon: MessageSquare, label: "Messages", href: "/messages", capability: "messages" },
       { icon: "/icons/cal.svg", label: "Calendar", href: "/calendar", capability: "calendar" },
       { icon: "/icons/contact.svg", label: "Contacts", href: "/contacts", capability: "contacts" },
       { icon: "/icons/settings.svg", label: "Settings", href: "/settings", capability: "settings" },
@@ -179,6 +181,7 @@ function castCrewNav(_ctx: NavContext): CategoryNav {
       { icon: Calendar, label: "Smart Calendar", href: "/cast-crew/smart-calendar", capability: "smart-calendar" },
     ],
     pages: [
+      { icon: MessageSquare, label: "Messages", href: "/cast-crew/messages", capability: "messages" },
       { icon: SettingsIcon, label: "Settings", href: "/cast-crew/settings", capability: "settings" },
     ],
   };
@@ -203,7 +206,7 @@ function marketingNav(_ctx: NavContext): CategoryNav {
       },
     ],
     pages: [
-      { icon: MessageSquare, label: "Message", href: "/marketing/messages" },
+      { icon: MessageSquare, label: "Messages", href: "/marketing/messages" },
       { icon: CalendarDays, label: "Calendar", href: "/marketing/calendar" },
       { icon: SettingsIcon, label: "Settings", href: "/marketing/settings" },
     ],
@@ -234,7 +237,7 @@ function rentalNav(_ctx: NavContext): CategoryNav {
       },
     ],
     pages: [
-      { icon: MessageSquare, label: "Message", href: "/rental/messages" },
+      { icon: MessageSquare, label: "Messages", href: "/rental/messages" },
       { icon: CalendarDays, label: "Calendar", href: "/rental/calendar" },
       { icon: SettingsIcon, label: "Settings", href: "/rental/settings" },
     ],
@@ -313,6 +316,7 @@ export const PRODUCER_CAPABILITIES: Capability[] = [
   "schedule",
   "audition",
   "media",
+  "messages",
   "calendar",
   "contacts",
   "settings",

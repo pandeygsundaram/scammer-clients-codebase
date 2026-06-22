@@ -73,7 +73,7 @@ export function DocsFolderTree(props: DocsFolderTreeProps) {
   );
 
   return (
-    <aside className="flex h-full w-64 shrink-0 flex-col border-r border-gray-200 bg-[#f7f8fa]">
+    <aside className="flex h-full w-64 shrink-0 flex-col border-r border-gray-200 bg-[#ffffff]">
       <div className="flex shrink-0 items-center justify-between px-4 py-3">
         <span className="text-sm font-semibold text-gray-800">
           Folder structure
@@ -121,7 +121,7 @@ function FolderRow({
   return (
     <div>
       <div
-        className="group flex items-center gap-1 border-b border-gray-100 px-2 py-2.5 hover:bg-gray-100"
+        className="group flex items-center gap-1 border-0 border-gray-100 px-2 py-2.5 hover:bg-gray-100"
         style={{ paddingLeft: 12 + depth * 16 }}
       >
         <button
