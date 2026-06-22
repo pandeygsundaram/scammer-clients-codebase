@@ -77,14 +77,7 @@ export function StudioPortfolio({ product, onBack }: StudioPortfolioProps) {
 
   const { data: portfolioData, isLoading: isPortfolioLoading } = useAgencyPortfolio(agencyId);
 
-  // Print logs to console as requested
-  console.log("=== Agency Portfolio Integration Debug ===");
-  console.log("product prop:", product);
-  console.log("productDetails (useAssetDetails):", productDetails);
-  console.log("agencyDetails (from asset details):", agencyDetails);
-  console.log("Resolved agencyId:", agencyId);
-  console.log("portfolioData (useAgencyPortfolio):", portfolioData);
-  console.log("=========================================");
+
 
   const isDI = product?.subType === "DI/Color";
   const projects = isDI ? diProjects : audioProjects;
