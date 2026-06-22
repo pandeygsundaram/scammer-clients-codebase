@@ -255,6 +255,7 @@ export interface StudioForm {
   responseTime: string;
   establishedYear: string;
   about: string;
+  gst: string | null;
 }
 
 export interface FullSuiteConfig {

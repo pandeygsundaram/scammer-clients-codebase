@@ -7,6 +7,7 @@ import {
   LayoutItem,
   PolicyItem,
   ServicePricing,
+  StudioForm,
   StudioType,
   WorkstationItem,
 } from "../../types/addStudio";
@@ -74,13 +75,14 @@ export const AddStudioPanel = ({
     "listing",
   );
 
-  const [form, setForm] = useState({
+  const [form, setForm] = useState<StudioForm>({
     name: "",
     location: "",
     studioState: "",
     responseTime: "",
     establishedYear: "",
     about: "",
+    gst: null,
   });
 
   const hasInitializedRef = useRef<string | null>(null);
@@ -110,6 +112,7 @@ export const AddStudioPanel = ({
         responseTime: editingStudio?.response_time || editingStudio?.rental_item?.response_time || "",
         establishedYear: editingStudio?.established_year || editingStudio?.rental_item?.established_year || "",
         about: editingStudio?.rental_item?.description || editingStudio?.rental_item?.about || editingStudio?.description || "",
+        gst: Number(editingStudio?.rental_item?.campaign_tax).toString() || null,
       });
 
       const mapServiceToSubType = (val: string) => {
@@ -205,9 +208,7 @@ export const AddStudioPanel = ({
       setFeatures(mappedAmenities);
 
       // GST Slab
-      setGstSlab(editingStudio?.rental_item?.gst_slab || editingStudio?.gst_slab || editingStudio?.gst || null);
-      // const rawGst = editingStudio?.rental_item?.gst_slab ?? editingStudio?.gst_slab ?? editingStudio?.gst;
-      // setGstSlab(rawGst !== null && rawGst !== undefined && rawGst !== "" ? String(rawGst) : null);
+      setGstSlab(Number(editingStudio?.rental_item?.campaign_tax).toString() || null,);
 
       // Integrations / tags mapping
       let tagsVal = editingStudio?.tags || editingStudio?.rental_item?.tags || [];
@@ -323,6 +324,7 @@ export const AddStudioPanel = ({
         responseTime: "",
         establishedYear: "",
         about: "",
+        gst: null,
       });
       setSubType([]);
       setPolicies([]);

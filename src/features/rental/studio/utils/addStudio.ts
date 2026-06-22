@@ -216,6 +216,7 @@ export const buildFormData = (data: any, serviceFields: any, isEdit = false): Fo
   formData.append("rental_item[description]", data.about);
   formData.append("rental_item[city]", data.location);
   formData.append("rental_item[state]", data.studioState);
+  formData.append("rental_item[campaign_tax]", data.gst);
   formData.append("response_time", data.responseTime);
   formData.append("established_year", data.establishedYear);
 
