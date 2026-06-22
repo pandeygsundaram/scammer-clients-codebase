@@ -94,7 +94,7 @@ export default function CallTimePopup({ day, onSelectDate, onAddCustomCallSheet,
     const master = s.stripboardMasters.find((m) => m.id === s.activeStripboardId);
     return master?.stripboard.find((d) => d.id === day.id) ?? day;
   });
-  const { callSheets, customCallSheetMap, fetchCallSheets, toggleCallSheetOnDay } = useStripBoardStore();
+  const { callSheets, fetchCallSheets, toggleCallSheetOnDay } = useStripBoardStore();
 
   const initialDate = activeDay.date ? new Date(activeDay.date) : new Date();
   const [viewMonth, setViewMonth] = useState(initialDate);
@@ -122,12 +122,7 @@ export default function CallTimePopup({ day, onSelectDate, onAddCustomCallSheet,
 
   const enabledCount = (activeDay.call_sheets ?? []).length;
 
-  const customOptions = useMemo(
-    () => customCallSheetMap[activeDay.id] ?? [],
-    [customCallSheetMap, activeDay.id]
-  );
-
-  // Deduplicated list of call sheets actually on the day (by ID)
+  // Call sheets already on this day (deduped)
   const dayAssignedOptions = useMemo(() => {
     const seen = new Set<string>();
     return (activeDay.call_sheets ?? []).filter((cs) => {
@@ -137,15 +132,15 @@ export default function CallTimePopup({ day, onSelectDate, onAddCustomCallSheet,
     });
   }, [activeDay.call_sheets]);
 
-  // Catalog items whose name isn't already on the day — available to add
+  // Catalog (daddy) sheets not yet on the day
   const unassignedCatalogOptions = useMemo(() => {
     const dayNames = new Set(dayAssignedOptions.map((cs) => cs.name.toLowerCase()));
     return callSheets.filter((cs) => !dayNames.has(cs.name.toLowerCase()));
   }, [callSheets, dayAssignedOptions]);
 
   const displayOptions = useMemo(
-    () => [...dayAssignedOptions, ...unassignedCatalogOptions, ...customOptions],
-    [dayAssignedOptions, unassignedCatalogOptions, customOptions]
+    () => [...dayAssignedOptions, ...unassignedCatalogOptions],
+    [dayAssignedOptions, unassignedCatalogOptions]
   );
 
   const handleOpenCustomForm = (event: MouseEvent<HTMLButtonElement>) => {
