@@ -7,6 +7,7 @@ import {
   getElementCategories,
   getScreenplayIdWithBreakdown,
   getBreakdownByScreenplay,
+  getElementCastList,
 } from "@/lib/breakdown/breakdown";
 import ElementsTable from "@/components/breakdown/ElementsTable";
 import { BreakdownTopbarSlot } from "../BreakdownTopbarSlot";
@@ -50,11 +51,12 @@ export default async function ElementsPage({
   const breakdowns = await getBreakdownByScreenplay(activeScreenplayId);
   const breakdownId =
     Array.isArray(breakdowns) && breakdowns.length > 0
-      ? breakdowns[0].id
+      ? (breakdowns[0] as { id: string }).id
       : undefined;
 
   const elements = await getElementsWithScenes(activeScreenplayId, breakdownId);
   const categories = await getElementCategories(activeScreenplayId ?? undefined);
+  const castMembers = await getElementCastList(activeScreenplayId);
 
   return (
     <>
@@ -65,10 +67,11 @@ export default async function ElementsPage({
       />
       <div className="flex-1 overflow-hidden">
         <ElementsTable
-          elements={elements}
-          categories={categories}
+          elements={elements as any[]}
+          categories={categories as any[]}
           movieId={id}
           screenplayId={activeScreenplayId}
+          castMembers={castMembers}
         />
       </div>
     </>

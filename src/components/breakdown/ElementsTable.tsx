@@ -1,12 +1,18 @@
-'use client';
+﻿'use client';
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ElementsSidebar } from './elements/ElementsSidebar';
 import { ElementsDataTable } from './elements/ElementsDataTable';
+import type { ElementCastMember } from '@/lib/breakdown/breakdown';
+import { CUSTOM_ID_CATEGORIES, type CustomIdCategory } from '@/lib/breakdown/constants';
 import { NotesModal } from './elements/modals/NotesModal';
+import { MediaAssetsModal } from './elements/modals/MediaAssetsModal';
 import { DeleteElementsModal } from './elements/modals/DeleteElementsModal';
 import { ElementCategoryModal } from './elements/modals/ElementCategoryModal';
+import { LinkPersonModal, type PersonItem } from './elements/modals/LinkPersonModal';
+import { MergeElementsModal } from './elements/modals/MergeElementsModal';
+import { MoveElementsModal } from './elements/modals/MoveElementsModal';
 
 type ElementRow = {
   index: number;
@@ -23,6 +29,7 @@ type ElementRow = {
     sceneLabel: string | null;
   }>;
   notes?: string;
+  element_number?: string | null;
 };
 
 type CategoryItem = {
@@ -37,9 +44,10 @@ interface ElementsTableProps {
   categories: CategoryItem[];
   movieId: string;
   screenplayId: string;
+  castMembers?: ElementCastMember[];
 }
 
-export default function ElementsTable({ elements, categories, screenplayId }: ElementsTableProps) {
+export default function ElementsTable({ elements, categories, screenplayId, castMembers = [] }: ElementsTableProps) {
   const router = useRouter();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
@@ -48,6 +56,11 @@ export default function ElementsTable({ elements, categories, screenplayId }: El
   const [selectedRows, setSelectedRows] = useState<Set<string>>(new Set());
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [showMergeModal, setShowMergeModal] = useState(false);
+  const [isMerging, setIsMerging] = useState(false);
+  const [draggingElementIds, setDraggingElementIds] = useState<string[]>([]);
+  const [moveElementId, setMoveElementId] = useState<string | null>(null);
+  const [isMoving, setIsMoving] = useState(false);
   const [showElementModal, setShowElementModal] = useState(false);
   const [modalMode, setModalMode] = useState<'edit' | 'add' | 'delete'>('add');
   const [modalTarget, setModalTarget] = useState<'element' | 'category'>('element');
@@ -60,7 +73,18 @@ export default function ElementsTable({ elements, categories, screenplayId }: El
   const [notesElementId, setNotesElementId] = useState<string | null>(null);
   const [notesElementName, setNotesElementName] = useState('');
   const [notesValue, setNotesValue] = useState('');
+  const [mediaAssetsElement, setMediaAssetsElement] = useState<{ id: string; name: string } | null>(null);
+  const [linkPersonState, setLinkPersonState] = useState<{
+    elementId: string;
+    elementName: string;
+    categoryType: CustomIdCategory;
+  } | null>(null);
+  const [linkPersonPeople, setLinkPersonPeople] = useState<PersonItem[]>([]);
+  const [linkPersonLoading, setLinkPersonLoading] = useState(false);
+  const [linkPersonSelectedId, setLinkPersonSelectedId] = useState<string | null>(null);
+  const [linkPersonSaving, setLinkPersonSaving] = useState(false);
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  const [modalElementNumber, setModalElementNumber] = useState('');
 
   // Close category menu when clicking outside
   React.useEffect(() => {
@@ -78,7 +102,7 @@ export default function ElementsTable({ elements, categories, screenplayId }: El
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [openMenuId]);
 
-  // ── Derived data ────────────────────────────────────────────────────────────
+  // â”€â”€ Derived data â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
   const filteredElements = elements
     .filter((el) => {
@@ -102,7 +126,7 @@ export default function ElementsTable({ elements, categories, screenplayId }: El
 
   const getCategoryCount = (id: string) => elements.filter((el) => el.categoryId === id).length;
 
-  // ── Handlers ────────────────────────────────────────────────────────────────
+  // â”€â”€ Handlers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
   const handleSelectRow = (id: string) => {
     const next = new Set(selectedRows);
@@ -127,7 +151,7 @@ export default function ElementsTable({ elements, categories, screenplayId }: El
       setShowDeleteConfirm(false);
       router.refresh();
     } catch (error) {
-      console.error('Failed to delete elements:', error);
+
       alert('Failed to delete elements. Please try again.');
     } finally {
       setIsDeleting(false);
@@ -160,6 +184,7 @@ export default function ElementsTable({ elements, categories, screenplayId }: El
     setModalCategoryId(null);
     setModalCategoryColor('#cccccc');
     setModalCategoryIcon(null);
+    setModalElementNumber('');
   };
 
   const handleModalSubmit = async () => {
@@ -171,7 +196,7 @@ export default function ElementsTable({ elements, categories, screenplayId }: El
           await updateElement(modalElementId, modalInputValue.trim());
         } else if (modalMode === 'add' && modalCategoryId) {
           const { createElement } = await import('@/lib/breakdown/breakdown');
-          await createElement(modalCategoryId, modalInputValue.trim(), modalCategoryIcon ?? undefined);
+          await createElement(modalCategoryId, modalInputValue.trim(), modalCategoryIcon ?? undefined, undefined, undefined, modalElementNumber.trim() || undefined);
         } else if (modalMode === 'delete' && modalElementId) {
           const { deleteElement } = await import('@/lib/breakdown/breakdown');
           await deleteElement(modalElementId);
@@ -191,7 +216,7 @@ export default function ElementsTable({ elements, categories, screenplayId }: El
       closeElementModal();
       router.refresh();
     } catch (error) {
-      console.error('Error:', error);
+
       alert('An error occurred. Please try again.');
     }
   };
@@ -218,18 +243,61 @@ export default function ElementsTable({ elements, categories, screenplayId }: El
       closeNotesModal();
       router.refresh();
     } catch (error) {
-      console.error('Failed to save notes:', error);
+
       alert('Failed to save notes. Please try again.');
     }
   };
 
-  // ── Render ──────────────────────────────────────────────────────────────────
+  const handleMergeElements = async (newName: string, newElementNumber?: string) => {
+    setIsMerging(true);
+    try {
+      // TODO: call merge API once endpoint is available
+
+    } catch (error) {
+
+      alert('Failed to merge elements. Please try again.');
+      return;
+    } finally {
+      setIsMerging(false);
+    }
+    setShowMergeModal(false);
+    setSelectedRows(new Set());
+    router.refresh();
+  };
+
+  const openLinkPerson = async (elementId: string, elementName: string, categoryType: CustomIdCategory) => {
+    setLinkPersonState({ elementId, elementName, categoryType });
+    setLinkPersonLoading(true);
+    setLinkPersonPeople([]);
+    try {
+      const { getUserListing } = await import('@/lib/breakdown/breakdown');
+      const people = await getUserListing(screenplayId);
+      setLinkPersonPeople(
+        people.map((p) => ({
+          id: p.id,
+          name: p.name,
+          image: p.image,
+          role: p.role,
+          location: p.location,
+        }))
+      );
+    } catch (error) {
+
+      setLinkPersonPeople([]);
+      alert('Failed to load people. Please try again.');
+    } finally {
+      setLinkPersonLoading(false);
+    }
+  };
+
+  // â”€â”€ Render â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
   return (
     <div className="flex h-full">
       <ElementsSidebar
         collapsed={sidebarCollapsed}
         categories={categories}
+        elements={elements.map(el => ({ id: el.id, name: el.name, color: el.color, categoryId: el.categoryId }))}
         selectedCategory={selectedCategory}
         onSelectCategory={setSelectedCategory}
         onOpenAddCategory={() => openElementModal('add', 'category')}
@@ -239,6 +307,20 @@ export default function ElementsTable({ elements, categories, screenplayId }: El
         totalCount={elements.length}
         onEditCategory={(id, name, color, icon) => openElementModal('edit', 'category', undefined, id, name, color ?? undefined, icon)}
         onDeleteCategory={(id, name) => openElementModal('delete', 'category', undefined, id, name)}
+        onToggleSidebar={() => setSidebarCollapsed((v) => !v)}
+        draggingElementIds={draggingElementIds}
+        onDropElement={async (elementIds, targetCategoryId) => {
+          try {
+            const { moveElements } = await import('@/lib/breakdown/breakdown');
+            await moveElements(elementIds, targetCategoryId);
+            setDraggingElementIds([]);
+            setSelectedRows(new Set());
+            router.refresh();
+          } catch (error) {
+
+            alert('Failed to move elements. Please try again.');
+          }
+        }}
       />
 
       <ElementsDataTable
@@ -246,18 +328,131 @@ export default function ElementsTable({ elements, categories, screenplayId }: El
         groupedElements={groupedElements}
         selectedCategory={selectedCategory}
         categories={categories}
+        castMembers={castMembers}
         selectedRows={selectedRows}
         onSelectRow={handleSelectRow}
         onSelectAll={handleSelectAll}
         expandedScenes={expandedScenes}
         onToggleScenes={(id) => setExpandedScenes((prev) => ({ ...prev, [id]: !prev[id] }))}
         onOpenNotes={openNotesModal}
+        onOpenMediaAssets={(id, name) => {
+          const el = elements.find(e => e.id === id);
+          const catName = el?.categoryName ?? '';
+          if (CUSTOM_ID_CATEGORIES.includes(catName as CustomIdCategory)) {
+            openLinkPerson(id, name, catName as CustomIdCategory);
+          } else {
+            setMediaAssetsElement({ id, name });
+          }
+        }}
         onOpenDeleteConfirm={() => setShowDeleteConfirm(true)}
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
         sidebarCollapsed={sidebarCollapsed}
         onToggleSidebar={() => setSidebarCollapsed((v) => !v)}
+        onAddElement={() => openElementModal('add', 'element', undefined, selectedCategory ?? undefined)}
+        onAddCategory={() => openElementModal('add', 'category')}
+        onMergeElements={() => setShowMergeModal(true)}
+        onClearSelection={() => setSelectedRows(new Set())}
+        totalElements={elements.length}
+        draggingElementIds={draggingElementIds}
+        onDragElement={(ids) => setDraggingElementIds(ids)}
+        onDragEnd={() => setDraggingElementIds([])}
+        onInlineEditSave={async (id, newName) => {
+          try {
+            const { updateElement } = await import('@/lib/breakdown/breakdown');
+            await updateElement(id, newName);
+            router.refresh();
+          } catch {
+            alert('Failed to save. Please try again.');
+          }
+        }}
+        onMoveElement={(id) => setMoveElementId(id)}
+        onRemoveFromScript={async (id) => {
+          try {
+            const { deleteElement } = await import('@/lib/breakdown/breakdown');
+            await deleteElement(id);
+            router.refresh();
+          } catch {
+            alert('Failed to remove. Please try again.');
+          }
+        }}
       />
+
+      {mediaAssetsElement && (
+        <MediaAssetsModal
+          elementId={mediaAssetsElement.id}
+          elementName={mediaAssetsElement.name}
+          onClose={() => setMediaAssetsElement(null)}
+        />
+      )}
+
+      {moveElementId && (
+        <MoveElementsModal
+          categories={categories}
+          getCategoryCount={getCategoryCount}
+          totalCount={elements.length}
+          isMoving={isMoving}
+          onMove={async (categoryId) => {
+            if (!categoryId) { setMoveElementId(null); return; }
+            setIsMoving(true);
+            try {
+              const { moveElements } = await import('@/lib/breakdown/breakdown');
+              await moveElements([moveElementId], categoryId);
+              setMoveElementId(null);
+              router.refresh();
+            } catch {
+              alert('Failed to move element. Please try again.');
+            } finally {
+              setIsMoving(false);
+            }
+          }}
+          onClose={() => setMoveElementId(null)}
+        />
+      )}
+
+      {showMergeModal && (() => {
+        const selectedElements = elements.filter(e => selectedRows.has(e.id));
+        const mergedCategoryId = selectedElements[0]?.categoryId;
+        const mergedCategoryName = categories.find(c => c.id === mergedCategoryId)?.name ?? 'Elements';
+        return (
+          <MergeElementsModal
+            elements={selectedElements}
+            categoryName={mergedCategoryName}
+            onMerge={handleMergeElements}
+            onClose={() => setShowMergeModal(false)}
+            isMerging={isMerging}
+          />
+        );
+      })()}
+
+      {linkPersonState && (
+        <LinkPersonModal
+          categoryType={linkPersonState.categoryType}
+          people={linkPersonPeople}
+          selectedId={linkPersonSelectedId}
+          loading={linkPersonLoading}
+          saving={linkPersonSaving}
+          onSelect={(person) => setLinkPersonSelectedId(person.id)}
+          onRemove={() => setLinkPersonSelectedId(null)}
+          onConfirm={async (person) => {
+            if (!linkPersonState) return;
+            setLinkPersonSaving(true);
+            try {
+              const { connectElementToTalent } = await import('@/lib/breakdown/breakdown');
+              await connectElementToTalent(linkPersonState.elementId, person.id);
+              setLinkPersonState(null);
+              setLinkPersonSelectedId(null);
+              router.refresh();
+            } catch (error) {
+
+              alert('Failed to link. Please try again.');
+            } finally {
+              setLinkPersonSaving(false);
+            }
+          }}
+          onClose={() => { setLinkPersonState(null); setLinkPersonSelectedId(null); }}
+        />
+      )}
 
       {showNotesModal && (
         <NotesModal
@@ -278,20 +473,39 @@ export default function ElementsTable({ elements, categories, screenplayId }: El
         />
       )}
 
-      {showElementModal && (
-        <ElementCategoryModal
-          mode={modalMode}
-          target={modalTarget}
-          inputValue={modalInputValue}
-          onInputChange={setModalInputValue}
-          categoryColor={modalCategoryColor}
-          onColorChange={setModalCategoryColor}
-          categoryIcon={modalCategoryIcon}
-          onIconChange={setModalCategoryIcon}
-          onSubmit={handleModalSubmit}
-          onClose={closeElementModal}
-        />
-      )}
+      {showElementModal && (() => {
+        const modalCategoryName = categories.find(c => c.id === modalCategoryId)?.name ?? '';
+        const showElementNumber = CUSTOM_ID_CATEGORIES.includes(modalCategoryName as CustomIdCategory);
+        const placeholderMap: Record<string, string> = {
+          'Cast Members': 'e.g. C001',
+          'Crew Member': 'e.g. CRW001',
+          'Rental': 'e.g. RA001',
+        };
+        const labelMap: Record<string, string> = {
+          'Cast Members': 'Cast ID',
+          'Crew Member': 'Crew ID',
+          'Rental': 'Rental ID',
+        };
+        return (
+          <ElementCategoryModal
+            mode={modalMode}
+            target={modalTarget}
+            inputValue={modalInputValue}
+            onInputChange={setModalInputValue}
+            categoryColor={modalCategoryColor}
+            onColorChange={setModalCategoryColor}
+            categoryIcon={modalCategoryIcon}
+            onIconChange={setModalCategoryIcon}
+            onSubmit={handleModalSubmit}
+            onClose={closeElementModal}
+            showElementNumber={showElementNumber}
+            elementNumber={modalElementNumber}
+            onElementNumberChange={setModalElementNumber}
+            elementNumberPlaceholder={placeholderMap[modalCategoryName]}
+            elementNumberLabel={labelMap[modalCategoryName]}
+          />
+        );
+      })()}
     </div>
   );
 }
