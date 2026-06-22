@@ -11,6 +11,8 @@ import {
   Trash2,
 } from "lucide-react";
 import toast from "react-hot-toast";
+import apiClient from "@/lib/api-client";
+import { DJANGO_STRIPBOARD } from "@/lib/apiRoutes";
 import { useStripBoardStore } from "@/store/useStripBoardStore";
 import type { BreakdownScene, StripboardDay } from "@/store/useStripBoardStore";
 import { useAuditionStore } from "@/store/useAuditionStore";
@@ -497,9 +499,19 @@ export default function StripBoardDashboard() {
                 <CallTimePopup
                   day={popupDay as any}
                   onSelectDate={(dateValue) => handleDayDateChange(popupDay.id, dateValue)}
-                  onAddCustomCallSheet={(sheet) => {
-                    addCustomCallSheetToDay(popupDay.id, sheet);
-                    toast.success("Custom call sheet added");
+                  onAddCustomCallSheet={async (sheet) => {
+                    if (!activeStripboardId || !movieId) return;
+                    apiClient.patch(DJANGO_STRIPBOARD.board(activeStripboardId), {
+                      boards: [{
+                        id: popupDay.id,
+                        call_sheets: [{ name: sheet.name, from_time: sheet.from_time, to_time: sheet.to_time }],
+                      }],
+                    }).then(() => {
+                      addCustomCallSheetToDay(popupDay.id, sheet);
+                      toast.success(`${sheet.name} added`);
+                    }).catch(() => {
+                      toast.error("Failed to add call sheet");
+                    });
                   }}
                   onClose={() => {
                     setCallTimeForDay(null);

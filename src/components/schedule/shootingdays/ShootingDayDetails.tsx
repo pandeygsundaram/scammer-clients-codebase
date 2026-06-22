@@ -191,7 +191,12 @@ export default function ShootingDayDetails({ day, dayIndex, location, v2Day, onC
   const deptReqs: any[] = activeCS?.departments ?? [];
   const rentalEquipment: any[] = activeCS?.rental_equipment ?? [];
   const generalNote: string = activeCS?.note ?? "";
+  const generalAttachments: any[] = activeCS?.attachments ?? [];
   const locations: any[] = activeCS?.locations ?? [];
+
+  function fileUrl(file: any): string {
+    return typeof file === "string" ? file : file?.file ?? "";
+  }
 
   return (
     <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/50 p-4">
@@ -449,15 +454,31 @@ export default function ShootingDayDetails({ day, dayIndex, location, v2Day, onC
               </div>
             </div>
 
-            {/* Section 4 — General Notes */}
-            {generalNote && (
-              <div className="bg-white rounded-[8px] border border-[rgba(171,179,183,0.1)] shadow-[0_1px_2px_rgba(0,0,0,0.05)] p-5 flex flex-col gap-2">
+            {/* Section 4 — General Notes + Attachments */}
+            {(generalNote || generalAttachments.length > 0) && (
+              <div className="bg-white rounded-[8px] border border-[rgba(171,179,183,0.1)] shadow-[0_1px_2px_rgba(0,0,0,0.05)] p-5 flex flex-col gap-3">
                 <span style={{ fontFamily: "Manrope,Inter,sans-serif", fontWeight: 700, fontSize: 16, lineHeight: "24px", color: "#1E293B" }}>General Notes / Agenda</span>
-                <div className="flex flex-col gap-3 rounded-[4px]" style={{ padding: "15px 16px 16px", background: "rgba(248,250,252,0.5)", border: "1px solid #F1F5F9" }}>
-                  <span style={{ fontFamily: "Inter,sans-serif", fontWeight: 400, fontSize: 12, lineHeight: "16px", color: "#334155" }}>
-                    {generalNote}
-                  </span>
-                </div>
+                {generalNote && (
+                  <div className="flex flex-col gap-3 rounded-[4px]" style={{ padding: "15px 16px 16px", background: "rgba(248,250,252,0.5)", border: "1px solid #F1F5F9" }}>
+                    <span style={{ fontFamily: "Inter,sans-serif", fontWeight: 400, fontSize: 12, lineHeight: "16px", color: "#334155" }}>
+                      {generalNote}
+                    </span>
+                  </div>
+                )}
+                {generalAttachments.length > 0 && (
+                  <div className="flex flex-wrap gap-2">
+                    {generalAttachments.map((att: any, ai: number) => (
+                      <a key={att.id ?? fileUrl(att)} href={fileUrl(att)} target="_blank" rel="noopener noreferrer"
+                        className="flex items-center gap-1.5 rounded-[4px] hover:opacity-80 transition-opacity"
+                        style={{ padding: "4px 10px", background: "#F8FAFC", border: "1px solid #E2E8F0" }}>
+                        <Download style={{ width: 10, height: 10, color: "#64748B" }} />
+                        <span style={{ fontFamily: "Inter,sans-serif", fontWeight: 600, fontSize: 10, letterSpacing: "-0.2px", color: "#475569" }}>
+                          Attachment {ai + 1}
+                        </span>
+                      </a>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
 
@@ -511,14 +532,20 @@ export default function ShootingDayDetails({ day, dayIndex, location, v2Day, onC
                           <p style={{ fontFamily: "Inter,sans-serif", fontWeight: 400, fontSize: 11, lineHeight: "14px", color: "#475569" }}>{dept.description}</p>
                         )}
                       </div>
-                      {(dept.document_files ?? []).map((file: any, fi: number) => (
-                        <div key={fi} className="flex items-center gap-1.5 w-fit rounded-[2px]" style={{ padding: "2px 6px", background: "#F8FAFC", border: "1px solid #F1F5F9" }}>
-                          <Download style={{ width: 9, height: 9, color: "#94A3B8" }} />
-                          <span style={{ fontFamily: "Inter,sans-serif", fontWeight: 700, fontSize: 8, lineHeight: "12px", letterSpacing: "-0.2px", textTransform: "uppercase", color: "#64748B" }}>
-                            {typeof file === "string" ? file : file?.name ?? "File"}
-                          </span>
+                      {(dept.document_files ?? []).length > 0 && (
+                        <div className="flex flex-wrap gap-2 pt-1">
+                          {(dept.document_files ?? []).map((file: any, fi: number) => (
+                            <a key={file.id ?? fi} href={fileUrl(file)} target="_blank" rel="noopener noreferrer"
+                              className="flex items-center gap-1.5 w-fit rounded-[2px] hover:opacity-80 transition-opacity"
+                              style={{ padding: "3px 8px", background: "#F8FAFC", border: "1px solid #E2E8F0" }}>
+                              <Download style={{ width: 9, height: 9, color: "#94A3B8" }} />
+                              <span style={{ fontFamily: "Inter,sans-serif", fontWeight: 700, fontSize: 8, lineHeight: "12px", letterSpacing: "-0.2px", textTransform: "uppercase", color: "#64748B" }}>
+                                Attachment {fi + 1}
+                              </span>
+                            </a>
+                          ))}
                         </div>
-                      ))}
+                      )}
                     </div>
                   ))}
                 </div>
