@@ -77,30 +77,7 @@ export const useStripBoardStore = create<StripBoardStore>()(
           id: `custom-${dayId}-${Date.now()}`,
           ...sheet,
         };
-
-        set((s) => {
-          const addToDay = (day: StripboardDay): StripboardDay =>
-            day.id === dayId
-              ? { ...day, call_sheets: [...(day.call_sheets ?? []), customSheet] }
-              : day;
-
-          return {
-            customCallSheetMap: {
-              ...s.customCallSheetMap,
-              [dayId]: mergeCallSheets(s.customCallSheetMap[dayId] ?? [], [customSheet]),
-            },
-            daySelectedCustomCallSheetMap: {
-              ...s.daySelectedCustomCallSheetMap,
-              [dayId]: [...(s.daySelectedCustomCallSheetMap[dayId] ?? []), customSheet.id],
-            },
-            stripboardMasters: s.stripboardMasters.map((m) =>
-              m.id === s.activeStripboardId
-                ? { ...m, stripboard: m.stripboard.map(addToDay) }
-                : m
-            ),
-            timelineShootingDays: s.timelineShootingDays.map(addToDay),
-          };
-        });
+        set((s) => ({ ...applyDayCallSheets(s, dayId, [...(findStripboardDay(s, dayId)?.call_sheets ?? []), customSheet]) }));
       },
 
       async toggleCallSheetOnDay(dayId, sheet) {
@@ -110,64 +87,26 @@ export const useStripBoardStore = create<StripBoardStore>()(
 
         const selected = day.call_sheets ?? [];
         const isSelected = selected.some((item) => item.id === sheet.id);
+        const masterId = state.activeStripboardId;
+        if (!masterId) return false;
 
-        const nextSelected = isSelected
-          ? selected.filter((item) => item.id !== sheet.id)
-          : [...selected, sheet];
-
-        const apiIds = nextSelected
-          .filter((item) => !isCustomCallSheetId(item.id))
-          .map((item) => item.id);
-
-        set((s) => ({
-          ...applyDayCallSheets(s, dayId, nextSelected),
-          daySelectedApiCallSheetMap: {
-            ...s.daySelectedApiCallSheetMap,
-            [dayId]: apiIds,
-          },
-          ...(isCustomCallSheetId(sheet.id)
-            ? {
-                daySelectedCustomCallSheetMap: {
-                  ...s.daySelectedCustomCallSheetMap,
-                  [dayId]: isSelected
-                    ? (s.daySelectedCustomCallSheetMap[dayId] ?? []).filter((id) => id !== sheet.id)
-                    : [...(s.daySelectedCustomCallSheetMap[dayId] ?? []), sheet.id],
-                },
-              }
-            : {}),
-        }));
-
-        if (!isCustomCallSheetId(sheet.id)) {
-          const masterId = state.activeStripboardId;
-          if (masterId) {
-            try {
-              if (isSelected) {
-                // Remove this specific call sheet instance by its ID
-                const url = DJANGO_STRIPBOARD.removeCallSheet(masterId, sheet.id);
-                console.log("[toggleCallSheetOnDay] REMOVE call sheet →", url);
-                console.log("[toggleCallSheetOnDay] removing instance:", { id: sheet.id, name: sheet.name });
-                await apiClient.delete(url);
-                console.log("[toggleCallSheetOnDay] remove SUCCESS for", sheet.id);
-              } else {
-                // Add via PATCH — send only this call sheet's catalog ID
-                await apiClient.patch(DJANGO_STRIPBOARD.board(masterId), {
-                  boards: [
-                    {
-                      id: dayId,
-                      day: day.day,
-                      date: day.date,
-                      call_sheets: [{ call_sheet: sheet.id }],
-                    },
-                  ],
-                });
-              }
-            } catch (e: any) {
-              console.warn("[toggleCallSheetOnDay] FAILED:", e?.message, formatApiErrorDetail(e));
-            }
+        try {
+          if (isSelected) {
+            await apiClient.delete(DJANGO_STRIPBOARD.removeCallSheet(masterId, sheet.id));
+          } else {
+            await apiClient.patch(DJANGO_STRIPBOARD.board(masterId), {
+              boards: [{ id: dayId, call_sheets: [{ call_sheet: sheet.id }] }],
+            });
           }
+          const nextSelected = isSelected
+            ? selected.filter((item) => item.id !== sheet.id)
+            : [...selected, sheet];
+          set((s) => ({ ...applyDayCallSheets(s, dayId, nextSelected) }));
+          return true;
+        } catch (e: any) {
+          console.warn("[toggleCallSheetOnDay] FAILED:", formatApiErrorDetail(e));
+          return false;
         }
-
-        return true;
       },
 
       // ── Stripboard CRUD ────────────────────────────────────────────────────
@@ -700,9 +639,6 @@ export const useStripBoardStore = create<StripBoardStore>()(
         callSheetForms: state.callSheetForms,
         sceneCallSheetMap: state.sceneCallSheetMap,
         dayDateMap: state.dayDateMap,
-        customCallSheetMap: state.customCallSheetMap,
-        daySelectedApiCallSheetMap: state.daySelectedApiCallSheetMap,
-        daySelectedCustomCallSheetMap: state.daySelectedCustomCallSheetMap,
       }),
     }
   )
