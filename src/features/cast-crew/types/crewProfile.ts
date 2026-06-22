@@ -3,13 +3,17 @@
 import type { BaseProfileFormData } from "./baseProfile";
 
 export interface CrewProfileFormData extends BaseProfileFormData {
-  // Technical / Software Skills (IDs)
+  // Technical / Software Skills (IDs from /audition-projects/software-requirements/)
   software_experience: string[];
+  // Free-text software the talent typed that isn't in the master list.
+  other_software: string;
   user_type: string;
   image: string;
 
-  // Equipment Owned / Operated (IDs)
+  // Equipment Owned / Operated (IDs from /audition-projects/equipment-list/)
   equipments: string[];
+  // Free-text equipment the talent typed that isn't in the master list.
+  other_equipments: string;
 
   // Certifications & Licenses
   certification: {
@@ -61,9 +65,11 @@ export function initializeEmptyCrewFormData(): CrewProfileFormData {
 
     // Technical / Software Skills (IDs)
     software_experience: [],
+    other_software: "",
 
     // Equipment Owned / Operated (IDs)
     equipments: [],
+    other_equipments: "",
 
     // Certifications & Licenses
     certification: {
