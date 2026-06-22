@@ -362,7 +362,7 @@ export function ProjectSetup({ onProjectSaved, initialMovie }: ProjectSetupProps
       case "language":
         return projectData.language && projectData.language.length > 0;
       case "production":
-        return projectData.language && projectData.language.length > 0;
+        return projectData.producerName && projectData.producerName.length > 0 || projectData.directorName && projectData.directorName.length > 0;
       default:
         return false;
     }
@@ -625,8 +625,8 @@ export function ProjectSetup({ onProjectSaved, initialMovie }: ProjectSetupProps
           onClick={handleSaveProject}
           disabled={loadingState.saving || !hasChanges()}
           className={`h-12 px-8 text-[15px] font-medium shadow-lg transition-all ${isSaved && !hasChanges()
-              ? "bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/25"
-              : "bg-linear-to-r from-[#4880FF] to-[#4880FF] hover:from-[#3a66cc] hover:to-[#3a66cc] shadow-[#4880FF]/25"
+            ? "bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/25"
+            : "bg-linear-to-r from-[#4880FF] to-[#4880FF] hover:from-[#3a66cc] hover:to-[#3a66cc] shadow-[#4880FF]/25"
             }`}
         >
           {isSaved && !hasChanges() ? (

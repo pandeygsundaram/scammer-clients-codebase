@@ -24,8 +24,8 @@ function AuditionCreationHeader({ projectData, roles }: any) {
   const language =
     projectData?.language?.map((l: any) => l.name).filter(Boolean) || [];
 
-  const producerName = projectData?.producerName || "";
-  const directorName = projectData?.directorName || "";
+  const producerName = projectData?.producer_name || "";
+  const directorName = projectData?.director_name || "";
 
   const projectDescription = projectData?.description || "";
 
