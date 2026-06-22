@@ -26,7 +26,7 @@ export const useGetAuditionsQuery = (params: AuditionParams) => {
           ? "/audition-projects/audition-role-listing/"
           : "/audition-projects/audition-listing/";
       const res = await api.getWithParams(url, { page: params.page || 1 });
-      return res;
+      return res.data;
     },
   });
 };

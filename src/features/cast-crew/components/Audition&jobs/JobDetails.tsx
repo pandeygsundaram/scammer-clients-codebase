@@ -261,7 +261,7 @@ export function JobDetailsPage({
               <div className="flex items-center gap-2 text-sm text-zinc-500 font-medium mb-3 flex-wrap">
                 <div className="flex items-center gap-2">
                   <Building className="w-4 h-4 text-zinc-400" />
-                  <span>{job.production_house?.name}</span>
+                  <span>{job.production_details?.registered_name || job.production_details?.brand_name || job.producer_name || "Production Company"}</span>
                 </div>
               </div>
 
@@ -271,26 +271,26 @@ export function JobDetailsPage({
                     Project Type
                   </span>
                   <span className="text-sm font-bold text-zinc-900">
-                    {job.project_type?.name || "N/A"}
+                    {job.project_type || "N/A"}
                   </span>
                 </div>
-                {job?.director?.title && (
+                {job?.director_name && (
                   <div>
                     <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block mb-0.5">
                       Director
                     </span>
                     <span className="text-sm font-bold text-zinc-900">
-                      {job?.director?.title}
+                      {job?.director_name}
                     </span>
                   </div>
                 )}
-                {job?.producer?.title && (
+                {job?.producer_name && (
                   <div>
                     <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block mb-0.5">
                       Producer
                     </span>
                     <span className="text-sm font-bold text-zinc-900">
-                      {job?.producer?.title}
+                      {job?.producer_name}
                     </span>
                   </div>
                 )}
@@ -339,18 +339,18 @@ export function JobDetailsPage({
                     <Mic className="w-3 h-3" /> Language
                   </h4>
                   <p className="font-bold text-zinc-900 leading-tight text-[14px]">
-                    {job.language.map((l: any) => l.name).join(", ")}
+                    {job.language.map((l: any) => l.name || l).join(", ")}
                   </p>
                 </div>
               )}
-              {job.category.length > 0 && (
+              {job.category && job.category.length > 0 && (
                 <div>
                   <h4 className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider mb-1 flex items-center gap-1.5">
                     <Film className="w-3 h-3" /> Category
                   </h4>
 
                   <p className="font-bold text-zinc-900 leading-tight text-[14px]">
-                    {job.category?.map((c: any) => c.name).join(", ")}
+                    {job.category?.map((c: any) => c.name || c).join(", ")}
                   </p>
                 </div>
               )}
@@ -423,7 +423,7 @@ export function JobDetailsPage({
                     <div className="space-y-1.5">
                       <div className="flex items-center gap-3">
                         <h4 className="text-xl font-bold text-zinc-800 tracking-tight">
-                          {role.title}
+                          {role.title || role.role_category?.name || role.type || "Untitled Role"}
                         </h4>
                         <Badge
                           variant="secondary"
