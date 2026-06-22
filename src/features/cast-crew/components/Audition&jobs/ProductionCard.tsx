@@ -59,7 +59,7 @@ export const ProductionCard: React.FC<ProductionCardProps> = ({
                     <div className="flex items-center gap-1.5 bg-zinc-50 px-2 py-0.5 rounded-full border border-zinc-100">
                       <Briefcase className="w-3 h-3 text-zinc-400" />
                       <span className="text-zinc-700 text-[14px] font-bold">
-                        {production?.production_house?.name || "Studio"}
+                        {production?.production_details?.registered_name || production?.production_details?.brand_name || production?.producer_name || "Studio"}
                       </span>
                     </div>
                     <span className="text-zinc-300">•</span>
@@ -106,36 +106,36 @@ export const ProductionCard: React.FC<ProductionCardProps> = ({
             {/* Metadata Badges */}
             <div className="flex flex-col items-start gap-1 text-sm text-zinc-500 mb-2.5">
               <div className="flex items-center gap-2 mb-2 mt-1">
-                {production.category?.map((category: any) => (
+                {production.category?.map((category: any, idx: number) => (
                   <Badge
-                    key={category.id}
+                    key={idx}
                     variant="outline"
                     className="bg-white text-zinc-900 border-zinc-200 uppercase tracking-wider font-bold rounded px-2 py-0.5 text-[10px]"
                   >
-                    {category.name}
+                    {category.name || category}
                   </Badge>
                 ))}
               </div>
 
               <div className="flex items-center gap-1.5 text-[12px] font-medium text-zinc-500">
-                {production.director && (
+                {production.director_name && (
                   <span className="text-zinc-400 uppercase tracking-wider font-bold text-md">
                     Dir:
                   </span>
                 )}
-                {production.director && (
+                {production.director_name && (
                   <span className="text-[rgb(14,14,14)] font-bold">
-                    {production.director}
+                    {production.director_name}
                   </span>
                 )}
-                {production.producer && (
+                {production.producer_name && (
                   <span className="text-zinc-400 uppercase tracking-wider font-bold text-md">
                     Prod:
                   </span>
                 )}
-                {production.producer && (
+                {production.producer_name && (
                   <span className="text-zinc-900 font-bold">
-                    {production.producer}
+                    {production.producer_name}
                   </span>
                 )}
               </div>
@@ -153,7 +153,7 @@ export const ProductionCard: React.FC<ProductionCardProps> = ({
                   Film Industry
                 </h4>
                 <p className="flex items-center text-[14px] font-bold text-zinc-900 truncate">
-                  {production.industry || "Sandalwood"}
+                  {production.film_industry ? (Array.isArray(production.film_industry) ? production.film_industry.map((i: any) => i.name || i).join(", ") : production.film_industry) : "N/A"}
                 </p>
               </div>
               <div className="w-px h-6 bg-zinc-100"></div>
@@ -162,9 +162,7 @@ export const ProductionCard: React.FC<ProductionCardProps> = ({
                   Language
                 </h4>
                 <p className="text-[14px] font-bold text-zinc-900 leading-tight text-center">
-                  {production.language
-                    .map((lang: any) => lang.name)
-                    .join(", ")}
+                  {production.language?.map((lang: any) => lang.name || lang).join(", ")}
                 </p>
               </div>
               <div className="w-px h-6 bg-zinc-100"></div>
@@ -173,7 +171,7 @@ export const ProductionCard: React.FC<ProductionCardProps> = ({
                   Genre
                 </h4>
                 <p className="flex items-center text-[14px] font-bold text-zinc-900 leading-tight">
-                  {production.project_type?.name}
+                  {production.project_type?.name || production.project_type || "N/A"}
                 </p>
               </div>
               <div className="w-px h-6 bg-zinc-100"></div>
@@ -281,7 +279,7 @@ export const ProductionCard: React.FC<ProductionCardProps> = ({
                 >
                   <div className="flex justify-between items-start gap-2 relative">
                     <h5 className="font-bold text-zinc-900 text-sm leading-tight group-hover/role:text-blue-500 transition-colors flex-1 pr-2">
-                      {role.subdepartment?.name || role.title}
+                      {role.title || role.role_category?.name || role.subdepartment?.name || role.type || "Untitled Role"}
                       <div className="text-[12px] mt-1.5 text-zinc-500 font-medium">
                         {role.type}
                       </div>

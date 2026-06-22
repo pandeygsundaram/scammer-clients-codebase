@@ -149,7 +149,7 @@ function RoleDetailsDrawer({
                               Role Name
                             </label>
                             <h2 className="text-2xl font-bold text-zinc-900 leading-tight">
-                              {role.subdepartment?.name || role.title}
+                              {role.title || role.role_category?.name || role.subdepartment?.name || role.type || "Untitled Role"}
                             </h2>
                           </div>
 
@@ -160,7 +160,7 @@ function RoleDetailsDrawer({
                             <div className="inline-flex items-center gap-2.5 px-3 py-2 bg-white border border-zinc-200 rounded-lg shadow-sm">
                               <div className="w-2 h-2 rounded-full bg-zinc-900" />
                               <span className="text-sm font-bold text-zinc-900">
-                                {role.gender || "Any"}
+                                {role.gender_role?.length > 0 ? role.gender_role.map((g: any) => g.name || g).join(", ") : "Any"}
                               </span>
                             </div>
                           </div>
@@ -271,13 +271,13 @@ function RoleDetailsDrawer({
                               variant="secondary"
                               className="bg-zinc-100 text-zinc-700"
                             >
-                              {role.openings.total} Total Openings
+                              {role.openings?.total || role.num_of_opening || 0} Total Openings
                             </Badge>
                           </div>
                           <div className="grid grid-cols-3 gap-4">
                             <div className="p-3 rounded-lg border border-zinc-100 bg-zinc-50/50 flex flex-col items-center justify-center text-center">
                               <span className="text-2xl font-bold text-zinc-900 block">
-                                {role.openings.male}
+                                {role.openings?.male || 0}
                               </span>
                               <span className="text-[10px] font-medium text-zinc-500 uppercase">
                                 Male
@@ -285,7 +285,7 @@ function RoleDetailsDrawer({
                             </div>
                             <div className="p-3 rounded-lg border border-zinc-100 bg-zinc-50/50 flex flex-col items-center justify-center text-center">
                               <span className="text-2xl font-bold text-zinc-900 block">
-                                {role.openings.female}
+                                {role.openings?.female || 0}
                               </span>
                               <span className="text-[10px] font-medium text-zinc-500 uppercase">
                                 Female
@@ -293,7 +293,7 @@ function RoleDetailsDrawer({
                             </div>
                             <div className="p-3 rounded-lg border border-zinc-100 bg-zinc-50/50 flex flex-col items-center justify-center text-center">
                               <span className="text-2xl font-bold text-zinc-900 block">
-                                {role.openings.child}
+                                {role.openings?.child || 0}
                               </span>
                               <span className="text-[10px] font-medium text-zinc-500 uppercase">
                                 Child
@@ -519,7 +519,7 @@ function RoleDetailsDrawer({
                         </div>
                       )}
 
-                      {contentReq.length !== 0 && (
+                      {Object.keys(contentReq).length !== 0 && (
                         <div className="p-8 bg-zinc-50/30">
                           <div className="flex items-center gap-3 mb-6">
                             <div className="p-2 bg-rose-50 text-rose-600 rounded-full border border-rose-100">

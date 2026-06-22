@@ -48,7 +48,7 @@ export const RoleCard: React.FC<RoleCardProps> = ({
         <div className="flex items-center justify-between">
           <div className="flex items-center justify-between md:justify-start gap-3 mb-2.5">
             <h3 className="font-bold text-zinc-900 text-[20px] leading-tight group-hover:text-blue-600 transition-colors truncate">
-              {role.title}
+              {role.title || role.role_category?.name || role.subdepartment?.name || role.type || "Untitled Role"}
             </h3>
             <Badge className="bg-white text-zinc-600 border border-zinc-200 text-[12px] px-2.5 py-0.5 rounded-full font-bold uppercase tracking-wider shadow-sm shrink-0 group-hover:border-blue-200 group-hover:text-blue-600 group-hover:bg-blue-50 transition-all duration-300">
               {role.type}
@@ -89,7 +89,7 @@ export const RoleCard: React.FC<RoleCardProps> = ({
           </div>
           <div className="flex items-center gap-2 text-[13px] font-medium text-zinc-500 leading-snug truncate">
             <Building2 className="w-4 h-4 text-zinc-400 shrink-0" />
-            {role.project_setup?.production_house?.name || "Production Company"}
+            {role.project_setup?.production_details?.registered_name || role.project_setup?.production_details?.brand_name || role.project_setup?.producer_name || "Production Company"}
           </div>
         </div>
 
