@@ -1,10 +1,25 @@
 'use client';
 
-import React from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import Image from 'next/image';
+import { User, ChevronRight, MoreHorizontal, Trash2, MessageSquare, Plus, GitMerge, X, Pencil, Check, Search, Lock, FileText, File, Tag, ImageIcon, Link } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
+import type { ElementCastMember } from '@/lib/breakdown/breakdown';
+import { CUSTOM_ID_CATEGORIES } from '@/lib/breakdown/constants';
+import { CATEGORY_ICON_MAP } from '@/components/breakdown/elements/modals/ElementCategoryModal';
+
+function hexToRgba(hex: string, alpha: number): string {
+  const clean = hex.replace('#', '');
+  const full = clean.length === 3
+    ? clean.split('').map(c => c + c).join('')
+    : clean;
+  const r = parseInt(full.slice(0, 2), 16);
+  const g = parseInt(full.slice(2, 4), 16);
+  const b = parseInt(full.slice(4, 6), 16);
+  return `rgba(${r},${g},${b},${alpha})`;
+}
 
 type TaggedScene = {
   tagId: string;
@@ -23,12 +38,14 @@ type ElementRow = {
   color: string;
   taggedScenes: TaggedScene[];
   notes?: string;
+  element_number?: string | null;
 };
 
 type CategoryItem = {
   id: string;
   name: string;
   default_color: string | null;
+  icon?: string | null;
 };
 
 interface ElementsDataTableProps {
@@ -36,17 +53,30 @@ interface ElementsDataTableProps {
   groupedElements: Map<string, ElementRow[]> | null;
   selectedCategory: string | null;
   categories: CategoryItem[];
+  castMembers: ElementCastMember[];
   selectedRows: Set<string>;
   onSelectRow: (id: string) => void;
   onSelectAll: () => void;
   expandedScenes: Record<string, boolean>;
   onToggleScenes: (id: string) => void;
   onOpenNotes: (id: string, name: string, notes: string) => void;
+  onOpenMediaAssets: (id: string, name: string) => void;
   onOpenDeleteConfirm: () => void;
   searchQuery: string;
   onSearchChange: (q: string) => void;
   sidebarCollapsed: boolean;
   onToggleSidebar: () => void;
+  onAddElement: () => void;
+  onAddCategory: () => void;
+  onMergeElements: () => void;
+  onClearSelection: () => void;
+  totalElements: number;
+  onDragElement: (elementIds: string[]) => void;
+  onDragEnd: () => void;
+  draggingElementIds: string[];
+  onInlineEditSave: (id: string, newName: string) => void;
+  onMoveElement: (elementId: string) => void;
+  onRemoveFromScript: (elementId: string) => void;
 }
 
 export function ElementsDataTable({
@@ -54,74 +84,148 @@ export function ElementsDataTable({
   groupedElements,
   selectedCategory,
   categories,
+  castMembers,
   selectedRows,
   onSelectRow,
   onSelectAll,
   expandedScenes,
   onToggleScenes,
   onOpenNotes,
+  onOpenMediaAssets,
   onOpenDeleteConfirm,
   searchQuery,
   onSearchChange,
   sidebarCollapsed,
   onToggleSidebar,
+  onAddElement,
+  onAddCategory,
+  onMergeElements,
+  onClearSelection,
+  totalElements,
+  onDragElement,
+  onDragEnd,
+  draggingElementIds,
+  onInlineEditSave,
+  onMoveElement,
+  onRemoveFromScript,
 }: ElementsDataTableProps) {
   const categoryName = selectedCategory
     ? categories.find((c) => c.id === selectedCategory)?.name || 'All Elements'
     : 'All Elements';
 
+  const showIdColumn = selectedCategory !== null && CUSTOM_ID_CATEGORIES.includes(categoryName as typeof CUSTOM_ID_CATEGORIES[number]);
+
+  // Build a map from element id → cast member for O(1) lookup
+  const castByElementId = React.useMemo(() => {
+    const map = new Map<string, ElementCastMember>();
+    for (const cm of castMembers) {
+      map.set(cm.id, cm);
+    }
+    return map;
+  }, [castMembers]);
+
   return (
     <div className="flex-1 flex flex-col overflow-hidden">
       {/* Header */}
-      <div className="bg-white border-b border-gray-200 px-6 py-4 flex items-center gap-4">
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={onToggleSidebar}
-          title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          className="relative right-2"
-        >
-          <Image src="/script/toggle.svg" alt="Toggle sidebar" width={20} height={20} />
-        </Button>
-
-        <span className="text-sm text-blue-600 font-medium">
-          {categoryName}&nbsp;({elements.length})
-        </span>
-
-        <div className="flex-1 max-w-md relative">
-          <svg
-            className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400"
-            fill="none" stroke="currentColor" viewBox="0 0 24 24"
+      <div className="bg-white border-b border-gray-200 px-4 py-2.5 flex items-center gap-3">
+        {/* Dark icon + breadcrumb */}
+        <div className="flex items-center gap-2.5">
+          <button
+            onClick={onToggleSidebar}
+            title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            className="w-8 h-8 rounded-lg bg-gray-900 flex items-center justify-center shrink-0 hover:bg-gray-700 transition-colors"
           >
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-          </svg>
-          <Input
-            placeholder="Search"
-            value={searchQuery}
-            onChange={(e) => onSearchChange(e.target.value)}
-            className="pl-10"
-          />
+            <Image src="/script/toggle.svg" alt="Toggle sidebar" width={15} height={15} className="brightness-0 invert" />
+          </button>
+
+          {/* Breadcrumb */}
+          <div className="flex items-center gap-1.5 text-sm">
+            <span className="text-gray-500 font-medium">Elements</span>
+            <ChevronRight className="w-3.5 h-3.5 text-gray-400" />
+            <span className="font-semibold text-gray-900">{categoryName}</span>
+          </div>
         </div>
 
-        <div className="flex-1" />
+        {selectedRows.size > 0 ? (
+          /* Selection bar */
+          <>
+            <span className="text-sm text-gray-500 ml-1">
+              {selectedRows.size} of {totalElements} elements selected
+            </span>
+            <div className="flex-1" />
+            <button
+              onClick={onMergeElements}
+              disabled={selectedRows.size < 2}
+              className="flex items-center gap-1.5 px-3 h-8 text-sm font-medium text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              <GitMerge className="w-3.5 h-3.5" />
+              Merge Elements
+            </button>
+            <button
+              onClick={onOpenDeleteConfirm}
+              className="flex items-center gap-1.5 px-3 h-8 text-sm font-medium text-red-600 bg-red-50 hover:bg-red-100 rounded-lg transition-colors"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              Delete
+            </button>
+            <button
+              onClick={onClearSelection}
+              className="w-8 h-8 flex items-center justify-center rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </>
+        ) : (
+          /* Normal bar */
+          <>
+            <span className="text-gray-400 font-normal text-sm ml-0">
+              {elements.length} Element{elements.length !== 1 ? 's' : ''}
+            </span>
 
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={onOpenDeleteConfirm}
-          disabled={selectedRows.size === 0}
-          title={selectedRows.size === 0 ? 'Select rows to delete' : `Delete ${selectedRows.size} selected row(s)`}
-          className={selectedRows.size > 0 ? 'text-gray-400 hover:text-red-600 hover:bg-red-50' : ''}
-        >
-          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-          </svg>
-        </Button>
+            {/* Search */}
+            <div className="relative ml-2">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+              <Input
+                placeholder="Search"
+                value={searchQuery}
+                onChange={(e) => onSearchChange(e.target.value)}
+                className="pl-9 h-8 text-sm w-52 rounded-full"
+              />
+            </div>
+
+            <div className="flex-1" />
+
+            {/* Action buttons */}
+            <div className="flex items-center gap-1.5">
+              {selectedCategory ? (
+                <button
+                  onClick={onAddElement}
+                  className="flex items-center gap-1.5 px-3 h-8 text-sm font-medium text-white bg-blue-500 hover:bg-blue-600 rounded-lg transition-colors"
+                >
+                  New Element <Plus className="w-3.5 h-3.5" />
+                </button>
+              ) : (
+                <button
+                  onClick={onAddCategory}
+                  className="flex items-center gap-1.5 px-3 h-8 text-sm font-medium text-white bg-blue-500 hover:bg-blue-600 rounded-lg transition-colors"
+                >
+                  Add Category <Plus className="w-3.5 h-3.5" />
+                </button>
+              )}
+              <Button variant="ghost" size="icon" className="h-8 w-8 text-gray-500 hover:text-gray-700">
+                <MoreHorizontal className="w-4 h-4" />
+              </Button>
+              <button className="h-8 w-8 rounded-full bg-blue-500 hover:bg-blue-600 flex items-center justify-center transition-colors">
+                <MessageSquare className="w-4 h-4 text-white" />
+              </button>
+            </div>
+          </>
+        )}
       </div>
 
       {/* Table */}
       <div className="flex-1 overflow-auto bg-gray-50">
-        <table className="w-full bg-white min-w-[560px]">
+        <table className="w-full bg-white min-w-[760px]">
           <thead className="bg-gray-50 border-b border-gray-200 sticky top-0">
             <tr className="text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
               <th className="px-6 py-3 w-12">
@@ -130,26 +234,29 @@ export function ElementsDataTable({
                   onCheckedChange={onSelectAll}
                 />
               </th>
-              <th className="px-4 py-3 w-16">ID</th>
-              <th className="px-4 py-3">Name</th>
-              <th className="px-4 py-3 w-20 text-center">Notes</th>
-              <th className="px-4 py-3 w-40 text-center">Scenes</th>
-              <th className="px-4 py-3 w-12"></th>
+              {showIdColumn && <th className="px-4 py-3 w-16">ID</th>}
+              <th className="px-4 py-3 max-w-[220px]">Name</th>
+              <th className="px-4 py-3 w-56">Linked To</th>
+              <th className="px-4 py-3 w-16 text-center">Notes</th>
+              <th className="px-4 py-3 w-16 text-center">Script</th>
+              <th className="px-4 py-3 w-16 text-center">Tags</th>
+              <th className="px-4 py-3 w-36 text-center">Scenes</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-100">
             {/* Grouped view */}
             {groupedElements &&
-              Array.from(groupedElements.entries()).map(([catName, catElements]) => (
+              Array.from(groupedElements.entries()).map(([catName, catElements]) => {
+                const catColor = catElements[0]?.color || '#3b82f6';
+                const safeCatColor = catColor.startsWith('#') ? catColor : '#3b82f6';
+                return (
                 <React.Fragment key={catName}>
-                  <tr className="bg-blue-50 hover:bg-blue-50">
-                    <td colSpan={8} className="px-6 py-3">
+                  <tr style={{ backgroundColor: hexToRgba(safeCatColor, 0.07) }}>
+                    <td colSpan={8} className="px-6 py-2.5">
                       <div className="flex items-center gap-2">
-                        <svg className="w-5 h-5 text-blue-600" fill="currentColor" viewBox="0 0 20 20">
-                          <path fillRule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clipRule="evenodd" />
-                        </svg>
-                        <span className="font-semibold text-blue-900">{catName}</span>
-                        <span className="text-sm text-blue-600 ml-2">({catElements.length})</span>
+                        <Lock className="w-4 h-4 shrink-0" style={{ color: safeCatColor }} />
+                        <span className="text-sm font-semibold" style={{ color: safeCatColor }}>{catName}</span>
+                        <span className="text-sm font-medium ml-1" style={{ color: safeCatColor }}>({catElements.length})</span>
                       </div>
                     </td>
                   </tr>
@@ -157,15 +264,29 @@ export function ElementsDataTable({
                     <ElementRowItem
                       key={el.id}
                       el={el}
+                      linkedCast={castByElementId.get(el.id)}
+                      categories={categories}
                       selected={selectedRows.has(el.id)}
                       onSelect={() => onSelectRow(el.id)}
                       expandedScenes={expandedScenes}
                       onToggleScenes={onToggleScenes}
                       onOpenNotes={onOpenNotes}
+                      onOpenMediaAssets={onOpenMediaAssets}
+                      showIdColumn={showIdColumn}
+                      onDragStart={(id) => {
+                        const ids = selectedRows.has(id) && selectedRows.size > 1
+                          ? Array.from(selectedRows) : [id];
+                        onDragElement(ids);
+                      }}
+                      onDragEnd={onDragEnd}
+                      isDragging={draggingElementIds.includes(el.id)}
+                      onInlineEditSave={onInlineEditSave}
+                      onMoveElement={onMoveElement}
+                      onRemoveFromScript={onRemoveFromScript}
                     />
                   ))}
                 </React.Fragment>
-              ))}
+              );})}
 
             {/* Category-filtered view */}
             {selectedCategory &&
@@ -173,11 +294,25 @@ export function ElementsDataTable({
                 <ElementRowItem
                   key={el.id}
                   el={el}
+                  linkedCast={castByElementId.get(el.id)}
+                  categories={categories}
                   selected={selectedRows.has(el.id)}
                   onSelect={() => onSelectRow(el.id)}
                   expandedScenes={expandedScenes}
                   onToggleScenes={onToggleScenes}
                   onOpenNotes={onOpenNotes}
+                  onOpenMediaAssets={onOpenMediaAssets}
+                  showIdColumn={showIdColumn}
+                  onDragStart={(id) => {
+                    const ids = selectedRows.has(id) && selectedRows.size > 1
+                      ? Array.from(selectedRows) : [id];
+                    onDragElement(ids);
+                  }}
+                  onDragEnd={onDragEnd}
+                  isDragging={draggingElementIds.includes(el.id)}
+                  onInlineEditSave={onInlineEditSave}
+                  onMoveElement={onMoveElement}
+                  onRemoveFromScript={onRemoveFromScript}
                 />
               ))}
 
@@ -201,74 +336,237 @@ export function ElementsDataTable({
 
 interface ElementRowItemProps {
   el: ElementRow;
+  linkedCast: ElementCastMember | undefined;
+  categories: CategoryItem[];
   selected: boolean;
   onSelect: () => void;
   expandedScenes: Record<string, boolean>;
   onToggleScenes: (id: string) => void;
   onOpenNotes: (id: string, name: string, notes: string) => void;
+  onOpenMediaAssets: (id: string, name: string) => void;
+  showIdColumn: boolean;
+  onDragStart: (elementId: string) => void;
+  onDragEnd: () => void;
+  isDragging: boolean;
+  onInlineEditSave: (id: string, newName: string) => void;
+  onMoveElement: (elementId: string) => void;
+  onRemoveFromScript: (elementId: string) => void;
 }
 
-function ElementRowItem({ el, selected, onSelect, expandedScenes, onToggleScenes, onOpenNotes }: ElementRowItemProps) {
+function ElementRowItem({
+  el, linkedCast, categories, selected, onSelect, expandedScenes, onToggleScenes,
+  onOpenNotes, onOpenMediaAssets, showIdColumn, onDragStart, onDragEnd, isDragging,
+  onInlineEditSave, onMoveElement, onRemoveFromScript,
+}: ElementRowItemProps) {
+  const category = categories.find(c => c.id === el.categoryId);
+  const color = el.color || category?.default_color || '#94a3b8';
+  const IconComp = category?.icon ? CATEGORY_ICON_MAP[category.icon] : null;
   const scenesExpanded = expandedScenes[el.id];
+  const sceneCount = el.taggedScenes.length;
+
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [editValue, setEditValue] = useState(el.name);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (editing) inputRef.current?.focus();
+  }, [editing]);
+
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenuOpen(false);
+    };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, []);
+
+  const startEdit = () => {
+    setEditValue(el.name);
+    setEditing(true);
+    setMenuOpen(false);
+  };
+
+  const saveEdit = () => {
+    const trimmed = editValue.trim();
+    if (trimmed && trimmed !== el.name) onInlineEditSave(el.id, trimmed);
+    setEditing(false);
+  };
+
+  const cancelEdit = () => {
+    setEditValue(el.name);
+    setEditing(false);
+  };
+
+  const colSpan = showIdColumn ? 9 : 8;
 
   return (
     <React.Fragment>
-      <tr className="hover:bg-gray-50">
-        <td className="px-6 py-4">
+      <tr
+        draggable={!editing}
+        onDragStart={(e) => {
+          if (editing) return;
+          e.dataTransfer.effectAllowed = 'move';
+          onDragStart(el.id);
+        }}
+        onDragEnd={onDragEnd}
+        className={`hover:bg-gray-50 transition-opacity ${editing ? '' : 'cursor-grab active:cursor-grabbing'} ${isDragging ? 'opacity-40' : ''}`}
+      >
+        <td className="px-6 py-3">
           <Checkbox checked={selected} onCheckedChange={onSelect} />
         </td>
-        <td className="px-4 py-4 text-sm text-gray-600">{el.displayIndex}</td>
-        <td className="px-4 py-4">
-          <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: el.color }} />
-            <span className="font-medium text-gray-900">{el.name}</span>
+        {showIdColumn && (
+          <td className="px-4 py-3 text-sm text-gray-600">{el.element_number || '—'}</td>
+        )}
+
+        {/* Name — inline editable */}
+        <td className="px-4 py-3 max-w-[220px]">
+          <div className="flex items-center gap-3 min-w-0">
+            <div
+              className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0"
+              style={{ backgroundColor: hexToRgba(color.startsWith('#') ? color : '#94a3b8', 0.15) }}
+            >
+              {IconComp ? <IconComp size={15} style={{ color }} /> : <User size={15} style={{ color }} />}
+            </div>
+            {editing ? (
+              <div className="flex items-center gap-2 flex-1">
+                <input
+                  ref={inputRef}
+                  value={editValue}
+                  onChange={(e) => setEditValue(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') saveEdit();
+                    if (e.key === 'Escape') cancelEdit();
+                  }}
+                  className="flex-1 border-b border-blue-400 bg-transparent text-sm font-medium text-gray-900 outline-none py-0.5 px-0.5"
+                />
+                <button onClick={saveEdit} className="text-blue-500 hover:text-blue-700">
+                  <Check className="w-4 h-4" strokeWidth={2.5} />
+                </button>
+                <button onClick={cancelEdit} className="text-gray-400 hover:text-gray-600">
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            ) : (
+              <span className="font-medium text-gray-900 truncate">{el.name}</span>
+            )}
           </div>
         </td>
-        <td className="px-4 py-4 text-center">
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => onOpenNotes(el.id, el.name, el.notes || '')}
-            title="Edit notes"
-            className={el.notes ? 'text-blue-600 hover:text-blue-800' : 'text-gray-400 hover:text-gray-600'}
-          >
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-            </svg>
+
+        {/* Linked To */}
+        <td className="px-4 py-3">
+          {CUSTOM_ID_CATEGORIES.includes((el.categoryName ?? '') as typeof CUSTOM_ID_CATEGORIES[number]) ? (
+            linkedCast ? (
+              <button className="flex items-center gap-2 hover:opacity-80 transition-opacity text-left" onClick={() => onOpenMediaAssets(el.id, el.name)}>
+                {linkedCast.image ? (
+                  <Image src={linkedCast.image} alt={linkedCast.screen_name} width={32} height={32} className="rounded-full object-cover flex-shrink-0" unoptimized />
+                ) : (
+                  <div className="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center text-xs font-medium text-gray-600 flex-shrink-0">
+                    {linkedCast.screen_name.charAt(0).toUpperCase()}
+                  </div>
+                )}
+                <div className="min-w-0">
+                  <div className="text-sm font-medium text-gray-900 truncate">{linkedCast.screen_name}</div>
+                  {linkedCast.user.department && <div className="text-xs text-gray-500 truncate">{linkedCast.user.department}</div>}
+                </div>
+              </button>
+            ) : (
+              <button onClick={() => onOpenMediaAssets(el.id, el.name)} className="flex items-center gap-1 text-sm text-gray-400 hover:text-blue-500 transition-colors">
+                <Link className="w-3.5 h-3.5" />
+                Add Link
+              </button>
+            )
+          ) : (
+            <button onClick={() => onOpenMediaAssets(el.id, el.name)} className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-blue-500 transition-colors">
+              <ImageIcon className="w-4 h-4" />
+              Media Storage
+            </button>
+          )}
+        </td>
+
+        {/* Notes */}
+        <td className="px-4 py-3 text-center">
+          <Button variant="ghost" size="icon" onClick={() => onOpenNotes(el.id, el.name, el.notes || '')} title="Edit notes"
+            className={el.notes ? 'text-blue-600 hover:text-blue-800' : 'text-gray-400 hover:text-gray-600'}>
+            <FileText className="w-5 h-5" />
           </Button>
         </td>
-        <td className="px-4 py-4 text-center">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => onToggleScenes(el.id)}
-            className={`gap-1 ${scenesExpanded ? 'text-blue-600' : 'text-gray-600 hover:text-blue-600'}`}
-          >
-            <span>{scenesExpanded ? 'Hide Scenes' : 'Show Scenes'}</span>
-            <svg
-              className={`w-4 h-4 transition-transform ${scenesExpanded ? 'rotate-90' : ''}`}
-              fill="none" stroke="currentColor" viewBox="0 0 24 24"
-            >
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-            </svg>
+
+        {/* Script */}
+        <td className="px-4 py-3 text-center">
+          <Button variant="ghost" size="icon" title="View in script" className="text-gray-400 hover:text-gray-600">
+            <File className="w-5 h-5" />
           </Button>
         </td>
-        <td />
+
+        {/* Tags */}
+        <td className="px-4 py-3 text-center">
+          <Button variant="ghost" size="icon" title="View tags" className="text-gray-400 hover:text-gray-600">
+            <Tag className="w-5 h-5" />
+          </Button>
+        </td>
+
+        {/* Scenes + 3-dot menu */}
+        <td className="px-4 py-3">
+          <div className="flex items-center justify-end gap-2">
+            {sceneCount > 0 ? (
+              <button
+                onClick={() => onToggleScenes(el.id)}
+                className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-700 hover:bg-gray-200 transition-colors whitespace-nowrap"
+              >
+                {sceneCount} {sceneCount === 1 ? 'Scene' : 'Scenes'}
+              </button>
+            ) : (
+              <span className="text-xs text-gray-400">—</span>
+            )}
+
+            {/* 3-dot menu */}
+            <div className="relative" ref={menuRef}>
+              <button
+                onClick={(e) => { e.stopPropagation(); setMenuOpen(v => !v); }}
+                className="w-7 h-7 flex items-center justify-center rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
+              >
+                <MoreHorizontal className="w-4 h-4" />
+              </button>
+              {menuOpen && (
+                <div className="absolute right-0 top-8 z-50 bg-white border border-gray-200 rounded-xl shadow-xl py-1 w-48">
+                  <button
+                    onClick={startEdit}
+                    className="w-full text-left px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-3"
+                  >
+                    <Pencil className="w-4 h-4 text-gray-400 shrink-0" />
+                    Edit Element
+                  </button>
+                  <button
+                    onClick={() => { setMenuOpen(false); onMoveElement(el.id); }}
+                    className="w-full text-left px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-3"
+                  >
+                    <ChevronRight className="w-4 h-4 text-gray-400 shrink-0" />
+                    Move elements
+                  </button>
+                  <button
+                    onClick={() => { setMenuOpen(false); onRemoveFromScript(el.id); }}
+                    className="w-full text-left px-4 py-2.5 text-sm text-red-500 hover:bg-red-50 flex items-center gap-3"
+                  >
+                    <Trash2 className="w-4 h-4 shrink-0" />
+                    Remove from Script
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </td>
       </tr>
 
       {scenesExpanded && el.taggedScenes.length > 0 && (
         <tr className="bg-gray-50">
-          <td colSpan={8} className="px-6 py-4">
+          <td colSpan={colSpan} className="px-6 py-4">
             <div className="pl-8">
-              <div className="text-xs font-semibold text-gray-500 uppercase mb-2">
-                Tagged Scenes ({el.taggedScenes.length})
-              </div>
+              <div className="text-xs font-semibold text-gray-500 uppercase mb-2">Tagged Scenes ({el.taggedScenes.length})</div>
               <div className="flex flex-wrap gap-2">
                 {el.taggedScenes.map((scene) => (
-                  <a
-                    key={scene.breakdownId}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                  <a key={scene.breakdownId} target="_blank" rel="noopener noreferrer"
                     href={`/breakdown/${scene.breakdownId}/tag`}
                     className="text-sm text-gray-700 hover:text-blue-600 bg-white border border-gray-200 rounded px-2 py-1"
                   >
@@ -283,7 +581,7 @@ function ElementRowItem({ el, selected, onSelect, expandedScenes, onToggleScenes
 
       {scenesExpanded && el.taggedScenes.length === 0 && (
         <tr className="bg-gray-50">
-          <td colSpan={8} className="px-6 py-4">
+          <td colSpan={colSpan} className="px-6 py-4">
             <div className="pl-8 text-sm text-gray-500 italic">No scenes tagged with this element yet.</div>
           </td>
         </tr>
