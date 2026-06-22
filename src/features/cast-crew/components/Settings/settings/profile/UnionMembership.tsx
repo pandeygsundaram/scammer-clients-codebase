@@ -64,12 +64,6 @@ export function UnionMembershipSection({
           <h3 className="text-lg font-bold text-zinc-900 tracking-tight">
             Union &amp; Industry Memberships
           </h3>
-          {/* Section-level required indicator — distinct from the per-field
-              `*` markers. Tells the user at-a-glance that this whole
-              section contains required fields. */}
-          <span className="inline-flex items-center text-[12px] font-medium text-red-500 leading-none">
-            <span className="text-red-500 mr-0.5">*</span>Required
-          </span>
           <StatusBadge completed={isCompleted} />
         </div>
         <ChevronDown
@@ -87,7 +81,6 @@ export function UnionMembershipSection({
             <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
               <TextField
                 label="Primary Union Membership"
-                required
                 placeholder="Enter Union Name (e.g. CINTAA, WICA, State Union)"
                 value={union?.primary_membership || ""}
                 onChange={(e) =>
@@ -97,7 +90,6 @@ export function UnionMembershipSection({
 
               <TextField
                 label="Membership ID / Card Number"
-                required
                 placeholder="Enter membership ID"
                 value={union?.membership_number || ""}
                 onChange={(e) =>
@@ -107,7 +99,6 @@ export function UnionMembershipSection({
 
               <SelectField
                 label="Membership Status"
-                required
                 options={MEMBERSHIP_STATUS_OPTIONS}
                 value={union?.status}
                 onValueChange={(value) => handleUnionChange("status", value)}

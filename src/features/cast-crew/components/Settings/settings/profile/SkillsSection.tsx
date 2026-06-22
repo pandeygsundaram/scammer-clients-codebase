@@ -159,12 +159,36 @@ export function SkillsSection({
     (formData as any).certification,
   ]);
 
-  // Title also changes by user type — for crew the "Professional
-  // Experience" half lives in its own section now.
-  const sectionTitle =
+  // Both cast and crew use this single "Professional Experience &
+  // Training" section now (the crew-specific Professional Experience /
+  // Education cards were removed in favour of reusing this one).
+  const sectionTitle = "Professional Experience & Training";
+
+  // Skill-picker suggestions differ by user type: cast → acting
+  // techniques; crew → technical / cinematography skills.
+  const skillSuggestions =
     userType === "crew"
-      ? "Education & Training"
-      : "Professional Experience & Training";
+      ? [
+          "Multi-cam Setup",
+          "Low Light Cinematography",
+          "Green Screen",
+          "Drone Operator",
+          "Gimbal Work",
+          "Steadicam",
+          "Underwater Filming",
+          "High Speed",
+          "360 Video",
+          "Virtual Production",
+          "Color Grading",
+        ]
+      : [
+          "Improvisation",
+          "Mimicry",
+          "Action Sequences",
+          "Comedy Timing",
+          "Emotional Recall",
+          "Cold Reading",
+        ];
 
   return (
     <Card className="border-zinc-200 rounded-2xl shadow-sm overflow-hidden bg-white">
@@ -193,79 +217,71 @@ export function SkillsSection({
         <>
           <Separator className="bg-zinc-100" />
           <div className="px-6 py-6 space-y-7">
-            {/* Row 1 — Years of experience + experience level. Hidden
-                for crew because CrewProfessionalExperienceSection now
-                owns these two fields (same form-state keys). Showing
-                them here too would duplicate the controls visually
-                while editing the exact same `experience.*` keys. */}
-            {userType !== "crew" && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                <TextField
-                  label="Years of Professional Experience"
-                  required
-                  type="number"
-                  placeholder="8"
-                  value={experiences?.total_experience || ""}
-                  onChange={(e) =>
-                    handleExperienceChange(
-                      "total_experience",
-                      parseInt(e.target.value) || 0,
-                    )
-                  }
-                />
-                <SelectField
-                  label="Experience Level"
-                  options={experienceLevelOptions}
-                  value={experiences?.experience_level}
-                  onValueChange={(value) =>
-                    handleExperienceChange("experience_level", value)
-                  }
-                  placeholder="Select experience level"
-                />
-              </div>
-            )}
-
-            {/* Acting Techniques & Skills — chip selector with suggestions
-                (cast only; reuses the existing SkillSection picker). */}
-            {userType !== "crew" && (
-              <SkillSection
-                title="Acting Techniques & Skills"
-                placeholder="e.g., Meisner Technique, Improvisation, Cold Reading..."
-                suggestions={[
-                  "Improvisation",
-                  "Mimicry",
-                  "Action Sequences",
-                  "Comedy Timing",
-                  "Emotional Recall",
-                  "Cold Reading",
-                ]}
-                hideLevel
-                items={actingLevel}
-                onAddItem={(item) => {
-                  const exists = actingLevel.some(
-                    (s) => s.name.toLowerCase() === item.name.toLowerCase(),
-                  );
-                  if (exists) return;
-                  onFormDataChange({
-                    experience: {
-                      ...experiences,
-                      acting_level: [
-                        ...actingLevel,
-                        { name: item.name, experience: item.experience },
-                      ],
-                    },
-                  });
-                }}
-                onRemoveItem={(name) => {
-                  onFormDataChange({
-                    experience: {
-                      ...experiences,
-                      acting_level: actingLevel.filter((s) => s.name !== name),
-                    },
-                  });
-                }}
+            {/* Row 1 — Years of experience + experience level. Shown for
+                both cast and crew (the crew-specific Professional
+                Experience card was removed; this section now owns the
+                `experience.*` keys for both). */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+              <TextField
+                label="Years of Professional Experience"
+                required
+                type="number"
+                placeholder="8"
+                value={experiences?.total_experience || ""}
+                onChange={(e) =>
+                  handleExperienceChange(
+                    "total_experience",
+                    parseInt(e.target.value) || 0,
+                  )
+                }
               />
-            )}
+              <SelectField
+                label="Experience Level"
+                options={experienceLevelOptions}
+                value={experiences?.experience_level}
+                onValueChange={(value) =>
+                  handleExperienceChange("experience_level", value)
+                }
+                placeholder="Select experience level"
+              />
+            </div>
+
+            {/* Skills chip selector — suggestions vary by user type
+                (cast → acting techniques, crew → technical / camera). */}
+            <SkillSection
+              title={
+                userType === "crew"
+                  ? "Key Skills & Competencies"
+                  : "Acting Techniques & Skills"
+              }
+              placeholder="e.g., Meisner Technique, Improvisation, Cold Reading..."
+              suggestions={skillSuggestions}
+              hideLevel
+              items={actingLevel}
+              onAddItem={(item) => {
+                const exists = actingLevel.some(
+                  (s) => s.name.toLowerCase() === item.name.toLowerCase(),
+                );
+                if (exists) return;
+                onFormDataChange({
+                  experience: {
+                    ...experiences,
+                    acting_level: [
+                      ...actingLevel,
+                      { name: item.name, experience: item.experience },
+                    ],
+                  },
+                });
+              }}
+              onRemoveItem={(name) => {
+                onFormDataChange({
+                  experience: {
+                    ...experiences,
+                    acting_level: actingLevel.filter((s) => s.name !== name),
+                  },
+                });
+              }}
+            />
 
             {/* Already-added education list */}
             {formData.qualification.length > 0 && (
