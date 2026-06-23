@@ -507,9 +507,9 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
             </div>
           </div>
 
-          <div className="max-w-[1600px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-4 md:gap-6 auto-rows-auto">
+          <div className="max-w-[1600px] mx-auto grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_376px] gap-4 md:gap-6 auto-rows-auto">
             {/* 1. Main Visual & Studio Info Column */}
-            <div className="lg:col-span-7 lg:row-span-2 flex flex-col gap-8 font-sans">
+            <div className="lg:row-span-2 flex flex-col gap-8 font-sans min-w-0">
               {/* A. Image Gallery (Product Style) */}
               <div className="bg-white rounded-[24px] p-5 border border-zinc-100 shadow-sm flex flex-col gap-4">
                 {/* Main Image Carousel */}
@@ -796,7 +796,7 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
             {/* 5. Specs Grid (from API agency_layout) */}
             {/* {(showRichDetails && productDetails?.details?.assets_details?.agency_layout?.length > 0) ? ( */}
             {(productDetails?.details?.assets_details?.agency_layout?.length > 0 && productDetails?.details?.assets_details?.agency_layout?.some((s: any) => s.name)) ? (
-              <div className="lg:col-span-12 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-6">
+              <div className="lg:col-span-2 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-6">
                 {productDetails.details.assets_details.agency_layout.map((section: any) => (
                   <div
                     key={section.id}
@@ -838,7 +838,7 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
             ) : null}
 
             {/* 6. Terms & Conditions */}
-            <div className="lg:col-span-12">
+            <div className="lg:col-span-2">
               <div className="bg-zinc-50 rounded-3xl p-6 border border-zinc-200">
                 <div className="flex items-center gap-3 mb-4">
                   <div className="h-10 w-10 rounded-full bg-white border border-zinc-200 flex items-center justify-center shadow-sm shrink-0">

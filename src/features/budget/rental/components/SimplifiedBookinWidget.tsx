@@ -184,7 +184,7 @@ export const SimplifiedBookingBudget = ({
   );
 
   return (
-    <div className="lg:col-span-5 lg:row-span-3">
+    <div className="w-full lg:row-span-3 lg:col-start-2 lg:row-start-1">
       <div className="bg-white rounded-3xl p-6 border border-zinc-100 shadow-sm sticky top-[102px]">
         <div className="mb-6 pb-4 border-b border-zinc-200">
           <div className="flex justify-between items-center mb-2">
@@ -710,7 +710,7 @@ export const SimplifiedBookingBudget = ({
           </div>
 
           <div className="space-y-3">
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 lg:flex lg:items-center lg:justify-between gap-3">
               <Popover
                 open={isBudgetPopoverOpen}
                 onOpenChange={setIsBudgetPopoverOpen}
@@ -720,7 +720,7 @@ export const SimplifiedBookingBudget = ({
                     variant="outline"
                     className="h-12 border-zinc-200 text-zinc-700 uppercase tracking-wide hover:bg-zinc-50 transition-all shadow-sm rounded-lg text-[14px] font-bold font-[Inter]"
                   >
-                    <Calculator className="mr-2 h-4 w-4" /> Add to Budget
+                    <Calculator className="h-4 w-4" /> Add to Budget
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent
@@ -803,9 +803,9 @@ export const SimplifiedBookingBudget = ({
 
               <Button
                 onClick={() => setIsBookingOpen(true)}
-                className="h-12 bg-[#4880FF] hover:bg-[#4880FF]/90 text-white font-bold uppercase tracking-wide shadow-sm transition-all hover:-translate-y-0.5 rounded-lg text-[14px]"
+                className="h-12 lg:flex-1 bg-[#4880FF] hover:bg-[#4880FF]/90 text-white font-bold uppercase tracking-wide shadow-sm transition-all hover:-translate-y-0.5 rounded-lg text-[14px]"
               >
-                <CalendarDays className="mr-2 h-4 w-4" /> Book Now
+                <CalendarDays className="h-4 w-4" /> Book Now
               </Button>
             </div>
 
