@@ -168,7 +168,12 @@ export default function OutlineTab({ registerSave, accountType = 'market' }: Out
   // ── Save data ──────────────────────────────────────────────────────────────
   const handleSave = async () => {
     // Prepare outline data based on account type
-    const outlineData: any = { work_with_us: reasons };
+    // Always pass keys explicitly so buildUserAccountFormData knows to send [] when empty
+    const outlineData: {
+      work_with_us: OutlineReason[];
+      execution_process?: OutlinePhase[];
+      fleet_inventory?: OutlinePhase[];
+    } = { work_with_us: reasons };
     
     if (accountType === 'market') {
       outlineData.execution_process = phases;
