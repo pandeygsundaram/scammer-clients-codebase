@@ -32,17 +32,17 @@ export default function TalentBudgetPicker({ open, mode = "talent", movieId, onC
 
   useEffect(() => {
     if (!open) return;
+    if (mode === "budget" && !movieId) { setLoading(false); setTalents([]); return; }
     setLoading(true);
-    const url = mode === "budget" && movieId
-      ? DJANGO_STRIPBOARD.budgetListing(movieId)
+    const url = mode === "budget"
+      ? DJANGO_STRIPBOARD.budgetListing(movieId!)
       : DJANGO_STRIPBOARD.userList("cast");
 
     apiClient.get(url)
       .then((res: any) => {
         const raw = res?.data?.data ?? res?.data ?? res;
         if (mode === "budget") {
-          const cast: any[] = raw?.cast ?? [];
-          setTalents(cast);
+          setTalents(raw?.cast ?? []);
         } else {
           setTalents(Array.isArray(raw) ? raw : []);
         }
