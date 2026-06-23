@@ -18,7 +18,7 @@ import { cn } from "@/lib/utils";
 import { DateRange } from "react-day-picker";
 import { SetStateAction, useMemo } from "react";
 import { countBookingDays, DEFAULT_REEL_DISCOUNT_TIERS, normalizeRateDiscounts } from "../utils";
-import { findServiceRate, getEnabledStudioServiceLabels, resolveDisplayServiceRates } from "@/lib/rental/serviceRates";
+import { findServiceRate, getStudioDisplayServiceRates } from "@/lib/rental/serviceRates";
 import {
   buildMixBillingMode,
   filterMixVariantDisplayRates,
@@ -111,11 +111,7 @@ export const RateOptionsTiles = ({
 }: RateOptionsTilesProps) => {
   const assetsDetails = productDetails?.details?.assets_details;
   const serviceRates = useMemo(
-    () =>
-      resolveDisplayServiceRates(
-        assetsDetails?.service_rates,
-        getEnabledStudioServiceLabels(assetsDetails),
-      ),
+    () => getStudioDisplayServiceRates(assetsDetails),
     [assetsDetails],
   );
   const hasDynamicRates = serviceRates && serviceRates.length > 0;

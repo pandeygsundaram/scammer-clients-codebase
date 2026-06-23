@@ -61,7 +61,7 @@ import {
 import { BookingDialog } from "./BookingDialog";
 import { audioSpecsGrid, getDetails } from "../config";
 import { calculateCommercials } from "../utils";
-import { findServiceRate, getEnabledStudioServiceLabels, pickBestServiceRates, resolveDisplayServiceRates, resolveServiceRateCode } from "@/lib/rental/serviceRates";
+import { findServiceRate, getStudioDisplayServiceRates, resolveDefaultBillingMode, resolveServiceRateCode } from "@/lib/rental/serviceRates";
 import {
   buildMixBillingMode,
   filterMixVariantDisplayRates,
@@ -114,11 +114,7 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
 
   const assetsDetails = productDetails?.details?.assets_details;
   const serviceRates = useMemo(
-    () =>
-      resolveDisplayServiceRates(
-        assetsDetails?.service_rates,
-        getEnabledStudioServiceLabels(assetsDetails),
-      ),
+    () => getStudioDisplayServiceRates(assetsDetails),
     [assetsDetails],
   );
   const hasDynamicRates = serviceRates && serviceRates.length > 0;
@@ -314,14 +310,11 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
   // Set default service type and billing mode when productDetails loads
   useEffect(() => {
     const latestAssets = productDetails?.details?.assets_details;
-    const initServiceRates = resolveDisplayServiceRates(
-      latestAssets?.service_rates,
-      getEnabledStudioServiceLabels(latestAssets),
-    );
+    const initServiceRates = getStudioDisplayServiceRates(latestAssets);
     
     if (productDetails && lastInitializedProductIdRef.current !== product.id) {
       if (initServiceRates && initServiceRates.length > 0) {
-        const firstService = pickBestServiceRates(initServiceRates)[0] || initServiceRates[0];
+        const firstService = initServiceRates[0];
         const firstServiceCode = resolveServiceRateCode(firstService);
         if (firstServiceCode) {
           setServiceType(firstServiceCode);
@@ -339,10 +332,9 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
               setBillingMode(buildMixBillingMode(variantCode, firstRateCode));
             }
           } else {
-            const firstRateCode = firstService?.rates?.[0]?.rate_type?.code;
-            if (firstRateCode) {
-              setBillingMode(firstRateCode);
-            }
+            setBillingMode(
+              resolveDefaultBillingMode(firstService, firstServiceCode),
+            );
           }
         }
       } else {
@@ -369,10 +361,7 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
   useEffect(() => {
     const latestDetails = productDetailsRef.current;
     const latestAssets = latestDetails?.details?.assets_details;
-    const latestServiceRates = resolveDisplayServiceRates(
-      latestAssets?.service_rates,
-      getEnabledStudioServiceLabels(latestAssets),
-    );
+    const latestServiceRates = getStudioDisplayServiceRates(latestAssets);
     if (latestServiceRates && latestServiceRates.length > 0) {
       const activeService = findServiceRate(latestServiceRates, serviceType);
       if (activeService) {
@@ -388,13 +377,17 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
               setBillingMode(buildMixBillingMode(variantCode, firstRateCode));
             }
           }
-        } else if (activeService.rates && activeService.rates.length > 0) {
+        } else {
           const parsedMix = parseMixBillingMode(billingMode);
-          if (!parsedMix) {
-            const firstRateCode = activeService.rates[0]?.rate_type?.code;
-            if (firstRateCode) {
-              setBillingMode(firstRateCode);
-            }
+          const hasValidBilling =
+            parsedMix ||
+            billingMode === "movie_pkg" ||
+            activeService.rates?.some(
+              (rate: any) => rate.rate_type?.code === billingMode,
+            );
+
+          if (!hasValidBilling) {
+            setBillingMode(resolveDefaultBillingMode(activeService, serviceType));
           }
         }
       }
@@ -405,7 +398,9 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
         if (serviceType === "mixing") setBillingMode("mix_atmos");
       } else if (isPost) {
         if (serviceType === "editing") setBillingMode("hourly");
-        if (serviceType === "di") setBillingMode("hourly");
+        if (serviceType === "di" || serviceType === "di_colourist") {
+          setBillingMode("hourly");
+        }
       } else if (isVFX) {
         if (serviceType === "cgi") setBillingMode("per_sec");
         if (serviceType === "comp") setBillingMode("per_shot_simple");

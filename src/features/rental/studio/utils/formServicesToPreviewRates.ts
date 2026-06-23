@@ -336,7 +336,8 @@ export function formServicesToPreviewRates(
 ): any[] {
   const rates: any[] = [];
 
-  Object.entries(services).forEach(([formKey, service]) => {
+  serviceConfig[studioType].forEach(({ key: formKey }) => {
+    const service = services[formKey];
     if (!service?.enabled) return;
 
     if (service.rateType === "mix_master") {

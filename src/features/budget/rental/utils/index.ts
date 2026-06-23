@@ -1,7 +1,7 @@
 import type { RentalListingCategory } from "../api";
 import { addDays } from "date-fns";
 import { DateRange } from "react-day-picker";
-import { findServiceRate, getEnabledStudioServiceLabels, resolveDisplayServiceRates } from "@/lib/rental/serviceRates";
+import { findServiceRate, getStudioDisplayServiceRates } from "@/lib/rental/serviceRates";
 import {
   findMixVariantEntry,
   getVariantRateEntries,
@@ -254,10 +254,7 @@ export const calculateCommercials = (
   let labCost = 0;
 
   const assetsDetails = productDetails?.details?.assets_details;
-  const serviceRates = resolveDisplayServiceRates(
-    assetsDetails?.service_rates,
-    getEnabledStudioServiceLabels(assetsDetails),
-  );
+  const serviceRates = getStudioDisplayServiceRates(assetsDetails);
   const hasDynamicRates = serviceRates && serviceRates.length > 0;
 
   if (hasDynamicRates) {
@@ -295,8 +292,9 @@ export const calculateCommercials = (
           baseCost += parseFloat(editingService?.full_movie_price || "0");
         }
         if (bundleItems.di) {
-          const diService = findServiceRate(serviceRates, "di")
-            ?? findServiceRate(serviceRates, "mix_mastering");
+          const diService =
+            findServiceRate(serviceRates, "di_colourist") ??
+            findServiceRate(serviceRates, "di");
           baseCost += parseFloat(diService?.full_movie_price || "0");
         }
       } else if (isVFX) {

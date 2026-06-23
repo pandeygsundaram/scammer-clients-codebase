@@ -53,9 +53,8 @@ import {
 import { ImageWithFallback } from "./ImageWithFallback";
 import {
   findServiceRate,
-  getEnabledStudioServiceLabels,
-  pickBestServiceRates,
-  resolveDisplayServiceRates,
+  getStudioDisplayServiceRates,
+  resolveDefaultBillingMode,
   resolveServiceRateCode,
 } from "@/lib/rental/serviceRates";
 import {
@@ -172,13 +171,11 @@ export const SimplifiedBookingBudget = ({
 }: SimplifiedBookingBudgetProps) => {
   const { data: budgetData, isLoading } = useBudgetDetails();
   const { data: productDetails } = useAssetDetails(product?.id);
-  const displayServiceRates = useMemo(() => {
-    const assetsDetails = productDetails?.details?.assets_details;
-    return resolveDisplayServiceRates(
-      assetsDetails?.service_rates,
-      getEnabledStudioServiceLabels(assetsDetails),
-    );
-  }, [productDetails?.details?.assets_details]);
+  const assetsDetails = productDetails?.details?.assets_details;
+  const displayServiceRates = useMemo(
+    () => getStudioDisplayServiceRates(assetsDetails),
+    [assetsDetails],
+  );
   const { mutate, isPending } = useAddToBudget();
   const [isBudgetPopoverOpen, setIsBudgetPopoverOpen] = useState(false);
   const [isBudgetSuccessOpen, setIsBudgetSuccessOpen] = useState(false);
@@ -218,7 +215,7 @@ export const SimplifiedBookingBudget = ({
                 Select Service
               </Label>
               <div className="grid grid-cols-4 gap-2">
-                {pickBestServiceRates(displayServiceRates).map((sr: any) => {
+                {displayServiceRates.map((sr: any) => {
                   const id = resolveServiceRateCode(sr);
                   const label =
                     sr.service?.name ||
@@ -231,7 +228,8 @@ export const SimplifiedBookingBudget = ({
                   else if (id === "mix_mastering" || id === "mixing") IconComponent = Speaker;
                   else if (id === "full_suite") IconComponent = Layers;
                   else if (id === "editing") IconComponent = Monitor;
-                  else if (id === "di") IconComponent = Tv;
+                  else if (id === "di" || id === "di_colourist") IconComponent = Tv;
+                  else if (id === "full_suite_video") IconComponent = Layers;
 
                   if (!id) return null;
 

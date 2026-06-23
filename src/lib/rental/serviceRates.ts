@@ -1,5 +1,87 @@
 /** Map backend service codes to add-studio form keys. */
-import { getVariantRateEntries } from "@/lib/rental/mixMastering";
+import {
+  buildMixBillingMode,
+  filterMixVariantDisplayRates,
+  getVariantRateEntries,
+  resolveVariantCode,
+} from "@/lib/rental/mixMastering";
+
+const VIDEO_STUDIO_SERVICE_ORDER = [
+  "editing",
+  "di_colourist",
+  "full_suite_video",
+] as const;
+
+const AUDIO_STUDIO_SERVICE_ORDER = [
+  "voice_dialogue",
+  "sound_design",
+  "mix_mastering",
+  "full_suite",
+] as const;
+
+export function getStudioServiceOrder(categoryCode?: string): string[] {
+  if (categoryCode === "video_studio") {
+    return [...VIDEO_STUDIO_SERVICE_ORDER];
+  }
+  if (categoryCode === "audio_studio") {
+    return [...AUDIO_STUDIO_SERVICE_ORDER];
+  }
+  return [];
+}
+
+/** Default billing mode for a service_rate row (incl. package-only orphans). */
+export function resolveDefaultBillingMode(
+  serviceRate: any,
+  serviceCode?: string,
+): string {
+  if (serviceCode === "mix_mastering" && serviceRate?.variant?.length) {
+    const firstVariant = serviceRate.variant[0];
+    const variantCode = resolveVariantCode(firstVariant);
+    const firstRateCode = filterMixVariantDisplayRates(
+      getVariantRateEntries(firstVariant, serviceRate),
+    )[0]?.rate_type?.code;
+    if (variantCode && firstRateCode) {
+      return buildMixBillingMode(variantCode, firstRateCode);
+    }
+  }
+
+  const firstRateCode = serviceRate?.rates?.[0]?.rate_type?.code;
+  if (firstRateCode) return firstRateCode;
+
+  if (parseFloat(String(serviceRate?.full_movie_price || "0")) > 0) {
+    return "movie_pkg";
+  }
+
+  return "";
+}
+
+export function orderServiceRatesByStudioType(
+  serviceRates: any[],
+  categoryCode?: string,
+): any[] {
+  const order = getStudioServiceOrder(categoryCode);
+  if (!order.length) return serviceRates;
+
+  const byCode = new Map<string, any>();
+  for (const serviceRate of serviceRates) {
+    const code = resolveServiceRateCode(serviceRate);
+    if (code && !byCode.has(code)) {
+      byCode.set(code, serviceRate);
+    }
+  }
+
+  return order.map((code) => byCode.get(code)).filter(Boolean);
+}
+
+export function pickBestServiceRatesInOrder(
+  serviceRates: any[],
+  categoryCode?: string,
+): any[] {
+  return orderServiceRatesByStudioType(
+    pickBestServiceRates(serviceRates),
+    categoryCode,
+  );
+}
 
 export function normalizeFormServiceKey(code?: string): string | undefined {
   if (!code) return undefined;
@@ -134,17 +216,68 @@ export function studioServiceLabelToFormKey(label: string): string | undefined {
 }
 
 export function getEnabledStudioServiceLabels(assetsDetails: any): string[] {
-  const raw =
-    assetsDetails?.rental_item?.services ||
-    assetsDetails?.rental_item?.sub_types ||
-    assetsDetails?.tags ||
-    [];
-  if (!Array.isArray(raw)) return [];
-  return raw
-    .map((item: any) =>
-      typeof item === "string" ? item : item?.name || item?.code || "",
-    )
-    .filter(Boolean);
+  const labels = new Set<string>();
+
+  const append = (value: unknown) => {
+    if (typeof value === "string" && value.trim()) {
+      labels.add(value.trim());
+      return;
+    }
+    if (value && typeof value === "object") {
+      const name = (value as { name?: string; code?: string }).name;
+      const code = (value as { name?: string; code?: string }).code;
+      if (name?.trim()) labels.add(name.trim());
+      else if (code?.trim()) labels.add(code.trim());
+    }
+  };
+
+  for (const source of [
+    assetsDetails?.rental_item?.services,
+    assetsDetails?.rental_item?.sub_types,
+    assetsDetails?.tags,
+  ]) {
+    if (!Array.isArray(source)) continue;
+    source.forEach(append);
+  }
+
+  for (const serviceRate of assetsDetails?.service_rates || []) {
+    if (serviceRate?.service?.name) {
+      labels.add(serviceRate.service.name);
+    }
+  }
+
+  return Array.from(labels);
+}
+
+function scoreOrphanForService(orphan: any, formKey: string): number {
+  let score = 0;
+  const rateCount = orphan?.rates?.length || 0;
+  score += rateCount * 100;
+
+  const moviePrice = parseFloat(String(orphan?.full_movie_price || "0"));
+
+  if (formKey === "di_colourist") {
+    if (
+      orphan?.rates?.some((rate: any) =>
+        ["minute", "min", "reel"].includes(rate?.rate_type?.unit),
+      )
+    ) {
+      score += 300;
+    }
+    score -= moviePrice / 1000;
+  }
+
+  if (formKey === "full_suite_video" || formKey === "full_suite") {
+    score += moviePrice / 100;
+  }
+
+  if (formKey === "editing") {
+    if (orphan?.rates?.some((rate: any) => rate?.rate_type?.unit === "hour")) {
+      score += 300;
+    }
+  }
+
+  return score;
 }
 
 /**
@@ -154,21 +287,30 @@ export function getEnabledStudioServiceLabels(assetsDetails: any): string[] {
 export function resolveDisplayServiceRates(
   serviceRates: any[] | undefined,
   enabledServiceLabels?: string[],
+  categoryCode?: string,
 ): any[] {
   if (!serviceRates?.length) return [];
   const labels = enabledServiceLabels?.filter(Boolean) ?? [];
-  if (!labels.length) return serviceRates;
 
   const enriched = serviceRates.map((sr) => ({ ...sr }));
+  if (!labels.length) return enriched;
+
   const covered = new Set(
     pickBestServiceRates(enriched)
       .map((sr) => resolveServiceRateCode(sr))
       .filter(Boolean),
   );
 
-  const missingKeys = labels
-    .map(studioServiceLabelToFormKey)
-    .filter((key): key is string => Boolean(key && !covered.has(key)));
+  const serviceOrder = getStudioServiceOrder(categoryCode);
+  const enabledKeys = new Set(
+    labels
+      .map(studioServiceLabelToFormKey)
+      .filter((key): key is string => Boolean(key)),
+  );
+
+  const missingKeys = serviceOrder.filter(
+    (key) => !covered.has(key) && enabledKeys.has(key),
+  );
 
   if (!missingKeys.length) return enriched;
 
@@ -176,7 +318,10 @@ export function resolveDisplayServiceRates(
   const usedOrphanIds = new Set<string>();
 
   for (const formKey of missingKeys) {
-    const orphan = unclaimedOrphans.find((sr) => !usedOrphanIds.has(sr.id));
+    const candidates = unclaimedOrphans.filter((sr) => !usedOrphanIds.has(sr.id));
+    const orphan = candidates.sort(
+      (a, b) => scoreOrphanForService(b, formKey) - scoreOrphanForService(a, formKey),
+    )[0];
     if (!orphan) break;
 
     const label =
@@ -198,4 +343,20 @@ export function resolveDisplayServiceRates(
   }
 
   return enriched;
+}
+
+/** Enrich orphans, dedupe, and return service_rates in studio tab order. */
+export function getStudioDisplayServiceRates(assetsDetails: any): any[] {
+  if (!assetsDetails?.service_rates?.length) return [];
+
+  const enriched = resolveDisplayServiceRates(
+    assetsDetails.service_rates,
+    getEnabledStudioServiceLabels(assetsDetails),
+    assetsDetails?.rental_item?.category?.code,
+  );
+
+  return pickBestServiceRatesInOrder(
+    enriched,
+    assetsDetails?.rental_item?.category?.code,
+  );
 }

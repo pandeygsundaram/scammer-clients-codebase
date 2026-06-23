@@ -24,7 +24,7 @@ import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { RateOptionsTiles } from "@/features/budget/rental/components/RateOptionsTiles";
 import { calculateCommercials } from "@/features/budget/rental/utils";
-import { findServiceRate } from "@/lib/rental/serviceRates";
+import { findServiceRate, resolveDefaultBillingMode as resolveServiceBillingMode } from "@/lib/rental/serviceRates";
 import {
   buildMixBillingMode,
   filterMixVariantDisplayRates,
@@ -49,21 +49,6 @@ const SERVICE_ICONS: Record<string, typeof Mic2> = {
   di_colourist: Palette,
   full_suite_video: MonitorPlay,
 };
-
-function resolveDefaultBillingMode(serviceRate: any, serviceCode: string) {
-  if (serviceCode === "mix_mastering" && serviceRate?.variant?.length) {
-    const firstVariant = serviceRate.variant[0];
-    const variantCode = resolveVariantCode(firstVariant);
-    const firstRateCode = filterMixVariantDisplayRates(
-      getVariantRateEntries(firstVariant, serviceRate),
-    )[0]?.rate_type?.code;
-    if (variantCode && firstRateCode) {
-      return buildMixBillingMode(variantCode, firstRateCode);
-    }
-  }
-
-  return serviceRate?.rates?.[0]?.rate_type?.code || "";
-}
 
 export const BookingFormView = ({
   services,
@@ -223,7 +208,7 @@ export const BookingFormView = ({
       const firstService = findServiceRate(previewRates, firstKey);
       setServiceType(firstKey);
       if (firstService) {
-        setBillingMode(resolveDefaultBillingMode(firstService, firstKey));
+        setBillingMode(resolveServiceBillingMode(firstService, firstKey));
       }
       lastPreviewRatesKeyRef.current = previewRatesKey;
       return;
@@ -239,7 +224,7 @@ export const BookingFormView = ({
             );
 
       if (!currentBillingValid) {
-        setBillingMode(resolveDefaultBillingMode(active, serviceType));
+        setBillingMode(resolveServiceBillingMode(active, serviceType));
       }
       lastPreviewRatesKeyRef.current = previewRatesKey;
     }
@@ -261,14 +246,14 @@ export const BookingFormView = ({
     if (serviceType === "mix_mastering" && activeService.variant?.length) {
       const parsedMix = parseMixBillingMode(billingMode);
       if (!parsedMix) {
-        setBillingMode(resolveDefaultBillingMode(activeService, serviceType));
+        setBillingMode(resolveServiceBillingMode(activeService, serviceType));
       }
       return;
     }
 
     const parsedMix = parseMixBillingMode(billingMode);
     if (parsedMix) {
-      setBillingMode(resolveDefaultBillingMode(activeService, serviceType));
+      setBillingMode(resolveServiceBillingMode(activeService, serviceType));
       return;
     }
 
@@ -276,7 +261,7 @@ export const BookingFormView = ({
       (rate: any) => rate.rate_type?.code === billingMode,
     );
     if (!hasBillingMode && billingMode !== "movie_pkg") {
-      setBillingMode(resolveDefaultBillingMode(activeService, serviceType));
+      setBillingMode(resolveServiceBillingMode(activeService, serviceType));
     }
   }, [serviceType, previewRates, billingMode]);
 
