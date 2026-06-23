@@ -69,6 +69,6 @@ export const useAgencyPortfolio = (agencyId: string) => {
     queryKey: ["agency-portfolio", agencyId],
     queryFn: () => getAgencyPortfolio(agencyId),
     enabled: !!agencyId,
-    select: (res) => res?.data,
+    select: (res) => res?.data || res,
   });
 };
