@@ -151,15 +151,6 @@ export default function ProfileSettings({
             <div className="flex items-center gap-3 shrink-0">
 
               <button
-                onClick={() => {
-                  saveRef.current = null;
-                }}
-                className="h-9 px-4 rounded-lg border border-zinc-200 text-zinc-700 text-sm font-medium hover:bg-zinc-50 transition-colors shadow-sm"
-              >
-                Cancel
-              </button>
-
-              <button
                 onClick={() => void handleHeaderSave()}
                 disabled={isSaving}
                 className="h-9 px-5 bg-[#007FFF] hover:bg-[#0066CC] text-white rounded-lg text-sm font-medium shadow-sm disabled:opacity-50 flex items-center gap-2 transition-colors"

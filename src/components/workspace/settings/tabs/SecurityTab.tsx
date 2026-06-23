@@ -68,8 +68,8 @@ export default function SecurityTab() {
         <Card>
           <div className="flex flex-row items-center justify-between px-6 py-5 border-b border-zinc-100">
             <div className="space-y-1">
-              <h3 className="text-xl font-bold text-zinc-900">Contact Verification</h3>
-              <p className="text-sm text-zinc-500">Manage your verified email and phone number.</p>
+              <h3 className="settings-section-heading">Contact Verification</h3>
+              <p className="settings-section-subheading">Manage your verified email and phone number.</p>
             </div>
           </div>
           <div className="px-6 pt-5 pb-6 space-y-6">
@@ -107,8 +107,8 @@ export default function SecurityTab() {
         <Card>
           <div className="flex flex-row items-center justify-between px-6 py-5 border-b border-zinc-100">
             <div className="space-y-1">
-              <h3 className="text-xl font-bold text-zinc-900">Change Password</h3>
-              <p className="text-sm text-zinc-500">Update your account password.</p>
+              <h3 className="settings-section-heading">Change Password</h3>
+              <p className="settings-section-subheading">Update your account password.</p>
             </div>
           </div>
           <div className="px-6 pt-5 pb-6 space-y-4">

@@ -4,13 +4,14 @@
 // Integrated with filmography API
 
 import React, { useState, useRef, useMemo, useEffect, useCallback } from 'react';
-import { Search, Filter, Plus, ExternalLink, Loader2, AlertTriangle, X, Upload, Check, Edit2, Trash2 } from 'lucide-react';
+import { Search, Plus, ExternalLink, Loader2, AlertTriangle, X, Upload, Check, Edit2, Trash2, CalendarDays } from 'lucide-react';
 import toast from 'react-hot-toast';
 import {
   useFilmography,
   useCreateFilmography,
   useUpdateFilmography,
   useDeleteFilmography,
+  useProjectTypes,
 } from '@/lib/api/hooks';
 import {
   buildFilmographyFormData,
@@ -37,7 +38,8 @@ interface FormData {
   status: FilmographyStatus;
   project_link: string;
   awards: string;
-  stats: string;               // Service type (e.g., "Equipment Rental")
+  service_type: string;        // Service type (e.g., "Equipment Rental")
+  category: string;            // Project type UUID
   image: File | null;
 }
 
@@ -58,98 +60,71 @@ function CardHeader({ children }: { children: React.ReactNode }) {
 const inputCls = 'w-full h-10 px-3 text-sm rounded-lg border border-zinc-200 bg-white shadow-sm transition-colors placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-[#007FFF] focus:border-transparent';
 const selectCls = 'w-full h-10 px-3 text-sm rounded-lg border border-zinc-200 bg-white shadow-sm transition-colors focus:outline-none focus:ring-2 focus:ring-[#007FFF] focus:border-transparent';
 
-// ─── Filter Modal ─────────────────────────────────────────────────────────────
-function FilterModal({
-  isOpen,
-  onClose,
-  filters,
-  onApply,
+// ─── Year Dropdown ────────────────────────────────────────────────────────────
+function YearDropdown({
+  value,
+  onChange,
   availableYears,
 }: {
-  isOpen: boolean;
-  onClose: () => void;
-  filters: FilterState;
-  onApply: (filters: FilterState) => void;
+  value: number | 'all';
+  onChange: (year: number | 'all') => void;
   availableYears: number[];
 }) {
-  const [localFilters, setLocalFilters] = useState<FilterState>(filters);
+  const [isOpen, setIsOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
 
-  if (!isOpen) return null;
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setIsOpen(false);
+    };
+    if (isOpen) document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [isOpen]);
 
-  const handleApply = () => {
-    onApply(localFilters);
-    onClose();
-  };
-
-  const handleReset = () => {
-    const resetFilters = { status: 'all' as const, year: 'all' as const };
-    setLocalFilters(resetFilters);
-    onApply(resetFilters);
-    onClose();
-  };
-
-  const statusOptions = getStatusOptions();
+  const label = value === 'all' ? 'All Years' : String(value);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center pt-20 px-4">
-      {/* Backdrop */}
-      <div className="absolute inset-0 bg-black/30" onClick={onClose} />
-
-      {/* Modal */}
-      <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-md">
-        <div className="p-6 space-y-6">
-          {/* Header */}
-          <div>
-            <h3 className="text-xl font-bold text-zinc-900">Filter Projects</h3>
-          </div>
-
-          {/* Status Filter */}
-          <div className="space-y-2">
-            <label className="block text-sm font-medium text-zinc-600">Status</label>
-            <select
-              value={localFilters.status}
-              onChange={(e) => setLocalFilters({ ...localFilters, status: e.target.value as FilmographyStatus | 'all' })}
-              className={selectCls}
-            >
-              <option value="all">All Statuses</option>
-              {statusOptions.map(opt => (
-                <option key={opt.value} value={opt.value}>{opt.label}</option>
-              ))}
-            </select>
-          </div>
-
-          {/* Year Filter */}
-          <div className="space-y-2">
-            <label className="block text-sm font-medium text-zinc-600">Year</label>
-            <select
-              value={localFilters.year}
-              onChange={(e) => setLocalFilters({ ...localFilters, year: e.target.value === 'all' ? 'all' : parseInt(e.target.value) })}
-              className={selectCls}
-            >
-              <option value="all">All Years</option>
-              {availableYears.map(year => (
-                <option key={year} value={year}>{year}</option>
-              ))}
-            </select>
-          </div>
-
-          {/* Actions */}
-          <div className="flex items-center gap-3 pt-4">
-            <button
-              onClick={handleReset}
-              className="flex-1 h-10 px-4 text-sm font-medium text-zinc-700 border border-zinc-200 rounded-lg hover:bg-zinc-50 transition-colors"
-            >
-              Reset
-            </button>
-            <button
-              onClick={handleApply}
-              className="flex-1 h-10 px-4 bg-[#007FFF] text-white rounded-lg text-sm font-medium hover:bg-[#0066CC] transition-colors"
-            >
-              Apply
-            </button>
-          </div>
+    <div ref={ref} className="relative">
+      <button
+        type="button"
+        onClick={() => setIsOpen(o => !o)}
+        className="h-10 px-4 flex items-center gap-2 text-sm font-medium text-zinc-700 bg-white border border-zinc-200 rounded-xl hover:bg-zinc-50 transition-colors shadow-sm min-w-[130px] justify-between"
+      >
+        <div className="flex items-center gap-2">
+          <CalendarDays className="h-4 w-4 text-zinc-400 shrink-0" />
+          <span>{label}</span>
         </div>
-      </div>
+        <svg className={cn('h-4 w-4 text-zinc-400 transition-transform shrink-0', isOpen && 'rotate-180')} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+        </svg>
+      </button>
+
+      {isOpen && (
+        <div className="absolute right-0 top-[calc(100%+6px)] z-50 w-[160px] bg-white border border-zinc-100 rounded-2xl shadow-xl overflow-hidden py-1">
+          {(['all', ...availableYears] as (number | 'all')[]).map(yr => {
+            const isSelected = yr === value;
+            const displayLabel = yr === 'all' ? 'All Years' : String(yr);
+            return (
+              <button
+                key={yr}
+                type="button"
+                onClick={() => { onChange(yr); setIsOpen(false); }}
+                className={cn(
+                  'w-full px-4 py-2.5 text-left text-sm flex items-center justify-between transition-colors',
+                  isSelected ? 'bg-zinc-100 font-medium text-zinc-900' : 'text-zinc-700 hover:bg-zinc-50'
+                )}
+              >
+                <span>{displayLabel}</span>
+                {isSelected && (
+                  <svg className="h-4 w-4 text-zinc-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
+                  </svg>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
@@ -235,11 +210,18 @@ function NewProjectModal({
 }) {
   const { mutate: createProject, isPending: isCreating } = useCreateFilmography();
   const { mutate: updateProject, isPending: isUpdating } = useUpdateFilmography();
+  const { data: projectTypes = [] } = useProjectTypes();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
 
   const isEditMode = !!editProject;
   const isPending = isCreating || isUpdating;
+
+  // Feature Film is the default — find its ID once types load
+  const defaultCategoryId = React.useMemo(
+    () => projectTypes.find(t => t.code === 'feature_film')?.id ?? '',
+    [projectTypes]
+  );
 
   const [formData, setFormData] = useState<FormData>({
     project_title: '',
@@ -250,7 +232,8 @@ function NewProjectModal({
     status: 'pre_production',
     project_link: '',
     awards: '',
-    stats: '',
+    service_type: '',
+    category: '',
     image: null,
   });
 
@@ -266,7 +249,10 @@ function NewProjectModal({
         status: editProject.status || 'pre_production',
         project_link: editProject.project_link || '',
         awards: editProject.awards || '',
-        stats: editProject.stats || '',
+        service_type: editProject.service_type ?? '',
+        category: typeof editProject.category === 'object'
+          ? (editProject.category?.id ?? defaultCategoryId)
+          : (editProject.category ?? defaultCategoryId),
         image: null,
       });
       setImagePreview(editProject.image || null);
@@ -281,12 +267,20 @@ function NewProjectModal({
         status: 'pre_production',
         project_link: '',
         awards: '',
-        stats: '',
+        service_type: '',
+        category: defaultCategoryId,
         image: null,
       });
       setImagePreview(null);
     }
-  }, [editProject, isOpen]);
+  }, [editProject, isOpen, defaultCategoryId]);
+
+  // When project types load and we're in new mode, set the default category
+  React.useEffect(() => {
+    if (!editProject && defaultCategoryId) {
+      setFormData(prev => prev.category === '' ? { ...prev, category: defaultCategoryId } : prev);
+    }
+  }, [defaultCategoryId, editProject]);
 
   if (!isOpen) return null;
 
@@ -315,7 +309,7 @@ function NewProjectModal({
     }
 
     const fd = buildFilmographyFormData({
-      category: null,
+      category: formData.category || null,
       month: formData.month || null,
       year: formData.year ? parseInt(formData.year) : null,
       project_title: formData.project_title || null,
@@ -323,7 +317,7 @@ function NewProjectModal({
       character_name: formData.character_name || null,
       production: formData.production || null,
       project_link: formData.project_link || null,
-      stats: formData.stats || null,
+      service_type: formData.service_type || null,
       status: formData.status,
       awards: formData.awards || null,
       image: formData.image,
@@ -411,26 +405,47 @@ function NewProjectModal({
                   Production Month & Year
                 </label>
                 <div className="grid grid-cols-2 gap-3">
-                  <select
-                    value={formData.month}
-                    onChange={(e) => setFormData({ ...formData, month: e.target.value })}
-                    className={selectCls}
-                  >
-                    <option value="">Month</option>
-                    {monthOptions.map(opt => (
-                      <option key={opt.value} value={opt.value}>{opt.label}</option>
-                    ))}
-                  </select>
-                  <select
+                  {/* Month Select with Custom Styling */}
+                  <div className="relative">
+                    <select
+                      value={formData.month}
+                      onChange={(e) => setFormData({ ...formData, month: e.target.value })}
+                      className={cn(selectCls, "appearance-none pr-10")}
+                    >
+                      <option value="">Month</option>
+                      {monthOptions.map(opt => (
+                        <option key={opt.value} value={opt.value}>{opt.label}</option>
+                      ))}
+                    </select>
+                    {/* Custom Dropdown Arrow */}
+                    <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
+                      <svg className="h-4 w-4 text-zinc-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                      </svg>
+                    </div>
+                  </div>
+
+                  {/* Year Input with Validation */}
+                  <input
+                    type="number"
+                    placeholder="Year"
                     value={formData.year}
-                    onChange={(e) => setFormData({ ...formData, year: e.target.value })}
-                    className={selectCls}
-                  >
-                    <option value="">Year</option>
-                    {years.map(year => (
-                      <option key={year} value={year}>{year}</option>
-                    ))}
-                  </select>
+                    onChange={(e) => {
+                      const value = e.target.value;
+                      // Allow empty or any number during typing
+                      setFormData({ ...formData, year: value });
+                    }}
+                    onBlur={(e) => {
+                      const value = e.target.value;
+                      if (value && (parseInt(value) < 1900 || parseInt(value) > 5000)) {
+                        toast.error('Year must be between 1900 and 5000');
+                        setFormData({ ...formData, year: '' });
+                      }
+                    }}
+                    min="1900"
+                    max="5000"
+                    className={cn(inputCls, "[appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none")}
+                  />
                 </div>
               </div>
 
@@ -457,15 +472,41 @@ function NewProjectModal({
                 <input
                   type="text"
                   placeholder="e.g. Newspaper, PR Strategy, Market Advisor"
-                  value={formData.stats}
-                  onChange={(e) => setFormData({ ...formData, stats: e.target.value })}
+                  value={formData.service_type ?? ''}
+                  onChange={(e) => setFormData({ ...formData, service_type: e.target.value })}
                   className={inputCls}
                 />
                 <p className="text-xs text-zinc-400">Type of service provided</p>
               </div>
 
+              {/* Project Type + Production House - side by side */}
+              <div className="col-span-1 md:col-span-1 space-y-2">
+                <label className="block text-sm font-semibold text-zinc-900">
+                  Project Type
+                </label>
+                <div className="relative">
+                  <select
+                    value={formData.category}
+                    onChange={(e) => setFormData({ ...formData, category: e.target.value })}
+                    className={cn(selectCls, "appearance-none pr-10")}
+                  >
+                    {projectTypes.length === 0 && (
+                      <option value="">Loading...</option>
+                    )}
+                    {projectTypes.map(type => (
+                      <option key={type.id} value={type.id}>{type.name}</option>
+                    ))}
+                  </select>
+                  <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
+                    <svg className="h-4 w-4 text-zinc-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                    </svg>
+                  </div>
+                </div>
+              </div>
+
               {/* Production House */}
-              <div className="col-span-1 md:col-span-2 space-y-2">
+              <div className="col-span-1 md:col-span-1 space-y-2">
                 <label className="block text-sm font-semibold text-zinc-900">
                   Production House
                 </label>
@@ -483,15 +524,23 @@ function NewProjectModal({
                 <label className="block text-sm font-semibold text-zinc-900">
                   Status
                 </label>
-                <select
-                  value={formData.status}
-                  onChange={(e) => setFormData({ ...formData, status: e.target.value as FilmographyStatus })}
-                  className={selectCls}
-                >
-                  {statusOptions.map(opt => (
-                    <option key={opt.value} value={opt.value}>{opt.label}</option>
-                  ))}
-                </select>
+                <div className="relative">
+                  <select
+                    value={formData.status}
+                    onChange={(e) => setFormData({ ...formData, status: e.target.value as FilmographyStatus })}
+                    className={cn(selectCls, "appearance-none pr-10")}
+                  >
+                    {statusOptions.map(opt => (
+                      <option key={opt.value} value={opt.value}>{opt.label}</option>
+                    ))}
+                  </select>
+                  {/* Custom Dropdown Arrow */}
+                  <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
+                    <svg className="h-4 w-4 text-zinc-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                    </svg>
+                  </div>
+                </div>
               </div>
 
               {/* Movie Link */}
@@ -601,7 +650,6 @@ export default function MyProjectTab() {
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedSearchQuery, setDebouncedSearchQuery] = useState('');
   const [filters, setFilters] = useState<FilterState>({ status: 'all', year: 'all' });
-  const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
   const [isNewProjectModalOpen, setIsNewProjectModalOpen] = useState(false);
   const [editingProject, setEditingProject] = useState<FilmographyDetail | null>(null);
   const [deletingProject, setDeletingProject] = useState<FilmographyDetail | null>(null);
@@ -709,8 +757,8 @@ export default function MyProjectTab() {
           {/* Mobile Layout - Stack vertically */}
           <div className="flex flex-col gap-4 md:hidden">
             <div className="space-y-1">
-              <h2 className="text-xl font-bold text-zinc-900">Active Productions</h2>
-              <p className="text-sm text-zinc-500">
+              <h2 className="settings-section-heading">Active Producffrfftions</h2>
+              <p className="settings-section-subheading">
                 Manage and track the films currently serviced by the agency.
               </p>
             </div>
@@ -731,20 +779,13 @@ export default function MyProjectTab() {
             </div>
 
             {/* Action Buttons - Stack on Mobile */}
-            <div className="flex flex-col gap-3">
-              {/* Filter Button */}
-              <button
-                onClick={() => setIsFilterModalOpen(true)}
-                className="h-10 px-4 flex items-center justify-center gap-2 text-sm font-medium text-zinc-700 border border-zinc-200 rounded-lg hover:bg-zinc-50 transition-colors shadow-sm"
-              >
-                <Filter className="h-4 w-4" />
-                Filter
-                {(filters.status !== 'all' || filters.year !== 'all') && (
-                  <span className="flex items-center justify-center w-5 h-5 bg-[#007FFF] text-white text-xs font-bold rounded-full">
-                    {(filters.status !== 'all' ? 1 : 0) + (filters.year !== 'all' ? 1 : 0)}
-                  </span>
-                )}
-              </button>
+            <div className="flex items-center gap-3">
+              {/* Year Dropdown */}
+              <YearDropdown
+                value={filters.year}
+                onChange={(yr) => setFilters(f => ({ ...f, year: yr }))}
+                availableYears={availableYears}
+              />
 
               {/* New Project Button */}
               <button
@@ -761,8 +802,8 @@ export default function MyProjectTab() {
           <div className="hidden md:flex items-start justify-between gap-6">
             {/* Left: Title and Subtitle */}
             <div className="space-y-1">
-              <h2 className="text-2xl font-bold text-zinc-900">Active Productions</h2>
-              <p className="text-sm text-zinc-500">
+              <h2 className="settings-section-heading">Active Productions</h2>
+              <p className="settings-section-subheading">
                 Manage and track the films currently serviced by the agency.
               </p>
             </div>
@@ -784,24 +825,16 @@ export default function MyProjectTab() {
                 )}
               </div>
 
-              {/* Filter and New Project Buttons */}
-              <div className="flex items-center gap-0">
-                {/* Filter Button */}
-                <button
-                  onClick={() => setIsFilterModalOpen(true)}
-                  className="h-10 px-5 flex items-center justify-center gap-2.5 text-sm font-medium text-zinc-600 bg-white border border-zinc-200 rounded-xl hover:bg-zinc-50 transition-colors shadow-sm"
-                >
-                  <Filter className="h-4 w-4" />
-                  Filter
-                  {(filters.status !== 'all' || filters.year !== 'all') && (
-                    <span className="flex items-center justify-center w-5 h-5 bg-[#007FFF] text-white text-xs font-bold rounded-full">
-                      {(filters.status !== 'all' ? 1 : 0) + (filters.year !== 'all' ? 1 : 0)}
-                    </span>
-                  )}
-                </button>
+              {/* Year Dropdown + New Project */}
+              <div className="flex items-center gap-3">
+                <YearDropdown
+                  value={filters.year}
+                  onChange={(yr) => setFilters(f => ({ ...f, year: yr }))}
+                  availableYears={availableYears}
+                />
 
                 {/* Vertical Divider */}
-                <div className="h-8 w-px bg-zinc-200 mx-3"></div>
+                <div className="h-8 w-px bg-zinc-200"></div>
 
                 {/* New Project Button */}
                 <button
@@ -865,18 +898,18 @@ export default function MyProjectTab() {
           </Card>
         ) : (
           projects.map((project) => (
-            <Card key={project.id} className="group shadow-[0_2px_8px_rgba(0,0,0,0.04),0_1px_2px_rgba(0,0,0,0.06)] border-zinc-200 bg-white">
-              <div className="p-4 md:p-6">
+            <Card key={project.id} className="group shadow-[0_2px_8px_rgba(0,0,0,0.04),0_1px_2px_rgba(0,0,0,0.06)] hover:shadow-[0_8px_24px_rgba(0,0,0,0.12),0_2px_8px_rgba(0,0,0,0.08)] border-zinc-200 bg-white transition-shadow duration-200">
+              <div className="p-4 md:px-5 md:py-3.5">
                 {/* Mobile Layout (< md) */}
                 <div className="md:hidden space-y-4">
                   {/* Top Row: Date Badge + Thumbnail */}
                   <div className="flex items-start justify-between gap-4">
                     {/* Date Badge */}
                     <div className="flex flex-col items-center justify-center w-16 h-16 shrink-0">
-                      <span className="text-[9px] font-medium text-zinc-400 uppercase tracking-wider">
+                      <span className="text-[10px] font-bold text-[#9F9FA9] uppercase tracking-wider">
                         {project.month || 'N/A'}
                       </span>
-                      <span className="text-xl font-bold text-zinc-900 leading-none mt-1">
+                      <span className="text-xl font-bold text-[#18181B] leading-none mt-1">
                         {project.year || '—'}
                       </span>
                     </div>
@@ -920,9 +953,9 @@ export default function MyProjectTab() {
                     {/* Tags */}
                     <div className="flex items-center gap-2 flex-wrap">
                       {/* Service Type & Role */}
-                      {(project.character_name || project.stats) && (
+                      {(project.character_name || project.service_type) && (
                         <span className="text-xs text-zinc-600 bg-zinc-50 px-2 py-1 rounded border border-zinc-200">
-                          {[project.character_name, project.stats].filter(Boolean).join(' • ')}
+                          {[project.character_name, project.service_type].filter(Boolean).join(' • ')}
                         </span>
                       )}
 
@@ -973,20 +1006,20 @@ export default function MyProjectTab() {
                 {/* Desktop Layout (>= md) - New Design */}
                 <div className="hidden md:flex items-center gap-6 py-1">
                   {/* Left: Date Badge (no background) */}
-                  <div className="flex flex-col items-center justify-center w-[72px] h-[72px] shrink-0">
-                    <span className="text-[9px] font-semibold text-zinc-400 uppercase tracking-wider">
+                  <div className="flex flex-col items-start justify-center w-[72px] h-[72px] shrink-0">
+                    <span className="pl-0.5 text-[10px] font-bold text-[#9F9FA9] uppercase tracking-wider">
                       {project.month || 'N/A'}
                     </span>
-                    <span className="text-2xl font-bold text-zinc-900 leading-none mt-0.5">
+                    <span className="text-2xl font-bold text-[#18181B] leading-none">
                       {project.year || '—'}
                     </span>
                   </div>
 
                   {/* Vertical Divider after date */}
-                  <div className="h-16 w-px bg-zinc-200 shrink-0"></div>
+                  <div className="h-14 w-px bg-zinc-200 shrink-0"></div>
 
                   {/* Middle: Project Details */}
-                  <div className="flex-1 min-w-0 space-y-1.5">
+                  <div className="flex-1 min-w-0 space-y-1">
                     {/* Project Title - blue on hover */}
                     <h3 className="text-lg font-bold text-zinc-900 group-hover:text-[#007FFF] transition-colors">
                       {project.project_title || 'Untitled Project'}
@@ -995,16 +1028,16 @@ export default function MyProjectTab() {
                     {/* Service Info & Award */}
                     <div className="flex items-center gap-3 flex-wrap">
                       {/* Service Type & Stats */}
-                      {(project.character_name || project.stats) && (
-                        <span className="text-sm text-zinc-600">
-                          {[project.character_name, project.stats].filter(Boolean).join(' • ')}
+                      {(project.character_name || project.service_type) && (
+                        <span className="text-sm font-medium text-zinc-600">
+                          {[project.character_name, project.service_type].filter(Boolean).join(' • ')}
                         </span>
                       )}
 
                       {/* Award Badge with proper icon */}
                       {project.awards && (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-zinc-100 border border-zinc-200 rounded-md text-xs font-medium text-zinc-700">
-                          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-3.5 h-3.5 fill-zinc-300 text-zinc-700">
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 bg-zinc-100 border border-zinc-200 rounded-full text-xs font-normal text-[#18181B]">
+                          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-3 h-3 fill-zinc-300 text-zinc-700">
                             <circle cx="12" cy="8" r="7"></circle>
                             <polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"></polyline>
                           </svg>
@@ -1019,12 +1052,12 @@ export default function MyProjectTab() {
                     {/* Production Company & Status */}
                     <div className="text-right space-y-1">
                       {project.production && (
-                        <p className="text-base font-bold text-zinc-900">
+                        <p className="text-sm font-bold text-[#18181B]">
                           {project.production}
                         </p>
                       )}
                       {project.status && (
-                        <p className="text-[10px] font-semibold text-zinc-500 uppercase tracking-wider">
+                        <p className="text-[10px] font-medium text-zinc-500 uppercase tracking-wider">
                           {formatStatus(project.status)}
                         </p>
                       )}
@@ -1034,7 +1067,7 @@ export default function MyProjectTab() {
                           href={project.project_link}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 text-sm font-medium text-[#007FFF] hover:text-[#0066CC] transition-colors"
+                          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#007FFF] hover:text-[#0066CC] transition-colors"
                         >
                           Watch
                           <ExternalLink className="h-3.5 w-3.5" />
@@ -1044,7 +1077,7 @@ export default function MyProjectTab() {
 
                     {/* Thumbnail */}
                     {project.image ? (
-                      <div className="w-[88px] h-[88px] rounded-xl overflow-hidden border border-zinc-200 bg-zinc-100 shrink-0 shadow-sm">
+                      <div className="w-[92px] h-[62px] rounded-xl overflow-hidden border border-zinc-200 bg-zinc-100 shrink-0 shadow-sm">
                         <img
                           src={project.image}
                           alt={project.project_title || 'Project'}
@@ -1052,7 +1085,7 @@ export default function MyProjectTab() {
                         />
                       </div>
                     ) : (
-                      <div className="w-[88px] h-[88px] rounded-xl border border-zinc-200 bg-zinc-50 flex items-center justify-center shrink-0">
+                      <div className="w-[92px] h-[62px] rounded-xl border border-zinc-200 bg-zinc-50 flex items-center justify-center shrink-0">
                         <svg className="h-10 w-10 text-zinc-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
                         </svg>
@@ -1086,13 +1119,6 @@ export default function MyProjectTab() {
       </Card>
 
       {/* Modals */}
-      <FilterModal
-        isOpen={isFilterModalOpen}
-        onClose={() => setIsFilterModalOpen(false)}
-        filters={filters}
-        onApply={setFilters}
-        availableYears={availableYears}
-      />
 
       <NewProjectModal
         isOpen={isNewProjectModalOpen}

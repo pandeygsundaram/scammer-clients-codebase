@@ -51,7 +51,7 @@ async function fetchSubscriptionStatus(): Promise<{ isActive: boolean; trialExpi
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
-type AccountType = 'market' | 'rental';
+type AccountType = 'market' | 'rental' | 'producer';
 
 interface SettingsPageContainerProps {
   accountType: AccountType;

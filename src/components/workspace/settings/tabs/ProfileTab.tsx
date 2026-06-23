@@ -532,8 +532,8 @@ export default function ProfileTab({ onSaved, registerSave }: {
 
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-        <div className="lg:col-span-2 space-y-6">
+      <div className="grid grid-cols-1 lg:grid-cols-[1fr_minmax(330px,380px)] gap-6 items-start">
+        <div className="min-w-0 space-y-6">
 
           {/* Company Profile */}
           <Card data-section="company-profile">
@@ -544,7 +544,7 @@ export default function ProfileTab({ onSaved, registerSave }: {
               </div>
             </CardHeader>
             <CardContent>
-              <div className="space-y-5 pt-4">
+              <div className="space-y-5">
                 <Field label="Register Company Name as per Government" required>
                   <input value={formData.registered_name} onChange={e => set('registered_name', e.target.value)} className={inputCls} />
                 </Field>
@@ -686,7 +686,6 @@ export default function ProfileTab({ onSaved, registerSave }: {
               </div>
             </CardHeader>
             <CardContent>
-              <Sep />
               <div className="space-y-5 pt-4">
                 {/* Tax IDs */}
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -816,7 +815,24 @@ export default function ProfileTab({ onSaved, registerSave }: {
                   isOpen={isBankDetailsOpen}
                   onToggle={setIsBankDetailsOpen}
                 >
-                  <Field label="Bank Name"><input value={billing.bank_name} onChange={e => setBF('bank_name', e.target.value)} className={inputCls} /></Field>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <Field label="Account Holder Name" required>
+                      <input 
+                        value={billing.account_holder_name || ''} 
+                        onChange={e => setBF('account_holder_name', e.target.value)} 
+                        placeholder="Full name as per bank records"
+                        className={inputCls} 
+                      />
+                    </Field>
+                    <Field label="Bank Name" required>
+                      <input 
+                        value={billing.bank_name} 
+                        onChange={e => setBF('bank_name', e.target.value)} 
+                        placeholder="e.g., HDFC Bank, ICICI Bank"
+                        className={inputCls} 
+                      />
+                    </Field>
+                  </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <Field label="Account Number"><input value={billing.account_number} onChange={e => setBF('account_number', e.target.value)} className={inputCls} /></Field>
                     <Field label="IFSC Code"><input value={billing.ifsc_code} onChange={e => setBF('ifsc_code', e.target.value)} className={inputCls} /></Field>
@@ -832,7 +848,17 @@ export default function ProfileTab({ onSaved, registerSave }: {
                     </Field>
                     <Field label="Bank Branch"><input value={billing.bank_branch} onChange={e => setBF('bank_branch', e.target.value)} className={inputCls} /></Field>
                   </div>
+                {/* Secure Storage Notice */}
+                <div className="flex items-start gap-3 px-4 py-3.5 rounded-xl bg-blue-50 border border-blue-100">
+                  <svg className="h-5 w-5 text-[#007FFF] shrink-0 mt-0.5" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
+                  </svg>
+                  <p className="text-sm text-[#3F3F47] leading-relaxed font-normal">
+                    <span className="font-semibold text-[#007FFF]">Secure Storage:</span> Your bank details are encrypted and stored securely. They will only be shared with verified production houses after contract signing.
+                  </p>
+                </div>
                 </CollapsibleSection>
+
 
                 {/* Digital Payments - Collapsible */}
                 <CollapsibleSection
@@ -1034,12 +1060,12 @@ export default function ProfileTab({ onSaved, registerSave }: {
         </div>
 
         {/* Sidebar */}
-        <div className="lg:col-span-1">
-          <div className="sticky top-6 space-y-6">
+        <div className="md:col-span-1 min-w-0">
+          <div className="sticky top-6 space-y-6 w-full">
             {/* Agency card - Show welcome state for new users, full card for existing users */}
             {(!formData.image && !formData.established_year) ? (
               /* Welcome State for First-Time Users */
-              <Card>
+              <Card className="w-full">
                 <CardContent className="flex flex-col items-center py-8 px-6">
                   {/* Upload Circle with Dashed Border */}
                   <div className="relative mb-8">
@@ -1090,7 +1116,7 @@ export default function ProfileTab({ onSaved, registerSave }: {
               </Card>
             ) : (
               /* Full Agency Card for Users with Image or Established Year */
-              <Card>
+              <Card className="w-full">
                 <CardContent className="flex flex-col items-center py-8 px-6">
                   <div className="relative mb-5">
                     <div className="w-28 h-28 rounded-full border border-zinc-200 shadow-md overflow-hidden bg-zinc-100 flex items-center justify-center">
@@ -1131,7 +1157,7 @@ export default function ProfileTab({ onSaved, registerSave }: {
             )}
 
             {/* Profile completion */}
-            <Card>
+            <Card className="w-full">
               <CardHeader><h3 className="text-xl font-bold text-zinc-900">Profile Completion</h3></CardHeader>
               <CardContent>
                 <div className="space-y-2 mb-5">

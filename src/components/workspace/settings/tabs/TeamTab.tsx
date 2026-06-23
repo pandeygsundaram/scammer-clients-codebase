@@ -10,6 +10,8 @@ import toast from 'react-hot-toast';
 import {
   useAllTeamMembers,
   useUserList,
+  useInfiniteUserList,
+  useDepartmentList,
   useCreateTeamMember,
   useUpdateTeamMember,
   useDeleteTeamMember,
@@ -141,236 +143,253 @@ function InviteMemberModal({
   existingMembers?: TeamMemberV2[];
 }) {
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedTab, setSelectedTab] = useState('All');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [selectedDeptId, setSelectedDeptId] = useState<string | null>(null);
+  const sentinelRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
 
-  // Enable query only when modal is open
-  const { data: users = [], isLoading, refetch } = useUserList(isOpen);
+  // Debounce search — 300ms
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(searchQuery), 300);
+    return () => clearTimeout(t);
+  }, [searchQuery]);
+
   const { mutate: addMember, isPending: isAdding } = useCreateTeamMember();
   const { mutate: deleteMember, isPending: isDeleting } = useDeleteTeamMember();
 
-  // Refetch users when modal opens (in case data is stale)
-  React.useEffect(() => {
+  // Department filter tabs — fetch all pages merged
+  const { data: departments = [], isLoading: isLoadingDepts } = useDepartmentList(isOpen);
+
+  const {
+    data,
+    isLoading,
+    isFetchingNextPage,
+    hasNextPage,
+    fetchNextPage,
+  } = useInfiniteUserList(
+    {
+      search: debouncedSearch || undefined,
+      department: selectedDeptId || undefined,
+    },
+    isOpen
+  );
+
+  // Flatten pages into a single user list
+  const users: UserListItem[] = React.useMemo(
+    () => data?.pages.flatMap((p) => p.results) ?? [],
+    [data]
+  );
+
+  // Infinite scroll via IntersectionObserver on sentinel div
+  useEffect(() => {
+    if (!sentinelRef.current) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting && hasNextPage && !isFetchingNextPage) {
+          fetchNextPage();
+        }
+      },
+      { threshold: 0.1 }
+    );
+    observer.observe(sentinelRef.current);
+    return () => observer.disconnect();
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
+
+  // Reset on open
+  useEffect(() => {
     if (isOpen) {
-      refetch();
+      setSearchQuery('');
+      setDebouncedSearch('');
+      setSelectedDeptId(null);
+      if (listRef.current) listRef.current.scrollTop = 0;
     }
-  }, [isOpen, refetch]);
+  }, [isOpen]);
 
-  // Filter tabs (integration-ready for sub_department)
-  const filterTabs = ['All', 'Voice Artist', 'Dubbing Engineer', 'Director', 'Asst Director'];
-
-  // Check if a user is already added as a member
   const isUserAdded = useCallback((userId: string) => {
-    return existingMembers.some(member =>
+    return existingMembers.some((member) =>
       typeof member.user === 'string' ? member.user === userId : member.user?.id === userId
     );
   }, [existingMembers]);
 
-  // Get the member ID for a user (for deletion)
   const getMemberId = useCallback((userId: string) => {
-    const member = existingMembers.find(m =>
+    const member = existingMembers.find((m) =>
       typeof m.user === 'string' ? m.user === userId : m.user?.id === userId
     );
     return member?.id;
   }, [existingMembers]);
 
-  // Filter users by search and tab
-  const filteredUsers = useMemo(() => {
-    let filtered = users;
-
-    // Search filter
-    if (searchQuery.trim()) {
-      const query = searchQuery.toLowerCase();
-      filtered = filtered.filter((user: UserListItem) => {
-        const fullName = (user.full_name || '').toLowerCase();
-        const email = (user.email || '').toLowerCase();
-        return fullName.includes(query) || email.includes(query);
-      });
-    }
-
-    // Tab filter (integration-ready for sub_department)
-    // When backend adds sub_department field, uncomment:
-    // if (selectedTab !== 'All') {
-    //   filtered = filtered.filter(user => user.sub_department === selectedTab);
-    // }
-
-    return filtered;
-  }, [users, searchQuery, selectedTab]);
-
   const handleAddMember = useCallback((userId: string) => {
     const fd = new FormData();
     fd.append('user', userId);
-    fd.append('user_type', 'members'); // Internal team member
-    fd.append('access_type', 'can_view'); // Default
-    fd.append('permission', 'viewer'); // Default
-
+    fd.append('user_type', 'members');
+    fd.append('access_type', 'can_view');
+    fd.append('permission', 'viewer');
     addMember(fd, {
-      onSuccess: () => {
-        onSuccess();
-      },
-      onError: (error: any) => {
-        toast.error(`Failed to add member: ${error.message || 'Unknown error'}`);
-      },
+      onSuccess: () => onSuccess(),
+      onError: (error: any) => toast.error(`Failed to add member: ${error.message || 'Unknown error'}`),
     });
   }, [addMember, onSuccess]);
 
   const handleDeleteMember = useCallback((memberId: string) => {
     deleteMember(memberId, {
-      onSuccess: () => {
-        onSuccess();
-      },
-      onError: (error: any) => {
-        toast.error(`Failed to remove member: ${error.message || 'Unknown error'}`);
-      },
+      onSuccess: () => onSuccess(),
+      onError: (error: any) => toast.error(`Failed to remove member: ${error.message || 'Unknown error'}`),
     });
   }, [deleteMember, onSuccess]);
 
   if (!isOpen) return null;
 
+  const isPending = isAdding || isDeleting;
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center px-4 bg-black/30">
-      {/* Modal */}
-      <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[80vh] flex flex-col">
+      {/* Fixed 440×520 on desktop to fit dept tabs, fluid on smaller screens */}
+      <div className="relative bg-white rounded-2xl shadow-2xl flex flex-col w-full max-w-[440px] h-[520px] sm:w-[440px] sm:h-[520px]">
+
         {/* Header */}
-        <div className="p-6 border-b border-zinc-100">
-          <div className="flex items-start justify-between mb-4">
+        <div className="px-5 pt-5 pb-3 border-b border-zinc-100 shrink-0">
+          <div className="flex items-start justify-between mb-3">
             <div>
-              <h3 className="text-xl font-bold text-zinc-900">Add Team Member Talent Data Base</h3>
-              <p className="text-sm text-zinc-500 mt-1">Search by name or role</p>
+              <h3 className="text-base font-bold text-zinc-900">Add Team Member Talent Data Base</h3>
+              <p className="text-xs text-zinc-500 mt-0.5">Search by name or role</p>
             </div>
-            <button
-              onClick={onClose}
-              className="text-zinc-400 hover:text-zinc-600 transition-colors"
-            >
-              <X className="h-6 w-6" />
+            <button onClick={onClose} className="text-zinc-400 hover:text-zinc-600 transition-colors">
+              <X className="h-5 w-5" />
             </button>
           </div>
 
-          {/* Search Bar */}
-          <div className="relative">
+          {/* Search */}
+          <div className="relative mb-3">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
             <input
               type="text"
               placeholder="Search..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full h-11 pl-10 pr-4 text-sm rounded-lg border border-zinc-200 bg-zinc-50 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-[#007FFF] focus:bg-white"
+              className="w-full h-9 pl-9 pr-4 text-sm rounded-lg border border-zinc-200 bg-zinc-50 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-[#007FFF] focus:bg-white"
             />
           </div>
 
-          {/* Filter Tabs */}
-          <div className="flex items-center gap-2 mt-4 overflow-x-auto pb-2">
-            {filterTabs.map(tab => (
-              <button
-                key={tab}
-                onClick={() => setSelectedTab(tab)}
-                className={cn(
-                  'px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors',
-                  selectedTab === tab
-                    ? 'bg-zinc-900 text-white'
-                    : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200'
-                )}
-              >
-                {tab}
-              </button>
-            ))}
+          {/* Department filter tabs — horizontal scroll */}
+          <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
+            <button
+              onClick={() => setSelectedDeptId(null)}
+              className={cn(
+                'px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors shrink-0',
+                selectedDeptId === null
+                  ? 'bg-zinc-900 text-white'
+                  : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200'
+              )}
+            >
+              All
+            </button>
+            {isLoadingDepts ? (
+              <span className="text-xs text-zinc-400 px-2">Loading...</span>
+            ) : (
+              departments.map(dept => (
+                <button
+                  key={dept.id}
+                  onClick={() => setSelectedDeptId(dept.id === selectedDeptId ? null : dept.id)}
+                  className={cn(
+                    'px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors shrink-0',
+                    selectedDeptId === dept.id
+                      ? 'bg-zinc-900 text-white'
+                      : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200'
+                  )}
+                >
+                  {dept.name}
+                </button>
+              ))
+            )}
           </div>
         </div>
 
-        {/* User List */}
-        <div className="flex-1 overflow-y-auto p-6">
+        {/* User List — scrollable */}
+        <div ref={listRef} className="flex-1 overflow-y-auto px-5 py-3">
           {isLoading && (
-            <div className="flex items-center justify-center gap-2 text-zinc-400 text-sm py-12">
+            <div className="flex items-center justify-center gap-2 text-zinc-400 text-sm py-10">
               <Loader2 className="h-5 w-5 animate-spin" />
               Loading users...
             </div>
           )}
 
-          {!isLoading && filteredUsers.length === 0 && (
-            <div className="text-center py-12">
-              <Users className="h-12 w-12 mx-auto mb-3 text-zinc-300" />
+          {!isLoading && users.length === 0 && (
+            <div className="text-center py-10">
+              <Users className="h-10 w-10 mx-auto mb-2 text-zinc-300" />
               <p className="text-sm font-medium text-zinc-600">No users found</p>
-              <p className="text-xs text-zinc-400 mt-1">Try adjusting your search</p>
+              <p className="text-xs text-zinc-400 mt-1">Try a different search term</p>
             </div>
           )}
 
-          {!isLoading && filteredUsers.length > 0 && (
+          {users.length > 0 && (
             <div className="space-y-2">
-              {filteredUsers.map((user: UserListItem) => {
+              {users.map((user: UserListItem) => {
                 const isAdded = isUserAdded(user.id);
                 const memberId = getMemberId(user.id);
-                const isPending = isAdding || isDeleting;
 
                 return (
                   <div
                     key={user.id}
-                    className="flex items-center justify-between p-3 rounded-lg border border-zinc-200 hover:bg-zinc-50 transition-colors"
+                    className="flex items-center justify-between p-2.5 rounded-lg border border-zinc-200 hover:bg-zinc-50 transition-colors"
                   >
                     <div className="flex items-center gap-3 flex-1 min-w-0">
-                      {/* Avatar */}
                       {user.image ? (
-                        <img
-                          src={user.image}
-                          alt={user.full_name || 'User'}
-                          className="h-10 w-10 rounded-full object-cover shrink-0"
-                        />
+                        <img src={user.image} alt={user.full_name || 'User'} className="h-9 w-9 rounded-full object-cover shrink-0" />
                       ) : (
-                        <div className="h-10 w-10 rounded-full bg-zinc-100 flex items-center justify-center shrink-0">
-                          <Users className="h-5 w-5 text-zinc-400" />
+                        <div className="h-9 w-9 rounded-full bg-zinc-100 flex items-center justify-center shrink-0">
+                          <Users className="h-4 w-4 text-zinc-400" />
                         </div>
                       )}
 
-                      {/* Name & Email - Show blank if not present */}
                       <div className="flex-1 min-w-0">
-                        <p className="text-sm font-semibold text-zinc-900 truncate">
-                          {user.full_name || ''}
-                        </p>
-                        <p className="text-xs text-zinc-500 truncate">
-                          {user.email || ''}
-                        </p>
+                        <p className="text-sm font-semibold text-zinc-900 truncate">{user.full_name || ''}</p>
+                        {user.sub_department && (
+                          <p className="text-[11px] font-normal text-[#71717B] truncate">{user.sub_department}</p>
+                        )}
                       </div>
 
-                      {/* Selected Badge */}
                       {isAdded && (
-                        <div className="flex items-center gap-2 shrink-0">
-                          <span className="px-3 py-1 bg-emerald-50 text-emerald-700 text-xs font-bold rounded-full uppercase tracking-wider">
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <span className="px-2 py-0.5 bg-emerald-50 text-emerald-700 text-[10px] font-bold rounded-full uppercase tracking-wider">
                             Selected
                           </span>
-                          <img 
-                            src="/icons/checkCircle.svg" 
-                            alt="Selected" 
-                            className="h-8 w-8"
-                          />
+                          <img src="/icons/checkCircle.svg" alt="Selected" className="h-4 w-4" />
                         </div>
                       )}
                     </div>
 
-                    {/* Action Buttons */}
-                    <div className="flex items-center gap-2 ml-3 shrink-0">
+                    <div className="ml-2 shrink-0">
                       {isAdded ? (
-                        // Delete button for already-added members
                         <button
                           onClick={() => memberId && handleDeleteMember(memberId)}
                           disabled={isPending}
-                          className="h-8 w-8 flex items-center justify-center text-red-500 hover:text-red-600 hover:bg-red-50 rounded-lg border border-zinc-200 hover:border-red-600 transition-colors disabled:opacity-50"
-                          title="Remove member"
+                          className="h-8 w-8 flex items-center justify-center text-red-500 hover:text-red-600 hover:bg-red-50 rounded-lg border border-zinc-200 hover:border-red-300 transition-colors disabled:opacity-50"
                         >
-                          <Trash2 className="h-4 w-4" />
+                          <Trash2 className="h-3.5 w-3.5" />
                         </button>
                       ) : (
-                        // Add button for new members
                         <button
                           onClick={() => handleAddMember(user.id)}
                           disabled={isPending}
                           className="h-8 w-8 flex items-center justify-center text-zinc-600 hover:text-[#007FFF] hover:bg-blue-50 rounded-lg border border-zinc-200 hover:border-[#007FFF] transition-colors disabled:opacity-50"
-                          title="Add member"
                         >
-                          <Plus className="h-4 w-4" />
+                          <Plus className="h-3.5 w-3.5" />
                         </button>
                       )}
                     </div>
                   </div>
                 );
               })}
+
+              {/* Sentinel for infinite scroll */}
+              <div ref={sentinelRef} className="py-1">
+                {isFetchingNextPage && (
+                  <div className="flex items-center justify-center gap-2 text-zinc-400 text-xs py-2">
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Loading more...
+                  </div>
+                )}
+              </div>
             </div>
           )}
         </div>
@@ -714,7 +733,7 @@ export default function TeamTab() {
     const trimmedRole = newRole.trim();
     
     // If empty or unchanged, just cancel editing
-    if (!trimmedRole || trimmedRole === (member.designation || '')) {
+    if (!trimmedRole || trimmedRole === ((member as any).role || '')) {
       setEditingRoleId(null);
       setTempRole('');
       return;
@@ -734,7 +753,7 @@ export default function TeamTab() {
 
     // Create FormData for PATCH request
     const fd = new FormData();
-    fd.append('designation', newRole);
+    fd.append('role', newRole);
 
     // Also need to include user_type to maintain the member type
     fd.append('user_type', 'members');
@@ -865,6 +884,9 @@ export default function TeamTab() {
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-semibold text-zinc-900 truncate">{displayName}</p>
                       <p className="text-xs text-zinc-500 truncate">{email}</p>
+                      {member.designation && (
+                        <p className="text-[12px] font-normal text-[#71717B] truncate">{member.designation}</p>
+                      )}
                     </div>
 
                     {/* Active/Inactive Status Badge */}
@@ -900,8 +922,8 @@ export default function TeamTab() {
                     {/* Vertical Divider */}
                     <div className="h-8 w-px bg-zinc-200 shrink-0"></div>
 
-                    {/* Role Input - Editable */}
-                    <div className="shrink-0 w-[180px]">
+                    {/* Role Input - Editable on hover */}
+                    <div className="shrink-0 w-[180px] group/role">
                       {editingRoleId === member.id ? (
                         <input
                           type="text"
@@ -917,25 +939,26 @@ export default function TeamTab() {
                             }
                           }}
                           onBlur={() => {
-                            // Only cancel if modal is not open
                             if (!roleChangeState) {
                               setEditingRoleId(null);
                               setTempRole('');
                             }
                           }}
                           autoFocus
-                          className="w-full h-10 px-4 text-sm font-medium text-zinc-900 bg-white border border-zinc-200 rounded-full hover:border-zinc-300 hover:bg-zinc-50 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 transition-all"
-                          placeholder="Enter role"
+                          className="w-full h-10 px-4 text-sm font-medium text-zinc-900 bg-white border-2 border-emerald-500 ring-2 ring-emerald-500/20 rounded-full focus:outline-none transition-all"
+                          placeholder="Role"
                         />
                       ) : (
                         <button
                           onClick={() => {
                             setEditingRoleId(member.id);
-                            setTempRole(member.designation || 'Role');
+                            setTempRole((member as any).role || '');
                           }}
-                          className="w-full h-10 px-4 text-sm font-medium text-zinc-900 bg-transparent border border-transparent rounded-full hover:border-zinc-200 hover:bg-zinc-50 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 transition-all text-left truncate"
+                          className="w-full h-10 px-4 text-sm text-left truncate rounded-full border border-transparent hover:border-zinc-200 hover:bg-zinc-50 transition-all focus:outline-none"
                         >
-                          {member.designation || 'Role'}
+                          <span className={(member as any).role ? 'font-medium text-zinc-900' : 'font-normal text-zinc-400'}>
+                            {(member as any).role || 'Role'}
+                          </span>
                         </button>
                       )}
                     </div>
@@ -1030,7 +1053,7 @@ export default function TeamTab() {
                           <img
                             src={member.image}
                             alt={member.name || 'Team member'}
-                            className="w-full h-full object-cover"
+                            className="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-300"
                           />
                         ) : (
                           <div className="w-full h-full flex items-center justify-center">
@@ -1222,7 +1245,7 @@ export default function TeamTab() {
             ? roleChangeState.member.user?.full_name
             : null) ||
           'this member'
-        }'s" role from "${roleChangeState?.member.designation || 'Role'}" to "${roleChangeState?.newRole || ''}"?`}
+        }'s" role from "${(roleChangeState?.member as any)?.role || 'Role'}" to "${roleChangeState?.newRole || ''}"?`}
         confirmText="Confirm Change"
         cancelText="Cancel"
         variant="info"
