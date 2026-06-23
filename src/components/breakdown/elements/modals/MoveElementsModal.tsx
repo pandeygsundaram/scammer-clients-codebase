@@ -1,8 +1,9 @@
 'use client';
 
-import { X, ArrowRightLeft } from 'lucide-react';
-import { CATEGORY_ICON_MAP } from './ElementCategoryModal';
+import { ArrowRightLeft } from 'lucide-react';
 import { User } from 'lucide-react';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
+import { CATEGORY_ICON_MAP } from './ElementCategoryModal';
 
 type CategoryItem = {
   id: string;
@@ -29,14 +30,10 @@ export function MoveElementsModal({
   isMoving = false,
 }: MoveElementsModalProps) {
   return (
-    <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-[200]">
-      <div className="flex flex-col w-[360px] rounded-2xl bg-white shadow-[0_25px_50px_-12px_rgba(0,0,0,0.25)] overflow-hidden">
-
+    <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
+      <DialogContent className="w-[360px] flex flex-col p-0 gap-0 rounded-2xl overflow-hidden">
         {/* Icon + header */}
-        <div className="flex flex-col items-center pt-8 pb-4 px-6 gap-3 relative">
-          <button onClick={onClose} className="absolute top-4 right-4 text-gray-400 hover:text-gray-600">
-            <X className="w-4 h-4" />
-          </button>
+        <div className="flex flex-col items-center pt-8 pb-4 px-6 gap-3">
           <div className="w-10 h-10 rounded-full bg-blue-50 flex items-center justify-center">
             <ArrowRightLeft className="w-5 h-5 text-blue-500" />
           </div>
@@ -48,7 +45,6 @@ export function MoveElementsModal({
 
         {/* Category list */}
         <div className="flex flex-col px-4 pb-4 gap-1 max-h-72 overflow-y-auto">
-          {/* All category row */}
           <button
             onClick={() => onMove('')}
             disabled={isMoving}
@@ -80,8 +76,8 @@ export function MoveElementsModal({
           })}
         </div>
 
-        {/* Buttons */}
-        <div className="flex gap-3 px-6 pb-6 pt-2 border-t border-gray-100">
+        {/* Footer */}
+        <div className="flex px-6 pb-6 pt-2 border-t border-gray-100">
           <button
             onClick={onClose}
             disabled={isMoving}
@@ -89,14 +85,8 @@ export function MoveElementsModal({
           >
             Cancel
           </button>
-          <button
-            disabled
-            className="flex-1 h-10 rounded-xl bg-blue-500 text-white text-sm font-medium opacity-50 cursor-default"
-          >
-            Move Elements
-          </button>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

@@ -81,12 +81,12 @@ export default function AssignLocationModal({
   onNewLocationUrlChange,
   onCreateLocation,
   onUpdateLocation,
-  onDeleteLocation: _onDeleteLocation,
+  onDeleteLocation,
   replaceExisting,
   onReplaceExistingChange,
   assigning,
   savingLocationId,
-  deletingLocationId: _deletingLocationId,
+  deletingLocationId,
   onApply,
 }: AssignLocationModalProps) {
   const [newLocAddress, setNewLocAddress] = useState('');
@@ -297,8 +297,12 @@ export default function AssignLocationModal({
               </button>
               <button
                 type="button"
-                onClick={() => onSelectLocation(null)}
-                className="p-1 rounded-lg text-red-300 hover:bg-red-50 hover:text-red-500 transition-colors shrink-0"
+                onClick={() => {
+                  onDeleteLocation(selectedLoc.id);
+                  onSelectLocation(null);
+                }}
+                disabled={deletingLocationId === selectedLoc.id}
+                className="p-1 rounded-lg text-red-300 hover:bg-red-50 hover:text-red-500 transition-colors shrink-0 disabled:opacity-50"
               >
                 <Trash2 className="w-4 h-4" />
               </button>

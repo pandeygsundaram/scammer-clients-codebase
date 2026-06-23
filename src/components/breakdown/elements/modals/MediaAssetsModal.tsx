@@ -1,15 +1,16 @@
 'use client';
 
 import React, { useState, useRef, useCallback, useEffect } from 'react';
-import { X, CloudUpload, LayoutGrid, List, ImageIcon } from 'lucide-react';
+import { CloudUpload, LayoutGrid, List, ImageIcon, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
 import apiClient from '@/lib/api-client';
 
 interface MediaImage {
   id: string;
   url: string;
   name: string;
-  status: 'uploaded' | 'pending';
+  status: 'uploaded' | 'pending' | 'error';
 }
 
 interface MediaAssetsModalProps {
@@ -59,8 +60,13 @@ export function MediaAssetsModal({ elementId, elementName, onClose }: MediaAsset
             : img
         )
       );
-    } catch {
-      setImages(prev => prev.filter(img => img.id !== tempId));
+    } catch (err) {
+      console.error('Upload failed:', err);
+      setImages(prev =>
+        prev.map(img =>
+          img.id === tempId ? { ...img, status: 'error' } : img
+        )
+      );
     }
   }, [elementId]);
 
@@ -78,23 +84,14 @@ export function MediaAssetsModal({ elementId, elementName, onClose }: MediaAsset
   }, [handleFiles]);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onMouseDown={onClose}>
-      <div
-        className="bg-white rounded-2xl shadow-2xl w-[894px] max-h-[85vh] flex flex-col"
-        onMouseDown={e => e.stopPropagation()}
-      >
+    <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
+      <DialogContent className="w-[894px] max-h-[85vh] flex flex-col p-0 gap-0 rounded-2xl overflow-hidden">
         {/* Header */}
-        <div className="flex items-start justify-between h-[113px] pt-10 pr-10 pb-6 pl-10">
+        <div className="flex items-start justify-between h-[113px] pt-10 pr-10 pb-6 pl-10 shrink-0">
           <div>
             <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-0.5">Media Assets</p>
             <h2 className="text-xl font-bold text-gray-900">{elementName}</h2>
           </div>
-          <button
-            onClick={onClose}
-            className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-400 transition-colors"
-          >
-            <X className="w-4 h-4" />
-          </button>
         </div>
 
         <div className="overflow-y-auto flex flex-col h-[470.5px] pr-10 pb-10 pl-10 gap-10">
@@ -163,11 +160,16 @@ export function MediaAssetsModal({ elementId, elementName, onClose }: MediaAsset
               <div className="grid grid-cols-4 gap-3">
                 {images.map(img => (
                   <div key={img.id} className="group">
-                    <div className="aspect-square rounded-lg overflow-hidden bg-gray-100 border border-gray-200">
+                    <div className={`aspect-square rounded-lg overflow-hidden border ${img.status === 'error' ? 'bg-red-50 border-red-200' : 'bg-gray-100 border-gray-200'}`}>
                       {img.status === 'pending' ? (
                         <div className="w-full h-full flex flex-col items-center justify-center gap-1.5">
                           <ImageIcon className="w-6 h-6 text-gray-300" />
-                          <span className="text-[10px] text-gray-400 font-medium">Pending</span>
+                          <span className="text-[10px] text-gray-400 font-medium">Uploading…</span>
+                        </div>
+                      ) : img.status === 'error' ? (
+                        <div className="w-full h-full flex flex-col items-center justify-center gap-1.5">
+                          <AlertCircle className="w-6 h-6 text-red-400" />
+                          <span className="text-[10px] text-red-400 font-medium">Upload failed</span>
                         </div>
                       ) : (
                         <img src={img.url} alt={img.name} className="w-full h-full object-cover" />
@@ -182,11 +184,15 @@ export function MediaAssetsModal({ elementId, elementName, onClose }: MediaAsset
             ) : (
               <div className="space-y-1.5">
                 {images.map(img => (
-                  <div key={img.id} className="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-gray-50 border border-gray-100">
+                  <div key={img.id} className={`flex items-center gap-3 px-3 py-2 rounded-lg border ${img.status === 'error' ? 'border-red-200 bg-red-50' : 'border-gray-100 hover:bg-gray-50'}`}>
                     <div className="w-10 h-10 rounded-lg overflow-hidden bg-gray-100 shrink-0">
                       {img.status === 'pending' ? (
                         <div className="w-full h-full flex items-center justify-center">
                           <ImageIcon className="w-4 h-4 text-gray-300" />
+                        </div>
+                      ) : img.status === 'error' ? (
+                        <div className="w-full h-full flex items-center justify-center">
+                          <AlertCircle className="w-4 h-4 text-red-400" />
                         </div>
                       ) : (
                         <img src={img.url} alt={img.name} className="w-full h-full object-cover" />
@@ -196,6 +202,9 @@ export function MediaAssetsModal({ elementId, elementName, onClose }: MediaAsset
                     {img.status === 'pending' && (
                       <span className="text-xs text-gray-400 shrink-0">Uploading…</span>
                     )}
+                    {img.status === 'error' && (
+                      <span className="text-xs text-red-400 shrink-0">Upload failed</span>
+                    )}
                   </div>
                 ))}
               </div>
@@ -204,7 +213,7 @@ export function MediaAssetsModal({ elementId, elementName, onClose }: MediaAsset
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-end h-[81px] pt-4 pr-10 pb-6 pl-10 gap-4 border-t border-gray-200">
+        <div className="flex items-center justify-end h-[81px] pt-4 pr-10 pb-6 pl-10 gap-4 border-t border-gray-200 shrink-0">
           <button
             onClick={onClose}
             className="text-xs font-bold text-gray-500 uppercase tracking-widest hover:text-gray-700 transition-colors px-2"
@@ -215,7 +224,7 @@ export function MediaAssetsModal({ elementId, elementName, onClose }: MediaAsset
             Done
           </Button>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

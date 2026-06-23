@@ -189,16 +189,17 @@ export async function getElementCastList(screenplayId: string): Promise<ElementC
 
 export type UserListingItem = {
   id: string;
-  name: string;
+  screen_name: string | null;
   image: string | null;
-  role: string | null;
-  location: string | null;
+  department: string | null;
+  sub_department: string | null;
+  is_linked: boolean;
 };
 
-export async function getUserListing(screenplayId: string, subdepartment?: string): Promise<UserListingItem[]> {
+export async function getUserListing(screenplayId: string, userType?: string): Promise<UserListingItem[]> {
   try {
-    const data = await serverApiClient.get(DJANGO_BREAKDOWN.userListing(screenplayId, subdepartment));
-    const results = (data as { results?: unknown })?.results ?? data;
+    const data = await serverApiClient.get(DJANGO_BREAKDOWN.userListing(screenplayId, userType));
+    const results = (data as { data?: unknown })?.data ?? data;
     return Array.isArray(results) ? results : [];
   } catch (error) {
     console.error('Error fetching user listing:', error);
@@ -254,6 +255,55 @@ export async function getAllElementListing(
   } catch (error) {
     console.error('Error fetching all element listing:', error);
     return { results: [], count: 0, next: null, previous: null };
+  }
+}
+
+export type AllElementListingCategory = {
+  id: string;
+  name: string;
+  icon: string | null;
+  elements: Array<{
+    id: string;
+    name: string;
+    image: string | null;
+    element_number: number | null;
+    element_unique: string | null;
+    notes: string | null;
+    linked: {
+      id: string;
+      screen_name: string | null;
+      image: string | null;
+      sub_department: string | null;
+    } | null;
+    images: Array<{ id: string; image: string }>;
+    tags: Array<{
+      id: string;
+      breakdown: {
+        id: string;
+        scene_number: number;
+        scene_heading: string;
+        time_of_day: string;
+        scene_description: string;
+      };
+    }>;
+    script: Array<{
+      breakdown_id: string;
+      heading: string;
+      nodes: unknown[];
+      characters: string[];
+    }>;
+  }>;
+};
+
+export async function getAllElementListingV2(screenplayId: string): Promise<AllElementListingCategory[]> {
+  try {
+    const data = await serverApiClient.get(DJANGO_BREAKDOWN.allElementListing(screenplayId)) as {
+      data?: AllElementListingCategory[];
+    };
+    return Array.isArray(data?.data) ? data.data : [];
+  } catch (error) {
+    console.error('Error fetching all element listing v2:', error);
+    return [];
   }
 }
 
@@ -450,7 +500,6 @@ export async function getBreakdownByScreenplayV2(screenplayId: string, omitted?:
     let url = DJANGO_BREAKDOWN.byScreenplayV2(screenplayId);
     if (omitted !== undefined) url += `?omitted=${omitted}`;
     const result = await serverApiClient.get(url) as { columns?: string[]; results?: unknown[] };
-    console.log('Breakdown by screenplay v2 API response:', JSON.stringify(result, null, 2));
     return {
       columns: Array.isArray(result?.columns) ? result.columns as string[] : [],
       results: Array.isArray(result?.results) ? result.results : [],
@@ -549,7 +598,6 @@ export async function getSceneContent(breakdownId: string) {
 
   try {
     const data = await serverApiClient.get(DJANGO_BREAKDOWN.content(breakdownId));
-    console.log('Scene content API response:', data);
     return data;
   } catch (error) {
     console.error('Error fetching scene content:', error);
@@ -602,7 +650,6 @@ export async function getElementCategories(screenplayId?: string, search?: strin
     const qs = params.toString();
     if (qs) url += `?${qs}`;
     const data = await serverApiClient.get(url);
-    console.log('Element categories API response:', data);
     return data;
   } catch (error) {
     console.error('Error fetching element categories:', error);
@@ -695,10 +742,8 @@ export async function getOrCreateElement(categoryId: string, name: string, scree
   await ensureAuth();
 
   const payload = { category_id: categoryId, name, screenplay_id: screenplayId, icon, default_color: defaultColor, default_qty: defaultQty };
-  console.log('getOrCreateElement payload:', JSON.stringify(payload, null, 2));
   try {
     const data = await serverApiClient.post(DJANGO_BREAKDOWN.getOrCreateElement(), payload) as unknown as TagItem;
-    console.log('getOrCreateElement response:', JSON.stringify(data, null, 2));
     return data;
   } catch (error) {
     throw new Error(`Failed to get or create element: ${error instanceof Error ? error.message : String(error)}`);
@@ -966,21 +1011,6 @@ export async function syncBreakdownsToScreenplay(breakdownIds: string[]) {
   }
 }
 
-/**
- * Get all elements with their tagged scenes for a screenplay
- */
-export async function getElementsWithScenes(screenplayId: string, breakdownId?: string) {
-  await ensureAuth();
-
-  try {
-    let url = DJANGO_BREAKDOWN.elementsWithScenes(screenplayId);
-    if (breakdownId) url += `?breakdown_id=${breakdownId}`;
-    return await serverApiClient.get(url);
-  } catch (error) {
-    console.error('Error fetching elements with scenes:', error);
-    return [];
-  }
-}
 
 /**
  * Delete multiple elements by their IDs
