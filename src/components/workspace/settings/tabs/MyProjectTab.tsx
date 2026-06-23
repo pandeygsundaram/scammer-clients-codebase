@@ -25,7 +25,6 @@ import {
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 interface FilterState {
-  status: FilmographyStatus | 'all';
   year: number | 'all';
 }
 
@@ -649,7 +648,7 @@ function NewProjectModal({
 export default function MyProjectTab() {
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedSearchQuery, setDebouncedSearchQuery] = useState('');
-  const [filters, setFilters] = useState<FilterState>({ status: 'all', year: 'all' });
+  const [filters, setFilters] = useState<FilterState>({ year: 'all' });
   const [isNewProjectModalOpen, setIsNewProjectModalOpen] = useState(false);
   const [editingProject, setEditingProject] = useState<FilmographyDetail | null>(null);
   const [deletingProject, setDeletingProject] = useState<FilmographyDetail | null>(null);
@@ -683,21 +682,13 @@ export default function MyProjectTab() {
   const apiFilters = useMemo(() => {
     const apiParams: {
       search?: string;
-      status?: FilmographyStatus;
       year?: number;
     } = {};
 
-    // Only add search if it has at least 1 character after trimming
     if (debouncedSearchQuery && debouncedSearchQuery.length > 0) {
       apiParams.search = debouncedSearchQuery;
     }
 
-    // Only add status if it's not 'all'
-    if (filters.status !== 'all') {
-      apiParams.status = filters.status;
-    }
-
-    // Only add year if it's not 'all'
     if (filters.year !== 'all') {
       apiParams.year = filters.year;
     }
@@ -757,7 +748,7 @@ export default function MyProjectTab() {
           {/* Mobile Layout - Stack vertically */}
           <div className="flex flex-col gap-4 md:hidden">
             <div className="space-y-1">
-              <h2 className="settings-section-heading">Active Producffrfftions</h2>
+              <h2 className="settings-section-heading">Active Productions</h2>
               <p className="settings-section-subheading">
                 Manage and track the films currently serviced by the agency.
               </p>
@@ -885,12 +876,12 @@ export default function MyProjectTab() {
             <div className="flex flex-col items-center gap-3 py-16 text-center px-4">
               <AlertTriangle className="h-8 w-8 text-zinc-300" />
               <p className="text-sm text-zinc-600 font-medium">
-                {debouncedSearchQuery || filters.status !== 'all' || filters.year !== 'all'
+                {debouncedSearchQuery || filters.year !== 'all'
                   ? 'No projects found matching your filters'
                   : 'No active productions yet'}
               </p>
               <p className="text-xs text-zinc-400">
-                {debouncedSearchQuery || filters.status !== 'all' || filters.year !== 'all'
+                {debouncedSearchQuery || filters.year !== 'all'
                   ? 'Try adjusting your search or filters'
                   : 'Click "New Project" to add your first production'}
               </p>

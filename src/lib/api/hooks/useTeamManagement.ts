@@ -8,7 +8,6 @@ import {
   createTeamMemberV2,
   updateTeamMemberV2,
   deleteTeamMemberV2,
-  getUserList,
   getUserListV2,
   getDepartmentList,
   type TeamMemberV2,
@@ -114,20 +113,6 @@ export function useDeleteTeamMember() {
   });
 }
 
-
-// ─── useUserList (legacy, kept for compatibility) ─────────────────────────────
-export function useUserList(enabled: boolean = true) {
-  return useQuery({
-    queryKey: [...teamManagementKeys.userList, 'all'],
-    queryFn: async () => {
-      const page = await getUserList({ limit: 50 });
-      return page.results;
-    },
-    enabled,
-    staleTime: 2 * 60 * 1000,
-    gcTime: 5 * 60 * 1000,
-  });
-}
 
 // ─── useInfiniteUserList ──────────────────────────────────────────────────────
 // Paginated + searchable user list for the Invite Member modal
