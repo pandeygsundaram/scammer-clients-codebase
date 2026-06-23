@@ -51,6 +51,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { ImageWithFallback } from "./ImageWithFallback";
+import { ImageCarousel } from "./ImageCarousel";
 import { cn } from "@/lib/utils";
 import {
   useAddToBudget,
@@ -494,14 +495,20 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
             <div className="lg:col-span-7 lg:row-span-2 flex flex-col gap-8 font-sans">
               {/* A. Image Gallery (Product Style) */}
               <div className="bg-white rounded-[24px] p-5 border border-zinc-100 shadow-sm flex flex-col gap-4">
-                {/* Main Image */}
+                {/* Main Image Carousel */}
                 <div className="w-full h-[360px] relative rounded-[20px] overflow-hidden bg-zinc-100 shadow-inner">
-                  <ImageWithFallback
-                    src={galleryImages[selectedImage]}
-                    alt={product.title}
-                    className="w-full h-full object-cover"
-                  />
-                  {/* Share/Heart buttons moved to top bar */}
+                  {galleryImages.length > 0 ? (
+                    <ImageCarousel
+                      images={galleryImages}
+                      alt={product.title}
+                      currentIndex={selectedImage}
+                      onIndexChange={setSelectedImage}
+                      hideDots
+                      className="rounded-[20px]"
+                    />
+                  ) : (
+                    <div className="w-full h-full bg-zinc-100" />
+                  )}
                 </div>
 
                 {/* Thumbnails - Bottom Position */}

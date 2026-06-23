@@ -12,6 +12,8 @@ interface PolicyCardProps {
 }
 
 export const PolicyCard = ({ policy, setPolicies }: PolicyCardProps) => {
+  const canSave = policy.heading.trim().length > 0;
+
   const updatePolicy = (
     id: string,
     field: keyof PolicyItem,
@@ -49,7 +51,8 @@ export const PolicyCard = ({ policy, setPolicies }: PolicyCardProps) => {
             <Button
               type="button"
               size="icon"
-              className="h-9 w-9 bg-[#007FFF] hover:bg-[#0066CC] rounded-lg shrink-0 text-white shadow-sm"
+              disabled={!canSave}
+              className="h-9 w-9 bg-[#007FFF] hover:bg-[#0066CC] rounded-lg shrink-0 text-white shadow-sm disabled:opacity-40 disabled:pointer-events-none"
               onClick={() => updatePolicy(policy.id, "isEditing", false)}
             >
               <Check className="h-4 w-4" />

@@ -21,8 +21,8 @@ export const StudioPolicies = ({
       ...items,
       {
         id: genId(),
-        heading: "New Policy",
-        details: "Enter policy details...",
+        heading: "",
+        details: "",
         isEditing: true,
       },
     ]);
