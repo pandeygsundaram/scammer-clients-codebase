@@ -71,11 +71,61 @@ export function StudioPortfolio({ product, onBack }: StudioPortfolioProps) {
     product?.agency_details?.agency ||
     product?.agencyId ||
     product?.agency ||
-    product?.id ||
     ""
   );
 
   const { data: portfolioData, isLoading: isPortfolioLoading } = useAgencyPortfolio(agencyId);
+
+  React.useEffect(() => {
+    if (agencyId && !isPortfolioLoading && !portfolioData) {
+      toast.error("Failed to load agency portfolio data.");
+    }
+  }, [agencyId, isPortfolioLoading, portfolioData]);
+
+  if (isPortfolioLoading && agencyId) {
+    return (
+      <div className="w-full min-h-screen bg-[#F2F2F2] p-4 md:p-6 lg:p-8 font-sans flex flex-col gap-6 animate-pulse">
+        {/* Header Top Bar Skeleton */}
+        <div className="w-full flex justify-between items-center bg-white/90 backdrop-blur-md rounded-2xl p-3 px-5 border border-zinc-200 shadow-sm h-16">
+          <div className="h-8 bg-zinc-200 rounded w-40" />
+          <div className="h-8 bg-zinc-200 rounded-full w-24" />
+        </div>
+
+        {/* Main Profile Card Skeleton */}
+        <div className="w-full bg-white rounded-[40px] border border-zinc-200/70 shadow-sm p-6 md:p-8 lg:p-[40px] flex flex-col lg:flex-row gap-8 lg:gap-10">
+          {/* Left Column Skeleton */}
+          <div className="w-full lg:w-[328px] lg:shrink-0 flex flex-col gap-5">
+            <div className="w-full aspect-[328/230] rounded-[24px] bg-zinc-200" />
+            <div className="h-12 bg-zinc-200 rounded-2xl w-full" />
+          </div>
+          {/* Right Column Skeleton */}
+          <div className="flex-1 flex flex-col justify-between min-w-0">
+            <div className="space-y-4">
+              <div className="h-10 bg-zinc-200 rounded w-2/3" />
+              <div className="h-4 bg-zinc-200 rounded w-1/3" />
+              <div className="w-full h-px bg-zinc-200 my-6" />
+              <div className="h-20 bg-zinc-100 rounded-2xl w-full" />
+            </div>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-6 mt-8 pt-8 border-t border-zinc-200">
+              {[1, 2, 3, 4].map((i) => (
+                <div key={i} className="space-y-2">
+                  <div className="h-8 bg-zinc-200 rounded w-16" />
+                  <div className="h-3 bg-zinc-200 rounded w-20" />
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Tabs Skeleton */}
+        <div className="w-full bg-white border-b border-zinc-200 px-6 py-4 flex gap-8">
+          {[1, 2, 3].map((i) => (
+            <div key={i} className="h-5 bg-zinc-200 rounded w-20" />
+          ))}
+        </div>
+      </div>
+    );
+  }
 
 
 
@@ -109,8 +159,7 @@ export function StudioPortfolio({ product, onBack }: StudioPortfolioProps) {
   const rawWebsite =
     portfolioData?.website ||
     agencyDetails?.website ||
-    product?.website ||
-    (title && title.toLowerCase().includes("cine") ? "cine.com/" : undefined);
+    product?.website;
 
   const website = rawWebsite && !rawWebsite.endsWith("/") && !rawWebsite.includes("?") && !rawWebsite.includes("#")
     ? `${rawWebsite}/`
@@ -120,8 +169,7 @@ export function StudioPortfolio({ product, onBack }: StudioPortfolioProps) {
     portfolioData?.established_year ||
     portfolioData?.est_year ||
     agencyDetails?.established_year ||
-    product?.establishedYear ||
-    (title && title.toLowerCase().includes("cine") ? "2012" : undefined);
+    product?.establishedYear;
 
   const gstNumber =
     portfolioData?.gst_number ||
@@ -220,14 +268,9 @@ export function StudioPortfolio({ product, onBack }: StudioPortfolioProps) {
   const statsItems = (portfolioData?.statistics && portfolioData.statistics.length > 0)
     ? portfolioData.statistics.map((stat: any) => ({
         value: stat.value,
-        label: stat.label?.name || "Stat",
+        label: stat.label?.name || stat.label || "Stat",
       }))
-    : [
-        { value: "45", label: "SUPPORT" },
-        { value: "353", label: "MARKET PRESENCE" },
-        { value: "2", label: "PROJECTS COMPLETED" },
-        { value: "24/7 on call", label: "EQUIPMENT UPTIME" },
-      ];
+    : [];
 
   const fleetItems = (portfolioData?.profile_outline?.fleet_inventory && portfolioData.profile_outline.fleet_inventory.length > 0)
     ? portfolioData.profile_outline.fleet_inventory.map((item: any, idx: number) => ({
@@ -236,14 +279,7 @@ export function StudioPortfolio({ product, onBack }: StudioPortfolioProps) {
         value: item.description || "",
         desc: "",
       }))
-    : [
-        { num: "01", category: "WAREHOUSES", value: "3 Locations", desc: "Hyderabad & Mumbai" },
-        { num: "02", category: "PRODUCTION VEHICLES", value: "45+ Units", desc: "Vanity, Generators, Trucks" },
-        { num: "03", category: "CAMERA & LIGHTS", value: "Top Brands", desc: "ARRI, Sony, Red, Cooke" },
-        { num: "04", category: "PROPS & COSTUMES", value: "10,000+ SKUs", desc: "Period & Modern Assets" },
-        { num: "05", category: "AUDIO STUDIOS", value: "Dolby Certified", desc: "Dubbing, Foley, Mixing" },
-        { num: "06", category: "VIDEO SUITES", value: "4K Workflow", desc: "DI, Editing, VFX" },
-      ];
+    : [];
 
   const handleShare = () => {
     if (typeof window !== "undefined") {
@@ -259,7 +295,7 @@ export function StudioPortfolio({ product, onBack }: StudioPortfolioProps) {
   return (
     <div className="w-full min-h-screen bg-[#F2F2F2] p-4 md:p-6 lg:p-8 font-sans flex flex-col gap-6 animate-in fade-in duration-300">
       {/* Header Top Bar */}
-      <div className="w-full flex justify-between items-center bg-white/90 backdrop-blur-md rounded-2xl p-3 px-5 border border-zinc-200/60 shadow-sm sticky top-4 z-40">
+      <div className="w-full flex justify-between items-center bg-white/90 backdrop-blur-md rounded-2xl p-3 px-5 border border-zinc-200/60 shadow-sm sticky top-14 z-20">
         <div className="flex items-center gap-3">
           <button
             onClick={onBack}
@@ -291,7 +327,7 @@ export function StudioPortfolio({ product, onBack }: StudioPortfolioProps) {
         
         {/* Left Column: Image and Message Action */}
         <div className="w-full lg:w-[328px] lg:shrink-0 flex flex-col gap-5">
-          <div className="w-full aspect-[328/230] rounded-[24px] overflow-hidden bg-zinc-50 border border-zinc-150/80 relative shadow-[inset_0_2px_4px_rgba(0,0,0,0.02)]">
+          <div className="w-full aspect-[328/230] rounded-[24px] overflow-hidden bg-zinc-50 border border-zinc-200/60 relative shadow-[inset_0_2px_4px_rgba(0,0,0,0.02)]">
             <ImageWithFallback
               src={coverImage}
               alt={title}
@@ -421,29 +457,31 @@ export function StudioPortfolio({ product, onBack }: StudioPortfolioProps) {
           </div>
 
           {/* Stats Bar Grid */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-y-6 md:gap-y-0 mt-8 pt-8 border-t border-zinc-200/80">
-            {statsItems.map((stat: any, idx: number) => {
-              const displayValue = stat.value;
-              const hasSpace = typeof displayValue === "string" && displayValue.includes(" ");
-              return (
-                <div
-                  key={idx}
-                  className={cn(
-                    "flex flex-col gap-1.5 justify-between pr-4 relative",
-                    idx % 2 === 0 ? "pr-4" : "pl-4",
-                    "md:px-6 md:first:pl-0 md:last:pr-0 md:border-r md:border-zinc-200/80 md:last:border-r-0"
-                  )}
-                >
-                  <span className="text-2xl md:text-[32px] font-bold text-zinc-950 tracking-tight leading-tight whitespace-pre-line">
-                    {hasSpace ? displayValue.replace(" ", "\n") : displayValue}
-                  </span>
-                  <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest leading-tight">
-                    {stat.label}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
+          {statsItems.length > 0 && (
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-y-6 md:gap-y-0 mt-8 pt-8 border-t border-zinc-200/80">
+              {statsItems.map((stat: any, idx: number) => {
+                const displayValue = stat.value;
+                const hasSpace = typeof displayValue === "string" && displayValue.includes(" ");
+                return (
+                  <div
+                    key={idx}
+                    className={cn(
+                      "flex flex-col gap-1.5 justify-between pr-4 relative",
+                      idx % 2 === 0 ? "pr-4" : "pl-4",
+                      "md:px-6 md:first:pl-0 md:last:pr-0 md:border-r md:border-zinc-200/80 md:last:border-r-0"
+                    )}
+                  >
+                    <span className="text-2xl md:text-[32px] font-bold text-zinc-950 tracking-tight leading-tight whitespace-pre-line">
+                      {hasSpace ? displayValue.replace(" ", "\n") : displayValue}
+                    </span>
+                    <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest leading-tight">
+                      {stat.label}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
 
       </div>
@@ -544,42 +582,119 @@ export function StudioPortfolio({ product, onBack }: StudioPortfolioProps) {
             </div>
 
             {/* Our Fleet & Inventory Section */}
-            <div className="bg-white rounded-[24px] border border-zinc-200/80 shadow-sm p-6 md:p-8">
-              <div className="flex items-center gap-2.5 mb-2">
-                <div className="w-1.5 h-6 bg-blue-600 rounded-full"></div>
-                <h3 className="text-xl font-bold text-zinc-900">Our Fleet & Inventory</h3>
-              </div>
-              <p className="text-xs text-zinc-500 mb-6 pl-4">
-                Comprehensive production support infrastructure.
-              </p>
+            {fleetItems.length > 0 && (
+              <div className="bg-white rounded-[24px] border border-zinc-200/80 shadow-sm p-6 md:p-8">
+                <div className="flex items-center gap-3 mb-1">
+                  <div className="w-[5px] h-6 bg-blue-600 rounded-full"></div>
+                  <h3 className="text-2xl font-bold text-zinc-950 tracking-tight">Our Fleet & Inventory</h3>
+                </div>
+                <p className="text-xs text-zinc-400 mb-6 pl-[17px] font-medium">
+                  Comprehensive production support infrastructure
+                </p>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                {fleetItems.map((item: any, idx: number) => (
-                  <div
-                    key={idx}
-                    className="bg-zinc-50/50 border border-zinc-200/60 rounded-[20px] p-5 relative overflow-hidden flex flex-col justify-between h-32 hover:shadow-md transition-shadow"
-                  >
-                    <div className="absolute right-4 bottom-2 text-[96px] font-black text-zinc-200/15 select-none leading-none">
-                      {item.num}
-                    </div>
-                    
-                    <div>
-                      <div className="w-6 h-1 bg-blue-600 rounded-full mb-3"></div>
-                      <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider">
-                        {item.category}
-                      </span>
-                      <h4 className="text-[16px] font-bold text-zinc-900 mt-0.5">
-                        {item.value}
-                      </h4>
-                    </div>
-                    
-                    <p className="text-xs text-zinc-500 font-medium">
-                      {item.desc}
-                    </p>
-                  </div>
-                ))}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:pl-[17px]">
+                  {fleetItems.map((item: any, idx: number) => {
+                    const accentColors = [
+                      "bg-blue-500",
+                      "bg-emerald-500",
+                      "bg-purple-500",
+                      "bg-amber-500"
+                    ];
+                    const barClass = accentColors[idx % accentColors.length];
+
+                    return (
+                      <div
+                        key={idx}
+                        className="bg-white border border-zinc-200/80 rounded-[24px] p-8 relative overflow-hidden flex flex-col justify-center min-h-[160px] hover:shadow-md transition-all shadow-sm"
+                      >
+                        {/* Colored left bar */}
+                        <div className={cn("absolute left-0 top-0 bottom-0 w-[5px] rounded-l-[24px]", barClass)} />
+
+                        {/* Background Number (large, top-right aligned and clipped) */}
+                        <div className="absolute top-[-23px] right-[-16px] text-[150px] font-black text-[#F4F4F6] select-none leading-none pointer-events-none font-sans tracking-tighter">
+                          {item.num}
+                        </div>
+
+                        {/* Tag & Title */}
+                        <div className="flex flex-col gap-2.5 z-10">
+                          {item.category && (
+                            <span className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider">
+                              {item.category}
+                            </span>
+                          )}
+                          <h4 className="text-[22px] font-extrabold text-zinc-950 tracking-tight leading-tight">
+                            {item.value}
+                          </h4>
+                        </div>
+
+                        {/* Description */}
+                        <p className="text-sm text-zinc-500 font-medium z-10 mt-3 pr-12 leading-relaxed">
+                          {item.desc}
+                        </p>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
+            )}
+
+            {/* Why Partner With Us Section */}
+            {portfolioData?.profile_outline?.work_with_us && portfolioData.profile_outline.work_with_us.length > 0 && (
+              <div className="bg-white rounded-[24px] border border-zinc-200/80 shadow-sm p-6 md:p-8">
+                <div className="flex items-center gap-3 mb-1">
+                  <div className="w-[5px] h-6 bg-blue-600 rounded-full"></div>
+                  <h3 className="text-2xl font-bold text-zinc-950 tracking-tight">Why Partner With Us?</h3>
+                </div>
+                <p className="text-xs text-zinc-400 mb-6 pl-[17px] font-medium">
+                  Four key pillars defining our service excellence
+                </p>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:pl-[17px]">
+                  {portfolioData.profile_outline.work_with_us.map((item: any, idx: number) => {
+                    const accentColors = [
+                      "bg-blue-500",
+                      "bg-emerald-500",
+                      "bg-purple-500",
+                      "bg-amber-500"
+                    ];
+                    const barClass = accentColors[idx % accentColors.length];
+                    const numStr = String(idx + 1).padStart(2, "0");
+
+                    return (
+                      <div
+                        key={idx}
+                        className="bg-white border border-zinc-200/80 rounded-[24px] p-8 relative overflow-hidden flex flex-col justify-center min-h-[160px] hover:shadow-md transition-all shadow-sm"
+                      >
+                        {/* Colored left bar */}
+                        <div className={cn("absolute left-0 top-0 bottom-0 w-[5px] rounded-l-[24px]", barClass)} />
+
+                        {/* Background Number (large, top-right aligned and clipped) */}
+                        <div className="absolute top-[-23px] right-[-16px] text-[150px] font-black text-[#F4F4F6] select-none leading-none pointer-events-none font-sans tracking-tighter">
+                          {numStr}
+                        </div>
+
+                        {/* Tag & Title */}
+                        <div className="flex flex-col gap-2.5 z-10">
+                          {item.subtitle && (
+                            <span className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider">
+                              {item.subtitle}
+                            </span>
+                          )}
+                          <h4 className="text-[22px] font-extrabold text-zinc-950 tracking-tight leading-tight">
+                            {item.title}
+                          </h4>
+                        </div>
+
+                        {/* Description */}
+                        <p className="text-sm text-zinc-500 font-medium z-10 mt-3 pr-12 leading-relaxed">
+                          {item.description}
+                        </p>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Right Column: Contact Info Card */}
