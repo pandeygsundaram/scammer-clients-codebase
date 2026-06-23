@@ -18,7 +18,7 @@ import {
   Volume2,
   Zap,
 } from "lucide-react";
-import { Dispatch, SetStateAction, useState } from "react";
+import { Dispatch, SetStateAction, useMemo, useState } from "react";
 import { RateOptionsTiles } from "./RateOptionsTiles";
 import { DateRange } from "react-day-picker";
 import { Badge } from "@/components/ui/badge";
@@ -53,7 +53,9 @@ import {
 import { ImageWithFallback } from "./ImageWithFallback";
 import {
   findServiceRate,
+  getEnabledStudioServiceLabels,
   pickBestServiceRates,
+  resolveDisplayServiceRates,
   resolveServiceRateCode,
 } from "@/lib/rental/serviceRates";
 import {
@@ -170,6 +172,13 @@ export const SimplifiedBookingBudget = ({
 }: SimplifiedBookingBudgetProps) => {
   const { data: budgetData, isLoading } = useBudgetDetails();
   const { data: productDetails } = useAssetDetails(product?.id);
+  const displayServiceRates = useMemo(() => {
+    const assetsDetails = productDetails?.details?.assets_details;
+    return resolveDisplayServiceRates(
+      assetsDetails?.service_rates,
+      getEnabledStudioServiceLabels(assetsDetails),
+    );
+  }, [productDetails?.details?.assets_details]);
   const { mutate, isPending } = useAddToBudget();
   const [isBudgetPopoverOpen, setIsBudgetPopoverOpen] = useState(false);
   const [isBudgetSuccessOpen, setIsBudgetSuccessOpen] = useState(false);
@@ -203,15 +212,13 @@ export const SimplifiedBookingBudget = ({
 
         <div className="space-y-6">
           {/* A. Service Selector (Upfront) */}
-          {productDetails?.details?.assets_details?.service_rates && productDetails.details.assets_details.service_rates.length > 0 ? (
+          {displayServiceRates.length > 0 ? (
             <div className="space-y-2">
               <Label className="text-xs font-bold text-zinc-900 uppercase tracking-widest">
                 Select Service
               </Label>
               <div className="grid grid-cols-4 gap-2">
-                {pickBestServiceRates(
-                  productDetails.details.assets_details.service_rates,
-                ).map((sr: any) => {
+                {pickBestServiceRates(displayServiceRates).map((sr: any) => {
                   const id = resolveServiceRateCode(sr);
                   const label =
                     sr.service?.name ||
@@ -361,10 +368,10 @@ export const SimplifiedBookingBudget = ({
           )}
 
           {/* B.2. Output & Deliverables Section (Restored) */}
-          {productDetails?.details?.assets_details?.service_rates && productDetails.details.assets_details.service_rates.length > 0 ? (
+          {displayServiceRates.length > 0 ? (
             (() => {
               const selectedServiceRate = findServiceRate(
-                productDetails.details.assets_details.service_rates,
+                displayServiceRates,
                 serviceType,
               );
               const mixBilling = parseMixBillingMode(billingMode);

@@ -10,7 +10,7 @@ import {
   subtypeDetailConfig,
   WorkstationItem,
 } from "../../types/addStudio";
-import { buildServiceConfig } from "../../utils/addStudio";
+import { buildServiceConfig, stampServiceIds } from "../../utils/addStudio";
 import { defaultLayouts, defaultWorkstations, serviceConfig } from "../../config/addStudio";
 import { Dispatch, SetStateAction } from "react";
 import { Check, Layers, Mic2, Video } from "lucide-react";
@@ -64,7 +64,7 @@ export const TypeCards = ({
     setLayoutItems(defaultLayouts[type]);
     setWorkstationItems(defaultWorkstations[type]);
 
-    const services = buildServiceConfig(type);
+    const services = stampServiceIds(buildServiceConfig(type), serviceFields, type);
 
     setServices(services);
     setExpandedService(null);
@@ -86,7 +86,7 @@ export const TypeCards = ({
           enabled: nextSubType.includes(subTypeValue),
         };
       });
-      return updated;
+      return stampServiceIds(updated, serviceFields, studioType);
     });
   };
 

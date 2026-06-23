@@ -9,6 +9,7 @@ import {
   ServicePricing,
   StudioForm,
   StudioType,
+  subtypeDetailConfig,
   WorkstationItem,
 } from "../../types/addStudio";
 import { TypeCards } from "./TypeCards";
@@ -18,10 +19,15 @@ import {
   defaultWorkstations,
   formTabs,
   sectionNav,
+  serviceConfig,
 } from "../../config/addStudio";
 import {
   buildSectionsFromConfig,
   buildServiceConfig,
+  dedupeLayoutsByName,
+  findServiceFieldForKey,
+  assignOrphanServiceRates,
+  stampServiceIds,
 } from "../../utils/addStudio";
 import {
   pickBestServiceRates,
@@ -29,7 +35,9 @@ import {
 } from "@/lib/rental/serviceRates";
 import {
   VARIANT_CODE_TO_MIX_FORMAT_ID,
+  getVariantRateEntries,
   resolveVariantCode,
+  resolveVariantFullMoviePackage,
 } from "@/lib/rental/mixMastering";
 import { cn } from "@/lib/utils";
 import { Separator } from "@/components/ui/separator";
@@ -94,6 +102,7 @@ export const AddStudioPanel = ({
   });
 
   const hasInitializedRef = useRef<string | null>(null);
+  const serviceFieldsResultCount = serviceFields?.data?.results?.length ?? 0;
 
   // Populate form with editingStudio data when editingStudio changes
   useEffect(() => {
@@ -102,11 +111,14 @@ export const AddStudioPanel = ({
       return;
     }
 
+    // Wait for service field metadata before mapping pricing on edit
+    if (editingStudio && serviceFieldsResultCount === 0) return;
+
     // Determine the unique key for initialization:
     // If editingStudio is present, we initialize when editingStudio or studioType changes.
     // If editingStudio is null, we only initialize once per open session.
     const initKey = editingStudio 
-      ? `${editingStudio.id || editingStudio.rental_item?.id || "edit"}::${studioType}`
+      ? `${editingStudio.id || editingStudio.rental_item?.id || "edit"}::${studioType}::${serviceFieldsResultCount}`
       : "new";
 
     if (hasInitializedRef.current === initKey) return;
@@ -239,7 +251,12 @@ export const AddStudioPanel = ({
       setSelectedIntegrations(mappedTags);
 
       // Layouts / equipment sections
-      const layoutsVal = editingStudio?.layouts || editingStudio?.rental_item?.layouts || editingStudio?.agency_layout || [];
+      const layoutsVal = dedupeLayoutsByName(
+        editingStudio?.layouts ||
+          editingStudio?.rental_item?.layouts ||
+          editingStudio?.agency_layout ||
+          [],
+      );
       if (Array.isArray(layoutsVal) && layoutsVal.length > 0) {
         setEquipmentSections(
           layoutsVal.map((l: any) => {
@@ -298,7 +315,13 @@ export const AddStudioPanel = ({
               const formatIndex = mixFormats.findIndex((f) => f.id === formatId);
               if (formatIndex < 0) return;
 
-              const rates = variantEntry.rates || [];
+              const rates = getVariantRateEntries(variantEntry, sr);
+              const hourlyRateObj = rates.find(
+                (r: any) => r.rate_type?.unit === "hour",
+              );
+              const dayShiftRateObj = rates.find(
+                (r: any) => r.rate_type?.unit === "day",
+              );
               const perMinuteRateObj = rates.find(
                 (r: any) => r.rate_type?.unit === "minute",
               );
@@ -325,17 +348,31 @@ export const AddStudioPanel = ({
                 isEditing: false,
               }));
 
+              const moviePackage = resolveVariantFullMoviePackage(variantEntry);
+
               mixFormats[formatIndex] = {
                 ...mixFormats[formatIndex],
                 enabled: true,
+                variantId: variantEntry.id,
+                hourlyRateId: hourlyRateObj?.id,
+                dayShiftRateId: dayShiftRateObj?.id,
+                perMinuteRateId: perMinuteRateObj?.id,
+                perReelRateId: perReelRateObj?.id,
+                fullMoviePricingId: moviePackage.fullMoviePricingId,
+                hourlyRate: hourlyRateObj
+                  ? String(hourlyRateObj.price || "")
+                  : "",
+                dayShiftRate: dayShiftRateObj
+                  ? String(dayShiftRateObj.price || "")
+                  : "",
                 perMinuteRate: perMinuteRateObj
                   ? String(perMinuteRateObj.price || "")
                   : "",
                 perReelRate: perReelRateObj
                   ? String(perReelRateObj.price || "")
                   : "",
-                fullPackageMaxDuration: String(variantEntry.full_movie_hour || ""),
-                fullPackagePrice: String(variantEntry.full_movie_price || ""),
+                fullPackageMaxDuration: moviePackage.fullPackageMaxDuration,
+                fullPackagePrice: moviePackage.fullPackagePrice,
                 volumeDiscountTiers,
                 deliverables,
               };
@@ -345,6 +382,7 @@ export const AddStudioPanel = ({
             initialServices[code] = {
               ...initialServices[code],
               enabled: hasEnabledFormat,
+              serviceRateId: sr.id,
               mixFormats,
             };
           } else {
@@ -376,6 +414,11 @@ export const AddStudioPanel = ({
             initialServices[code] = {
               ...initialServices[code],
               enabled: true,
+              serviceRateId: sr.id,
+              hourlyRateId: hourlyRateObj?.id,
+              dayShiftRateId: dayShiftRateObj?.id,
+              perMinuteRateId: perMinuteRateObj?.id,
+              perReelRateId: perReelRateObj?.id,
               hourlyRate: hourlyRateObj ? String(hourlyRateObj.price || "") : "",
               dayShiftRate: dayShiftRateObj ? String(dayShiftRateObj.price || "") : "",
               perMinuteRate: perMinuteRateObj ? String(perMinuteRateObj.price || "") : "",
@@ -393,8 +436,70 @@ export const AddStudioPanel = ({
           }
         }
       });
+
+      const assignedRateIds = new Set<string>();
+      Object.values(initialServices).forEach((svc) => {
+        if (svc.serviceRateId) assignedRateIds.add(svc.serviceRateId);
+      });
+
+      serviceRates.forEach((sr: any) => {
+        if (assignedRateIds.has(sr.id)) return;
+
+        for (const svc of serviceConfig[studioType]) {
+          const formKey = svc.key;
+          if (initialServices[formKey]?.serviceRateId) continue;
+          const fieldService = findServiceFieldForKey(serviceFields, formKey);
+          if (fieldService && sr.service?.id === fieldService.id) {
+            if (formKey === "mix_mastering") {
+              initialServices[formKey] = {
+                ...initialServices[formKey],
+                enabled: true,
+                serviceRateId: sr.id,
+              };
+            } else {
+              const deliverablesVal = sr.service_deliverable || sr.deliverables || [];
+              const deliverables = deliverablesVal.map((d: any) => ({
+                id: d.id || crypto.randomUUID(),
+                heading: d.name || d.heading || "",
+                description: d.description || "",
+                price: String(d.price || ""),
+                isEditing: false,
+              }));
+              initialServices[formKey] = {
+                ...initialServices[formKey],
+                enabled: true,
+                serviceRateId: sr.id,
+                fullPackageMaxDuration: String(sr.full_movie_hour || ""),
+                fullPackagePrice: String(sr.full_movie_price || ""),
+                deliverables,
+              };
+            }
+            assignedRateIds.add(sr.id);
+            break;
+          }
+        }
+      });
+
+      assignOrphanServiceRates(
+        initialServices,
+        serviceRates,
+        studioType,
+        mappedSubTypes,
+        assignedRateIds,
+      );
+
+      serviceConfig[studioType].forEach((svc, index) => {
+        const subTypeValue = subtypeDetailConfig[studioType][index]?.value;
+        if (subTypeValue && mappedSubTypes.includes(subTypeValue)) {
+          initialServices[svc.key] = {
+            ...initialServices[svc.key],
+            enabled: true,
+          };
+        }
+      });
+
       setSubType(mappedSubTypes);
-      setServices(initialServices);
+      setServices(stampServiceIds(initialServices, serviceFields, studioType));
       prevSubTypeRef.current = `${studioType}::${[...mappedSubTypes].sort().join(",")}`;
     } else {
       setForm({
@@ -416,7 +521,7 @@ export const AddStudioPanel = ({
       setServices(buildServiceConfig(studioType));
       prevSubTypeRef.current = "";
     }
-  }, [editingStudio, open, studioType]);
+  }, [editingStudio, open, studioType, serviceFieldsResultCount]);
 
   const [selectedIntegrations, setSelectedIntegrations] = useState<string[]>(
     [],
@@ -469,6 +574,8 @@ export const AddStudioPanel = ({
     }, 50);
   };
   useEffect(() => {
+    if (editingStudio) return;
+
     const key = `${studioType}::${[...subType].sort().join(",")}`;
     if (key !== prevSubTypeRef.current) {
       prevSubTypeRef.current = key;
@@ -477,7 +584,7 @@ export const AddStudioPanel = ({
       setEditingFieldMap({});
       setNewFieldSectionId(null);
     }
-  }, [studioType, subType]);
+  }, [studioType, subType, editingStudio]);
 
   const handleSave = () => {
     onSave({
@@ -497,9 +604,10 @@ export const AddStudioPanel = ({
       layoutItems,
       workstationItems,
       equipmentSections,
-      services,
+      services: stampServiceIds(services, serviceFields, studioType),
       policies,
       gst: gstSlab,
+      serviceFields,
     });
   };
 

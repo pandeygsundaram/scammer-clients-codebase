@@ -18,14 +18,25 @@ import { cn } from "@/lib/utils";
 import { DateRange } from "react-day-picker";
 import { SetStateAction, useMemo } from "react";
 import { countBookingDays, DEFAULT_REEL_DISCOUNT_TIERS, normalizeRateDiscounts } from "../utils";
-import { findServiceRate } from "@/lib/rental/serviceRates";
+import { findServiceRate, getEnabledStudioServiceLabels, resolveDisplayServiceRates } from "@/lib/rental/serviceRates";
 import {
   buildMixBillingMode,
+  filterMixVariantDisplayRates,
   findMixVariantEntry,
+  getVariantRateEntries,
+  MIX_FORMAT_ID_TO_VARIANT_CODE,
   parseMixBillingMode,
   resolveVariantCode,
+  resolveVariantFullMoviePackage,
   resolveVariantName,
 } from "@/lib/rental/mixMastering";
+import {
+  getFullSuiteMixMaxMinutes,
+  getFullSuiteMixPrice,
+  getSongRecordingCount,
+  getSongRecordingPrice,
+  type FullSuiteMixType,
+} from "@/lib/rental/fullSuiteBundle";
 
 type RateOptionsTilesProps = {
   serviceType: string;
@@ -98,7 +109,15 @@ export const RateOptionsTiles = ({
   isPost,
   productDetails,
 }: RateOptionsTilesProps) => {
-  const serviceRates = productDetails?.details?.assets_details?.service_rates;
+  const assetsDetails = productDetails?.details?.assets_details;
+  const serviceRates = useMemo(
+    () =>
+      resolveDisplayServiceRates(
+        assetsDetails?.service_rates,
+        getEnabledStudioServiceLabels(assetsDetails),
+      ),
+    [assetsDetails],
+  );
   const hasDynamicRates = serviceRates && serviceRates.length > 0;
 
   const selectedServiceRate = findServiceRate(serviceRates, serviceType);
@@ -116,6 +135,31 @@ export const RateOptionsTiles = ({
     () => (isMultiDay ? countBookingDays(dateRange, selectedDays) : 0),
     [isMultiDay, dateRange, selectedDays],
   );
+
+  const fullSuiteMixOptions = useMemo(() => {
+    const all = [
+      { id: "5.1" as const, label: "5.1 Surround" },
+      { id: "7.1" as const, label: "7.1 Surround" },
+      { id: "atmos" as const, label: "Dolby Atmos" },
+    ];
+
+    if (!hasDynamicRates || serviceType !== "full_suite") return all;
+
+    const mixingService =
+      findServiceRate(serviceRates, "mix_mastering") ??
+      findServiceRate(serviceRates, "mixing");
+    if (!mixingService?.variant?.length) return all;
+
+    const filtered = all.filter((type) => {
+      const variantCode = MIX_FORMAT_ID_TO_VARIANT_CODE[type.id];
+      return mixingService.variant.some(
+        (entry: { variant?: { code?: string }; code?: string }) =>
+          resolveVariantCode(entry) === variantCode,
+      );
+    });
+
+    return filtered.length > 0 ? filtered : all;
+  }, [hasDynamicRates, serviceType, serviceRates]);
 
   const getQuantityInputLabel = (unit: string) => {
     if (unit === "hour") return "Hours";
@@ -149,8 +193,8 @@ export const RateOptionsTiles = ({
                 />
                 <BundleOption
                   label="Song Recording"
-                  sub="Album Package (5 Songs)"
-                  price={150000}
+                  sub={`Album Package (${getSongRecordingCount(serviceRates)} Songs)`}
+                  price={getSongRecordingPrice(serviceRates)}
                   checked={bundleItems.songs}
                   onCheckedChange={(c: boolean) =>
                     setBundleItems((prev) => ({ ...prev, songs: c }))
@@ -172,21 +216,26 @@ export const RateOptionsTiles = ({
                       ? "5.1 Surround"
                       : fullSuiteMixType === "7.1"
                         ? "7.1 Surround"
-                        : "Dolby Atmos") + " Package"
+                        : "Dolby Atmos") +
+                    (getFullSuiteMixMaxMinutes(
+                      serviceRates,
+                      fullSuiteMixType as FullSuiteMixType,
+                    )
+                      ? ` (Up to ${getFullSuiteMixMaxMinutes(serviceRates, fullSuiteMixType as FullSuiteMixType)} mins)`
+                      : " Package")
                   }
-                  price={parseFloat(findServiceRate(serviceRates, "mix_mastering")?.full_movie_price || findServiceRate(serviceRates, "mixing")?.full_movie_price || "0")}
+                  price={getFullSuiteMixPrice(
+                    serviceRates,
+                    fullSuiteMixType as FullSuiteMixType,
+                  )}
                   checked={bundleItems.mixing}
                   onCheckedChange={(c: boolean) =>
                     setBundleItems((prev) => ({ ...prev, mixing: c }))
                   }
                 />
-                {bundleItems.mixing && (
-                  <div className="pl-9 flex gap-2 mt-1 mb-2">
-                    {[
-                      { id: "5.1", label: "5.1 Surround" },
-                      { id: "7.1", label: "7.1 Surround" },
-                      { id: "atmos", label: "Dolby Atmos" },
-                    ].map((type) => (
+                {bundleItems.mixing && fullSuiteMixOptions.length > 0 && (
+                  <div className="pl-9 flex gap-2 mt-1 mb-2 flex-wrap">
+                    {fullSuiteMixOptions.map((type) => (
                       <button
                         key={type.id}
                         onClick={() => setFullSuiteMixType(type.id as any)}
@@ -244,9 +293,14 @@ export const RateOptionsTiles = ({
               if (!variantCode) return null;
 
               const variantName = resolveVariantName(variantEntry);
-              const variantRates = variantEntry.rates || [];
+              const variantRates = filterMixVariantDisplayRates(
+                getVariantRateEntries(variantEntry, selectedServiceRate),
+              );
+              const moviePackage = resolveVariantFullMoviePackage(variantEntry);
               const fullMoviePrice = parseFloat(
-                variantEntry.full_movie_price || "0",
+                moviePackage.fullPackagePrice ||
+                  variantEntry.full_movie_price ||
+                  "0",
               );
               const isVariantActive = billingMode.startsWith(`${variantCode}|`);
 
@@ -700,13 +754,9 @@ export const RateOptionsTiles = ({
                 setBundleItems((prev) => ({ ...prev, mixing: c }))
               }
             />
-            {bundleItems.mixing && (
-              <div className="pl-9 flex gap-2 mt-1 mb-2">
-                {[
-                  { id: "5.1", label: "5.1 Surround" },
-                  { id: "7.1", label: "7.1 Surround" },
-                  { id: "atmos", label: "Dolby Atmos" },
-                ].map((type) => (
+            {bundleItems.mixing && fullSuiteMixOptions.length > 0 && (
+              <div className="pl-9 flex gap-2 mt-1 mb-2 flex-wrap">
+                {fullSuiteMixOptions.map((type) => (
                   <button
                     key={type.id}
                     onClick={() => setFullSuiteMixType(type.id as any)}

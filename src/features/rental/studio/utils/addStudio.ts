@@ -5,7 +5,11 @@ import {
   genId,
   serviceConfig,
 } from "../config/addStudio";
-import { MIX_FORMAT_ID_TO_VARIANT_CODE } from "@/lib/rental/mixMastering";
+import { MIX_FORMAT_ID_TO_VARIANT_CODE, findMoviePackageRateType } from "@/lib/rental/mixMastering";
+import {
+  normalizeFormServiceKey,
+  resolveServiceRateCode,
+} from "@/lib/rental/serviceRates";
 import {
   Booking,
   BookingStatus,
@@ -13,6 +17,7 @@ import {
   PaymentStatus,
   ServicePricing,
   StudioType,
+  subtypeDetailConfig,
 } from "../types/addStudio";
 
 export const buildServiceConfig = (type: StudioType) => {
@@ -207,6 +212,182 @@ export const getFullSuiteConfig = () => ({
   },
 });
 
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function isBackendUuid(value?: string): value is string {
+  return typeof value === "string" && UUID_RE.test(value);
+}
+
+/** Collapse duplicate layout rows returned by repeated saves without layout ids. */
+export function isEmptyServiceRateShell(serviceRate: any): boolean {
+  return (
+    (!serviceRate?.rates || serviceRate.rates.length === 0) &&
+    (!serviceRate?.variant || serviceRate.variant.length === 0) &&
+    (!serviceRate?.service_deliverable || serviceRate.service_deliverable.length === 0) &&
+    !serviceRate?.full_movie_price &&
+    !serviceRate?.full_movie_hour
+  );
+}
+
+export function findServiceFieldForKey(serviceFields: any, formKey: string) {
+  return serviceFields?.data?.results?.find((item: any) =>
+    serviceFieldMatchesFormKey(item, formKey),
+  );
+}
+
+function serviceFieldMatchesFormKey(item: any, formKey: string): boolean {
+  const code = (item?.code || "").toLowerCase().trim();
+  if (normalizeFormServiceKey(code) === formKey) return true;
+
+  if (formKey === "mix_mastering") {
+    return code === "mix_mastering" || code === "mixing";
+  }
+  if (formKey === "voice_dialogue") {
+    return code === "voice_dialogue" || code === "dubbing";
+  }
+  if (formKey === "sound_design") {
+    return code === "sound_design" || code === "sfx";
+  }
+  if (formKey === "di_colourist") {
+    if (code === "di_colourist" || code === "di") return true;
+    if (/color|colour|colourist|grading/.test(code)) return true;
+  }
+  if (formKey === "full_suite_video") {
+    return code === "full_suite_video" || code === "full_suite" || code === "vfx";
+  }
+  if (code === formKey) return true;
+
+  const name = (item?.name || "").toLowerCase();
+  if (formKey === "di_colourist" && /di|color|colour|colourist|grading/.test(name)) {
+    return true;
+  }
+  if (formKey === "editing" && /edit/.test(name)) return true;
+  if (formKey === "full_suite_video" && /full|suite|vfx/.test(name)) return true;
+
+  return false;
+}
+
+export function stampServiceIds(
+  services: Record<string, ServicePricing>,
+  serviceFields: any,
+  studioType: StudioType,
+): Record<string, ServicePricing> {
+  const next = { ...services };
+  for (const svc of serviceConfig[studioType]) {
+    const field = findServiceFieldForKey(serviceFields, svc.key);
+    if (field?.id) {
+      next[svc.key] = { ...next[svc.key], serviceId: field.id };
+    }
+  }
+  return next;
+}
+
+export function isPackageOnlyServiceRate(serviceRate: any): boolean {
+  return Boolean(
+    serviceRate?.full_movie_price &&
+      (serviceRate?.service_deliverable?.length || 0) > 0 &&
+      (!serviceRate?.rates || serviceRate.rates.length === 0) &&
+      (!serviceRate?.variant || serviceRate.variant.length === 0),
+  );
+}
+
+export function inferOrphanServiceFormKey(
+  serviceRate: any,
+  studioType: StudioType,
+  selectedSubTypes: string[],
+): string | undefined {
+  if (isEmptyServiceRateShell(serviceRate)) {
+    if (selectedSubTypes.includes("Mix & Mastering")) return "mix_mastering";
+    return undefined;
+  }
+
+  if (isPackageOnlyServiceRate(serviceRate)) {
+    const hasDI = selectedSubTypes.some((s) =>
+      /di|colourist|color|colour|grading/i.test(s),
+    );
+    const hasFull = selectedSubTypes.some((s) => /full/i.test(s));
+
+    if (hasDI && !hasFull) return "di_colourist";
+    if (hasFull && !hasDI) {
+      return studioType === "Audio" ? "full_suite" : "full_suite_video";
+    }
+    return undefined;
+  }
+
+  return undefined;
+}
+
+export function assignOrphanServiceRates(
+  initialServices: Record<string, ServicePricing>,
+  serviceRates: any[],
+  studioType: StudioType,
+  mappedSubTypes: string[],
+  assignedRateIds: Set<string>,
+): void {
+  const subtypeToKey: Record<string, string> = {};
+  serviceConfig[studioType].forEach((svc, index) => {
+    const subTypeValue = subtypeDetailConfig[studioType][index]?.value;
+    if (subTypeValue) subtypeToKey[subTypeValue] = svc.key;
+  });
+
+  const pendingKeys = serviceConfig[studioType]
+    .map((s) => s.key)
+    .filter((key) => {
+      const subVal = Object.entries(subtypeToKey).find(([, k]) => k === key)?.[0];
+      return (
+        subVal &&
+        mappedSubTypes.includes(subVal) &&
+        initialServices[key] &&
+        !initialServices[key]?.serviceRateId
+      );
+    });
+
+  const pendingOrphans = serviceRates
+    .filter((sr) => !assignedRateIds.has(sr.id) && !resolveServiceRateCode(sr))
+    .filter((sr) => !isEmptyServiceRateShell(sr))
+    .sort(
+      (a, b) =>
+        parseFloat(String(a.full_movie_price || "0")) -
+        parseFloat(String(b.full_movie_price || "0")),
+    );
+
+  pendingOrphans.forEach((sr, idx) => {
+    const inferred = inferOrphanServiceFormKey(sr, studioType, mappedSubTypes);
+    const key = inferred || pendingKeys[idx];
+    if (!key || initialServices[key]?.serviceRateId) return;
+
+    const deliverablesVal = sr.service_deliverable || sr.deliverables || [];
+    const deliverables = deliverablesVal.map((d: any) => ({
+      id: d.id || crypto.randomUUID(),
+      heading: d.name || d.heading || "",
+      description: d.description || "",
+      price: String(d.price || ""),
+      isEditing: false,
+    }));
+
+    initialServices[key] = {
+      ...initialServices[key],
+      enabled: true,
+      serviceRateId: sr.id,
+      fullPackageMaxDuration: String(sr.full_movie_hour || ""),
+      fullPackagePrice: String(sr.full_movie_price || ""),
+      deliverables,
+    };
+    assignedRateIds.add(sr.id);
+  });
+}
+
+export function dedupeLayoutsByName<T extends { name?: string }>(layouts: T[]): T[] {
+  const seen = new Set<string>();
+  return layouts.filter((layout) => {
+    const name = layout.name || "";
+    if (seen.has(name)) return false;
+    seen.add(name);
+    return true;
+  });
+}
+
 export const buildFormData = (data: any, serviceFields: any, isEdit = false): FormData => {
   const formData = new FormData();
 
@@ -235,6 +416,10 @@ export const buildFormData = (data: any, serviceFields: any, isEdit = false): Fo
       {},
     );
 
+    if (isEdit && isBackendUuid(section.id)) {
+      formData.append(`layouts[${i}][id]`, section.id);
+    }
+
     formData.append(`layouts[${i}][name]`, section.title);
     formData.append(`layouts[${i}][description]`, section.description || "");
     formData.append(`layouts[${i}][field_data]`, JSON.stringify(fieldData));
@@ -258,23 +443,23 @@ export const buildFormData = (data: any, serviceFields: any, isEdit = false): Fo
 
   Object.entries(data.services).forEach(([key, service]: any) => {
     if (!service.enabled) return;
-    const requiredService = serviceFields?.data?.results?.filter((item: any) => {
-      const code = item?.code;
-      if (key === "mix_mastering") return code === "mix_mastering" || code === "mixing";
-      if (key === "voice_dialogue") return code === "voice_dialogue" || code === "dubbing";
-      if (key === "sound_design") return code === "sound_design" || code === "sfx";
-      if (key === "di_colourist") return code === "di_colourist" || code === "di";
-      if (key === "full_suite_video") return code === "full_suite_video" || code === "full_suite" || code === "vfx";
-      return code === key;
-    })?.[0];
+    const requiredService = findServiceFieldForKey(serviceFields, key);
     const rateType = (type: string) =>
       requiredService?.rate_type?.filter(
         (rate: any) => rate?.unit === type,
       )?.[0]?.id;
 
     const serviceId = requiredService?.id || service.serviceId;
-    if (serviceId) {
+    if (!serviceId) {
+      console.warn(
+        `[buildFormData] Missing service id for enabled service "${key}". Pricing will not link to a service.`,
+      );
+    } else {
       formData.append(`pricing[${pricingIndex}][service]`, serviceId);
+    }
+
+    if (isEdit && isBackendUuid(service.serviceRateId)) {
+      formData.append(`pricing[${pricingIndex}][id]`, service.serviceRateId);
     }
 
     if (service.rateType === "mix_master") {
@@ -294,14 +479,10 @@ export const buildFormData = (data: any, serviceFields: any, isEdit = false): Fo
           variantMeta.id,
         );
 
-        if (format.fullPackagePrice) {
+        if (isEdit && isBackendUuid(format.variantId)) {
           formData.append(
-            `pricing[${pricingIndex}][variant][${variantIndex}][full_movie_hour]`,
-            format.fullPackageMaxDuration || "120",
-          );
-          formData.append(
-            `pricing[${pricingIndex}][variant][${variantIndex}][full_movie_price]`,
-            format.fullPackagePrice,
+            `pricing[${pricingIndex}][variant][${variantIndex}][id]`,
+            format.variantId,
           );
         }
 
@@ -313,13 +494,33 @@ export const buildFormData = (data: any, serviceFields: any, isEdit = false): Fo
           rate_type?: string;
           price: string;
           unit: string;
+          id?: string;
         }> = [];
+
+        if (format.hourlyRate) {
+          rateTypes.push({
+            rate_type: rateTypeId("hour"),
+            price: format.hourlyRate,
+            unit: "hour",
+            id: format.hourlyRateId,
+          });
+        }
+
+        if (format.dayShiftRate) {
+          rateTypes.push({
+            rate_type: rateTypeId("day"),
+            price: format.dayShiftRate,
+            unit: "day",
+            id: format.dayShiftRateId,
+          });
+        }
 
         if (format.perMinuteRate) {
           rateTypes.push({
             rate_type: rateTypeId("minute"),
             price: format.perMinuteRate,
             unit: "minute",
+            id: format.perMinuteRateId,
           });
         }
 
@@ -328,39 +529,82 @@ export const buildFormData = (data: any, serviceFields: any, isEdit = false): Fo
             rate_type: rateTypeId("reel"),
             price: format.perReelRate,
             unit: "reel",
+            id: format.perReelRateId,
           });
         }
 
-        let rateTypeIndex = 0;
+        let variantPricingIndex = 0;
         rateTypes.forEach((rate) => {
           if (!rate.rate_type) return;
 
-          formData.append(
-            `pricing[${pricingIndex}][variant][${variantIndex}][rate_types][${rateTypeIndex}][rate_type]`,
-            rate.rate_type,
-          );
-          formData.append(
-            `pricing[${pricingIndex}][variant][${variantIndex}][rate_types][${rateTypeIndex}][price]`,
-            rate.price,
-          );
+          const pricingPath = `pricing[${pricingIndex}][variant][${variantIndex}][pricing][${variantPricingIndex}]`;
+
+          if (isEdit && isBackendUuid(rate.id)) {
+            formData.append(`${pricingPath}[id]`, rate.id);
+          }
+
+          formData.append(`${pricingPath}[rate_type]`, rate.rate_type);
+          formData.append(`${pricingPath}[price]`, rate.price);
 
           if (rate.unit === "reel") {
             format.volumeDiscountTiers?.forEach((discount: any, j: number) => {
+              if (isEdit && isBackendUuid(discount.id)) {
+                formData.append(
+                  `${pricingPath}[discounts][${j}][id]`,
+                  discount.id,
+                );
+              }
               formData.append(
-                `pricing[${pricingIndex}][variant][${variantIndex}][rate_types][${rateTypeIndex}][discounts][${j}][discount_percent]`,
+                `${pricingPath}[discounts][${j}][discount_percent]`,
                 discount.percentOff,
               );
               formData.append(
-                `pricing[${pricingIndex}][variant][${variantIndex}][rate_types][${rateTypeIndex}][discounts][${j}][value]`,
+                `${pricingPath}[discounts][${j}][value]`,
                 discount.quantity,
               );
             });
           }
 
-          rateTypeIndex++;
+          variantPricingIndex++;
         });
 
+        if (format.fullPackagePrice) {
+          const movieRateType = findMoviePackageRateType(requiredService);
+          if (movieRateType?.id) {
+            const pricingPath = `pricing[${pricingIndex}][variant][${variantIndex}][pricing][${variantPricingIndex}]`;
+
+            if (isEdit && isBackendUuid(format.fullMoviePricingId)) {
+              formData.append(`${pricingPath}[id]`, format.fullMoviePricingId);
+            }
+
+            formData.append(`${pricingPath}[rate_type]`, movieRateType.id);
+            formData.append(`${pricingPath}[price]`, format.fullPackagePrice);
+            if (format.fullPackageMaxDuration) {
+              formData.append(
+                `${pricingPath}[duration]`,
+                format.fullPackageMaxDuration,
+              );
+            }
+            variantPricingIndex++;
+          }
+
+          formData.append(
+            `pricing[${pricingIndex}][variant][${variantIndex}][full_movie_hour]`,
+            format.fullPackageMaxDuration || "120",
+          );
+          formData.append(
+            `pricing[${pricingIndex}][variant][${variantIndex}][full_movie_price]`,
+            format.fullPackagePrice,
+          );
+        }
+
         format.deliverables?.forEach((deliverable: any, j: number) => {
+          if (isEdit && isBackendUuid(deliverable.id)) {
+            formData.append(
+              `pricing[${pricingIndex}][variant][${variantIndex}][deliverables][${j}][id]`,
+              deliverable.id,
+            );
+          }
           formData.append(
             `pricing[${pricingIndex}][variant][${variantIndex}][deliverables][${j}][name]`,
             deliverable.heading,
@@ -440,6 +684,7 @@ export const buildFormData = (data: any, serviceFields: any, isEdit = false): Fo
         rate_type: rateType("hour"),
         price: service.hourlyRate,
         unit: "hour",
+        id: service.hourlyRateId,
       });
     }
 
@@ -448,6 +693,7 @@ export const buildFormData = (data: any, serviceFields: any, isEdit = false): Fo
         rate_type: rateType("day"),
         price: service.dayShiftRate,
         unit: "day",
+        id: service.dayShiftRateId,
       });
     }
 
@@ -456,6 +702,7 @@ export const buildFormData = (data: any, serviceFields: any, isEdit = false): Fo
         rate_type: rateType("minute"),
         price: service.perMinuteRate,
         unit: "minute",
+        id: service.perMinuteRateId,
       });
     }
 
@@ -464,12 +711,19 @@ export const buildFormData = (data: any, serviceFields: any, isEdit = false): Fo
         rate_type: rateType("reel"),
         price: service.perReelRate,
         unit: "reel",
+        id: service.perReelRateId,
       });
     }
 
     let rateTypeIndex = 0;
     rateTypes.forEach((rate: any) => {
       if (rate.rate_type) {
+        if (isEdit && isBackendUuid(rate.id)) {
+          formData.append(
+            `pricing[${pricingIndex}][rate_types][${rateTypeIndex}][id]`,
+            rate.id,
+          );
+        }
         formData.append(
           `pricing[${pricingIndex}][rate_types][${rateTypeIndex}][rate_type]`,
           rate.rate_type,
@@ -491,6 +745,12 @@ export const buildFormData = (data: any, serviceFields: any, isEdit = false): Fo
     });
     if (discountRateTypeIndex >= 0) {
       service.volumeDiscountTiers?.forEach((d: any, j: number) => {
+        if (isEdit && isBackendUuid(d.id)) {
+          formData.append(
+            `pricing[${pricingIndex}][rate_types][${discountRateTypeIndex}][discounts][${j}][id]`,
+            d.id,
+          );
+        }
         formData.append(
           `pricing[${pricingIndex}][rate_types][${discountRateTypeIndex}][discounts][${j}][discount_percent]`,
           d.percentOff,
@@ -504,6 +764,12 @@ export const buildFormData = (data: any, serviceFields: any, isEdit = false): Fo
 
     // Deliverables
     service.deliverables?.forEach((d: any, j: number) => {
+      if (isEdit && isBackendUuid(d.id)) {
+        formData.append(
+          `pricing[${pricingIndex}][deliverables][${j}][id]`,
+          d.id,
+        );
+      }
       formData.append(
         `pricing[${pricingIndex}][deliverables][${j}][name]`,
         d.heading,

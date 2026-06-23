@@ -18,6 +18,14 @@ export type StudioType = "Audio" | "Video";
 export interface ServicePricing {
   enabled: boolean;
   rateType?: "standard" | "minute_reel" | "mix_master"; // New field to distinguish pricing models
+  /** Backend rental-service-fields row id for this service */
+  serviceId?: string;
+  /** Existing service_rates row id — required for PATCH updates */
+  serviceRateId?: string;
+  hourlyRateId?: string;
+  dayShiftRateId?: string;
+  perMinuteRateId?: string;
+  perReelRateId?: string;
   hourlyRate: string;
   dayShiftRate: string;
   dayShiftDuration: string;
@@ -36,6 +44,14 @@ export interface MixFormatPricing {
   id: string;
   label: string;
   enabled: boolean;
+  /** Existing variant row id — required for PATCH updates */
+  variantId?: string;
+  hourlyRateId?: string;
+  dayShiftRateId?: string;
+  perMinuteRateId?: string;
+  perReelRateId?: string;
+  /** Existing full-movie pricing row id under variant.pricing[] */
+  fullMoviePricingId?: string;
   hourlyRate: string;
   dayShiftRate: string;
   dayShiftDuration: string;

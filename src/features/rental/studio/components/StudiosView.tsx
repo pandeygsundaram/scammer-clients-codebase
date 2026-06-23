@@ -67,11 +67,19 @@ export const StudiosView = ({
   const handlePanelSave = async (data: any) => {
     try {
       if (editingStudio) {
-        const formData = buildFormData(data, serviceFields, true);
+        const formData = buildFormData(
+          data,
+          data.serviceFields ?? serviceFields,
+          true,
+        );
         await updateStudioAsync({ id: editingStudio.id, body: formData });
         toast.success("Studio updated successfully");
       } else {
-        const formData = buildFormData(data, serviceFields, false);
+        const formData = buildFormData(
+          data,
+          data.serviceFields ?? serviceFields,
+          false,
+        );
         await addStudio(formData);
         toast.success("Studio created successfully");
         queryClient.invalidateQueries({ queryKey: ["studios-agency"] });
@@ -111,7 +119,6 @@ export const StudiosView = ({
 
   const handleDeleteStudio = (id: string) => {
     deleteStudioById(id);
-    queryClient.invalidateQueries({ queryKey: ["studios-agency"] });
   };
 
   const handleArchiveStudio = (id: string) => {

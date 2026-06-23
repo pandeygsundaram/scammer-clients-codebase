@@ -1,11 +1,18 @@
 import type { RentalListingCategory } from "../api";
 import { addDays } from "date-fns";
 import { DateRange } from "react-day-picker";
-import { findServiceRate } from "@/lib/rental/serviceRates";
+import { findServiceRate, getEnabledStudioServiceLabels, resolveDisplayServiceRates } from "@/lib/rental/serviceRates";
 import {
   findMixVariantEntry,
+  getVariantRateEntries,
   parseMixBillingMode,
+  resolveVariantFullMoviePackage,
 } from "@/lib/rental/mixMastering";
+import {
+  getFullSuiteMixPrice,
+  getSongRecordingPrice,
+  type FullSuiteMixType,
+} from "@/lib/rental/fullSuiteBundle";
 
 /** UI tab id → producer rental-listing `category` query param */
 export const UI_CATEGORY_TO_API: Record<string, RentalListingCategory> = {
@@ -246,7 +253,11 @@ export const calculateCommercials = (
   let baseCost = 0;
   let labCost = 0;
 
-  const serviceRates = productDetails?.details?.assets_details?.service_rates;
+  const assetsDetails = productDetails?.details?.assets_details;
+  const serviceRates = resolveDisplayServiceRates(
+    assetsDetails?.service_rates,
+    getEnabledStudioServiceLabels(assetsDetails),
+  );
   const hasDynamicRates = serviceRates && serviceRates.length > 0;
 
   if (hasDynamicRates) {
@@ -270,12 +281,13 @@ export const calculateCommercials = (
           baseCost += parseFloat(sfxService?.full_movie_price || "0");
         }
         if (bundleItems.mixing) {
-          const mixingService = findServiceRate(serviceRates, "mix_mastering")
-            ?? findServiceRate(serviceRates, "mixing");
-          baseCost += parseFloat(mixingService?.full_movie_price || "0");
+          baseCost += getFullSuiteMixPrice(
+            serviceRates,
+            fullSuiteMixType as FullSuiteMixType,
+          );
         }
         if (bundleItems.songs) {
-          baseCost += 150000; // Est flat fee for 5 songs
+          baseCost += getSongRecordingPrice(serviceRates);
         }
       } else if (isPost) {
         if (bundleItems.editing) {
@@ -302,11 +314,17 @@ export const calculateCommercials = (
         );
 
         if (mixBilling.rateCode === "movie_pkg") {
-          baseCost = parseFloat(variantEntry?.full_movie_price || "0");
-        } else {
-          const activeRate = variantEntry?.rates?.find(
-            (r: any) => r.rate_type?.code === mixBilling.rateCode,
+          const moviePackage = resolveVariantFullMoviePackage(variantEntry);
+          baseCost = parseFloat(
+            moviePackage.fullPackagePrice ||
+              variantEntry?.full_movie_price ||
+              "0",
           );
+        } else {
+          const activeRate = getVariantRateEntries(
+            variantEntry,
+            selectedServiceRate,
+          ).find((r: any) => r.rate_type?.code === mixBilling.rateCode);
           if (activeRate) {
             const price = parseFloat(activeRate.price || "0");
             let discountPercent = 0;
@@ -421,25 +439,50 @@ export const calculateCommercials = (
   const isFullSuite = serviceType === "full_suite";
   const applyDiscount = isBulk || isFullSuite; // Discount for Bulk or Full Suite
 
+  const pricing = details?.pricing;
+  if (!pricing) {
+    const platformFee = 0;
+    const subTotal = Math.max(0, platformFee - discountAmount);
+    const gst = subTotal * 0.18;
+    const grossTotal = subTotal + gst;
+    const tds = applyTDS ? subTotal * 0.1 : 0;
+
+    return {
+      baseCost: 0,
+      labCost: 0,
+      additionalCost: 0,
+      platformFee,
+      subTotal,
+      gst,
+      grossTotal,
+      tds,
+      netPayable: grossTotal - tds,
+      advanceAmount: 0,
+      applyDiscount,
+      isFullSuite,
+      discountAmount,
+    };
+  }
+
   if (isAudio) {
     if (serviceType === "full_suite") {
       // Bundle Calculation
       if (bundleItems.dubbing)
-        baseCost += details.pricing.dubbing_movie_pkg || 0;
-      if (bundleItems.sfx) baseCost += details.pricing.sfx_movie || 0;
+        baseCost += pricing.dubbing_movie_pkg || 0;
+      if (bundleItems.sfx) baseCost += pricing.sfx_movie || 0;
       if (bundleItems.mixing) {
         if (fullSuiteMixType === "5.1")
-          baseCost += details.pricing.mix_51_movie || 0;
+          baseCost += pricing.mix_51_movie || 0;
         else if (fullSuiteMixType === "7.1")
-          baseCost += details.pricing.mix_71_movie || 0;
-        else baseCost += details.pricing.mix_atmos_movie || 0;
+          baseCost += pricing.mix_71_movie || 0;
+        else baseCost += pricing.mix_atmos_movie || 0;
       }
       if (bundleItems.songs) baseCost += 150000; // Est flat fee for 5 songs
     } else if (serviceType === "dubbing") {
       if (billingMode === "hourly")
-        baseCost = (details.pricing.dubbing_hr || 0) * quantity;
+        baseCost = (pricing.dubbing_hr || 0) * quantity;
       if (billingMode === "daily") {
-        let cost = (details.pricing.dubbing_day || 0) * quantity;
+        let cost = (pricing.dubbing_day || 0) * quantity;
         if (quantity >= 30)
           cost *= 0.75; // 25% discount
         else if (quantity >= 15)
@@ -452,78 +495,78 @@ export const calculateCommercials = (
         baseCost = cost;
       }
       if (billingMode === "movie_pkg")
-        baseCost = (details.pricing.dubbing_bulk_hr || 0) * quantity;
+        baseCost = (pricing.dubbing_bulk_hr || 0) * quantity;
     } else if (serviceType === "sfx") {
       if (billingMode === "per_min")
-        baseCost = (details.pricing.sfx_min || 0) * quantity;
+        baseCost = (pricing.sfx_min || 0) * quantity;
       if (billingMode === "per_reel")
-        baseCost = (details.pricing.sfx_reel || 0) * quantity;
+        baseCost = (pricing.sfx_reel || 0) * quantity;
       if (billingMode === "movie_pkg")
-        baseCost = details.pricing.sfx_movie || 0;
+        baseCost = pricing.sfx_movie || 0;
     } else if (serviceType === "mixing") {
       if (billingMode === "mix_51")
-        baseCost = (details.pricing.mix_51_min || 0) * quantity;
+        baseCost = (pricing.mix_51_min || 0) * quantity;
       if (billingMode === "mix_71")
-        baseCost = (details.pricing.mix_71_min || 0) * quantity;
+        baseCost = (pricing.mix_71_min || 0) * quantity;
       if (billingMode === "mix_atmos")
-        baseCost = (details.pricing.mix_atmos_min || 0) * quantity;
+        baseCost = (pricing.mix_atmos_min || 0) * quantity;
       if (billingMode === "movie_pkg")
-        baseCost = details.pricing.mix_movie_pkg || 0;
+        baseCost = pricing.mix_movie_pkg || 0;
     }
   } else if (isPost) {
     if (serviceType === "full_suite") {
-      if (bundleItems.editing) baseCost += details.pricing.edit_movie || 0;
-      if (bundleItems.di) baseCost += details.pricing.di_movie || 0;
+      if (bundleItems.editing) baseCost += pricing.edit_movie || 0;
+      if (bundleItems.di) baseCost += pricing.di_movie || 0;
     } else if (serviceType === "editing") {
       if (billingMode === "hourly")
-        baseCost = (details.pricing.edit_hr || 0) * quantity;
+        baseCost = (pricing.edit_hr || 0) * quantity;
       if (billingMode === "daily")
-        baseCost = (details.pricing.edit_day || 0) * quantity;
+        baseCost = (pricing.edit_day || 0) * quantity;
       if (billingMode === "movie_pkg")
-        baseCost = details.pricing.edit_movie || 0;
+        baseCost = pricing.edit_movie || 0;
     } else if (serviceType === "di") {
       if (billingMode === "hourly")
-        baseCost = (details.pricing.di_hr || 0) * quantity;
+        baseCost = (pricing.di_hr || 0) * quantity;
       if (billingMode === "daily")
-        baseCost = (details.pricing.di_day || 0) * quantity;
-      if (billingMode === "movie_pkg") baseCost = details.pricing.di_movie || 0;
+        baseCost = (pricing.di_day || 0) * quantity;
+      if (billingMode === "movie_pkg") baseCost = pricing.di_movie || 0;
     }
   } else if (isVFX) {
     if (serviceType === "full_suite") {
-      baseCost = details.pricing.vfx_movie_pkg || 0;
+      baseCost = pricing.vfx_movie_pkg || 0;
     } else if (serviceType === "cgi") {
       if (billingMode === "per_sec")
-        baseCost = (details.pricing.cgi_sec_2d || 0) * quantity;
+        baseCost = (pricing.cgi_sec_2d || 0) * quantity;
       if (billingMode === "per_sec_3d")
-        baseCost = (details.pricing.cgi_sec_3d || 0) * quantity;
+        baseCost = (pricing.cgi_sec_3d || 0) * quantity;
       if (billingMode === "per_asset")
-        baseCost = (details.pricing.cgi_asset || 0) * quantity;
+        baseCost = (pricing.cgi_asset || 0) * quantity;
     } else if (serviceType === "comp") {
       if (billingMode === "per_shot_simple")
-        baseCost = (details.pricing.comp_shot_simple || 0) * quantity;
+        baseCost = (pricing.comp_shot_simple || 0) * quantity;
       if (billingMode === "per_shot_complex")
-        baseCost = (details.pricing.comp_shot_complex || 0) * quantity;
+        baseCost = (pricing.comp_shot_complex || 0) * quantity;
     } else if (serviceType === "advanced") {
       if (billingMode === "vp_stage_day")
-        baseCost = (details.pricing.vp_stage_day || 0) * quantity;
+        baseCost = (pricing.vp_stage_day || 0) * quantity;
       if (billingMode === "mocap_day")
-        baseCost = (details.pricing.mocap_day || 0) * quantity;
+        baseCost = (pricing.mocap_day || 0) * quantity;
       if (billingMode === "sim_shot")
-        baseCost = (details.pricing.sim_shot || 0) * quantity;
+        baseCost = (pricing.sim_shot || 0) * quantity;
     }
   } else {
     if (billingMode === "shift_8")
-      baseCost = (details.pricing.shift_8 || 0) * quantity;
+      baseCost = (pricing.shift_8 || 0) * quantity;
     if (billingMode === "shift_12")
-      baseCost = (details.pricing.shift_12 || 0) * quantity;
+      baseCost = (pricing.shift_12 || 0) * quantity;
     if (billingMode === "lockout")
-      baseCost = (details.pricing.lockout || 0) * quantity;
+      baseCost = (pricing.lockout || 0) * quantity;
   }
 
   labCost = 0;
-  const currentOutputs = details.pricing.service_outputs
-    ? details.pricing.service_outputs[serviceType]
-    : details.pricing.outputs;
+  const currentOutputs = pricing.service_outputs
+    ? pricing.service_outputs[serviceType]
+    : pricing.outputs;
 
   if (currentOutputs) {
     outputFormats.forEach((fmt) => {

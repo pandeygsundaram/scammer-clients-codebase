@@ -61,9 +61,11 @@ import {
 import { BookingDialog } from "./BookingDialog";
 import { audioSpecsGrid, getDetails } from "../config";
 import { calculateCommercials } from "../utils";
-import { findServiceRate, pickBestServiceRates, resolveServiceRateCode } from "@/lib/rental/serviceRates";
+import { findServiceRate, getEnabledStudioServiceLabels, pickBestServiceRates, resolveDisplayServiceRates, resolveServiceRateCode } from "@/lib/rental/serviceRates";
 import {
   buildMixBillingMode,
+  filterMixVariantDisplayRates,
+  getVariantRateEntries,
   parseMixBillingMode,
   resolveVariantCode,
 } from "@/lib/rental/mixMastering";
@@ -110,7 +112,15 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
   });
   const [outputFormats, setOutputFormats] = useState<string[]>([]);
 
-  const serviceRates = productDetails?.details?.assets_details?.service_rates;
+  const assetsDetails = productDetails?.details?.assets_details;
+  const serviceRates = useMemo(
+    () =>
+      resolveDisplayServiceRates(
+        assetsDetails?.service_rates,
+        getEnabledStudioServiceLabels(assetsDetails),
+      ),
+    [assetsDetails],
+  );
   const hasDynamicRates = serviceRates && serviceRates.length > 0;
 
   const selectedServiceRate = useMemo(() => {
@@ -303,11 +313,15 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
 
   // Set default service type and billing mode when productDetails loads
   useEffect(() => {
-    const serviceRates = productDetails?.details?.assets_details?.service_rates;
+    const latestAssets = productDetails?.details?.assets_details;
+    const initServiceRates = resolveDisplayServiceRates(
+      latestAssets?.service_rates,
+      getEnabledStudioServiceLabels(latestAssets),
+    );
     
     if (productDetails && lastInitializedProductIdRef.current !== product.id) {
-      if (serviceRates && serviceRates.length > 0) {
-        const firstService = pickBestServiceRates(serviceRates)[0] || serviceRates[0];
+      if (initServiceRates && initServiceRates.length > 0) {
+        const firstService = pickBestServiceRates(initServiceRates)[0] || initServiceRates[0];
         const firstServiceCode = resolveServiceRateCode(firstService);
         if (firstServiceCode) {
           setServiceType(firstServiceCode);
@@ -318,7 +332,9 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
           ) {
             const firstVariant = firstService.variant[0];
             const variantCode = resolveVariantCode(firstVariant);
-            const firstRateCode = firstVariant?.rates?.[0]?.rate_type?.code;
+            const firstRateCode = filterMixVariantDisplayRates(
+              getVariantRateEntries(firstVariant, firstService),
+            )[0]?.rate_type?.code;
             if (variantCode && firstRateCode) {
               setBillingMode(buildMixBillingMode(variantCode, firstRateCode));
             }
@@ -352,16 +368,22 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
   // Update billing mode when service type specifically changes (user interaction)
   useEffect(() => {
     const latestDetails = productDetailsRef.current;
-    const serviceRates = latestDetails?.details?.assets_details?.service_rates;
-    if (serviceRates && serviceRates.length > 0) {
-      const activeService = findServiceRate(serviceRates, serviceType);
+    const latestAssets = latestDetails?.details?.assets_details;
+    const latestServiceRates = resolveDisplayServiceRates(
+      latestAssets?.service_rates,
+      getEnabledStudioServiceLabels(latestAssets),
+    );
+    if (latestServiceRates && latestServiceRates.length > 0) {
+      const activeService = findServiceRate(latestServiceRates, serviceType);
       if (activeService) {
         if (serviceType === "mix_mastering" && activeService.variant?.length) {
           const parsedMix = parseMixBillingMode(billingMode);
           if (!parsedMix) {
             const firstVariant = activeService.variant[0];
             const variantCode = resolveVariantCode(firstVariant);
-            const firstRateCode = firstVariant?.rates?.[0]?.rate_type?.code;
+            const firstRateCode = filterMixVariantDisplayRates(
+              getVariantRateEntries(firstVariant, activeService),
+            )[0]?.rate_type?.code;
             if (variantCode && firstRateCode) {
               setBillingMode(buildMixBillingMode(variantCode, firstRateCode));
             }
