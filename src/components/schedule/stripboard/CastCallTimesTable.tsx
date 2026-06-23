@@ -112,7 +112,7 @@ export default function CastCallTimesTable({
                   <td className="border-b border-r border-gray-800 px-3 py-2 text-center text-xs text-gray-500">{i + 1}</td>
                   <td className="border-b border-r border-gray-800 px-2 py-2 text-center">
                     <span className="inline-block rounded bg-gray-100 px-2 py-0.5 text-[11px] font-black font-mono tracking-wide text-gray-900">
-                      C{String(i + 1).padStart(3, "0")}
+                      {row.castId || "—"}
                     </span>
                   </td>
                   <td className="border-b border-r border-gray-800 px-1 py-1 font-bold uppercase text-xs p-0">
@@ -129,11 +129,11 @@ export default function CastCallTimesTable({
                     </div>
                   </td>
                   <td className="border-b border-r border-gray-800 px-1 py-1 text-center text-xs text-gray-500 font-mono p-0">
-                    <input value={row.pickup} onChange={(e) => onUpdateRow(row.id, "pickup", e.target.value)}
+                    <input type="time" value={row.pickup} onChange={(e) => onUpdateRow(row.id, "pickup", e.target.value)}
                       className="w-full h-full px-1 py-1 text-center bg-transparent focus:bg-blue-50 focus:outline-none font-mono text-gray-500 text-[14px]" />
                   </td>
                   <td className="border-b border-r border-gray-800 px-1 py-1 text-center font-bold text-xs font-mono p-0">
-                    <input value={row.onSet} onChange={(e) => onUpdateRow(row.id, "onSet", e.target.value)}
+                    <input type="time" value={row.onSet} onChange={(e) => onUpdateRow(row.id, "onSet", e.target.value)}
                       className="w-full h-full px-1 py-1 text-center bg-transparent focus:bg-blue-50 focus:outline-none font-mono font-bold text-gray-900 text-[14px]" />
                   </td>
                   <td className="border-b border-r border-gray-800 px-1 py-1 text-center">
