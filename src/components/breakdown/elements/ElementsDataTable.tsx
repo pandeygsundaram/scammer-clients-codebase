@@ -6,7 +6,6 @@ import { User, ChevronRight, MoreHorizontal, Trash2, MessageSquare, Plus, GitMer
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
-import type { ElementCastMember } from '@/lib/breakdown/breakdown';
 import { CUSTOM_ID_CATEGORIES } from '@/lib/breakdown/constants';
 import { CATEGORY_ICON_MAP } from '@/components/breakdown/elements/modals/ElementCategoryModal';
 
@@ -28,6 +27,13 @@ type TaggedScene = {
   sceneLabel: string | null;
 };
 
+type LinkedUser = {
+  id: string;
+  screen_name: string | null;
+  image: string | null;
+  sub_department: string | null;
+};
+
 type ElementRow = {
   index: number;
   displayIndex?: number;
@@ -39,6 +45,7 @@ type ElementRow = {
   taggedScenes: TaggedScene[];
   notes?: string;
   element_number?: string | null;
+  linked?: LinkedUser | null;
 };
 
 type CategoryItem = {
@@ -53,7 +60,6 @@ interface ElementsDataTableProps {
   groupedElements: Map<string, ElementRow[]> | null;
   selectedCategory: string | null;
   categories: CategoryItem[];
-  castMembers: ElementCastMember[];
   selectedRows: Set<string>;
   onSelectRow: (id: string) => void;
   onSelectAll: () => void;
@@ -84,7 +90,7 @@ export function ElementsDataTable({
   groupedElements,
   selectedCategory,
   categories,
-  castMembers,
+
   selectedRows,
   onSelectRow,
   onSelectAll,
@@ -116,13 +122,6 @@ export function ElementsDataTable({
   const showIdColumn = selectedCategory !== null && CUSTOM_ID_CATEGORIES.includes(categoryName as typeof CUSTOM_ID_CATEGORIES[number]);
 
   // Build a map from element id → cast member for O(1) lookup
-  const castByElementId = React.useMemo(() => {
-    const map = new Map<string, ElementCastMember>();
-    for (const cm of castMembers) {
-      map.set(cm.id, cm);
-    }
-    return map;
-  }, [castMembers]);
 
   return (
     <div className="flex-1 flex flex-col overflow-hidden">
@@ -264,7 +263,7 @@ export function ElementsDataTable({
                     <ElementRowItem
                       key={el.id}
                       el={el}
-                      linkedCast={castByElementId.get(el.id)}
+                      linkedCast={el.linked ?? undefined}
                       categories={categories}
                       selected={selectedRows.has(el.id)}
                       onSelect={() => onSelectRow(el.id)}
@@ -294,7 +293,7 @@ export function ElementsDataTable({
                 <ElementRowItem
                   key={el.id}
                   el={el}
-                  linkedCast={castByElementId.get(el.id)}
+                  linkedCast={el.linked ?? undefined}
                   categories={categories}
                   selected={selectedRows.has(el.id)}
                   onSelect={() => onSelectRow(el.id)}
@@ -336,7 +335,7 @@ export function ElementsDataTable({
 
 interface ElementRowItemProps {
   el: ElementRow;
-  linkedCast: ElementCastMember | undefined;
+  linkedCast: LinkedUser | null | undefined;
   categories: CategoryItem[];
   selected: boolean;
   onSelect: () => void;
@@ -460,15 +459,15 @@ function ElementRowItem({
             linkedCast ? (
               <button className="flex items-center gap-2 hover:opacity-80 transition-opacity text-left" onClick={() => onOpenMediaAssets(el.id, el.name)}>
                 {linkedCast.image ? (
-                  <Image src={linkedCast.image} alt={linkedCast.screen_name} width={32} height={32} className="rounded-full object-cover flex-shrink-0" unoptimized />
+                  <Image src={linkedCast.image} alt={linkedCast.screen_name ?? ''} width={32} height={32} className="rounded-full object-cover flex-shrink-0" unoptimized />
                 ) : (
                   <div className="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center text-xs font-medium text-gray-600 flex-shrink-0">
-                    {linkedCast.screen_name.charAt(0).toUpperCase()}
+                    {(linkedCast.screen_name ?? '?').charAt(0).toUpperCase()}
                   </div>
                 )}
                 <div className="min-w-0">
                   <div className="text-sm font-medium text-gray-900 truncate">{linkedCast.screen_name}</div>
-                  {linkedCast.user.department && <div className="text-xs text-gray-500 truncate">{linkedCast.user.department}</div>}
+                  {linkedCast.sub_department && <div className="text-xs text-gray-500 truncate">{linkedCast.sub_department}</div>}
                 </div>
               </button>
             ) : (

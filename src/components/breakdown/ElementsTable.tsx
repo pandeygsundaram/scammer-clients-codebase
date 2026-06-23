@@ -4,7 +4,6 @@ import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ElementsSidebar } from './elements/ElementsSidebar';
 import { ElementsDataTable } from './elements/ElementsDataTable';
-import type { ElementCastMember } from '@/lib/breakdown/breakdown';
 import { CUSTOM_ID_CATEGORIES, type CustomIdCategory } from '@/lib/breakdown/constants';
 import { NotesModal } from './elements/modals/NotesModal';
 import { MediaAssetsModal } from './elements/modals/MediaAssetsModal';
@@ -30,6 +29,7 @@ type ElementRow = {
   }>;
   notes?: string;
   element_number?: string | null;
+  linked?: { id: string; screen_name: string | null; image: string | null; sub_department: string | null } | null;
 };
 
 type CategoryItem = {
@@ -44,10 +44,9 @@ interface ElementsTableProps {
   categories: CategoryItem[];
   movieId: string;
   screenplayId: string;
-  castMembers?: ElementCastMember[];
 }
 
-export default function ElementsTable({ elements, categories, screenplayId, castMembers = [] }: ElementsTableProps) {
+export default function ElementsTable({ elements, categories, screenplayId }: ElementsTableProps) {
   const router = useRouter();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
@@ -151,7 +150,7 @@ export default function ElementsTable({ elements, categories, screenplayId, cast
       setShowDeleteConfirm(false);
       router.refresh();
     } catch (error) {
-
+      console.error('Failed to delete elements:', error);
       alert('Failed to delete elements. Please try again.');
     } finally {
       setIsDeleting(false);
@@ -216,7 +215,7 @@ export default function ElementsTable({ elements, categories, screenplayId, cast
       closeElementModal();
       router.refresh();
     } catch (error) {
-
+      console.error('Failed to save element/category:', error);
       alert('An error occurred. Please try again.');
     }
   };
@@ -243,7 +242,7 @@ export default function ElementsTable({ elements, categories, screenplayId, cast
       closeNotesModal();
       router.refresh();
     } catch (error) {
-
+      console.error('Failed to save notes:', error);
       alert('Failed to save notes. Please try again.');
     }
   };
@@ -271,18 +270,18 @@ export default function ElementsTable({ elements, categories, screenplayId, cast
     setLinkPersonPeople([]);
     try {
       const { getUserListing } = await import('@/lib/breakdown/breakdown');
-      const people = await getUserListing(screenplayId);
+      const people = await getUserListing(screenplayId, 'cast');
       setLinkPersonPeople(
         people.map((p) => ({
           id: p.id,
-          name: p.name,
+          name: p.screen_name ?? p.sub_department ?? p.department ?? 'Unknown',
           image: p.image,
-          role: p.role,
-          location: p.location,
+          role: p.sub_department,
+          location: p.department,
         }))
       );
     } catch (error) {
-
+      console.error('Failed to load people:', error);
       setLinkPersonPeople([]);
       alert('Failed to load people. Please try again.');
     } finally {
@@ -317,7 +316,7 @@ export default function ElementsTable({ elements, categories, screenplayId, cast
             setSelectedRows(new Set());
             router.refresh();
           } catch (error) {
-
+            console.error('Failed to move elements:', error);
             alert('Failed to move elements. Please try again.');
           }
         }}
@@ -328,7 +327,7 @@ export default function ElementsTable({ elements, categories, screenplayId, cast
         groupedElements={groupedElements}
         selectedCategory={selectedCategory}
         categories={categories}
-        castMembers={castMembers}
+
         selectedRows={selectedRows}
         onSelectRow={handleSelectRow}
         onSelectAll={handleSelectAll}
@@ -362,7 +361,8 @@ export default function ElementsTable({ elements, categories, screenplayId, cast
             const { updateElement } = await import('@/lib/breakdown/breakdown');
             await updateElement(id, newName);
             router.refresh();
-          } catch {
+          } catch (error) {
+            console.error('Failed to save element name:', error);
             alert('Failed to save. Please try again.');
           }
         }}
@@ -372,7 +372,8 @@ export default function ElementsTable({ elements, categories, screenplayId, cast
             const { deleteElement } = await import('@/lib/breakdown/breakdown');
             await deleteElement(id);
             router.refresh();
-          } catch {
+          } catch (error) {
+            console.error('Failed to remove element:', error);
             alert('Failed to remove. Please try again.');
           }
         }}
@@ -444,7 +445,7 @@ export default function ElementsTable({ elements, categories, screenplayId, cast
               setLinkPersonSelectedId(null);
               router.refresh();
             } catch (error) {
-
+              console.error('Failed to link person:', error);
               alert('Failed to link. Please try again.');
             } finally {
               setLinkPersonSaving(false);

@@ -212,7 +212,7 @@ export default function SceneHeader({
           </div>
           {castMembers && castMembers.length > 0 && (
             <div className="flex items-center gap-1 shrink-0">
-              {castMembers.map((member) => (
+              {castMembers.map((member, idx) => (
                 <div
                   key={member.castName}
                   className="bg-blue-50 text-blue-600 rounded px-1.5 py-0.5 text-xs cursor-pointer hover:bg-blue-100"

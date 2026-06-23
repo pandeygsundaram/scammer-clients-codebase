@@ -184,7 +184,7 @@ export const DJANGO_BREAKDOWN = {
   assignCasts: (breakdownId: string) => `${DJANGO_BASE}/api/breakdown/${breakdownId}/cast/assign/`,
   tagAllMentions: () => `${DJANGO_BASE}/api/breakdown/tag-all-mentions/`,
   elementCastList: (screenplayId: string) => `${DJANGO_BASE}/api/breakdown/element-cast-list/?screenplay=${screenplayId}`,
-  userListing: (screenplayId: string, subdepartment?: string) => `${DJANGO_BASE}/api/breakdown/user-listing/?screenplay=${screenplayId}${subdepartment ? `&subdepartment=${subdepartment}` : ''}`,
+  userListing: (screenplayId: string, userType?: string) => `${DJANGO_BASE}/api/breakdown/user-listing/?screenplay=${screenplayId}${userType ? `&user_type=${userType}` : ''}`,
   moveElement: () => `${DJANGO_BASE}/api/breakdown/move-element/`,
   connectElementToTalent: () => `${DJANGO_BASE}/api/breakdown/connect-element-to-talent/`,
 
@@ -227,7 +227,6 @@ export const DJANGO_BREAKDOWN = {
   updateElementNotes: (elementId: string) => `${DJANGO_BASE}/api/breakdown/elements/${elementId}/notes/`,
   deleteElements: () => `${DJANGO_BASE}/api/breakdown/elements/delete-multiple/`,
   deleteElementTags: () => `${DJANGO_BASE}/api/breakdown/elements/delete-tags/`,
-  elementsWithScenes: (screenplayId: string) => `${DJANGO_BASE}/api/breakdown/elements-with-scenes/${screenplayId}/`,
   allElementListing: (screenplayId: string, params?: { search?: string; page?: number; category?: string; breakdown_id?: string }) => {
     const q = new URLSearchParams({ screenplay: screenplayId });
     if (params?.search) q.set('search', params.search);

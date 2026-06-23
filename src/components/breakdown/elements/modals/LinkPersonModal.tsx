@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import Image from 'next/image';
 import { Search, X, Check, Trash2 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 
 export type PersonItem = {
   id: string;
@@ -60,33 +61,41 @@ export function LinkPersonModal({
   saving = false,
 }: LinkPersonModalProps) {
   const [search, setSearch] = useState('');
+  const [activeRole, setActiveRole] = useState<string | null>(null);
   const config = CONFIG[categoryType];
+
+  const roles = React.useMemo(() => {
+    const seen = new Set<string>();
+    const result: string[] = [];
+    for (const p of people) {
+      const tag = categoryType === 'Rental' ? p.location : p.role;
+      if (tag && !seen.has(tag)) { seen.add(tag); result.push(tag); }
+    }
+    return result;
+  }, [people, categoryType]);
 
   const filtered = people.filter((p) => {
     const q = search.toLowerCase();
-    return (
-      p.name.toLowerCase().includes(q) ||
+    const tag = categoryType === 'Rental' ? p.location : p.role;
+    const matchesSearch =
+      (p.name ?? '').toLowerCase().includes(q) ||
       (p.role ?? '').toLowerCase().includes(q) ||
-      (p.location ?? '').toLowerCase().includes(q)
-    );
+      (p.location ?? '').toLowerCase().includes(q);
+    const matchesRole = !activeRole || tag === activeRole;
+    return matchesSearch && matchesRole;
   });
 
   return (
-    <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-[200]">
-      <div className="flex flex-col w-[496px] max-h-[600px] rounded-2xl bg-white shadow-[0_25px_50px_-12px_rgba(0,0,0,0.25)] overflow-hidden">
+    <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
+      <DialogContent className="w-[496px] max-h-[600px] flex flex-col p-0 gap-0 rounded-2xl overflow-hidden">
         {/* Header */}
-        <div className="flex items-center justify-between px-8 pt-8 pb-6">
-          <div>
-            <h3 className="text-lg font-semibold text-gray-900">{config.title}</h3>
-            <p className="text-sm text-gray-500 mt-0.5">{config.subtitle}</p>
-          </div>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 transition-colors">
-            <X className="w-5 h-5" />
-          </button>
-        </div>
+        <DialogHeader className="px-8 pt-8 pb-6 shrink-0">
+          <DialogTitle className="text-lg font-semibold text-gray-900">{config.title}</DialogTitle>
+          <DialogDescription className="text-sm text-gray-500 mt-0.5">{config.subtitle}</DialogDescription>
+        </DialogHeader>
 
         {/* Search */}
-        <div className="px-8 pb-4">
+        <div className="px-8 pb-4 shrink-0">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
             <Input
@@ -98,6 +107,31 @@ export function LinkPersonModal({
             />
           </div>
         </div>
+
+        {/* Role filter chips */}
+        {roles.length > 0 && (
+          <div className="px-8 pb-3 flex items-center gap-2 overflow-x-auto scrollbar-hide shrink-0" style={{ scrollbarWidth: 'none' }}>
+            <button
+              onClick={() => setActiveRole(null)}
+              className={`px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap flex-shrink-0 transition-colors ${
+                !activeRole ? 'bg-gray-900 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+              }`}
+            >
+              All
+            </button>
+            {roles.map((role) => (
+              <button
+                key={role}
+                onClick={() => setActiveRole(activeRole === role ? null : role)}
+                className={`px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap flex-shrink-0 transition-colors ${
+                  activeRole === role ? 'bg-gray-900 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                }`}
+              >
+                {role}
+              </button>
+            ))}
+          </div>
+        )}
 
         {/* List */}
         <div className="flex-1 overflow-y-auto px-4 pb-6">
@@ -117,7 +151,6 @@ export function LinkPersonModal({
                     }`}
                     onClick={() => onSelect(person)}
                   >
-                    {/* Avatar */}
                     {person.image ? (
                       <Image
                         src={person.image}
@@ -129,11 +162,10 @@ export function LinkPersonModal({
                       />
                     ) : (
                       <div className="w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center text-sm font-semibold text-gray-600 flex-shrink-0">
-                        {person.name.charAt(0).toUpperCase()}
+                        {(person.name ?? '?').charAt(0).toUpperCase()}
                       </div>
                     )}
 
-                    {/* Info */}
                     <div className="flex-1 min-w-0">
                       <div className="text-sm font-medium text-gray-900 truncate">{person.name}</div>
                       {(person.role || person.location) && (
@@ -143,7 +175,6 @@ export function LinkPersonModal({
                       )}
                     </div>
 
-                    {/* Selection state */}
                     <div className="flex items-center gap-2 flex-shrink-0">
                       {isSelected && (
                         <>
@@ -169,7 +200,7 @@ export function LinkPersonModal({
         </div>
 
         {/* Footer */}
-        <div className="flex gap-3 px-8 py-5 border-t border-gray-100">
+        <div className="flex gap-3 px-8 py-5 border-t border-gray-100 shrink-0">
           <button
             onClick={onClose}
             className="flex-1 h-10 rounded-lg border border-gray-200 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
@@ -187,7 +218,7 @@ export function LinkPersonModal({
             {saving ? 'Saving…' : 'Confirm'}
           </button>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

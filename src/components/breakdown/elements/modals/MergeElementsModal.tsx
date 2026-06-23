@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { GitMerge } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { CUSTOM_ID_CATEGORIES } from '@/lib/breakdown/constants';
 
 type ElementToMerge = {
@@ -58,16 +59,14 @@ export function MergeElementsModal({
   };
 
   return (
-    <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-[200]">
-      <div className="flex flex-col w-[420px] rounded-2xl bg-white shadow-[0_25px_50px_-12px_rgba(0,0,0,0.25)] overflow-hidden">
-
+    <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
+      <DialogContent className="w-[420px] flex flex-col p-0 gap-0 rounded-2xl overflow-hidden">
         {/* Icon */}
         <div className="flex flex-col items-center pt-8 pb-2 px-8 gap-4">
           <div className="w-12 h-12 rounded-full bg-blue-50 flex items-center justify-center">
             <GitMerge className="w-6 h-6 text-blue-500" />
           </div>
 
-          {/* Title */}
           <div className="text-center">
             <h3 className="text-xl font-semibold text-gray-900">Merge Elements</h3>
             <p className="mt-2 text-sm text-gray-500 leading-relaxed">
@@ -83,7 +82,6 @@ export function MergeElementsModal({
 
         {/* Fields */}
         <div className="flex flex-col gap-5 px-8 py-6">
-          {/* Selected IDs chips (Cast/Crew/Rental only) */}
           {showIdField && selectedIds.length > 0 && (
             <div className="flex flex-col gap-2">
               <Label className="text-xs font-bold uppercase tracking-widest text-gray-500">
@@ -91,10 +89,7 @@ export function MergeElementsModal({
               </Label>
               <div className="flex flex-wrap gap-2">
                 {selectedIds.map((sid) => (
-                  <span
-                    key={sid}
-                    className="px-3 py-1 bg-gray-100 rounded-full text-sm font-medium text-gray-700"
-                  >
+                  <span key={sid} className="px-3 py-1 bg-gray-100 rounded-full text-sm font-medium text-gray-700">
                     {sid}
                   </span>
                 ))}
@@ -102,7 +97,6 @@ export function MergeElementsModal({
             </div>
           )}
 
-          {/* New ID (Cast/Crew/Rental only) */}
           {showIdField && (
             <div className="flex flex-col gap-1">
               <Label className="text-xs font-bold uppercase tracking-widest text-gray-500">
@@ -117,13 +111,12 @@ export function MergeElementsModal({
             </div>
           )}
 
-          {/* Name */}
           <div className="flex flex-col gap-1">
             <Label className="text-xs font-bold uppercase tracking-widest text-gray-500">Name</Label>
             <Input
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
-              onKeyDown={(e) => { if (e.key === 'Enter') handleMerge(); if (e.key === 'Escape') onClose(); }}
+              onKeyDown={(e) => { if (e.key === 'Enter') handleMerge(); }}
               placeholder="E.g., New elements name"
               autoFocus={!showIdField}
               className="border-0 border-b border-gray-200 rounded-none shadow-none px-0.5 pt-3.5 pb-1.5 focus-visible:ring-0"
@@ -148,7 +141,7 @@ export function MergeElementsModal({
             {isMerging ? 'Merging…' : `Merge ${count} ${categoryName}`}
           </button>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }
