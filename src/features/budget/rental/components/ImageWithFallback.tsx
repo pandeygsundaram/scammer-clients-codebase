@@ -15,8 +15,11 @@ export function ImageWithFallback(
   };
 
   const { src, alt, style, className, ...rest } = props;
+  const normalizedSrc =
+    typeof src === "string" && src.trim() !== "" ? src : undefined;
+  const showFallback = !normalizedSrc || didError;
 
-  return didError ? (
+  return showFallback ? (
     <div
       className={`inline-block bg-gray-100 text-center align-middle ${className ?? ""}`}
       style={style}
@@ -24,15 +27,15 @@ export function ImageWithFallback(
       <div className="flex items-center justify-center w-full h-full">
         <img
           src={ERROR_IMG_SRC}
-          alt="Error loading image"
+          alt={alt || "Image unavailable"}
           {...rest}
-          data-original-url={src}
+          data-original-url={normalizedSrc}
         />
       </div>
     </div>
   ) : (
     <img
-      src={src}
+      src={normalizedSrc}
       alt={alt}
       className={className}
       style={style}

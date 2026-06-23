@@ -46,9 +46,9 @@ import { Badge } from "@/components/ui/badge";
 import { ImageWithFallback } from "./components/ImageWithFallback";
 import { cn } from "@/lib/utils";
 import { ImageCarousel } from "./components/ImageCarousel";
-import { ListImageGallery } from "./components/ListImageGallery";
+import { MarketplaceListCard } from "./components/MarketplaceListCard";
 import { getAssetsListingProducer } from "./api";
-import { UI_CATEGORY_TO_API, parseRentalListingResponse, resolveListingCategory } from "./utils";
+import { UI_CATEGORY_TO_API, parseRentalListingResponse, resolveListingCategory, matchesListingSubCategory } from "./utils";
 // import cutshotImage from "figma:asset/5d6a65bbe8c386e5127f7d493b0d1f6b3c991db9.png";
 
 interface MarketplaceViewProps {
@@ -928,6 +928,13 @@ export function MarketplaceView({ onProductSelect }: MarketplaceViewProps) {
         l.subType.toLowerCase().includes(q);
       if (!matchesSearch) return false;
     }
+
+    if (category !== "All" && activeSubCategory !== "All") {
+      if (!matchesListingSubCategory(l, category, activeSubCategory)) {
+        return false;
+      }
+    }
+
     return true;
   });
 
@@ -953,7 +960,9 @@ export function MarketplaceView({ onProductSelect }: MarketplaceViewProps) {
     });
   }, [filtered, sortOption]);
 
-  const displayCount = searchQuery.trim()
+  const hasClientSideFilters =
+    searchQuery.trim() !== "" || activeSubCategory !== "All";
+  const displayCount = hasClientSideFilters
     ? sortedFiltered.length
     : (totalCount ?? sortedFiltered.length);
 
@@ -1007,9 +1016,9 @@ export function MarketplaceView({ onProductSelect }: MarketplaceViewProps) {
   };
 
   return (
-    <div className="min-h-screen bg-zinc-50 font-sans pb-20">
+    <div className="min-h-screen bg-zinc-50 font-sans pb-20 min-w-0 overflow-x-hidden">
       {/* Layout: Sidebar + Content */}
-      <div className="flex min-h-screen">
+      <div className="flex min-h-screen min-w-0">
         {/* Left Sidebar Navigation - 216px */}
 
         {/* Main Content */}
@@ -1162,96 +1171,9 @@ export function MarketplaceView({ onProductSelect }: MarketplaceViewProps) {
                         const sub = subObj.name;
                         const Icon = subObj.Icon;
 
-                        // Manual count calculation for the navigation labels
-                        let count = 0;
-                        if (category === "Equipment") {
-                          count = listings.filter((l) => {
-                            if (sub === "Camera") return l.subType === "Camera";
-                            if (sub === "Lenses")
-                              return (
-                                l.subType === "Lens" || l.subType === "Lenses"
-                              );
-                            if (sub === "Lighting & Grip")
-                              return (
-                                l.subType === "Grip" || l.subType === "Lighting"
-                              );
-                            if (sub === "Stabilizers & Movement")
-                              return [
-                                "Shoulder Rig",
-                                "Gimbal",
-                                "Steadicam",
-                                "Slider",
-                                "Dolly",
-                                "Crane",
-                                "Vehicle Mount",
-                              ].includes(l.subType);
-                            if (sub === "Generator")
-                              return (
-                                l.subType === "Generator" ||
-                                (l.type === "Production Vehicle" &&
-                                  l.subType === "Generator")
-                              );
-                            if (sub === "Audio")
-                              return (
-                                l.subType === "Recording" ||
-                                l.subType === "Audio"
-                              );
-                            if (sub === "Drones & Aerial")
-                              return l.subType === "Drone";
-                            return false;
-                          }).length;
-                        } else if (category === "Production Vehicle") {
-                          count = listings.filter((l) => {
-                            if (l.type !== "Production Vehicle") return false;
-                            if (sub === "Vanity Vans & Caravans")
-                              return (
-                                l.subType === "Vanity & Caravans" ||
-                                l.subType === "Vanity Van" ||
-                                l.subType === "Caravan"
-                              );
-                            if (sub === "SUV Cars")
-                              return (
-                                l.subType === "SUV" ||
-                                l.subType === "Production Cars & Buses" ||
-                                l.subType === "Car"
-                              );
-                            if (sub === "Bus Travels")
-                              return (
-                                l.subType === "Bus" ||
-                                l.subType === "Mini Bus" ||
-                                l.subType === "Tempo"
-                              );
-                            if (sub === "Trucks")
-                              return [
-                                "Light Trucks (LCV)",
-                                "Medium Trucks (MCV)",
-                                "Heavy Trucks (HCV)",
-                                "LCV",
-                                "MCV",
-                                "HCV",
-                                "Truck",
-                              ].includes(l.subType);
-                            if (sub === "Heavy Support Vehicle")
-                              return (
-                                l.subType === "Crane" ||
-                                l.subType === "Heavy Support"
-                              );
-                            return false;
-                          }).length;
-                        } else if (
-                          groupedListings &&
-                          (
-                            groupedListings as unknown as Record<string, Item[]>
-                          )[sub]
-                        ) {
-                          count = (
-                            groupedListings as unknown as Record<string, Item[]>
-                          )[sub].length;
-                        } else {
-                          count = listings.filter(
-                            (l) => l.type === category && l.subType === sub,
-                          ).length;
-                        }
+                        const count = listings.filter((l) =>
+                          matchesListingSubCategory(l, category, sub),
+                        ).length;
 
                         const isActive = activeSubCategory === sub;
                         const isDisabled = count === 0;
@@ -1431,7 +1353,7 @@ export function MarketplaceView({ onProductSelect }: MarketplaceViewProps) {
           </div>
 
           {/* Content Area */}
-          <div className="px-6 py-6">
+          <div className="px-6 py-6 min-w-0 overflow-x-hidden">
             {groupedListings ? (
               <div className="space-y-8">
                 {Object.entries(groupedListings).map(([groupName, items]) => {
@@ -1474,141 +1396,16 @@ export function MarketplaceView({ onProductSelect }: MarketplaceViewProps) {
                         </div>
                       </h3>
                       {viewMode === "list" ? (
-                        <div className="flex flex-col gap-3">
+                        <div className="flex w-full min-w-0 max-w-full flex-col gap-3">
                           {(expandedGroups[groupName]
                             ? items
                             : items.slice(0, 4)
                           ).map((item: Item) => (
-                            <div
+                            <MarketplaceListCard
                               key={item.id}
-                              onClick={() => onProductSelect(item)}
-                              className="group flex flex-col md:flex-row bg-white rounded-xl border border-zinc-200 overflow-hidden hover:shadow-md hover:border-zinc-300 transition-all duration-300 cursor-pointer h-auto"
-                            >
-                              {/* Left: Image Gallery (16:9 ratio in list view) */}
-                              <ListImageGallery item={item} />
-
-                              {/* Middle: Info Content */}
-                              <div className="flex flex-col flex-1 pt-2 pb-2 pl-5 pr-3 min-w-0">
-                                <div className="hidden md:flex items-center justify-between gap-2 mb-1">
-                                  <div className="flex items-center gap-2">
-                                    <span className="font-semibold uppercase tracking-widest text-zinc-900 bg-zinc-100 px-1.5 py-[1px] rounded-[4px] text-[10px]">
-                                      {item.subType}
-                                    </span>
-                                  </div>
-                                  {item.featured && (
-                                    <span className="font-semibold uppercase tracking-widest text-zinc-700 bg-amber-100 border border-amber-200 px-2 py-0.5 rounded-[4px] text-[10px] shadow-sm">
-                                      Promoted
-                                    </span>
-                                  )}
-                                </div>
-
-                                <h3 className="font-semibold text-zinc-900 leading-tight truncate group-hover:text-black mb-1 text-[20px]">
-                                  {item.title}
-                                </h3>
-
-                                <div className="flex flex-col gap-1 text-[13px] text-zinc-500 mb-1 font-medium">
-                                  <div className="flex items-center gap-1.5 truncate">
-                                    <MapPin className="w-3.5 h-3.5 shrink-0" />
-                                    <span className="truncate text-[12px]">
-                                      {item.location}, Maharashtra
-                                    </span>
-                                  </div>
-                                  <div className="flex items-center gap-2 truncate text-zinc-600">
-                                    <div className="flex items-center gap-1.5 min-w-0">
-                                      <ImageWithFallback
-                                        // src={
-                                        //   item.agencyLogo ||
-                                        //   "https://images.unsplash.com/photo-1560179707-f14e90ef3623?w=100&h=100&fit=crop"
-                                        // }
-                                        alt="Agency"
-                                        className="w-5 h-5 rounded-full object-cover border border-zinc-200"
-                                      />
-                                      <span className="truncate text-[14px]">
-                                        {item.agencyName || "CineSpace Agency"}
-                                      </span>
-                                    </div>
-                                    <div className="flex items-center gap-1 font-semibold text-zinc-900 bg-zinc-50 px-1 py-[1px] rounded-[4px] border border-zinc-100 shrink-0 text-[12px]">
-                                      <Star className="w-3 h-3 fill-zinc-900 text-zinc-900" />{" "}
-                                      {item.rating}
-                                    </div>
-                                  </div>
-                                </div>
-
-                                {/* Spacer removed to keep content tight */}
-
-                                {/* Description / Specs Row - Strict Formatting Rules */}
-                                <div className="flex flex-col mt-1">
-                                  {item.type === "Equipment" ||
-                                  item.type === "Stabilizer" ? (
-                                    <div className="truncate text-[13px] text-zinc-600 font-medium tracking-wide h-[18px] leading-[18px]">
-                                      {(
-                                        item.tags || [
-                                          "Industry Standard",
-                                          "Maintained",
-                                          "Ready to Shoot",
-                                        ]
-                                      ).join(" • ")}
-                                    </div>
-                                  ) : (
-                                    <div className="text-zinc-500 leading-[18px] line-clamp-2 min-h-[36px] pr-3 text-[13px]">
-                                      {item.type === "Studio" ? (
-                                        <div className="flex flex-col gap-[4px]">
-                                          <span className="truncate text-[13px] text-zinc-600 font-medium tracking-wide leading-[18px]">
-                                            {item.description ||
-                                              "Premium production resource available for daily or weekly rentals."}
-                                          </span>
-                                          <div className="truncate text-[13px] text-zinc-600 font-medium tracking-wide h-[18px] leading-[18px]">
-                                            {(
-                                              item.tags || [
-                                                "Dubbing",
-                                                "Sound Design",
-                                                "7.1 Surround",
-                                                "5.1 Surround",
-                                              ]
-                                            ).join(" • ")}
-                                          </div>
-                                        </div>
-                                      ) : (
-                                        item.description ||
-                                        "Premium production resource available for daily or weekly rentals. Fully equipped to meet industry standards."
-                                      )}
-                                    </div>
-                                  )}
-                                </div>
-                              </div>
-
-                              {/* Right: Action & Price */}
-                              <div className="w-full md:w-[210px] shrink-0 border-t md:border-t-0 md:border-l border-zinc-100 p-4 md:p-5 flex flex-row md:flex-col justify-between md:justify-center items-center md:items-stretch gap-0 md:gap-6">
-                                <div className="flex flex-col items-start w-full pl-4">
-                                  <span className="text-[11px] uppercase tracking-wider text-zinc-400 font-bold mb-1">
-                                    Starting from
-                                  </span>
-                                  <div className="flex items-baseline gap-1 md:gap-1.5">
-                                    <span className="font-bold text-xl md:text-2xl text-zinc-900 leading-none">
-                                      {item.price}
-                                    </span>
-                                    <span className="text-xs text-zinc-500 font-medium">
-                                      {item.unit}
-                                    </span>
-                                  </div>
-                                </div>
-
-                                <div className="hidden md:flex w-full pl-4">
-                                  <button className="group flex items-center gap-1.5 font-semibold text-sm text-blue-600 bg-transparent border-none p-0 cursor-pointer">
-                                    <span className="border-b border-transparent group-hover:border-blue-600 transition-colors duration-200">
-                                      View Details
-                                    </span>{" "}
-                                    <ArrowRight className="w-4 h-4" />
-                                  </button>
-                                </div>
-
-                                {/* Mobile Only button */}
-                                <div className="flex md:hidden items-center gap-2 text-sm font-semibold text-zinc-900">
-                                  <span>View</span>
-                                  <ArrowRight className="w-4 h-4" />
-                                </div>
-                              </div>
-                            </div>
+                              item={item}
+                              onSelect={() => onProductSelect(item)}
+                            />
                           ))}
                         </div>
                       ) : (
@@ -1770,6 +1567,16 @@ export function MarketplaceView({ onProductSelect }: MarketplaceViewProps) {
                     </div>
                   );
                 })}
+              </div>
+            ) : viewMode === "list" ? (
+              <div className="flex w-full min-w-0 max-w-full flex-col gap-3">
+                {sortedFiltered.map((item) => (
+                  <MarketplaceListCard
+                    key={item.id}
+                    item={item}
+                    onSelect={() => onProductSelect(item)}
+                  />
+                ))}
               </div>
             ) : (
               /* Standard Grid Layout */

@@ -63,6 +63,101 @@ export function resolveListingCategory(item: {
   };
 }
 
+/** Whether a listing belongs to a category sub-tab (Audio/Video, Camera, etc.). */
+export function matchesListingSubCategory(
+  listing: { type: string; subType: string; category?: string },
+  category: string,
+  sub: string,
+): boolean {
+  if (category === "Equipment") {
+    if (sub === "Generator") {
+      return (
+        listing.subType === "Generator" &&
+        (listing.type === "Equipment" || listing.type === "Production Vehicle")
+      );
+    }
+    if (listing.type !== "Equipment") return false;
+    if (sub === "Camera") return listing.subType === "Camera";
+    if (sub === "Lenses")
+      return listing.subType === "Lens" || listing.subType === "Lenses";
+    if (sub === "Lighting & Grip")
+      return listing.subType === "Grip" || listing.subType === "Lighting";
+    if (sub === "Stabilizers & Movement")
+      return [
+        "Shoulder Rig",
+        "Gimbal",
+        "Steadicam",
+        "Slider",
+        "Dolly",
+        "Crane",
+        "Vehicle Mount",
+      ].includes(listing.subType);
+    if (sub === "Audio")
+      return listing.subType === "Recording" || listing.subType === "Audio";
+    if (sub === "Drones & Aerial") return listing.subType === "Drone";
+    return false;
+  }
+
+  if (category === "Production Vehicle") {
+    if (listing.type !== "Production Vehicle") return false;
+    if (sub === "Vanity Vans & Caravans")
+      return (
+        listing.subType === "Vanity & Caravans" ||
+        listing.subType === "Vanity Van" ||
+        listing.subType === "Caravan"
+      );
+    if (sub === "SUV Cars")
+      return (
+        listing.subType === "SUV" ||
+        listing.subType === "Production Cars & Buses" ||
+        listing.subType === "Car"
+      );
+    if (sub === "Bus Travels")
+      return (
+        listing.subType === "Bus" ||
+        listing.subType === "Mini Bus" ||
+        listing.subType === "Tempo"
+      );
+    if (sub === "Trucks")
+      return [
+        "Light Trucks (LCV)",
+        "Medium Trucks (MCV)",
+        "Heavy Trucks (HCV)",
+        "LCV",
+        "MCV",
+        "HCV",
+        "Truck",
+      ].includes(listing.subType);
+    if (sub === "Heavy Support Vehicle")
+      return listing.subType === "Crane" || listing.subType === "Heavy Support";
+    return false;
+  }
+
+  if (category === "Studio") {
+    if (listing.type !== "Studio") return false;
+    const categoryLabel = listing.category?.toLowerCase() ?? "";
+    const subTypeLower = listing.subType.toLowerCase();
+    if (sub === "Audio") {
+      return (
+        listing.subType === "Audio" ||
+        listing.subType === "Recording" ||
+        subTypeLower.includes("audio") ||
+        categoryLabel.includes("audio")
+      );
+    }
+    if (sub === "Video") {
+      return (
+        listing.subType === "Video" ||
+        subTypeLower.includes("video") ||
+        categoryLabel.includes("video")
+      );
+    }
+    return listing.subType === sub;
+  }
+
+  return listing.type === category && listing.subType === sub;
+}
+
 export function parseRentalListingResponse(response: unknown): {
   results: unknown[];
   next: string | null;

@@ -27,22 +27,23 @@ export const DailyRateSection = ({
     ) &&
       dayShiftDuration !== undefined);
   const activePreset = isCustomActive ? null : dayShiftDuration || "8";
-  const customDurationLabel =
-    isCustomActive && dayShiftDuration.trim()
-      ? `${dayShiftDuration} Hrs Shift`
-      : " Shift";
+  const shiftDurationLabel = isCustomActive
+    ? dayShiftDuration.trim()
+      ? `${dayShiftDuration.trim()} Hrs Shift`
+      : "Shift"
+    : `${activePreset} Hrs Shift`;
 
   return (
     <div className="rounded-xl border border-zinc-200 bg-white shadow-sm p-4 space-y-3">
       <div className="flex items-center gap-2">
-        <div className="h-6 w-6 rounded-full bg-orange-50 flex items-center justify-center shrink-0">
-          <Clock className="h-3 w-3 text-orange-400" />
+        <div className="h-6 w-6 rounded-full bg-emerald-50 flex items-center justify-center shrink-0">
+          <Clock className="h-3 w-3 text-emerald-500" />
         </div>
         <div>
           <h4 className="text-[13px] font-semibold text-zinc-900">
             Daily Rate{" "}
             <span className="text-zinc-400 font-normal">
-              ({customDurationLabel})
+              ({shiftDurationLabel})
             </span>
             <span className="text-red-500 ml-0.5">*</span>
           </h4>
