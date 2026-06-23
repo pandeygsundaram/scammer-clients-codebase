@@ -4,12 +4,11 @@
 // 1. Team Management (internal members - user_type: 'members')
 // 2. Meet the Team (external experts - user_type: 'experts')
 
-import React, { useState, useRef, useCallback, useMemo, useEffect } from 'react';
+import React, { useState, useRef, useCallback, useEffect } from 'react';
 import { Loader2, Plus, Trash2, Upload, X, Users, AlertTriangle, ExternalLink, Edit2, Search, Info } from 'lucide-react';
 import toast from 'react-hot-toast';
 import {
   useAllTeamMembers,
-  useUserList,
   useInfiniteUserList,
   useDepartmentList,
   useCreateTeamMember,
@@ -733,7 +732,7 @@ export default function TeamTab() {
     const trimmedRole = newRole.trim();
     
     // If empty or unchanged, just cancel editing
-    if (!trimmedRole || trimmedRole === ((member as any).role || '')) {
+    if (!trimmedRole || trimmedRole === (member.role || '')) {
       setEditingRoleId(null);
       setTempRole('');
       return;
@@ -952,12 +951,12 @@ export default function TeamTab() {
                         <button
                           onClick={() => {
                             setEditingRoleId(member.id);
-                            setTempRole((member as any).role || '');
+                            setTempRole(member.role || '');
                           }}
                           className="w-full h-10 px-4 text-sm text-left truncate rounded-full border border-transparent hover:border-zinc-200 hover:bg-zinc-50 transition-all focus:outline-none"
                         >
-                          <span className={(member as any).role ? 'font-medium text-zinc-900' : 'font-normal text-zinc-400'}>
-                            {(member as any).role || 'Role'}
+                          <span className={member.role ? 'font-medium text-zinc-900' : 'font-normal text-zinc-400'}>
+                            {member.role || 'Role'}
                           </span>
                         </button>
                       )}
@@ -1245,7 +1244,7 @@ export default function TeamTab() {
             ? roleChangeState.member.user?.full_name
             : null) ||
           'this member'
-        }'s" role from "${(roleChangeState?.member as any)?.role || 'Role'}" to "${roleChangeState?.newRole || ''}"?`}
+        }'s" role from "${roleChangeState?.member.role || 'Role'}" to "${roleChangeState?.newRole || ''}"?`}
         confirmText="Confirm Change"
         cancelText="Cancel"
         variant="info"

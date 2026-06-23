@@ -400,28 +400,6 @@ export async function deleteTeamMember(memberId: string): Promise<void> {
   await apiClient.delete(`/api/accounts/team-member/${memberId}/`);
 }
 
-export async function getUserList(params?: {
-  search?: string;
-  page?: number;
-  limit?: number;
-  ordering?: string;
-  department?: string;
-  subdepartment?: string;
-}): Promise<UserListPage> {
-  // apiClient interceptor already unwraps response.data
-  const json = await apiClient.get('/api/accounts/user-list/', { params }) as any;
-  const data = json.data ?? json;
-  if (Array.isArray(data)) {
-    return { results: data as UserListItem[], count: data.length, next: null, previous: null };
-  }
-  return {
-    results: (data.results ?? []) as UserListItem[],
-    count: data.count ?? 0,
-    next: data.next ?? null,
-    previous: data.previous ?? null,
-  };
-}
-
 /** GET /api/accounts/user-list/v2/ — paginated, page-only (no limit param) */
 export async function getUserListV2(params?: {
   search?: string;
@@ -461,7 +439,7 @@ export async function getDepartmentList(): Promise<Department[]> {
     const results: Department[] = (data.results ?? []).filter((d: any) => d.is_active);
     all.push(...results);
     // Stop when no next page
-    if (!data.links?.next && !data.page?.next) break;
+    if (data.page?.next == null) break;
     page++;
   }
   return all;
@@ -473,7 +451,8 @@ export interface TeamMemberV2 {
   id: string;
   user: string | { id: string; full_name: string | null; email: string | null } | null;
   email: string | null;
-  designation: string | null;
+  designation: string | null;   // Job title / role label (from backend, shown in cards & subtitles)
+  role: string | null;           // Editable role for internal members (PATCH key: 'role')
   access_type: 'can_edit' | 'can_view' | null;
   permission: 'editor' | 'viewer' | null;
   user_type: 'members' | 'experts';
@@ -635,7 +614,7 @@ export function buildBillingDetailsFormData(params: {
   // Build billing map exactly like business_billing_details in ProfileTab
   const billingMap: Record<string, unknown> = {
     billing_name: params.billingName,
-    account_holder_name: params.accountHolderName,
+    account_holder_name: params.accountHolderName ?? '',  // coerce undefined → '' so FormData never sees "undefined"
     gst_number: params.gstNumber,
     billing_email: params.billingEmail,
     address: params.address,
