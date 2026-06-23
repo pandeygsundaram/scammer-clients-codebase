@@ -1,0 +1,483 @@
+// lib/api/messages.ts
+import apiClient from "../api-client";
+
+export interface MessageUser {
+  id: string;
+  name: string | null;
+  username: string;
+  email: string | null;
+  first_name: string;
+  last_name: string;
+}
+
+interface PaginationLinks {
+  next: string;
+  previous: string;
+}
+
+interface PaginationPage {
+  previous: number | null;
+  next: number | null;
+}
+
+interface MessageUsersData {
+  links: PaginationLinks;
+  page: PaginationPage;
+  count: number;
+  total_count: number;
+  results: MessageUser[];
+}
+
+interface MessageUsersResponse {
+  status_code: number;
+  status: boolean;
+  message: string;
+  data: MessageUsersData;
+}
+
+export interface CreatePrivateRoomPayload {
+  user_id: string;
+}
+
+export interface ChatParticipant {
+  id: string;
+  name: string | null;
+  first_name: string;
+  last_name: string;
+  username: string;
+}
+
+export interface ChatLastMessage {
+  id: number;
+  sender: ChatParticipant;
+  content: string | null;
+  file: string | null;
+  image: string | null;
+  audio: string | null;
+  offer: unknown | null;
+  message_type: string;
+  counter_offer: unknown | null;
+  created_at: string;
+}
+
+export interface ChatListItem {
+  id: number;
+  group_name: string | null;
+  slug: string;
+  last: ChatLastMessage | null;
+  display_name: string | null;
+  participants: ChatParticipant[];
+  chat_state: {
+    is_starred: boolean;
+    is_pinned: boolean;
+    is_muted: boolean;
+    is_archived: boolean;
+   
+    muted_until: string | null;
+  };
+  unread_count: number;
+  chat_type: "Personal" | "Group" | "Broadcast";
+}
+
+export interface ChatListData {
+  links: {
+    next: string;
+    previous: string;
+  };
+  page: {
+    previous: number | null;
+    next: number | null;
+  };
+  count: number;
+  total_count: number;
+  results: ChatListItem[];
+  unread_count: number;
+  user_data: {
+    id: string;
+    name: string;
+    image: string;
+    department: string;
+    subdepartment: string;
+    user_type: string;
+  };
+}
+
+interface ChatListResponse {
+  status_code: number;
+  status: boolean;
+  message: string;
+  data: ChatListData;
+}
+
+export interface CreateGroupPayload {
+  group_name: string;
+  participants: string[];
+}
+
+export interface CreatedGroupParticipant {
+  id: string;
+  username: string;
+}
+
+export interface CreatedGroup {
+  id: number;
+  group_name: string;
+  slug: string;
+  created_by: string;
+  participants: CreatedGroupParticipant[];
+}
+
+export interface CreateGroupResponse {
+  message: string;
+  group: CreatedGroup;
+}
+
+export interface CreateBroadcastPayload {
+  name: string;
+  members: string[];
+}
+
+export interface CreateBroadcastSuccessResponse {
+  room_id: number;
+  slug: string;
+  is_channel: boolean;
+}
+
+export interface BroadcastApiError {
+  status_code?: number;
+  status?: boolean;
+  message?: string;
+  errors?: string;
+}
+
+export interface UpdateChatStarPinPayload {
+  room: string;
+  is_starred: boolean;
+  is_pinned: boolean;
+}
+
+export interface UpdateChatStarPinResponse {
+  status_code: number;
+  status: boolean;
+  message: string;
+  data: Record<string, never>;
+}
+
+export type ChatActionName =
+  | "archive"
+  | "unarchive"
+  | "pinned"
+  | "unpinned"
+  | "star"
+  | "unstar"
+  | "mute"
+  | "unmute"
+  | "block"
+  | "unblock"
+  | "clear";
+
+export interface ChatActionPayload {
+  action: ChatActionName;
+  room?: string;
+  payload?: {
+    target_user_id?: string;
+  };
+}
+
+export type MediaMessageType = "image" | "audio" | "file";
+
+export interface UploadMediaPayload {
+  roomSlug: string;
+  messageType: MediaMessageType;
+  file: File;
+}
+
+export interface UploadMediaResponse {
+  status_code: number;
+  status: boolean;
+  message: string;
+  data: {
+    file: string;
+    message_type: MediaMessageType;
+    room_slug: string;
+    sender: string;
+    created_at: string;
+  };
+}
+
+export interface SendMediaMessagePayload {
+  roomSlug: string;
+  fileUrl: string;
+  messageType: MediaMessageType;
+}
+export const messagesAPI = {
+  async getAllUsers(
+    page = 1,
+    search = "",
+    userType = "",
+  ): Promise<MessageUsersData> {
+    try {
+      const res = (await apiClient.get("/api/chat-rooms/list-all-users/", {
+        params: {
+          page,
+          ...(search.trim() && {
+            search: search.trim(),
+          }),
+          ...(userType.trim() && {
+            user_type: userType.trim(),
+          }),
+        },
+      })) as MessageUsersResponse | any;
+
+      const response = res?.data || res;
+      const data = response?.data || response;
+
+      return {
+        links: data?.links ?? {
+          next: "",
+          previous: "",
+        },
+        page: data?.page ?? {
+          previous: null,
+          next: null,
+        },
+        count: data?.count ?? 0,
+        total_count: data?.total_count ?? 0,
+        results: Array.isArray(data?.results) ? data.results : [],
+      };
+    } catch (error) {
+      console.error("❌ Error fetching message users:", error);
+
+      return {
+        links: {
+          next: "",
+          previous: "",
+        },
+        page: {
+          previous: null,
+          next: null,
+        },
+        count: 0,
+        total_count: 0,
+        results: [],
+      };
+    }
+  },
+
+  async createPrivateRoom(userId: string): Promise<any> {
+    try {
+      const res = (await apiClient.post("/api/private/", {
+        user_id: userId,
+      })) as any;
+
+      return res?.data || res;
+    } catch (error) {
+      console.error("❌ Error creating private room:", error);
+
+      throw error;
+    }
+  },
+  async createGroup(payload: CreateGroupPayload): Promise<CreateGroupResponse> {
+    try {
+      const res = (await apiClient.post(
+        "/api/chat-rooms/group/create/",
+        payload,
+      )) as any;
+
+      const response = res?.data ?? res;
+
+      return response;
+    } catch (error) {
+      console.error("Error creating group:", error);
+      throw error;
+    }
+  },
+
+  async getChatList({
+    page = 1,
+    filterTypes = [],
+    search = "",
+    movie,
+  }: {
+    page?: number;
+    filterTypes?: string[];
+    search?: string;
+    movie?: string;
+  }) {
+    const params = new URLSearchParams();
+
+    params.set("page", String(page));
+
+    filterTypes.forEach((filter) => {
+      if (filter) {
+        params.append("filter_type", filter);
+      }
+    });
+
+    if (search.trim()) {
+      params.set("search", search.trim());
+    }
+
+    if (movie) {
+      params.set("movie", movie);
+    }
+
+    const res = await apiClient.get(
+      `/api/chat-rooms/chat-history/?${params.toString()}`,
+    );
+
+    const response = res?.data || res;
+    const data = response?.data || response;
+
+    return {
+      links: data?.links ?? { next: "", previous: "" },
+      page: data?.page ?? { previous: null, next: null },
+      count: data?.count ?? 0,
+      total_count: data?.total_count ?? 0,
+      results: Array.isArray(data?.results) ? data.results : [],
+      user_data: data?.user_data ?? null,
+      unread_count: data?.unread_count ?? 0,
+    };
+  },
+
+  async sendMessage(
+    roomSlug: string,
+    content: string,
+    options?: {
+      message_type?: "text" | MediaMessageType;
+      file_url?: string;
+    },
+  ): Promise<any> {
+    try {
+      const formData = new FormData();
+
+      formData.append("room", roomSlug);
+      formData.append("content", content);
+
+      if (options?.message_type) {
+        formData.append("message_type", options.message_type);
+      }
+
+      if (options?.file_url) {
+        formData.append("file_url", options.file_url);
+      }
+
+      const res = (await apiClient.post(
+        "/api/chat-rooms/send-message/",
+        formData,
+      )) as any;
+
+      return res?.data || res;
+    } catch (error) {
+      console.error("Error sending message:", error);
+      throw error;
+    }
+  },
+  async uploadMedia({
+    roomSlug,
+    messageType,
+    file,
+  }: UploadMediaPayload): Promise<UploadMediaResponse> {
+    try {
+      const formData = new FormData();
+
+      formData.append("message_type", messageType);
+      formData.append("room_slug", roomSlug);
+      formData.append("file", file);
+
+      const res = (await apiClient.post(
+        "/api/chat-rooms/upload-media/",
+        formData,
+        {
+          headers: {
+            "Content-Type": "multipart/form-data",
+          },
+        },
+      )) as any;
+
+      return res;
+    } catch (error) {
+      console.error("Error uploading media:", error);
+      throw error;
+    }
+  },
+
+  async sendMediaMessage({
+    roomSlug,
+    fileUrl,
+    messageType,
+  }: SendMediaMessagePayload): Promise<any> {
+    try {
+      return await messagesAPI.sendMessage(roomSlug, fileUrl, {
+        message_type: messageType,
+        file_url: fileUrl,
+      });
+    } catch (error) {
+      console.error("Error sending media message:", error);
+      throw error;
+    }
+  },
+
+  async createBroadcast(
+    payload: CreateBroadcastPayload,
+  ): Promise<CreateBroadcastSuccessResponse> {
+    try {
+      const res = (await apiClient.post(
+        "/api/chat-rooms/broadcast/",
+        payload,
+      )) as any;
+
+      return res?.data ?? res;
+    } catch (error: any) {
+      const apiError = error?.response?.data ?? error?.data ?? error;
+
+      console.error("Error creating broadcast:", apiError);
+
+      throw apiError;
+    }
+  },
+
+  async updateChatStarPin(
+    payload: UpdateChatStarPinPayload,
+  ): Promise<UpdateChatStarPinResponse> {
+    try {
+      const res = (await apiClient.post(
+        "/api/chat-rooms/chat/star-pin/",
+        payload,
+      )) as any;
+
+      return res?.data ?? res;
+    } catch (error) {
+      console.error("Error updating chat star/pin:", error);
+
+      throw error;
+    }
+  },
+
+  async runChatAction(payload: ChatActionPayload): Promise<any> {
+    try {
+      const res = (await apiClient.post(
+        "/api/chat-rooms/chat-action/",
+        payload,
+      )) as any;
+
+      return res?.data ?? res;
+    } catch (error) {
+      console.error("Error running chat action:", error);
+      throw error;
+    }
+  },
+
+  async deleteChat(roomSlug: string): Promise<any> {
+    try {
+      const res = (await apiClient.post(
+        `/api/chat-rooms/chats/${roomSlug}/delete/`,
+      )) as any;
+
+      return res?.data ?? res;
+    } catch (error) {
+      console.error("Error deleting chat:", error);
+      throw error;
+    }
+  },
+};

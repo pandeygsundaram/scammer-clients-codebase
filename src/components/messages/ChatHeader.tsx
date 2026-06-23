@@ -1,0 +1,189 @@
+"use client";
+
+import type { ChatListItem } from "@/lib/api/messages";
+import type { ConversationMenuAction } from "./hooks/useMessagesController";
+import {
+  Archive,
+  Ban,
+  BellOff,
+  Ellipsis,
+  Pin,
+  Star,
+  Trash2,
+  X,
+  XCircle,
+} from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { getInitials } from "./messages.mock";
+
+type ChatHeaderProps = {
+  conversation: ChatListItem;
+  onMenuAction?: (
+    action: ConversationMenuAction,
+    conversation: ChatListItem,
+  ) => void | Promise<void>;
+};
+
+export function ChatHeader({
+  conversation,
+  onMenuAction,
+}: ChatHeaderProps) {
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!isMenuOpen) return;
+
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        menuRef.current &&
+        !menuRef.current.contains(event.target as Node)
+      ) {
+        setIsMenuOpen(false);
+      }
+    };
+
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setIsMenuOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleEscape);
+
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, [isMenuOpen]);
+
+  const getHeaderSubtitle = () => {
+    if (conversation.chat_type === "Broadcast") {
+      return "Broadcast";
+    }
+
+    if (conversation.chat_type === "Group") {
+      return `${conversation.participants.length} members`;
+    }
+
+    return "";
+  };
+
+  const handleMenuAction = async (
+    action: ConversationMenuAction,
+  ) => {
+    setIsMenuOpen(false);
+    await onMenuAction?.(action, conversation);
+  };
+
+  const menuItems = [
+    {
+      action: "archive" as const,
+      label: "Archive",
+      icon: Archive,
+    },
+    {
+      action: "pin" as const,
+      label: conversation.chat_state.is_pinned ? "Unpin" : "Pin",
+      icon: Pin,
+      active: conversation.chat_state.is_pinned,
+    },
+    {
+      action: "star" as const,
+      label: conversation.chat_state.is_starred ? "Unstar" : "Star",
+      icon: Star,
+      active: conversation.chat_state.is_starred,
+    },
+    {
+      action: "mute" as const,
+      label: conversation.chat_state.is_muted ? "Unmute" : "Mute",
+      icon: BellOff,
+    },
+    {
+      action: "block" as const,
+      label: "Block",
+      icon: Ban,
+    },
+    {
+      action: "clear" as const,
+      label: "Clear chat",
+      icon: XCircle,
+    },
+    {
+      action: "delete" as const,
+      label: "Delete",
+      icon: Trash2,
+      danger: true,
+    },
+  ];
+
+  return (
+    <header className="relative flex h-[68px] shrink-0 items-center justify-between border-b border-[#E2E8F0] bg-white px-5">
+      <div className="flex min-w-0 items-center gap-3">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#E8EEFF] text-[12px] font-semibold text-[#4880FF]">
+          {getInitials(conversation.display_name || "Name")}
+        </div>
+
+        <div className="min-w-0">
+          <div className="flex items-center gap-2">
+            <h2 className="truncate text-[14px] font-semibold text-[#20242B]">
+              {conversation.display_name}
+            </h2>
+
+            {conversation.chat_type === "Broadcast" && (
+              <span className="rounded-full bg-[#FFF4D6] px-2 py-0.5 text-[10px] font-medium text-[#D97706]">
+                Broadcast
+              </span>
+            )}
+          </div>
+
+          <p className="mt-0.5 text-[11px] text-[#64748B]">
+            {getHeaderSubtitle()}
+          </p>
+        </div>
+      </div>
+
+      <div ref={menuRef} className="relative">
+        <button
+          type="button"
+          onClick={() => setIsMenuOpen((current) => !current)}
+          className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-[#F4F5F7] text-[#5E6672] transition hover:bg-[#EAECF0]"
+          aria-label="Conversation options"
+          aria-expanded={isMenuOpen}
+        >
+          {isMenuOpen ? <X size={17} /> : <Ellipsis size={18} />}
+        </button>
+
+        {isMenuOpen && (
+          <div className="absolute right-0 top-11 z-50 w-[208px] overflow-hidden rounded-[16px] border border-[#E2E8F0] bg-white py-2 shadow-[0px_14px_35px_-8px_rgba(15,23,42,0.24)]">
+            {menuItems.map((item) => {
+              const Icon = item.icon;
+
+              return (
+                <button
+                  key={item.action}
+                  type="button"
+                  onClick={() => void handleMenuAction(item.action)}
+                  className={`flex w-full items-center gap-3 px-4 py-2.5 text-left text-[13px] font-medium transition hover:bg-[#F8FAFC] ${
+                    item.danger
+                      ? "text-[#DC2626]"
+                      : item.active
+                        ? "text-[#4880FF]"
+                        : "text-[#20242B]"
+                  }`}
+                >
+                  <Icon
+                    size={17}
+                    fill={item.active ? "currentColor" : "none"}
+                  />
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </header>
+  );
+}
