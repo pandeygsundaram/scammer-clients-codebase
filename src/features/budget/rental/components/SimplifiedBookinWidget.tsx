@@ -51,6 +51,15 @@ import {
   useBudgetDetails,
 } from "../api/queries";
 import { ImageWithFallback } from "./ImageWithFallback";
+import {
+  findServiceRate,
+  pickBestServiceRates,
+  resolveServiceRateCode,
+} from "@/lib/rental/serviceRates";
+import {
+  findMixVariantEntry,
+  parseMixBillingMode,
+} from "@/lib/rental/mixMastering";
 
 interface SimplifiedBookingBudgetProps {
   serviceType: string;
@@ -200,10 +209,15 @@ export const SimplifiedBookingBudget = ({
                 Select Service
               </Label>
               <div className="grid grid-cols-4 gap-2">
-                {productDetails.details.assets_details.service_rates.map((sr: any) => {
-                  const id = sr.service?.code;
-                  const label = sr.service?.name;
-                  
+                {pickBestServiceRates(
+                  productDetails.details.assets_details.service_rates,
+                ).map((sr: any) => {
+                  const id = resolveServiceRateCode(sr);
+                  const label =
+                    sr.service?.name ||
+                    sr.rates?.[0]?.rate_type?.service_name ||
+                    id;
+
                   let IconComponent = Info;
                   if (id === "voice_dialogue" || id === "dubbing") IconComponent = Mic;
                   else if (id === "sound_design" || id === "sfx") IconComponent = Volume2;
@@ -211,6 +225,8 @@ export const SimplifiedBookingBudget = ({
                   else if (id === "full_suite") IconComponent = Layers;
                   else if (id === "editing") IconComponent = Monitor;
                   else if (id === "di") IconComponent = Tv;
+
+                  if (!id) return null;
 
                   return (
                     <div
@@ -347,10 +363,20 @@ export const SimplifiedBookingBudget = ({
           {/* B.2. Output & Deliverables Section (Restored) */}
           {productDetails?.details?.assets_details?.service_rates && productDetails.details.assets_details.service_rates.length > 0 ? (
             (() => {
-              const selectedServiceRate = productDetails.details.assets_details.service_rates.find(
-                (sr: any) => sr.service?.code === serviceType
+              const selectedServiceRate = findServiceRate(
+                productDetails.details.assets_details.service_rates,
+                serviceType,
               );
-              if (!selectedServiceRate?.service_deliverable || selectedServiceRate.service_deliverable.length === 0) return null;
+              const mixBilling = parseMixBillingMode(billingMode);
+              const mixVariantEntry =
+                serviceType === "mix_mastering" && mixBilling
+                  ? findMixVariantEntry(selectedServiceRate, mixBilling.variantCode)
+                  : null;
+              const deliverables =
+                mixVariantEntry?.service_deliverable ||
+                selectedServiceRate?.service_deliverable;
+
+              if (!deliverables || deliverables.length === 0) return null;
 
               return (
                 <div className="space-y-3">
@@ -368,8 +394,8 @@ export const SimplifiedBookingBudget = ({
                     )}
                   </div>
                   <div className="grid grid-cols-1 gap-2.5">
-                    {selectedServiceRate.service_deliverable.map((deliv: any) => {
-                      const key = deliv.id;
+                    {deliverables.map((deliv: any) => {
+                      const key = deliv.id || deliv.name;
                       const name = deliv.name;
                       const description = deliv.description;
                       const price = parseFloat(deliv.price || "0");

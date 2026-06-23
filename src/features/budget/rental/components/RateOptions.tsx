@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -13,38 +14,97 @@ export function RateOption({
   quantity,
   setQuantity,
   inputLabel,
+  discounts,
+  isMultiDay,
+  bookingDayCount = 0,
+  rateUnit,
 }: any) {
   const isSelected = selected === id;
   const displayPrice =
     price !== undefined && price !== null ? price.toLocaleString() : "0";
 
+  const hoursPerDay = useMemo(() => {
+    if (!isMultiDay || !quantity || !bookingDayCount) return 0;
+    return quantity / bookingDayCount;
+  }, [isMultiDay, quantity, bookingDayCount]);
+
+  const formattedHoursPerDay =
+    hoursPerDay % 1 === 0 ? hoursPerDay : hoursPerDay.toFixed(1);
+
   // Discount Logic
-  const isReel = id.includes("reel");
-  const isBulk = isReel && quantity >= 3;
-  const rawTotal = (price || 0) * (quantity || 0);
-  const finalTotal = isBulk ? rawTotal * 0.9 : rawTotal;
+  const isReel = rateUnit === "reel" || id?.includes("reel");
+  const isDaily = rateUnit === "day" || id === "daily" || unit?.includes("day");
+
+  // Determine active discount tiers
+  let activeTiers: any[] = [];
+  if (discounts && discounts.length > 0) {
+    activeTiers = [...discounts].sort((a, b) => b.value - a.value);
+  } else if (isReel) {
+    activeTiers = [
+      { value: 10, discount_percent: 20 },
+      { value: 7, discount_percent: 15 },
+      { value: 5, discount_percent: 10 },
+      { value: 3, discount_percent: 5 },
+    ];
+  } else if (isDaily) {
+    activeTiers = [
+      { value: 30, discount_percent: 25 },
+      { value: 15, discount_percent: 20 },
+      { value: 10, discount_percent: 15 },
+      { value: 5, discount_percent: 10 },
+      { value: 3, discount_percent: 5 },
+    ];
+  }
+
+  // Find the applied discount
+  const effectiveQuantity = isSelected ? quantity : 1;
+  const appliedTier = activeTiers.find((t) => effectiveQuantity >= t.value);
+  const nextTier = [...activeTiers].reverse().find((t) => effectiveQuantity < t.value); // The closest tier not yet reached
+
+  const isBulk = !!appliedTier;
+  const rawTotal = (price || 0) * (effectiveQuantity || 0);
+  const discountPercent = appliedTier ? appliedTier.discount_percent : 0;
+  const finalTotal = isBulk ? rawTotal * (1 - discountPercent / 100) : rawTotal;
+
+  // For the badge text
+  let badgeText = "";
+  let badgeIsApplied = false;
+  if (isBulk && isSelected) {
+    badgeText = `${discountPercent}% Off Applied`;
+    badgeIsApplied = true;
+  } else if (nextTier) {
+    badgeText = `${nextTier.discount_percent}% Off on ${nextTier.value}+ ${inputLabel || (isDaily ? 'Days' : 'Reels')}`;
+  } else if (activeTiers.length > 0) {
+     const firstTier = activeTiers[activeTiers.length - 1]; // smallest tier
+     badgeText = `${firstTier.discount_percent}% Off on ${firstTier.value}+ ${inputLabel || (isDaily ? 'Days' : 'Reels')}`;
+  }
+
+  const showDiscountBadge = activeTiers.length > 0 && badgeText;
 
   return (
     <div
       onClick={() => onSelect(id)}
       className={cn(
-        "p-2.5 rounded-xl border-[1.5px] transition-all cursor-pointer relative overflow-hidden",
+        "p-2.5 rounded-xl border-[1.5px] transition-all cursor-pointer relative",
+        isSelected && isMultiDay && inputLabel === "Hours"
+          ? "overflow-visible"
+          : "overflow-hidden",
         isSelected
           ? "border-zinc-600 bg-white shadow-sm"
           : "border-zinc-100 bg-zinc-50 hover:border-zinc-200",
       )}
     >
       {/* Upfront Discount Badge */}
-      {isReel && (
+      {showDiscountBadge && (
         <div
           className={cn(
             "absolute top-0 right-0 text-[8px] font-bold px-2 py-0.5 rounded-bl-lg z-10 uppercase tracking-wide",
-            isBulk && isSelected
+            badgeIsApplied
               ? "bg-green-600 text-white"
               : "bg-green-100 text-green-800 border-l border-b border-green-200",
           )}
         >
-          {isBulk && isSelected ? "10% Off Applied" : "10% Off on 3+ Reels"}
+          {badgeText}
         </div>
       )}
 
@@ -90,19 +150,26 @@ export function RateOption({
             {isSelected && showInput && quantity
               ? id === "movie_pkg"
                 ? "Upto 150mins or 20 days (Max)"
-                : inputLabel === "Minutes"
+                : inputLabel === "Minutes" || inputLabel === "Mins"
                   ? `${quantity} Mins`
                   : "Total Amt"
               : unit}
           </span>
         </div>
         {isSelected && showInput && (
-          inputLabel === "Hours" || inputLabel === "Days" ? (
-            <div className="flex items-center gap-1 bg-zinc-100 rounded-lg px-2.5 py-1 text-zinc-900 border border-zinc-200 shrink-0">
-              <span className="text-sm font-black leading-none">{quantity}</span>
-              <span className="text-[10px] text-zinc-500 font-bold uppercase leading-none pl-0.5">
-                {inputLabel === "Hours" ? "Hours" : "Days"}
-              </span>
+          inputLabel === "Hours" ? (
+            <div className="flex flex-col items-end gap-1.5 shrink-0">
+              <div className="flex items-center gap-1 bg-zinc-100 rounded-lg px-2.5 py-1 text-zinc-900 border border-zinc-200">
+                <span className="text-sm font-black leading-none">{quantity}</span>
+                <span className="text-[10px] text-zinc-500 font-bold uppercase leading-none pl-0.5">
+                  {isMultiDay ? "Total Hours" : "Hours"}
+                </span>
+              </div>
+              {isMultiDay && hoursPerDay > 0 && (
+                <div className="text-[9px] font-black text-black uppercase tracking-wider border border-black rounded-full px-2 py-0.5 bg-white whitespace-nowrap">
+                  {formattedHoursPerDay} Hrs Per Day
+                </div>
+              )}
             </div>
           ) : (
             <div
@@ -111,12 +178,19 @@ export function RateOption({
                 id === "movie_pkg" && "hidden",
               )}
               onClick={(e) => e.stopPropagation()}
+              onMouseDown={(e) => e.stopPropagation()}
             >
               <Input
                 type="number"
+                min={1}
                 value={quantity}
-                onChange={(e) => setQuantity(Number(e.target.value))}
-                className="h-5 w-8 text-center text-lg font-bold p-0 border-none bg-transparent focus-visible:ring-0 text-zinc-900 leading-none !shadow-none"
+                onChange={(e) => {
+                  const parsed = parseInt(e.target.value, 10);
+                  setQuantity(Number.isNaN(parsed) || parsed < 1 ? 1 : parsed);
+                }}
+                onClick={(e) => e.stopPropagation()}
+                onFocus={(e) => e.stopPropagation()}
+                className="h-5 w-10 text-center text-lg font-bold p-0 border-none bg-transparent focus-visible:ring-0 text-zinc-900 leading-none !shadow-none"
               />
               <span className="text-[9px] text-zinc-500 font-bold uppercase">
                 {inputLabel}

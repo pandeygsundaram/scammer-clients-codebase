@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   Aperture,
   Box,
@@ -18,7 +19,10 @@ import { serviceConfig } from "../../config/addStudio";
 import { StudioType } from "../../types/addStudio";
 import { cn } from "@/lib/utils";
 import { Calendar } from "lucide-react";
+
 export const BookingFormView = ({ services, studioType }: any) => {
+  const [isMultiDay, setIsMultiDay] = useState(false);
+
   const enabledServices = serviceConfig[studioType as StudioType].filter(
     (sc) => services[sc.key]?.enabled,
   );
@@ -136,14 +140,30 @@ export const BookingFormView = ({ services, studioType }: any) => {
                         Total Amt
                       </span>
                     </div>
-                    <div className="flex items-center gap-1 rounded-md border border-zinc-200 px-2 py-1 bg-zinc-50">
-                      <span className="text-[13px] font-semibold text-zinc-900">
-                        2
-                      </span>
-                      <span className="text-[9px] text-zinc-400 uppercase tracking-wider">
-                        Hours
-                      </span>
-                    </div>
+                    {isMultiDay ? (
+                      <div className="flex flex-col items-end gap-1.5 shrink-0">
+                        <div className="flex items-center gap-1 rounded-md border border-zinc-200 px-2 py-1 bg-zinc-50">
+                          <span className="text-[13px] font-semibold text-zinc-900">
+                            20
+                          </span>
+                          <span className="text-[9px] text-zinc-400 uppercase tracking-wider">
+                            Total Hours
+                          </span>
+                        </div>
+                        <div className="text-[9px] font-black text-black uppercase tracking-wider border border-black rounded-full px-2.5 py-0.5 bg-white whitespace-nowrap">
+                          5 HRS PER DAY
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="flex items-center gap-1 rounded-md border border-zinc-200 px-2 py-1 bg-zinc-50">
+                        <span className="text-[13px] font-semibold text-zinc-900">
+                          2
+                        </span>
+                        <span className="text-[9px] text-zinc-400 uppercase tracking-wider">
+                          Hours
+                        </span>
+                      </div>
+                    )}
                   </div>
                 </div>
               )}
@@ -232,26 +252,66 @@ export const BookingFormView = ({ services, studioType }: any) => {
               Requested Slot
             </p>
             <div className="flex items-center gap-1.5">
-              <span className="text-[10px] text-zinc-400">Multi-day</span>
-              <div className="w-7 h-[16px] rounded-full bg-zinc-200 relative cursor-default">
-                <div className="absolute left-[2px] top-[2px] h-[12px] w-[12px] rounded-full bg-white shadow-sm transition-all" />
+              <span className={cn("text-[10px] font-semibold", isMultiDay ? "text-zinc-900" : "text-zinc-400")}>
+                Multi-day
+              </span>
+              <div
+                onClick={() => setIsMultiDay(!isMultiDay)}
+                className={cn(
+                  "w-7 h-[16px] rounded-full relative cursor-pointer transition-all duration-200",
+                  isMultiDay ? "bg-zinc-950" : "bg-zinc-200"
+                )}
+              >
+                <div
+                  className={cn(
+                    "absolute top-[2px] h-[12px] w-[12px] rounded-full bg-white shadow-sm transition-all duration-200",
+                    isMultiDay ? "left-[14px]" : "left-[2px]"
+                  )}
+                />
               </div>
             </div>
           </div>
 
-          {/* Date */}
-          <div className="mb-2">
-            <p className="text-[9px] text-zinc-400 uppercase tracking-wider mb-1">
-              Date
-            </p>
-            <div className="flex items-center gap-2 rounded-lg border border-zinc-200 px-3 py-2 bg-white">
-              <CalendarDays className="h-3.5 w-3.5 text-zinc-400" />
-              <span className="text-[12px] text-zinc-700 flex-1">
-                11/12/2025
-              </span>
-              <Calendar className="h-3.5 w-3.5 text-zinc-300" />
+          {/* Date / Date range selection */}
+          {isMultiDay ? (
+            <div className="grid grid-cols-2 gap-2 mb-2">
+              <div>
+                <p className="text-[9px] text-zinc-400 uppercase tracking-wider mb-1">
+                  Start Date
+                </p>
+                <div className="flex items-center gap-2 rounded-lg border border-zinc-200 px-3 py-2 bg-white">
+                  <CalendarDays className="h-3.5 w-3.5 text-zinc-400 shrink-0" />
+                  <span className="text-[12px] text-zinc-700 flex-1 whitespace-nowrap">
+                    22 Jun 2026
+                  </span>
+                </div>
+              </div>
+              <div>
+                <p className="text-[9px] text-zinc-400 uppercase tracking-wider mb-1">
+                  End Date
+                </p>
+                <div className="flex items-center gap-2 rounded-lg border border-zinc-200 px-3 py-2 bg-white">
+                  <CalendarDays className="h-3.5 w-3.5 text-zinc-400 shrink-0" />
+                  <span className="text-[12px] text-zinc-700 flex-1 whitespace-nowrap">
+                    25 Jun 2026
+                  </span>
+                </div>
+              </div>
             </div>
-          </div>
+          ) : (
+            <div className="mb-2">
+              <p className="text-[9px] text-zinc-400 uppercase tracking-wider mb-1">
+                Date
+              </p>
+              <div className="flex items-center gap-2 rounded-lg border border-zinc-200 px-3 py-2 bg-white">
+                <CalendarDays className="h-3.5 w-3.5 text-zinc-400 shrink-0" />
+                <span className="text-[12px] text-zinc-700 flex-1">
+                  22 Jun 2026
+                </span>
+                <Calendar className="h-3.5 w-3.5 text-zinc-300 shrink-0" />
+              </div>
+            </div>
+          )}
 
           {/* Start / End time */}
           <div className="grid grid-cols-2 gap-2">
@@ -260,7 +320,7 @@ export const BookingFormView = ({ services, studioType }: any) => {
                 Start Time
               </p>
               <div className="flex items-center gap-1.5 rounded-lg border border-zinc-200 px-3 py-2 bg-white">
-                <Clock className="h-3 w-3 text-zinc-400" />
+                <Clock className="h-3 w-3 text-zinc-400 shrink-0" />
                 <span className="text-[12px] text-zinc-700 flex-1">
                   11:00 AM
                 </span>
@@ -271,9 +331,9 @@ export const BookingFormView = ({ services, studioType }: any) => {
                 End Time
               </p>
               <div className="flex items-center gap-1.5 rounded-lg border border-zinc-200 px-3 py-2 bg-white">
-                <Clock className="h-3 w-3 text-zinc-400" />
+                <Clock className="h-3 w-3 text-zinc-400 shrink-0" />
                 <span className="text-[12px] text-zinc-700 flex-1">
-                  01:00 PM
+                  {isMultiDay ? "04:00 PM" : "01:00 PM"}
                 </span>
               </div>
             </div>

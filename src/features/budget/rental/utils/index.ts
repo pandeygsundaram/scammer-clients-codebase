@@ -1,3 +1,137 @@
+import type { RentalListingCategory } from "../api";
+import { addDays } from "date-fns";
+import { DateRange } from "react-day-picker";
+import { findServiceRate } from "@/lib/rental/serviceRates";
+import {
+  findMixVariantEntry,
+  parseMixBillingMode,
+} from "@/lib/rental/mixMastering";
+
+/** UI tab id → producer rental-listing `category` query param */
+export const UI_CATEGORY_TO_API: Record<string, RentalListingCategory> = {
+  Studio: "studio",
+  Equipment: "equipment",
+  "Production Vehicle": "vehicle",
+  Location: "locations",
+  Props: "props",
+  Costume: "costumes",
+};
+
+/** API category code → UI tab / grouping label */
+export const API_CODE_TO_UI_TYPE: Record<string, string> = {
+  studio: "Studio",
+  equipment: "Equipment",
+  vehicle: "Production Vehicle",
+  locations: "Location",
+  props: "Props",
+  costumes: "Costume",
+};
+
+export function resolveListingCategory(item: {
+  category?: { code?: string; name?: string } | string;
+}): {
+  categoryCode: string;
+  type: string;
+  subType: string;
+  categoryName?: string;
+} {
+  const raw = item.category;
+  const categoryCode = (
+    typeof raw === "string" ? raw : (raw?.code ?? "")
+  ).toLowerCase();
+  const categoryName = typeof raw === "string" ? raw : (raw?.name ?? "");
+  const nameLower = categoryName.toLowerCase();
+
+  const type =
+    API_CODE_TO_UI_TYPE[categoryCode] ||
+    (nameLower.includes("studio") ? "Studio" : "") ||
+    (nameLower.includes("equipment") ? "Equipment" : "") ||
+    (nameLower.includes("vehicle") ? "Production Vehicle" : "") ||
+    (nameLower.includes("location") ? "Location" : "") ||
+    (nameLower.includes("prop") ? "Props" : "") ||
+    (nameLower.includes("costume") ? "Costume" : "") ||
+    categoryName.split(" ").slice(-1)[0] ||
+    "Studio";
+
+  const subType = categoryName.split(" ")[0] || "General";
+
+  return {
+    categoryCode,
+    type,
+    subType,
+    categoryName: categoryName || undefined,
+  };
+}
+
+export function parseRentalListingResponse(response: unknown): {
+  results: unknown[];
+  next: string | null;
+  count: number | null;
+} {
+  const res = response as Record<string, unknown>;
+  const data = res?.data as Record<string, unknown> | undefined;
+  const envelope =
+    data && Array.isArray(data.results) ? data : res;
+
+  const countRaw = envelope?.count ?? envelope?.total_count;
+  const count = typeof countRaw === "number" ? countRaw : null;
+
+  return {
+    results: (Array.isArray(envelope?.results) ? envelope.results : []) as unknown[],
+    next: (envelope?.links as { next?: string } | undefined)?.next ??
+      (typeof envelope?.next === "string" ? envelope.next : null),
+    count,
+  };
+}
+
+export function normalizeRateDiscounts(
+  rate: any,
+): Array<{ value: number; discount_percent: number; id?: string }> {
+  const raw = rate?.rate_type_discount || rate?.discounts || [];
+  return raw
+    .map((d: any) => ({
+      id: d.id,
+      value: Number(d.value ?? d.days ?? 0),
+      discount_percent: Number(d.discount_percent ?? d.percentOff ?? 0),
+    }))
+    .filter((d: { value: number; discount_percent: number }) => d.value > 0 && d.discount_percent > 0)
+    .sort((a: { value: number }, b: { value: number }) => b.value - a.value);
+}
+
+export const DEFAULT_REEL_DISCOUNT_TIERS = [
+  { value: 10, discount_percent: 20 },
+  { value: 7, discount_percent: 15 },
+  { value: 5, discount_percent: 10 },
+  { value: 3, discount_percent: 5 },
+];
+
+export function countBookingDays(
+  dateRange: DateRange | undefined,
+  selectedDays: number[],
+): number {
+  if (!dateRange?.from || !dateRange?.to) return 0;
+
+  let count = 0;
+  let curr = new Date(dateRange.from);
+  const end = new Date(dateRange.to);
+
+  while (curr <= end) {
+    const dayIndex = (curr.getDay() + 6) % 7;
+    if (selectedDays.includes(dayIndex)) count++;
+    curr = addDays(curr, 1);
+  }
+
+  return count;
+}
+
+export function calculateHoursPerDay(
+  totalHours: number,
+  bookingDayCount: number,
+): number {
+  if (bookingDayCount <= 0 || totalHours <= 0) return 0;
+  return totalHours / bookingDayCount;
+}
+
 export const calculateCommercials = (
   billingMode: string,
   serviceType: string,
@@ -21,9 +155,7 @@ export const calculateCommercials = (
   const hasDynamicRates = serviceRates && serviceRates.length > 0;
 
   if (hasDynamicRates) {
-    const selectedServiceRate = serviceRates.find(
-      (sr: any) => sr.service?.code === serviceType
-    );
+    const selectedServiceRate = findServiceRate(serviceRates, serviceType);
 
     const isBulk = billingMode === "movie_pkg" || billingMode === "bulk";
     const isFullSuite = serviceType === "full_suite";
@@ -33,21 +165,18 @@ export const calculateCommercials = (
     if (isFullSuite) {
       if (isAudio) {
         if (bundleItems.dubbing) {
-          const dubbingService = serviceRates.find(
-            (sr: any) => sr.service?.code === "voice_dialogue" || sr.service?.code === "dubbing"
-          );
+          const dubbingService = findServiceRate(serviceRates, "voice_dialogue")
+            ?? findServiceRate(serviceRates, "dubbing");
           baseCost += parseFloat(dubbingService?.full_movie_price || "0");
         }
         if (bundleItems.sfx) {
-          const sfxService = serviceRates.find(
-            (sr: any) => sr.service?.code === "sound_design" || sr.service?.code === "sfx"
-          );
+          const sfxService = findServiceRate(serviceRates, "sound_design")
+            ?? findServiceRate(serviceRates, "sfx");
           baseCost += parseFloat(sfxService?.full_movie_price || "0");
         }
         if (bundleItems.mixing) {
-          const mixingService = serviceRates.find(
-            (sr: any) => sr.service?.code === "mix_mastering" || sr.service?.code === "mixing"
-          );
+          const mixingService = findServiceRate(serviceRates, "mix_mastering")
+            ?? findServiceRate(serviceRates, "mixing");
           baseCost += parseFloat(mixingService?.full_movie_price || "0");
         }
         if (bundleItems.songs) {
@@ -55,48 +184,99 @@ export const calculateCommercials = (
         }
       } else if (isPost) {
         if (bundleItems.editing) {
-          const editingService = serviceRates.find(
-            (sr: any) => sr.service?.code === "editing"
-          );
+          const editingService = findServiceRate(serviceRates, "editing");
           baseCost += parseFloat(editingService?.full_movie_price || "0");
         }
         if (bundleItems.di) {
-          const diService = serviceRates.find(
-            (sr: any) => sr.service?.code === "di" || sr.service?.code === "mix_mastering"
-          );
+          const diService = findServiceRate(serviceRates, "di")
+            ?? findServiceRate(serviceRates, "mix_mastering");
           baseCost += parseFloat(diService?.full_movie_price || "0");
         }
       } else if (isVFX) {
-        const vfxService = serviceRates.find(
-          (sr: any) => sr.service?.code === "full_suite" || sr.service?.code === "vfx"
-        );
+        const vfxService = findServiceRate(serviceRates, "full_suite")
+          ?? findServiceRate(serviceRates, "vfx");
         baseCost += parseFloat(vfxService?.full_movie_price || "0");
       }
     } else if (selectedServiceRate) {
-      const activeRate = selectedServiceRate.rates?.find(
-        (r: any) => r.rate_type?.code === billingMode
-      );
-      if (activeRate) {
-        const price = parseFloat(activeRate.price || "0");
-        let discountPercent = 0;
-        if (activeRate.rate_type_discount && activeRate.rate_type_discount.length > 0) {
-          const applicableDiscounts = activeRate.rate_type_discount.filter(
-            (d: any) => quantity >= (d.value || 0)
+      const mixBilling = parseMixBillingMode(billingMode);
+
+      if (serviceType === "mix_mastering" && mixBilling) {
+        const variantEntry = findMixVariantEntry(
+          selectedServiceRate,
+          mixBilling.variantCode,
+        );
+
+        if (mixBilling.rateCode === "movie_pkg") {
+          baseCost = parseFloat(variantEntry?.full_movie_price || "0");
+        } else {
+          const activeRate = variantEntry?.rates?.find(
+            (r: any) => r.rate_type?.code === mixBilling.rateCode,
           );
-          if (applicableDiscounts.length > 0) {
-            const sortedDiscounts = [...applicableDiscounts].sort((a: any, b: any) => (b.value || 0) - (a.value || 0));
-            discountPercent = sortedDiscounts[0].discount_percent || 0;
+          if (activeRate) {
+            const price = parseFloat(activeRate.price || "0");
+            let discountPercent = 0;
+            const rateUnit = activeRate.rate_type?.unit;
+            let rateDiscounts = normalizeRateDiscounts(activeRate);
+            if (rateUnit === "reel" && rateDiscounts.length === 0) {
+              rateDiscounts = DEFAULT_REEL_DISCOUNT_TIERS;
+            }
+            if (rateDiscounts.length > 0) {
+              const applicableDiscounts = rateDiscounts.filter(
+                (d) => quantity >= (d.value || 0),
+              );
+              if (applicableDiscounts.length > 0) {
+                discountPercent = applicableDiscounts[0].discount_percent || 0;
+              }
+            }
+            const isFixed = activeRate.rate_type?.is_fixed;
+            baseCost =
+              price * (isFixed ? 1 : quantity) * (1 - discountPercent / 100);
           }
         }
-        const isFixed = activeRate.rate_type?.is_fixed;
-        baseCost = price * (isFixed ? 1 : quantity) * (1 - discountPercent / 100);
+      } else if (billingMode === "movie_pkg") {
+        const price = parseFloat(selectedServiceRate.full_movie_price || "0");
+        const isBulkHourly = ["voice_dialogue", "dubbing"].includes(serviceType);
+        baseCost = isBulkHourly ? price * quantity : price;
+      } else {
+        const activeRate = selectedServiceRate.rates?.find(
+          (r: any) => r.rate_type?.code === billingMode,
+        );
+        if (activeRate && billingMode !== "movie_pkg") {
+          const price = parseFloat(activeRate.price || "0");
+          let discountPercent = 0;
+          const rateUnit = activeRate.rate_type?.unit;
+          let rateDiscounts = normalizeRateDiscounts(activeRate);
+          if (rateUnit === "reel" && rateDiscounts.length === 0) {
+            rateDiscounts = DEFAULT_REEL_DISCOUNT_TIERS;
+          }
+          if (rateDiscounts.length > 0) {
+            const applicableDiscounts = rateDiscounts.filter(
+              (d) => quantity >= (d.value || 0),
+            );
+            if (applicableDiscounts.length > 0) {
+              discountPercent = applicableDiscounts[0].discount_percent || 0;
+            }
+          }
+          const isFixed = activeRate.rate_type?.is_fixed;
+          baseCost =
+            price * (isFixed ? 1 : quantity) * (1 - discountPercent / 100);
+        }
       }
     }
 
     // 2. Deliverables (Lab Charges) Calculation
-    if (selectedServiceRate?.service_deliverable) {
-      selectedServiceRate.service_deliverable.forEach((deliv: any) => {
-        if (outputFormats.includes(deliv.id)) {
+    const mixBilling = parseMixBillingMode(billingMode);
+    const mixVariantEntry =
+      serviceType === "mix_mastering" && mixBilling
+        ? findMixVariantEntry(selectedServiceRate, mixBilling.variantCode)
+        : null;
+    const deliverablesSource =
+      mixVariantEntry?.service_deliverable ||
+      selectedServiceRate?.service_deliverable;
+
+    if (deliverablesSource) {
+      deliverablesSource.forEach((deliv: any) => {
+        if (outputFormats.includes(deliv.id || deliv.name)) {
           let price = parseFloat(deliv.price || "0");
           if (applyDiscount) {
             const discountFactor = isFullSuite ? 0.5 : 0.7;

@@ -6,6 +6,7 @@ import {
   addStudio,
   deleteStudio,
   getServicesField,
+  getStudioBasicDetails,
   updateStudio,
   getViewBookings,
   getStates,

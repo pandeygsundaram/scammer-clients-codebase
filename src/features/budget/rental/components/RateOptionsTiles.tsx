@@ -16,7 +16,16 @@ import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import { DateRange } from "react-day-picker";
-import { SetStateAction } from "react";
+import { SetStateAction, useMemo } from "react";
+import { countBookingDays, DEFAULT_REEL_DISCOUNT_TIERS, normalizeRateDiscounts } from "../utils";
+import { findServiceRate } from "@/lib/rental/serviceRates";
+import {
+  buildMixBillingMode,
+  findMixVariantEntry,
+  parseMixBillingMode,
+  resolveVariantCode,
+  resolveVariantName,
+} from "@/lib/rental/mixMastering";
 
 type RateOptionsTilesProps = {
   serviceType: string;
@@ -92,12 +101,29 @@ export const RateOptionsTiles = ({
   const serviceRates = productDetails?.details?.assets_details?.service_rates;
   const hasDynamicRates = serviceRates && serviceRates.length > 0;
 
-  const selectedServiceRate = serviceRates?.find(
-    (sr: any) => sr.service?.code === serviceType
-  );
+  const selectedServiceRate = findServiceRate(serviceRates, serviceType);
+  const mixVariantEntries = selectedServiceRate?.variant || [];
+  const hasMixVariantRates =
+    hasDynamicRates &&
+    serviceType === "mix_mastering" &&
+    mixVariantEntries.length > 0;
+  const parsedMixBilling = parseMixBillingMode(billingMode);
   const activeRate = selectedServiceRate?.rates?.find(
     (r: any) => r.rate_type?.code === billingMode
   );
+
+  const bookingDayCount = useMemo(
+    () => (isMultiDay ? countBookingDays(dateRange, selectedDays) : 0),
+    [isMultiDay, dateRange, selectedDays],
+  );
+
+  const getQuantityInputLabel = (unit: string) => {
+    if (unit === "hour") return "Hours";
+    if (unit === "day") return "Days";
+    if (unit === "minute" || unit === "min") return "Minutes";
+    if (unit === "reel") return "Reels";
+    return "Qty";
+  };
 
   return (
     <div className="space-y-2">
@@ -114,8 +140,8 @@ export const RateOptionsTiles = ({
               <>
                 <BundleOption
                   label="Dubbing Suite"
-                  sub={`Complete Package (${serviceRates.find((sr: any) => sr.service?.code === "voice_dialogue" || sr.service?.code === "dubbing")?.full_movie_hour || "200"} Hrs)`}
-                  price={parseFloat(serviceRates.find((sr: any) => sr.service?.code === "voice_dialogue" || sr.service?.code === "dubbing")?.full_movie_price || "0")}
+                  sub={`Complete Package (${findServiceRate(serviceRates, "voice_dialogue")?.full_movie_hour || findServiceRate(serviceRates, "dubbing")?.full_movie_hour || "200"} Hrs)`}
+                  price={parseFloat(findServiceRate(serviceRates, "voice_dialogue")?.full_movie_price || findServiceRate(serviceRates, "dubbing")?.full_movie_price || "0")}
                   checked={bundleItems.dubbing}
                   onCheckedChange={(c: boolean) =>
                     setBundleItems((prev) => ({ ...prev, dubbing: c }))
@@ -133,7 +159,7 @@ export const RateOptionsTiles = ({
                 <BundleOption
                   label="Sound Design (SFX)"
                   sub="Feature Length Package"
-                  price={parseFloat(serviceRates.find((sr: any) => sr.service?.code === "sound_design" || sr.service?.code === "sfx")?.full_movie_price || "0")}
+                  price={parseFloat(findServiceRate(serviceRates, "sound_design")?.full_movie_price || findServiceRate(serviceRates, "sfx")?.full_movie_price || "0")}
                   checked={bundleItems.sfx}
                   onCheckedChange={(c: boolean) =>
                     setBundleItems((prev) => ({ ...prev, sfx: c }))
@@ -148,7 +174,7 @@ export const RateOptionsTiles = ({
                         ? "7.1 Surround"
                         : "Dolby Atmos") + " Package"
                   }
-                  price={parseFloat(serviceRates.find((sr: any) => sr.service?.code === "mix_mastering" || sr.service?.code === "mixing")?.full_movie_price || "0")}
+                  price={parseFloat(findServiceRate(serviceRates, "mix_mastering")?.full_movie_price || findServiceRate(serviceRates, "mixing")?.full_movie_price || "0")}
                   checked={bundleItems.mixing}
                   onCheckedChange={(c: boolean) =>
                     setBundleItems((prev) => ({ ...prev, mixing: c }))
@@ -182,7 +208,7 @@ export const RateOptionsTiles = ({
                 <BundleOption
                   label="Offline Editing"
                   sub="Complete Feature Package"
-                  price={parseFloat(serviceRates.find((sr: any) => sr.service?.code === "editing")?.full_movie_price || "0")}
+                  price={parseFloat(findServiceRate(serviceRates, "editing")?.full_movie_price || "0")}
                   checked={bundleItems.editing}
                   onCheckedChange={(c: boolean) =>
                     setBundleItems((prev) => ({ ...prev, editing: c }))
@@ -191,7 +217,7 @@ export const RateOptionsTiles = ({
                 <BundleOption
                   label="DI & Colour Grading"
                   sub="Complete Feature Package"
-                  price={parseFloat(serviceRates.find((sr: any) => sr.service?.code === "di" || sr.service?.code === "mix_mastering")?.full_movie_price || "0")}
+                  price={parseFloat(findServiceRate(serviceRates, "di")?.full_movie_price || findServiceRate(serviceRates, "mix_mastering")?.full_movie_price || "0")}
                   checked={bundleItems.di}
                   onCheckedChange={(c: boolean) =>
                     setBundleItems((prev) => ({ ...prev, di: c }))
@@ -202,7 +228,148 @@ export const RateOptionsTiles = ({
           </div>
         )}
 
-        {hasDynamicRates && serviceType !== "full_suite" && (() => {
+        {hasMixVariantRates && (
+          <Accordion
+            type="single"
+            collapsible
+            defaultValue={
+              parsedMixBilling?.variantCode ||
+              resolveVariantCode(mixVariantEntries[0]) ||
+              undefined
+            }
+            className="space-y-3"
+          >
+            {mixVariantEntries.map((variantEntry: any) => {
+              const variantCode = resolveVariantCode(variantEntry);
+              if (!variantCode) return null;
+
+              const variantName = resolveVariantName(variantEntry);
+              const variantRates = variantEntry.rates || [];
+              const fullMoviePrice = parseFloat(
+                variantEntry.full_movie_price || "0",
+              );
+              const isVariantActive = billingMode.startsWith(`${variantCode}|`);
+
+              return (
+                <AccordionItem
+                  key={variantEntry.id || variantCode}
+                  value={variantCode}
+                  className="group rounded-xl border border-zinc-200 bg-white overflow-hidden data-[state=open]:border-zinc-300 data-[state=open]:shadow-sm"
+                >
+                  <AccordionTrigger className="px-4 py-3 hover:bg-zinc-50 hover:no-underline">
+                    <div className="flex items-center gap-2">
+                      <Label className="text-sm font-black text-zinc-800 uppercase tracking-wide cursor-pointer pointer-events-none">
+                        {variantName.replace(" Mix", "")}
+                      </Label>
+                      {isVariantActive && (
+                        <Badge
+                          variant="secondary"
+                          className="h-5 text-[10px] px-1.5 bg-emerald-100 text-emerald-700 hover:bg-emerald-100 border-emerald-200"
+                        >
+                          Active
+                        </Badge>
+                      )}
+                    </div>
+                  </AccordionTrigger>
+                  <AccordionContent className="px-3 pb-3 pt-1 bg-zinc-50/50 border-t border-zinc-100">
+                    <div className="space-y-1">
+                      {variantRates.map((rate: any) => {
+                        const rateCode = rate.rate_type?.code;
+                        if (!rateCode) return null;
+
+                        const price = parseFloat(rate.price || "0");
+                        const unit = rate.rate_type?.unit;
+                        const isFixed = rate.rate_type?.is_fixed;
+                        const isQuantifiable = [
+                          "hour",
+                          "day",
+                          "minute",
+                          "min",
+                          "reel",
+                        ].includes(unit);
+                        const normalizedDiscounts = normalizeRateDiscounts(rate);
+                        const discountsForRate =
+                          unit === "reel" && normalizedDiscounts.length === 0
+                            ? DEFAULT_REEL_DISCOUNT_TIERS
+                            : normalizedDiscounts;
+                        const billingId = buildMixBillingMode(
+                          variantCode,
+                          rateCode,
+                        );
+
+                        return (
+                          <div key={rate.id || billingId} className="space-y-2">
+                            <RateOption
+                              id={billingId}
+                              label={rate.rate_type?.name || rateCode}
+                              price={price}
+                              unit={isFixed ? "fixed" : `/ ${unit}`}
+                              selected={billingMode}
+                              onSelect={setBillingMode}
+                              showInput={isQuantifiable}
+                              quantity={quantity}
+                              setQuantity={setQuantity}
+                              inputLabel={getQuantityInputLabel(unit)}
+                              discounts={discountsForRate}
+                              rateUnit={unit}
+                              isMultiDay={isMultiDay}
+                              bookingDayCount={bookingDayCount}
+                            />
+                            {billingMode === billingId &&
+                              unit === "reel" &&
+                              discountsForRate.length > 0 && (
+                                <div className="mt-3 bg-zinc-50 p-3 rounded-xl border border-zinc-100">
+                                  <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest block mb-2">
+                                    Duration Discounts
+                                  </span>
+                                  <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
+                                    {[...discountsForRate]
+                                      .sort((a, b) => a.value - b.value)
+                                      .map((tier: any) => (
+                                        <div
+                                          key={
+                                            tier.id ??
+                                            `${tier.value}-${tier.discount_percent}`
+                                          }
+                                          className="flex-shrink-0 bg-white border border-zinc-200 rounded-lg p-2 min-w-[70px] flex flex-col items-center justify-center text-center"
+                                        >
+                                          <span className="text-sm font-bold text-[#4880FF]">
+                                            {tier.discount_percent}% Off
+                                          </span>
+                                          <span className="text-zinc-500 font-medium uppercase text-[10px]">
+                                            {tier.value}+ Reels
+                                          </span>
+                                        </div>
+                                      ))}
+                                  </div>
+                                </div>
+                              )}
+                          </div>
+                        );
+                      })}
+                      {fullMoviePrice > 0 && (
+                        <RateOption
+                          id={buildMixBillingMode(variantCode, "movie_pkg")}
+                          label="Full Movie Pkg"
+                          price={fullMoviePrice}
+                          unit="fixed"
+                          selected={billingMode}
+                          onSelect={setBillingMode}
+                          showInput={false}
+                        />
+                      )}
+                    </div>
+                  </AccordionContent>
+                </AccordionItem>
+              );
+            })}
+          </Accordion>
+        )}
+
+        {hasDynamicRates &&
+          serviceType !== "full_suite" &&
+          !hasMixVariantRates &&
+          (() => {
           // Deduplicate rates by rate_type?.code, preferring the one with discounts
           const uniqueRatesMap = new Map();
           selectedServiceRate?.rates?.forEach((rate: any) => {
@@ -220,13 +387,30 @@ export const RateOptionsTiles = ({
             }
           });
           const uniqueRates = Array.from(uniqueRatesMap.values());
+          const fullMoviePrice = parseFloat(
+            selectedServiceRate?.full_movie_price || "0",
+          );
+          const isBulkHourlyMoviePkg = [
+            "voice_dialogue",
+            "dubbing",
+          ].includes(serviceType);
 
-          return uniqueRates?.map((rate: any) => {
+          return (
+            <>
+              {uniqueRates?.map((rate: any) => {
             const rateCode = rate.rate_type?.code;
             const rateName = rate.rate_type?.name;
             const price = parseFloat(rate.price || "0");
             const unit = rate.rate_type?.unit;
             const isFixed = rate.rate_type?.is_fixed;
+            const isQuantifiable = ["hour", "day", "minute", "min", "reel"].includes(
+              unit,
+            );
+            const normalizedDiscounts = normalizeRateDiscounts(rate);
+            const discountsForRate =
+              unit === "reel" && normalizedDiscounts.length === 0
+                ? DEFAULT_REEL_DISCOUNT_TIERS
+                : normalizedDiscounts;
 
             return (
               <div key={rate.id} className="space-y-2">
@@ -237,18 +421,14 @@ export const RateOptionsTiles = ({
                   unit={isFixed ? "fixed" : `/ ${unit}`}
                   selected={billingMode}
                   onSelect={setBillingMode}
-                  showInput={!isFixed}
+                  showInput={isQuantifiable}
                   quantity={quantity}
                   setQuantity={setQuantity}
-                  inputLabel={
-                    unit === "hour"
-                      ? "Hours"
-                      : unit === "day"
-                        ? "Days"
-                        : unit === "minute" || unit === "min"
-                          ? "Mins"
-                          : "Qty"
-                  }
+                  inputLabel={getQuantityInputLabel(unit)}
+                  discounts={discountsForRate}
+                  rateUnit={unit}
+                  isMultiDay={isMultiDay}
+                  bookingDayCount={bookingDayCount}
                 />
                 
                 {/* If hourly is selected, show Requested Slot */}
@@ -417,129 +597,28 @@ export const RateOptionsTiles = ({
                   </div>
                 )}
 
-                {/* If daily is selected, show Requested Slot */}
-                {billingMode === rateCode && unit === "day" && (
-                  <div className="ml-1 pl-4 border-l-2 border-zinc-100 my-2 space-y-2">
-                    <div className="flex items-center justify-between">
-                      <Label className="text-[10px] text-zinc-500 font-bold uppercase">
-                        Requested Slot
-                      </Label>
-                      <div className="flex items-center gap-2">
-                        <Label
-                          onClick={() => setIsMultiDay(false)}
-                          className={cn(
-                            "text-[10px] font-medium cursor-pointer transition-colors",
-                            !isMultiDay ? "text-zinc-900" : "text-zinc-400",
-                          )}
-                        >
-                          Single Day
-                        </Label>
-                        <Switch
-                          id="multi-day-dynamic-day"
-                          checked={isMultiDay}
-                          onCheckedChange={setIsMultiDay}
-                          className="scale-75 origin-center"
-                        />
-                        <Label
-                          htmlFor="multi-day-dynamic-day"
-                          className={cn(
-                            "text-[10px] font-medium cursor-pointer transition-colors",
-                            isMultiDay ? "text-zinc-900" : "text-zinc-400",
-                          )}
-                        >
-                          Multi Day
-                        </Label>
-                      </div>
-                    </div>
 
-                    {isMultiDay ? (
-                      <div className="grid grid-cols-2 gap-2">
-                        <div>
-                          <Label className="text-[10px] text-zinc-500 font-bold uppercase mb-1 block">
-                            Start Date
-                          </Label>
-                          <DatePicker
-                            value={
-                              dateRange?.from
-                                ? format(dateRange.from, "yyyy-MM-dd")
-                                : ""
-                            }
-                            onChange={(dateStr) => {
-                              const fromDate = dateStr ? new Date(dateStr + "T00:00:00") : undefined;
-                              setDateRange((prev) => ({
-                                from: fromDate,
-                                to: prev?.to && fromDate && prev.to >= fromDate ? prev.to : fromDate,
-                              }));
-                            }}
-                            minDate={format(new Date(), "yyyy-MM-dd")}
-                          />
-                        </div>
-                        <div>
-                          <Label className="text-[10px] text-zinc-500 font-bold uppercase mb-1 block">
-                            End Date
-                          </Label>
-                          <DatePicker
-                            value={
-                              dateRange?.to
-                                ? format(dateRange.to, "yyyy-MM-dd")
-                                : ""
-                            }
-                            onChange={(dateStr) => {
-                              const toDate = dateStr ? new Date(dateStr + "T00:00:00") : undefined;
-                              setDateRange((prev) => ({
-                                from: prev?.from,
-                                to: toDate && prev?.from && toDate >= prev.from ? toDate : prev?.from,
-                              }));
-                            }}
-                            minDate={
-                              dateRange?.from
-                                ? format(dateRange.from, "yyyy-MM-dd")
-                                : format(new Date(), "yyyy-MM-dd")
-                            }
-                          />
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="grid grid-cols-2 gap-2">
-                        <div className="col-span-2">
-                          <Label className="text-[10px] text-zinc-500 font-bold uppercase">
-                            Date
-                          </Label>
-                          <DatePicker
-                            value={
-                              dateRange?.from
-                                ? format(dateRange.from, "yyyy-MM-dd")
-                                : ""
-                            }
-                            onChange={(dateStr) => {
-                              const d = dateStr ? new Date(dateStr + "T00:00:00") : undefined;
-                              setDateRange({ from: d, to: d });
-                            }}
-                            minDate={format(new Date(), "yyyy-MM-dd")}
-                          />
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {/* If daily is selected, show discounts */}
-                {billingMode === rateCode && rate.rate_type_discount && rate.rate_type_discount.length > 0 && (
+                {/* Duration discounts for day shift and per reel */}
+                {billingMode === rateCode &&
+                  (unit === "day" || unit === "reel") &&
+                  discountsForRate.length > 0 && (
                   <div className="mt-3 bg-zinc-50 p-3 rounded-xl border border-zinc-100">
                     <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest block mb-2">
                       Duration Discounts
                     </span>
                     <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
-                      {rate.rate_type_discount.map((tier: any) => (
+                      {[...discountsForRate]
+                        .sort((a, b) => a.value - b.value)
+                        .map((tier: any) => (
                         <div
-                          key={tier.id}
+                          key={tier.id ?? `${tier.value}-${tier.discount_percent}`}
                           className="flex-shrink-0 bg-white border border-zinc-200 rounded-lg p-2 min-w-[70px] flex flex-col items-center justify-center text-center"
                         >
                           <span className="text-sm font-bold text-[#4880FF]">
                             {tier.discount_percent}% Off
                           </span>
                           <span className="text-zinc-500 font-medium uppercase text-[10px]">
-                            {tier.value}+ {unit}s
+                            {tier.value}+ {unit === "reel" ? "Reels" : "Days"}
                           </span>
                         </div>
                       ))}
@@ -548,7 +627,23 @@ export const RateOptionsTiles = ({
                 )}
               </div>
             );
-          });
+          })}
+              {fullMoviePrice > 0 && (
+                <RateOption
+                  id="movie_pkg"
+                  label="Full Movie Package"
+                  price={fullMoviePrice}
+                  unit={isBulkHourlyMoviePkg ? "/ hr (bulk)" : "fixed"}
+                  selected={billingMode}
+                  onSelect={setBillingMode}
+                  showInput={isBulkHourlyMoviePkg}
+                  quantity={quantity}
+                  setQuantity={setQuantity}
+                  inputLabel="Bulk Hours"
+                />
+              )}
+            </>
+          );
         })()}
 
         {/* STATIC FALLBACK LOGIC */}
@@ -643,6 +738,8 @@ export const RateOptionsTiles = ({
               quantity={quantity}
               setQuantity={setQuantity}
               inputLabel="Hours"
+              isMultiDay={isMultiDay}
+              bookingDayCount={bookingDayCount}
             />
             {billingMode === "hourly" && (
               <div className="ml-1 pl-4 border-l-2 border-zinc-100 my-2 space-y-2">
@@ -895,108 +992,6 @@ export const RateOptionsTiles = ({
             />
             {billingMode === "daily" && (
               <div className="space-y-3">
-                <div className="ml-1 pl-4 border-l-2 border-zinc-100 my-2 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <Label className="text-[10px] text-zinc-500 font-bold uppercase">
-                      Requested Slot
-                    </Label>
-                    <div className="flex items-center gap-2">
-                      <Label
-                        onClick={() => setIsMultiDay(false)}
-                        className={cn(
-                          "text-[10px] font-medium cursor-pointer transition-colors",
-                          !isMultiDay ? "text-zinc-900" : "text-zinc-400",
-                        )}
-                      >
-                        Single Day
-                      </Label>
-                      <Switch
-                        id="multi-day-dub-daily"
-                        checked={isMultiDay}
-                        onCheckedChange={setIsMultiDay}
-                        className="scale-75 origin-center"
-                      />
-                      <Label
-                        htmlFor="multi-day-dub-daily"
-                        className={cn(
-                          "text-[10px] font-medium cursor-pointer transition-colors",
-                          isMultiDay ? "text-zinc-900" : "text-zinc-400",
-                        )}
-                      >
-                        Multi Day
-                      </Label>
-                    </div>
-                  </div>
-
-                  {isMultiDay ? (
-                    <div className="grid grid-cols-2 gap-2">
-                      <div>
-                        <Label className="text-[10px] text-zinc-500 font-bold uppercase mb-1 block">
-                          Start Date
-                        </Label>
-                        <DatePicker
-                          value={
-                            dateRange?.from
-                              ? format(dateRange.from, "yyyy-MM-dd")
-                              : ""
-                          }
-                          onChange={(dateStr) => {
-                            const fromDate = dateStr ? new Date(dateStr + "T00:00:00") : undefined;
-                            setDateRange((prev) => ({
-                              from: fromDate,
-                              to: prev?.to && fromDate && prev.to >= fromDate ? prev.to : fromDate,
-                            }));
-                          }}
-                          minDate={format(new Date(), "yyyy-MM-dd")}
-                        />
-                      </div>
-                      <div>
-                        <Label className="text-[10px] text-zinc-500 font-bold uppercase mb-1 block">
-                          End Date
-                        </Label>
-                        <DatePicker
-                          value={
-                            dateRange?.to
-                              ? format(dateRange.to, "yyyy-MM-dd")
-                              : ""
-                          }
-                          onChange={(dateStr) => {
-                            const toDate = dateStr ? new Date(dateStr + "T00:00:00") : undefined;
-                            setDateRange((prev) => ({
-                              from: prev?.from,
-                              to: toDate && prev?.from && toDate >= prev.from ? toDate : prev?.from,
-                            }));
-                          }}
-                          minDate={
-                            dateRange?.from
-                              ? format(dateRange.from, "yyyy-MM-dd")
-                              : format(new Date(), "yyyy-MM-dd")
-                          }
-                        />
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="grid grid-cols-2 gap-2">
-                      <div className="col-span-2">
-                        <Label className="text-[10px] text-zinc-500 font-bold uppercase">
-                          Date
-                        </Label>
-                        <DatePicker
-                          value={
-                            dateRange?.from
-                              ? format(dateRange.from, "yyyy-MM-dd")
-                              : ""
-                          }
-                          onChange={(dateStr) => {
-                            const d = dateStr ? new Date(dateStr + "T00:00:00") : undefined;
-                            setDateRange({ from: d, to: d });
-                          }}
-                          minDate={format(new Date(), "yyyy-MM-dd")}
-                        />
-                      </div>
-                    </div>
-                  )}
-                </div>
 
                 <div className="mt-3 bg-zinc-50 p-3 rounded-xl border border-zinc-100">
                   <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest block mb-2">
@@ -1005,7 +1000,7 @@ export const RateOptionsTiles = ({
                   <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
                     {[
                       { label: "3+ Days", value: "5%" },
-                      { label: "7+ Days", value: "10%" },
+                      { label: "5+ Days", value: "10%" },
                       { label: "10+ Days", value: "15%" },
                       { label: "15+ Days", value: "20%" },
                       { label: "30+ Days", value: "25%" },
@@ -1323,6 +1318,8 @@ export const RateOptionsTiles = ({
               quantity={quantity}
               setQuantity={setQuantity}
               inputLabel="Hours"
+              isMultiDay={isMultiDay}
+              bookingDayCount={bookingDayCount}
             />
             {billingMode === "hourly" && (
               <div className="ml-1 pl-4 border-l-2 border-zinc-100 my-2 space-y-2">

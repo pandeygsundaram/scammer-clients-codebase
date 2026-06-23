@@ -60,6 +60,12 @@ import {
 import { BookingDialog } from "./BookingDialog";
 import { audioSpecsGrid, getDetails } from "../config";
 import { calculateCommercials } from "../utils";
+import { findServiceRate, pickBestServiceRates, resolveServiceRateCode } from "@/lib/rental/serviceRates";
+import {
+  buildMixBillingMode,
+  parseMixBillingMode,
+  resolveVariantCode,
+} from "@/lib/rental/mixMastering";
 import { ProducerAndProjectInfo } from "./ProduceAndProjectInfo";
 import { DynamicServicesRequired } from "./DynamicServicesRequired";
 import { StudioRateReference } from "./StudioRateReference";
@@ -107,7 +113,7 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
   const hasDynamicRates = serviceRates && serviceRates.length > 0;
 
   const selectedServiceRate = useMemo(() => {
-    return serviceRates?.find((sr: any) => sr.service?.code === serviceType);
+    return findServiceRate(serviceRates, serviceType);
   }, [serviceRates, serviceType]);
 
   const activeRate = useMemo(() => {
@@ -166,6 +172,23 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
     }
   }, [isHourlyBilling, isDailyBilling, isMultiDay, dateRange, timeSlot, selectedDays]);
 
+  const prevBillingServiceRef = useRef({ billingMode, serviceType });
+  useEffect(() => {
+    const unit = activeRate?.rate_type?.unit;
+    const prev = prevBillingServiceRef.current;
+    const modeChanged =
+      prev.billingMode !== billingMode || prev.serviceType !== serviceType;
+    prevBillingServiceRef.current = { billingMode, serviceType };
+
+    if (
+      hasDynamicRates &&
+      modeChanged &&
+      (unit === "minute" || unit === "min" || unit === "reel")
+    ) {
+      setQuantity(1);
+    }
+  }, [billingMode, serviceType, activeRate, hasDynamicRates]);
+
   // Gallery State
   const [selectedImage, setSelectedImage] = useState(0);
 
@@ -203,8 +226,8 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
   const [bookingSuccess, setBookingSuccess] = useState(false);
   const [discountAmount, setDiscountAmount] = useState(0);
 
-  const isAudio = product.subType === "Recording";
-  const isDI = product.subType === "DI/Color";
+  const isAudio = product.subType === "Recording" || product.subType === "Audio";
+  const isDI = product.subType === "DI/Color" || product.subType === "DI";
   const isPost =
     product.subType === "Editing" ||
     isDI ||
@@ -283,13 +306,26 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
     
     if (productDetails && lastInitializedProductIdRef.current !== product.id) {
       if (serviceRates && serviceRates.length > 0) {
-        const firstService = serviceRates[0];
-        const firstServiceCode = firstService?.service?.code;
+        const firstService = pickBestServiceRates(serviceRates)[0] || serviceRates[0];
+        const firstServiceCode = resolveServiceRateCode(firstService);
         if (firstServiceCode) {
           setServiceType(firstServiceCode);
-          const firstRateCode = firstService?.rates?.[0]?.rate_type?.code;
-          if (firstRateCode) {
-            setBillingMode(firstRateCode);
+
+          if (
+            firstServiceCode === "mix_mastering" &&
+            firstService?.variant?.length
+          ) {
+            const firstVariant = firstService.variant[0];
+            const variantCode = resolveVariantCode(firstVariant);
+            const firstRateCode = firstVariant?.rates?.[0]?.rate_type?.code;
+            if (variantCode && firstRateCode) {
+              setBillingMode(buildMixBillingMode(variantCode, firstRateCode));
+            }
+          } else {
+            const firstRateCode = firstService?.rates?.[0]?.rate_type?.code;
+            if (firstRateCode) {
+              setBillingMode(firstRateCode);
+            }
           }
         }
       } else {
@@ -317,11 +353,26 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
     const latestDetails = productDetailsRef.current;
     const serviceRates = latestDetails?.details?.assets_details?.service_rates;
     if (serviceRates && serviceRates.length > 0) {
-      const activeService = serviceRates.find((sr: any) => sr.service?.code === serviceType);
-      if (activeService && activeService.rates && activeService.rates.length > 0) {
-        const firstRateCode = activeService.rates[0]?.rate_type?.code;
-        if (firstRateCode) {
-          setBillingMode(firstRateCode);
+      const activeService = findServiceRate(serviceRates, serviceType);
+      if (activeService) {
+        if (serviceType === "mix_mastering" && activeService.variant?.length) {
+          const parsedMix = parseMixBillingMode(billingMode);
+          if (!parsedMix) {
+            const firstVariant = activeService.variant[0];
+            const variantCode = resolveVariantCode(firstVariant);
+            const firstRateCode = firstVariant?.rates?.[0]?.rate_type?.code;
+            if (variantCode && firstRateCode) {
+              setBillingMode(buildMixBillingMode(variantCode, firstRateCode));
+            }
+          }
+        } else if (activeService.rates && activeService.rates.length > 0) {
+          const parsedMix = parseMixBillingMode(billingMode);
+          if (!parsedMix) {
+            const firstRateCode = activeService.rates[0]?.rate_type?.code;
+            if (firstRateCode) {
+              setBillingMode(firstRateCode);
+            }
+          }
         }
       }
     } else {

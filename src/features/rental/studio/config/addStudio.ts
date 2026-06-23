@@ -682,8 +682,8 @@ export const formSections = [
     label: "Payment & Services",
     icon: CreditCard,
     description:
-      "Configure pricing for each service. Options include Hourly Rate, Daily Rate (with shift duration pills: 8/12/24hrs or custom), Volume Discounts, and Full Package pricing. Mix & Mastering has per-format rate cards.",
-    tip: "The 'Daily Rate' card lets you pick a shift duration (8hrs, 12hrs, 24hrs, or custom). For Mix & Mastering, each format (5.1, 7.1, Atmos) gets its own pricing card.",
+      "Configure pricing for each service. Options include Hourly Rate, Daily Rate (with shift duration pills: 8/24hrs or custom), Volume Discounts, and Full Package pricing. Mix & Mastering has per-format rate cards.",
+    tip: "The 'Daily Rate' card lets you pick a shift duration (8hrs, 24hrs, or custom). For Mix & Mastering, each format (5.1, 7.1, Atmos) gets its own pricing card.",
   },
   {
     id: "policies",

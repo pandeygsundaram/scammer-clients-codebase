@@ -23,6 +23,14 @@ import {
   buildSectionsFromConfig,
   buildServiceConfig,
 } from "../../utils/addStudio";
+import {
+  pickBestServiceRates,
+  resolveServiceRateCode,
+} from "@/lib/rental/serviceRates";
+import {
+  VARIANT_CODE_TO_MIX_FORMAT_ID,
+  resolveVariantCode,
+} from "@/lib/rental/mixMastering";
 import { cn } from "@/lib/utils";
 import { Separator } from "@/components/ui/separator";
 import { Eye, EyeOff, Save } from "lucide-react";
@@ -163,8 +171,8 @@ export const AddStudioPanel = ({
 
       // If subTypes is empty, fallback to active service codes from service_rates
       if (mappedSubTypes.length === 0 && serviceRates.length > 0) {
-        serviceRates.forEach((sr: any) => {
-          const code = sr.service?.code || sr.service?.name;
+        pickBestServiceRates(serviceRates).forEach((sr: any) => {
+          const code = resolveServiceRateCode(sr);
           if (code) {
             const mapped = mapServiceToSubType(code);
             if (mapped && !mappedSubTypes.includes(mapped)) {
@@ -173,7 +181,6 @@ export const AddStudioPanel = ({
           }
         });
       }
-      setSubType(mappedSubTypes);
 
       // Policies mapping
       const policiesVal = editingStudio?.rental_item?.policies || editingStudio?.policies || [];
@@ -272,48 +279,121 @@ export const AddStudioPanel = ({
 
       // Services / pricing mapping
       const initialServices = buildServiceConfig(studioType);
-      serviceRates.forEach((sr: any) => {
-        const code = sr.service?.code;
+      pickBestServiceRates(serviceRates).forEach((sr: any) => {
+        const code = resolveServiceRateCode(sr);
         if (code && initialServices[code]) {
-          const rates = sr.rates || [];
-          const hourlyRateObj = rates.find((r: any) => r.rate_type?.unit === "hour");
-          const dayShiftRateObj = rates.find((r: any) => r.rate_type?.unit === "day");
-          const perMinuteRateObj = rates.find((r: any) => r.rate_type?.unit === "minute");
-          const perReelRateObj = rates.find((r: any) => r.rate_type?.unit === "reel");
+          if (code === "mix_mastering" && initialServices[code].rateType === "mix_master") {
+            const mixFormats = (initialServices[code].mixFormats || []).map(
+              (format) => ({ ...format }),
+            );
+            let hasEnabledFormat = false;
 
-          // Map discount tiers from the first rate type (usually hourly)
-          const firstRateObj = rates[0];
-          const discountsVal = firstRateObj?.rate_type_discount || firstRateObj?.discounts || [];
-          const volumeDiscountTiers = discountsVal.map((d: any) => ({
-            id: d.id || crypto.randomUUID(),
-            days: String(d.value || ""),
-            percentOff: String(d.discount_percent || ""),
-          }));
+            (sr.variant || []).forEach((variantEntry: any) => {
+              const variantCode = resolveVariantCode(variantEntry);
+              const formatId = variantCode
+                ? VARIANT_CODE_TO_MIX_FORMAT_ID[variantCode]
+                : undefined;
+              if (!formatId) return;
 
-          const deliverablesVal = sr.service_deliverable || sr.deliverables || [];
-          const deliverables = deliverablesVal.map((d: any) => ({
-            id: d.id || crypto.randomUUID(),
-            heading: d.name || d.heading || "",
-            description: d.description || "",
-            price: String(d.price || ""),
-            isEditing: false,
-          }));
+              const formatIndex = mixFormats.findIndex((f) => f.id === formatId);
+              if (formatIndex < 0) return;
 
-          initialServices[code] = {
-            ...initialServices[code],
-            enabled: true,
-            // serviceId: sr.service?.id,
-            hourlyRate: hourlyRateObj ? String(hourlyRateObj.price || "") : "",
-            dayShiftRate: dayShiftRateObj ? String(dayShiftRateObj.price || "") : "",
-            perMinuteRate: perMinuteRateObj ? String(perMinuteRateObj.price || "") : "",
-            perReelRate: perReelRateObj ? String(perReelRateObj.price || "") : "",
-            fullPackageMaxDuration: String(sr.full_movie_hour || ""),
-            fullPackagePrice: String(sr.full_movie_price || ""),
-            volumeDiscountTiers,
-            deliverables,
-          };
+              const rates = variantEntry.rates || [];
+              const perMinuteRateObj = rates.find(
+                (r: any) => r.rate_type?.unit === "minute",
+              );
+              const perReelRateObj = rates.find(
+                (r: any) => r.rate_type?.unit === "reel",
+              );
+              const discountsVal =
+                perReelRateObj?.rate_type_discount ||
+                perReelRateObj?.discounts ||
+                [];
+              const volumeDiscountTiers = discountsVal.map((d: any) => ({
+                id: d.id || crypto.randomUUID(),
+                quantity: String(d.value || ""),
+                unit: "reels" as const,
+                percentOff: String(d.discount_percent || ""),
+              }));
+              const deliverablesVal =
+                variantEntry.service_deliverable || variantEntry.deliverables || [];
+              const deliverables = deliverablesVal.map((d: any) => ({
+                id: d.id || crypto.randomUUID(),
+                heading: d.name || d.heading || "",
+                description: d.description || "",
+                price: String(d.price || ""),
+                isEditing: false,
+              }));
+
+              mixFormats[formatIndex] = {
+                ...mixFormats[formatIndex],
+                enabled: true,
+                perMinuteRate: perMinuteRateObj
+                  ? String(perMinuteRateObj.price || "")
+                  : "",
+                perReelRate: perReelRateObj
+                  ? String(perReelRateObj.price || "")
+                  : "",
+                fullPackageMaxDuration: String(variantEntry.full_movie_hour || ""),
+                fullPackagePrice: String(variantEntry.full_movie_price || ""),
+                volumeDiscountTiers,
+                deliverables,
+              };
+              hasEnabledFormat = true;
+            });
+
+            initialServices[code] = {
+              ...initialServices[code],
+              enabled: hasEnabledFormat,
+              mixFormats,
+            };
+          } else {
+            const rates = sr.rates || [];
+            const hourlyRateObj = rates.find((r: any) => r.rate_type?.unit === "hour");
+            const dayShiftRateObj = rates.find((r: any) => r.rate_type?.unit === "day");
+            const perMinuteRateObj = rates.find((r: any) => r.rate_type?.unit === "minute");
+            const perReelRateObj = rates.find((r: any) => r.rate_type?.unit === "reel");
+
+            const isMinuteReel = initialServices[code].rateType === "minute_reel";
+            const discountRateObj = isMinuteReel ? perReelRateObj : dayShiftRateObj;
+            const discountsVal =
+              discountRateObj?.rate_type_discount || discountRateObj?.discounts || [];
+            const volumeDiscountTiers = discountsVal.map((d: any) => ({
+              id: d.id || crypto.randomUUID(),
+              days: String(d.value || ""),
+              percentOff: String(d.discount_percent || ""),
+            }));
+
+            const deliverablesVal = sr.service_deliverable || sr.deliverables || [];
+            const deliverables = deliverablesVal.map((d: any) => ({
+              id: d.id || crypto.randomUUID(),
+              heading: d.name || d.heading || "",
+              description: d.description || "",
+              price: String(d.price || ""),
+              isEditing: false,
+            }));
+
+            initialServices[code] = {
+              ...initialServices[code],
+              enabled: true,
+              hourlyRate: hourlyRateObj ? String(hourlyRateObj.price || "") : "",
+              dayShiftRate: dayShiftRateObj ? String(dayShiftRateObj.price || "") : "",
+              perMinuteRate: perMinuteRateObj ? String(perMinuteRateObj.price || "") : "",
+              perReelRate: perReelRateObj ? String(perReelRateObj.price || "") : "",
+              fullPackageMaxDuration: String(sr.full_movie_hour || ""),
+              fullPackagePrice: String(sr.full_movie_price || ""),
+              volumeDiscountTiers,
+              deliverables,
+            };
+          }
+
+          const mapped = mapServiceToSubType(code);
+          if (mapped && !mappedSubTypes.includes(mapped)) {
+            mappedSubTypes.push(mapped);
+          }
         }
       });
+      setSubType(mappedSubTypes);
       setServices(initialServices);
       prevSubTypeRef.current = `${studioType}::${[...mappedSubTypes].sort().join(",")}`;
     } else {

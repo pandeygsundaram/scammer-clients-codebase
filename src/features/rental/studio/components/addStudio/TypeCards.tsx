@@ -11,8 +11,9 @@ import {
   WorkstationItem,
 } from "../../types/addStudio";
 import { buildServiceConfig } from "../../utils/addStudio";
-import { defaultLayouts, defaultWorkstations } from "../../config/addStudio";
-import { Check, Layers, Mic2, Monitor, Video } from "lucide-react";
+import { defaultLayouts, defaultWorkstations, serviceConfig } from "../../config/addStudio";
+import { Dispatch, SetStateAction } from "react";
+import { Check, Layers, Mic2, Video } from "lucide-react";
 import SectionHeader from "../SectionHeader";
 import { useGetServicesField, useRentalCategories } from "../../api/queries";
 
@@ -29,7 +30,7 @@ type TypeCardsProps = {
   setEditingSectionHeader: (id: string | null) => void;
   setEditingFieldMap: (map: Record<string, boolean>) => void;
   setNewFieldSectionId: (id: string | null) => void;
-  setServices: (services: Record<string, ServicePricing>) => void;
+  setServices: Dispatch<SetStateAction<Record<string, ServicePricing>>>;
   data: any;
   serviceFields: any;
 };
@@ -73,6 +74,22 @@ export const TypeCards = ({
     setNewFieldSectionId(null);
   };
 
+  const syncServicesWithSubType = (nextSubType: string[]) => {
+    setServices((prev) => {
+      const updated = { ...prev };
+      serviceConfig[studioType].forEach((svc, index) => {
+        const subTypeValue = subtypeDetailConfig[studioType][index]?.value;
+        if (!subTypeValue) return;
+
+        updated[svc.key] = {
+          ...updated[svc.key],
+          enabled: nextSubType.includes(subTypeValue),
+        };
+      });
+      return updated;
+    });
+  };
+
   const toggleSubType = (val: string) => {
     const allItems = subtypeDetailConfig[studioType];
     const fullOption = allItems.find((i) => /full/i.test(i.value));
@@ -80,14 +97,16 @@ export const TypeCards = ({
       .filter((i) => !/full/i.test(i.value))
       .map((i) => i.value);
 
+    let next: string[];
+
     if (fullOption && val === fullOption.value) {
       if (subType.includes(val)) {
-        setSubType([]);
+        next = [];
       } else {
-        setSubType(allItems.map((i) => i.value));
+        next = allItems.map((i) => i.value);
       }
     } else {
-      const next = subType.includes(val)
+      next = subType.includes(val)
         ? subType.filter((v) => v !== val)
         : [...subType, val];
       if (fullOption) {
@@ -101,8 +120,10 @@ export const TypeCards = ({
           if (idx > -1) next.splice(idx, 1);
         }
       }
-      setSubType(next);
     }
+
+    setSubType(next);
+    syncServicesWithSubType(next);
   };
 
   return (

@@ -48,6 +48,7 @@ import { cn } from "@/lib/utils";
 import { ImageCarousel } from "./components/ImageCarousel";
 import { ListImageGallery } from "./components/ListImageGallery";
 import { getAssetsListingProducer } from "./api";
+import { UI_CATEGORY_TO_API, parseRentalListingResponse, resolveListingCategory } from "./utils";
 // import cutshotImage from "figma:asset/5d6a65bbe8c386e5127f7d493b0d1f6b3c991db9.png";
 
 interface MarketplaceViewProps {
@@ -70,6 +71,7 @@ type Item = {
   featured?: boolean;
   agencyLogo?: string;
   category?: string;
+  categoryCode?: string;
   agencyName?: string;
 };
 
@@ -78,13 +80,15 @@ type DataMap = Record<string, Item[]>;
 const transformData = (data: any[]): Item[] => {
   return data.map((item) => {
     const images = item.images?.map((img: any) => img.image) || [];
+    const { categoryCode, type, subType, categoryName } =
+      resolveListingCategory(item);
 
     return {
       id: item.id,
 
       // Main classification
-      type: item.category?.name?.split(" ")?.[1] || "Studio",
-      subType: item.category?.name?.split(" ")?.[0] || "General",
+      type,
+      subType,
 
       // Core info
       title: item.name,
@@ -107,7 +111,8 @@ const transformData = (data: any[]): Item[] => {
       // Optional
       featured: false,
       agencyLogo: "",
-      category: item.category?.name?.split(" ")?.[1],
+      category: categoryName,
+      categoryCode,
       agencyName: "",
     };
   });
@@ -786,6 +791,7 @@ export function MarketplaceView({ onProductSelect }: MarketplaceViewProps) {
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [searchQuery, setSearchQuery] = useState("");
   const [listings, setListings] = useState<Item[]>([]);
+  const [totalCount, setTotalCount] = useState<number | null>(null);
   // Infinite-scroll pagination state. `page` is the last loaded page;
   // `hasMore` reflects whether the DRF envelope still has a `next` URL.
   // `loadingRef` guards against the observer firing again while a fetch
@@ -816,41 +822,52 @@ export function MarketplaceView({ onProductSelect }: MarketplaceViewProps) {
     }));
   };
 
-  // Fetch a specific page and either replace (page 1) or append the
-  // results. Caller guards against re-entry via `loadingRef`. The
-  // response envelope comes back already-unwrapped by apiClient's
-  // interceptor, so `results` / `next` sit at the top level.
-  const loadPage = useCallback(async (pageToLoad: number) => {
-    if (loadingRef.current) return;
-    loadingRef.current = true;
-    setIsLoading(true);
-    try {
-      const response: any = await getAssetsListingProducer({
-        page: pageToLoad,
-      });
-      // The rental endpoint sometimes returns DRF's flat envelope
-      // `{ results, next }` and sometimes a nested `{ data: { results,
-      // next } }` wrapper depending on the backend version. Probe both
-      // shapes (mirrors `useBudgetStore.fetchRentals`).
-      const results = response?.data?.results ?? response?.results ?? [];
-      const next = response?.data?.next ?? response?.next ?? null;
-      const newItems = transformData(results) ?? [];
-      setListings((prev) =>
-        pageToLoad === 1 ? newItems : [...prev, ...newItems],
-      );
-      setHasMore(!!next);
-      setPage(pageToLoad);
-    } catch {
-      if (pageToLoad === 1) setListings([]);
-      setHasMore(false);
-    } finally {
-      loadingRef.current = false;
-      setIsLoading(false);
-    }
-  }, []);
+  const apiCategory =
+    category === "All" ? undefined : UI_CATEGORY_TO_API[category];
 
-  // Initial load — page 1.
+  const loadPage = useCallback(
+    async (pageToLoad: number) => {
+      if (loadingRef.current) return;
+      loadingRef.current = true;
+      setIsLoading(true);
+      try {
+        const response: any = await getAssetsListingProducer({
+          page: pageToLoad,
+          category: apiCategory,
+        });
+        // The rental endpoint sometimes returns DRF's flat envelope
+        // `{ results, next }` and sometimes a nested `{ data: { results,
+        // next } }` wrapper depending on the backend version. Probe both
+        // shapes (mirrors `useBudgetStore.fetchRentals`).
+        const { results, next, count } = parseRentalListingResponse(response);
+        const newItems = transformData(results) ?? [];
+        setListings((prev) =>
+          pageToLoad === 1 ? newItems : [...prev, ...newItems],
+        );
+        if (pageToLoad === 1 && typeof count === "number") {
+          setTotalCount(count);
+        }
+        setHasMore(!!next);
+        setPage(pageToLoad);
+      } catch {
+        if (pageToLoad === 1) {
+          setListings([]);
+          setTotalCount(null);
+        }
+        setHasMore(false);
+      } finally {
+        loadingRef.current = false;
+        setIsLoading(false);
+      }
+    },
+    [apiCategory],
+  );
+
   useEffect(() => {
+    setListings([]);
+    setPage(1);
+    setHasMore(true);
+    setTotalCount(null);
     loadPage(1);
   }, [loadPage]);
 
@@ -898,19 +915,7 @@ export function MarketplaceView({ onProductSelect }: MarketplaceViewProps) {
 
   const filtered = listings.filter((l) => {
     const matchesCategory =
-      category === "All" ||
-      l.type === category ||
-      (category === "Equipment" &&
-        [
-          "Shoulder Rig",
-          "Gimbal",
-          "Steadicam",
-          "Slider",
-          "Dolly",
-          "Crane",
-          "Vehicle Mount",
-          "Generator",
-        ].includes(l.subType));
+      category === "All" || !!apiCategory || l.type === category;
 
     if (!matchesCategory) return false;
     // Apply search filter
@@ -948,190 +953,49 @@ export function MarketplaceView({ onProductSelect }: MarketplaceViewProps) {
     });
   }, [filtered, sortOption]);
 
+  const displayCount = searchQuery.trim()
+    ? sortedFiltered.length
+    : (totalCount ?? sortedFiltered.length);
+
   // Group listings logic
   const groupedListings = React.useMemo(() => {
-    if (category === "Location") {
-      return {
-        "Outdoor Locations": filtered.filter((l) => l.subType === "Outdoor"),
-        "Indoor Spaces": filtered.filter((l) => l.subType === "Indoor"),
-        "Film Studios": filtered.filter(
-          (l) =>
-            l.subType === "Studios" &&
-            (l.category === "Film Studio" || !l.category),
-        ),
-        "Pre-Built / Standing Sets": filtered.filter(
-          (l) =>
-            l.subType === "Studios" &&
-            (l.category === "Standing Set" || l.category === "Pre-Built Set"),
-        ),
-        "Set-Design & Modular": filtered.filter(
-          (l) =>
-            l.subType === "Studios" &&
-            (l.category === "Set Design" ||
-              l.category === "Warehouse Sets" ||
-              l.category === "Black Box"),
-        ),
-        "Tech-Enabled Spaces": filtered.filter(
-          (l) =>
-            l.subType === "Studios" &&
-            (l.category === "Tech" ||
-              l.category === "Virtual Production" ||
-              l.category === "VFX"),
-        ),
-      };
+    if (category !== "All") {
+      return null;
     }
 
-    if (category === "Equipment") {
-      return {
-        Camera: filtered.filter((l) => l.subType === "Camera"),
-        Lenses: filtered.filter(
-          (l) => l.subType === "Lens" || l.subType === "Lenses",
-        ),
-        "Lighting & Grip": filtered.filter(
-          (l) => l.subType === "Grip" || l.subType === "Lighting",
-        ),
-        "Stabilizers & Movement": filtered.filter((l) =>
-          [
-            "Shoulder Rig",
-            "Gimbal",
-            "Steadicam",
-            "Slider",
-            "Dolly",
-            "Crane",
-            "Vehicle Mount",
-          ].includes(l.subType),
-        ),
-        Generator: filtered.filter(
-          (l) =>
-            l.subType === "Generator" ||
-            (l.type === "Production Vehicle" && l.subType === "Generator"),
-        ),
-        Audio: filtered.filter(
-          (l) => l.subType === "Recording" || l.subType === "Audio",
-        ),
-        "Drones & Aerial": filtered.filter((l) => l.subType === "Drone"),
-      };
-    }
-
-    if (category === "Props") {
-      return {
-        "Hero & Handheld": filtered.filter((l) =>
-          ["Hero", "Accessory"].includes(l.subType),
-        ),
-        "Set Dressing & Decor": filtered.filter(
-          (l) => l.subType === "Set Dressing",
-        ),
-        "Action & Functional": filtered.filter((l) =>
-          ["Functional", "FX"].includes(l.subType),
-        ),
-        "Restricted & Uniforms": filtered.filter(
-          (l) => l.subType === "Restricted",
-        ),
-        "Vehicle Props": filtered.filter((l) => l.subType === "Vehicle Prop"),
-        "Food & Consumables": filtered.filter((l) => l.subType === "Food"),
-      };
-    }
-
-    if (category === "Costume") {
-      return {
-        "Period & Historical": filtered.filter((l) => l.subType === "Period"),
-        "Cultural & Traditional": filtered.filter(
-          (l) => l.subType === "Cultural",
-        ),
-        "Uniforms & Professional": filtered.filter(
-          (l) => l.subType === "Uniform",
-        ),
-        "Wedding & Luxury": filtered.filter((l) => l.subType === "Wedding"),
-        "Fantasy & Sci-Fi": filtered.filter((l) => l.subType === "Fantasy"),
-        "Stunt & Protective": filtered.filter((l) => l.subType === "Stunt"),
-        "Accessories & Wigs": filtered.filter(
-          (l) => l.subType === "Accessories",
-        ),
-      };
-    }
-
-    if (category === "Production Vehicle") {
-      return {
-        "Vanity & Caravans": filtered.filter((l) =>
-          ["Vanity", "Caravan"].includes(l.subType),
-        ),
-        "Production Cars & Buses": filtered.filter((l) =>
-          ["Car", "Bus"].includes(l.subType),
-        ),
-        "Light Trucks (LCV)": filtered.filter(
-          (l) => l.subType === "Truck" && l.category === "LCV",
-        ),
-        "Medium Trucks (MCV)": filtered.filter(
-          (l) => l.subType === "Truck" && l.category === "MCV",
-        ),
-        "Heavy Trucks (HCV)": filtered.filter(
-          (l) => l.subType === "Truck" && l.category === "HCV",
-        ),
-      };
-    }
-
-    if (category === "Studio") {
-      return {
-        Audio: filtered.filter((l) => l.subType === "Audio"),
-        Video: filtered.filter((l) => l.subType === "Video"),
-      };
-    }
-
-    if (category === "Stabilizer") {
-      return {
-        "Handheld & Mechanical": filtered.filter((l) =>
-          ["Shoulder Rig", "Handheld"].includes(l.subType),
-        ),
-        "Motorized Gimbals": filtered.filter((l) =>
-          ["Gimbal"].includes(l.subType),
-        ),
-        "Professional Support": filtered.filter((l) =>
-          ["Steadicam", "Dolly", "Crane"].includes(l.subType),
-        ),
-        "Specialty & Vehicle": filtered.filter((l) =>
-          ["Slider", "Vehicle Mount"].includes(l.subType),
-        ),
-      };
-    }
-
-    if (category === "All") {
-      return {
-        "Studios & Sound Stages": filtered.filter((l) => l.type === "Studio"),
-        "Professional Film Equipment": filtered.filter(
-          (l) => l.type === "Equipment",
-        ),
-        "Production & Specialty Vehicles": filtered.filter(
-          (l) => l.type === "Production Vehicle",
-        ),
-        "Locations & Shooting Venues": filtered.filter(
-          (l) => l.type === "Location",
-        ),
-        "Stabilization & Movement Systems": filtered.filter((l) =>
-          [
-            "Shoulder Rig",
-            "Gimbal",
-            "Steadicam",
-            "Slider",
-            "Dolly",
-            "Crane",
-            "Vehicle Mount",
-          ].includes(l.subType),
-        ),
-        "Props & Production Design": filtered.filter((l) => l.type === "Props"),
-        "Costumes & Wardrobe Services": filtered.filter(
-          (l) => l.type === "Costume",
-        ),
-      };
-    }
-
-    return null;
+    return {
+      "Studios & Sound Stages": filtered.filter((l) => l.type === "Studio"),
+      "Professional Film Equipment": filtered.filter(
+        (l) => l.type === "Equipment",
+      ),
+      "Production & Specialty Vehicles": filtered.filter(
+        (l) => l.type === "Production Vehicle",
+      ),
+      "Locations & Shooting Venues": filtered.filter(
+        (l) => l.type === "Location",
+      ),
+      "Stabilization & Movement Systems": filtered.filter((l) =>
+        [
+          "Shoulder Rig",
+          "Gimbal",
+          "Steadicam",
+          "Slider",
+          "Dolly",
+          "Crane",
+          "Vehicle Mount",
+        ].includes(l.subType),
+      ),
+      "Props & Production Design": filtered.filter((l) => l.type === "Props"),
+      "Costumes & Wardrobe Services": filtered.filter(
+        (l) => l.type === "Costume",
+      ),
+    };
   }, [category, filtered]);
-
-  console.log(groupedListings, "groupedListings");
 
   const handleCategoryChange = (val: string) => {
     setCategory(val);
     setActiveSubCategory("All");
+    setSearchQuery("");
     setActiveFilters({});
     setOpenFilterDropdown(null);
   };
@@ -1221,13 +1085,7 @@ export function MarketplaceView({ onProductSelect }: MarketplaceViewProps) {
                     return (
                       <button
                         key={cat.id}
-                        onClick={() => {
-                          setCategory(cat.id);
-                          setActiveSubCategory("All");
-                          setSearchQuery("");
-                          setActiveFilters({});
-                          setOpenFilterDropdown(null);
-                        }}
+                        onClick={() => handleCategoryChange(cat.id)}
                         className={cn(
                           "relative shrink-0 flex items-center gap-2 px-4 py-2.5 text-sm whitespace-nowrap transition-colors",
                           isActive
@@ -1443,7 +1301,7 @@ export function MarketplaceView({ onProductSelect }: MarketplaceViewProps) {
               <div className="flex items-center gap-3 mt-4 pt-1">
                 <span className="shrink-0 text-[13px] whitespace-nowrap">
                   <span className="text-zinc-900 font-bold">
-                    {sortedFiltered.length.toLocaleString("en-IN")}
+                    {displayCount.toLocaleString("en-IN")}
                   </span>
                   <span className="text-zinc-600 font-semibold">
                     {" "}
@@ -1916,7 +1774,7 @@ export function MarketplaceView({ onProductSelect }: MarketplaceViewProps) {
             ) : (
               /* Standard Grid Layout */
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-6 gap-y-8">
-                {filtered.map((item) => (
+                {sortedFiltered.map((item) => (
                   <div
                     key={item.id}
                     onClick={() => onProductSelect(item)}

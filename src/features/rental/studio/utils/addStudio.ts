@@ -5,6 +5,7 @@ import {
   genId,
   serviceConfig,
 } from "../config/addStudio";
+import { MIX_FORMAT_ID_TO_VARIANT_CODE } from "@/lib/rental/mixMastering";
 import {
   Booking,
   BookingStatus,
@@ -216,7 +217,7 @@ export const buildFormData = (data: any, serviceFields: any, isEdit = false): Fo
   formData.append("rental_item[description]", data.about);
   formData.append("rental_item[city]", data.location);
   formData.append("rental_item[state]", data.studioState);
-  formData.append("rental_item[campaign_tax]", data.gst);
+  data.gst !== null && formData.append("rental_item[campaign_tax]", data.gst);
   formData.append("response_time", data.responseTime);
   formData.append("established_year", data.establishedYear);
 
@@ -257,9 +258,15 @@ export const buildFormData = (data: any, serviceFields: any, isEdit = false): Fo
 
   Object.entries(data.services).forEach(([key, service]: any) => {
     if (!service.enabled) return;
-    const requiredService = serviceFields?.data?.results?.filter(
-      (item: any) => item?.code === key,
-    )?.[0];
+    const requiredService = serviceFields?.data?.results?.filter((item: any) => {
+      const code = item?.code;
+      if (key === "mix_mastering") return code === "mix_mastering" || code === "mixing";
+      if (key === "voice_dialogue") return code === "voice_dialogue" || code === "dubbing";
+      if (key === "sound_design") return code === "sound_design" || code === "sfx";
+      if (key === "di_colourist") return code === "di_colourist" || code === "di";
+      if (key === "full_suite_video") return code === "full_suite_video" || code === "full_suite" || code === "vfx";
+      return code === key;
+    })?.[0];
     const rateType = (type: string) =>
       requiredService?.rate_type?.filter(
         (rate: any) => rate?.unit === type,
@@ -270,15 +277,158 @@ export const buildFormData = (data: any, serviceFields: any, isEdit = false): Fo
       formData.append(`pricing[${pricingIndex}][service]`, serviceId);
     }
 
+    if (service.rateType === "mix_master") {
+      const enabledFormats =
+        service.mixFormats?.filter((format: any) => format.enabled) || [];
+      let variantIndex = 0;
+
+      enabledFormats.forEach((format: any) => {
+        const variantCode = MIX_FORMAT_ID_TO_VARIANT_CODE[format.id];
+        const variantMeta = requiredService?.variant?.find(
+          (item: any) => item.code === variantCode,
+        );
+        if (!variantMeta) return;
+
+        formData.append(
+          `pricing[${pricingIndex}][variant][${variantIndex}][variant]`,
+          variantMeta.id,
+        );
+
+        if (format.fullPackagePrice) {
+          formData.append(
+            `pricing[${pricingIndex}][variant][${variantIndex}][full_movie_hour]`,
+            format.fullPackageMaxDuration || "120",
+          );
+          formData.append(
+            `pricing[${pricingIndex}][variant][${variantIndex}][full_movie_price]`,
+            format.fullPackagePrice,
+          );
+        }
+
+        const rateTypeId = (unit: string) =>
+          requiredService?.rate_type?.find((rate: any) => rate.unit === unit)
+            ?.id;
+
+        const rateTypes: Array<{
+          rate_type?: string;
+          price: string;
+          unit: string;
+        }> = [];
+
+        if (format.perMinuteRate) {
+          rateTypes.push({
+            rate_type: rateTypeId("minute"),
+            price: format.perMinuteRate,
+            unit: "minute",
+          });
+        }
+
+        if (format.perReelRate) {
+          rateTypes.push({
+            rate_type: rateTypeId("reel"),
+            price: format.perReelRate,
+            unit: "reel",
+          });
+        }
+
+        let rateTypeIndex = 0;
+        rateTypes.forEach((rate) => {
+          if (!rate.rate_type) return;
+
+          formData.append(
+            `pricing[${pricingIndex}][variant][${variantIndex}][rate_types][${rateTypeIndex}][rate_type]`,
+            rate.rate_type,
+          );
+          formData.append(
+            `pricing[${pricingIndex}][variant][${variantIndex}][rate_types][${rateTypeIndex}][price]`,
+            rate.price,
+          );
+
+          if (rate.unit === "reel") {
+            format.volumeDiscountTiers?.forEach((discount: any, j: number) => {
+              formData.append(
+                `pricing[${pricingIndex}][variant][${variantIndex}][rate_types][${rateTypeIndex}][discounts][${j}][discount_percent]`,
+                discount.percentOff,
+              );
+              formData.append(
+                `pricing[${pricingIndex}][variant][${variantIndex}][rate_types][${rateTypeIndex}][discounts][${j}][value]`,
+                discount.quantity,
+              );
+            });
+          }
+
+          rateTypeIndex++;
+        });
+
+        format.deliverables?.forEach((deliverable: any, j: number) => {
+          formData.append(
+            `pricing[${pricingIndex}][variant][${variantIndex}][deliverables][${j}][name]`,
+            deliverable.heading,
+          );
+          formData.append(
+            `pricing[${pricingIndex}][variant][${variantIndex}][deliverables][${j}][description]`,
+            deliverable.description,
+          );
+          formData.append(
+            `pricing[${pricingIndex}][variant][${variantIndex}][deliverables][${j}][price]`,
+            deliverable.price,
+          );
+        });
+
+        variantIndex++;
+      });
+
+      pricingIndex++;
+      return;
+    }
+
     // Full package
-    if (service.fullPackagePrice) {
+    let fullPackagePriceVal = service.fullPackagePrice;
+
+    // For Full Suite bundles, dynamically sum up component prices to send to backend if not set
+    if ((key === "full_suite" || key === "full_suite_video" || key === "fullPipeline") && !fullPackagePriceVal && service.fullSuiteConfig) {
+      let total = 0;
+      const config = service.fullSuiteConfig;
+      
+      // Audio Suite Components
+      if (config.dubbing?.enabled && config.dubbing.price) {
+        total += parseFloat(String(config.dubbing.price).replace(/,/g, "")) || 0;
+      }
+      if (config.songRecording?.enabled && config.songRecording.price) {
+        total += parseFloat(String(config.songRecording.price).replace(/,/g, "")) || 0;
+      }
+      if (config.soundDesign?.enabled && config.soundDesign.price) {
+        total += parseFloat(String(config.soundDesign.price).replace(/,/g, "")) || 0;
+      }
+      if (config.mixMaster?.enabled && config.mixMaster.formats) {
+        config.mixMaster.formats.forEach((fmt: any) => {
+          if (fmt.enabled && fmt.price) {
+            total += parseFloat(String(fmt.price).replace(/,/g, "")) || 0;
+          }
+        });
+      }
+
+      // Video Suite Components
+      if (config.offlineEditing?.enabled && config.offlineEditing.price) {
+        total += parseFloat(String(config.offlineEditing.price).replace(/,/g, "")) || 0;
+      }
+      if (config.diColorGrading?.enabled && config.diColorGrading.price) {
+        total += parseFloat(String(config.diColorGrading.price).replace(/,/g, "")) || 0;
+      }
+
+      if (total > 0) {
+        fullPackagePriceVal = String(total);
+      }
+    }
+
+    if (fullPackagePriceVal) {
       formData.append(
         `pricing[${pricingIndex}][full_movie_hour]`,
-        service.fullPackageMaxDuration,
+        service.fullPackageMaxDuration || "120",
       );
       formData.append(
         `pricing[${pricingIndex}][full_movie_price]`,
-        service.fullPackagePrice,
+        fullPackagePriceVal,
       );
     }
 
@@ -289,6 +439,7 @@ export const buildFormData = (data: any, serviceFields: any, isEdit = false): Fo
       rateTypes.push({
         rate_type: rateType("hour"),
         price: service.hourlyRate,
+        unit: "hour",
       });
     }
 
@@ -296,6 +447,7 @@ export const buildFormData = (data: any, serviceFields: any, isEdit = false): Fo
       rateTypes.push({
         rate_type: rateType("day"),
         price: service.dayShiftRate,
+        unit: "day",
       });
     }
 
@@ -303,6 +455,7 @@ export const buildFormData = (data: any, serviceFields: any, isEdit = false): Fo
       rateTypes.push({
         rate_type: rateType("minute"),
         price: service.perMinuteRate,
+        unit: "minute",
       });
     }
 
@@ -310,6 +463,7 @@ export const buildFormData = (data: any, serviceFields: any, isEdit = false): Fo
       rateTypes.push({
         rate_type: rateType("reel"),
         price: service.perReelRate,
+        unit: "reel",
       });
     }
 
@@ -328,17 +482,25 @@ export const buildFormData = (data: any, serviceFields: any, isEdit = false): Fo
       }
     });
 
-    // Discounts
-    service.volumeDiscountTiers?.forEach((d: any, j: number) => {
-      formData.append(
-        `pricing[${pricingIndex}][rate_types][0][discounts][${j}][discount_percent]`,
-        d.percentOff,
-      );
-      formData.append(
-        `pricing[${pricingIndex}][rate_types][0][discounts][${j}][value]`,
-        d.days,
-      );
+    // Volume discounts: day shift for standard services, reels for minute/reel services
+    const discountRateTypeIndex = rateTypes.findIndex((rate) => {
+      if (service.rateType === "minute_reel") {
+        return rate.unit === "reel" && rate.rate_type;
+      }
+      return rate.unit === "day" && rate.rate_type;
     });
+    if (discountRateTypeIndex >= 0) {
+      service.volumeDiscountTiers?.forEach((d: any, j: number) => {
+        formData.append(
+          `pricing[${pricingIndex}][rate_types][${discountRateTypeIndex}][discounts][${j}][discount_percent]`,
+          d.percentOff,
+        );
+        formData.append(
+          `pricing[${pricingIndex}][rate_types][${discountRateTypeIndex}][discounts][${j}][value]`,
+          d.days,
+        );
+      });
+    }
 
     // Deliverables
     service.deliverables?.forEach((d: any, j: number) => {
