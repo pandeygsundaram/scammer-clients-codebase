@@ -362,7 +362,7 @@ export function ProjectSetup({ onProjectSaved, initialMovie }: ProjectSetupProps
       case "language":
         return projectData.language && projectData.language.length > 0;
       case "production":
-        return projectData.producerName && projectData.producerName.length > 0 || projectData.directorName && projectData.directorName.length > 0;
+        return !!(projectData.producerName && projectData.producerName.length > 0 && projectData.directorName && projectData.directorName.length > 0);
       default:
         return false;
     }
@@ -554,7 +554,6 @@ export function ProjectSetup({ onProjectSaved, initialMovie }: ProjectSetupProps
           isExpanded={isSectionExpanded("description")}
           onToggle={() => toggleSection("description")}
           isComplete={isSectionComplete("description")}
-          characterCount={characterCount}
           descriptionPlaceholder={
             "Provide a compelling synopsis of your film, including the main plot, themes, and unique selling points..."
           }

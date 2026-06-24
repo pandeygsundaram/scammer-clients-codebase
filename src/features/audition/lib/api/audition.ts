@@ -162,6 +162,16 @@ export const projectSetupService = {
     });
   },
 
+  // Create custom language
+  createLanguage: async (name: string) => {
+    return api.post("/hoarding/language-list/", { name });
+  },
+
+  // Create custom industry
+  createIndustry: async (name: string) => {
+    return api.post("/audition-projects/film-industry/", { name });
+  },
+
   // Save project setup
   saveProject: async (formData: FormData) => {
     return api.uploadFile("/audition-projects/project-setup/", formData);

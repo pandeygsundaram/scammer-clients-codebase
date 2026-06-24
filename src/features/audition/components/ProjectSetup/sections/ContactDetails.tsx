@@ -24,9 +24,10 @@ export default function ContactDetails({
   isLoading,
   error,
 }: ContacData) {
-  const description = projectData.producerName ? (
-    `Prod: ${projectData.producerName}${projectData.directorName ? ` | Dir: ${projectData.directorName}` : ""}`
-  ) : undefined;
+  const parts = [];
+  if (projectData.producerName) parts.push(`Producer: ${projectData.producerName}`);
+  if (projectData.directorName) parts.push(`Director: ${projectData.directorName}`);
+  const description = parts.length > 0 ? parts.join(" | ") : undefined;
 
   return (
     <FormAccordionSection
@@ -37,48 +38,56 @@ export default function ContactDetails({
       onToggle={() => toggleSection("production")}
     >
       <div className="pt-0 space-y-4">
-            <div className="grid font-semibold grid-cols-2 gap-4">
-              <div>
-                <Label
-                  htmlFor="producerName"
-                  className="text-[14px] font-semibold text-slate-800 mb-2.5 block leading-relaxed"
-                  // className="text-sm font-medium text-slate-700 mb-1.5 block"
-                >
-                  {projectData.projectType === "Commercial Ad" ||
-                  projectData.projectType === "Brand Content"
-                    ? "Account Manager/Producer"
-                    : "Producer Name"}
-                </Label>
-                <Input
-                  id="producerName"
-                  placeholder="Enter producer name"
-                  value={projectData.producerName}
-                  onChange={(e) => updateField("producerName", e.target.value)}
-                  className="h-10 text-[14px]  font-normal"
-                />
-              </div>
-              <div>
-                <Label
-                  htmlFor="directorName"
-                  className="text-[14px] font-semibold text-slate-800 mb-2.5 block leading-relaxed"
-                  // className="text-sm font-medium text-slate-700 mb-1.5 block"
-                >
-                  {projectData.projectType === "Commercial Ad"
-                    ? "Creative Director"
-                    : projectData.projectType === "Photography & Stills"
-                      ? "Lead Photographer"
-                      : "Director Name"}
-                </Label>
-                <Input
-                  id="directorName"
-                  placeholder="Enter director name"
-                  value={projectData.directorName}
-                  onChange={(e) => updateField("directorName", e.target.value)}
-                  className="h-10 text-[14px]  font-normal"
-                />
-              </div>
-            </div>
-            {/* <div className="grid grid-cols-2 gap-4">
+        <div className="grid font-semibold grid-cols-2 gap-4">
+          <div>
+            <Label
+              htmlFor="producerName"
+              className="text-[14px] font-semibold text-slate-800 mb-2.5 block leading-relaxed"
+            // className="text-sm font-medium text-slate-700 mb-1.5 block"
+            >
+              {projectData.projectType === "Commercial Ad" ||
+                projectData.projectType === "Brand Content"
+                ? "Account Manager/Producer"
+                : "Producer Name"}
+            </Label>
+            <Input
+              id="producerName"
+              placeholder="Enter producer name"
+              value={projectData.producerName}
+              maxLength={250}
+              onChange={(e) => updateField("producerName", e.target.value)}
+              className="h-10 text-[14px]  font-normal"
+            />
+            <p className="text-[11px] text-slate-500 mt-1.5 leading-tight">
+              {projectData.producerName?.length || 0} / 250 characters
+            </p>
+          </div>
+          <div>
+            <Label
+              htmlFor="directorName"
+              className="text-[14px] font-semibold text-slate-800 mb-2.5 block leading-relaxed"
+            // className="text-sm font-medium text-slate-700 mb-1.5 block"
+            >
+              {projectData.projectType === "Commercial Ad"
+                ? "Creative Director"
+                : projectData.projectType === "Photography & Stills"
+                  ? "Lead Photographer"
+                  : "Director Name"}
+            </Label>
+            <Input
+              id="directorName"
+              placeholder="Enter director name"
+              value={projectData.directorName}
+              maxLength={250}
+              onChange={(e) => updateField("directorName", e.target.value)}
+              className="h-10 text-[14px]  font-normal"
+            />
+            <p className="text-[11px] text-slate-500 mt-1.5 leading-tight">
+              {projectData.directorName?.length || 0} / 250 characters
+            </p>
+          </div>
+        </div>
+        {/* <div className="grid grid-cols-2 gap-4">
               
               <div>
                 <Label
