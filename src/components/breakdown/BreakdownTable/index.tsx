@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
+import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { getScenePreview, getLocations, assignLocations, createLocation, updateLocation, deleteLocation, getCast, createCast, assignCasts, omitBreakdown, createBreakdownScene, createSubscene, updateBreakdownScene, duplicateBreakdownScene, saveColumnPreferences, saveSceneNote } from '@/lib/breakdown/breakdown';
 import type { CreatedLocation, CreatedCast } from '@/lib/breakdown/breakdown';
@@ -87,6 +88,7 @@ type BreakdownRow = {
   scene_description?: string | null;
   cast_ids?: string[];
   scene_suffix?: string | null;
+  assigned_casts?: { castId: string; characterName?: string | null }[];
 };
 
 type Props = {
@@ -143,7 +145,7 @@ export default function BreakdownTable({ rows, movieId: _movieId, omittedFilter 
   // Cast assignment state
   const [castOpen, setCastOpen] = useState(false);
   const [assigningCastRowId, setAssigningCastRowId] = useState<string | null>(null);
-  const [castList, setCastList] = useState<Array<{ id: string; name: string }>>([]);
+  const [castList, setCastList] = useState<Array<{ id: string; name: string; role?: string | null; image?: string | null }>>([]);
   const [selectedCastIds, setSelectedCastIds] = useState<Set<string>>(new Set());
   const [assigningCast, setAssigningCast] = useState(false);
   const [castSearch, setCastSearch] = useState('');
@@ -265,15 +267,15 @@ export default function BreakdownTable({ rows, movieId: _movieId, omittedFilter 
       setLocations(prev => prev.map((location) => (
         location.id === locationId
           ? {
-              ...location,
-              name: updated.name,
-              city: updated.city ?? opts.city ?? null,
-              state: updated.state ?? opts.state ?? null,
-              address: opts.address ?? null,
-              pincode: opts.pincode ?? null,
-              google_map_url: opts.google_map_url ?? null,
-              icon: opts.icon ?? null,
-            }
+            ...location,
+            name: updated.name,
+            city: updated.city ?? opts.city ?? null,
+            state: updated.state ?? opts.state ?? null,
+            address: opts.address ?? null,
+            pincode: opts.pincode ?? null,
+            google_map_url: opts.google_map_url ?? null,
+            icon: opts.icon ?? null,
+          }
           : location
       )));
       if (selectedLocation === locationId) {
@@ -617,7 +619,7 @@ export default function BreakdownTable({ rows, movieId: _movieId, omittedFilter 
     : rows;
 
   return (
-    <div className=" pb-6">
+    <div className=" px-6 pt-4 pb-6">
       {/* Toolbar */}
       <div className="h-[70px] flex items-center justify-between gap-2 bg-white border border-gray-200  px-5 mb-4">
         {selectedCount === 0 ? (
@@ -685,16 +687,22 @@ export default function BreakdownTable({ rows, movieId: _movieId, omittedFilter 
             </div>
 
             <div className="flex items-center gap-2">
-              <button onClick={() => { }} className="bg-blue-500 text-white px-4 py-0.5 rounded-xl flex items-center justify-between gap-1 hover:bg-blue-400 cursor-pointer transition-all duration-200">
-                <span className="text-sm font-semibold">Sync Project</span>
-                <div className="m-1 rounded-xl w-8 h-8 flex items-center justify-center text-lg font-bold">
-                  <RefreshCw className="w-4 h-4 text-white" />
+              <button onClick={() => { }}
+
+                className="bg-blue-500 text-white px-4 py-0.5 rounded-xl flex items-center gap-2 hover:bg-blue-400 cursor-pointer trainsition-all duration-200"
+              >
+                <span className="font-semibold text-sm">Sync Project</span>
+                <div className="m-1 bg-[#458df9c5] rounded-xl w-10 h-10 flex items-center justify-center text-lg font-bold">
+                  <span >
+                    <Image src="/script/sync.svg" alt="Sync" width={22} height={22} />
+                  </span>
                 </div>
+
               </button>
               <button onClick={() => setShowWriteScene(true)} className="bg-blue-500 text-white px-4 py-0.5 rounded-xl flex items-center justify-between gap-1 hover:bg-blue-400 cursor-pointer transition-all duration-200">
                 <span className="text-sm font-semibold">New Scene</span>
-                <div className="m-1 rounded-xl w-8 h-8 flex items-center justify-center text-lg font-bold">
-                  <Plus className="w-4 h-4 text-white" />
+               <div className="m-1 bg-[#458df9c5] rounded-xl w-10 h-10 flex items-center justify-center text-lg font-bold">
+                  <Plus className="-mt-0.5 text-white " />
                 </div>
               </button>
 
@@ -855,19 +863,19 @@ export default function BreakdownTable({ rows, movieId: _movieId, omittedFilter 
                 {visibleColumns.castId && (
                   <td className="p-3 text-center">
                     <div className="inline-flex gap-1">
-                      {previewCache[r.id]?.characters?.length ? (
-                        previewCache[r.id].characters!.map((c, idx) => (
+                      {r.assigned_casts?.length ? (
+                        r.assigned_casts.map((cast, idx) => (
                           <div
-                            key={idx}
+                            key={cast.castId}
                             className="bg-blue-50 text-blue-600 rounded px-1 text-xs cursor-pointer"
                             onMouseEnter={(e) => {
                               const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
-                              setTooltip({ visible: true, text: `${idx + 1}: ${c}`, x: rect.left + rect.width / 2, y: rect.top - 8 });
+                              setTooltip({ visible: true, text: `${idx + 1}: ${cast.characterName || cast.castId}`, x: rect.left + rect.width / 2, y: rect.top - 8 });
                             }}
                             onMouseLeave={() => setTooltip({ visible: false, text: '', x: 0, y: 0 })}
                             onFocus={(e) => {
                               const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
-                              setTooltip({ visible: true, text: `${idx + 1}: ${c}`, x: rect.left + rect.width / 2, y: rect.top - 8 });
+                              setTooltip({ visible: true, text: `${idx + 1}: ${cast.characterName || cast.castId}`, x: rect.left + rect.width / 2, y: rect.top - 8 });
                             }}
                             onBlur={() => setTooltip({ visible: false, text: '', x: 0, y: 0 })}
                             tabIndex={0}

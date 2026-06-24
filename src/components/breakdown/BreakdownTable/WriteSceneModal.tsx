@@ -98,7 +98,7 @@ function ToolbarButton({ type, active, onClick }: { type: BlockType; active: boo
     <button
       type="button"
       onClick={onClick}
-      className={`relative flex items-center justify-center p-1.5 cursor-pointer rounded-lg transition-colors duration-150 ${active ? 'bg-blue-50' : 'hover:bg-gray-100'}`}
+      className={`relative flex items-center justify-center p-4  cursor-pointer rounded-lg transition-colors duration-150 ${active ? 'bg-blue-50' : 'hover:bg-gray-100'}`}
       title={type.charAt(0).toUpperCase() + type.slice(1)}
     >
       <Image
