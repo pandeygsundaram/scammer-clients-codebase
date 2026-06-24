@@ -45,6 +45,10 @@ export interface ChatParticipant {
   first_name: string;
   last_name: string;
   username: string;
+  is_admin?: boolean;
+  department?: string;
+  sub_department?: string;
+  user_type?: string;
 }
 
 export interface ChatLastMessage {
@@ -72,7 +76,7 @@ export interface ChatListItem {
     is_pinned: boolean;
     is_muted: boolean;
     is_archived: boolean;
-   
+    is_achrived?: boolean;
     muted_until: string | null;
   };
   unread_count: number;
@@ -210,6 +214,51 @@ export interface SendMediaMessagePayload {
   fileUrl: string;
   messageType: MediaMessageType;
 }
+
+export type RoomMemberActionName =
+  | "add"
+  | "remove"
+  | "make_admin"
+  | "remove_admin";
+
+export interface RoomMemberActionPayload {
+  action: RoomMemberActionName;
+  user_id: string;
+}
+
+export interface RoomDetailsParticipant {
+  id: string;
+  name: string | null;
+  username?: string;
+  first_name?: string;
+  last_name?: string;
+  department?: string;
+  sub_department?: string;
+  user_type?: string;
+  is_admin?: boolean;
+}
+
+export interface RoomPastParticipant {
+  id: number;
+  user_id: string;
+  user_name: string;
+  removed_by_id: string | null;
+  removed_by_name: string | null;
+  reason: string;
+  created_at: string;
+}
+
+export interface RoomDetailsResponse {
+  group?: {
+    id: number;
+    group_name: string;
+    slug: string;
+    created_by: string;
+    participants: RoomDetailsParticipant[];
+    past_participants?: RoomPastParticipant[];
+  };
+}
+
 export const messagesAPI = {
   async getAllUsers(
     page = 1,
@@ -273,10 +322,10 @@ export const messagesAPI = {
       return res?.data || res;
     } catch (error) {
       console.error("❌ Error creating private room:", error);
-
       throw error;
     }
   },
+
   async createGroup(payload: CreateGroupPayload): Promise<CreateGroupResponse> {
     try {
       const res = (await apiClient.post(
@@ -284,9 +333,7 @@ export const messagesAPI = {
         payload,
       )) as any;
 
-      const response = res?.data ?? res;
-
-      return response;
+      return res?.data ?? res;
     } catch (error) {
       console.error("Error creating group:", error);
       throw error;
@@ -303,7 +350,7 @@ export const messagesAPI = {
     filterTypes?: string[];
     search?: string;
     movie?: string;
-  }) {
+  }): Promise<ChatListData> {
     const params = new URLSearchParams();
 
     params.set("page", String(page));
@@ -322,9 +369,9 @@ export const messagesAPI = {
       params.set("movie", movie);
     }
 
-    const res = await apiClient.get(
+    const res = (await apiClient.get(
       `/api/chat-rooms/chat-history/?${params.toString()}`,
-    );
+    )) as ChatListResponse | any;
 
     const response = res?.data || res;
     const data = response?.data || response;
@@ -373,6 +420,7 @@ export const messagesAPI = {
       throw error;
     }
   },
+
   async uploadMedia({
     roomSlug,
     messageType,
@@ -395,7 +443,7 @@ export const messagesAPI = {
         },
       )) as any;
 
-      return res;
+      return res?.data ?? res;
     } catch (error) {
       console.error("Error uploading media:", error);
       throw error;
@@ -432,7 +480,6 @@ export const messagesAPI = {
       const apiError = error?.response?.data ?? error?.data ?? error;
 
       console.error("Error creating broadcast:", apiError);
-
       throw apiError;
     }
   },
@@ -449,7 +496,6 @@ export const messagesAPI = {
       return res?.data ?? res;
     } catch (error) {
       console.error("Error updating chat star/pin:", error);
-
       throw error;
     }
   },
@@ -468,9 +514,80 @@ export const messagesAPI = {
     }
   },
 
-  async deleteChat(roomSlug: string): Promise<any> {
+  async getRoomDetails(roomSlug: string): Promise<RoomDetailsResponse> {
+    try {
+      const res = (await apiClient.get(
+        `/api/chat-rooms/group/create/?room=${encodeURIComponent(roomSlug)}`,
+      )) as any;
+
+      return res?.data ?? res;
+    } catch (error) {
+      console.error("Error fetching room details:", error);
+      throw error;
+    }
+  },
+
+  async updateRoomMember(
+    roomSlug: string,
+    payload: RoomMemberActionPayload,
+  ): Promise<any> {
     try {
       const res = (await apiClient.post(
+        `/api/chat-rooms/group-member/${roomSlug}/action/`,
+        payload,
+      )) as any;
+
+      return res?.data ?? res;
+    } catch (error) {
+      console.error("Error updating room member:", error);
+      throw error;
+    }
+  },
+
+  async addRoomMember(roomSlug: string, userId: string): Promise<any> {
+    return messagesAPI.updateRoomMember(roomSlug, {
+      action: "add",
+      user_id: userId,
+    });
+  },
+
+  async removeRoomMember(roomSlug: string, userId: string): Promise<any> {
+    return messagesAPI.updateRoomMember(roomSlug, {
+      action: "remove",
+      user_id: userId,
+    });
+  },
+
+  async makeRoomAdmin(roomSlug: string, userId: string): Promise<any> {
+    return messagesAPI.updateRoomMember(roomSlug, {
+      action: "make_admin",
+      user_id: userId,
+    });
+  },
+
+  async removeRoomAdmin(roomSlug: string, userId: string): Promise<any> {
+    return messagesAPI.updateRoomMember(roomSlug, {
+      action: "remove_admin",
+      user_id: userId,
+    });
+  },
+
+  async leaveRoom(roomSlug: string): Promise<any> {
+    try {
+      const res = (await apiClient.post(
+        `/api/chat-rooms/group-member/${roomSlug}/leave/`,
+      )) as any;
+
+      return res?.data ?? res;
+    } catch (error) {
+      console.error("Error leaving room:", error);
+      throw error;
+    }
+  },
+
+  async deleteChat(roomSlug: string): Promise<any> {
+    try {
+      const res = (await apiClient.delete(
         `/api/chat-rooms/chats/${roomSlug}/delete/`,
       )) as any;
 

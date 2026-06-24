@@ -4,22 +4,29 @@ import { useState } from "react";
 import { ChatHeader } from "./ChatHeader";
 import { MessageComposer } from "./MessageComposer";
 import { MessageThread } from "./MessageThread";
+
 import type { ChatMessage } from "./messages.types";
+import type { ChatListItem, MediaMessageType } from "@/lib/api/messages";
 import type {
-  ChatListItem,
-  MediaMessageType,
-} from "@/lib/api/messages";
-import type { ConversationMenuAction } from "./hooks/useMessagesController";
+  ConversationMenuAction,
+  RoomMemberMenuAction,
+} from "./hooks/useMessagesController";
+import { ConversationInfoPanel } from "./modals/ConversationInfoPanel";
 
 type ChatPanelProps = {
   conversation: ChatListItem;
+  isInfoPanelOpen?: boolean;
+  onCloseInfoPanel?: () => void;
   onMenuAction?: (
     action: ConversationMenuAction,
     conversation: ChatListItem,
   ) => void | Promise<void>;
-  onSendMessage: (
-    content: string,
-  ) => Promise<ChatMessage | null>;
+  onRoomMemberAction?: (params: {
+    conversation: ChatListItem;
+    userId: string;
+    action: RoomMemberMenuAction;
+  }) => void | Promise<void>;
+  onSendMessage: (content: string) => Promise<ChatMessage | null>;
   onSendMedia: (
     file: File,
     messageType: MediaMessageType,
@@ -28,7 +35,10 @@ type ChatPanelProps = {
 
 export function ChatPanel({
   conversation,
+  isInfoPanelOpen = false,
+  onCloseInfoPanel,
   onMenuAction,
+  onRoomMemberAction,
   onSendMessage,
   onSendMedia,
 }: ChatPanelProps) {
@@ -47,10 +57,7 @@ export function ChatPanel({
     }
   };
 
-  const handleSendMedia = async (
-    file: File,
-    messageType: MediaMessageType,
-  ) => {
+  const handleSendMedia = async (file: File, messageType: MediaMessageType) => {
     if (isSending) return false;
 
     setIsSending(true);
@@ -64,19 +71,29 @@ export function ChatPanel({
   };
 
   return (
-    <section className="flex min-w-0 flex-1 flex-col bg-white">
-      <ChatHeader
-        conversation={conversation}
-        onMenuAction={onMenuAction}
-      />
+    <section className="flex min-w-0 flex-1 bg-white">
+      <div className="flex min-w-0 flex-1 h-full flex-col bg-white">
+        <ChatHeader conversation={conversation} onMenuAction={onMenuAction} />
+        <div className="h-[calc(100%-68px)]  flex">
+          <div  className="h-full flex flex-col w-full" >
+            <MessageThread messages={[]} />
 
-      <MessageThread messages={[]} />
-
-      <MessageComposer
-        onSendMessage={handleSendMessage}
-        onSendMedia={handleSendMedia}
-        isSending={isSending}
-      />
+            <MessageComposer
+              onSendMessage={handleSendMessage}
+              onSendMedia={handleSendMedia}
+              isSending={isSending}
+            />
+          </div>
+          {isInfoPanelOpen && (
+            <ConversationInfoPanel
+              conversation={conversation}
+              onClose={onCloseInfoPanel}
+              onMenuAction={onMenuAction}
+              onRoomMemberAction={onRoomMemberAction}
+            />
+          )}
+        </div>
+      </div>
     </section>
   );
 }

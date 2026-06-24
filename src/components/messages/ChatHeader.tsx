@@ -3,18 +3,30 @@
 import type { ChatListItem } from "@/lib/api/messages";
 import type { ConversationMenuAction } from "./hooks/useMessagesController";
 import {
-  Archive,
   Ban,
   BellOff,
   Ellipsis,
+  Info,
+  LogOut,
   Pin,
+  Search,
   Star,
   Trash2,
+  UserPlus,
   X,
   XCircle,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ElementType } from "react";
 import { getInitials } from "./messages.mock";
+
+type MenuItem = {
+  action: ConversationMenuAction;
+  label: string;
+  icon: ElementType;
+  active?: boolean;
+  danger?: boolean;
+  dividerBefore?: boolean;
+};
 
 type ChatHeaderProps = {
   conversation: ChatListItem;
@@ -77,23 +89,54 @@ export function ChatHeader({
     await onMenuAction?.(action, conversation);
   };
 
-  const menuItems = [
+  const isGroupOrBroadcast =
+    conversation.chat_type === "Group" ||
+    conversation.chat_type === "Broadcast";
+
+  const infoLabel =
+    conversation.chat_type === "Group"
+      ? "Group Info"
+      : conversation.chat_type === "Broadcast"
+        ? "BroadCast Info"
+        : "Contact info";
+
+  const menuItems: MenuItem[] = [
     {
-      action: "archive" as const,
-      label: "Archive",
-      icon: Archive,
+      action: "info" as const,
+      label: infoLabel,
+      icon: Info,
+    },
+    ...(isGroupOrBroadcast
+      ? [
+          {
+            action: "add-member" as const,
+            label: "Add member",
+            icon: UserPlus,
+          },
+        ]
+      : []),
+    {
+      action: "search" as const,
+      label: "Search",
+      icon: Search,
+    },
+    {
+      action: "close" as const,
+      label: "Close Chat",
+      icon: XCircle,
+    },
+    {
+      action: "star" as const,
+      label: conversation.chat_state.is_starred ? "Unstar" : "Star",
+      dividerBefore: true,
+      icon: Star,
+      active: conversation.chat_state.is_starred,
     },
     {
       action: "pin" as const,
       label: conversation.chat_state.is_pinned ? "Unpin" : "Pin",
       icon: Pin,
       active: conversation.chat_state.is_pinned,
-    },
-    {
-      action: "star" as const,
-      label: conversation.chat_state.is_starred ? "Unstar" : "Star",
-      icon: Star,
-      active: conversation.chat_state.is_starred,
     },
     {
       action: "mute" as const,
@@ -104,18 +147,25 @@ export function ChatHeader({
       action: "block" as const,
       label: "Block",
       icon: Ban,
+      danger: true,
+      dividerBefore: true,
     },
     {
       action: "clear" as const,
-      label: "Clear chat",
-      icon: XCircle,
-    },
-    {
-      action: "delete" as const,
-      label: "Delete",
+      label: "Clear Chat",
       icon: Trash2,
       danger: true,
     },
+    ...(isGroupOrBroadcast
+      ? [
+          {
+            action: "exit" as const,
+            label: "Exit Chat",
+            icon: LogOut,
+            danger: true,
+          },
+        ]
+      : []),
   ];
 
   return (
@@ -161,24 +211,29 @@ export function ChatHeader({
               const Icon = item.icon;
 
               return (
-                <button
-                  key={item.action}
-                  type="button"
-                  onClick={() => void handleMenuAction(item.action)}
-                  className={`flex w-full items-center gap-3 px-4 py-2.5 text-left text-[13px] font-medium transition hover:bg-[#F8FAFC] ${
-                    item.danger
-                      ? "text-[#DC2626]"
-                      : item.active
-                        ? "text-[#4880FF]"
-                        : "text-[#20242B]"
-                  }`}
-                >
-                  <Icon
-                    size={17}
-                    fill={item.active ? "currentColor" : "none"}
-                  />
-                  <span>{item.label}</span>
-                </button>
+                <div key={item.action}>
+                  {item.dividerBefore && (
+                    <div className="my-1 h-px bg-[#E2E8F0]" />
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => void handleMenuAction(item.action)}
+                    className={`flex w-full items-center gap-3 px-4 py-2.5 text-left text-[13px] font-medium transition hover:bg-[#F8FAFC] ${
+                      item.danger
+                        ? "text-[#DC2626]"
+                        : item.active
+                          ? "text-[#4880FF]"
+                          : "text-[#20242B]"
+                    }`}
+                  >
+                    <Icon
+                      size={17}
+                      fill={item.active ? "currentColor" : "none"}
+                    />
+                    <span>{item.label}</span>
+                  </button>
+                </div>
               );
             })}
           </div>

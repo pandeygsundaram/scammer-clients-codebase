@@ -12,10 +12,12 @@ import {
   useRef,
   useState,
   type ChangeEvent,
+  type ElementType,
   type KeyboardEvent,
 } from "react";
 
 type MediaMessageType = "image" | "audio" | "file";
+type AttachmentType = MediaMessageType | "camera";
 
 type MessageComposerProps = {
   onSendMessage: (content: string) => Promise<boolean>;
@@ -28,8 +30,8 @@ type MessageComposerProps = {
 
 const ATTACHMENT_OPTIONS: {
   label: string;
-  type: MediaMessageType;
-  icon: React.ElementType;
+  type: AttachmentType;
+  icon: ElementType;
   accept: string;
 }[] = [
   {
@@ -46,7 +48,7 @@ const ATTACHMENT_OPTIONS: {
   },
   {
     label: "Camera",
-    type: "image",
+    type: "camera",
     icon: Camera,
     accept: "image/*",
   },
@@ -66,9 +68,60 @@ export function MessageComposer({
   const [message, setMessage] = useState("");
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [selectedMediaType, setSelectedMediaType] =
-    useState<MediaMessageType>("file");
+    useState<AttachmentType>("file");
+
+  const [isCameraOpen, setIsCameraOpen] = useState(false);
+  const [cameraStream, setCameraStream] =
+    useState<MediaStream | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  const selectedAttachmentOption = ATTACHMENT_OPTIONS.find(
+    (option) => option.type === selectedMediaType,
+  );
+
+  const currentAccept = selectedAttachmentOption?.accept ?? "*/*";
+
+  const resetTextareaHeight = () => {
+    const textarea = textareaRef.current;
+
+    if (!textarea) return;
+
+    textarea.style.height = "32px";
+    textarea.style.overflowY = "hidden";
+    textarea.style.outline = "none";
+    textarea.style.boxShadow = "none";
+    textarea.style.border = "none";
+  };
+
+  const handleMessageChange = (
+    event: ChangeEvent<HTMLTextAreaElement>,
+  ) => {
+    setMessage(event.target.value);
+
+    const textarea = event.target;
+
+    textarea.style.height = "auto";
+
+    const lineHeight = 20;
+    const verticalPadding = 8;
+    const maxHeight = lineHeight * 3 + verticalPadding;
+
+    textarea.style.height = `${Math.min(
+      textarea.scrollHeight,
+      maxHeight,
+    )}px`;
+
+    textarea.style.overflowY =
+      textarea.scrollHeight > maxHeight ? "auto" : "hidden";
+
+    textarea.style.outline = "none";
+    textarea.style.boxShadow = "none";
+    textarea.style.border = "none";
+  };
 
   const handleSubmit = async () => {
     const trimmedMessage = message.trim();
@@ -81,6 +134,10 @@ export function MessageComposer({
 
     if (wasSent) {
       setMessage("");
+
+      window.requestAnimationFrame(() => {
+        resetTextareaHeight();
+      });
     }
   };
 
@@ -93,9 +150,100 @@ export function MessageComposer({
     }
   };
 
-  const handleAttachmentClick = (
-    type: MediaMessageType,
-  ) => {
+  const openCamera = async () => {
+    try {
+      setIsMenuOpen(false);
+
+      if (
+        typeof navigator === "undefined" ||
+        !navigator.mediaDevices?.getUserMedia
+      ) {
+        console.error("Camera is not supported in this browser.");
+        return;
+      }
+
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: true,
+        audio: false,
+      });
+
+      setCameraStream(stream);
+      setIsCameraOpen(true);
+
+      window.setTimeout(() => {
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+          void videoRef.current.play();
+        }
+      }, 0);
+    } catch (error) {
+      console.error("Camera open failed:", error);
+    }
+  };
+
+  const closeCamera = () => {
+    cameraStream?.getTracks().forEach((track) => {
+      track.stop();
+    });
+
+    setCameraStream(null);
+    setIsCameraOpen(false);
+
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
+    }
+  };
+
+  const capturePhoto = async () => {
+    const video = videoRef.current;
+    const canvas = canvasRef.current;
+
+    if (!video || !canvas || isSending) {
+      return;
+    }
+
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+
+    const context = canvas.getContext("2d");
+
+    if (!context) {
+      return;
+    }
+
+    context.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+    canvas.toBlob(
+      async (blob) => {
+        if (!blob) {
+          return;
+        }
+
+        const file = new File(
+          [blob],
+          `camera-${Date.now()}.jpg`,
+          {
+            type: "image/jpeg",
+          },
+        );
+
+        const wasSent = await onSendMedia(file, "image");
+
+        if (wasSent) {
+          closeCamera();
+        }
+      },
+      "image/jpeg",
+      0.92,
+    );
+  };
+
+  const handleAttachmentClick = (type: AttachmentType) => {
+    if (type === "camera") {
+      void openCamera();
+      return;
+    }
+
     setSelectedMediaType(type);
     setIsMenuOpen(false);
 
@@ -113,22 +261,16 @@ export function MessageComposer({
       return;
     }
 
-    await onSendMedia(file, selectedMediaType);
+    await onSendMedia(file, selectedMediaType as MediaMessageType);
 
     event.target.value = "";
   };
 
-  const canSend =
-    message.trim().length > 0 && !isSending;
-
-  const currentAccept =
-    ATTACHMENT_OPTIONS.find(
-      (option) => option.type === selectedMediaType,
-    )?.accept ?? "*/*";
+  const canSend = message.trim().length > 0 && !isSending;
 
   return (
     <div className="shrink-0 bg-white px-4 py-3">
-      <div className="relative flex min-h-[44px] items-end rounded-[22px] border border-[#E5E7EB] bg-white px-2 py-1.5 shadow-[0px_1px_2px_0px_#0000000D]">
+      <div className="relative flex min-h-[44px] items-end rounded-[22px] border border-[#E5E7EB] bg-white px-2 py-1.5 shadow-[0px_1px_2px_0px_#0000000D] focus-within:border-[#E5E7EB] focus-within:ring-0">
         <button
           type="button"
           onClick={() => setIsMenuOpen((current) => !current)}
@@ -170,24 +312,21 @@ export function MessageComposer({
         />
 
         <textarea
+          ref={textareaRef}
           value={message}
-          onChange={(event) =>
-            setMessage(event.target.value)
-          }
+          onChange={handleMessageChange}
           onKeyDown={handleKeyDown}
           disabled={isSending}
           rows={1}
-          placeholder="Ask anything"
-          className="max-h-28 min-h-8 flex-1 resize-3 bg-transparent px-2 py-1 text-[13px] leading-5 text-[#111827] outline-none placeholder:text-[#8A9099] disabled:cursor-not-allowed"
+          placeholder="Type message..."
+          style={{
+            height: "32px",
+            outline: "none",
+            boxShadow: "none",
+            border: "none",
+          }}
+          className="max-h-[68px] min-h-8 flex-1 resize-none appearance-none bg-transparent px-2 py-1 text-[13px] leading-5 text-[#111827] placeholder:text-[#8A9099] disabled:cursor-not-allowed overflow-hidden focus:border-0 focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0"
         />
-
-        <button
-          type="button"
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#111827] transition hover:bg-slate-100"
-          aria-label="Voice message"
-        >
-          <Mic size={16} />
-        </button>
 
         <button
           type="button"
@@ -195,7 +334,7 @@ export function MessageComposer({
           disabled={!canSend}
           className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition ${
             canSend
-              ? "bg-[#16A34A] text-white hover:bg-[#15803D]"
+              ? "bg-[#007FFF] text-white hover:bg-[#007FFF]"
               : "bg-black text-white"
           }`}
           aria-label="Send message"
@@ -203,6 +342,57 @@ export function MessageComposer({
           <SendHorizontal size={16} />
         </button>
       </div>
+
+      {isCameraOpen && (
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 px-4">
+          <div className="w-full max-w-[520px] overflow-hidden rounded-[16px] bg-white shadow-xl">
+            <div className="flex items-center justify-between border-b border-[#E5E7EB] px-4 py-3">
+              <h3 className="text-[14px] font-semibold text-[#111827]">
+                Camera
+              </h3>
+
+              <button
+                type="button"
+                onClick={closeCamera}
+                className="rounded-full px-3 py-1 text-[13px] font-medium text-[#111827] hover:bg-slate-100"
+              >
+                Close
+              </button>
+            </div>
+
+            <div className="bg-black">
+              <video
+                ref={videoRef}
+                autoPlay
+                playsInline
+                muted
+                className="h-[360px] w-full object-cover"
+              />
+            </div>
+
+            <canvas ref={canvasRef} className="hidden" />
+
+            <div className="flex items-center justify-center gap-3 px-4 py-4">
+              <button
+                type="button"
+                onClick={closeCamera}
+                className="rounded-full border border-[#E5E7EB] px-5 py-2 text-[13px] font-medium text-[#111827] hover:bg-slate-50"
+              >
+                Cancel
+              </button>
+
+              <button
+                type="button"
+                onClick={() => void capturePhoto()}
+                disabled={isSending}
+                className="rounded-full bg-[#007FFF] px-5 py-2 text-[13px] font-medium text-white hover:bg-[#007FFF] disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Capture
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
