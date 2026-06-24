@@ -15,6 +15,22 @@ export interface UserListItem {
   full_name: string | null; 
   name: string | null;
   image: string | null;
+  designation?: string | null;
+  sub_department?: string | null;
+}
+
+export interface UserListPage {
+  results: UserListItem[];
+  count: number;
+  next: string | null;
+  previous: string | null;
+}
+
+export interface Department {
+  id: string;
+  name: string;
+  is_active: boolean;
+  order: number;
 }
 
 export interface TeamMemberEntry {
@@ -37,6 +53,7 @@ export interface Team {
 export interface BillingDetails {
   id?: string;
   billing_name: string;
+  account_holder_name: string | null;
   registered_company: string | null;
   bank_branch: string | null;
   gst_number: string;
@@ -183,6 +200,10 @@ export interface SubscriptionPrice {
   id: string;
   amount: number;
 }
+export type SubscriptionIncludedItem =
+  | { type: 'limit'; key: string; value: number }
+  | { type: 'feature'; code: string };
+
 export interface SubscriptionData {
   is_active: boolean;
   status?: string;
@@ -192,6 +213,7 @@ export interface SubscriptionData {
   plan?: SubscriptionPlan;
   price?: SubscriptionPrice;
   features: string[][];
+  included?: SubscriptionIncludedItem[];
   plan_limit: { inventory_limit?: number; user_limit?: number };
 }
 export interface SubscriptionDetails {
@@ -378,14 +400,49 @@ export async function deleteTeamMember(memberId: string): Promise<void> {
   await apiClient.delete(`/api/accounts/team-member/${memberId}/`);
 }
 
-export async function getUserList(): Promise<UserListItem[]> {
-  // apiClient interceptor already unwraps response.data
-  const json = await apiClient.get('/api/accounts/user-list/') as any;
-  // Backend returns { status_code: 200, status: true, message: "Success", data: [...] }
-  const users = (json.data ?? []) as UserListItem[];
-  // Return all users, including those without full_name or email
-  // We'll generate placeholders in the UI
-  return users;
+/** GET /api/accounts/user-list/v2/ — paginated, page-only (no limit param) */
+export async function getUserListV2(params?: {
+  search?: string;
+  page?: number;
+  ordering?: string;
+  department?: string;
+  subdepartment?: string;
+}): Promise<UserListPage> {
+  const json = await apiClient.get('/api/accounts/user-list/v2/', { params }) as any;
+  // apiClient unwraps response.data once.
+  // Actual shape: { links: { next: "", previous: "..." }, page: { previous: 1, next: null }, count: N, total_count: M, results: [...] }
+  const raw = (json.results !== undefined || json.page !== undefined) ? json : (json.data ?? json);
+
+  const results = (raw.results ?? []) as UserListItem[];
+
+  // page.next is null when no more pages, a number when there is one — this is the authoritative signal
+  // links.next is "" (empty string) even on last page so DO NOT use it as a boolean
+  const hasNext = raw.page?.next !== null && raw.page?.next !== undefined;
+
+  const currentPage = params?.page ?? 1;
+
+  return {
+    results,
+    count: raw.total_count ?? raw.count ?? 0,
+    next: hasNext ? String(raw.page.next) : null,
+    previous: raw.page?.previous != null ? String(raw.page.previous) : null,
+  };
+}
+
+/** GET /api/department-list/ — fetches all pages and returns merged list */
+export async function getDepartmentList(): Promise<Department[]> {
+  const all: Department[] = [];
+  let page = 1;
+  while (true) {
+    const json = await apiClient.get('/api/department-list/', { params: { page } }) as any;
+    const data = json.data ?? json;
+    const results: Department[] = (data.results ?? []).filter((d: any) => d.is_active);
+    all.push(...results);
+    // Stop when no next page
+    if (data.page?.next == null) break;
+    page++;
+  }
+  return all;
 }
 
 // ── Team Management V2 (External Experts) ────────────────────────────────────
@@ -394,7 +451,8 @@ export interface TeamMemberV2 {
   id: string;
   user: string | { id: string; full_name: string | null; email: string | null } | null;
   email: string | null;
-  designation: string | null;
+  designation: string | null;   // Job title / role label (from backend, shown in cards & subtitles)
+  role: string | null;           // Editable role for internal members (PATCH key: 'role')
   access_type: 'can_edit' | 'can_view' | null;
   permission: 'editor' | 'viewer' | null;
   user_type: 'members' | 'experts';
@@ -544,6 +602,7 @@ export function buildBillingDetailsFormData(params: {
   city: string;
   pincode: string;
   state: string;
+  accountHolderName?: string;
   // Hidden fields that need to be preserved
   isGstVerified?: boolean;
   tdsType?: string;
@@ -555,6 +614,7 @@ export function buildBillingDetailsFormData(params: {
   // Build billing map exactly like business_billing_details in ProfileTab
   const billingMap: Record<string, unknown> = {
     billing_name: params.billingName,
+    account_holder_name: params.accountHolderName ?? '',  // coerce undefined → '' so FormData never sees "undefined"
     gst_number: params.gstNumber,
     billing_email: params.billingEmail,
     address: params.address,
@@ -568,7 +628,7 @@ export function buildBillingDetailsFormData(params: {
     ifsc_code: params.ifscCode,
   };
   // Critical fields that should always be sent (even if empty) to allow clearing/updating
-  const alwaysSendFields = ['billing_email', 'billing_name', 'address', 'city', 'state', 'pincode', 'gst_number'];
+  const alwaysSendFields = ['billing_email', 'billing_name', 'account_holder_name', 'address', 'city', 'state', 'pincode', 'gst_number'];
   
   // Append values: always send critical fields, skip empty non-critical fields
   for (const [key, val] of Object.entries(billingMap)) {
@@ -680,6 +740,7 @@ export function buildUserAccountFormData(
     account_number:     billingDetails.account_number,
     ifsc_code:          billingDetails.ifsc_code,
     account_type:       billingDetails.account_type,
+    account_holder_name: billingDetails.account_holder_name,
     bank_branch:        billingDetails.bank_branch,
     address:            billingDetails.address,
     city:               billingDetails.city,
@@ -711,10 +772,16 @@ export function buildUserAccountFormData(
     stat.value && 
     stat.value.trim() !== ''
   );
-  validStatistics.forEach((stat, i) => {
-    fd.append(`company_statistics[${i}][label]`, stat.id);
-    fd.append(`company_statistics[${i}][value]`, stat.value.trim());
-  });
+  if (validStatistics.length > 0) {
+    validStatistics.forEach((stat, i) => {
+      fd.append(`company_statistics[${i}][label]`, stat.id);
+      fd.append(`company_statistics[${i}][value]`, stat.value.trim());
+    });
+  } else {
+    // Explicitly send empty array so backend clears the field
+    fd.append('company_statistics', JSON.stringify([]));
+  }
+
   // Append payment gateways with array format: payment_gateway[0][name], payment_gateway[0][details]
   // Filter out empty gateways and only include those with filled details
   const filledGateways = paymentGateways.filter(gateway => 
@@ -724,25 +791,26 @@ export function buildUserAccountFormData(
     fd.append(`payment_gateway[${i}][name]`, gateway.name);
     fd.append(`payment_gateway[${i}][details]`, gateway.details.trim());
   });
-  // Filter and append outline data - only include entries with at least one non-empty field
+
+  // Always send outline fields — send [] when empty so backend clears them
   const nonEmptyReasons = (outline.work_with_us ?? []).filter(
     (r) => r.title?.trim() || r.description?.trim()
   );
-  if (nonEmptyReasons.length) {
-    fd.append('outline[work_with_us]', JSON.stringify(nonEmptyReasons));
-  }
+  fd.append('outline[work_with_us]', JSON.stringify(nonEmptyReasons));
   
   const nonEmptyExecutionProcess = (outline.execution_process ?? []).filter(
     (r) => r.title?.trim() || r.description?.trim()
   );
-  if (nonEmptyExecutionProcess.length) {
+  // Only send execution_process if the key was explicitly passed (not undefined)
+  if (outline.execution_process !== undefined) {
     fd.append('outline[execution_process]', JSON.stringify(nonEmptyExecutionProcess));
   }
   
   const nonEmptyFleetInventory = (outline.fleet_inventory ?? []).filter(
     (r) => r.title?.trim() || r.description?.trim()
   );
-  if (nonEmptyFleetInventory.length) {
+  // Only send fleet_inventory if the key was explicitly passed (not undefined)
+  if (outline.fleet_inventory !== undefined) {
     fd.append('outline[fleet_inventory]', JSON.stringify(nonEmptyFleetInventory));
   }
 
