@@ -256,7 +256,7 @@ export function AddMemberModal({
 
   return (
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/30 px-4 backdrop-blur-[2px]"
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/30 px-0 backdrop-blur-[2px] md:px-4"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget && !isSubmitting) {
           onClose();
@@ -266,7 +266,7 @@ export function AddMemberModal({
       <section
         role="dialog"
         aria-modal="true"
-        className="flex h-[min(650px,calc(100vh-32px))] w-full max-w-[448px] flex-col overflow-hidden rounded-[14px] bg-white shadow-[0_20px_50px_-12px_rgba(15,23,42,0.3)]"
+        className="flex h-[80dvh] w-full max-w-[448px] flex-col overflow-hidden rounded-none bg-white shadow-[0_20px_50px_-12px_rgba(15,23,42,0.3)] md:h-[min(650px,calc(100vh-32px))] md:rounded-[14px]"
       >
         <header className="flex h-[65px] shrink-0 items-center justify-between border-b border-[#F4F4F5] px-4 py-5">
           <div className="flex min-w-0 items-center gap-4">
@@ -303,7 +303,7 @@ export function AddMemberModal({
               value={searchValue}
               onChange={(event) => setSearchValue(event.target.value)}
               placeholder="Search users..."
-              className="h-9 w-full rounded-[8px] border border-[#E4E4E7] bg-[#FAFAFA] pl-8 pr-8 text-[14px] text-[#27272A] outline-none placeholder:text-[#A0A7B3] focus:border-[#2F6FED]"
+              className="h-10 w-full rounded-[8px] border border-[#E4E4E7] bg-[#FAFAFA] pl-8 pr-8 text-[14px] text-[#27272A] outline-none placeholder:text-[#A0A7B3] focus:border-[#2F6FED] md:h-9"
             />
             {isInitialLoading && (
               <LoaderCircle

@@ -3,6 +3,7 @@
 import type { ChatListItem } from "@/lib/api/messages";
 import type { ConversationMenuAction } from "./hooks/useMessagesController";
 import {
+  ArrowLeft,
   Ban,
   BellOff,
   Ellipsis,
@@ -30,6 +31,8 @@ type MenuItem = {
 
 type ChatHeaderProps = {
   conversation: ChatListItem;
+  showBackButton?: boolean;
+  onBack?: () => void;
   onMenuAction?: (
     action: ConversationMenuAction,
     conversation: ChatListItem,
@@ -38,6 +41,8 @@ type ChatHeaderProps = {
 
 export function ChatHeader({
   conversation,
+  showBackButton = false,
+  onBack,
   onMenuAction,
 }: ChatHeaderProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -169,15 +174,25 @@ export function ChatHeader({
   ];
 
   return (
-    <header className="relative flex h-[68px] shrink-0 items-center justify-between border-b border-[#E2E8F0] bg-white px-5">
-      <div className="flex min-w-0 items-center gap-3">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#E8EEFF] text-[12px] font-semibold text-[#4880FF]">
+    <header className="relative flex h-[60px] shrink-0 items-center justify-between border-b border-[#E2E8F0] bg-white px-2.5 md:h-[68px] md:px-5">
+      <div className="flex min-w-0 items-center gap-2 md:gap-3">
+        {showBackButton && (
+          <button
+            type="button"
+            onClick={onBack}
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[#20242B] transition hover:bg-[#F4F5F7] md:hidden"
+            aria-label="Back to conversations"
+          >
+            <ArrowLeft size={20} />
+          </button>
+        )}
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#E8EEFF] text-[11px] font-semibold text-[#4880FF] md:h-10 md:w-10 md:text-[12px]">
           {getInitials(conversation.display_name || "Name")}
         </div>
 
         <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <h2 className="truncate text-[14px] font-semibold text-[#20242B]">
+            <h2 className="truncate text-[13px] font-semibold text-[#20242B] md:text-[14px]">
               {conversation.display_name}
             </h2>
 
@@ -188,7 +203,7 @@ export function ChatHeader({
             )}
           </div>
 
-          <p className="mt-0.5 text-[11px] text-[#64748B]">
+          <p className="mt-0.5 truncate text-[11px] text-[#64748B]">
             {getHeaderSubtitle()}
           </p>
         </div>
@@ -198,7 +213,7 @@ export function ChatHeader({
         <button
           type="button"
           onClick={() => setIsMenuOpen((current) => !current)}
-          className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-[#F4F5F7] text-[#5E6672] transition hover:bg-[#EAECF0]"
+          className="flex h-9 w-9 items-center justify-center rounded-full bg-[#F4F5F7] text-[#5E6672] transition hover:bg-[#EAECF0] md:rounded-[10px]"
           aria-label="Conversation options"
           aria-expanded={isMenuOpen}
         >
@@ -206,7 +221,7 @@ export function ChatHeader({
         </button>
 
         {isMenuOpen && (
-          <div className="absolute right-0 top-11 z-50 w-[208px] overflow-hidden rounded-[16px] border border-[#E2E8F0] bg-white py-2 shadow-[0px_14px_35px_-8px_rgba(15,23,42,0.24)]">
+          <div className="absolute right-0 top-11 z-50 w-[208px] overflow-hidden rounded-[16px] border border-[#E2E8F0] bg-white py-2 shadow-[0px_14px_35px_-8px_rgba(15,23,42,0.24)] max-sm:fixed max-sm:right-3 max-sm:top-[58px] max-sm:w-[calc(100vw-250px)]">
             {menuItems.map((item) => {
               const Icon = item.icon;
 

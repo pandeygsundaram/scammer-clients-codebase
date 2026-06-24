@@ -14,6 +14,7 @@ import type { ConversationMenuAction } from "./hooks/useMessagesController";
 
 export function MessagesView() {
   const [isInfoPanelOpen, setIsInfoPanelOpen] = useState(false);
+  const [isMobileChatOpen, setIsMobileChatOpen] = useState(false);
 
   const { data: accountData, isLoading: isAccountLoading } = useUserAccount();
 
@@ -46,6 +47,7 @@ export function MessagesView() {
   const handleConversationSelect = (conversationId: number) => {
     selectConversation(conversationId);
     setIsInfoPanelOpen(false);
+    setIsMobileChatOpen(true);
   };
 
   const handleChatMenuAction = async (
@@ -57,13 +59,23 @@ export function MessagesView() {
       return;
     }
 
+    if (action === "close") {
+      setIsInfoPanelOpen(false);
+      setIsMobileChatOpen(false);
+    }
+
     await handleConversationMenuAction(action, conversation);
   };
 
   return (
     <>
-      <div className="flex h-[calc(100vh-110px)] w-full overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <ConversationsSidebar
+      <div className="flex  w-full overflow-hidden bg-white h-[calc(100vh-68px)] md:h-[calc(100vh-110px)] md:rounded-2xl md:border md:border-slate-200 md:shadow-sm">
+        <div
+          className={`${
+            isMobileChatOpen ? "hidden md:flex" : "flex"
+          } h-full w-full shrink-0 md:w-auto`}
+        >
+          <ConversationsSidebar
           conversations={conversations}
           archivedConversations={archivedConversations}
           activeConversationId={activeConversationId}
@@ -82,11 +94,18 @@ export function MessagesView() {
           onConversationCreated={handleConversationCreated}
           onGroupCreated={handleGroupCreated}
           onBroadcastCreated={handleBroadcastCreated}
-        />
+          />
+        </div>
 
         {activeConversation ? (
           <ChatPanel
             conversation={activeConversation}
+            className={isMobileChatOpen ? "flex" : "hidden md:flex"}
+            showBackButton
+            onBack={() => {
+              setIsInfoPanelOpen(false);
+              setIsMobileChatOpen(false);
+            }}
             isInfoPanelOpen={isInfoPanelOpen}
             onCloseInfoPanel={() => setIsInfoPanelOpen(false)}
             onMenuAction={handleChatMenuAction}
@@ -95,13 +114,15 @@ export function MessagesView() {
             onSendMedia={sendMediaMessage}
           />
         ) : isLoading || isAccountLoading ? (
-          <section className="flex min-w-0 flex-1 items-center justify-center bg-[#F8FAFC]">
+          <section className="hidden min-w-0 flex-1 items-center justify-center bg-[#F8FAFC] md:flex">
             <p className="text-sm text-slate-500">
               Loading conversations...
             </p>
           </section>
         ) : (
-          <EmptyMessagesState />
+          <div className="hidden min-w-0 flex-1 md:flex">
+            <EmptyMessagesState />
+          </div>
         )}
       </div>
 

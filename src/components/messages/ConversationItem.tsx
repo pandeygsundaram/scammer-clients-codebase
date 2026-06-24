@@ -172,7 +172,7 @@ export function ConversationItem({
           onSelect(conversation.id);
         }
       }}
-      className={`group relative flex w-full cursor-pointer items-center gap-4 border-b border-[#F4F4F5] pr-[14px] pl-4 py-4 text-left transition ${
+      className={`group relative flex w-full cursor-pointer items-center gap-3 border-b border-[#F4F4F5] px-3 py-3 text-left transition md:gap-4 md:py-4 md:pl-4 md:pr-[14px] ${
         isActive ? "bg-[#F4F8FF]" : "bg-white hover:bg-[#F8FAFC]"
       }`}
     >
@@ -180,7 +180,7 @@ export function ConversationItem({
         <span className="absolute inset-y-2 left-0 w-[3px] rounded-full bg-[#0F83FF]" />
       )}
 
-      <div className="relative h-[48px] w-[48px] shrink-0">
+      <div className="relative h-[44px] w-[44px] shrink-0 md:h-[48px] md:w-[48px]">
         {conversation && isPersonal ? (
           // <img
           //   // src={conversation.avatar}
@@ -188,13 +188,13 @@ export function ConversationItem({
           //   className="h-[48px] w-[48px] rounded-full object-cover"
           // />
           <div
-            className={`flex h-[48px] w-[48px] items-center justify-center rounded-full text-[12px] font-semibold ${avatarClass}`}
+            className={`flex h-[44px] w-[44px] items-center justify-center rounded-full text-[11px] font-semibold md:h-[48px] md:w-[48px] md:text-[12px] ${avatarClass}`}
           >
             {getInitials(conversation.display_name || "Name")}
           </div>
         ) : (
           <div
-            className={`flex h-[48px] w-[48px] items-center justify-center rounded-full text-[12px] font-semibold ${avatarClass}`}
+            className={`flex h-[44px] w-[44px] items-center justify-center rounded-full text-[11px] font-semibold md:h-[48px] md:w-[48px] md:text-[12px] ${avatarClass}`}
           >
             {isBroadcast ? (
               <Megaphone size={20} strokeWidth={1.8} />
@@ -241,7 +241,7 @@ export function ConversationItem({
           )}
 
           <p
-            className={`min-w-0 flex-1 truncate text-[16px] leading-[20px] font-semibold text-[#18181B] `}
+            className={`min-w-0 flex-1 truncate text-[14px] font-semibold leading-[20px] text-[#18181B] md:text-[16px] `}
           >
             {conversation.display_name}
           </p>
@@ -279,7 +279,7 @@ export function ConversationItem({
 
             {isMenuOpen && (
               <div
-                className="absolute right-0 top-7 z-50 w-[190px] rounded-[16px] border border-[#E5E7EB] bg-white py-2 shadow-[0px_8px_24px_rgba(15,23,42,0.14)]"
+                className="absolute right-0 top-7 z-50 w-[190px] rounded-[16px] border border-[#E5E7EB] bg-white py-2 shadow-[0px_8px_24px_rgba(15,23,42,0.14)] max-sm:fixed max-sm:right-3 max-sm:top-auto max-sm:bottom-4 max-sm:w-[calc(100vw-24px)]"
                 onClick={(event) => event.stopPropagation()}
               >
                 {menuItems.map((item) => {
@@ -305,7 +305,7 @@ export function ConversationItem({
         </div>
 
         <div className="mt-1 flex min-w-0 items-center gap-2">
-          <p className="min-w-0 flex-1 truncate text-[14px] font-medium leading-[18px] text-[#3F3F47]">
+          <p className="min-w-0 flex-1 truncate text-[13px] font-medium leading-[18px] text-[#3F3F47] md:text-[14px]">
             {/* {conversation.lastMessage || "No messages yet"} */}
             {isBlocked
               ? "User is blocked"
