@@ -13,8 +13,10 @@ import {
   createFilmography,
   updateFilmography,
   deleteFilmography,
+  getProjectTypes,
   type FilmographyFilters,
   type FilmographyDetail,
+  type ProjectType,
 } from '../services/filmographyService';
 
 // Query key factory
@@ -158,5 +160,17 @@ export function useDeleteFilmography() {
     onError: (error) => {
       // Error will be handled by the component
     },
+  });
+}
+
+/**
+ * Hook to fetch project types for the category dropdown
+ */
+export function useProjectTypes() {
+  return useQuery<ProjectType[]>({
+    queryKey: ['project-types'],
+    queryFn: getProjectTypes,
+    staleTime: 30 * 60 * 1000, // 30 min — rarely changes
+    gcTime: 60 * 60 * 1000,
   });
 }
