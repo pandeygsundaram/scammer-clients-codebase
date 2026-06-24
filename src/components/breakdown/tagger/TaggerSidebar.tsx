@@ -14,7 +14,7 @@ import type { ElementItem, TagItem, BreakdownTag } from '@/types/breakdown';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ChevronDown, ChevronRight, MoreVertical, Plus, PanelLeftOpen, Pencil, MinusCircle, Trash2, User, Check } from 'lucide-react';
-import { CATEGORY_ICON_MAP } from '@/components/breakdown/elements/modals/ElementCategoryModal';
+import { CATEGORY_ICON_MAP, ElementCategoryModal } from '@/components/breakdown/elements/modals/ElementCategoryModal';
 import { TEXT_COLORS } from '@/lib/textEditorColors';
 
 type TaggerSidebarProps = {
@@ -166,8 +166,8 @@ export const TaggerSidebar = ({
     <>
       <aside className="w-[280px] border-r bg-white h-full flex flex-col">
         {/* Header */}
-        <div className="px-3 flex items-center justify-between border-b h-[33px]" style={{ backgroundColor: '#F2F4F6', borderBottomColor: '#C6C6CD' }}>
-          <h2 className="text-xs font-black text-slate-900 uppercase tracking-wide">
+        <div className="px-3 py-3 flex items-center justify-between border-b " style={{ backgroundColor: '#F2F4F6', borderBottomColor: '#C6C6CD' }}>
+          <h2 className="text-sm font-black text-slate-800 uppercase tracking-wide">
             Scene Elements ({breakdownTags.length})
           </h2>
           <div className="flex items-center gap-1">
@@ -372,58 +372,18 @@ export const TaggerSidebar = ({
 
       {/* Add Element Modal */}
       {addElementOpen && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-xl p-6 w-96 shadow-xl">
-            <h3 className="text-lg font-semibold mb-4">Add Element</h3>
-            <Input
-              placeholder="Element name (e.g., Props, Cast, Extras)"
-              value={newElementName}
-              onChange={e => setNewElementName(e.target.value)}
-              className="mb-3"
-            />
-            <label className="text-sm block mb-2">Color</label>
-            <div className="flex flex-wrap gap-2 mb-4">
-            {TEXT_COLORS.map(color => (
-                <button
-                  key={color}
-                  type="button"
-                  onClick={() => setNewElementColor(color)}
-                  className="w-8 h-8 rounded-full flex items-center justify-center transition-transform hover:scale-110"
-                  style={{ backgroundColor: color, outline: newElementColor === color ? `3px solid ${color}` : 'none', outlineOffset: '2px' }}
-                >
-                  {newElementColor === color && <Check className="w-4 h-4 text-white" strokeWidth={3} />}
-                </button>
-              ))}
-            </div>
-            <label className="text-sm block mb-2">Icon <span className="text-gray-400 font-normal">(optional)</span></label>
-            <div className="grid grid-cols-10 gap-1 mb-4">
-              {Object.entries(CATEGORY_ICON_MAP).map(([name, Icon]) => (
-                <button
-                  key={name}
-                  type="button"
-                  title={name}
-                  onClick={() => setNewElementIcon(newElementIcon === name ? null : name)}
-                  className={`p-1.5 rounded hover:bg-gray-100 transition-colors ${newElementIcon === name ? 'ring-2 ring-offset-1 ring-blue-500 bg-blue-50' : ''}`}
-                >
-                  <Icon size={16} style={{ color: newElementColor || '#4b5563' }} />
-                </button>
-              ))}
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              <Button variant="outline" onClick={() => setAddElementOpen(false)}>
-                Cancel
-              </Button>
-              <Button
-                variant="brand"
-                onClick={handleAddElement}
-                disabled={createCategoryMutation.isPending}
-              >
-                {createCategoryMutation.isPending ? 'Saving...' : 'Save Element'}
-              </Button>
-              
-            </div>
-          </div>
-        </div>
+        <ElementCategoryModal
+          mode="add"
+          target="category"
+          inputValue={newElementName}
+          onInputChange={setNewElementName}
+          categoryColor={newElementColor}
+          onColorChange={setNewElementColor}
+          categoryIcon={newElementIcon}
+          onIconChange={setNewElementIcon}
+          onSubmit={handleAddElement}
+          onClose={() => setAddElementOpen(false)}
+        />
       )}
 
       {/* Remove From Scene Dialog */}
