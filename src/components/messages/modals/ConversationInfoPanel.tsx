@@ -276,6 +276,7 @@ const [memberSearch, setMemberSearch] = useState("");
   const rawConversation = asRecord(conversation);
 
   const isPersonal = conversation.chat_type === "Personal";
+  const isBlocked = Boolean(conversation.is_blocked);
   const isGroup = conversation.chat_type === "Group";
   const isBroadcast = conversation.chat_type === "Broadcast";
   const isGroupOrBroadcast = isGroup || isBroadcast;
@@ -1106,11 +1107,11 @@ const filteredParticipants = useMemo(() => {
               <>
                 <button
                   type="button"
-                  onClick={() => void handleAction("block")}
+                  onClick={() => void handleAction(isBlocked ? "unblock" : "block")}
                   className="flex w-full items-center gap-3 rounded-[10px] px-1 py-2.5 text-left text-[13px] font-medium text-[#E11D48] transition hover:bg-[#FFF1F2]"
                 >
                   <Ban size={17} />
-                  Block {title}
+                  {isBlocked ? "Unblock" : `Block ${title}`}
                 </button>
 
                 {/* <button

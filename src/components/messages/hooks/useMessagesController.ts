@@ -33,6 +33,7 @@ export type ConversationMenuAction =
   | "pin"
   | "mute"
   | "block"
+  | "unblock"
   | "clear"
   | "exit"
   | "archive"
@@ -120,6 +121,16 @@ function getOtherParticipantId(
   });
 
   return otherParticipant?.id ? String(otherParticipant.id) : "";
+}
+
+function updateConversationById(
+  list: ChatListItem[],
+  conversationId: number,
+  updater: (conversation: ChatListItem) => ChatListItem,
+) {
+  return list.map((conversation) =>
+    conversation.id === conversationId ? updater(conversation) : conversation,
+  );
 }
 
 export function useMessagesController() {
@@ -359,7 +370,7 @@ export function useMessagesController() {
   };
 
   const sendMessage = async (content: string): Promise<ChatMessage | null> => {
-    if (!activeConversation?.slug) return null;
+    if (!activeConversation?.slug || activeConversation.is_blocked) return null;
 
     try {
       await messagesAPI.sendMessage(activeConversation.slug, content);
@@ -402,7 +413,7 @@ export function useMessagesController() {
     file: File,
     messageType: MediaMessageType,
   ): Promise<ChatMessage | null> => {
-    if (!activeConversation?.slug) return null;
+    if (!activeConversation?.slug || activeConversation.is_blocked) return null;
 
     try {
       const uploadResponse = await messagesAPI.uploadMedia({
@@ -563,7 +574,7 @@ export function useMessagesController() {
       return;
     }
 
-    if (action === "block") {
+    if (action === "block" || action === "unblock") {
       const targetUserId = getOtherParticipantId(
         conversation,
         currentUser?.id,
@@ -571,21 +582,44 @@ export function useMessagesController() {
       );
 
       if (!targetUserId) {
-        console.error("Unable to block chat: target user id not found.");
+        console.error(
+          `Unable to ${action} chat: target user id not found.`,
+        );
         return;
       }
 
+      const nextIsBlocked = action === "block";
+
+      setConversations((current) =>
+        sortConversations(
+          updateConversationById(current, conversationId, (item) => ({
+            ...item,
+            is_blocked: nextIsBlocked,
+          })),
+        ),
+      );
+      setArchivedConversations((current) =>
+        sortConversations(
+          updateConversationById(current, conversationId, (item) => ({
+            ...item,
+            is_blocked: nextIsBlocked,
+          })),
+        ),
+      );
+
       try {
         await messagesAPI.runChatAction({
-          action: "block",
+          action,
           payload: {
             target_user_id: targetUserId,
           },
         });
 
-        await refreshLists();
+        await refreshLists(conversation.slug);
       } catch (error) {
-        console.error("Unable to block chat:", error);
+        console.error(`Unable to ${action} chat:`, error);
+        setConversations(previousConversations);
+        setArchivedConversations(previousArchivedConversations);
       }
 
       return;

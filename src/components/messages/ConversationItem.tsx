@@ -74,6 +74,7 @@ export function ConversationItem({
   const isGroup = conversation.chat_type === "Group";
   const isBroadcast = conversation.chat_type === "Broadcast";
   const isMuted = Boolean(conversation.chat_state?.is_muted);
+  const isBlocked = Boolean(conversation.is_blocked);
   const isArchived = Boolean(
     conversation.chat_state?.is_archived ??
     (conversation.chat_state as { is_achrived?: boolean } | undefined)
@@ -143,8 +144,8 @@ export function ConversationItem({
         ]
       : []),
     {
-      action: "block" as const,
-      label: "Block",
+      action: isBlocked ? ("unblock" as const) : ("block" as const),
+      label: isBlocked ? "Unblock" : "Block",
       icon: Ban,
     },
     {
@@ -306,7 +307,9 @@ export function ConversationItem({
         <div className="mt-1 flex min-w-0 items-center gap-2">
           <p className="min-w-0 flex-1 truncate text-[14px] font-medium leading-[18px] text-[#3F3F47]">
             {/* {conversation.lastMessage || "No messages yet"} */}
-            {getLastMessagePreview(conversation.last, conversation.chat_type)}
+            {isBlocked
+              ? "User is blocked"
+              : getLastMessagePreview(conversation.last, conversation.chat_type)}
           </p>
 
           {conversation.chat_state.is_starred && (

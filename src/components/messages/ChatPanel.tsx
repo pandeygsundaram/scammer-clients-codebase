@@ -43,9 +43,10 @@ export function ChatPanel({
   onSendMedia,
 }: ChatPanelProps) {
   const [isSending, setIsSending] = useState(false);
+  const isBlocked = Boolean(conversation.is_blocked);
 
   const handleSendMessage = async (content: string) => {
-    if (isSending) return false;
+    if (isSending || isBlocked) return false;
 
     setIsSending(true);
 
@@ -58,7 +59,7 @@ export function ChatPanel({
   };
 
   const handleSendMedia = async (file: File, messageType: MediaMessageType) => {
-    if (isSending) return false;
+    if (isSending || isBlocked) return false;
 
     setIsSending(true);
 
@@ -70,6 +71,10 @@ export function ChatPanel({
     }
   };
 
+  const handleUnblock = () => {
+    void onMenuAction?.("unblock", conversation);
+  };
+
   return (
     <section className="flex min-w-0 flex-1 bg-white">
       <div className="flex min-w-0 flex-1 h-full flex-col bg-white">
@@ -78,11 +83,23 @@ export function ChatPanel({
           <div  className="h-full flex flex-col w-full" >
             <MessageThread messages={[]} />
 
-            <MessageComposer
-              onSendMessage={handleSendMessage}
-              onSendMedia={handleSendMedia}
-              isSending={isSending}
-            />
+            {isBlocked ? (
+              <div className="shrink-0 bg-white px-4 py-3">
+                <button
+                  type="button"
+                  onClick={handleUnblock}
+                  className="flex h-[44px] w-full items-center justify-center rounded-[22px] border border-[#E5E7EB] bg-white text-[13px] font-semibold text-[#007FFF] shadow-[0px_1px_2px_0px_#0000000D] transition hover:bg-[#F8FAFC]"
+                >
+                  Unblock
+                </button>
+              </div>
+            ) : (
+              <MessageComposer
+                onSendMessage={handleSendMessage}
+                onSendMedia={handleSendMedia}
+                isSending={isSending}
+              />
+            )}
           </div>
           {isInfoPanelOpen && (
             <ConversationInfoPanel
