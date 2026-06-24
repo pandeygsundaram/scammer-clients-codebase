@@ -1,10 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ChatListData, messagesAPI } from "@/lib/api/messages";
+import { messagesAPI } from "@/lib/api/messages";
 import { producerPlansAPI } from "@/lib/api/produderPlan";
 
 import type {
+  ChatListData,
   ChatListItem,
   CreateBroadcastSuccessResponse,
   CreateGroupResponse,
@@ -24,13 +25,23 @@ type CurrentUserProfile = {
 };
 
 export type ConversationMenuAction =
-  | "archive"
-  | "pin"
+  | "info"
+  | "add-member"
+  | "search"
+  | "close"
   | "star"
+  | "pin"
   | "mute"
   | "block"
   | "clear"
+  | "exit"
+  | "archive"
   | "delete";
+
+export type RoomMemberMenuAction =
+  | "remove"
+  | "make_admin"
+  | "remove_admin";
 
 type UnknownObject = Record<string, any>;
 
@@ -74,17 +85,20 @@ function formatCurrentTime() {
 function isConversationArchived(conversation: ChatListItem) {
   return Boolean(
     conversation.chat_state?.is_archived ??
-    (conversation.chat_state as { is_achrived?: boolean } | undefined)
-      ?.is_achrived,
+      conversation.chat_state?.is_achrived,
   );
 }
 
 function sortConversations(list: ChatListItem[]) {
   return [...list].sort((a, b) => {
-    if (a.chat_state.is_pinned !== b.chat_state.is_pinned)
+    if (a.chat_state.is_pinned !== b.chat_state.is_pinned) {
       return a.chat_state.is_pinned ? -1 : 1;
-    if (a.chat_state.is_starred !== b.chat_state.is_starred)
+    }
+
+    if (a.chat_state.is_starred !== b.chat_state.is_starred) {
       return a.chat_state.is_starred ? -1 : 1;
+    }
+
     return 0;
   });
 }
@@ -111,9 +125,14 @@ function getOtherParticipantId(
 export function useMessagesController() {
   const [chatHistory, setChatHistory] = useState<ChatListData>();
   const [conversations, setConversations] = useState<ChatListItem[]>([]);
-  const [archivedConversations, setArchivedConversations] = useState<ChatListItem[]>([]);
-
-  const [activeConversationId, setActiveConversationId] = useState<number | null>(null);
+  const [archivedConversations, setArchivedConversations] = useState<
+    ChatListItem[]
+  >([]);
+  const [activeConversationId, setActiveConversationId] = useState<
+    number | null
+  >(null);
+  const [addMemberConversation, setAddMemberConversation] =
+    useState<ChatListItem | null>(null);
   const [isChatListLoading, setIsChatListLoading] = useState(true);
   const [currentUser, setCurrentUser] = useState<CurrentUserProfile | null>(
     null,
@@ -129,9 +148,11 @@ export function useMessagesController() {
       (conversation) => conversation.id === activeConversationId,
     ) ?? null;
 
-  // API is handling filters/search now. Keep this only as the rendered list.
   const filteredConversations = useMemo(
-    () => conversations.filter((conversation) => !isConversationArchived(conversation)),
+    () =>
+      conversations.filter(
+        (conversation) => !isConversationArchived(conversation),
+      ),
     [conversations],
   );
 
@@ -176,12 +197,14 @@ export function useMessagesController() {
         const visibleConversations = incomingConversations.filter(
           (conversation) => !isConversationArchived(conversation),
         );
+
         const incomingArchivedConversations = incomingConversations.filter(
           isConversationArchived,
         );
 
         setChatHistory(data);
         setConversations(sortConversations(visibleConversations));
+
         setArchivedConversations((current) => {
           const archivedById = new Map<number, ChatListItem>();
 
@@ -196,7 +219,7 @@ export function useMessagesController() {
                 ...conversation.chat_state,
                 is_archived: true,
                 is_achrived: true,
-              } as ChatListItem["chat_state"] & { is_achrived?: boolean },
+              },
             });
           });
 
@@ -219,6 +242,7 @@ export function useMessagesController() {
           const stillExists = visibleConversations.some(
             (conversation) => conversation.id === currentActiveId,
           );
+
           return stillExists ? currentActiveId : null;
         });
       } catch (error) {
@@ -229,7 +253,7 @@ export function useMessagesController() {
         setIsChatListLoading(false);
       }
     },
-    [activeFilters, currentUser?.username, searchValue],
+    [activeFilters, searchValue],
   );
 
   const loadArchivedChatList = useCallback(
@@ -248,7 +272,7 @@ export function useMessagesController() {
                 ...conversation.chat_state,
                 is_archived: true,
                 is_achrived: true,
-              } as ChatListItem["chat_state"] & { is_achrived?: boolean },
+              },
             }))
           : [];
 
@@ -274,9 +298,13 @@ export function useMessagesController() {
     [searchValue],
   );
 
+  const refreshLists = async (preferredRoomSlug?: string) => {
+    await loadChatList(preferredRoomSlug, activeFilters, searchValue);
+    await loadArchivedChatList(searchValue);
+  };
+
   const handleFilterChange = (filter: ConversationFilter) => {
     const isAlreadySelected = activeFilters.includes(filter);
-
     const nextFilters: ConversationFilter[] = isAlreadySelected ? [] : [filter];
 
     setActiveFilters(nextFilters);
@@ -296,6 +324,7 @@ export function useMessagesController() {
 
   useEffect(() => {
     if (isCurrentUserLoading) return;
+
     void loadChatList();
     void loadArchivedChatList(searchValue);
   }, [isCurrentUserLoading, loadChatList, loadArchivedChatList, searchValue]);
@@ -309,7 +338,13 @@ export function useMessagesController() {
     }, 350);
 
     return () => window.clearTimeout(timeoutId);
-  }, [activeFilters, isCurrentUserLoading, loadArchivedChatList, loadChatList, searchValue]);
+  }, [
+    activeFilters,
+    isCurrentUserLoading,
+    loadArchivedChatList,
+    loadChatList,
+    searchValue,
+  ]);
 
   const selectConversation = (conversationId: number) => {
     setActiveConversationId(conversationId);
@@ -344,9 +379,12 @@ export function useMessagesController() {
             conversation.id === activeConversation.id
               ? {
                   ...conversation,
-                  lastMessage: content,
-                  lastMessageAt: message.createdAt,
-                  messages: [...[], message],
+                  last: {
+                    ...(conversation.last ?? {}),
+                    content,
+                    message_type: "text",
+                    created_at: new Date().toISOString(),
+                  } as ChatListItem["last"],
                 }
               : conversation,
           ),
@@ -408,7 +446,7 @@ export function useMessagesController() {
                     audio: messageType === "audio" ? fileUrl : null,
                     message_type: messageType,
                     created_at: new Date().toISOString(),
-                  } as any,
+                  } as ChatListItem["last"],
                 }
               : conversation,
           ),
@@ -426,14 +464,78 @@ export function useMessagesController() {
     action: ConversationMenuAction,
     conversation: ChatListItem,
   ): Promise<void> => {
+    const conversationId = conversation.id;
+
+    if (action === "close") {
+      if (activeConversationId === conversationId) {
+        setActiveConversationId(null);
+      }
+
+      return;
+    }
+
+    if (action === "add-member") {
+      if (
+        conversation.chat_type === "Group" ||
+        conversation.chat_type === "Broadcast"
+      ) {
+        setAddMemberConversation(conversation);
+      }
+
+      return;
+    }
+
+    if (action === "info" || action === "search") {
+      return;
+    }
+
     if (!conversation.slug) return;
 
-    const conversationId = conversation.id;
     const previousConversations = conversations;
     const previousArchivedConversations = archivedConversations;
     const wasActiveConversation = activeConversationId === conversationId;
 
+    if (action === "exit") {
+      const shouldExit = window.confirm(
+        `Are you sure you want to exit this ${conversation.chat_type.toLowerCase()}?`,
+      );
+
+      if (!shouldExit) return;
+
+      setConversations((current) =>
+        current.filter((item) => item.id !== conversationId),
+      );
+      setArchivedConversations((current) =>
+        current.filter((item) => item.id !== conversationId),
+      );
+
+      if (wasActiveConversation) {
+        setActiveConversationId(null);
+      }
+
+      try {
+        await messagesAPI.leaveRoom(conversation.slug);
+        await refreshLists();
+      } catch (error) {
+        console.error("Unable to exit chat:", error);
+        setConversations(previousConversations);
+        setArchivedConversations(previousArchivedConversations);
+
+        if (wasActiveConversation) {
+          setActiveConversationId(conversationId);
+        }
+      }
+
+      return;
+    }
+
     if (action === "delete") {
+      const shouldDelete = window.confirm(
+        "Are you sure you want to delete this chat?",
+      );
+
+      if (!shouldDelete) return;
+
       setConversations((current) =>
         current.filter((item) => item.id !== conversationId),
       );
@@ -447,6 +549,7 @@ export function useMessagesController() {
 
       try {
         await messagesAPI.deleteChat(conversation.slug);
+        await refreshLists();
       } catch (error) {
         console.error("Unable to delete chat:", error);
         setConversations(previousConversations);
@@ -480,8 +583,7 @@ export function useMessagesController() {
           },
         });
 
-        await loadChatList(undefined, activeFilters, searchValue);
-      await loadArchivedChatList(searchValue);
+        await refreshLists();
       } catch (error) {
         console.error("Unable to block chat:", error);
       }
@@ -491,13 +593,9 @@ export function useMessagesController() {
 
     const apiAction =
       action === "pin"
-        ? conversation.chat_state.is_pinned
-          ? "pinned"
-          : "pinned"
+        ? "pinned"
         : action === "star"
-          ? conversation.chat_state.is_starred
-            ? "star"
-            : "star"
+          ? "star"
           : action === "mute"
             ? conversation.chat_state.is_muted
               ? "unmute"
@@ -513,7 +611,13 @@ export function useMessagesController() {
         sortConversations(
           current.map((item) =>
             item.id === conversationId
-              ? { ...item, isPinned: !item.chat_state.is_pinned }
+              ? {
+                  ...item,
+                  chat_state: {
+                    ...item.chat_state,
+                    is_pinned: !item.chat_state.is_pinned,
+                  },
+                }
               : item,
           ),
         ),
@@ -525,22 +629,45 @@ export function useMessagesController() {
         sortConversations(
           current.map((item) =>
             item.id === conversationId
-              ? { ...item, isStarred: !item.chat_state.is_starred }
+              ? {
+                  ...item,
+                  chat_state: {
+                    ...item.chat_state,
+                    is_starred: !item.chat_state.is_starred,
+                  },
+                }
               : item,
           ),
         ),
       );
     }
 
+    if (action === "mute") {
+      setConversations((current) =>
+        current.map((item) =>
+          item.id === conversationId
+            ? {
+                ...item,
+                chat_state: {
+                  ...item.chat_state,
+                  is_muted: !item.chat_state.is_muted,
+                },
+              }
+            : item,
+        ),
+      );
+    }
+
     if (action === "archive") {
       const nextIsArchived = !isConversationArchived(conversation);
-      const updatedConversation = {
+
+      const updatedConversation: ChatListItem = {
         ...conversation,
         chat_state: {
           ...conversation.chat_state,
           is_archived: nextIsArchived,
           is_achrived: nextIsArchived,
-        } as ChatListItem["chat_state"] & { is_achrived?: boolean },
+        },
       };
 
       if (nextIsArchived) {
@@ -551,6 +678,7 @@ export function useMessagesController() {
           const withoutCurrent = current.filter(
             (item) => item.id !== conversationId,
           );
+
           return sortConversations([updatedConversation, ...withoutCurrent]);
         });
 
@@ -576,8 +704,7 @@ export function useMessagesController() {
           item.id === conversationId
             ? {
                 ...item,
-                lastMessage: "No messages yet",
-                messages: [],
+                last: null,
               }
             : item,
         ),
@@ -590,8 +717,7 @@ export function useMessagesController() {
         room: conversation.slug,
       });
 
-      await loadChatList(undefined, activeFilters, searchValue);
-      await loadArchivedChatList(searchValue);
+      await refreshLists(conversation.slug);
     } catch (error) {
       console.error(`Unable to run ${action} action:`, error);
       setConversations(previousConversations);
@@ -600,6 +726,36 @@ export function useMessagesController() {
       if (wasActiveConversation) {
         setActiveConversationId(conversationId);
       }
+    }
+  };
+
+  const handleRoomMemberAction = async ({
+    conversation,
+    userId,
+    action,
+  }: {
+    conversation: ChatListItem;
+    userId: string;
+    action: RoomMemberMenuAction;
+  }) => {
+    if (!conversation.slug || !userId) return;
+
+    try {
+      if (action === "remove") {
+        await messagesAPI.removeRoomMember(conversation.slug, userId);
+      }
+
+      if (action === "make_admin") {
+        await messagesAPI.makeRoomAdmin(conversation.slug, userId);
+      }
+
+      if (action === "remove_admin") {
+        await messagesAPI.removeRoomAdmin(conversation.slug, userId);
+      }
+
+      await refreshLists(conversation.slug);
+    } catch (error) {
+      console.error("Unable to update room member:", error);
     }
   };
 
@@ -639,6 +795,18 @@ export function useMessagesController() {
     await loadChatList(response.slug);
   };
 
+  const closeAddMemberModal = () => {
+    setAddMemberConversation(null);
+  };
+
+  const handleMemberAdded = async (
+    _user: MessageUser,
+    conversation: ChatListItem,
+  ) => {
+    setAddMemberConversation(null);
+    await refreshLists(conversation.slug);
+  };
+
   return {
     conversations: filteredConversations,
     archivedConversations,
@@ -657,8 +825,12 @@ export function useMessagesController() {
     sendMessage,
     sendMediaMessage,
     handleConversationMenuAction,
+    handleRoomMemberAction,
     handleConversationCreated,
     handleGroupCreated,
     handleBroadcastCreated,
+    addMemberConversation,
+    closeAddMemberModal,
+    handleMemberAdded,
   };
 }

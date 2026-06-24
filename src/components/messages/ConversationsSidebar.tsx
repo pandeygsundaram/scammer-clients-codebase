@@ -232,7 +232,7 @@ export function ConversationsSidebar({
           </div>
         </div>
 
-        <div className="flex-1 ">
+        <div className="flex-1 h-[calc(100dvh-100px)] overflow-y-scroll overflow-x-hidden ">
           {isLoading ? (
             <div className="flex h-full items-center justify-center">
               <LoaderCircle size={22} className="animate-spin text-[#0F83FF]" />

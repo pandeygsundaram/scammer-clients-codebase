@@ -152,12 +152,12 @@ export function ConversationItem({
       label: "Clear chat",
       icon: XCircle,
     },
-    {
-      action: "delete" as const,
-      label: "Delete",
-      icon: Trash2,
-      danger: true,
-    },
+    // {
+    //   action: "delete" as const,
+    //   label: "Delete",
+    //   icon: Trash2,
+    //   danger: true,
+    // },
   ];
 
   return (
@@ -290,7 +290,7 @@ export function ConversationItem({
                       type="button"
                       onClick={(event) => handleMenuAction(event, item.action)}
                       className={`flex w-full items-center gap-3 px-4 py-2.5 text-left text-[14px] font-normal leading-5 transition hover:bg-[#F8FAFC] ${
-                        item.danger ? "text-[#DC2626]" : "text-[#18181B]"
+                      "text-[#18181B]"
                       }`}
                     >
                       <Icon size={18} strokeWidth={1.9} className="shrink-0" />
