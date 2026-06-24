@@ -144,8 +144,8 @@ export function ChatHeader({
       icon: BellOff,
     },
     {
-      action: "block" as const,
-      label: "Block",
+      action: conversation.is_blocked ? ("unblock" as const) : ("block" as const),
+      label: conversation.is_blocked ? "Unblock" : "Block",
       icon: Ban,
       danger: true,
       dividerBefore: true,
