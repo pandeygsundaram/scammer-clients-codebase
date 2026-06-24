@@ -106,8 +106,8 @@ export function ConversationsSidebar({
 
   return (
     <>
-      <aside className="flex h-full w-[360px] shrink-0 flex-col border-r border-[#E2E8F0] bg-white">
-        <div className="border-b border-[#E4E4E7] px-4 pb-3 pt-4">
+      <aside className="flex h-full w-full shrink-0 flex-col bg-white md:w-[360px] md:border-r md:border-[#E2E8F0]">
+        <div className="border-b border-[#E4E4E7] px-3 pb-3 pt-3 md:px-4 md:pt-4">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <div className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#007FFF] text-[12px] font-bold text-white">
@@ -209,7 +209,7 @@ export function ConversationsSidebar({
             />
           </div>
 
-          <div className="mt-3 flex flex-wrap gap-2">
+          <div className="mt-3 flex gap-2 overflow-x-auto pb-1 md:flex-wrap md:overflow-visible md:pb-0">
             {FILTERS.map((filter) => {
               const isActive = activeFilters.includes(filter.value);
               return (
@@ -217,7 +217,7 @@ export function ConversationsSidebar({
                   key={filter.value}
                   type="button"
                   onClick={() => onFilterChange(filter.value)}
-                  className={`rounded-[8px] border px-2 py-1 text-[11px]  transition ${
+                  className={`shrink-0 rounded-[8px] border px-2 py-1 text-[11px] transition ${
                     isActive
                       ? "border-[#007FFF4D] bg-[#007FFF14] text-[#007FFF] font-semibold"
                       : "border-[#D9DDE3] bg-white text-[#52525C] hover:bg-slate-50 font-medium"
@@ -232,7 +232,7 @@ export function ConversationsSidebar({
           </div>
         </div>
 
-        <div className="flex-1 h-[calc(100dvh-100px)] overflow-y-scroll overflow-x-hidden ">
+        <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
           {isLoading ? (
             <div className="flex h-full items-center justify-center">
               <LoaderCircle size={22} className="animate-spin text-[#0F83FF]" />
@@ -243,9 +243,9 @@ export function ConversationsSidebar({
                 <button
                   type="button"
                   onClick={() => setIsArchiveOpen(true)}
-                  className="flex w-full items-center gap-4 border-b border-[#F4F4F5] bg-white px-4 py-4 text-left transition hover:bg-[#F8FAFC]"
+                  className="flex w-full items-center gap-3 border-b border-[#F4F4F5] bg-white px-3 py-3 text-left transition hover:bg-[#F8FAFC] md:gap-4 md:px-4 md:py-4"
                 >
-                  <div className="flex h-[48px] w-[48px] shrink-0 items-center justify-center rounded-full bg-[#F4F4F5] text-[#52525C]">
+                  <div className="flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-full bg-[#F4F4F5] text-[#52525C] md:h-[48px] md:w-[48px]">
                     <Archive size={21} strokeWidth={1.9} />
                   </div>
                   <div className="min-w-0 flex-1">

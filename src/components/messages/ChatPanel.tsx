@@ -15,6 +15,9 @@ import { ConversationInfoPanel } from "./modals/ConversationInfoPanel";
 
 type ChatPanelProps = {
   conversation: ChatListItem;
+  className?: string;
+  showBackButton?: boolean;
+  onBack?: () => void;
   isInfoPanelOpen?: boolean;
   onCloseInfoPanel?: () => void;
   onMenuAction?: (
@@ -35,6 +38,9 @@ type ChatPanelProps = {
 
 export function ChatPanel({
   conversation,
+  className = "flex",
+  showBackButton = false,
+  onBack,
   isInfoPanelOpen = false,
   onCloseInfoPanel,
   onMenuAction,
@@ -76,15 +82,20 @@ export function ChatPanel({
   };
 
   return (
-    <section className="flex min-w-0 flex-1 bg-white">
-      <div className="flex min-w-0 flex-1 h-full flex-col bg-white">
-        <ChatHeader conversation={conversation} onMenuAction={onMenuAction} />
-        <div className="h-[calc(100%-68px)]  flex">
-          <div  className="h-full flex flex-col w-full" >
+    <section className={`${className} min-w-0 flex-1 bg-white`}>
+      <div className="flex h-full min-w-0 flex-1 flex-col bg-white">
+        <ChatHeader
+          conversation={conversation}
+          onMenuAction={onMenuAction}
+          showBackButton={showBackButton}
+          onBack={onBack}
+        />
+        <div className="flex min-h-0 flex-1 overflow-hidden">
+          <div className="flex h-full min-w-0 flex-1 flex-col">
             <MessageThread messages={[]} />
 
             {isBlocked ? (
-              <div className="shrink-0 bg-white px-4 py-3">
+              <div className="shrink-0 bg-white px-3 py-2 md:px-4 md:py-3">
                 <button
                   type="button"
                   onClick={handleUnblock}

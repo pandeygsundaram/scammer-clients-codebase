@@ -25,7 +25,7 @@ export function MessageBubble({ message }: MessageBubbleProps) {
         isMine ? "justify-end" : "justify-start"
       }`}
     >
-      <div className="max-w-[68%]">
+      <div className="max-w-[84%] md:max-w-[68%]">
         {!isMine && message.senderName && (
           <p className="mb-1 px-1 text-[11px] font-medium text-slate-500">
             {message.senderName}
@@ -33,7 +33,7 @@ export function MessageBubble({ message }: MessageBubbleProps) {
         )}
 
         <div
-          className={`rounded-2xl px-4 py-2.5 ${
+          className={`rounded-2xl px-3 py-2 text-[13px] md:px-4 md:py-2.5 md:text-sm ${
             isMine
               ? "rounded-br-md bg-[#4880FF] text-white"
               : "rounded-bl-md border border-slate-200 bg-white text-slate-800"
@@ -43,7 +43,7 @@ export function MessageBubble({ message }: MessageBubbleProps) {
             <img
               src={message.fileUrl}
               alt={message.fileName ?? "Message attachment"}
-              className="mb-2 max-h-72 w-full rounded-xl object-cover"
+              className="mb-2 max-h-60 w-full rounded-xl object-cover md:max-h-72"
             />
           )}
 
@@ -61,7 +61,7 @@ export function MessageBubble({ message }: MessageBubbleProps) {
             </div>
           )}
 
-          <p className="whitespace-pre-wrap text-sm leading-5">
+          <p className="whitespace-pre-wrap text-[13px] leading-5 md:text-sm">
             {message.content}
           </p>
 
@@ -101,7 +101,7 @@ function SystemMessageCard({
 
   return (
     <div className="flex w-full justify-center py-2">
-      <div className="flex max-w-md items-start gap-3 rounded-xl border border-[#D9E5FF] bg-[#F5F8FF] px-4 py-3">
+      <div className="flex max-w-[84%] items-start gap-3 rounded-xl border border-[#D9E5FF] bg-[#F5F8FF] px-3 py-2.5 md:max-w-md md:px-4 md:py-3">
         <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#E4EDFF] text-[#4880FF]">
           <Icon size={17} />
         </div>

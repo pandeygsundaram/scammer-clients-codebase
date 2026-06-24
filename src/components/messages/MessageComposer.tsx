@@ -269,7 +269,7 @@ export function MessageComposer({
   const canSend = message.trim().length > 0 && !isSending;
 
   return (
-    <div className="shrink-0 bg-white px-4 py-3">
+    <div className="shrink-0 border-t border-[#F1F5F9] bg-white px-2.5 py-2 md:border-t-0 md:px-4 md:py-3">
       <div className="relative flex min-h-[44px] items-end rounded-[22px] border border-[#E5E7EB] bg-white px-2 py-1.5 shadow-[0px_1px_2px_0px_#0000000D] focus-within:border-[#E5E7EB] focus-within:ring-0">
         <button
           type="button"
@@ -282,7 +282,7 @@ export function MessageComposer({
         </button>
 
         {isMenuOpen && (
-          <div className="absolute bottom-[52px] left-0 z-50 w-[190px] overflow-hidden rounded-[12px] border border-[#E5E7EB] bg-white py-1.5 shadow-[0px_10px_25px_-5px_#00000026,0px_8px_10px_-6px_#0000001A]">
+          <div className="absolute bottom-[52px] left-0 z-50 w-[190px] overflow-hidden rounded-[12px] border border-[#E5E7EB] bg-white py-1.5 shadow-[0px_10px_25px_-5px_#00000026,0px_8px_10px_-6px_#0000001A] max-sm:w-[calc(100vw-20px)]">
             {ATTACHMENT_OPTIONS.map((option) => {
               const Icon = option.icon;
 
@@ -344,8 +344,8 @@ export function MessageComposer({
       </div>
 
       {isCameraOpen && (
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 px-4">
-          <div className="w-full max-w-[520px] overflow-hidden rounded-[16px] bg-white shadow-xl">
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 px-0 md:px-4">
+          <div className="flex h-full w-full max-w-[520px] flex-col overflow-hidden rounded-none bg-white shadow-xl md:h-auto md:rounded-[16px]">
             <div className="flex items-center justify-between border-b border-[#E5E7EB] px-4 py-3">
               <h3 className="text-[14px] font-semibold text-[#111827]">
                 Camera
@@ -366,7 +366,7 @@ export function MessageComposer({
                 autoPlay
                 playsInline
                 muted
-                className="h-[360px] w-full object-cover"
+                className="h-[calc(100dvh-132px)] w-full object-cover md:h-[360px]"
               />
             </div>
 

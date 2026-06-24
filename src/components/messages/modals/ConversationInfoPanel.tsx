@@ -571,13 +571,13 @@ const filteredParticipants = useMemo(() => {
 
   return (
 
-  <div className="flex h-full min-h-0 w-[420px] relative shrink-0 flex-col overflow-hidden border-l border-[#E5E7EB] bg-white">
+  <div className="fixed  flex h-full min-h-0 w-full shrink-0 flex-col overflow-hidden bg-white relative inset-auto md:z-auto md:h-full md:w-[420px] md:border-l md:border-[#E5E7EB]">
    
 
         <button
           type="button"
           onClick={onClose}
-          className="flex h-9 w-9  absolute r-0 items-center justify-center rounded-full text-[#52525C] transition hover:bg-[#F4F4F5] hover:text-[#18181B]"
+          className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full text-[#52525C] transition hover:bg-[#F4F4F5] hover:text-[#18181B]"
           aria-label="Close info panel"
         >
           <X size={19} />
@@ -586,15 +586,15 @@ const filteredParticipants = useMemo(() => {
 
      <div className="min-h-0 flex-1 overflow-y-auto ">
         <div className="border-b flex flex-col gap-[4px] border-[#E5E7EB] bg-gradient-to-b from-[#F7FBFF] to-white px-6 pb-6 pt-6 text-center">
-          <div className="relative mx-auto h-[74px] w-[74px]">
+          <div className="relative mx-auto h-[68px] w-[68px] md:h-[74px] md:w-[74px]">
             {avatarImage ? (
               <img
                 src={avatarImage}
                 alt={title}
-                className="h-[74px] w-[74px] rounded-full object-cover"
+                className="h-[68px] w-[68px] rounded-full object-cover md:h-[74px] md:w-[74px]"
               />
             ) : (
-              <div className="flex h-[74px] w-[74px] items-center justify-center rounded-full bg-[#007FFF] text-[18px] font-bold text-white">
+              <div className="flex h-[68px] w-[68px] items-center justify-center rounded-full bg-[#007FFF] text-[17px] font-bold text-white md:h-[74px] md:w-[74px] md:text-[18px]">
                 {isBroadcast ? (
                   <Megaphone size={30} strokeWidth={1.8} />
                 ) : isGroup ? (
@@ -683,7 +683,7 @@ const filteredParticipants = useMemo(() => {
               </div>
             ) : (
               <div className="flex items-center justify-center gap-2">
-                <h2 className="max-w-[290px] truncate text-[18px] font-bold leading-5 text-[#18181B]">
+                <h2 className="max-w-[250px] truncate text-[17px] font-bold leading-5 text-[#18181B] md:max-w-[290px] md:text-[18px]">
                   {title}
                 </h2>
 
@@ -1015,7 +1015,7 @@ const filteredParticipants = useMemo(() => {
                     {openMemberMenuId === memberId && canManageRoom && (
                       <div
                         ref={memberMenuRef}
-                        className="absolute right-3 top-11 z-50 w-[205px] overflow-hidden rounded-[14px] border border-[#E5E7EB] bg-white py-2 shadow-[0px_12px_28px_rgba(15,23,42,0.16)]"
+                        className="absolute right-3 top-11 z-50 w-[205px] overflow-hidden rounded-[14px] border border-[#E5E7EB] bg-white py-2 shadow-[0px_12px_28px_rgba(15,23,42,0.16)] max-sm:fixed max-sm:right-3 max-sm:top-[56px] max-sm:w-[calc(100vw-24px)]"
                       >
                         <button
                           type="button"
