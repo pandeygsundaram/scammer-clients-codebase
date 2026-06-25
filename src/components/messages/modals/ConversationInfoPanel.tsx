@@ -6,9 +6,12 @@ import {
   Bell,
   Building2,
   Camera,
+  ChevronDown,
+  ChevronUp,
   Check,
   Crown,
   Edit3,
+  FileText,
   ImageIcon,
   List,
   Loader2,
@@ -26,6 +29,9 @@ import {
   UserPlus,
   Users,
   X,
+  CircleMinus,
+  Edit,
+  Pencil,
 } from "lucide-react";
 
 import apiClient from "@/lib/api-client";
@@ -72,6 +78,16 @@ type ParticipantLike = ChatParticipant & {
 type SharedMedia = {
   images?: unknown[];
   files?: unknown[];
+  docs?: unknown[];
+  documents?: unknown[];
+};
+
+type SharedAttachment = {
+  id: string;
+  type: "image" | "file";
+  url: string;
+  name: string;
+  extension: string;
 };
 
 type ContactDetails = {
@@ -80,7 +96,7 @@ type ContactDetails = {
   image?: string | null;
   email?: string | null;
   phone?: string | null;
-  user_type:string | null
+  user_type: string | null;
 };
 
 type ContactDetailsResponseData = {
@@ -153,7 +169,96 @@ function getMediaUrl(item: unknown) {
 
   const record = asRecord(item);
 
-  return readString(record, ["url", "file", "image", "file_url"]);
+  return readString(record, [
+    "url",
+    "file",
+    "image",
+    "file_url",
+    "document",
+    "document_url",
+    "attachment",
+    "attachment_url",
+  ]);
+}
+
+function getFileName(item: unknown, fallback = "Document") {
+  if (typeof item === "string") {
+    const cleanUrl = item.split("?")[0] ?? item;
+    const name = cleanUrl.split("/").pop();
+    return name ? decodeURIComponent(name) : fallback;
+  }
+
+  const record = asRecord(item);
+  const name = readString(record, [
+    "name",
+    "file_name",
+    "filename",
+    "original_name",
+    "title",
+  ]);
+
+  if (name) return name;
+
+  const url = getMediaUrl(item);
+  if (url) {
+    const cleanUrl = url.split("?")[0] ?? url;
+    const urlName = cleanUrl.split("/").pop();
+    if (urlName) return decodeURIComponent(urlName);
+  }
+
+  return fallback;
+}
+
+function getFileExtension(value: string) {
+  const cleanValue = value.split("?")[0] ?? value;
+  const fileName = cleanValue.split("/").pop() ?? cleanValue;
+  const extension = fileName.includes(".") ? fileName.split(".").pop() : "";
+
+  return extension ? extension.toUpperCase() : "FILE";
+}
+
+function buildSharedAttachments({
+  images,
+  files,
+}: {
+  images: unknown[];
+  files: unknown[];
+}): SharedAttachment[] {
+  const imageItems = images
+    .map((item, index) => {
+      const url = getMediaUrl(item);
+      if (!url) return null;
+
+      const name = getFileName(item, `Image ${index + 1}`);
+
+      return {
+        id: `image-${url}-${index}`,
+        type: "image" as const,
+        url,
+        name,
+        extension: getFileExtension(name || url),
+      };
+    })
+    .filter(Boolean) as SharedAttachment[];
+
+  const fileItems = files
+    .map((item, index) => {
+      const url = getMediaUrl(item);
+      if (!url) return null;
+
+      const name = getFileName(item, `Document ${index + 1}`);
+
+      return {
+        id: `file-${url}-${index}`,
+        type: "file" as const,
+        url,
+        name,
+        extension: getFileExtension(name || url),
+      };
+    })
+    .filter(Boolean) as SharedAttachment[];
+
+  return [...imageItems, ...fileItems];
 }
 
 function getParticipantName(participant: ParticipantLike) {
@@ -237,15 +342,15 @@ function getSubtitle(conversation: ChatListItem) {
 }
 
 function getBadgeClass(conversation: ChatListItem) {
-  if (conversation.chat_type === "Broadcast") {
-    return "bg-[#FFF4D6] text-[#D97706]";
-  }
+  // if (conversation.chat_type === "Broadcast") {
+  //   return "bg-[#FFF4D6] text-[#D97706]";
+  // }
 
-  if (conversation.chat_type === "Group") {
-    return "bg-[#EDE9FE] text-[#7008E7]";
-  }
+  // if (conversation.chat_type === "Group") {
+  //   return "bg-[#EDE9FE] text-[#7008E7]";
+  // }
 
-  return "bg-[#007FFF14] text-[#007FFF] border border-[#007FFF33]";
+  return "bg-[#007FFF14] text-[#007FFF] border border-[#007FFF33] mt-1";
 }
 
 export function ConversationInfoPanel({
@@ -265,9 +370,10 @@ export function ConversationInfoPanel({
   const [isEditingName, setIsEditingName] = useState(false);
   const [draftName, setDraftName] = useState("");
 
-const [memberSearch, setMemberSearch] = useState("");
+  const [memberSearch, setMemberSearch] = useState("");
 
   const [isShowingMemberChanges, setIsShowingMemberChanges] = useState(false);
+  const [isMediaExpanded, setIsMediaExpanded] = useState(false);
   const [openMemberMenuId, setOpenMemberMenuId] = useState<string | null>(null);
 
   const memberMenuRef = useRef<HTMLDivElement | null>(null);
@@ -299,27 +405,27 @@ const [memberSearch, setMemberSearch] = useState("");
       : [];
   }, [conversation.participants, roomGroup?.participants]);
 
-const filteredParticipants = useMemo(() => {
-  const search = memberSearch.trim().toLowerCase();
+  const filteredParticipants = useMemo(() => {
+    const search = memberSearch.trim().toLowerCase();
 
-  if (!search) return participants;
+    if (!search) return participants;
 
-  return participants.filter((participant) => {
-    const memberName = getParticipantName(participant).toLowerCase();
-    const role = getParticipantRole(participant).toLowerCase();
-    const username = String(participant.username ?? "").toLowerCase();
-    const userType = String(participant.user_type ?? "").toLowerCase();
-    const department = String(participant.department ?? "").toLowerCase();
+    return participants.filter((participant) => {
+      const memberName = getParticipantName(participant).toLowerCase();
+      const role = getParticipantRole(participant).toLowerCase();
+      const username = String(participant.username ?? "").toLowerCase();
+      const userType = String(participant.user_type ?? "").toLowerCase();
+      const department = String(participant.department ?? "").toLowerCase();
 
-    return (
-      memberName.includes(search) ||
-      role.includes(search) ||
-      username.includes(search) ||
-      userType.includes(search) ||
-      department.includes(search)
-    );
-  });
-}, [memberSearch, participants]);
+      return (
+        memberName.includes(search) ||
+        role.includes(search) ||
+        username.includes(search) ||
+        userType.includes(search) ||
+        department.includes(search)
+      );
+    });
+  }, [memberSearch, participants]);
   const pastParticipants = useMemo<RoomPastParticipant[]>(() => {
     const past = roomGroup?.past_participants;
 
@@ -335,13 +441,25 @@ const filteredParticipants = useMemo(() => {
   const mediaImages = Array.isArray(sharedMedia?.images)
     ? sharedMedia.images
     : [];
-  const mediaFiles = Array.isArray(sharedMedia?.files)
-    ? sharedMedia.files
-    : [];
+  const mediaFiles = [
+    ...(Array.isArray(sharedMedia?.files) ? sharedMedia.files : []),
+    ...(Array.isArray(sharedMedia?.docs) ? sharedMedia.docs : []),
+    ...(Array.isArray(sharedMedia?.documents) ? sharedMedia.documents : []),
+  ];
+
+  const sharedAttachments = buildSharedAttachments({
+    images: mediaImages,
+    files: mediaFiles,
+  });
+
+  const visibleAttachments = isMediaExpanded
+    ? sharedAttachments
+    : sharedAttachments.slice(0, 4);
+
+  const hasMoreAttachments = sharedAttachments.length > 4;
 
   const mediaCount =
-    mediaImages.length +
-      mediaFiles.length ||
+    sharedAttachments.length ||
     readNumber(rawConversation, [
       "media_count",
       "media_links_docs_count",
@@ -357,28 +475,24 @@ const filteredParticipants = useMemo(() => {
       "creator_name",
     ]);
 
-  const createdAt = formatCreatedAt(readString(rawConversation, ["created_at"]));
+  const createdAt = formatCreatedAt(
+    readString(rawConversation, ["created_at"]),
+  );
 
   const avatarImage =
     contactDetails?.image ||
     roomGroup?.group_image ||
     readString(rawConversation, ["image", "group_image", "profile_image"]);
 
-   const badgeLabel = contactDetails?.user_type
-  // isGroup
-  //   ? participants.length > 0
-  //     ? `Group  ${participants.length} Members`
-  //     : "Group"
-  //   : isBroadcast
-  //     ? participants.length > 0
-  //       ? `Broadcast  ${participants.length} Recipients`
-  //       : "Broadcast"
-  //     : readString(rawConversation, [
-  //         "user_type",
-  //         "role",
-  //         "department",
-  //         "account_type",
-  //       ]) || "Contact";
+  const badgeLabel = isGroup
+    ? participants.length > 0
+      ? `Group  ${participants.length} Members`
+      : "Group"
+    : isBroadcast
+      ? participants.length > 0
+        ? `Broadcast  ${participants.length} Recipients`
+        : "Broadcast"
+      : contactDetails?.user_type || "Contact";
 
   const loadConversationInfo = useCallback(async () => {
     if (!conversation.slug) return;
@@ -438,7 +552,6 @@ const filteredParticipants = useMemo(() => {
       document.removeEventListener("mousedown", handleClickOutside);
     };
   }, [openMemberMenuId]);
-
 
   const handleAction = async (action: ConversationMenuAction) => {
     await onMenuAction?.(action, conversation);
@@ -538,7 +651,6 @@ const filteredParticipants = useMemo(() => {
     event.target.value = "";
   };
 
-
   const handleRemoveParticipant = async (userId: string) => {
     const shouldRemove = window.confirm(
       isBroadcast
@@ -570,21 +682,17 @@ const filteredParticipants = useMemo(() => {
   };
 
   return (
+    <div className="fixed  flex h-full min-h-0 w-full shrink-0 flex-col overflow-hidden bg-white relative inset-auto md:z-auto md:h-full md:w-[420px] md:border-l md:border-[#E5E7EB]">
+      <button
+        type="button"
+        onClick={onClose}
+        className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full text-[#52525C] transition hover:bg-[#F4F4F5] hover:text-[#18181B]"
+        aria-label="Close info panel"
+      >
+        <X size={19} />
+      </button>
 
-  <div className="fixed  flex h-full min-h-0 w-full shrink-0 flex-col overflow-hidden bg-white relative inset-auto md:z-auto md:h-full md:w-[420px] md:border-l md:border-[#E5E7EB]">
-   
-
-        <button
-          type="button"
-          onClick={onClose}
-          className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full text-[#52525C] transition hover:bg-[#F4F4F5] hover:text-[#18181B]"
-          aria-label="Close info panel"
-        >
-          <X size={19} />
-        </button>
-      
-
-     <div className="min-h-0 flex-1 overflow-y-auto ">
+      <div className="min-h-0 flex-1 overflow-y-auto ">
         <div className="border-b flex flex-col gap-[4px] border-[#E5E7EB] bg-gradient-to-b from-[#F7FBFF] to-white px-6 pb-6 pt-6 text-center">
           <div className="relative mx-auto h-[68px] w-[68px] md:h-[74px] md:w-[74px]">
             {avatarImage ? (
@@ -615,13 +723,13 @@ const filteredParticipants = useMemo(() => {
                   type="button"
                   onClick={() => imageInputRef.current?.click()}
                   disabled={isUpdatingRoom}
-                  className="absolute bottom-0 right-0 flex h-7 w-7 items-center justify-center rounded-full border border-white bg-[#18181B] text-white shadow-sm transition hover:bg-[#27272A] disabled:cursor-not-allowed disabled:opacity-60"
+                  className="absolute bottom-0 -right-4 flex h-7 w-7 items-center justify-center rounded-full   text-black shadow-sm transition hover:bg-[#27272A] disabled:cursor-not-allowed disabled:opacity-60"
                   aria-label="Update image"
                 >
                   {isUpdatingRoom ? (
                     <Loader2 size={14} className="animate-spin" />
                   ) : (
-                    <Camera size={14} />
+                    <Pencil size={14} />
                   )}
                 </button>
 
@@ -697,7 +805,7 @@ const filteredParticipants = useMemo(() => {
                     className="flex h-7 w-7 items-center justify-center rounded-full text-[#52525C] transition hover:bg-[#F4F4F5] hover:text-[#18181B]"
                     aria-label="Edit name"
                   >
-                    <Edit3 size={14} />
+                    <Pencil size={14} />
                   </button>
                 )}
               </div>
@@ -711,26 +819,27 @@ const filteredParticipants = useMemo(() => {
           )}
 
           {isDetailsLoading && (
-            <p className=" text-[11px] text-[#71717A]">
-              Loading details...
-            </p>
+            <p className=" text-[11px] text-[#71717A]">Loading details...</p>
           )}
 
-          {!isDetailsLoading && isGroupOrBroadcast && roomGroup && !canManageRoom && (
-            <p className=" text-[11px] text-[#71717A]">
-              Only admin can update name, image and members.
-            </p>
-          )}
+          {!isDetailsLoading &&
+            isGroupOrBroadcast &&
+            roomGroup &&
+            !canManageRoom && (
+              <p className=" text-[11px] text-[#71717A]">
+                Only admin can update name, image and members.
+              </p>
+            )}
 
           <div className="flex items-center justify-center gap-3 ">
             {isGroupOrBroadcast && (
               <button
                 type="button"
-               onClick={() => void handleAction("add-member")}
+                onClick={() => void handleAction("add-member")}
                 className="flex flex-col items-center gap-1 text-[#18181B]"
               >
-                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#F4F4F5] transition hover:bg-[#EDE9FE] hover:text-[#7008E7]">
-                  <UserPlus size={18} />
+                <span className="flex h-12 w-[60px] items-center justify-center rounded-full bg-[#C2BDB826] transition hover:bg-[#E5E7EB]">
+                  <UserPlus size={24} />
                 </span>
                 <span className="text-[11px] font-medium">Add</span>
               </button>
@@ -793,152 +902,132 @@ const filteredParticipants = useMemo(() => {
         <div className="border-b border-[#E5E7EB] px-5 py-4">
           <button
             type="button"
+            onClick={() => {
+              if (hasMoreAttachments) {
+                setIsMediaExpanded((current) => !current);
+              }
+            }}
             className="flex w-full items-center justify-between text-left"
           >
-            <span className="flex items-center gap-3 text-[14px] font-medium text-[#18181B]">
-              <ImageIcon size={18} className="text-[#52525C]" />
+            <span className="flex items-center gap-3 text-[16px] font-medium text-[#0A0A0A]">
+              <ImageIcon size={18} className="text-[#00000099]" />
               Media, links and docs
             </span>
 
-            <span className="text-[12px] font-medium text-[#71717A]">
+            <span className="flex items-center gap-1 text-[16px] font-medium text-[#00000099]">
               {mediaCount}
+              {hasMoreAttachments &&
+                (isMediaExpanded ? (
+                  <ChevronUp size={16} />
+                ) : (
+                  <ChevronDown size={16} />
+                ))}
             </span>
           </button>
 
-          <div className="pt-4 grid grid-cols-4 gap-2">
-            {mediaImages.slice(0, 4).map((item, index) => {
-              const url = getMediaUrl(item);
+          <div
+            className={`mt-4 grid grid-cols-4 gap-2 ${
+              isMediaExpanded
+                ? "max-h-[284px] overflow-y-auto pr-1"
+                : "overflow-hidden"
+            }`}
+          >
+            {visibleAttachments.map((attachment) => (
+              <button
+                key={attachment.id}
+                type="button"
+                onClick={() =>
+                  window.open(attachment.url, "_blank", "noopener,noreferrer")
+                }
+                className="group relative aspect-square overflow-hidden rounded-[8px] bg-[#F4F4F5] text-left transition hover:opacity-90"
+                title={attachment.name}
+              >
+                {attachment.type === "image" ? (
+                  <img
+                    src={attachment.url}
+                    alt={attachment.name || "Shared media"}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <div className="flex h-full w-full flex-col items-center justify-center gap-1 border border-[#E5E7EB] bg-[#FAFAFA] px-1 text-center">
+                    <FileText size={22} className="text-[#52525C]" />
+                    <span className="max-w-full truncate text-[9px] font-semibold uppercase text-[#71717A]">
+                      {attachment.extension}
+                    </span>
+                    <span className="line-clamp-2 max-w-full break-all text-[9px] font-medium leading-[11px] text-[#18181B]">
+                      {attachment.name}
+                    </span>
+                  </div>
+                )}
+              </button>
+            ))}
 
-              return url ? (
-                <img
-                  key={`${url}-${index}`}
-                  src={url}
-                  alt="Shared media"
-                  className="aspect-[1.15] rounded-[8px] object-cover"
-                />
-              ) : (
-                <div
-                  key={index}
-                  className="aspect-[1.15] rounded-[8px] bg-[#F4F4F5]"
-                />
-              );
-            })}
-
-            {mediaImages.length === 0 &&
+            {sharedAttachments.length === 0 &&
               [0, 1, 2, 3].map((item) => (
                 <div
                   key={item}
-                  className="aspect-[1.15] rounded-[8px] bg-[#F4F4F5]"
+                  className="aspect-square rounded-[8px] bg-[#F4F4F5]"
                 />
               ))}
           </div>
+
+          {hasMoreAttachments && (
+            <button
+              type="button"
+              onClick={() => setIsMediaExpanded((current) => !current)}
+              className="mt-3 text-[12px] font-semibold text-[#007FFF]"
+            >
+              {isMediaExpanded
+                ? "Show less"
+                : `View all ${sharedAttachments.length}`}
+            </button>
+          )}
         </div>
 
-        <div className="border-b border-[#E5E7EB] px-5 py-4">
-          <div className="space-y-1">
-            <button
-              type="button"
-              onClick={() => void handleAction("mute")}
-              className="flex w-full items-center justify-between rounded-[10px] px-1 py-2.5 text-left transition hover:bg-[#F8FAFC]"
-            >
-              <span className="flex items-center gap-3 text-[13px] font-medium text-[#18181B]">
-                <Bell size={17} className="text-[#52525C]" />
-                Mute notifications
-              </span>
-
-              <span
-                className={`flex h-[18px] w-[34px] items-center rounded-full p-[2px] transition ${
-                  conversation.chat_state?.is_muted
-                    ? "bg-[#0F83FF]"
-                    : "bg-[#D4D4D8]"
-                }`}
-              >
-                <span
-                  className={`h-[14px] w-[14px] rounded-full bg-white transition ${
-                    conversation.chat_state?.is_muted
-                      ? "translate-x-4"
-                      : "translate-x-0"
-                  }`}
-                />
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => void handleAction("star")}
-              className="flex w-full items-center gap-3 rounded-[10px] px-1 py-2.5 text-left text-[13px] font-medium text-[#18181B] transition hover:bg-[#F8FAFC]"
-            >
-              <Star
-                size={17}
-                className="text-[#52525C]"
-                fill={
-                  conversation.chat_state?.is_starred ? "currentColor" : "none"
-                }
-              />
-              Starred messages
-            </button>
-
-            <button
-              type="button"
-              onClick={() => void handleAction("pin")}
-              className="flex w-full items-center gap-3 rounded-[10px] px-1 py-2.5 text-left text-[13px] font-medium text-[#18181B] transition hover:bg-[#F8FAFC]"
-            >
-              <Pin
-                size={17}
-                className="text-[#52525C]"
-                fill={
-                  conversation.chat_state?.is_pinned ? "currentColor" : "none"
-                }
-              />
-              Pin messages
-            </button>
-          </div>
-        </div>
-
-        {isGroupOrBroadcast && (
+{isGroupOrBroadcast && (
           <div className="border-b border-[#E5E7EB] px-5 py-4">
             <div className="mb-3 flex items-center justify-between gap-3">
-  <p className="text-[11px] font-semibold uppercase tracking-wide text-[#0F83FF]">
-    {participants.length} Members
-  </p>
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-[#0F83FF]">
+                {participants.length} Members
+              </p>
 
-  <div className="flex h-8 w-[150px] items-center gap-1.5 rounded-[8px] border border-[#E5E7EB] bg-[#F8FAFC] px-2">
-    <Search size={13} className="shrink-0 text-[#71717A]" />
-    <input
-      value={memberSearch}
-      onChange={(event) => setMemberSearch(event.target.value)}
-      placeholder="Search Member..."
-      className="min-w-0 flex-1 bg-transparent text-[11px] text-[#18181B] outline-none placeholder:text-[#A1A1AA]"
-    />
-  </div>
-</div>
+              <div className="flex h-8 w-[150px] items-center gap-1.5 rounded-[8px] border border-[#E5E7EB] bg-[#F8FAFC] px-2">
+                <Search size={13} className="shrink-0 text-[#71717A]" />
+                <input
+                  value={memberSearch}
+                  onChange={(event) => setMemberSearch(event.target.value)}
+                  placeholder="Search Member..."
+                  className="min-w-0 flex-1 bg-transparent text-[11px] text-[#18181B] outline-none placeholder:text-[#A1A1AA]"
+                />
+              </div>
+            </div>
 
-{canManageRoom && (
-  <button
-    type="button"
-    onClick={() => void handleAction("add-member")}
-    className="mb-3 flex w-full items-center justify-between rounded-[12px] border border-[#F4F4F5] bg-white px-3 py-2.5 text-left transition hover:bg-[#F8FAFC]"
-  >
-    <span className="flex min-w-0 items-center gap-3">
-      <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#F3E8FF] text-[#7008E7]">
-        <UserPlus size={17} />
-      </span>
+            {canManageRoom && (
+              <button
+                type="button"
+                onClick={() => void handleAction("add-member")}
+                className="mb-3 flex w-full items-center justify-between rounded-[12px] border border-[#F4F4F5] bg-white px-3 py-2.5 text-left transition hover:bg-[#F8FAFC]"
+              >
+                <span className="flex min-w-0 items-center gap-3">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#F3E8FF] text-[#7008E7]">
+                    <UserPlus size={17} />
+                  </span>
 
-      <span className="min-w-0">
-        <span className="block text-[13px] font-semibold text-[#18181B]">
-          Add Member
-        </span>
-        <span className="block truncate text-[11px] text-[#71717A]">
-          Search for New talents
-        </span>
-      </span>
-    </span>
+                  <span className="min-w-0">
+                    <span className="block text-[13px] font-semibold text-[#18181B]">
+                      Add Member
+                    </span>
+                    <span className="block truncate text-[11px] text-[#71717A]">
+                      Search for New talents
+                    </span>
+                  </span>
+                </span>
 
-    <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#F3E8FF] text-[#7008E7]">
-      <Plus size={15} />
-    </span>
-  </button>
-)}
+                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#F3E8FF] text-[#7008E7]">
+                  <Plus size={15} />
+                </span>
+              </button>
+            )}
 
             <div className="space-y-2">
               {filteredParticipants.map((participant) => {
@@ -1048,10 +1137,10 @@ const filteredParticipants = useMemo(() => {
               })}
             </div>
             {filteredParticipants.length === 0 && (
-  <p className="rounded-[10px] bg-[#F8FAFC] px-3 py-4 text-center text-[12px] text-[#71717A]">
-    No members found.
-  </p>
-)}
+              <p className="rounded-[10px] bg-[#F8FAFC] px-3 py-4 text-center text-[12px] text-[#71717A]">
+                No members found.
+              </p>
+            )}
 
             {pastParticipants.length > 0 && (
               <div className="pt-4">
@@ -1091,15 +1180,77 @@ const filteredParticipants = useMemo(() => {
             )}
           </div>
         )}
+        <div className="border-b border-[#E5E7EB] px-5 py-2 ">
+          <div className="">
+            <button
+              type="button"
+              onClick={() => void handleAction("mute")}
+              className="flex w-full items-center justify-between rounded-[10px] px-1 py-2 text-left transition hover:bg-[#F8FAFC]"
+            >
+              <span className="flex items-center gap-3 text-[16px] font-[400] text-[#18181B]">
+                <Bell size={17} className="text-[#18181B]" />
+                Mute notifications
+              </span>
 
-        <div className="px-5 py-4">
-          <div className="space-y-1">
+              <span
+                className={`flex h-[18px] w-[34px] items-center rounded-full p-[2px] transition ${
+                  conversation.chat_state?.is_muted
+                    ? "bg-[#0F83FF]"
+                    : "bg-[#D4D4D8]"
+                }`}
+              >
+                <span
+                  className={`h-[14px] w-[14px] rounded-full bg-white transition ${
+                    conversation.chat_state?.is_muted
+                      ? "translate-x-4"
+                      : "translate-x-0"
+                  }`}
+                />
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => void handleAction("star")}
+              className="flex w-full items-center gap-3 rounded-[10px] px-1 py-2 text-left text-[16px] font-[400] text-[#18181B] transition hover:bg-[#F8FAFC]"
+            >
+              <Star
+                size={17}
+                className="text-[#18181B]"
+                fill={
+                  conversation.chat_state?.is_starred ? "currentColor" : "none"
+                }
+              />
+              Starred messages
+            </button>
+
+            <button
+              type="button"
+              onClick={() => void handleAction("pin")}
+              className="flex w-full items-center gap-3 rounded-[10px] px-1 py-2 text-left text-[16px] font-[400] text-[#18181B] transition hover:bg-[#F8FAFC]"
+            >
+              <Pin
+                size={17}
+                className="text-[#52525C]"
+                fill={
+                  conversation.chat_state?.is_pinned ? "currentColor" : "none"
+                }
+              />
+              Pin messages
+            </button>
+          </div>
+        </div>
+
+        
+
+        <div className="px-4 py-2">
+          <div className="">
             <button
               type="button"
               onClick={() => void handleAction("clear")}
-              className="flex w-full items-center gap-3 rounded-[10px] px-1 py-2.5 text-left text-[13px] font-medium text-[#E11D48] transition hover:bg-[#FFF1F2]"
+              className="flex w-full items-center gap-3 rounded-[10px] px-1 py-2 text-left text-[16px] font-medium text-[#E11D48] transition hover:bg-[#FFF1F2]"
             >
-              <Trash2 size={17} />
+              <CircleMinus  size={17} />
               Clear chat
             </button>
 
@@ -1107,8 +1258,10 @@ const filteredParticipants = useMemo(() => {
               <>
                 <button
                   type="button"
-                  onClick={() => void handleAction(isBlocked ? "unblock" : "block")}
-                  className="flex w-full items-center gap-3 rounded-[10px] px-1 py-2.5 text-left text-[13px] font-medium text-[#E11D48] transition hover:bg-[#FFF1F2]"
+                  onClick={() =>
+                    void handleAction(isBlocked ? "unblock" : "block")
+                  }
+                  className="flex w-full items-center gap-3 rounded-[10px] px-1 py-2 text-left text-[16px] font-medium text-[#E11D48] transition hover:bg-[#FFF1F2]"
                 >
                   <Ban size={17} />
                   {isBlocked ? "Unblock" : `Block ${title}`}
@@ -1129,7 +1282,7 @@ const filteredParticipants = useMemo(() => {
               <button
                 type="button"
                 onClick={() => void handleAction("exit")}
-                className="flex w-full items-center gap-3 rounded-[10px] px-1 py-2.5 text-left text-[13px] font-medium text-[#E11D48] transition hover:bg-[#FFF1F2]"
+                className="flex w-full items-center gap-3 rounded-[10px] px-1 py-2.5 text-left text-[16px] font-medium text-[#E11D48] transition hover:bg-[#FFF1F2]"
               >
                 <LogOut size={17} />
                 {isBroadcast ? "Exit Broadcast" : "Exit group"}
@@ -1144,6 +1297,7 @@ const filteredParticipants = useMemo(() => {
             </p>
           )}
         </div>
+        
       </div>
     </div>
   );

@@ -82,6 +82,9 @@ export interface ChatListItem {
   unread_count: number;
   chat_type: "Personal" | "Group" | "Broadcast";
   is_blocked?: boolean;
+  is_admin:boolean;
+  is_live:boolean
+  image:string | null
 }
 
 export interface ChatListData {
