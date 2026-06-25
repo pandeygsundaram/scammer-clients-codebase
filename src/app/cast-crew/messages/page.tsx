@@ -6,7 +6,8 @@ import { MessagesView } from "@/components/messages/MessagesView";
 
 export default function MessagesPage() {
   return (
-    <div className="w-full md:p-6 p-1">
+    <div className="w-full ">
+    
       <MessagesView  />
     </div>
   );

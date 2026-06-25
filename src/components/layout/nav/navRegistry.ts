@@ -177,7 +177,7 @@ function castCrewNav(_ctx: NavContext): CategoryNav {
       { icon: House, label: "Overview", href: "/cast-crew", capability: "dashboard" },
       { icon: Folder, label: "Workspace", href: "/cast-crew/workspace", capability: "workspace" },
       { icon: Briefcase, label: "Audition & Jobs", href: "/cast-crew/audition-jobs", capability: "audition-jobs" },
-      { icon: MessageSquare, label: "Messages", href: "/cast-crew/messages", capability: "messages" },
+      // { icon: MessageSquare, label: "Messages", href: "/cast-crew/messages", capability: "messages" },
       { icon: Calendar, label: "Smart Calendar", href: "/cast-crew/smart-calendar", capability: "smart-calendar" },
     ],
     pages: [
