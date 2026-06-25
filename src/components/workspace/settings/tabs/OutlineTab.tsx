@@ -237,7 +237,7 @@ export default function OutlineTab({ registerSave, accountType = 'market' }: Out
   };
 
   const addPhase = () => {
-    setPhases([...phases, { title: '', description: '' }]);
+    setPhases([...phases, { title: '', description: '', subtitle: '' }]);
   };
 
   const updatePhase = (idx: number, field: keyof OutlinePhase, value: string) => {
@@ -443,12 +443,8 @@ export default function OutlineTab({ registerSave, accountType = 'market' }: Out
                       <div className="space-y-1.5">
                         <label className="block text-xs font-medium text-zinc-600">Category</label>
                         <input
-                          value={(item as any).subtitle || ''}
-                          onChange={(e) => {
-                            const updated = [...phases];
-                            updated[idx] = { ...updated[idx], subtitle: e.target.value } as any;
-                            setPhases(updated);
-                          }}
+                          value={item.subtitle || ''}
+                          onChange={(e) => updatePhase(idx, 'subtitle', e.target.value)}
                           placeholder="e.g. VEHICLE"
                           className={inputCls}
                         />
@@ -465,11 +461,7 @@ export default function OutlineTab({ registerSave, accountType = 'market' }: Out
                         </div>
                         <input
                           value={item.title}
-                          onChange={(e) => {
-                            const updated = [...phases];
-                            updated[idx] = { ...updated[idx], title: e.target.value };
-                            setPhases(updated);
-                          }}
+                          onChange={(e) => updatePhase(idx, 'title', e.target.value)}
                           placeholder="Camera Fleet"
                           className={inputCls}
                         />
@@ -479,11 +471,7 @@ export default function OutlineTab({ registerSave, accountType = 'market' }: Out
                       <label className="block text-xs font-medium text-zinc-600">Description</label>
                       <textarea
                         value={item.description}
-                        onChange={(e) => {
-                          const updated = [...phases];
-                          updated[idx] = { ...updated[idx], description: e.target.value };
-                          setPhases(updated);
-                        }}
+                        onChange={(e) => updatePhase(idx, 'description', e.target.value)}
                         placeholder="Enter a description..."
                         rows={2}
                         className={textareaCls}
@@ -492,7 +480,7 @@ export default function OutlineTab({ registerSave, accountType = 'market' }: Out
                   </div>
                 ))}
                 <button
-                  onClick={() => setPhases(prev => [...prev, { title: '', description: '', subtitle: '' } as any])}
+                  onClick={addPhase}
                   className="w-full h-10 flex items-center justify-center gap-2 text-sm font-medium text-zinc-600 border border-dashed border-zinc-300 rounded-lg hover:border-[#007FFF] hover:text-[#007FFF] transition-colors"
                 >
                   <Plus className="h-4 w-4" />
