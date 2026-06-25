@@ -9,7 +9,6 @@ import {
   Megaphone,
   Pin,
   Star,
-  Trash2,
   Users,
   XCircle,
   PinIcon,
@@ -68,6 +67,11 @@ export function ConversationItem({
   onMenuAction,
 }: ConversationItemProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [menuPosition, setMenuPosition] = useState<{
+    top: number;
+    left: number;
+  } | null>(null);
+
   const menuRef = useRef<HTMLDivElement | null>(null);
 
   const isPersonal = conversation.chat_type === "Personal";
@@ -77,8 +81,8 @@ export function ConversationItem({
   const isBlocked = Boolean(conversation.is_blocked);
   const isArchived = Boolean(
     conversation.chat_state?.is_archived ??
-    (conversation.chat_state as { is_achrived?: boolean } | undefined)
-      ?.is_achrived,
+      (conversation.chat_state as { is_achrived?: boolean } | undefined)
+        ?.is_achrived,
   );
   const hasUnread = Number(conversation.unread_count ?? 0) > 0;
   const participantCount = getParticipantCount(conversation);
@@ -93,29 +97,9 @@ export function ConversationItem({
 
   const participantBadgeClass = isBroadcast ? "bg-[#FE9A00]" : "bg-[#8E51FF]";
 
-  useEffect(() => {
-    if (!isMenuOpen) return;
-
-    const handleClickOutside = (event: MouseEvent) => {
-      if (!menuRef.current?.contains(event.target as Node)) {
-        setIsMenuOpen(false);
-      }
-    };
-
-    document.addEventListener("mousedown", handleClickOutside);
-
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-    };
-  }, [isMenuOpen]);
-
-  const handleMenuAction = (
-    event: React.MouseEvent<HTMLButtonElement>,
-    action: ConversationMenuAction,
-  ) => {
-    event.stopPropagation();
+  const closeMenu = () => {
     setIsMenuOpen(false);
-    onMenuAction?.(action, conversation);
+    setMenuPosition(null);
   };
 
   const menuItems = [
@@ -153,13 +137,79 @@ export function ConversationItem({
       label: "Clear chat",
       icon: XCircle,
     },
-    // {
-    //   action: "delete" as const,
-    //   label: "Delete",
-    //   icon: Trash2,
-    //   danger: true,
-    // },
   ];
+
+  useEffect(() => {
+    if (!isMenuOpen) return;
+
+    const handleClickOutside = (event: MouseEvent) => {
+      if (!menuRef.current?.contains(event.target as Node)) {
+        closeMenu();
+      }
+    };
+
+    const handleViewportChange = () => {
+      closeMenu();
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+    window.addEventListener("resize", handleViewportChange);
+    document.addEventListener("scroll", handleViewportChange, true);
+
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      window.removeEventListener("resize", handleViewportChange);
+      document.removeEventListener("scroll", handleViewportChange, true);
+    };
+  }, [isMenuOpen]);
+
+  const handleMenuButtonClick = (
+    event: React.MouseEvent<HTMLButtonElement>,
+  ) => {
+    event.stopPropagation();
+
+    if (isMenuOpen) {
+      closeMenu();
+      return;
+    }
+
+    const buttonRect = event.currentTarget.getBoundingClientRect();
+
+    const menuWidth = 190;
+    const menuItemHeight = 40;
+    const menuPadding = 16;
+    const menuHeight = menuItems.length * menuItemHeight + menuPadding;
+    const gap = 8;
+
+    const spaceBelow = window.innerHeight - buttonRect.bottom;
+    const spaceAbove = buttonRect.top;
+
+    const shouldOpenUp = spaceBelow < menuHeight && spaceAbove > spaceBelow;
+
+    const top = shouldOpenUp
+      ? Math.max(8, buttonRect.top - menuHeight - gap)
+      : Math.min(
+          buttonRect.bottom + gap,
+          window.innerHeight - menuHeight - 8,
+        );
+
+    const left = Math.min(
+      Math.max(8, buttonRect.right - menuWidth),
+      window.innerWidth - menuWidth - 8,
+    );
+
+    setMenuPosition({ top, left });
+    setIsMenuOpen(true);
+  };
+
+  const handleMenuAction = (
+    event: React.MouseEvent<HTMLButtonElement>,
+    action: ConversationMenuAction,
+  ) => {
+    event.stopPropagation();
+    closeMenu();
+    onMenuAction?.(action, conversation);
+  };
 
   return (
     <div
@@ -182,16 +232,25 @@ export function ConversationItem({
 
       <div className="relative h-[44px] w-[44px] shrink-0 md:h-[48px] md:w-[48px]">
         {conversation && isPersonal ? (
-          // <img
-          //   // src={conversation.avatar}
-          //   alt={conversation.group_name}
-          //   className="h-[48px] w-[48px] rounded-full object-cover"
-          // />
-          <div
-            className={`flex h-[44px] w-[44px] items-center justify-center rounded-full text-[11px] font-semibold md:h-[48px] md:w-[48px] md:text-[12px] ${avatarClass}`}
-          >
-            {getInitials(conversation.display_name || "Name")}
-          </div>
+          conversation.image ? (
+            <img
+              src={conversation.image}
+              alt={conversation.display_name || "NA"}
+              className="h-[48px] w-[48px] rounded-full object-cover"
+            />
+          ) : (
+            <div
+              className={`flex h-[44px] w-[44px] items-center justify-center rounded-full text-[11px] font-semibold md:h-[48px] md:w-[48px] md:text-[12px] ${avatarClass}`}
+            >
+              {getInitials(conversation.display_name || "Name")}
+            </div>
+          )
+        ) : conversation.image ? (
+          <img
+            src={conversation.image}
+            alt={conversation.display_name || "NA"}
+            className="h-[48px] w-[48px] rounded-full object-cover"
+          />
         ) : (
           <div
             className={`flex h-[44px] w-[44px] items-center justify-center rounded-full text-[11px] font-semibold md:h-[48px] md:w-[48px] md:text-[12px] ${avatarClass}`}
@@ -206,7 +265,7 @@ export function ConversationItem({
           </div>
         )}
 
-        {isPersonal && conversation.display_name && (
+        {isPersonal && conversation.is_live && (
           <span className="absolute bottom-[2px] right-[2px] h-[12px] w-[12px] rounded-full border-2 border-white bg-[#00BC7D]" />
         )}
 
@@ -224,50 +283,50 @@ export function ConversationItem({
           {conversation.chat_state.is_pinned && (
             <Pin
               size={12}
-              className="shrink-0  text-[#0F83FF]"
+              className="shrink-0 text-[#0F83FF]"
               fill="currentColor"
               strokeWidth={2}
             />
           )}
+
           {isBroadcast && (
-            <div className={"text-[#FE9A00]"}>
+            <div className="text-[#FE9A00]">
               <Megaphone size={13} strokeWidth={2} />
             </div>
           )}
+
           {isGroup && (
-            <div className={"text-[#7008E7]"}>
+            <div className="text-[#7008E7]">
               <Users size={13} strokeWidth={2} />
             </div>
           )}
 
-          <p
-            className={`min-w-0 flex-1 truncate text-[14px] font-semibold leading-[20px] text-[#18181B] md:text-[16px] `}
-          >
+          <p className="min-w-0 flex-1 truncate text-[14px] font-semibold leading-[20px] text-[#18181B] md:text-[16px]">
             {conversation.display_name}
           </p>
 
           <span
-            className={`shrink-0 text-[11px] leading-4  transition-opacity ${
+            className={`shrink-0 text-[11px] leading-4 transition-opacity ${
               isMenuOpen ? "opacity-0" : ""
-            } ${hasUnread ? "font-semibold text-[#007FFF]" : "font-[400] text-[#52525C]"}`}
+            } ${
+              hasUnread
+                ? "font-semibold text-[#007FFF]"
+                : "font-[400] text-[#52525C]"
+            }`}
           >
-            {/* {conversation.last.} */}
             {formatMessageTime(conversation.last?.created_at)}
           </span>
 
           <div
             ref={menuRef}
             className={`relative shrink-0 overflow-visible transition-all duration-200 ease-out ${
-              isMenuOpen ? "ml-0 w-6" : " w-0 group-hover:ml-0 group-hover:w-6"
+              isMenuOpen ? "ml-0 w-6" : "w-0 group-hover:ml-0 group-hover:w-6"
             }`}
           >
             <button
               type="button"
               aria-label="Open chat menu"
-              onClick={(event) => {
-                event.stopPropagation();
-                setIsMenuOpen((current) => !current);
-              }}
+              onClick={handleMenuButtonClick}
               className={`flex h-6 w-6 items-center justify-center rounded-full text-[#64748B] transition-all duration-200 ease-out hover:bg-[#F1F5F9] hover:text-[#18181B] ${
                 isMenuOpen
                   ? "translate-x-0 opacity-100"
@@ -277,9 +336,13 @@ export function ConversationItem({
               <ChevronDown size={18} strokeWidth={2} />
             </button>
 
-            {isMenuOpen && (
+            {isMenuOpen && menuPosition && (
               <div
-                className="absolute right-0 top-7 z-50 w-[190px] rounded-[16px] border border-[#E5E7EB] bg-white py-2 shadow-[0px_8px_24px_rgba(15,23,42,0.14)] max-sm:fixed max-sm:right-3 max-sm:top-auto max-sm:bottom-4 max-sm:w-[calc(100vw-24px)]"
+                className="fixed z-[9999] w-[190px] rounded-[16px] border border-[#E5E7EB] bg-white py-2 shadow-[0px_8px_24px_rgba(15,23,42,0.14)]"
+                style={{
+                  top: menuPosition.top,
+                  left: menuPosition.left,
+                }}
                 onClick={(event) => event.stopPropagation()}
               >
                 {menuItems.map((item) => {
@@ -290,9 +353,7 @@ export function ConversationItem({
                       key={item.action}
                       type="button"
                       onClick={(event) => handleMenuAction(event, item.action)}
-                      className={`flex w-full items-center gap-3 px-4 py-2.5 text-left text-[14px] font-normal leading-5 transition hover:bg-[#F8FAFC] ${
-                      "text-[#18181B]"
-                      }`}
+                      className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-[14px] font-normal leading-5 text-[#18181B] transition hover:bg-[#F8FAFC]"
                     >
                       <Icon size={18} strokeWidth={1.9} className="shrink-0" />
                       <span>{item.label}</span>
@@ -306,10 +367,12 @@ export function ConversationItem({
 
         <div className="mt-1 flex min-w-0 items-center gap-2">
           <p className="min-w-0 flex-1 truncate text-[13px] font-medium leading-[18px] text-[#3F3F47] md:text-[14px]">
-            {/* {conversation.lastMessage || "No messages yet"} */}
             {isBlocked
               ? "User is blocked"
-              : getLastMessagePreview(conversation.last, conversation.chat_type)}
+              : getLastMessagePreview(
+                  conversation.last,
+                  conversation.chat_type,
+                )}
           </p>
 
           {conversation.chat_state.is_starred && (
@@ -320,6 +383,7 @@ export function ConversationItem({
               strokeWidth={2}
             />
           )}
+
           {isMuted && (
             <BellOff
               size={12}

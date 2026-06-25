@@ -111,7 +111,7 @@ export function ChatHeader({
       label: infoLabel,
       icon: Info,
     },
-    ...(isGroupOrBroadcast
+    ...(isGroupOrBroadcast && conversation.is_admin
       ? [
           {
             action: "add-member" as const,
