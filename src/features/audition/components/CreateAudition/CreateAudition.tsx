@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   Card,
   CardContent,
@@ -801,14 +801,21 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
     enabled: !!auditionMode.status && !!auditionMode.id,
   });
 
+  const lastPrefilledAuditionId = useRef<string | null>(null);
+
   useEffect(() => {
-    if (auditionData) {
+    if (
+      auditionData &&
+      auditionMode.id &&
+      lastPrefilledAuditionId.current !== auditionMode.id
+    ) {
       setFormData((prev) => ({
         ...prev,
         ...auditionData,
       }));
+      lastPrefilledAuditionId.current = auditionMode.id;
     }
-  }, [auditionData]);
+  }, [auditionData, auditionMode.id]);
 
   // console.log("FORM DATA", formData);
 
@@ -891,7 +898,7 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
 
   const handlePublishAll = async () => {
     if (roles.length === 0) {
-      alert("No roles to publish!");
+      toast.error("No roles to publish!");
       return;
     }
 
@@ -907,7 +914,7 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
 
       const projectId = selectedMovie?.id;
       if (!projectId) {
-        alert("Project ID not found!");
+        toast.error("Project ID not found!");
         return;
       }
 
@@ -987,6 +994,100 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
   };
 
   if (!projectData) {
+    if (isChecking) {
+      return (
+        <div className="max-w-[1400px] mx-auto mt-6">
+          <div className="flex justify-between items-end mb-6">
+            <div className="space-y-2">
+              <Skeleton className="h-8 w-64" />
+              <Skeleton className="h-4 w-96" />
+            </div>
+            <Skeleton className="h-10 w-40" />
+          </div>
+
+          <div className="grid lg:grid-cols-4 gap-6 mt-6">
+            <div className="lg:col-span-3 space-y-6">
+              {/* Header skeleton matching AuditionCreationHeader */}
+              <div className="flex items-start gap-6 bg-white p-6 rounded-xl border border-slate-200">
+                <Skeleton className="w-32 h-44 rounded-lg flex-shrink-0" />
+                <div className="space-y-4 w-full">
+                  <Skeleton className="h-8 w-1/3" />
+                  <div className="flex gap-2">
+                    <Skeleton className="h-6 w-20" />
+                    <Skeleton className="h-6 w-24" />
+                    <Skeleton className="h-6 w-16" />
+                  </div>
+                  <Skeleton className="h-16 w-full" />
+                  <div className="grid grid-cols-4 gap-4 pt-4 border-t border-slate-100">
+                    <Skeleton className="h-10 w-full" />
+                    <Skeleton className="h-10 w-full" />
+                    <Skeleton className="h-10 w-full" />
+                    <Skeleton className="h-10 w-full" />
+                  </div>
+                </div>
+              </div>
+
+              {/* Main Content Area Skeleton */}
+              <Card>
+                <CardHeader className="border-b p-0 bg-slate-50">
+                  <div className="flex px-4 pt-4 gap-4">
+                    <Skeleton className="h-10 w-32 rounded-t-lg rounded-b-none" />
+                    <Skeleton className="h-10 w-32 rounded-t-lg rounded-b-none" />
+                    <Skeleton className="h-10 w-32 rounded-t-lg rounded-b-none" />
+                  </div>
+                </CardHeader>
+                <CardContent className="p-6 space-y-8 min-h-[600px]">
+                  {/* Mimic accordions */}
+                  <div className="space-y-4">
+                    <Skeleton className="h-12 w-full rounded-lg" />
+                    <div className="grid grid-cols-2 gap-6 pl-4 border-l-2 ml-2 border-slate-100">
+                      <Skeleton className="h-16 w-full" />
+                      <Skeleton className="h-16 w-full" />
+                      <Skeleton className="h-16 w-full" />
+                      <Skeleton className="h-16 w-full" />
+                    </div>
+                  </div>
+                  
+                  <div className="space-y-4">
+                    <Skeleton className="h-12 w-full rounded-lg" />
+                    <div className="space-y-4 pl-4 border-l-2 ml-2 border-slate-100">
+                      <Skeleton className="h-24 w-full" />
+                      <Skeleton className="h-24 w-full" />
+                    </div>
+                  </div>
+
+                  <div className="space-y-4">
+                    <Skeleton className="h-12 w-full rounded-lg" />
+                    <div className="grid grid-cols-3 gap-4 pl-4 border-l-2 ml-2 border-slate-100">
+                      <Skeleton className="h-12 w-full" />
+                      <Skeleton className="h-12 w-full" />
+                      <Skeleton className="h-12 w-full" />
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+            
+            {/* Sidebar Skeleton */}
+            <div className="lg:col-span-1">
+              <Card className="h-[800px]">
+                <CardHeader className="border-b bg-slate-50">
+                  <Skeleton className="h-6 w-32 mb-4" />
+                  <Skeleton className="h-10 w-full" />
+                </CardHeader>
+                <CardContent className="p-4 space-y-4">
+                  <Skeleton className="h-24 w-full rounded-xl" />
+                  <Skeleton className="h-24 w-full rounded-xl" />
+                  <Skeleton className="h-24 w-full rounded-xl" />
+                  <Skeleton className="h-24 w-full rounded-xl" />
+                </CardContent>
+              </Card>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
     return (
       <div className="max-w-2xl mx-auto mt-12">
         <Alert className="border-l-4 border-l-amber-500">
@@ -1262,6 +1363,7 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
         <div className="lg:col-span-1">
           <RolesSidebar
             roles={roles}
+            isLoading={isLoadingDrafts}
             onEdit={handleEditRole}
             onDelete={handleDeleteRole}
             onDuplicate={handleDuplicateRole}

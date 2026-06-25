@@ -394,7 +394,7 @@ export default function CompensationDetails({
                 </div>
 
                 <div className="space-y-2">
-                  <Label className="text-[13px] font-bold text-[#111827]">Total Amount</Label>
+                  <Label className="text-[13px] font-bold text-[#111827]">Total Amount <span className="text-red-500">*</span></Label>
                   <div className="relative">
                     <span className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400 text-sm">₹</span>
                     <Input

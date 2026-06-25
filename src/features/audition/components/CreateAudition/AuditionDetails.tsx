@@ -2,20 +2,20 @@
 
 // import { Shield } from "lucide-react";
 import { useState, useEffect } from "react";
-import {
-  Calendar as CalendarIcon,
-  ChevronDown,
-  NotebookText,
-} from "lucide-react";
-import { Calendar } from "@/components/ui/calendar";
-import { format, parseISO, parse } from "date-fns";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+// import {
+//   Calendar as CalendarIcon,
+//   ChevronDown,
+//   NotebookText,
+// } from "lucide-react";
+// import { Calendar } from "@/components/ui/calendar";
+// import { format, parseISO, parse } from "date-fns";
+// import {
+//   Card,
+//   CardContent,
+//   CardDescription,
+//   CardHeader,
+//   CardTitle,
+// } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -26,40 +26,40 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+// import { Button } from "@/components/ui/button";
+// import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { Separator } from "@/components/ui/separator";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+// import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+// import { ScrollArea } from "@/components/ui/scroll-area";
+// import { Separator } from "@/components/ui/separator";
+// import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
-  Users,
-  Briefcase,
+  // Users,
+  // Briefcase,
   FileText,
   Video,
-  MapPin,
-  DollarSign,
-  Shield,
-  Info,
-  Plus,
-  Trash2,
-  Edit,
-  Copy,
-  Send,
-  Save,
-  Film,
-  AlertCircle,
-  CheckCircle2,
-  Clock,
-  Camera,
-  Clapperboard,
-  Star,
-  Award,
-  Heart,
-  Zap,
-  Upload,
-  X,
+  // MapPin,
+  // DollarSign,
+  // Shield,
+  // Info,
+  // Plus,
+  // Trash2,
+  // Edit,
+  // Copy,
+  // Send,
+  // Save,
+  // Film,
+  // AlertCircle,
+  // CheckCircle2,
+  // Clock,
+  // Camera,
+  // Clapperboard,
+  // Star,
+  // Award,
+  // Heart,
+  // Zap,
+  // Upload,
+  // X,
 } from "lucide-react";
 // import { getSavedProjectData, type ProjectData } from "../ProjectSetup";
 import { useQuery } from "@tanstack/react-query";
@@ -71,8 +71,8 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { DatePickerCalendar } from "@/components/ui/DatePickerCalendar";
+// import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+// import { DatePickerCalendar } from "@/components/ui/DatePickerCalendar";
 import DatePicker from "@/components/ui/DatePicker";
 import { TimePicker } from "@/components/ui/TimePicker";
 
@@ -109,30 +109,17 @@ export default function AuditionDetails({
   );
 
   return (
-    <div className="space-y-4">
-      {/* OVERALL HEADER */}
-  
-
-      <Accordion type="multiple" defaultValue={["audition-section", "production-section"]} className="space-y-6">
-        {/* AUDITION DETAILS SECTION */}
-        <AccordionItem
-          value="audition-section"
-          className="border border-zinc-300 rounded-xl shadow-sm overflow-hidden bg-white transition-all"
-        >
-          <AccordionTrigger className="hover:no-underline px-5 py-4 bg-zinc-50/50 border-b border-zinc-200">
+    <AccordionItem
+      value="audition-section"
+      className="border rounded-lg px-0 shadow-sm border-b-4 border-b-emerald-500 overflow-hidden bg-white"
+    >
+      <AccordionTrigger className="hover:no-underline px-4 py-3 bg-slate-50/50 border-b border-slate-200 shadow-sm">
             <div className="flex flex-1 items-center justify-between mr-4">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-emerald-50 flex items-center justify-center">
-                  <Video className="w-5 h-5 text-emerald-600" />
-                </div>
-                <div className="text-left">
-                  <span className="text-base font-bold text-slate-900 block">
-                    {isCast ? "Audition Details" : "Interview Details"}
-                  </span>
-                  <p className="text-[11px] text-zinc-500 font-normal">
-                    Format, schedule, and submission guidelines
-                  </p>
-                </div>
+              <div className="flex items-center gap-2">
+                <Video className="w-5 h-5 text-emerald-600" />
+                <span className="text-base font-semibold text-slate-800 text-[20px]">
+                  {isCast ? "Audition Details" : "Interview Details"}
+                </span>
               </div>
             </div>
           </AccordionTrigger>
@@ -390,182 +377,5 @@ export default function AuditionDetails({
             )}
           </AccordionContent>
         </AccordionItem>
-
-        {/* PRODUCTION DETAILS SECTION */}
-        <AccordionItem
-          value="production-section"
-          className="border border-zinc-300 rounded-xl shadow-sm overflow-hidden bg-white transition-all"
-        >
-          <AccordionTrigger className="hover:no-underline px-5 py-4 bg-zinc-50/50 border-b border-zinc-200">
-            <div className="flex flex-1 items-center justify-between mr-4">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-amber-50 flex items-center justify-center">
-                  <Clapperboard className="w-5 h-5 text-amber-600" />
-                </div>
-                <div className="text-left">
-                  <span className="text-base font-bold text-slate-900 block">
-                    Production Details
-                  </span>
-                  <p className="text-[11px] text-zinc-500 font-normal">
-                    Shooting dates, location, and requirements
-                  </p>
-                </div>
-              </div>
-            </div>
-          </AccordionTrigger>
-
-          <AccordionContent className="p-4 pt-6 space-y-6">
-            <div className="p-4 bg-amber-50 border-l-4 border-l-[#F59E0B] rounded">
-              <div className="flex gap-2">
-                <Info className="w-5 h-5 text-[#F59E0B] shrink-0 mt-0.5" />
-                <div>
-                  <p className="font-semibold text-sm">Production Schedule & Details</p>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    Provide shooting dates, location, schedule, and production-specific requirements for this role.
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div className="space-y-4">
-              <h4 className="text-[13px] font-bold text-[#111827]">Shooting Schedule & Dates</h4>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <DatePicker
-                  label="Start Date"
-                  value={formData.shootingStartDate || ""}
-                  onChange={(value) => updateField("shootingStartDate", value)}
-                  placeholder="Select date"
-                  className="rounded-xl"
-                />
-                <DatePicker
-                  label="End Date"
-                  value={formData.shootingEndDate || ""}
-                  onChange={(value) => updateField("shootingEndDate", value)}
-                  placeholder="Select date"
-                  className="rounded-xl"
-                />
-                <div className="space-y-1.5 pt-0.5">
-                  <Label className="text-[13px] font-bold text-zinc-700">Total Shoot Days</Label>
-                  <Input
-                    type="number"
-                    placeholder="e.g. 14"
-                    value={formData.totalShootDays || ""}
-                    onChange={(e) => updateField("totalShootDays", parseInt(e.target.value) || 0)}
-                    className="rounded-xl h-[44px]"
-                  />
-                  <p className="text-[10px] text-zinc-400">Number of days this cast/crew will be on set</p>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label className="text-[13px] font-bold text-[#111827]">Work Days Per Week</Label>
-                  <Input
-                    placeholder="e.g. 5-6 days"
-                    value={formData.workDaysPerWeek || ""}
-                    onChange={(e) => updateField("workDaysPerWeek", e.target.value)}
-                    className="rounded-xl"
-                  />
-                  <p className="text-[10px] text-zinc-400">How many days per week this role is expected to work</p>
-                </div>
-                <div className="space-y-2">
-                  <Label className="text-[13px] font-bold text-[#111827]">Estimated Wrap Date</Label>
-                  <DatePicker
-                    value={formData.estimatedWrapDate || ""}
-                    onChange={(value) => updateField("estimatedWrapDate", value)}
-                    placeholder="Select date"
-                    className="rounded-xl"
-                  />
-                  <p className="text-[10px] text-zinc-400">Expected last day for this cast member on set (may differ from overall end date)</p>
-                </div>
-              </div>
-            </div>
-
-            <div className="space-y-4">
-              <h4 className="text-[13px] font-bold text-[#111827]">Shooting Timing/Call Sheet</h4>
-              <div className="flex items-center gap-2 mb-3">
-                <Checkbox
-                  id="reportsLocation"
-                  checked={formData.reportsDirectlyToLocation || false}
-                  onCheckedChange={(c) => updateField("reportsDirectlyToLocation", !!c)}
-                  className="data-[state=checked]:bg-[#F59E0B] border-zinc-300"
-                />
-                <Label htmlFor="reportsLocation" className="text-[13px] font-medium text-zinc-600 cursor-pointer">
-                  Cast reports directly to shooting location
-                </Label>
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <Label className="text-[12px] font-bold text-zinc-500 uppercase tracking-wider">Call Sheet Start Time</Label>
-                  <TimePicker
-                    value={formData.callSheetStartTime}
-                    onChange={(time: string) => updateField("callSheetStartTime", time)}
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label className="text-[12px] font-bold text-zinc-500 uppercase tracking-wider">Call Sheet End Time</Label>
-                  <TimePicker
-                    value={formData.callSheetEndTime}
-                    onChange={(time: string) => updateField("callSheetEndTime", time)}
-                  />
-                </div>
-              </div>
-            </div>
-
-            <div className="space-y-4">
-              <h4 className="text-[13px] font-bold text-[#111827]">Shooting Location</h4>
-              <div className="space-y-2">
-                <Label className="text-[12px] font-bold text-zinc-500 uppercase tracking-wider">Address</Label>
-                <Input
-                  placeholder="Enter full address"
-                  value={formData.shootingAddress || ""}
-                  onChange={(e) => updateField("shootingAddress", e.target.value)}
-                  className="rounded-xl border-zinc-200"
-                />
-              </div>
-              <div className="grid grid-cols-3 gap-3">
-                <div className="space-y-2">
-                  <Label className="text-[12px] font-bold text-zinc-500 uppercase tracking-wider">City</Label>
-                  <Input
-                    placeholder="e.g. Mumbai"
-                    value={formData.shootingCity || ""}
-                    onChange={(e) => updateField("shootingCity", e.target.value)}
-                    className="rounded-xl border-zinc-200"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label className="text-[12px] font-bold text-zinc-500 uppercase tracking-wider">Pin Code</Label>
-                  <Input
-                    placeholder="e.g. 400001"
-                    value={formData.shootingPinCode || ""}
-                    onChange={(e) => updateField("shootingPinCode", e.target.value)}
-                    className="rounded-xl border-zinc-200"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label className="text-[12px] font-bold text-zinc-500 uppercase tracking-wider">State</Label>
-                  <Input
-                    placeholder="e.g. Maharashtra"
-                    value={formData.shootingState || ""}
-                    onChange={(e) => updateField("shootingState", e.target.value)}
-                    className="rounded-xl border-zinc-200"
-                  />
-                </div>
-              </div>
-              <div className="space-y-2">
-                <Label className="text-[12px] font-bold text-zinc-500 uppercase tracking-wider">Upload Google Map Location Link</Label>
-                <Input
-                  placeholder="Paste Google Maps link here"
-                  value={formData.shootingMapLink || ""}
-                  onChange={(e) => updateField("shootingMapLink", e.target.value)}
-                  className="rounded-xl border-zinc-200"
-                />
-              </div>
-            </div>
-          </AccordionContent>
-        </AccordionItem>
-      </Accordion>
-    </div>
   );
 }

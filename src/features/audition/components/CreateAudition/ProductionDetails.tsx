@@ -343,9 +343,10 @@ export default function ProductionDetails({
 
                   {/* City, Pin Code (optional), State/Country */}
                   <div className="grid grid-cols-3 gap-4">
+
                     <div>
                       <Label htmlFor="shootingCountry" className="text-sm">
-                        State / Country
+                        Country
                       </Label>
                       <Input
                         id="shootingCountry"
@@ -375,8 +376,8 @@ export default function ProductionDetails({
                           </SelectTrigger>
 
                           <SelectContent>
-                            {cityList?.map((city) => (
-                              <SelectItem key={city.name} value={city.name}>
+                            {cityList?.map((city: any) => (
+                              <SelectItem key={city.id} value={String(city.id)}>
                                 {city.name}
                               </SelectItem>
                             ))}

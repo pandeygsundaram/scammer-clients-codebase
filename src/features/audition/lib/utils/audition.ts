@@ -8,7 +8,8 @@ export function prepareAuditionFormData(
 ): FormData {
   const formData = new FormData();
   formData.append("project_setup", projectId);
-  formData.append("type", role.roleType || "cast_actor");
+  formData.append("type", role.roleType || (role.roleFor === "Crew" ? "crew_technician" : "cast_actor"));
+  formData.append("status", role.status || "draft");
 
   if (role.has_audition_timing) {
     formData.append("has_audition_timing", "true");

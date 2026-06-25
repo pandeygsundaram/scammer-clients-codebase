@@ -1,13 +1,13 @@
 "use client";
 
 // import { Shield } from "lucide-react";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+// import {
+//   Card,
+//   CardContent,
+//   CardDescription,
+//   CardHeader,
+//   CardTitle,
+// } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -18,41 +18,41 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Button } from "@/components/ui/button";
+// import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { Separator } from "@/components/ui/separator";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+// import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+// import { ScrollArea } from "@/components/ui/scroll-area";
+// import { Separator } from "@/components/ui/separator";
+// import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   Users,
   Briefcase,
   FileText,
-  Video,
-  Calendar,
-  MapPin,
-  DollarSign,
+  // Video,
+  // Calendar,
+  // MapPin,
+  // DollarSign,
   Shield,
   Info,
-  Plus,
-  Trash2,
-  Edit,
-  Copy,
-  Send,
-  Save,
-  Film,
+  // Plus,
+  // Trash2,
+  // Edit,
+  // Copy,
+  // Send,
+  // Save,
+  // Film,
   AlertCircle,
-  CheckCircle2,
-  Clock,
-  Camera,
-  Clapperboard,
+  // CheckCircle2,
+  // Clock,
+  // Camera,
+  // Clapperboard,
   Star,
-  Award,
-  Heart,
+  // Award,
+  // Heart,
   Zap,
-  CheckSquare,
-  Square,
+  // CheckSquare,
+  // Square,
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import apiClient from "@/lib/api-client";
@@ -278,6 +278,7 @@ export default function CastDetails({
                 <div className="mb-4">
                   <div className="flex items-center justify-between mb-2">
                     <Label className="text-sm">Body Type / Build</Label>
+                    {/* 
                     <Button
                       variant="ghost"
                       size="sm"
@@ -300,6 +301,7 @@ export default function CastDetails({
                         </>
                       )}
                     </Button>
+                    */}
                   </div>
                   <div className="grid grid-cols-4 gap-2">
                     {(attr["Body Type"] || []).map((item) => {
@@ -334,6 +336,7 @@ export default function CastDetails({
                 <div className="mb-4">
                   <div className="flex items-center justify-between mb-2">
                     <Label className="text-sm">Skin Tone / Complexion</Label>
+                    {/* 
                     <Button
                       variant="ghost"
                       size="sm"
@@ -359,6 +362,7 @@ export default function CastDetails({
                         </>
                       )}
                     </Button>
+                    */}
                   </div>
                   <div className="grid text-xs grid-cols-5 gap-2">
                     {(attr["Skin Tone"] || []).map((item) => {
@@ -393,6 +397,7 @@ export default function CastDetails({
                 <div className="mb-4">
                   <div className="flex items-center justify-between mb-2">
                     <Label className="text-sm">Ethnicity / Look</Label>
+                    {/* 
                     <Button
                       variant="ghost"
                       size="sm"
@@ -421,6 +426,7 @@ export default function CastDetails({
                         </>
                       )}
                     </Button>
+                    */}
                   </div>
                   <div className="grid grid-cols-3 gap-2">
                     {(attr["Ethnicity / Origin"] || []).map((option) => {
@@ -578,6 +584,7 @@ export default function CastDetails({
                   {/* Language Fluency */}
                   <div className="flex items-center justify-between mb-2">
                     <Label className="text-sm">Language Fluency</Label>
+                    {/* 
                     <Button
                       variant="ghost"
                       size="sm"
@@ -610,6 +617,7 @@ export default function CastDetails({
                         </>
                       )}
                     </Button>
+                    */}
                   </div>
 
                   <div className="grid grid-cols-4 gap-2">
@@ -641,6 +649,21 @@ export default function CastDetails({
                       );
                     })}
                   </div>
+                  {/* {formData.languageFluency?.some((id: string) =>
+                    (skills["Languages"] || []).find((l: any) => l.id === id)?.is_custom
+                  ) && (
+                      <div className="mt-4">
+                        <Label className="text-[14px] font-semibold text-slate-800 mb-2 block">
+                          Specify Other Language
+                        </Label>
+                        <Input
+                          type="text"
+                          placeholder="Enter custom language"
+                          value={formData.customLanguages?.[0] || ""}
+                          onChange={(e) => updateField("customLanguages", [e.target.value])}
+                        />
+                      </div>
+                    )} */}
                 </div>
 
                 {/* Acting Skills */}
@@ -649,6 +672,7 @@ export default function CastDetails({
                     <Label className="text-sm">
                       Acting Skills / Techniques
                     </Label>
+                    {/* 
                     <Button
                       variant="ghost"
                       size="sm"
@@ -682,6 +706,7 @@ export default function CastDetails({
                         </>
                       )}
                     </Button>
+                    */}
                   </div>
 
                   <div className="grid grid-cols-3 gap-2">
@@ -719,6 +744,7 @@ export default function CastDetails({
                 <div className="mb-4">
                   <div className="flex items-center justify-between mb-2">
                     <Label className="text-sm">Physical Skills</Label>
+                    {/* 
                     <Button
                       variant="ghost"
                       size="sm"
@@ -752,6 +778,7 @@ export default function CastDetails({
                         </>
                       )}
                     </Button>
+                    */}
                   </div>
 
                   <div className="grid grid-cols-4 gap-2">
@@ -789,6 +816,7 @@ export default function CastDetails({
                 <div className="mb-4">
                   <div className="flex items-center justify-between mb-2">
                     <Label className="text-sm">Music / Performance</Label>
+                    {/* 
                     <Button
                       variant="ghost"
                       size="sm"
@@ -822,6 +850,7 @@ export default function CastDetails({
                         </>
                       )}
                     </Button>
+                    */}
                   </div>
 
                   <div className="grid grid-cols-4 gap-2">
@@ -954,12 +983,24 @@ export default function CastDetails({
                     </SelectContent>
                   </Select>
                 </div>
+
+                <div>
+                  <Label htmlFor="trainingRequired" className="text-sm">Training / Education</Label>
+                  <Input
+                    id="trainingRequired"
+                    placeholder="e.g., FTII, NSD, Drama school, or not required"
+                    value={formData.trainingRequired || ""}
+                    onChange={(e) => updateField('trainingRequired', e.target.value)}
+                    className="mt-2"
+                  />
+                </div>
               </div>
 
               {/* Previous Work Type */}
               <div className="mt-4">
                 <div className="flex items-center justify-between mb-2">
                   <Label className="text-sm">Previous Work Type</Label>
+                  {/* 
                   <Button
                     variant="ghost"
                     size="sm"
@@ -992,6 +1033,7 @@ export default function CastDetails({
                       </>
                     )}
                   </Button>
+                  */}
                 </div>
                 <div className="grid grid-cols-4 gap-2">
                   {(experience["Previous Work Type"] || []).map((type) => {

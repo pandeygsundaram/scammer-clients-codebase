@@ -156,6 +156,7 @@ export default function CrewDetails({
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <Label className="text-sm font-bold text-zinc-700 uppercase tracking-tight">Language Fluency Required</Label>
+                {/* 
                 <Button
                   variant="ghost"
                   size="sm"
@@ -172,6 +173,7 @@ export default function CrewDetails({
                     <><Square className="w-3 h-3 mr-1" /> Select All</>
                   )}
                 </Button>
+                */}
               </div>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
                 {(skills["Languages"] || []).map((lang: any) => {
@@ -184,6 +186,21 @@ export default function CrewDetails({
                   );
                 })}
               </div>
+              {/* {formData.languageFluency?.some((id: string) => 
+                (skills["Languages"] || []).find((l: any) => l.id === id)?.is_custom
+              ) && (
+                <div className="mt-4">
+                  <Label className="text-[14px] font-semibold text-slate-800 mb-2 block">
+                    Specify Other Language
+                  </Label>
+                  <Input
+                    type="text"
+                    placeholder="Enter custom language"
+                    value={formData.customLanguages?.[0] || ""}
+                    onChange={(e) => updateField("customLanguages", [e.target.value])}
+                  />
+                </div>
+              )} */}
             </div>
 
             {/* Key Skills & Competencies */}

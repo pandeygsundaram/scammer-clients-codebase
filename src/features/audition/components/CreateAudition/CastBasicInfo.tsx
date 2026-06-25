@@ -15,10 +15,10 @@ import { Separator } from "@/components/ui/separator";
 import { FileText, Info } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import apiClient from "@/lib/api-client";
-import {
-  CHARACTER_TYPE_CHOICES,
-  DIALOGUE_AMOUNT_CHOICES,
-} from "./CreateAudition";
+// import {
+//   CHARACTER_TYPE_CHOICES,
+//   DIALOGUE_AMOUNT_CHOICES,
+// } from "./CreateAudition";
 import JuniorArtistsBasic from "./JuniorArtistsBasic";
 import {
   Accordion,
@@ -40,6 +40,16 @@ export default function CastBasicInfo({
     queryFn: async () => {
       const { data } = await apiClient.get("/audition-projects/role-category/?paginate=False");
       return data.results || [];
+    },
+  });
+
+  const { data: genderCategories = [] } = useQuery({
+    queryKey: ["gender-categories"],
+    queryFn: async () => {
+      const { data } = await apiClient.get<any>(
+        "/audition-projects/gender-category/?paginate=False",
+      );
+      return data.results || data || [];
     },
   });
 
@@ -119,6 +129,7 @@ export default function CastBasicInfo({
               placeholder="e.g., Sarah Mitchell, Lead Detective, Village Elder"
               value={formData.characterName}
               onChange={(e) => updateField("characterName", e.target.value)}
+              maxLength={250}
             />
           </div>
         )}
@@ -160,9 +171,11 @@ export default function CastBasicInfo({
                 <SelectValue placeholder="Select gender" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="male">Male</SelectItem>
-                <SelectItem value="female">Female</SelectItem>
-                <SelectItem value="any">Any / Open to All</SelectItem>
+                {genderCategories.map((gender: any) => (
+                  <SelectItem key={gender.id} value={gender.id}>
+                    {gender.name}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
@@ -171,24 +184,27 @@ export default function CastBasicInfo({
         {/* ACTOR ONLY */}
         {!isJuniorArtist && (
           <div className="w-full">
-            <Label className="font-semibold flex flex-col items-start">
-              <p>Age Range (Playing Age)</p>
-              {/* <p className="text-xs text-muted-foreground">
-                  The age the actor appears on screen
-                </p> */}
+            <Label className="font-semibold">
+              Age Range (Playing Age) <span className="text-red-500">*</span>
             </Label>
             <div className="w-full grid grid-cols-2 gap-2 mt-2">
               <Input
                 type="number"
+                min={0}
+                max={100}
                 placeholder="Min"
                 value={formData.ageRangeMin}
-                onChange={(e) => updateField("ageRangeMin", +e.target.value)}
+                onKeyDown={(e) => { if (e.key === "-" || e.key === "e") e.preventDefault(); }}
+                onChange={(e) => updateField("ageRangeMin", Math.min(100, Math.max(0, +e.target.value)))}
               />
               <Input
                 type="number"
+                min={0}
+                max={100}
                 placeholder="Max"
                 value={formData.ageRangeMax}
-                onChange={(e) => updateField("ageRangeMax", +e.target.value)}
+                onKeyDown={(e) => { if (e.key === "-" || e.key === "e") e.preventDefault(); }}
+                onChange={(e) => updateField("ageRangeMax", Math.min(100, Math.max(0, +e.target.value)))}
               />
             </div>
           </div>
@@ -196,7 +212,7 @@ export default function CastBasicInfo({
       </div>
       <Separator />
       <div>
-        <Label className="font-semibold">Character Description</Label>
+        <Label className="font-semibold">Character Description <span className="text-red-500">*</span></Label>
 
         <div className="flex items-center justify-between mt-2">
           <p className="text-xs text-muted-foreground">
@@ -251,6 +267,7 @@ export default function CastBasicInfo({
             <AccordionContent className="p-4 pt-6">
               {/* 🔽 YOUR EXISTING CONTENT – COMPLETELY UNCHANGED 🔽 */}
               <>
+                {/* 
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <Label htmlFor="characterType" className="font-semibold">
@@ -320,8 +337,9 @@ export default function CastBasicInfo({
                     }
                   />
                 </div>
+                */}
 
-                <div className="mt-4">
+                <div className="mt-0">
                   <Label className="font-semibold">
                     Character Arc / Journey
                   </Label>
