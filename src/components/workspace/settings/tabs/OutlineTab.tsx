@@ -237,7 +237,7 @@ export default function OutlineTab({ registerSave, accountType = 'market' }: Out
   };
 
   const addPhase = () => {
-    setPhases([...phases, { title: '', description: '' }]);
+    setPhases([...phases, { title: '', description: '', subtitle: '' }]);
   };
 
   const updatePhase = (idx: number, field: keyof OutlinePhase, value: string) => {
@@ -385,51 +385,109 @@ export default function OutlineTab({ registerSave, accountType = 'market' }: Out
             </div>
           </CardHeader>
           <CardContent className="flex-1 overflow-y-auto space-y-4">
-            {phases.map((phase, idx) => (
-              <div key={idx} className="flex items-start gap-3 p-4 border border-zinc-200 rounded-lg bg-white">
-                {/* Numbered Badge */}
-                <div className="flex items-center justify-center w-10 h-10 rounded-full bg-zinc-100 border border-zinc-200 text-sm font-semibold text-zinc-600 shrink-0">
-                  {String(idx + 1).padStart(2, '0')}
-                </div>
-                
-                {/* Phase Name and Description */}
-                <div className="flex-1 grid grid-cols-2 gap-3">
-                  <div className="space-y-1.5">
-                    <label className="block text-xs font-medium text-zinc-600">Phase Name</label>
-                    <input
-                      value={phase.title}
-                      onChange={(e) => updatePhase(idx, 'title', e.target.value)}
-                      placeholder="Planning"
-                      className={inputCls}
-                    />
+            {accountType === 'market' ? (
+              /* Execution Process — Phase Name + Description only */
+              <>
+                {phases.map((phase, idx) => (
+                  <div key={idx} className="flex items-start gap-3 p-4 border border-zinc-200 rounded-lg bg-white">
+                    {/* Numbered Badge */}
+                    <div className="flex items-center justify-center w-10 h-10 rounded-full bg-zinc-100 border border-zinc-200 text-sm font-semibold text-zinc-600 shrink-0">
+                      {String(idx + 1).padStart(2, '0')}
+                    </div>
+
+                    {/* Phase Name and Description */}
+                    <div className="flex-1 grid grid-cols-2 gap-3">
+                      <div className="space-y-1.5">
+                        <label className="block text-xs font-medium text-zinc-600">Phase Name</label>
+                        <input
+                          value={phase.title}
+                          onChange={(e) => updatePhase(idx, 'title', e.target.value)}
+                          placeholder="Planning"
+                          className={inputCls}
+                        />
+                      </div>
+                      <div className="space-y-1.5">
+                        <label className="block text-xs font-medium text-zinc-600">Description</label>
+                        <input
+                          value={phase.description}
+                          onChange={(e) => updatePhase(idx, 'description', e.target.value)}
+                          placeholder="Route & Vehicle Selection"
+                          className={inputCls}
+                        />
+                      </div>
+                    </div>
+
+                    {/* Delete Button */}
+                    <button
+                      onClick={() => deletePhase(idx)}
+                      className="text-zinc-400 hover:text-red-600 transition-colors shrink-0"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
                   </div>
-                  <div className="space-y-1.5">
-                    <label className="block text-xs font-medium text-zinc-600">Description</label>
-                    <input
-                      value={phase.description}
-                      onChange={(e) => updatePhase(idx, 'description', e.target.value)}
-                      placeholder="Route & Vehicle Selection"
-                      className={inputCls}
-                    />
-                  </div>
-                </div>
-                
-                {/* Delete Button */}
+                ))}
                 <button
-                  onClick={() => deletePhase(idx)}
-                  className="text-zinc-400 hover:text-red-600 transition-colors shrink-0"
+                  onClick={addPhase}
+                  className="w-full h-10 flex items-center justify-center gap-2 text-sm font-medium text-zinc-600 border border-dashed border-zinc-300 rounded-lg hover:border-[#007FFF] hover:text-[#007FFF] transition-colors"
                 >
-                  <Trash2 className="h-4 w-4" />
+                  <Plus className="h-4 w-4" />
+                  Add New Phase
                 </button>
-              </div>
-            ))}
-            <button
-              onClick={addPhase}
-              className="w-full h-10 flex items-center justify-center gap-2 text-sm font-medium text-zinc-600 border border-dashed border-zinc-300 rounded-lg hover:border-[#007FFF] hover:text-[#007FFF] transition-colors"
-            >
-              <Plus className="h-4 w-4" />
-              Add New Phase
-            </button>
+              </>
+            ) : (
+              /* Fleet & Inventory — same layout as Why Work With Us (Category + Title + Description) */
+              <>
+                {phases.map((item, idx) => (
+                  <div key={idx} className="p-4 border border-zinc-200 rounded-lg bg-white space-y-3">
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="space-y-1.5">
+                        <label className="block text-xs font-medium text-zinc-600">Category</label>
+                        <input
+                          value={item.subtitle || ''}
+                          onChange={(e) => updatePhase(idx, 'subtitle', e.target.value)}
+                          placeholder="e.g. VEHICLE"
+                          className={inputCls}
+                        />
+                      </div>
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-between">
+                          <label className="block text-xs font-medium text-zinc-600">Title</label>
+                          <button
+                            onClick={() => deletePhase(idx)}
+                            className="text-zinc-400 hover:text-red-600 transition-colors"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                        <input
+                          value={item.title}
+                          onChange={(e) => updatePhase(idx, 'title', e.target.value)}
+                          placeholder="Camera Fleet"
+                          className={inputCls}
+                        />
+                      </div>
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="block text-xs font-medium text-zinc-600">Description</label>
+                      <textarea
+                        value={item.description}
+                        onChange={(e) => updatePhase(idx, 'description', e.target.value)}
+                        placeholder="Enter a description..."
+                        rows={2}
+                        className={textareaCls}
+                      />
+                    </div>
+                  </div>
+                ))}
+                <button
+                  onClick={addPhase}
+                  className="w-full h-10 flex items-center justify-center gap-2 text-sm font-medium text-zinc-600 border border-dashed border-zinc-300 rounded-lg hover:border-[#007FFF] hover:text-[#007FFF] transition-colors"
+                >
+                  <Plus className="h-4 w-4" />
+                  Add New Item
+                </button>
+              </>
+            )}
           </CardContent>
         </Card>
       </div>

@@ -6,7 +6,7 @@ import apiClient from '@/lib/api-client';
 export interface StatisticOption { id: string; name: string; }
 export interface StatisticItem   { id: string; name: string; value: string; }
 export interface OutlineReason   { title: string; description: string; subtitle?: string; }
-export interface OutlinePhase    { title: string; description: string; }
+export interface OutlinePhase    { title: string; description: string; subtitle?: string; }
 export interface PaymentGateway  { id?: string; name: string; payment_link?: string; details?: string; }
 
 export interface UserListItem { 
@@ -794,7 +794,7 @@ export function buildUserAccountFormData(
 
   // Always send outline fields — send [] when empty so backend clears them
   const nonEmptyReasons = (outline.work_with_us ?? []).filter(
-    (r) => r.title?.trim() || r.description?.trim()
+    (r) => r.title?.trim() || r.description?.trim() || r.subtitle?.trim()
   );
   fd.append('outline[work_with_us]', JSON.stringify(nonEmptyReasons));
   
