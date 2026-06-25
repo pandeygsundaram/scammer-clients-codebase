@@ -308,9 +308,10 @@ export default function CrewBasicInfo({
             min="1"
             max="100"
             placeholder="e.g., 1, 5, 8"
-            value={formData.numberOfOpenings || 1}
+            value={formData.numberOfOpenings || ""}
+            onKeyDown={(e) => { if (e.key === "-" || e.key === "e") e.preventDefault(); }}
             onChange={(e) =>
-              updateField("numberOfOpenings", parseInt(e.target.value) || 1)
+              updateField("numberOfOpenings", Math.max(1, parseInt(e.target.value) || 1))
             }
             className="mt-2"
           />

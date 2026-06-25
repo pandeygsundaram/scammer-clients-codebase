@@ -257,11 +257,12 @@ export default function JuniorArtistsRequirements({
                       max="1000"
                       placeholder="20"
                       value={group.numberOfPeople || ""}
+                      onKeyDown={(e) => { if (e.key === "-" || e.key === "e") e.preventDefault(); }}
                       onChange={(e) =>
                         updateAgeGroup(
                           group.id,
                           "numberOfPeople",
-                          parseInt(e.target.value),
+                          Math.max(1, parseInt(e.target.value) || 1),
                         )
                       }
                       className="h-9"
@@ -308,11 +309,12 @@ export default function JuniorArtistsRequirements({
                       max="100"
                       placeholder="24"
                       value={group.ageMin || ""}
+                      onKeyDown={(e) => { if (e.key === "-" || e.key === "e") e.preventDefault(); }}
                       onChange={(e) =>
                         updateAgeGroup(
                           group.id,
                           "ageMin",
-                          parseInt(e.target.value),
+                          Math.max(1, parseInt(e.target.value) || 1),
                         )
                       }
                       className="h-9"
@@ -334,11 +336,12 @@ export default function JuniorArtistsRequirements({
                       max="100"
                       placeholder="35"
                       value={group.ageMax || ""}
+                      onKeyDown={(e) => { if (e.key === "-" || e.key === "e") e.preventDefault(); }}
                       onChange={(e) =>
                         updateAgeGroup(
                           group.id,
                           "ageMax",
-                          parseInt(e.target.value),
+                          Math.max(1, parseInt(e.target.value) || 1),
                         )
                       }
                       className="h-9"

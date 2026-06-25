@@ -1377,36 +1377,6 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
       <div className="fixed bottom-0 left-0 right-0 z-[60] bg-white border-t border-zinc-200 px-6 py-4 shadow-[0_-4px_12px_rgba(0,0,0,0.05)]">
         <div className="max-w-[1400px] mx-auto flex gap-4">
           <Button
-            variant="outline"
-            onClick={handleSaveDraft}
-            className="flex-1 h-12 text-sm font-bold border-zinc-200 text-zinc-600 hover:bg-zinc-50 rounded-xl transition-all"
-          >
-            <Save className="w-4 h-4 mr-2" />
-            Save Draft
-          </Button>
-
-          <Button
-            variant="outline"
-            className="flex-1 h-12 text-sm font-bold border-zinc-200 text-zinc-600 hover:bg-zinc-50 rounded-xl transition-all"
-          >
-            <Camera className="w-4 h-4 mr-2" />
-            Preview
-          </Button>
-
-          <Button
-            variant="outline"
-            onClick={() => {
-              if (currentRole) {
-                setCurrentRole(null);
-                setFormData(emptyRole);
-              }
-            }}
-            className="flex-1 h-12 text-sm font-bold border-zinc-200 text-zinc-600 hover:bg-zinc-50 rounded-xl transition-all"
-          >
-            Cancel
-          </Button>
-
-          <Button
             onClick={currentRole ? handleUpdateRole : handleAddRole}
             className="flex-1 h-12 text-sm font-bold bg-[#4880FF] hover:bg-[#3b6ae0] text-white rounded-xl shadow-md transition-all"
           >

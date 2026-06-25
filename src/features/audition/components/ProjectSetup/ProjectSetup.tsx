@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Film, Save, Check, AlertCircle } from "lucide-react";
+import { Save, Check, AlertCircle } from "lucide-react";
 import { projectSetupService } from "@/features/audition/lib/api/audition";
 import { FilmTitleSection } from "./sections/FilmTitleSection";
 import { ProjectTypeSection } from "./sections/ProjectTypeSection";
@@ -12,8 +12,6 @@ import { DescriptionSection } from "./sections/DescriptionSection";
 import { IndustrySection } from "./sections/IndustrySection";
 import { LanguageSection } from "./sections/LanguageSection";
 import { FilmStatusSection } from "./sections/FilmStatusSection";
-import { unknown } from "zod";
-import { api } from "@/lib/api/client";
 import { useAuditionStore } from "@/store/useAuditionStore";
 import { resolveMovieId } from "@/hooks/useSelectedMovieId";
 import ContactDetails from "./sections/ContactDetails";
@@ -36,6 +34,8 @@ function getPrefillDataFromMovie(data: any): Partial<ProjectData> {
     language: data?.language || [],
     filmStatus: typeof data?.status === "string" ? data?.status : "",
     posterImage: data?.image || null,
+    customFilmIndustry: data?.custom_film_industry ? data.custom_film_industry.split(",").map((s: string) => s.trim()).filter(Boolean) : [],
+    customLanguage: data?.custom_language ? data.custom_language.split(",").map((s: string) => s.trim()).filter(Boolean) : [],
   };
 }
 
@@ -50,6 +50,8 @@ export interface ProjectData {
   filmStatus: string; // Store id string
   producerName: string;
   directorName: string;
+  customFilmIndustry?: string[];
+  customLanguage?: string[];
 }
 
 interface ProjectSetupProps {
@@ -105,7 +107,6 @@ export function ProjectSetup({ onProjectSaved, initialMovie }: ProjectSetupProps
     directorName: "",
   });
 
-  console.log("PROJECT_DATA", projectData);
   // Visible keys to count towards progress (adjust if you want to exclude/add fields)
   const visibleFieldKeys: (keyof ProjectData)[] = [
     "filmTitle",
@@ -261,7 +262,6 @@ export function ProjectSetup({ onProjectSaved, initialMovie }: ProjectSetupProps
 
         const res: any = await projectSetupService.loadLanguages(false);
         const languages = res.data?.results || res.results || [];
-        console.log("Loaded languages:", languages);
         setApiData((prev: any) => ({
           ...prev,
           languages: languages,
@@ -282,18 +282,22 @@ export function ProjectSetup({ onProjectSaved, initialMovie }: ProjectSetupProps
     loadLanguages();
   }, [projectData.projectType]);
 
+
+  const lastPrefilledMovieId = useRef<string | null>(null);
+
   // 6. Prefill form data from selectedMovie (Redux) on mount
   useEffect(() => {
-    console.log("Selected movie for prefill:", selectedMovie);
-    if (selectedMovie) {
+    if (selectedMovie && selectedMovie.id !== lastPrefilledMovieId.current) {
+      console.log("Selected movie for prefill:", selectedMovie);
       const prefillData = getPrefillDataFromMovie(selectedMovie);
       const newProjectData = {
         ...prefillData,
       };
       setProjectData((pre) => ({ ...pre, ...newProjectData }));
-      // setOriginalData((pre) => ({ ...pre, ...newProjectData }));
+      setOriginalData({ ...projectData, ...newProjectData } as ProjectData);
       setCharacterCount(prefillData.projectDescription?.length || 0);
       setIsSaved(true);
+      lastPrefilledMovieId.current = selectedMovie.id;
     }
   }, [selectedMovie]);
 
@@ -358,9 +362,15 @@ export function ProjectSetup({ onProjectSaved, initialMovie }: ProjectSetupProps
       case "description":
         return !!projectData.projectDescription;
       case "industry":
-        return projectData.industry && projectData.industry.length > 0;
+        return !!(
+          (projectData.industry && projectData.industry.length > 0) ||
+          (projectData.customFilmIndustry && projectData.customFilmIndustry.length > 0)
+        );
       case "language":
-        return projectData.language && projectData.language.length > 0;
+        return !!(
+          (projectData.language && projectData.language.length > 0) ||
+          (projectData.customLanguage && projectData.customLanguage.length > 0)
+        );
       case "production":
         return !!(projectData.producerName && projectData.producerName.length > 0 && projectData.directorName && projectData.directorName.length > 0);
       default:
@@ -402,6 +412,13 @@ export function ProjectSetup({ onProjectSaved, initialMovie }: ProjectSetupProps
       data.language.forEach((lang) => {
         if (lang?.id) formData.append("language", lang.id);
       });
+    }
+
+    if (data.customFilmIndustry && data.customFilmIndustry.length > 0) {
+      formData.append("custom_film_industry", data.customFilmIndustry.join(","));
+    }
+    if (data.customLanguage && data.customLanguage.length > 0) {
+      formData.append("custom_language", data.customLanguage.join(","));
     }
 
     if (data.posterImage && data.posterImage instanceof File) {
@@ -460,8 +477,15 @@ export function ProjectSetup({ onProjectSaved, initialMovie }: ProjectSetupProps
 
       selectMovie(response.data || response);
     } catch (error: any) {
-      const errorMessage =
-        error?.message || "Failed to save project. Please try again.";
+      // Parse Django REST Framework field-level errors if present
+      const drf = error?.response?.data;
+      const errorMessage = drf
+        ? Object.entries(drf)
+          .map(([field, msgs]) =>
+            Array.isArray(msgs) ? `${field}: ${msgs.join(" ")}` : `${field}: ${msgs}`
+          )
+          .join("  ·  ")
+        : error?.message || "Failed to save project. Please try again.";
       setErrorState((prev) => ({ ...prev, save: errorMessage }));
       console.error("Failed to save project:", error);
     } finally {
@@ -566,24 +590,26 @@ export function ProjectSetup({ onProjectSaved, initialMovie }: ProjectSetupProps
         <IndustrySection
           data={projectData}
           onToggleItem={toggleArrayItem}
+          onFieldChange={updateField}
           isExpanded={isSectionExpanded("industry")}
           onToggle={() => toggleSection("industry")}
           isComplete={isSectionComplete("industry")}
           isLoading={loadingState.industries}
           industries={apiData?.industries}
-          error={errorState.industries}
+          error={errorState.industries || undefined}
         />
 
         {/* Languages Section */}
         <LanguageSection
           data={projectData}
           onToggleItem={toggleArrayItem}
+          onFieldChange={updateField}
           isExpanded={isSectionExpanded("language")}
           onToggle={() => toggleSection("language")}
           isComplete={isSectionComplete("language")}
           isLoading={loadingState.languages}
           languages={apiData?.languages}
-          error={errorState.languages}
+          error={errorState.languages || undefined}
         />
 
         {/* Film/Project Status Section */}

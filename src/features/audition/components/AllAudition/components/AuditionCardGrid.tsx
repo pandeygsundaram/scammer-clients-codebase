@@ -95,7 +95,7 @@ export default function AuditionCardGrid({
     : "Active";
 
   const genderLabel = Array.isArray(audition.gender_role) 
-    ? audition.gender_role.join(", ") 
+    ? audition.gender_role.map((g: any) => typeof g === 'object' && g !== null ? g.name || '' : g).filter(Boolean).join(", ") 
     : audition.gender;
 
   const setSelectedAuditionId = useAuditionStore((state: any) => state.setSelectedAuditionId);
