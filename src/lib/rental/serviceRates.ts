@@ -104,10 +104,33 @@ export function normalizeFormServiceKey(code?: string): string | undefined {
   return map[normalized] || normalized;
 }
 
+export function isEmptyServiceRateShell(serviceRate: any): boolean {
+  return (
+    (!serviceRate?.rates || serviceRate.rates.length === 0) &&
+    (!serviceRate?.variant || serviceRate.variant.length === 0) &&
+    (!serviceRate?.service_deliverable || serviceRate.service_deliverable.length === 0) &&
+    !serviceRate?.full_movie_price &&
+    !serviceRate?.full_movie_hour
+  );
+}
+
+export function isPackageOnlyServiceRate(serviceRate: any): boolean {
+  return Boolean(
+    serviceRate?.full_movie_price &&
+      (serviceRate?.service_deliverable?.length || 0) > 0 &&
+      (!serviceRate?.rates || serviceRate.rates.length === 0) &&
+      (!serviceRate?.variant || serviceRate.variant.length === 0),
+  );
+}
+
 /** Resolve a service code when the API returns service: null on service_rates. */
 export function resolveServiceRateCode(serviceRate: any): string | undefined {
   if (serviceRate?.service?.code) {
     return normalizeFormServiceKey(serviceRate.service.code);
+  }
+
+  if (serviceRate?.variant?.length > 0) {
+    return "mix_mastering";
   }
 
   for (const rate of serviceRate?.rates || []) {
@@ -125,6 +148,86 @@ export function resolveServiceRateCode(serviceRate: any): string | undefined {
   }
 
   return undefined;
+}
+
+/** Guess orphan package-only rows (service: null) for audio/video studios. */
+export function inferOrphanServiceFormKey(
+  serviceRate: any,
+  categoryCode?: string,
+): string | undefined {
+  if (isEmptyServiceRateShell(serviceRate)) {
+    return undefined;
+  }
+
+  if (isPackageOnlyServiceRate(serviceRate)) {
+    if (categoryCode === "video_studio") {
+      const deliverableCount = serviceRate?.service_deliverable?.length || 0;
+      if (deliverableCount >= 2) return "full_suite_video";
+      return "di_colourist";
+    }
+    return "full_suite";
+  }
+
+  return undefined;
+}
+
+/** Collect enabled service form keys from API service_rates. */
+export function collectEnabledServiceKeys(
+  serviceRates: any[] | undefined,
+  categoryCode?: string,
+): string[] {
+  if (!serviceRates?.length) return [];
+
+  const keys = new Set<string>();
+  const assignedIds = new Set<string>();
+
+  for (const serviceRate of serviceRates) {
+    const serviceCode = serviceRate?.service?.code
+      ? normalizeFormServiceKey(serviceRate.service.code)
+      : undefined;
+    if (serviceCode) {
+      keys.add(serviceCode);
+      if (serviceRate?.id) assignedIds.add(serviceRate.id);
+    }
+  }
+
+  for (const serviceRate of pickBestServiceRates(serviceRates)) {
+    const code = resolveServiceRateCode(serviceRate);
+    if (code) {
+      keys.add(code);
+      if (serviceRate?.id) assignedIds.add(serviceRate.id);
+    }
+  }
+
+  const pendingOrphans = serviceRates
+    .filter((sr) => !assignedIds.has(sr.id) && !resolveServiceRateCode(sr))
+    .filter((sr) => !isEmptyServiceRateShell(sr))
+    .sort(
+      (a, b) =>
+        parseFloat(String(a.full_movie_price || "0")) -
+        parseFloat(String(b.full_movie_price || "0")),
+    );
+
+  for (const orphan of pendingOrphans) {
+    const inferred = inferOrphanServiceFormKey(orphan, categoryCode);
+    if (inferred) keys.add(inferred);
+  }
+
+  return getStudioServiceOrder(categoryCode).filter((key) => keys.has(key));
+}
+
+export function formServiceKeyToLabel(code: string): string {
+  const labels: Record<string, string> = {
+    voice_dialogue: "Voice & Dialogue",
+    sound_design: "Sound Design",
+    mix_mastering: "Mix & Mastering",
+    full_suite: "Full Suite",
+    editing: "Editing",
+    di_colourist: "DI & Color Grading",
+    full_suite_video: "Full Suite Studio",
+    song_recording: "Song Recording",
+  };
+  return labels[code] || code;
 }
 
 function scoreServiceRate(serviceRate: any, code: string): number {
@@ -217,6 +320,7 @@ export function studioServiceLabelToFormKey(label: string): string | undefined {
 
 export function getEnabledStudioServiceLabels(assetsDetails: any): string[] {
   const labels = new Set<string>();
+  const categoryCode = assetsDetails?.rental_item?.category?.code;
 
   const append = (value: unknown) => {
     if (typeof value === "string" && value.trim()) {
@@ -244,6 +348,17 @@ export function getEnabledStudioServiceLabels(assetsDetails: any): string[] {
     if (serviceRate?.service?.name) {
       labels.add(serviceRate.service.name);
     }
+    const code = resolveServiceRateCode(serviceRate);
+    if (code) {
+      labels.add(formServiceKeyToLabel(code));
+    }
+  }
+
+  for (const key of collectEnabledServiceKeys(
+    assetsDetails?.service_rates,
+    categoryCode,
+  )) {
+    labels.add(formServiceKeyToLabel(key));
   }
 
   return Array.from(labels);
@@ -255,6 +370,11 @@ function scoreOrphanForService(orphan: any, formKey: string): number {
   score += rateCount * 100;
 
   const moviePrice = parseFloat(String(orphan?.full_movie_price || "0"));
+
+  if (formKey === "mix_mastering") {
+    if (isEmptyServiceRateShell(orphan)) score += 400;
+    if (orphan?.variant?.length) score += 800;
+  }
 
   if (formKey === "di_colourist") {
     if (
@@ -293,7 +413,6 @@ export function resolveDisplayServiceRates(
   const labels = enabledServiceLabels?.filter(Boolean) ?? [];
 
   const enriched = serviceRates.map((sr) => ({ ...sr }));
-  if (!labels.length) return enriched;
 
   const covered = new Set(
     pickBestServiceRates(enriched)
@@ -302,10 +421,15 @@ export function resolveDisplayServiceRates(
   );
 
   const serviceOrder = getStudioServiceOrder(categoryCode);
-  const enabledKeys = new Set(
-    labels
-      .map(studioServiceLabelToFormKey)
-      .filter((key): key is string => Boolean(key)),
+  const enabledKeys = new Set<string>();
+
+  labels
+    .map(studioServiceLabelToFormKey)
+    .filter((key): key is string => Boolean(key))
+    .forEach((key) => enabledKeys.add(key));
+
+  collectEnabledServiceKeys(enriched, categoryCode).forEach((key) =>
+    enabledKeys.add(key),
   );
 
   const missingKeys = serviceOrder.filter(

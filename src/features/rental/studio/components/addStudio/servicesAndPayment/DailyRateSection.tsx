@@ -12,6 +12,8 @@ interface DailyRateSectionProps {
   dayShiftDuration: string;
   onRateChange: (value: string) => void;
   onDurationChange: (value: string) => void;
+  title?: string;
+  subtitle?: string;
 }
 
 export const DailyRateSection = ({
@@ -19,6 +21,8 @@ export const DailyRateSection = ({
   dayShiftDuration,
   onRateChange,
   onDurationChange,
+  title = "Daily Rate",
+  subtitle = "Per day charge",
 }: DailyRateSectionProps) => {
   const isCustomActive =
     dayShiftDuration === "" ||
@@ -41,13 +45,13 @@ export const DailyRateSection = ({
         </div>
         <div>
           <h4 className="text-[13px] font-semibold text-zinc-900">
-            Daily Rate{" "}
+            {title}{" "}
             <span className="text-zinc-400 font-normal">
               ({shiftDurationLabel})
             </span>
             <span className="text-red-500 ml-0.5">*</span>
           </h4>
-          <p className="text-[11px] text-zinc-400">Per day charge</p>
+          <p className="text-[11px] text-zinc-400">{subtitle}</p>
         </div>
       </div>
 

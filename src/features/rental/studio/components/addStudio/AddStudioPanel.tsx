@@ -18,27 +18,27 @@ import {
   defaultPolicies,
   defaultWorkstations,
   formTabs,
+  resolveCategoryCode,
+  findCategoryByStudioType,
   sectionNav,
   serviceConfig,
 } from "../../config/addStudio";
 import {
   buildSectionsFromConfig,
-  buildServiceConfig,
+  buildServicesForStudioType,
   dedupeLayoutsByName,
   findServiceFieldForKey,
   assignOrphanServiceRates,
+  getServiceOptionsForFields,
+  hydrateServiceRateFromApi,
+  parseLayoutFieldData,
   stampServiceIds,
 } from "../../utils/addStudio";
 import {
   pickBestServiceRates,
   resolveServiceRateCode,
+  collectEnabledServiceKeys,
 } from "@/lib/rental/serviceRates";
-import {
-  VARIANT_CODE_TO_MIX_FORMAT_ID,
-  getVariantRateEntries,
-  resolveVariantCode,
-  resolveVariantFullMoviePackage,
-} from "@/lib/rental/mixMastering";
 import { cn } from "@/lib/utils";
 import { Separator } from "@/components/ui/separator";
 import { Eye, EyeOff, Save } from "lucide-react";
@@ -73,9 +73,7 @@ export const AddStudioPanel = ({
 }: AddStudioPanelProps) => {
   const { data, isLoading, error } = useRentalCategories("studio");
   const { data: serviceFields } = useGetServicesField(
-    data?.data?.results?.filter((item: any) =>
-      item?.name?.includes(studioType),
-    )?.[0]?.code,
+    resolveCategoryCode(data?.data?.results, studioType) ?? "",
   );
 
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -97,6 +95,7 @@ export const AddStudioPanel = ({
     studioState: "",
     responseTime: "",
     establishedYear: "",
+    mapLink: "",
     about: "",
     gst: null,
   });
@@ -131,6 +130,7 @@ export const AddStudioPanel = ({
         studioState: editingStudio?.rental_item?.state?.id || "",
         responseTime: editingStudio?.response_time || editingStudio?.rental_item?.response_time || "",
         establishedYear: editingStudio?.established_year || editingStudio?.rental_item?.established_year || "",
+        mapLink: editingStudio?.map_link || editingStudio?.rental_item?.map_link || "",
         about: editingStudio?.rental_item?.description || editingStudio?.rental_item?.about || editingStudio?.description || "",
         gst: Number(editingStudio?.rental_item?.campaign_tax).toString() || null,
       });
@@ -181,7 +181,22 @@ export const AddStudioPanel = ({
       }
       mappedSubTypes = mappedSubTypes.map(mapServiceToSubType);
 
-      // If subTypes is empty, fallback to active service codes from service_rates
+      const categoryCode =
+        resolveCategoryCode(data?.data?.results, studioType) ??
+        (studioType === "Audio" ? "audio_studio" : "video_studio");
+      const serviceOptions = getServiceOptionsForFields(serviceFields, studioType);
+      const subtypeValues = serviceOptions.map((item) => item.value);
+
+      // Derive enabled services from pricing rows (source of truth when sub_types missing)
+      for (const formKey of collectEnabledServiceKeys(serviceRates, categoryCode)) {
+        const matched = serviceOptions.find((item) => item.formKey === formKey);
+        const mapped = matched?.value || mapServiceToSubType(formKey);
+        if (mapped && !mappedSubTypes.includes(mapped)) {
+          mappedSubTypes.push(mapped);
+        }
+      }
+
+      // Legacy fallback when nothing resolved yet
       if (mappedSubTypes.length === 0 && serviceRates.length > 0) {
         pickBestServiceRates(serviceRates).forEach((sr: any) => {
           const code = resolveServiceRateCode(sr);
@@ -248,7 +263,13 @@ export const AddStudioPanel = ({
           return "";
         }).filter(Boolean);
       }
-      setSelectedIntegrations(mappedTags);
+
+      const integrationTags = mappedTags.filter((tag) => !subtypeValues.includes(tag));
+      const subtypeTagsFromApi = mappedTags.filter((tag) => subtypeValues.includes(tag));
+      subtypeTagsFromApi.forEach((tag) => {
+        if (!mappedSubTypes.includes(tag)) mappedSubTypes.push(tag);
+      });
+      setSelectedIntegrations(integrationTags);
 
       // Layouts / equipment sections
       const layoutsVal = dedupeLayoutsByName(
@@ -259,27 +280,19 @@ export const AddStudioPanel = ({
       );
       if (Array.isArray(layoutsVal) && layoutsVal.length > 0) {
         setEquipmentSections(
-          layoutsVal.map((l: any) => {
-            let fieldDataObj = l.field_data || {};
-            if (typeof fieldDataObj === "string") {
-              try {
-                fieldDataObj = JSON.parse(fieldDataObj);
-              } catch (e) {
-                fieldDataObj = {};
-              }
-            }
-            return {
-              id: l.id || crypto.randomUUID(),
-              title: l.name || "",
-              subtitle: l.description || "",
-              fields: Object.entries(fieldDataObj).map(([label, value]: any) => ({
+          layoutsVal.map((l: any) => ({
+            id: l.id || crypto.randomUUID(),
+            title: l.title || l.name || "",
+            subtitle: l.description || l.subtitle || "",
+            fields: parseLayoutFieldData(l.field_data || l.fields).map(
+              (field) => ({
                 id: crypto.randomUUID(),
-                label,
-                value: String(value),
-              })),
-              isCollapsed: false,
-            };
-          })
+                label: field.label,
+                value: field.value,
+              }),
+            ),
+            isCollapsed: false,
+          })),
         );
       }
 
@@ -295,140 +308,19 @@ export const AddStudioPanel = ({
       );
 
       // Services / pricing mapping
-      const initialServices = buildServiceConfig(studioType);
+      const initialServices = buildServicesForStudioType(
+        studioType,
+        serviceFields,
+      );
       pickBestServiceRates(serviceRates).forEach((sr: any) => {
         const code = resolveServiceRateCode(sr);
         if (code && initialServices[code]) {
-          if (code === "mix_mastering" && initialServices[code].rateType === "mix_master") {
-            const mixFormats = (initialServices[code].mixFormats || []).map(
-              (format) => ({ ...format }),
-            );
-            let hasEnabledFormat = false;
-
-            (sr.variant || []).forEach((variantEntry: any) => {
-              const variantCode = resolveVariantCode(variantEntry);
-              const formatId = variantCode
-                ? VARIANT_CODE_TO_MIX_FORMAT_ID[variantCode]
-                : undefined;
-              if (!formatId) return;
-
-              const formatIndex = mixFormats.findIndex((f) => f.id === formatId);
-              if (formatIndex < 0) return;
-
-              const rates = getVariantRateEntries(variantEntry, sr);
-              const hourlyRateObj = rates.find(
-                (r: any) => r.rate_type?.unit === "hour",
-              );
-              const dayShiftRateObj = rates.find(
-                (r: any) => r.rate_type?.unit === "day",
-              );
-              const perMinuteRateObj = rates.find(
-                (r: any) => r.rate_type?.unit === "minute",
-              );
-              const perReelRateObj = rates.find(
-                (r: any) => r.rate_type?.unit === "reel",
-              );
-              const discountsVal =
-                perReelRateObj?.rate_type_discount ||
-                perReelRateObj?.discounts ||
-                [];
-              const volumeDiscountTiers = discountsVal.map((d: any) => ({
-                id: d.id || crypto.randomUUID(),
-                quantity: String(d.value || ""),
-                unit: "reels" as const,
-                percentOff: String(d.discount_percent || ""),
-              }));
-              const deliverablesVal =
-                variantEntry.service_deliverable || variantEntry.deliverables || [];
-              const deliverables = deliverablesVal.map((d: any) => ({
-                id: d.id || crypto.randomUUID(),
-                heading: d.name || d.heading || "",
-                description: d.description || "",
-                price: String(d.price || ""),
-                isEditing: false,
-              }));
-
-              const moviePackage = resolveVariantFullMoviePackage(variantEntry);
-
-              mixFormats[formatIndex] = {
-                ...mixFormats[formatIndex],
-                enabled: true,
-                variantId: variantEntry.id,
-                hourlyRateId: hourlyRateObj?.id,
-                dayShiftRateId: dayShiftRateObj?.id,
-                perMinuteRateId: perMinuteRateObj?.id,
-                perReelRateId: perReelRateObj?.id,
-                fullMoviePricingId: moviePackage.fullMoviePricingId,
-                hourlyRate: hourlyRateObj
-                  ? String(hourlyRateObj.price || "")
-                  : "",
-                dayShiftRate: dayShiftRateObj
-                  ? String(dayShiftRateObj.price || "")
-                  : "",
-                perMinuteRate: perMinuteRateObj
-                  ? String(perMinuteRateObj.price || "")
-                  : "",
-                perReelRate: perReelRateObj
-                  ? String(perReelRateObj.price || "")
-                  : "",
-                fullPackageMaxDuration: moviePackage.fullPackageMaxDuration,
-                fullPackagePrice: moviePackage.fullPackagePrice,
-                volumeDiscountTiers,
-                deliverables,
-              };
-              hasEnabledFormat = true;
-            });
-
-            initialServices[code] = {
-              ...initialServices[code],
-              enabled: hasEnabledFormat,
-              serviceRateId: sr.id,
-              mixFormats,
-            };
-          } else {
-            const rates = sr.rates || [];
-            const hourlyRateObj = rates.find((r: any) => r.rate_type?.unit === "hour");
-            const dayShiftRateObj = rates.find((r: any) => r.rate_type?.unit === "day");
-            const perMinuteRateObj = rates.find((r: any) => r.rate_type?.unit === "minute");
-            const perReelRateObj = rates.find((r: any) => r.rate_type?.unit === "reel");
-
-            const isMinuteReel = initialServices[code].rateType === "minute_reel";
-            const discountRateObj = isMinuteReel ? perReelRateObj : dayShiftRateObj;
-            const discountsVal =
-              discountRateObj?.rate_type_discount || discountRateObj?.discounts || [];
-            const volumeDiscountTiers = discountsVal.map((d: any) => ({
-              id: d.id || crypto.randomUUID(),
-              days: String(d.value || ""),
-              percentOff: String(d.discount_percent || ""),
-            }));
-
-            const deliverablesVal = sr.service_deliverable || sr.deliverables || [];
-            const deliverables = deliverablesVal.map((d: any) => ({
-              id: d.id || crypto.randomUUID(),
-              heading: d.name || d.heading || "",
-              description: d.description || "",
-              price: String(d.price || ""),
-              isEditing: false,
-            }));
-
-            initialServices[code] = {
-              ...initialServices[code],
-              enabled: true,
-              serviceRateId: sr.id,
-              hourlyRateId: hourlyRateObj?.id,
-              dayShiftRateId: dayShiftRateObj?.id,
-              perMinuteRateId: perMinuteRateObj?.id,
-              perReelRateId: perReelRateObj?.id,
-              hourlyRate: hourlyRateObj ? String(hourlyRateObj.price || "") : "",
-              dayShiftRate: dayShiftRateObj ? String(dayShiftRateObj.price || "") : "",
-              perMinuteRate: perMinuteRateObj ? String(perMinuteRateObj.price || "") : "",
-              perReelRate: perReelRateObj ? String(perReelRateObj.price || "") : "",
-              fullPackageMaxDuration: String(sr.full_movie_hour || ""),
-              fullPackagePrice: String(sr.full_movie_price || ""),
-              volumeDiscountTiers,
-              deliverables,
-            };
-          }
+          initialServices[code] = hydrateServiceRateFromApi(
+            initialServices[code],
+            sr,
+            code,
+            serviceFields,
+          );
 
           const mapped = mapServiceToSubType(code);
           if (mapped && !mappedSubTypes.includes(mapped)) {
@@ -449,34 +341,25 @@ export const AddStudioPanel = ({
           const formKey = svc.key;
           if (initialServices[formKey]?.serviceRateId) continue;
           const fieldService = findServiceFieldForKey(serviceFields, formKey);
-          if (fieldService && sr.service?.id === fieldService.id) {
-            if (formKey === "mix_mastering") {
-              initialServices[formKey] = {
-                ...initialServices[formKey],
-                enabled: true,
-                serviceRateId: sr.id,
-              };
-            } else {
-              const deliverablesVal = sr.service_deliverable || sr.deliverables || [];
-              const deliverables = deliverablesVal.map((d: any) => ({
-                id: d.id || crypto.randomUUID(),
-                heading: d.name || d.heading || "",
-                description: d.description || "",
-                price: String(d.price || ""),
-                isEditing: false,
-              }));
-              initialServices[formKey] = {
-                ...initialServices[formKey],
-                enabled: true,
-                serviceRateId: sr.id,
-                fullPackageMaxDuration: String(sr.full_movie_hour || ""),
-                fullPackagePrice: String(sr.full_movie_price || ""),
-                deliverables,
-              };
-            }
-            assignedRateIds.add(sr.id);
-            break;
+          const matchesServiceId =
+            fieldService?.id &&
+            (sr.service?.id === fieldService.id ||
+              sr.service_id === fieldService.id);
+
+          if (!matchesServiceId) continue;
+
+          initialServices[formKey] = hydrateServiceRateFromApi(
+            initialServices[formKey],
+            sr,
+            formKey,
+            serviceFields,
+          );
+          assignedRateIds.add(sr.id);
+          const mapped = mapServiceToSubType(formKey);
+          if (mapped && !mappedSubTypes.includes(mapped)) {
+            mappedSubTypes.push(mapped);
           }
+          break;
         }
       });
 
@@ -508,6 +391,7 @@ export const AddStudioPanel = ({
         studioState: "",
         responseTime: "",
         establishedYear: "",
+        mapLink: "",
         about: "",
         gst: null,
       });
@@ -518,7 +402,7 @@ export const AddStudioPanel = ({
       setSelectedIntegrations([]);
       setPhotos([]);
       setEquipmentSections([]);
-      setServices(buildServiceConfig(studioType));
+      setServices(buildServicesForStudioType(studioType, serviceFields));
       prevSubTypeRef.current = "";
     }
   }, [editingStudio, open, studioType, serviceFieldsResultCount]);
@@ -543,8 +427,7 @@ export const AddStudioPanel = ({
   const [newFieldSectionId, setNewFieldSectionId] = useState<string | null>(
     null,
   );
-  const [services, setServices] =
-    useState<Record<string, ServicePricing>>(() => buildServiceConfig(studioType));
+  const [services, setServices] = useState<Record<string, ServicePricing>>({});
   const [showPreview, setShowPreview] = useState(true);
   const [photos, setPhotos] = useState<GalleryPhoto[]>([]);
   const [activeSection, setActiveSection] = useState("details");
@@ -588,9 +471,7 @@ export const AddStudioPanel = ({
 
   const handleSave = () => {
     onSave({
-      studioType: data?.data?.results?.filter((item: any) =>
-        item?.name?.includes(studioType),
-      )?.[0]?.id,
+      studioType: findCategoryByStudioType(data?.data?.results, studioType)?.id,
       subType,
       name: form?.name,
       location: form?.location,
@@ -599,6 +480,7 @@ export const AddStudioPanel = ({
       features,
       responseTime: form?.responseTime,
       establishedYear: form?.establishedYear,
+      mapLink: form?.mapLink,
       photos,
       selectedIntegrations,
       layoutItems,

@@ -57,10 +57,7 @@ import {
   resolveDefaultBillingMode,
   resolveServiceRateCode,
 } from "@/lib/rental/serviceRates";
-import {
-  findMixVariantEntry,
-  parseMixBillingMode,
-} from "@/lib/rental/mixMastering";
+import { resolveServiceDeliverables } from "@/lib/rental/mixMastering";
 
 interface SimplifiedBookingBudgetProps {
   serviceType: string;
@@ -372,14 +369,10 @@ export const SimplifiedBookingBudget = ({
                 displayServiceRates,
                 serviceType,
               );
-              const mixBilling = parseMixBillingMode(billingMode);
-              const mixVariantEntry =
-                serviceType === "mix_mastering" && mixBilling
-                  ? findMixVariantEntry(selectedServiceRate, mixBilling.variantCode)
-                  : null;
-              const deliverables =
-                mixVariantEntry?.service_deliverable ||
-                selectedServiceRate?.service_deliverable;
+              const deliverables = resolveServiceDeliverables(
+                selectedServiceRate,
+                serviceType,
+              );
 
               if (!deliverables || deliverables.length === 0) return null;
 

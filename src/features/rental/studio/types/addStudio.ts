@@ -13,7 +13,7 @@ import {
   Wand2,
 } from "lucide-react";
 
-export type StudioType = "Audio" | "Video";
+export type StudioType = "Audio" | "Video" | "VFX";
 
 export interface ServicePricing {
   enabled: boolean;
@@ -36,12 +36,50 @@ export interface ServicePricing {
   fullPackagePrice: string;
   fullPackageDiscount?: string;
   mixFormats?: MixFormatPricing[]; // For Mix & Mastering (5.1, 7.1, Atmos)
-  fullSuiteConfig?: FullSuiteConfig; // For Full Suite Bundle
+  fullSuiteConfig?: FullSuiteConfig; // Legacy — prefer suiteSections from API
+  /** API-driven full suite / fields_config sections */
+  suiteSections?: DynamicSuiteSection[];
   deliverables: DeliverableItem[];
+}
+
+export interface DynamicFieldConfig {
+  name: string;
+  type: string;
+  unit: string;
+  label: string;
+}
+
+export interface DynamicNestedVariant {
+  id: string;
+  code: string;
+  name: string;
+  enabled: boolean;
+  isCustom?: boolean;
+  /** Existing nested variant row id — include on PATCH when editing */
+  variantRowId?: string;
+  fields: Record<string, string>;
+  fieldConfigs: DynamicFieldConfig[];
+  allocatedValue: string;
+}
+
+export interface DynamicSuiteSection {
+  rateTypeId: string;
+  code: string;
+  name: string;
+  description?: string | null;
+  enabled: boolean;
+  /** Existing rate_types row id — include on PATCH when editing */
+  rateRowId?: string;
+  fields: Record<string, string>;
+  fieldConfigs: DynamicFieldConfig[];
+  allocatedValue: string;
+  nestedVariants?: DynamicNestedVariant[];
 }
 
 export interface MixFormatPricing {
   id: string;
+  /** API variant code — used for preview billing modes and save payload */
+  code?: string;
   label: string;
   enabled: boolean;
   /** Existing variant row id — required for PATCH updates */
@@ -183,6 +221,7 @@ export const subtypeDetailConfig: Record<
       icon: MonitorPlay,
     },
   ],
+  VFX: [],
 };
 
 export interface Studio {
@@ -270,6 +309,7 @@ export interface StudioForm {
   studioState: string;
   responseTime: string;
   establishedYear: string;
+  mapLink: string;
   about: string;
   gst: string | null;
 }

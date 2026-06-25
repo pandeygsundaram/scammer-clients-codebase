@@ -32,6 +32,7 @@ import {
   getVariantRateEntries,
   MIX_FORMAT_ID_TO_VARIANT_CODE,
   parseMixBillingMode,
+  resolveServiceDeliverables,
   resolveVariantCode,
 } from "@/lib/rental/mixMastering";
 
@@ -351,18 +352,10 @@ export const BookingFormView = ({
     }
   }, [availableMixTypes, fullSuiteMixType]);
 
-  const deliverables = useMemo(() => {
-    const mixBilling = parseMixBillingMode(billingMode);
-    const mixVariantEntry =
-      serviceType === "mix_mastering" && mixBilling
-        ? findMixVariantEntry(selectedServiceRate, mixBilling.variantCode)
-        : null;
-    return (
-      mixVariantEntry?.service_deliverable ||
-      selectedServiceRate?.service_deliverable ||
-      []
-    );
-  }, [billingMode, selectedServiceRate, serviceType]);
+  const deliverables = useMemo(
+    () => resolveServiceDeliverables(selectedServiceRate, serviceType),
+    [selectedServiceRate, serviceType],
+  );
 
   if (enabledServices.length === 0) {
     return (

@@ -31,10 +31,16 @@ import {
   resolveVariantName,
 } from "@/lib/rental/mixMastering";
 import {
+  getDubbingSuiteHours,
+  getDubbingSuitePrice,
+  getDiColourSuitePrice,
+  getFullSuiteMixingRateRow,
   getFullSuiteMixMaxMinutes,
   getFullSuiteMixPrice,
+  getOfflineEditingSuitePrice,
   getSongRecordingCount,
   getSongRecordingPrice,
+  getSoundDesignSuitePrice,
   type FullSuiteMixType,
 } from "@/lib/rental/fullSuiteBundle";
 
@@ -141,14 +147,12 @@ export const RateOptionsTiles = ({
 
     if (!hasDynamicRates || serviceType !== "full_suite") return all;
 
-    const mixingService =
-      findServiceRate(serviceRates, "mix_mastering") ??
-      findServiceRate(serviceRates, "mixing");
-    if (!mixingService?.variant?.length) return all;
+    const mixingRow = getFullSuiteMixingRateRow(serviceRates);
+    if (!mixingRow?.variant?.length) return all;
 
     const filtered = all.filter((type) => {
       const variantCode = MIX_FORMAT_ID_TO_VARIANT_CODE[type.id];
-      return mixingService.variant.some(
+      return mixingRow.variant.some(
         (entry: { variant?: { code?: string }; code?: string }) =>
           resolveVariantCode(entry) === variantCode,
       );
@@ -180,8 +184,8 @@ export const RateOptionsTiles = ({
               <>
                 <BundleOption
                   label="Dubbing Suite"
-                  sub={`Complete Package (${findServiceRate(serviceRates, "voice_dialogue")?.full_movie_hour || findServiceRate(serviceRates, "dubbing")?.full_movie_hour || "200"} Hrs)`}
-                  price={parseFloat(findServiceRate(serviceRates, "voice_dialogue")?.full_movie_price || findServiceRate(serviceRates, "dubbing")?.full_movie_price || "0")}
+                  sub={`Complete Package (${getDubbingSuiteHours(serviceRates)} Hrs)`}
+                  price={getDubbingSuitePrice(serviceRates)}
                   checked={bundleItems.dubbing}
                   onCheckedChange={(c: boolean) =>
                     setBundleItems((prev) => ({ ...prev, dubbing: c }))
@@ -199,7 +203,7 @@ export const RateOptionsTiles = ({
                 <BundleOption
                   label="Sound Design (SFX)"
                   sub="Feature Length Package"
-                  price={parseFloat(findServiceRate(serviceRates, "sound_design")?.full_movie_price || findServiceRate(serviceRates, "sfx")?.full_movie_price || "0")}
+                  price={getSoundDesignSuitePrice(serviceRates)}
                   checked={bundleItems.sfx}
                   onCheckedChange={(c: boolean) =>
                     setBundleItems((prev) => ({ ...prev, sfx: c }))
@@ -253,7 +257,7 @@ export const RateOptionsTiles = ({
                 <BundleOption
                   label="Offline Editing"
                   sub="Complete Feature Package"
-                  price={parseFloat(findServiceRate(serviceRates, "editing")?.full_movie_price || "0")}
+                  price={getOfflineEditingSuitePrice(serviceRates)}
                   checked={bundleItems.editing}
                   onCheckedChange={(c: boolean) =>
                     setBundleItems((prev) => ({ ...prev, editing: c }))
@@ -262,7 +266,7 @@ export const RateOptionsTiles = ({
                 <BundleOption
                   label="DI & Colour Grading"
                   sub="Complete Feature Package"
-                  price={parseFloat(findServiceRate(serviceRates, "di")?.full_movie_price || findServiceRate(serviceRates, "mix_mastering")?.full_movie_price || "0")}
+                  price={getDiColourSuitePrice(serviceRates)}
                   checked={bundleItems.di}
                   onCheckedChange={(c: boolean) =>
                     setBundleItems((prev) => ({ ...prev, di: c }))

@@ -1,21 +1,32 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import {
   getRentalCategories,
   getStudiosListAgency,
+  parseStudiosListPage,
   getCities,
   addStudio,
   deleteStudio,
   getServicesField,
-  getStudioBasicDetails,
   updateStudio,
   getViewBookings,
   getStates,
 } from ".";
 
 export const useStudiosListAgency = () => {
-  return useQuery({
+  return useInfiniteQuery({
     queryKey: ["studios-agency"],
-    queryFn: getStudiosListAgency,
+    queryFn: ({ pageParam }) =>
+      getStudiosListAgency({ page: pageParam as number }),
+    initialPageParam: 1,
+    getNextPageParam: (lastPage, _allPages, lastPageParam) => {
+      const { next } = parseStudiosListPage(lastPage);
+      return next ? (lastPageParam as number) + 1 : undefined;
+    },
   });
 };
 
@@ -46,15 +57,8 @@ export const useAddStudio = () => {
 
   return useMutation({
     mutationFn: (body: FormData) => addStudio(body),
-    onSuccess: (newStudio) => {
-      queryClient.setQueryData(["studios-agency"], (old: any) => {
-        if (!old) return old;
-
-        return {
-          ...old,
-          results: [newStudio, ...(old.results || [])],
-        };
-      });
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["studios-agency"] });
     },
   });
 };

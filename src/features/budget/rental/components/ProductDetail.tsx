@@ -77,7 +77,10 @@ import { ScheduleAndBudget } from "./ScheduleAndBudget";
 import { PricingData } from "../types";
 import { RateOptionsTiles } from "./RateOptionsTiles";
 import { SimplifiedBookingBudget } from "./SimplifiedBookinWidget";
-import { time } from "console";
+import {
+  parseLayoutFieldData,
+  resolveLayoutTitle,
+} from "@/lib/rental/layouts";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 
@@ -795,7 +798,10 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
 
             {/* 5. Specs Grid (from API agency_layout) */}
             {/* {(showRichDetails && productDetails?.details?.assets_details?.agency_layout?.length > 0) ? ( */}
-            {(productDetails?.details?.assets_details?.agency_layout?.length > 0 && productDetails?.details?.assets_details?.agency_layout?.some((s: any) => s.name)) ? (
+            {(productDetails?.details?.assets_details?.agency_layout?.length > 0 &&
+              productDetails?.details?.assets_details?.agency_layout?.some(
+                (s: any) => resolveLayoutTitle(s),
+              )) ? (
               <div className="lg:col-span-2 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-6">
                 {productDetails.details.assets_details.agency_layout.map((section: any) => (
                   <div
@@ -808,7 +814,7 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
                       </div>
                       <div>
                         <h3 className="font-bold text-zinc-900 leading-tight">
-                          {section.name}
+                          {resolveLayoutTitle(section)}
                         </h3>
                         {section.description && (
                           <p className="text-[12px] text-zinc-400">
@@ -818,19 +824,21 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
                       </div>
                     </div>
                     <div className="space-y-3">
-                      {Object.entries(section.field_data || {}).map(([label, value]: [string, any], idx: number) => (
+                      {parseLayoutFieldData(section.field_data).map(
+                        (field, idx) => (
                         <div
                           key={idx}
                           className="flex justify-between items-center text-sm border-b border-zinc-50 pb-2 last:border-0 last:pb-0"
                         >
                           <span className="text-zinc-500 font-[Inter]">
-                            {label}
+                            {field.label}
                           </span>
                           <span className="font-medium text-zinc-900 text-right font-[Inter]">
-                            {value || "-"}
+                            {field.value || "-"}
                           </span>
                         </div>
-                      ))}
+                      ),
+                      )}
                     </div>
                   </div>
                 ))}

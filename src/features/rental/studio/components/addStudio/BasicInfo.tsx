@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
-import { Calendar, Check, Plus, Trash2, Upload, X } from "lucide-react";
+import { Calendar, Check, MapPin, Plus, Trash2, Upload, X } from "lucide-react";
 import { integrationOptions, suggestions } from "../../config/addStudio";
 import { Dispatch } from "react";
 import { GalleryPhoto, StudioForm, StudioType } from "../../types/addStudio";
@@ -158,6 +158,26 @@ export const BasicInfo = ({
                   </Select>
                 </div>
               </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label className="text-[14px]">
+                GPS Coordinates (Map Link)
+              </Label>
+              <div className="relative">
+                <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-zinc-400 pointer-events-none" />
+                <Input
+                  placeholder="e.g. Google Map Location Link"
+                  value={form?.mapLink}
+                  onChange={(e) =>
+                    setForm({ ...form, mapLink: e.target.value })
+                  }
+                  className="h-9 text-[13px] pl-9 focus-visible:ring-[#007FFF]"
+                />
+              </div>
+              <p className="text-[11px] text-zinc-400">
+                Latitude, Longitude format of Google Map Location
+              </p>
             </div>
 
             <div className="grid grid-cols-2 gap-4">

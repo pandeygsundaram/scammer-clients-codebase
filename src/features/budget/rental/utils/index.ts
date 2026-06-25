@@ -6,11 +6,16 @@ import {
   findMixVariantEntry,
   getVariantRateEntries,
   parseMixBillingMode,
+  resolveServiceDeliverables,
   resolveVariantFullMoviePackage,
 } from "@/lib/rental/mixMastering";
 import {
+  getDubbingSuitePrice,
+  getDiColourSuitePrice,
   getFullSuiteMixPrice,
+  getOfflineEditingSuitePrice,
   getSongRecordingPrice,
+  getSoundDesignSuitePrice,
   type FullSuiteMixType,
 } from "@/lib/rental/fullSuiteBundle";
 
@@ -268,14 +273,10 @@ export const calculateCommercials = (
     if (isFullSuite) {
       if (isAudio) {
         if (bundleItems.dubbing) {
-          const dubbingService = findServiceRate(serviceRates, "voice_dialogue")
-            ?? findServiceRate(serviceRates, "dubbing");
-          baseCost += parseFloat(dubbingService?.full_movie_price || "0");
+          baseCost += getDubbingSuitePrice(serviceRates);
         }
         if (bundleItems.sfx) {
-          const sfxService = findServiceRate(serviceRates, "sound_design")
-            ?? findServiceRate(serviceRates, "sfx");
-          baseCost += parseFloat(sfxService?.full_movie_price || "0");
+          baseCost += getSoundDesignSuitePrice(serviceRates);
         }
         if (bundleItems.mixing) {
           baseCost += getFullSuiteMixPrice(
@@ -288,14 +289,10 @@ export const calculateCommercials = (
         }
       } else if (isPost) {
         if (bundleItems.editing) {
-          const editingService = findServiceRate(serviceRates, "editing");
-          baseCost += parseFloat(editingService?.full_movie_price || "0");
+          baseCost += getOfflineEditingSuitePrice(serviceRates);
         }
         if (bundleItems.di) {
-          const diService =
-            findServiceRate(serviceRates, "di_colourist") ??
-            findServiceRate(serviceRates, "di");
-          baseCost += parseFloat(diService?.full_movie_price || "0");
+          baseCost += getDiColourSuitePrice(serviceRates);
         }
       } else if (isVFX) {
         const vfxService = findServiceRate(serviceRates, "full_suite")
@@ -376,14 +373,10 @@ export const calculateCommercials = (
     }
 
     // 2. Deliverables (Lab Charges) Calculation
-    const mixBilling = parseMixBillingMode(billingMode);
-    const mixVariantEntry =
-      serviceType === "mix_mastering" && mixBilling
-        ? findMixVariantEntry(selectedServiceRate, mixBilling.variantCode)
-        : null;
-    const deliverablesSource =
-      mixVariantEntry?.service_deliverable ||
-      selectedServiceRate?.service_deliverable;
+    const deliverablesSource = resolveServiceDeliverables(
+      selectedServiceRate,
+      serviceType,
+    );
 
     if (deliverablesSource) {
       deliverablesSource.forEach((deliv: any) => {

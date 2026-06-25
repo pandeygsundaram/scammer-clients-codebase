@@ -15,6 +15,7 @@ import {
   Shirt,
   Boxes,
   Mic2,
+  MonitorPlay,
 } from "lucide-react";
 import { StudioStatus, StudioType } from "../types/addStudio";
 
@@ -182,6 +183,12 @@ export const typeConfig: Record<
     color: "text-sky-600",
     bg: "bg-sky-50",
     border: "border-sky-200/60",
+  },
+  VFX: {
+    icon: MonitorPlay,
+    color: "text-purple-600",
+    bg: "bg-purple-50",
+    border: "border-purple-200/60",
   },
 };
 

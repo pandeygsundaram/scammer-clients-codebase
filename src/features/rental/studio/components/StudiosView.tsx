@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   useDeleteStudio,
   useGetServicesField,
@@ -9,6 +9,7 @@ import {
   useUpdateStudio,
   useViewBookings,
 } from "../api/queries";
+import { parseStudiosListPage } from "../api";
 import { Studio, StudioType } from "../types/addStudio";
 import { AddStudioPanel } from "./addStudio/AddStudioPanel";
 import { StudioResearchPanel } from "./addStudio/StudioResearchPanel";
@@ -22,7 +23,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { StudioListRow } from "./StudioListCard";
 import { StudioBookingsPanel } from "./StudioBookingsPanel";
 import { toast } from "react-hot-toast";
-import { mapToStudioType } from "../config/addStudio";
+import { mapToStudioType, resolveCategoryCode } from "../config/addStudio";
 
 interface StudiosViewProps {
   panelOpen: boolean;
@@ -47,15 +48,45 @@ export const StudiosView = ({
   const [bookingsPanelStudio, setBookingsPanelStudio] = useState<Studio | null>(
     null,
   );
-  const { data: studiosList } = useStudiosListAgency();
+  const {
+    data: studiosPages,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+    isLoading: isStudiosLoading,
+  } = useStudiosListAgency();
+
+  const sentinelRef = useRef<HTMLDivElement | null>(null);
+
+  const allStudios = useMemo(
+    () =>
+      studiosPages?.pages.flatMap((page) => parseStudiosListPage(page).results) ??
+      [],
+    [studiosPages?.pages],
+  );
+
+  useEffect(() => {
+    const el = sentinelRef.current;
+    if (!el || !hasNextPage) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting && !isFetchingNextPage) {
+          fetchNextPage();
+        }
+      },
+      { rootMargin: "200px" },
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [fetchNextPage, hasNextPage, isFetchingNextPage]);
 
   const { mutate: deleteStudioById, isPending } = useDeleteStudio();
   const { mutate, mutateAsync: updateStudioAsync } = useUpdateStudio();
   const { data, isLoading, error } = useRentalCategories("studio");
   const { data: serviceFields } = useGetServicesField(
-    data?.data?.results?.filter((item: any) =>
-      item?.name?.includes(studioType),
-    )?.[0]?.code,
+    resolveCategoryCode(data?.data?.results, studioType) ?? "",
   );
 
   const queryClient = useQueryClient();
@@ -95,7 +126,7 @@ export const StudiosView = ({
   // if (isLoading) return <div>Loading...</div>;
   // if (isError) return <div>Error loading studios</div>;
 
-  const filteredStudios = studiosList?.data?.results?.filter((s: any) => {
+  const filteredStudios = allStudios.filter((s: any) => {
     const categoryName = s?.rental_item?.category?.name || "";
     const matchesTab =
       activeTab === "all" ||
@@ -168,7 +199,16 @@ export const StudiosView = ({
         studio={bookingsPanelStudio}
       />
 
-      {filteredStudios?.length === 0 ? (
+      {isStudiosLoading ? (
+        <div className="flex items-center justify-center min-h-[60vh] rounded-xl">
+          <div className="flex flex-col items-center gap-4">
+            <div className="w-12 h-12 rounded-full border-4 border-blue-200 border-t-blue-600 animate-spin" />
+            <p className="text-sm text-gray-400 font-medium">
+              Loading your studios...
+            </p>
+          </div>
+        </div>
+      ) : filteredStudios?.length === 0 ? (
         <Card className="rounded-xl border-zinc-200/80">
           <CardContent className="py-16 flex flex-col items-center justify-center text-center">
             <div className="h-12 w-12 rounded-full bg-zinc-100 flex items-center justify-center mb-3">
@@ -228,6 +268,20 @@ export const StudiosView = ({
               )}
             </div>
           ))}
+        </div>
+      )}
+
+      {hasNextPage && (
+        <div
+          ref={sentinelRef}
+          className="flex items-center justify-center py-10"
+        >
+          {isFetchingNextPage && (
+            <div className="flex items-center gap-3 text-sm text-zinc-500">
+              <div className="w-5 h-5 rounded-full border-2 border-zinc-200 border-t-zinc-500 animate-spin" />
+              Loading more studios...
+            </div>
+          )}
         </div>
       )}
     </div>
