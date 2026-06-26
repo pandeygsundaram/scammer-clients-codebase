@@ -8,7 +8,6 @@ import {
 import {
   MIX_FORMAT_ID_TO_VARIANT_CODE,
   VARIANT_CODE_TO_MIX_FORMAT_ID,
-  findMoviePackageRateType,
   getVariantRateEntries,
   resolveRateEntryPrice,
   resolveVariantCode,
@@ -826,7 +825,6 @@ function appendSuiteServicePricing(
   formData: FormData,
   pricingIndex: number,
   service: ServicePricing,
-  isEdit: boolean,
 ) {
   const enabledSections = (service.suiteSections ?? []).filter(
     (section) => section.enabled,
@@ -837,10 +835,6 @@ function appendSuiteServicePricing(
     if (!section.rateTypeId) continue;
 
     const basePath = `pricing[${pricingIndex}][rate_types][${rateTypeIndex}]`;
-
-    if (isEdit && isBackendUuid(section.rateRowId)) {
-      formData.append(`${basePath}[id]`, section.rateRowId);
-    }
 
     formData.append(`${basePath}[rate_type]`, section.rateTypeId);
 
@@ -912,13 +906,9 @@ function appendServiceDeliverables(
   formData: FormData,
   pricingIndex: number,
   deliverables: ServicePricing["deliverables"],
-  isEdit: boolean,
   pathPrefix = `pricing[${pricingIndex}]`,
 ) {
   deliverables?.forEach((deliverable, j) => {
-    if (isEdit && isBackendUuid(deliverable.id)) {
-      formData.append(`${pathPrefix}[deliverables][${j}][id]`, deliverable.id);
-    }
     formData.append(
       `${pathPrefix}[deliverables][${j}][name]`,
       deliverable.heading,
@@ -1020,10 +1010,6 @@ export const buildFormData = (data: any, serviceFields: any, isEdit = false): Fo
       formData.append(`pricing[${pricingIndex}][service]`, serviceId);
     }
 
-    if (isEdit && isBackendUuid(service.serviceRateId)) {
-      formData.append(`pricing[${pricingIndex}][id]`, service.serviceRateId);
-    }
-
     if (service.rateType === "mix_master") {
       const enabledFormats =
         service.mixFormats?.filter((format: any) => format.enabled) || [];
@@ -1037,13 +1023,6 @@ export const buildFormData = (data: any, serviceFields: any, isEdit = false): Fo
           `pricing[${pricingIndex}][variant][${variantIndex}][variant]`,
           variantUuid,
         );
-
-        if (isEdit && isBackendUuid(format.variantId)) {
-          formData.append(
-            `pricing[${pricingIndex}][variant][${variantIndex}][id]`,
-            format.variantId,
-          );
-        }
 
         const rateTypeId = (unit: string) =>
           requiredService?.rate_type?.find((rate: any) => rate.unit === unit)
@@ -1105,12 +1084,6 @@ export const buildFormData = (data: any, serviceFields: any, isEdit = false): Fo
 
           if (rate.unit === "reel") {
             format.volumeDiscountTiers?.forEach((discount: any, j: number) => {
-              if (isEdit && isBackendUuid(discount.id)) {
-                formData.append(
-                  `${pricingPath}[discounts][${j}][id]`,
-                  discount.id,
-                );
-              }
               formData.append(
                 `${pricingPath}[discounts][${j}][discount_percent]`,
                 discount.percentOff,
@@ -1125,34 +1098,23 @@ export const buildFormData = (data: any, serviceFields: any, isEdit = false): Fo
           variantPricingIndex++;
         });
 
-        const movieRateType = findMoviePackageRateType(requiredService);
-
-        if (format.fullPackagePrice) {
-          const pricingPath = `pricing[${pricingIndex}][variant][${variantIndex}][pricing][${variantPricingIndex}]`;
-
-          if (movieRateType?.id) {
-            formData.append(`${pricingPath}[rate_type]`, movieRateType.id);
-          }
-          appendMixPricingAmount(formData, pricingPath, format.fullPackagePrice);
-          variantPricingIndex++;
-        }
+        const variantPath = `pricing[${pricingIndex}][variant][${variantIndex}]`;
 
         if (format.fullPackageMaxDuration) {
-          const pricingPath = `pricing[${pricingIndex}][variant][${variantIndex}][pricing][${variantPricingIndex}]`;
           formData.append(
-            `${pricingPath}[duration]`,
+            `${variantPath}[full_movie_hour]`,
             format.fullPackageMaxDuration,
           );
-          variantPricingIndex++;
+        }
+
+        if (format.fullPackagePrice) {
+          formData.append(
+            `${variantPath}[full_movie_price]`,
+            format.fullPackagePrice,
+          );
         }
 
         format.deliverables?.forEach((deliverable: any, j: number) => {
-          if (isEdit && isBackendUuid(deliverable.id)) {
-            formData.append(
-              `pricing[${pricingIndex}][variant][${variantIndex}][deliverables][${j}][id]`,
-              deliverable.id,
-            );
-          }
           formData.append(
             `pricing[${pricingIndex}][variant][${variantIndex}][deliverables][${j}][name]`,
             deliverable.heading,
@@ -1175,19 +1137,17 @@ export const buildFormData = (data: any, serviceFields: any, isEdit = false): Fo
         formData,
         pricingIndex,
         service.deliverables,
-        isEdit,
       );
       pricingIndex++;
       return;
     }
 
     if (useSuiteSections) {
-      appendSuiteServicePricing(formData, pricingIndex, service, isEdit);
+      appendSuiteServicePricing(formData, pricingIndex, service);
       appendServiceDeliverables(
         formData,
         pricingIndex,
         service.deliverables,
-        isEdit,
       );
       pricingIndex++;
       return;
@@ -1249,12 +1209,6 @@ export const buildFormData = (data: any, serviceFields: any, isEdit = false): Fo
     let rateTypeIndex = 0;
     rateTypes.forEach((rate: any) => {
       if (rate.rate_type) {
-        if (isEdit && isBackendUuid(rate.id)) {
-          formData.append(
-            `pricing[${pricingIndex}][rate_types][${rateTypeIndex}][id]`,
-            rate.id,
-          );
-        }
         formData.append(
           `pricing[${pricingIndex}][rate_types][${rateTypeIndex}][rate_type]`,
           rate.rate_type,
@@ -1276,12 +1230,6 @@ export const buildFormData = (data: any, serviceFields: any, isEdit = false): Fo
     });
     if (discountRateTypeIndex >= 0) {
       service.volumeDiscountTiers?.forEach((d: any, j: number) => {
-        if (isEdit && isBackendUuid(d.id)) {
-          formData.append(
-            `pricing[${pricingIndex}][rate_types][${discountRateTypeIndex}][discounts][${j}][id]`,
-            d.id,
-          );
-        }
         formData.append(
           `pricing[${pricingIndex}][rate_types][${discountRateTypeIndex}][discounts][${j}][discount_percent]`,
           d.percentOff,
@@ -1297,7 +1245,6 @@ export const buildFormData = (data: any, serviceFields: any, isEdit = false): Fo
       formData,
       pricingIndex,
       service.deliverables,
-      isEdit,
     );
 
     pricingIndex++;
