@@ -165,7 +165,7 @@ export function getLastMessagePreview(
   if (last.content?.trim()) {
     if(chat_type === "Personal")
       return last.content.trim()
-    return (last.sender.first_name || last.sender.username).concat(":",last.content.trim());
+    return (last.sender?.first_name || last.sender.username).concat(":",last.content.trim());
   }
 
   switch (last.message_type) {

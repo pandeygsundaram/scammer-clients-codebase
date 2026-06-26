@@ -9,12 +9,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
   messagesAPI,
@@ -35,7 +30,6 @@ type ExtendedMessageUser = MessageUser & {
   user_type?: string | null;
   company?: string | null;
   account_type?: string | null;
- 
 
   // Backend currently sends these misspelled keys.
   departmet?: string | null;
@@ -54,6 +48,7 @@ type CreateChatModalProps = {
   onBroadcastCreated?: (
     response: CreateBroadcastSuccessResponse,
   ) => void | Promise<void>;
+  selectedMovieId?: string | null;
 };
 
 const MODE_COPY: Record<
@@ -107,24 +102,16 @@ function getDisplayName(user: MessageUser) {
 
 function getAccountType(user: MessageUser) {
   const item = user as ExtendedMessageUser;
-  return ( item.account_type || "").trim();
+  return (item.account_type || "").trim();
 }
 
 function getUserType(user: MessageUser) {
   const item = user as ExtendedMessageUser;
-  return (
-    item.user_type ||
-    ""
-  ).trim();
+  return (item.user_type || "").trim();
 }
 
 function getUserMeta(user: MessageUser) {
-
-  return (
-    getAccountType(user) ||
-   
-    ""
-  );
+  return getAccountType(user) || "";
 }
 
 function getAvatar(user: MessageUser) {
@@ -168,15 +155,13 @@ function useMessageUsers(
       setError("");
 
       try {
-        const data = await (messagesAPI.getAllUsers as (
-          page: number,
-          search: string,
-          userType?: UserTypeFilter,
-        ) => ReturnType<typeof messagesAPI.getAllUsers>)(
-          nextPage,
-          searchValue.trim(),
-          userTypeFilter || undefined,
-        );
+        const data = await (
+          messagesAPI.getAllUsers as (
+            page: number,
+            search: string,
+            userType?: UserTypeFilter,
+          ) => ReturnType<typeof messagesAPI.getAllUsers>
+        )(nextPage, searchValue.trim(), userTypeFilter || undefined);
 
         if (requestId !== requestIdRef.current) return;
 
@@ -187,8 +172,7 @@ function useMessageUsers(
 
           setHasNextPage(
             Boolean(data.links?.next) ||
-              (data.page?.next !== null &&
-                data.page?.next !== undefined) ||
+              (data.page?.next !== null && data.page?.next !== undefined) ||
               nextUsers.length < data.total_count,
           );
 
@@ -253,6 +237,7 @@ export function CreateChatModal({
   onConversationCreated,
   onGroupCreated,
   onBroadcastCreated,
+  selectedMovieId = null,
 }: CreateChatModalProps) {
   const copy = MODE_COPY[mode];
   const [name, setName] = useState("");
@@ -323,7 +308,14 @@ export function CreateChatModal({
       setSubmitError("");
 
       try {
-        const response = await messagesAPI.createPrivateRoom(user.id);
+        const response = await messagesAPI.createPrivateRoom(
+          selectedMovieId
+            ? {
+                user_id: user.id,
+                movie_id: selectedMovieId,
+              }
+            : user.id,
+        );
         await onConversationCreated?.(response, user);
         onClose();
       } catch (createError) {
@@ -358,12 +350,14 @@ export function CreateChatModal({
         const response = await messagesAPI.createGroup({
           group_name: name.trim(),
           participants: selectedUsers.map((user) => user.id),
+          ...(selectedMovieId ? { movie: selectedMovieId } : {}),
         });
         await onGroupCreated?.(response);
       } else {
         const response = await messagesAPI.createBroadcast({
           name: name.trim(),
           members: selectedUsers.map((user) => user.id),
+          ...(selectedMovieId ? { movie: selectedMovieId } : {}),
         });
         await onBroadcastCreated?.(response);
       }
@@ -498,7 +492,10 @@ export function CreateChatModal({
           <div ref={scrollRef} className="pt-2 min-h-0 flex-1 overflow-y-auto ">
             {isInitialLoading && users.length === 0 ? (
               <div className="flex h-32 items-center justify-center">
-                <LoaderCircle size={20} className="animate-spin text-[#2F6FED]" />
+                <LoaderCircle
+                  size={20}
+                  className="animate-spin text-[#2F6FED]"
+                />
               </div>
             ) : visibleUsers.length === 0 ? (
               <div className="flex h-32 items-center justify-center text-[11px] text-[#7A8494]">
@@ -509,7 +506,7 @@ export function CreateChatModal({
                 {visibleUsers.map((user) => {
                   const selected = isSelected(user.id);
                   const avatar = getAvatar(user);
-                 
+
                   const userType = getUserType(user);
 
                   return (
@@ -544,7 +541,7 @@ export function CreateChatModal({
                           )}
                         </div>
                         <p className="truncate text-[11px] leading-[16px] text-[#52525C]">
-                          { getUserMeta(user)}
+                          {getUserMeta(user)}
                         </p>
                       </div>
 
@@ -596,9 +593,15 @@ export function CreateChatModal({
               </div>
             )}
 
-            <div ref={triggerRef} className="flex h-8 items-center justify-center">
+            <div
+              ref={triggerRef}
+              className="flex h-8 items-center justify-center"
+            >
               {isLoadingMore && (
-                <LoaderCircle size={15} className="animate-spin text-[#2F6FED]" />
+                <LoaderCircle
+                  size={15}
+                  className="animate-spin text-[#2F6FED]"
+                />
               )}
             </div>
           </div>

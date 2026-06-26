@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ChatPanel } from "./ChatPanel";
 import { ConversationsSidebar } from "./ConversationsSidebar";
 import { useUserAccount } from "@/lib/api/hooks/useUserAccount";
@@ -8,17 +8,40 @@ import { useMessagesController } from "./hooks/useMessagesController";
 import { useMessagePermissions } from "./hooks/useMessagePermissions";
 import { EmptyMessagesState } from "./EmptyMessagesState";
 import { AddMemberModal } from "./modals/AddMemberModal";
-
+import { messagesAPI } from "@/lib/api/messages";
+import { useSelectedMovieStore } from "@/store/useSelectedMovieStore";
 import type { ChatListItem } from "@/lib/api/messages";
 import type { ConversationMenuAction } from "./hooks/useMessagesController";
 
-export function MessagesView() {
+type MessagesViewProps = {
+  movieIdFromUrl?: string | null;
+};
+
+export function MessagesView({ movieIdFromUrl }: MessagesViewProps) {
   const [isInfoPanelOpen, setIsInfoPanelOpen] = useState(false);
   const [isMobileChatOpen, setIsMobileChatOpen] = useState(false);
 
   const { data: accountData, isLoading: isAccountLoading } = useUserAccount();
 
   const { permissions } = useMessagePermissions(accountData?.user_type);
+
+  const {
+    movies,
+    selectedMovieId,
+    setMovies,
+    setSelectedMovieId,
+    clearSelectedMovie,
+  } = useSelectedMovieStore();
+
+  const normalizedUserType = String(accountData?.user_type || "").toLowerCase();
+  const isProducer = normalizedUserType === "producer";
+
+  const normalizedMovieIdFromUrl = useMemo(
+    () => movieIdFromUrl?.trim() || null,
+    [movieIdFromUrl],
+  );
+
+  const activeMovieId = normalizedMovieIdFromUrl || selectedMovieId || null;
 
   const {
     conversations,
@@ -42,7 +65,46 @@ export function MessagesView() {
     handleConversationCreated,
     handleGroupCreated,
     handleBroadcastCreated,
-  } = useMessagesController();
+  } = useMessagesController({
+    movie: activeMovieId,
+  });
+
+  useEffect(() => {
+    setSelectedMovieId(normalizedMovieIdFromUrl);
+  }, [normalizedMovieIdFromUrl, setSelectedMovieId]);
+
+  useEffect(() => {
+    if (!isProducer) {
+      clearSelectedMovie();
+      return;
+    }
+
+    let isMounted = true;
+
+    const loadMovies = async () => {
+      const movieList = await messagesAPI.getMovies();
+
+      if (!isMounted) return;
+
+      setMovies(movieList);
+
+      if (normalizedMovieIdFromUrl) {
+        setSelectedMovieId(normalizedMovieIdFromUrl);
+      }
+    };
+
+    void loadMovies();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [
+    isProducer,
+    normalizedMovieIdFromUrl,
+    setMovies,
+    setSelectedMovieId,
+    clearSelectedMovie,
+  ]);
 
   const handleConversationSelect = (conversationId: number) => {
     selectConversation(conversationId);
@@ -69,31 +131,32 @@ export function MessagesView() {
 
   return (
     <>
-      <div className="flex  w-full overflow-hidden bg-white h-[calc(100vh-68px)] md:h-[calc(100vh-110px)] md:rounded-2xl md:border md:border-slate-200 md:shadow-sm">
+      <div className="flex h-[calc(100vh-68px)] w-full overflow-hidden bg-white md:h-[calc(100vh-110px)] md:rounded-2xl md:border md:border-slate-200 md:shadow-sm">
         <div
           className={`${
             isMobileChatOpen ? "hidden md:flex" : "flex"
           } h-full w-full shrink-0 md:w-auto`}
         >
           <ConversationsSidebar
-          conversations={conversations}
-          archivedConversations={archivedConversations}
-          activeConversationId={activeConversationId}
-          activeFilters={activeFilters}
-          onFilterChange={handleFilterChange}
-          handleConversationMenuAction={handleConversationMenuAction}
-          unReadCount={chatHistory?.unread_count || 0}
-          profileData={chatHistory?.user_data}
-          searchValue={searchValue}
-          isLoading={isLoading}
-          canCreateIndividual={permissions.canCreateIndividual}
-          canCreateGroup={permissions.canCreateGroup}
-          canCreateBroadcast={permissions.canCreateBroadcast}
-          onSearchChange={setSearchValue}
-          onConversationSelect={handleConversationSelect}
-          onConversationCreated={handleConversationCreated}
-          onGroupCreated={handleGroupCreated}
-          onBroadcastCreated={handleBroadcastCreated}
+            conversations={conversations}
+            archivedConversations={archivedConversations}
+            activeConversationId={activeConversationId}
+            activeFilters={activeFilters}
+            onFilterChange={handleFilterChange}
+            handleConversationMenuAction={handleConversationMenuAction}
+            unReadCount={chatHistory?.unread_count || 0}
+            profileData={chatHistory?.user_data}
+            searchValue={searchValue}
+            isLoading={isLoading}
+            selectedMovieId={activeMovieId}
+            canCreateIndividual={permissions.canCreateIndividual}
+            canCreateGroup={permissions.canCreateGroup}
+            canCreateBroadcast={permissions.canCreateBroadcast}
+            onSearchChange={setSearchValue}
+            onConversationSelect={handleConversationSelect}
+            onConversationCreated={handleConversationCreated}
+            onGroupCreated={handleGroupCreated}
+            onBroadcastCreated={handleBroadcastCreated}
           />
         </div>
 
@@ -112,12 +175,13 @@ export function MessagesView() {
             onRoomMemberAction={handleRoomMemberAction}
             onSendMessage={sendMessage}
             onSendMedia={sendMediaMessage}
+            movies={movies}
+            selectedMovieId={activeMovieId}
+            canSelectMovie={isProducer}
           />
         ) : isLoading || isAccountLoading ? (
           <section className="hidden min-w-0 flex-1 items-center justify-center bg-[#F8FAFC] md:flex">
-            <p className="text-sm text-slate-500">
-              Loading conversations...
-            </p>
+            <p className="text-sm text-slate-500">Loading conversations...</p>
           </section>
         ) : (
           <div className="hidden min-w-0 flex-1 md:flex">

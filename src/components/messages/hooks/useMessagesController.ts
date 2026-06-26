@@ -39,10 +39,7 @@ export type ConversationMenuAction =
   | "archive"
   | "delete";
 
-export type RoomMemberMenuAction =
-  | "remove"
-  | "make_admin"
-  | "remove_admin";
+export type RoomMemberMenuAction = "remove" | "make_admin" | "remove_admin";
 
 type UnknownObject = Record<string, any>;
 
@@ -86,7 +83,7 @@ function formatCurrentTime() {
 function isConversationArchived(conversation: ChatListItem) {
   return Boolean(
     conversation.chat_state?.is_archived ??
-      conversation.chat_state?.is_achrived,
+    conversation.chat_state?.is_achrived,
   );
 }
 
@@ -133,7 +130,13 @@ function updateConversationById(
   );
 }
 
-export function useMessagesController() {
+type UseMessagesControllerOptions = {
+  movie?: string | null;
+};
+
+export function useMessagesController({
+  movie,
+}: UseMessagesControllerOptions = {}) {
   const [chatHistory, setChatHistory] = useState<ChatListData>();
   const [conversations, setConversations] = useState<ChatListItem[]>([]);
   const [archivedConversations, setArchivedConversations] = useState<
@@ -196,9 +199,9 @@ export function useMessagesController() {
           .filter(Boolean) as string[];
 
         const data = await messagesAPI.getChatList({
-          page: 1,
           filterTypes: apiFilterTypes,
           search,
+          movie,
         });
 
         const incomingConversations = Array.isArray(data.results)
@@ -264,16 +267,16 @@ export function useMessagesController() {
         setIsChatListLoading(false);
       }
     },
-    [activeFilters, searchValue],
+    [activeFilters, searchValue, movie],
   );
 
   const loadArchivedChatList = useCallback(
     async (search: string = searchValue) => {
       try {
         const data = await messagesAPI.getChatList({
-          page: 1,
           filterTypes: ["archived"],
           search,
+          movie,
         });
 
         const archivedResults = Array.isArray(data.results)
@@ -306,7 +309,7 @@ export function useMessagesController() {
         console.error("Unable to load archived conversations:", error);
       }
     },
-    [searchValue],
+    [searchValue, movie],
   );
 
   const refreshLists = async (preferredRoomSlug?: string) => {
@@ -356,6 +359,10 @@ export function useMessagesController() {
     loadChatList,
     searchValue,
   ]);
+
+  useEffect(() => {
+    setActiveConversationId(null);
+  }, [movie]);
 
   const selectConversation = (conversationId: number) => {
     setActiveConversationId(conversationId);
@@ -582,9 +589,7 @@ export function useMessagesController() {
       );
 
       if (!targetUserId) {
-        console.error(
-          `Unable to ${action} chat: target user id not found.`,
-        );
+        console.error(`Unable to ${action} chat: target user id not found.`);
         return;
       }
 

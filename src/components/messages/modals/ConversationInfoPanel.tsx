@@ -32,6 +32,7 @@ import {
   CircleMinus,
   Edit,
   Pencil,
+  UserRoundCog,
 } from "lucide-react";
 
 import apiClient from "@/lib/api-client";
@@ -723,7 +724,7 @@ export function ConversationInfoPanel({
                   type="button"
                   onClick={() => imageInputRef.current?.click()}
                   disabled={isUpdatingRoom}
-                  className="absolute bottom-0 -right-4 flex h-7 w-7 items-center justify-center rounded-full   text-black shadow-sm transition hover:bg-[#27272A] disabled:cursor-not-allowed disabled:opacity-60"
+                  className="absolute bottom-0 -right-4 flex h-7 w-7 items-center justify-center rounded-full   text-black  transition  disabled:cursor-not-allowed disabled:opacity-60"
                   aria-label="Update image"
                 >
                   {isUpdatingRoom ? (
@@ -832,7 +833,7 @@ export function ConversationInfoPanel({
             )}
 
           <div className="flex items-center justify-center gap-3 ">
-            {isGroupOrBroadcast && (
+            {isGroupOrBroadcast && conversation.is_admin && (
               <button
                 type="button"
                 onClick={() => void handleAction("add-member")}
@@ -1056,17 +1057,17 @@ export function ConversationInfoPanel({
                     )}
 
                     <div className="min-w-0 flex-1">
-                      <div className="flex min-w-0 items-center gap-2">
-                        <p className="truncate text-[13px] font-semibold text-[#18181B]">
+                      <div className={`flex min-w-0 items-center ${isAdmin ? "justify-between" : ""} gap-2`}>
+                        <p className="truncate text-[13px] leading-[16px] font-bold text-[#18181B]">
                           {memberName}
                         </p>
 
                         {isAdmin && (
                           <span
-                            className={`shrink-0 rounded-[4px] px-1.5 py-0.5 text-[8px] font-bold uppercase ${
+                            className={`shrink-0 rounded-[4px] px-1.5 py-0.5 text-[10px] leading-[15px] font-bold uppercase ${
                               isBroadcast
                                 ? "bg-[#FFF7ED] text-[#EA580C]"
-                                : "bg-[#ECFDF5] text-[#16A34A]"
+                                : "bg-[#F0FDF4] text-[#16A34A]"
                             }`}
                           >
                             {isBroadcast ? "Broadcast Admin" : "Group Admin"}
@@ -1114,9 +1115,9 @@ export function ConversationInfoPanel({
                               isAdmin ? "remove_admin" : "make_admin",
                             )
                           }
-                          className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-[12px] font-medium text-[#18181B] hover:bg-[#F8FAFC]"
+                          className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-[12px] font-medium text-[#52525C] hover:bg-[#F8FAFC]"
                         >
-                          <Crown size={15} className="text-[#D97706]" />
+                          <UserRoundCog size={15} className="text-[#52525C]" />
                           {isAdmin ? "Remove Admin" : "Make Admin"}
                         </button>
 
@@ -1142,7 +1143,7 @@ export function ConversationInfoPanel({
               </p>
             )}
 
-            {pastParticipants.length > 0 && (
+            {/* {pastParticipants.length > 0 && (
               <div className="pt-4">
                 <button
                   type="button"
@@ -1177,7 +1178,7 @@ export function ConversationInfoPanel({
                   </div>
                 )}
               </div>
-            )}
+            )} */}
           </div>
         )}
         <div className="border-b border-[#E5E7EB] px-5 py-2 ">
@@ -1231,7 +1232,7 @@ export function ConversationInfoPanel({
             >
               <Pin
                 size={17}
-                className="text-[#52525C]"
+                className="text-[#18181B]"
                 fill={
                   conversation.chat_state?.is_pinned ? "currentColor" : "none"
                 }
