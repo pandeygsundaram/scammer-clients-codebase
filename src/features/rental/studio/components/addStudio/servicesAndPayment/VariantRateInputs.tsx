@@ -95,7 +95,7 @@ export const VariantRateInputs = ({
             key={rateType.id}
             className="rounded-xl border border-zinc-200 p-5"
           >
-            <div className="flex items-start gap-3 mb-6">
+            <div className={`flex gap-3 mb-6 ${rateType.description ? "items-start" : "items-center"}`}>
               <RateTypeIcon unit={rateType.unit} />
               <div>
                 <p className="text-[14px] font-semibold text-zinc-900">

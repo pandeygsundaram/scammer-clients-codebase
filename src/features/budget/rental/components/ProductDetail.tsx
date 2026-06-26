@@ -116,6 +116,21 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
   const [outputFormats, setOutputFormats] = useState<string[]>([]);
 
   const assetsDetails = productDetails?.details?.assets_details;
+  const studioLocationLabel = useMemo(() => {
+    const city = productDetails?.details?.city?.name;
+    const state = productDetails?.details?.state?.name;
+    const fromApi = [city, state].filter(Boolean).join(", ");
+    return fromApi || product.location || "India";
+  }, [productDetails, product.location]);
+
+  const studioMapLink = useMemo(() => {
+    const link =
+      assetsDetails?.rental_item?.map_link ??
+      assetsDetails?.map_link ??
+      productDetails?.details?.map_link;
+    return typeof link === "string" ? link.trim() : "";
+  }, [assetsDetails, productDetails]);
+
   const serviceRates = useMemo(
     () => getStudioDisplayServiceRates(assetsDetails),
     [assetsDetails],
@@ -590,14 +605,26 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
 
                         {/* Location & Rating Row */}
                         <div className="flex items-center gap-3 text-sm text-zinc-500 flex-wrap">
-                          <div className="flex items-center gap-1.5 text-zinc-700 font-medium">
+                          <div className="flex items-center gap-1.5 text-zinc-700 font-medium min-w-0">
                             <MapPin className="h-4 w-4 text-zinc-400 shrink-0" />
-                            <span className="truncate">
-                              {productDetails?.details?.city?.name}
-                            </span>
+                            <span className="truncate">{studioLocationLabel}</span>
                           </div>
 
-                          <div className="h-4 w-[1px] bg-zinc-200 shrink-0"></div>
+                          {studioMapLink ? (
+                            <>
+                              <div className="h-4 w-px bg-zinc-200 shrink-0" />
+                              <a
+                                href={studioMapLink}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-[11px] font-bold uppercase tracking-wider text-[#4880FF] hover:underline shrink-0"
+                              >
+                                View on Google Maps
+                              </a>
+                            </>
+                          ) : null}
+
+                          {/* <div className="h-4 w-px bg-zinc-200 shrink-0" />
 
                           <div className="flex items-center gap-2">
                             <div className="flex items-center gap-1 bg-white px-2.5 py-0.5 rounded-full text-zinc-900 font-bold border border-zinc-200 text-xs h-6 shadow-sm transition-transform hover:scale-105 cursor-default">
@@ -607,7 +634,7 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
                             <span className="text-zinc-500 text-xs font-medium underline decoration-dotted decoration-zinc-300 underline-offset-4 hover:text-zinc-900 cursor-pointer transition-colors">
                               128 reviews
                             </span>
-                          </div>
+                          </div> */}
                         </div>
 
                         {/* Est Row */}
