@@ -7,6 +7,7 @@ import { MessageThread } from "./MessageThread";
 
 import type { ChatMessage } from "./messages.types";
 import type { ChatListItem, MediaMessageType } from "@/lib/api/messages";
+import type { MessageMovie } from "@/store/useSelectedMovieStore";
 import type {
   ConversationMenuAction,
   RoomMemberMenuAction,
@@ -34,6 +35,9 @@ type ChatPanelProps = {
     file: File,
     messageType: MediaMessageType,
   ) => Promise<ChatMessage | null>;
+  movies?: MessageMovie[];
+  selectedMovieId?: string | null;
+  canSelectMovie?: boolean;
 };
 
 export function ChatPanel({
@@ -47,6 +51,9 @@ export function ChatPanel({
   onRoomMemberAction,
   onSendMessage,
   onSendMedia,
+  movies = [],
+  selectedMovieId = null,
+  canSelectMovie = false,
 }: ChatPanelProps) {
   const [isSending, setIsSending] = useState(false);
   const isBlocked = Boolean(conversation.is_blocked);
@@ -89,6 +96,9 @@ export function ChatPanel({
           onMenuAction={onMenuAction}
           showBackButton={showBackButton}
           onBack={onBack}
+          movies={movies}
+          selectedMovieId={selectedMovieId}
+          canSelectMovie={canSelectMovie}
         />
         <div className="flex min-h-0 flex-1 overflow-hidden">
           <div className="flex h-full min-w-0 flex-1 flex-col">

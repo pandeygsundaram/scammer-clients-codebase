@@ -1,6 +1,8 @@
 "use client";
 
 import type { ChatListItem } from "@/lib/api/messages";
+import { useRouter } from "next/navigation";
+import type { MessageMovie } from "@/store/useSelectedMovieStore";
 import type { ConversationMenuAction } from "./hooks/useMessagesController";
 import {
   ArrowLeft,
@@ -37,6 +39,9 @@ type ChatHeaderProps = {
     action: ConversationMenuAction,
     conversation: ChatListItem,
   ) => void | Promise<void>;
+  movies?: MessageMovie[];
+  selectedMovieId?: string | null;
+  canSelectMovie?: boolean;
 };
 
 export function ChatHeader({
@@ -44,18 +49,19 @@ export function ChatHeader({
   showBackButton = false,
   onBack,
   onMenuAction,
+  movies = [],
+  selectedMovieId = null,
+  canSelectMovie = false,
 }: ChatHeaderProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
+  const router = useRouter();
 
   useEffect(() => {
     if (!isMenuOpen) return;
 
     const handleClickOutside = (event: MouseEvent) => {
-      if (
-        menuRef.current &&
-        !menuRef.current.contains(event.target as Node)
-      ) {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
         setIsMenuOpen(false);
       }
     };
@@ -87,9 +93,21 @@ export function ChatHeader({
     return "";
   };
 
-  const handleMenuAction = async (
-    action: ConversationMenuAction,
-  ) => {
+  const selectedMovie = selectedMovieId
+    ? movies.find((movie) => String(movie.id) === String(selectedMovieId)) ??
+      null
+    : null;
+
+  const handleMovieChange = (movieId: string) => {
+    if (!movieId) {
+      router.push("/messages");
+      return;
+    }
+
+    router.push(`/messages?movie=${encodeURIComponent(movieId)}`);
+  };
+
+  const handleMenuAction = async (action: ConversationMenuAction) => {
     setIsMenuOpen(false);
     await onMenuAction?.(action, conversation);
   };
@@ -149,7 +167,9 @@ export function ChatHeader({
       icon: BellOff,
     },
     {
-      action: conversation.is_blocked ? ("unblock" as const) : ("block" as const),
+      action: conversation.is_blocked
+        ? ("unblock" as const)
+        : ("block" as const),
       label: conversation.is_blocked ? "Unblock" : "Block",
       icon: Ban,
       danger: true,
@@ -186,6 +206,7 @@ export function ChatHeader({
             <ArrowLeft size={20} />
           </button>
         )}
+
         <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#E8EEFF] text-[11px] font-semibold text-[#4880FF] md:h-10 md:w-10 md:text-[12px]">
           {getInitials(conversation.display_name || "Name")}
         </div>
@@ -209,50 +230,73 @@ export function ChatHeader({
         </div>
       </div>
 
-      <div ref={menuRef} className="relative">
-        <button
-          type="button"
-          onClick={() => setIsMenuOpen((current) => !current)}
-          className="flex h-9 w-9 items-center justify-center rounded-full bg-[#F4F5F7] text-[#5E6672] transition hover:bg-[#EAECF0] md:rounded-[10px]"
-          aria-label="Conversation options"
-          aria-expanded={isMenuOpen}
-        >
-          {isMenuOpen ? <X size={17} /> : <Ellipsis size={18} />}
-        </button>
+      <div className="flex shrink-0 items-center gap-2">
+        {canSelectMovie ? (
+          <select
+            value={selectedMovieId || ""}
+            onChange={(event) => handleMovieChange(event.target.value)}
+            className="h-9 max-w-[150px] rounded-[10px] border border-[#E2E8F0] bg-white px-2 text-[12px] font-medium text-[#20242B] outline-none transition focus:border-[#4880FF] md:max-w-[190px]"
+            aria-label="Select movie messages"
+          >
+            <option value="">Common messages</option>
 
-        {isMenuOpen && (
-          <div className="absolute right-0 top-11 z-50 w-[208px] overflow-hidden rounded-[16px] border border-[#E2E8F0] bg-white py-2 shadow-[0px_14px_35px_-8px_rgba(15,23,42,0.24)] max-sm:fixed max-sm:right-3 max-sm:top-[58px] max-sm:w-[calc(100vw-250px)]">
-            {menuItems.map((item) => {
-              const Icon = item.icon;
+            {selectedMovieId && !selectedMovie ? (
+              <option value={selectedMovieId}>Loading movie...</option>
+            ) : null}
 
-              return (
-                <div key={item.action}>
-                  {item.dividerBefore && (
-                    <div className="my-1 h-px bg-[#E2E8F0]" />
-                  )}
+            {movies.map((movie) => (
+              <option key={movie.id} value={movie.id}>
+                {movie.title || "Untitled movie"}
+              </option>
+            ))}
+          </select>
+        ) : null}
 
-                  <button
-                    type="button"
-                    onClick={() => void handleMenuAction(item.action)}
-                    className={`flex w-full items-center gap-3 px-4 py-2.5 text-left text-[13px] font-medium transition hover:bg-[#F8FAFC] ${
-                      item.danger
-                        ? "text-[#DC2626]"
-                        : item.active
-                          ? "text-[#4880FF]"
-                          : "text-[#20242B]"
-                    }`}
-                  >
-                    <Icon
-                      size={17}
-                      fill={item.active ? "currentColor" : "none"}
-                    />
-                    <span>{item.label}</span>
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-        )}
+        <div ref={menuRef} className="relative">
+          <button
+            type="button"
+            onClick={() => setIsMenuOpen((current) => !current)}
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-[#F4F5F7] text-[#5E6672] transition hover:bg-[#EAECF0] md:rounded-[10px]"
+            aria-label="Conversation options"
+            aria-expanded={isMenuOpen}
+          >
+            {isMenuOpen ? <X size={17} /> : <Ellipsis size={18} />}
+          </button>
+
+          {isMenuOpen && (
+            <div className="absolute right-0 top-11 z-50 w-[208px] overflow-hidden rounded-[16px] border border-[#E2E8F0] bg-white py-2 shadow-[0px_14px_35px_-8px_rgba(15,23,42,0.24)] max-sm:fixed max-sm:right-3 max-sm:top-[58px] max-sm:w-[calc(100vw-250px)]">
+              {menuItems.map((item) => {
+                const Icon = item.icon;
+
+                return (
+                  <div key={item.action}>
+                    {item.dividerBefore && (
+                      <div className="my-1 h-px bg-[#E2E8F0]" />
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => void handleMenuAction(item.action)}
+                      className={`flex w-full items-center gap-3 px-4 py-2.5 text-left text-[13px] font-medium transition hover:bg-[#F8FAFC] ${
+                        item.danger
+                          ? "text-[#DC2626]"
+                          : item.active
+                            ? "text-[#4880FF]"
+                            : "text-[#20242B]"
+                      }`}
+                    >
+                      <Icon
+                        size={17}
+                        fill={item.active ? "currentColor" : "none"}
+                      />
+                      <span>{item.label}</span>
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
       </div>
     </header>
   );

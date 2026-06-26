@@ -40,6 +40,7 @@ type ConversationsSidebarProps = {
   activeFilters: ConversationFilter[];
   searchValue: string;
   isLoading?: boolean;
+  selectedMovieId?: string | null;
   canCreateIndividual?: boolean;
   canCreateGroup?: boolean;
   canCreateBroadcast?: boolean;
@@ -86,6 +87,7 @@ export function ConversationsSidebar({
   unReadCount,
   profileData,
   isLoading = false,
+  selectedMovieId = null,
   canCreateIndividual = false,
   canCreateGroup = false,
   canCreateBroadcast = false,
@@ -252,7 +254,6 @@ export function ConversationsSidebar({
                     <p className="truncate text-[14px] font-semibold leading-[20px] text-[#18181B]">
                       Archived
                     </p>
-
                   </div>
                   <span className="flex h-[20px] min-w-[20px] shrink-0 items-center justify-center rounded-full  px-1.5 text-[14px] font-semibold leading-[15px] text-[#18181B">
                     {archivedConversations.length}
@@ -292,6 +293,7 @@ export function ConversationsSidebar({
           onConversationCreated={onConversationCreated}
           onGroupCreated={onGroupCreated}
           onBroadcastCreated={onBroadcastCreated}
+          selectedMovieId={selectedMovieId}
         />
       )}
     </>

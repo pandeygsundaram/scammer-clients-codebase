@@ -35,8 +35,36 @@ interface MessageUsersResponse {
   data: MessageUsersData;
 }
 
+export interface MovieItem {
+  id: string;
+  production_house: string;
+  subscription: string | null;
+  created_at: string;
+  updated_at: string;
+  title: string;
+  release_date: string | null;
+  genre: string | null;
+  language: string | null;
+  duration_minutes: number | null;
+  total_budget: string | null;
+  box_office_collection: string | null;
+  description: string | null;
+  poster_url: string | null;
+  is_active: boolean;
+  display_picture: string | null;
+  cower_picture: string | null;
+  status: string;
+  last_viewed_at: string | null;
+}
+
+interface MoviesResponse {
+  message: string;
+  data: MovieItem[];
+}
+
 export interface CreatePrivateRoomPayload {
   user_id: string;
+  movie_id?: string;
 }
 
 export interface ChatParticipant {
@@ -82,9 +110,9 @@ export interface ChatListItem {
   unread_count: number;
   chat_type: "Personal" | "Group" | "Broadcast";
   is_blocked?: boolean;
-  is_admin:boolean;
-  is_live:boolean
-  image:string | null
+  is_admin: boolean;
+  is_live: boolean;
+  image: string | null;
 }
 
 export interface ChatListData {
@@ -120,6 +148,7 @@ interface ChatListResponse {
 export interface CreateGroupPayload {
   group_name: string;
   participants: string[];
+  movie?: string;
 }
 
 export interface CreatedGroupParticipant {
@@ -143,6 +172,7 @@ export interface CreateGroupResponse {
 export interface CreateBroadcastPayload {
   name: string;
   members: string[];
+  movie?: string;
 }
 
 export interface CreateBroadcastSuccessResponse {
@@ -317,11 +347,32 @@ export const messagesAPI = {
     }
   },
 
-  async createPrivateRoom(userId: string): Promise<any> {
+async getMovies(): Promise<MovieItem[]> {
+  try {
+    const res = (await apiClient.get("/api/movies/")) as MoviesResponse | any;
+
+    const response = res?.data || res;
+
+    const movieList =
+      response?.data?.data ||
+      response?.data ||
+      response?.results ||
+      response;
+
+    return Array.isArray(movieList) ? movieList : [];
+  } catch (error) {
+    console.error("❌ Error fetching movies:", error);
+    return [];
+  }
+},
+
+  async createPrivateRoom(
+    payload: string | CreatePrivateRoomPayload,
+  ): Promise<any> {
     try {
-      const res = (await apiClient.post("/api/private/", {
-        user_id: userId,
-      })) as any;
+      const body = typeof payload === "string" ? { user_id: payload } : payload;
+
+      const res = (await apiClient.post("/api/private/", body)) as any;
 
       return res?.data || res;
     } catch (error) {
@@ -345,7 +396,7 @@ export const messagesAPI = {
   },
 
   async getChatList({
-    page = 1,
+    page,
     filterTypes = [],
     search = "",
     movie,
@@ -353,11 +404,13 @@ export const messagesAPI = {
     page?: number;
     filterTypes?: string[];
     search?: string;
-    movie?: string;
-  }): Promise<ChatListData> {
+    movie?: string | null;
+  } = {}): Promise<ChatListData> {
     const params = new URLSearchParams();
 
-    params.set("page", String(page));
+    if (page) {
+      params.set("page", String(page));
+    }
 
     filterTypes.forEach((filter) => {
       if (filter) {
@@ -369,13 +422,16 @@ export const messagesAPI = {
       params.set("search", search.trim());
     }
 
-    if (movie) {
-      params.set("movie", movie);
+    if (movie?.trim()) {
+      params.set("movie", movie.trim());
     }
 
-    const res = (await apiClient.get(
-      `/api/chat-rooms/chat-history/?${params.toString()}`,
-    )) as ChatListResponse | any;
+    const queryString = params.toString();
+    const url = queryString
+      ? `/api/chat-rooms/chat-history/?${queryString}`
+      : "/api/chat-rooms/chat-history/";
+
+    const res = (await apiClient.get(url)) as ChatListResponse | any;
 
     const response = res?.data || res;
     const data = response?.data || response;
