@@ -5,7 +5,6 @@ import {
   Label,
 } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
   SelectContent,
@@ -13,6 +12,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { DebouncedTextarea } from "@/components/ui/DebouncedForm";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -22,6 +22,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
+import { CustomTagInput } from "../Shared/CustomTagInput";
 import {
   FileText,
   Info,
@@ -73,6 +74,7 @@ export default function CrewDetails({
       });
       return groupedSkills;
     },
+    staleTime: 15 * 60 * 1000,
   });
 
   const { data: experience = {} } = useQuery({
@@ -85,6 +87,7 @@ export default function CrewDetails({
       });
       return groupedExp;
     },
+    staleTime: 15 * 60 * 1000,
   });
 
   // Helper functions
@@ -176,31 +179,26 @@ export default function CrewDetails({
                 */}
               </div>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-                {(skills["Languages"] || []).map((lang: any) => {
-                  const isChecked = formData.languageFluency?.includes(lang.id);
-                  return (
-                    <label key={lang.id} className={`flex items-center text-xs space-x-2 p-2 border rounded-xl cursor-pointer transition-colors ${isChecked ? "bg-purple-50 border-[#9333EA]/30" : "hover:bg-slate-50 border-zinc-100"}`}>
-                      <Checkbox checked={isChecked} onCheckedChange={() => toggleArrayField("languageFluency", lang.id)} className="data-[state=checked]:bg-[#9333EA]" />
-                      <span className="font-medium text-zinc-700">{lang.name}</span>
-                    </label>
-                  );
-                })}
+                {(skills["Languages"] || [])
+                  .filter((lang: any) => !lang.is_custom)
+                  .map((lang: any) => {
+                    const isChecked = formData.languageFluency?.includes(lang.id);
+                    return (
+                      <label key={lang.id} className={`flex items-center text-xs space-x-2 p-2 border rounded-xl cursor-pointer transition-colors ${isChecked ? "bg-purple-50 border-[#9333EA]/30" : "hover:bg-slate-50 border-zinc-100"}`}>
+                        <Checkbox checked={isChecked} onCheckedChange={() => toggleArrayField("languageFluency", lang.id)} className="data-[state=checked]:bg-[#9333EA]" />
+                        <span className="font-medium text-zinc-700">{lang.name}</span>
+                      </label>
+                    );
+                  })}
               </div>
-              {/* {formData.languageFluency?.some((id: string) => 
-                (skills["Languages"] || []).find((l: any) => l.id === id)?.is_custom
-              ) && (
-                <div className="mt-4">
-                  <Label className="text-[14px] font-semibold text-slate-800 mb-2 block">
-                    Specify Other Language
-                  </Label>
-                  <Input
-                    type="text"
-                    placeholder="Enter custom language"
-                    value={formData.customLanguages?.[0] || ""}
-                    onChange={(e) => updateField("customLanguages", [e.target.value])}
-                  />
-                </div>
-              )} */}
+              {/* "Add other" input — shown when API has an is_custom language */}
+              {(skills["Languages"] || []).some((l: any) => l.is_custom) && (
+                <CustomTagInput
+                  values={formData.customLanguages ?? []}
+                  onChange={(vals) => updateField("customLanguages", vals)}
+                  placeholder="Add other..."
+                />
+              )}
             </div>
 
             {/* Key Skills & Competencies */}
@@ -230,13 +228,13 @@ export default function CrewDetails({
                 </div>
 
                 {/* Skill Input */}
-                <div className="flex gap-2">
+                <div className="flex items-center gap-2">
                   <Input
                     placeholder="e.g., Steadicam, Underwater, High Speed, Virtual Production..."
                     value={skillInput}
                     onChange={(e) => setSkillInput(e.target.value)}
                     onKeyDown={(e) => e.key === "Enter" && handleAddSkill(skillInput)}
-                    className="rounded-xl border-zinc-200"
+                    className="h-11 rounded-xl border-zinc-200"
                   />
                   <Button
                     onClick={() => handleAddSkill(skillInput)}
@@ -272,10 +270,10 @@ export default function CrewDetails({
               <Label className="text-sm font-bold text-zinc-700 uppercase tracking-tight">
                 Additional Notes / Abilities
               </Label>
-              <Textarea
+              <DebouncedTextarea
                 placeholder="Any other unique skills or certifications..."
                 value={formData.otherSpecialTalents}
-                onChange={(e) => updateField("otherSpecialTalents", e.target.value)}
+                onChange={(val) => updateField("otherSpecialTalents", val)}
                 className="rounded-xl border-zinc-200"
               />
             </div>
@@ -349,7 +347,7 @@ export default function CrewDetails({
             <div className="space-y-3">
               <Label className="text-[13px] font-bold text-[#111827]">Previous Work Type</Label>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-                {(experience["Work Type"] || []).map((item: any) => {
+                {(experience["Previous Work Type"] || experience["Work Type"] || []).map((item: any) => {
                   const isChecked = formData.previousWorkType?.includes(item.id);
                   return (
                     <label key={item.id} className={`flex items-center text-xs space-x-2 p-2 border rounded-xl cursor-pointer transition-colors ${isChecked ? "bg-emerald-50 border-[#10B981]/30" : "hover:bg-slate-50 border-zinc-100"}`}>

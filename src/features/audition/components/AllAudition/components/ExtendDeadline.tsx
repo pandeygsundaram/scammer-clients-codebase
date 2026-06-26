@@ -8,10 +8,10 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useUpdateDeadlineMutation } from "@/features/audition/lib/api/queries";
 import { normalizeAuditionDetailToListItem } from "@/hooks/audition";
+import DatePicker from "@/components/ui/DatePicker";
 
 interface ExtendDeadlineProps {
   setDeadline: (val: boolean) => void;
@@ -32,7 +32,6 @@ export default function ExtendDeadline({
 
     try {
       const data = await updateDeadline({ auditionId, date });
-      console.log("DATA", data);
       function updateAuditionFromDetail(detail: any) {
         const normalized = normalizeAuditionDetailToListItem(detail);
         console.log("Hiii");
@@ -48,7 +47,7 @@ export default function ExtendDeadline({
           ),
         );
       }
-      updateAuditionFromDetail(data);
+      updateAuditionFromDetail(data.data || data);
 
       setDeadline(false); // close modal on success
     } catch (error) {
@@ -65,14 +64,14 @@ export default function ExtendDeadline({
             <DialogTitle className="text-lg font-semibold text-slate-900">
               Extend Deadline
             </DialogTitle>
-            <p className="text-sm text-slate-500 mt-1">
+            <p className="text-sm text-slate-500">
               Choose a new date to keep applications open longer.
             </p>
           </DialogHeader>
         </div>
 
         {/* Body */}
-        <div className="px-6 py-5 space-y-5">
+        <div className="px-6 py-2 space-y-5">
           <div className="space-y-2">
             <Label
               htmlFor="deadline"
@@ -81,13 +80,11 @@ export default function ExtendDeadline({
               New deadline
             </Label>
 
-            <Input
-              id="deadline"
-              type="date"
+            <DatePicker
               value={date}
-              min={new Date().toISOString().split("T")[0]}
-              onChange={(e) => setDate(e.target.value)}
-              className="h-10"
+              onChange={(val) => setDate(val)}
+              minDate={new Date().toISOString().split("T")[0]}
+              placeholder="Select date"
             />
 
             <p className="text-xs text-slate-500">

@@ -153,7 +153,7 @@ export const useUpdateDeadlineMutation = () => {
     mutationFn: async ({ auditionId, date }: { auditionId?: string; date: string }) => {
       const formData = new FormData();
       formData.append("audition_end_date", date);
-      const res = await api.uploadPatch(`/audition-projects/audition/${auditionId ?? ""}`, formData);
+      const res = await api.uploadPatch(`/audition-projects/audition/${auditionId ?? ""}/`, formData);
       return res as any;
     },
     onSuccess: () => {

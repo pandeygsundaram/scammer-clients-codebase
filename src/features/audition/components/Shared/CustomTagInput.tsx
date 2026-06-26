@@ -1,8 +1,8 @@
 "use client";
 
-import { useRef } from "react";
-import { Input } from "@/components/ui/input";
+import { useState } from "react";
 import { Plus } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 interface CustomTagInputProps {
   values: string[];
@@ -12,9 +12,8 @@ interface CustomTagInputProps {
 }
 
 /**
- * Full-width "Add other..." input rendered below a checkbox grid.
- * Press Enter to commit a value. Duplicates are ignored.
- * Chips for added values are shown in the parent's selection bar.
+ * Custom tag input to add items. Can be styled/resized by the caller.
+ * Uses controlled state for reliability.
  */
 export function CustomTagInput({
   values,
@@ -22,31 +21,45 @@ export function CustomTagInput({
   placeholder = "Add other...",
   className = "",
 }: CustomTagInputProps) {
-  const inputRef = useRef<HTMLInputElement>(null);
+  const [inputValue, setInputValue] = useState("");
 
-  const addValue = (raw: string) => {
-    const val = raw.trim();
+  const addValue = () => {
+    const val = inputValue.trim();
     if (!val) return;
     if (!values.includes(val)) {
       onChange([...values, val]);
     }
-    if (inputRef.current) inputRef.current.value = "";
+    setInputValue("");
   };
 
   return (
-    <div className={`relative flex items-center bg-slate-50 p-4 ${className}`}>
-      <Plus className="absolute left-6 w-3.5 h-3.5 text-slate-400 pointer-events-none" />
-      <Input
-        ref={inputRef}
-        placeholder={placeholder}
-        className="pl-7 rounded-lg h-9 w-full text-xs  border border-slate-200 text-slate-500 placeholder:text-slate-400 focus:bg-white transition-colors"
-        onKeyDown={(e) => {
-          if (e.key === "Enter") {
-            e.preventDefault();
-            addValue(e.currentTarget.value);
-          }
+    <div className={cn("flex gap-2 items-center bg-slate-50 p-4 rounded-lg w-full max-w-md", className)}>
+      <div className="relative flex-1">
+        <Plus className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 pointer-events-none" />
+        <input
+          value={inputValue}
+          onChange={(e) => setInputValue(e.target.value)}
+          placeholder={placeholder}
+          className="pl-8 rounded-lg h-9 w-full text-xs border border-slate-200 text-slate-500 placeholder:text-slate-400 focus:bg-white transition-colors bg-white px-3"
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              addValue();
+            }
+          }}
+        />
+      </div>
+      <button
+        type="button"
+        onClick={(e) => {
+          e.preventDefault();
+          addValue();
         }}
-      />
+        className="h-9 px-4 rounded-lg bg-blue-500 hover:bg-blue-600 text-white text-xs font-semibold transition-colors flex items-center gap-1 shrink-0"
+      >
+        Add
+      </button>
     </div>
   );
 }
+

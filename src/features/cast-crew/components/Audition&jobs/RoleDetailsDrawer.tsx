@@ -81,7 +81,7 @@ function RoleDetailsDrawer({
   return (
     <>
       {role && (
-        <div className="fixed inset-y-0 right-0 z-50 w-[50vw] bg-white animate-in slide-in-from-right duration-300 flex flex-col border-l border-zinc-200">
+        <div className="fixed inset-y-0 right-0 z-50 flex w-[50vw] max-w-full flex-col overflow-x-hidden border-l border-zinc-200 bg-white animate-in slide-in-from-right duration-300">
           {/* Drawer Header */}
           <div className="shrink-0 h-16 px-6 border-b border-zinc-100 flex items-center justify-between bg-white/80 sticky top-0 z-10">
             <div className="flex items-center gap-3">
@@ -108,7 +108,7 @@ function RoleDetailsDrawer({
             </Button>
           </div>
 
-          <div className="flex-1 overflow-y-auto bg-zinc-50 p-6 md:p-8 space-y-8">
+          <div className="flex-1 overflow-y-auto overflow-x-hidden bg-zinc-50 p-6 md:p-8 space-y-8">
             {applicationStep === "success" ? (
               <div className="h-full flex flex-col items-center justify-center text-center p-8">
                 <div className="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center">

@@ -1,82 +1,29 @@
 "use client";
 
 import { JSX, useCallback, useEffect, useState, useMemo } from "react";
-import { useAuditionTab, useIntersection } from "@/hooks/audition";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { useAuditionTab } from "@/hooks/audition";
+import { useRouter, useSearchParams, usePathname } from "next/navigation";
+import { Card, CardContent } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Checkbox } from "@/components/ui/checkbox";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { Separator } from "@/components/ui/separator";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-  DropdownMenuSeparator,
-  DropdownMenuLabel,
-} from "@/components/ui/dropdown-menu";
 import {
   Search,
-  LayoutGrid,
-  LayoutList,
-  Calendar,
   Trash2,
-  MoreVertical,
-  Download,
-  Share2,
   Archive,
-  Send,
   Play,
-  CheckCircle2,
   XCircle,
-  AlertCircle,
-  TrendingUp,
-  MapPin,
-  DollarSign,
-  Film,
-  Camera,
-  Clapperboard,
-  Mail,
-  SlidersHorizontal,
-  RefreshCw,
-  Plus,
-  X,
-  ChevronDown,
-  ExternalLink,
-  Bookmark,
-  BookmarkCheck,
-  Loader,
   FileText,
   Pause,
-  BarChart3,
-  Bell,
-  Users,
 } from "lucide-react";
-import { useQuery, useInfiniteQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api/client";
 import { NormalizedAudition } from "../../lib";
-import { AllAuditionStats } from "./sections/AllAuditionStats";
 import { AllAuditionFilters } from "./sections/AllAuditionFilters";
 import AuditionCardGrid from "./components/AuditionCardGrid";
 import AuditionCardDetailed from "./components/AuditionCardDetailed";
 import { ViewMode } from "storybook/internal/types";
+import { ConfirmModal } from "@/components/docs/ConfirmModal";
 
 interface AllAuditionsExpertProps {
   onNavigateToPipeline?: (auditionId: string) => void;
@@ -87,35 +34,101 @@ interface AllAuditionsExpertProps {
 export default function AllAuditionsExpert({
   onNavigateToPipeline,
   initialData,
-  initialStatistics,
 }: AllAuditionsExpertProps) {
-  // Queries
-  const { data: statisticsData, error: statsError, refetch: refetchStats } = useQuery({
-    queryKey: ["audition-statistics"],
-    queryFn: async () => {
-      const res: any = await api.get("/auditions/statistics/");
-      return res.data || res;
-    },
-    enabled: !initialStatistics,
-  });
 
-  const statistics = initialStatistics || statisticsData;
+
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
 
   const [viewMode, setViewMode] = useState<ViewMode>("grid");
-  const [searchQuery, setSearchQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState<any>("All");
-  const [selectedType, setSelectedType] = useState("All");
-  const [selectedPriority, setSelectedPriority] = useState("All");
-  const [sortBy, setSortBy] = useState("newest");
   const [selectedAuditions, setSelectedAuditions] = useState<string[]>([]);
   const [showFilters, setShowFilters] = useState(false);
   const [featuredAuditions, setFeaturedAuditions] = useState<string[]>([]);
-
-  const [page, setPage] = useState(1);
   const [auditionsAll, setAuditionsAll] = useState<any[]>(initialData || []);
-  const [hasNext, setHasNext] = useState(true);
+  const [showBulkDeleteConfirm, setShowBulkDeleteConfirm] = useState(false);
+  const [isBulkDeleting, setIsBulkDeleting] = useState(false);
 
   const { setAuditionTab } = useAuditionTab();
+  const queryClient = useQueryClient();
+
+  const handleBulkDelete = async () => {
+    setIsBulkDeleting(true);
+    try {
+      await Promise.all(
+        selectedAuditions.map((id) =>
+          api.delete(`/audition-projects/all-auditions/${id}/`)
+        )
+      );
+      setAuditionsAll((prev) =>
+        prev.filter((audition) => !selectedAuditions.includes(audition.id))
+      );
+      setSelectedAuditions([]);
+      refetchAuditions();
+      queryClient.invalidateQueries({ queryKey: ["all-auditions"] });
+    } catch (err) {
+      console.error("Bulk delete failed", err);
+    } finally {
+      setIsBulkDeleting(false);
+      setShowBulkDeleteConfirm(false);
+    }
+  };
+
+  // URL State Synced parameters
+  const statusFilter = searchParams.get("status") || "all";
+  const selectedType = searchParams.get("user_type") === "cast_actor" ? "Cast" : searchParams.get("user_type") === "crew_technician" ? "Crew" : "All";
+  const selectedPriority = searchParams.get("priority") ? (searchParams.get("priority")!.charAt(0).toUpperCase() + searchParams.get("priority")!.slice(1)) : "All";
+  const sortBy = searchParams.get("sort_by") || "newest";
+  const currentPage = parseInt(searchParams.get("page") || "1", 10);
+
+  // Search input local state to prevent laggy rendering
+  const [searchQuery, setSearchQuery] = useState(searchParams.get("search") || "");
+  const [debouncedSearch, setDebouncedSearch] = useState(searchQuery);
+
+  useEffect(() => {
+    setSearchQuery(searchParams.get("search") || "");
+  }, [searchParams]);
+
+  useEffect(() => {
+    const handler = setTimeout(() => {
+      setDebouncedSearch(searchQuery);
+    }, 400);
+    return () => clearTimeout(handler);
+  }, [searchQuery]);
+
+  const setUrlParam = useCallback((name: string, value: string | undefined) => {
+    const sp = new URLSearchParams(searchParams.toString());
+    if (value) {
+      sp.set(name, value);
+    } else {
+      sp.delete(name);
+    }
+    if (name !== "page") {
+      sp.delete("page");
+    }
+    const qs = sp.toString();
+    router.push(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    if (name === "page") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  }, [router, pathname, searchParams]);
+
+  const setStatusFilter = (val: string) => setUrlParam("status", val !== "all" ? val : undefined);
+  const setSelectedType = (val: string) => setUrlParam("user_type", val === "Cast" ? "cast_actor" : val === "Crew" ? "crew_technician" : undefined);
+  const setSelectedPriority = (val: string) => setUrlParam("priority", val !== "All" ? val.toLowerCase() : undefined);
+  const setSortBy = (val: string) => setUrlParam("sort_by", val || undefined);
+
+  useEffect(() => {
+    const sp = new URLSearchParams(searchParams.toString());
+    if (debouncedSearch) {
+      sp.set("search", debouncedSearch);
+    } else {
+      sp.delete("search");
+    }
+    sp.delete("page");
+    const qs = sp.toString();
+    router.push(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+  }, [debouncedSearch]);
 
   // Toggle featured status for a single audition
   const toggleFeatured = (id: string) => {
@@ -160,85 +173,64 @@ export default function AllAuditionsExpert({
   };
 
   const {
-    data: auditionsData,
-    fetchNextPage,
-    hasNextPage,
-    isFetching: isFetchingNextPage,
+    data: auditionsResponse,
     isLoading: isFetching,
     error: auditionsError,
     refetch: refetchAuditions,
-  } = useInfiniteQuery({
-    queryKey: ["all-auditions", searchQuery, statusFilter, selectedType, selectedPriority],
-    queryFn: async ({ pageParam = 1 }) => {
+  } = useQuery({
+    queryKey: [
+      "all-auditions",
+      debouncedSearch,
+      statusFilter,
+      selectedType,
+      selectedPriority,
+      sortBy,
+      currentPage,
+    ],
+    queryFn: async () => {
       const res: any = await api.get("/audition-projects/all-auditions/", {
         params: {
-          page: pageParam,
-          search: searchQuery || undefined,
-          status: statusFilter !== "All" ? statusFilter : undefined,
-          role_type: selectedType !== "All" ? selectedType : undefined,
-          priority: selectedPriority !== "All" ? selectedPriority : undefined,
+          page: currentPage,
+          search: debouncedSearch || undefined,
+          status: statusFilter !== "all" ? statusFilter : undefined,
+          user_type: selectedType !== "All" ? (selectedType === "Cast" ? "cast_actor" : "crew_technician") : undefined,
+          priority: selectedPriority !== "All" ? selectedPriority.toLowerCase() : undefined,
+          sort_by: sortBy || undefined,
         },
       });
       return res.data || res;
     },
-    getNextPageParam: (lastPage: any) => {
-      const nextLink = lastPage.links?.next || lastPage.next;
-      if (nextLink) {
-        try {
-          const url = new URL(nextLink);
-          return parseInt(url.searchParams.get("page") || "1");
-        } catch (e) {
-          // If it's just a number or relative path
-          return null;
-        }
-      }
-      return undefined;
-    },
-    initialPageParam: 1,
     enabled: !initialData,
   });
 
   const audits = useMemo(
-    () => initialData || auditionsData?.pages.flatMap((page: any) => page.results || page.data || []) || [],
-    [initialData, auditionsData]
+    () => initialData || auditionsResponse?.results || auditionsResponse?.data?.results || [],
+    [initialData, auditionsResponse]
   );
 
   const handleRetry = () => {
-    if (statsError) refetchStats();
     if (auditionsError) refetchAuditions();
   };
 
-  const loadMore = useCallback(() => {
-    if (hasNextPage && !isFetchingNextPage) {
-      fetchNextPage();
-    }
-  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
+  const count = auditionsResponse?.count || auditionsResponse?.data?.count || audits.length || 0;
+  const totalCount = auditionsResponse?.total_count || auditionsResponse?.data?.total_count || count;
+  const nextPage = auditionsResponse?.page?.next || auditionsResponse?.data?.page?.next || null;
+  const prevPage = auditionsResponse?.page?.previous || auditionsResponse?.data?.page?.previous || null;
+  const pageSize = nextPage !== null ? Math.max(count, 1) : count || 1;
+  const totalPages = nextPage !== null
+    ? Math.max(currentPage, Math.ceil(totalCount / pageSize))
+    : currentPage;
 
-  const loadMoreRef = useIntersection(loadMore);
+  const pagination = {
+    count,
+    totalCount,
+    page: currentPage,
+    nextPage,
+    prevPage,
+    totalPages
+  };
 
-  // Filter and sort auditions based on UI state
-  const filteredAndSortedAuditions = (auditionsAll || audits)
-    .slice()
-    .sort((a: any, b: any) => {
-      switch (sortBy) {
-        case "newest":
-          return (
-            new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-          );
-        case "oldest":
-          return (
-            new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
-          );
-        case "deadline":
-          const deadlineA = new Date(a.audition_end_date || 0).getTime();
-          const deadlineB = new Date(b.audition_end_date || 0).getTime();
-          return deadlineA - deadlineB;
-        case "applications":
-          return (b.no_of_application || 0) - (a.no_of_application || 0);
-        default:
-          return 0;
-      }
-    });
+  const filteredAndSortedAuditions = auditionsAll;
 
   const toggleSelectAudition = (id: string) => {
     setSelectedAuditions((prev) =>
@@ -319,16 +311,49 @@ export default function AllAuditionsExpert({
     );
   };
 
-  if (isFetching && auditionsAll.length === 0) {
-    return (
-      <div className="flex items-center justify-center h-[50vh]">
-        <div className="text-center">
-          <Loader className="w-8 h-8 animate-spin mx-auto mb-4" />
-          <p className="text-muted-foreground">Loading auditions...</p>
-        </div>
-      </div>
-    );
-  }
+
+
+  const renderCardSkeletons = () => (
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 xl:grid-cols-2 gap-6">
+      {[1, 2, 3, 4].map((i) => (
+        <Card key={i} className="rounded-[20px] border border-slate-100 overflow-hidden bg-white p-5 space-y-4">
+          <div className="flex justify-between items-center">
+            <Skeleton className="h-5 w-16 rounded-full" />
+            <Skeleton className="h-5 w-5 rounded-md" />
+          </div>
+          <div className="space-y-2">
+            <Skeleton className="h-3 w-28" />
+            <Skeleton className="h-6 w-3/4" />
+          </div>
+          <div className="flex gap-2">
+            <Skeleton className="h-7 w-12 rounded-lg" />
+            <Skeleton className="h-7 w-16 rounded-lg" />
+            <Skeleton className="h-7 w-14 rounded-lg" />
+            <Skeleton className="h-7 w-10 rounded-lg" />
+          </div>
+          <div className="flex gap-3">
+            <Skeleton className="h-9 w-20 rounded-lg" />
+            <Skeleton className="h-9 w-20 rounded-lg" />
+          </div>
+          <div className="space-y-2.5 pt-2">
+            <div className="flex justify-between"><Skeleton className="h-4 w-16" /><Skeleton className="h-4 w-24" /></div>
+            <div className="flex justify-between"><Skeleton className="h-4 w-24" /><Skeleton className="h-4 w-16" /></div>
+            <div className="flex justify-between"><Skeleton className="h-4 w-20" /><Skeleton className="h-4 w-20" /></div>
+            <div className="flex justify-between"><Skeleton className="h-4 w-28" /><Skeleton className="h-4 w-24" /></div>
+          </div>
+          <div className="grid grid-cols-3 gap-3 pt-2">
+            <Skeleton className="h-14 rounded-xl" />
+            <Skeleton className="h-14 rounded-xl" />
+            <Skeleton className="h-14 rounded-xl" />
+          </div>
+          <div className="flex gap-3 pt-2">
+            <Skeleton className="h-11 flex-1 rounded-lg" />
+            <Skeleton className="h-11 flex-1 rounded-lg" />
+          </div>
+        </Card>
+      ))}
+    </div>
+  );
 
   return (
     <div className="space-y-6">
@@ -375,24 +400,40 @@ export default function AllAuditionsExpert({
         viewMode={viewMode}
         setViewMode={setViewMode}
         auditionCounts={{
-          Active: statistics?.active_auditions || statistics?.activeAuditions || 0,
-          Draft: statistics?.draft_auditions || statistics?.draftAuditions || 0,
-          Paused: statistics?.paused_auditions || statistics?.pausedAuditions || 0,
-          Closed: statistics?.closed_auditions || statistics?.closedAuditions || 0,
-          Archived: statistics?.archived_auditions || statistics?.archivedAuditions || 0,
+          Active: auditionsResponse?.active || auditionsResponse?.data?.active || 0,
+          Draft: auditionsResponse?.draft || auditionsResponse?.data?.draft || 0,
+          Paused: auditionsResponse?.paused || auditionsResponse?.data?.paused || 0,
+          Closed: auditionsResponse?.closed || auditionsResponse?.data?.closed || 0,
+          Archived: auditionsResponse?.archived || auditionsResponse?.data?.archived || 0,
         }}
-        auditionsAllCount={auditionsAll.length}
+        auditionsAllCount={totalCount}
+        isFetching={isFetching}
       />
 
 
 
       {/* Results Count with Quick Actions */}
       <div className="flex items-center justify-between">
-        <p className="text-sm text-muted-foreground">
-          Showing {auditionsAll.length} of {auditionsAll.length} auditions
-        </p>
+        {isFetching ? (
+          <Skeleton className="h-5 w-48 rounded-md" />
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            Showing {auditionsAll.length} of {totalCount} auditions
+          </p>
+        )}
         <div className="flex gap-2">
-          {selectedAuditions.length === 0 && (
+          {selectedAuditions.length > 0 && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setShowBulkDeleteConfirm(true)}
+              className="border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700 flex items-center gap-1.5 font-semibold transition-colors"
+            >
+              <Trash2 className="w-4 h-4" />
+              Delete Selected ({selectedAuditions.length})
+            </Button>
+          )}
+          {/* {selectedAuditions.length === 0 && (
             <>
               <Button variant="ghost" size="sm">
                 <Download className="w-4 h-4 mr-2" />
@@ -407,17 +448,19 @@ export default function AllAuditionsExpert({
                 Refresh
               </Button>
             </>
-          )}
+          )} */}
         </div>
       </div>
 
       {/* Error State hidden per user request */}
 
       {/* Auditions Display */}
-      {auditionsAll.length > 0 ? (
+      {isFetching && auditionsAll.length === 0 ? (
+        renderCardSkeletons()
+      ) : auditionsAll.length > 0 ? (
         <>
           {viewMode === "grid" && (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {auditionsAll.map((audition: any) => (
                 <AuditionCardGrid
                   key={audition.id}
@@ -497,13 +540,58 @@ export default function AllAuditionsExpert({
         </Card>
       )}
 
-      <div ref={loadMoreRef} className="h-10" />
-
-      {isFetching && (
-        <p className="text-center py-4 text-sm text-muted-foreground">
-          Loading more auditions...
-        </p>
+      {/* Pagination Footer */}
+      {!isFetching && pagination && pagination.totalPages > 1 && (
+        <div className="flex items-center justify-between px-5 py-3 bg-white rounded-2xl shadow-sm border border-slate-200 mt-6">
+          <span className="text-xs text-gray-500 font-medium">
+            Showing {pagination.count} of {pagination.totalCount} auditions
+          </span>
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() =>
+                pagination.prevPage !== null &&
+                setUrlParam(
+                  "page",
+                  pagination.prevPage === 1
+                    ? undefined
+                    : String(pagination.prevPage)
+                )
+              }
+              disabled={pagination.prevPage === null}
+              className="flex items-center gap-1 px-3 py-1.5 rounded-lg border border-gray-200 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition"
+            >
+              ← Prev
+            </button>
+            <span className="text-sm font-semibold text-gray-600">
+              Page {pagination.page} of {pagination.totalPages}
+            </span>
+            <button
+              type="button"
+              onClick={() =>
+                pagination.nextPage !== null &&
+                setUrlParam("page", String(pagination.nextPage))
+              }
+              disabled={pagination.nextPage === null}
+              className="flex items-center gap-1 px-3 py-1.5 rounded-lg border border-gray-200 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition"
+            >
+              Next →
+            </button>
+          </div>
+        </div>
       )}
+      <ConfirmModal
+        open={showBulkDeleteConfirm}
+        title="Delete Selected Auditions?"
+        message={`Are you sure you want to delete the following ${selectedAuditions.length} audition(s): "${auditionsAll
+          .filter((a) => selectedAuditions.includes(a.id))
+          .map((a) => a.title || "Untitled Role")
+          .join(", ")}"? This action cannot be undone.`}
+        confirmLabel="Delete All"
+        busy={isBulkDeleting}
+        onCancel={() => setShowBulkDeleteConfirm(false)}
+        onConfirm={handleBulkDelete}
+      />
     </div>
   );
 }

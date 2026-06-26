@@ -16,12 +16,14 @@ import { useAuditionStore } from "@/store/useAuditionStore";
 import { resolveMovieId } from "@/hooks/useSelectedMovieId";
 import ContactDetails from "./sections/ContactDetails";
 import toast from "react-hot-toast";
+import { formatApiErrors } from "@/features/audition/lib/utils/audition";
 
 function getPrefillDataFromMovie(data: any): Partial<ProjectData> {
   if (!data) return {};
 
   return {
     filmTitle:
+      data?.projectName ??
       data?.project_name ?? // backend response
       data?.title ??
       "", // redux prefill
@@ -33,7 +35,16 @@ function getPrefillDataFromMovie(data: any): Partial<ProjectData> {
     producerName: data.producer_name || "",
     language: data?.language || [],
     filmStatus: typeof data?.status === "string" ? data?.status : "",
-    posterImage: data?.image || null,
+    posterImage:
+      data?.image ||
+      data?.display_picture ||
+      data?.posterUrl ||
+      data?.display_image ||
+      data?.movie?.image ||
+      data?.movie?.display_picture ||
+      data?.movie?.posterUrl ||
+      data?.movie?.display_image ||
+      null,
     customFilmIndustry: data?.custom_film_industry ? data.custom_film_industry.split(",").map((s: string) => s.trim()).filter(Boolean) : [],
     customLanguage: data?.custom_language ? data.custom_language.split(",").map((s: string) => s.trim()).filter(Boolean) : [],
   };
@@ -385,11 +396,11 @@ export function ProjectSetup({ onProjectSaved, initialMovie }: ProjectSetupProps
     if (!selectedMovie?.is_completed && validMovieId && validMovieId !== "undefined") {
       formData.append("movie", validMovieId);
     }
-    if (data.filmTitle) formData.append("project_name", data.filmTitle);
-    if (data.directorName) formData.append("director_name", data.directorName);
-    if (data.producerName) formData.append("producer_name", data.producerName);
+    if (data.filmTitle !== undefined) formData.append("project_name", data.filmTitle);
+    if (data.directorName !== undefined) formData.append("director_name", data.directorName);
+    if (data.producerName !== undefined) formData.append("producer_name", data.producerName);
     if (data.projectType) formData.append("project_type", data.projectType.id); // Extract ID
-    if (data.projectDescription)
+    if (data.projectDescription !== undefined)
       formData.append("description", data.projectDescription);
     if (data.filmStatus && typeof data.filmStatus === "string" && data.filmStatus !== "true" && data.filmStatus !== "false") {
       formData.append("status", data.filmStatus);
@@ -478,14 +489,8 @@ export function ProjectSetup({ onProjectSaved, initialMovie }: ProjectSetupProps
       selectMovie(response.data || response);
     } catch (error: any) {
       // Parse Django REST Framework field-level errors if present
-      const drf = error?.response?.data;
-      const errorMessage = drf
-        ? Object.entries(drf)
-          .map(([field, msgs]) =>
-            Array.isArray(msgs) ? `${field}: ${msgs.join(" ")}` : `${field}: ${msgs}`
-          )
-          .join("  ·  ")
-        : error?.message || "Failed to save project. Please try again.";
+      const drf = error?.response?.data || error?.data;
+      const errorMessage = formatApiErrors(drf) || error?.message || "Failed to save project. Please try again.";
       setErrorState((prev) => ({ ...prev, save: errorMessage }));
       console.error("Failed to save project:", error);
     } finally {

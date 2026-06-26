@@ -3,21 +3,15 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { Checkbox } from "@radix-ui/react-checkbox";
 import {
-  BarChart3,
   Camera,
   Clock,
   DollarSign,
-  Download,
   ExternalLink,
-  MapPin,
   Send,
-  Share2,
-  Star,
   User,
 } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { useSelectedMovieId } from "@/hooks/useSelectedMovieId";
 import QuickActions from "./QuickActions";
 import RoleDetailsDrawer from "@/features/cast-crew/components/Audition&jobs/RoleDetailsDrawer";
@@ -25,6 +19,7 @@ import { useEffect, useState } from "react";
 import ExtendDeadline from "./ExtendDeadline";
 import { useAuditionTab } from "@/hooks/audition";
 import apiClient from "@/lib/api-client";
+import { useAuditionStore } from "@/store/useAuditionStore";
 
 export default function AuditionCardDetailed({
   audition,
@@ -38,6 +33,7 @@ export default function AuditionCardDetailed({
   const [role, setRole] = useState(null);
 
   const movieId = useSelectedMovieId();
+  const isCrew = audition.type?.toLowerCase().includes("crew");
 
   const fetchRoleDetails = async (roleId: string) => {
     return apiClient.get("/audition-projects/audition-role-listing/", {
@@ -90,14 +86,7 @@ export default function AuditionCardDetailed({
             <div className="flex justify-end">
               <div className="flex items-start w-[98%] justify-between mb-4">
                 <div className="flex-1">
-                  <div className="flex items-center gap-3 mb-2 flex-wrap">
-                    {isFeatured && (
-                      <Badge className="bg-amber-100 text-amber-700 border-amber-200">
-                        <Star className="w-3 h-3 mr-1" />
-                        Featured
-                      </Badge>
-                    )}
-                  </div>
+                  {/* No featured badge */}
 
                   <h3 className="font-bold text-xl mb-1">{audition.title}</h3>
                   <p className="text-muted-foreground">
@@ -109,6 +98,7 @@ export default function AuditionCardDetailed({
                 IMdetail={true}
                 setAuditionTab={setAuditionTab}
                 audition={audition.id}
+                auditionName={audition.title}
                 setDeadline={setDeadline}
                 setViewMode={setViewMode}
               />
@@ -122,7 +112,7 @@ export default function AuditionCardDetailed({
                 </div>
                 <div>
                   <div className="text-xs text-muted-foreground">Role Type</div>
-                  <div className="font-medium">{audition.type}</div>
+                  <div className="font-medium">{isCrew ? "Crew" : "Cast"}</div>
                 </div>
               </div>
 
@@ -132,10 +122,19 @@ export default function AuditionCardDetailed({
                 </div>
                 <div>
                   <div className="text-xs text-muted-foreground">
-                    Experience
+                    {isCrew ? "Experience" : "Age Range"}
                   </div>
                   <div className="font-medium line-clamp-1">
-                    {audition?.experience_level}
+                    {isCrew ? (
+                      audition.experience_level || 
+                      audition.experience_requirements?.experience_level?.name || 
+                      audition.experience_requirements?.experience_level || 
+                      "Not Specified"
+                    ) : (
+                      audition.age_from !== undefined || audition.age_to !== undefined
+                        ? `${audition.age_from || "0"} - ${audition.age_to || "100"} Yrs`
+                        : "Any Age"
+                    )}
                   </div>
                 </div>
               </div>
@@ -148,8 +147,8 @@ export default function AuditionCardDetailed({
                   <div className="text-xs text-muted-foreground">
                     Compensation
                   </div>
-                  <div className="font-medium">
-                    ₹{audition.payment?.total_amount}
+                  <div className="font-medium line-clamp-1">
+                    {audition.compensation || (audition.payment?.total_amount ? `₹${Number(audition.payment.total_amount).toLocaleString('en-IN')}` : "Negotiable")}
                   </div>
                 </div>
               </div>
@@ -161,7 +160,11 @@ export default function AuditionCardDetailed({
                 <div>
                   <div className="text-xs text-muted-foreground">Deadline</div>
                   <div className="font-medium">
-                    {new Date(audition.audition_end_date).toLocaleDateString()}
+                    {audition.audition_end_date ? new Date(audition.audition_end_date).toLocaleDateString("en-GB", {
+                      day: "numeric",
+                      month: "short",
+                      year: "numeric",
+                    }) : "TBD"}
                   </div>
                 </div>
               </div>
@@ -174,7 +177,7 @@ export default function AuditionCardDetailed({
               <Card className="bg-blue-50 border-blue-200">
                 <CardContent className="p-3 text-center">
                   <div className="text-2xl font-bold text-blue-600">
-                    {audition.no_of_application}
+                    {audition.no_of_application ?? 0}
                   </div>
                   <div className="text-xs text-muted-foreground mt-1">
                     Applications
@@ -185,7 +188,7 @@ export default function AuditionCardDetailed({
               <Card className="bg-green-50 border-green-200">
                 <CardContent className="p-3 text-center">
                   <div className="text-2xl font-bold text-green-600">
-                    {audition.shortlisted}
+                    {audition.shortlisted ?? 0}
                   </div>
                   <div className="text-xs text-muted-foreground mt-1">
                     Accepted
@@ -196,7 +199,7 @@ export default function AuditionCardDetailed({
               <Card className="bg-purple-50 border-purple-200">
                 <CardContent className="p-3 text-center">
                   <div className="text-2xl font-bold text-purple-600">
-                    {audition.num_of_opening}
+                    {audition.num_of_opening ?? 0}
                   </div>
                   <div className="text-xs text-muted-foreground mt-1">
                     Openings
@@ -226,7 +229,7 @@ export default function AuditionCardDetailed({
             {/* Actions */}
             <div className="flex flex-wrap gap-2">
               <Button
-                className="bg-blue-600 hover:bg-blue-700"
+                className="bg-blue-600 hover:bg-blue-700 text-white"
                 size="sm"
                 onClick={() => {
                   setAuditionTab("pipeline");
@@ -238,21 +241,9 @@ export default function AuditionCardDetailed({
                 <ExternalLink className="w-4 h-4 mr-2" />
                 Go to Pipeline
               </Button>
-              <Button variant="outline" className="border" size="sm">
+              <Button variant="outline" className="border" size="sm" disabled>
                 <Send className="w-4 h-4 mr-2" />
                 Message Applicants
-              </Button>
-              <Button variant="outline" size="sm">
-                <BarChart3 className="w-4 h-4 mr-2" />
-                View Analytics
-              </Button>
-              <Button variant="outline" size="sm">
-                <Download className="w-4 h-4 mr-2" />
-                Export Data
-              </Button>
-              <Button onClick={() => shareLink()} variant="outline" size="sm">
-                <Share2 className="w-4 h-4 mr-2" />
-                Share Link
               </Button>
             </div>
           </div>

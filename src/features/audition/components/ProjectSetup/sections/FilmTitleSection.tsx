@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Upload } from "lucide-react";
 import { ProjectData } from "../ProjectSetup";
 import { FormAccordionSection } from "../../Shared/FormAccordionSection";
+import toast from "react-hot-toast";
 
 interface FilmTitleSectionProps {
   data: ProjectData;
@@ -38,9 +39,10 @@ export function FilmTitleSection({
         return;
       }
 
-      // Validate file size (5MB max)
-      const maxSize = 5 * 1024 * 1024;
+      // Validate file size (3MB max)
+      const maxSize = 3 * 1024 * 1024;
       if (file.size > maxSize) {
+        toast.error("The maximum file size that can be uploaded is 3MB");
         return;
       }
 
@@ -170,7 +172,7 @@ export function FilmTitleSection({
               </Button>
 
               <p className="text-[10px] text-slate-500 mt-1.5">
-                Max file size: 5MB
+                Max file size: 3MB
               </p>
             </div>
       </div>

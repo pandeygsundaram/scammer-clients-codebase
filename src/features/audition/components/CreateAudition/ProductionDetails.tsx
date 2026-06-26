@@ -1,9 +1,9 @@
 "use client";
 
-import { useState, useEffect } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { DebouncedTextarea } from "@/components/ui/DebouncedForm";
 import {
   Select,
   SelectContent,
@@ -12,8 +12,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Separator } from "@/components/ui/separator";
-import { Calendar, Clapperboard, Clock } from "lucide-react";
+import { Calendar, Clapperboard } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import apiClient from "@/lib/api-client";
 import {
@@ -33,6 +32,7 @@ export default function ProductionDetails({
   roleFor,
 }: any) {
   const isCast = roleFor === "Cast";
+  const todayStr = new Date().toISOString().split("T")[0];
 
   // Queries
   const { data: travelOptions = [] } = useQuery({
@@ -41,6 +41,7 @@ export default function ProductionDetails({
       const { data } = await apiClient.get("/audition-projects/travel-option/");
       return data.results || [];
     },
+    staleTime: 15 * 60 * 1000,
   });
 
   const { data: content = {} } = useQuery({
@@ -53,23 +54,38 @@ export default function ProductionDetails({
       });
       return groupedContent;
     },
+    staleTime: 15 * 60 * 1000,
+  });
+
+  const { data: stateList = [] } = useQuery({
+    queryKey: ["state-list-paginate-false"],
+    queryFn: async () => {
+      const { data } = await apiClient.get("/hoarding/states/", {
+        params: { paginate: false }
+      });
+      return data?.results || data || [];
+    },
+    staleTime: 15 * 60 * 1000,
   });
 
   const { data: cityList = [] } = useQuery({
-    queryKey: ["city-list"],
+    queryKey: ["city-list", formData.shootingState],
     queryFn: async () => {
-      const { data } = await apiClient.get("/hoarding/city-list/");
-      return data?.results || [];
+      if (!formData.shootingState) return [];
+      const { data } = await apiClient.get("/hoarding/city-list/", {
+        params: {
+          state: formData.shootingState,
+          paginate: false
+        }
+      });
+      return data?.results || data || [];
     },
+    enabled: !!formData.shootingState,
+    staleTime: 15 * 60 * 1000,
   });
 
-  const filteredCities = cityList?.filter(
-    (city: any) => city.name === formData.auditionCity,
-  );
-
   return (
-    <Accordion type="single" collapsible>
-      <AccordionItem
+    <AccordionItem
         value="production-section"
         className="border rounded-lg px-0 shadow-sm border-b-4 border-b-orange-500 overflow-hidden bg-white"
       >
@@ -118,10 +134,10 @@ export default function ProductionDetails({
                         updateField("shootingStartDate", value)
                       }
                       minDate={
-                        formData.estimatedWrapDate ||
+                        formData.callbackDate ||
                         formData.auditionEndDate ||
                         formData.auditionStartDate ||
-                        "2024-01-01"
+                        todayStr
                       }
                       placeholder="Select start date"
                     />
@@ -137,8 +153,7 @@ export default function ProductionDetails({
                       }
                       minDate={
                         formData.shootingStartDate ||
-                        formData.estimatedWrapDate ||
-                        "2024-01-01"
+                        todayStr
                       }
                       placeholder="Select end date"
                     />
@@ -152,6 +167,7 @@ export default function ProductionDetails({
                     <Input
                       id="totalShootDays"
                       type="number"
+                      min={0}
                       placeholder="e.g., 30"
                       value={formData.totalShootDays || ""}
                       onChange={(e) =>
@@ -189,9 +205,9 @@ export default function ProductionDetails({
                           updateField("estimatedWrapDate", value)
                         }
                         minDate={
-                          formData.auditionEndDate ||
-                          formData.auditionStartDate ||
-                          "2024-01-01"
+                          formData.shootingEndDate ||
+                          formData.shootingStartDate ||
+                          todayStr
                         }
                         placeholder="Select wrap date"
                       />
@@ -276,9 +292,9 @@ export default function ProductionDetails({
                       >
                         <Checkbox
                           id="castDirectReport"
-                          checked={formData.castDirectReport || false}
+                          checked={formData.hasReportToLocation || false}
                           onCheckedChange={(c) =>
-                            updateField("castDirectReport", !!c)
+                            updateField("hasReportToLocation", !!c)
                           }
                         />
                         <span className="text-slate-700">
@@ -286,7 +302,7 @@ export default function ProductionDetails({
                         </span>
                       </label>
 
-                      {formData.castDirectReport && (
+                      {formData.hasReportToLocation && (
                         <div className="mt-3 grid grid-cols-1 gap-4">
                           <div className="grid grid-cols-2 gap-4 mt-3">
                             <div className="space-y-2">
@@ -329,52 +345,63 @@ export default function ProductionDetails({
                     <Label htmlFor="shootingLocation" className="text-sm">
                       Address / Detailed Location
                     </Label>
-                    <Textarea
+                    <DebouncedTextarea
                       id="shootingLocation"
                       placeholder="Specific studios, outdoor locations, or full address..."
                       rows={2}
                       value={formData.shootingLocation || ""}
-                      onChange={(e) =>
-                        updateField("shootingLocation", e.target.value)
+                      onChange={(val) =>
+                        updateField("shootingLocation", val)
                       }
+                      maxLength={400}
                       className="mt-2"
                     />
                   </div>
 
-                  {/* City, Pin Code (optional), State/Country */}
+                  {/* City, Pin Code (optional), State */}
                   <div className="grid grid-cols-3 gap-4">
 
                     <div>
-                      <Label htmlFor="shootingCountry" className="text-sm">
-                        Country
+                      <Label htmlFor="shootingState" className="text-sm">
+                        State
                       </Label>
-                      <Input
-                        id="shootingCountry"
-                        placeholder="e.g., India"
-                        value={formData.shootingCountry}
-                        onChange={(e) =>
-                          updateField("shootingCountry", e.target.value)
-                        }
-                        className="mt-2"
-                      />
+                      <div>
+                        <Select
+                          value={formData.shootingState}
+                          onValueChange={(value) => {
+                            updateField("shootingState", value);
+                            updateField("shootingCity", "");
+                          }}
+                        >
+                          <SelectTrigger id="shootingState" className="mt-2">
+                            <SelectValue placeholder={"Select state"} />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {stateList?.map((state: any) => (
+                              <SelectItem key={state.id} value={String(state.id)}>
+                                {state.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
                     </div>
+
                     <div>
                       <Label htmlFor="shootingCity" className="text-sm">
                         City
                       </Label>
-                      {/* If you want Select, swap Input with Select */}
                       <div>
                         <Select
                           value={formData.shootingCity}
-                          // disabled={!formData.auditionState}
+                          disabled={!formData.shootingState}
                           onValueChange={(value) =>
                             updateField("shootingCity", value)
                           }
                         >
-                          <SelectTrigger className="mt-2">
+                          <SelectTrigger id="shootingCity" className="mt-2">
                             <SelectValue placeholder={"Select city"} />
                           </SelectTrigger>
-
                           <SelectContent>
                             {cityList?.map((city: any) => (
                               <SelectItem key={city.id} value={String(city.id)}>
@@ -517,7 +544,6 @@ export default function ProductionDetails({
           </div>
         </AccordionContent>
       </AccordionItem>
-    </Accordion>
   );
 }
 

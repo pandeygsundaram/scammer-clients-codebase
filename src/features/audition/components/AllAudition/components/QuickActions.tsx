@@ -11,22 +11,23 @@ import {
 } from "@/components/ui/dropdown-menu";
 import {
   Calendar,
-  Download,
   Edit,
   Eye,
   MoreVertical,
   Send,
-  Share2,
   Trash2,
 } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import apiClient from "@/lib/api-client";
 import { useAuditionStore } from "@/store/useAuditionStore";
 import { useSelectedMovieId } from "@/hooks/useSelectedMovieId";
+import { useState } from "react";
+import { ConfirmModal } from "@/components/docs/ConfirmModal";
 
 interface QuickActionsProps {
   IMdetail?: boolean;
   audition: string;
+  auditionName?: string;
   setAuditionTab: any;
   setViewMode: (val: boolean) => void;
   setDeadline: (val: boolean) => void;
@@ -37,6 +38,7 @@ export default function QuickActions({
   IMdetail,
   setAuditionTab,
   audition,
+  auditionName,
   setViewMode,
   setDeadline,
   trigger,
@@ -44,6 +46,7 @@ export default function QuickActions({
   const queryClient = useQueryClient();
   const { setAuditionMode } = useAuditionStore();
   const movieId = useSelectedMovieId();
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
   const deleteMutation = useMutation({
     mutationFn: async (auditionId: string) => {
@@ -51,16 +54,13 @@ export default function QuickActions({
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["all-auditions"] });
+      setShowDeleteConfirm(false);
     },
   });
 
   async function handleDelete() {
-    if (!window.confirm("Are you sure you want to delete this audition?"))
-      return;
-
     try {
       await deleteMutation.mutateAsync(audition);
-      // Optional: toast.success("Audition deleted");
     } catch (error) {
       console.error("❌ Failed to delete audition", error);
     }
@@ -71,22 +71,21 @@ export default function QuickActions({
     setAuditionMode({ id: audition, status: true });
   }
 
-  async function shareLink() {
-    if (!movieId || !audition) return;
+  // async function shareLink() {
+  //   if (!movieId || !audition) return;
 
-    const url = `${window.location.origin}/cast-crew/audition-jobs/${movieId}?role=${audition}`;
+  //   const url = `${window.location.origin}/cast-crew/audition-jobs/${movieId}?role=${audition}`;
 
-    if (navigator.share) {
-      await navigator.share({
-        title: "Audition Link",
-        text: "Check out this audition",
-        url,
-      });
-    } else {
-      await navigator.clipboard.writeText(url);
-      // toast.success("Link copied");
-    }
-  }
+  //   if (navigator.share) {
+  //     await navigator.share({
+  //       title: "Audition Link",
+  //       text: "Check out this audition",
+  //       url,
+  //     });
+  //   } else {
+  //     await navigator.clipboard.writeText(url);
+  //   }
+  // }
 
   return (
     <div className={`${IMdetail ? "w-[3%]" : "flex-1"}`}>
@@ -97,10 +96,10 @@ export default function QuickActions({
           ) : (
             <Button
               variant="outline"
-              size="sm"
-              className={`${!IMdetail && "w-full h-11 font-semibold"}`}
+              size={IMdetail ? "icon" : "sm"}
+              className={IMdetail ? "h-9 w-9 rounded-lg border border-slate-200 text-slate-500 bg-white hover:bg-slate-50 flex items-center justify-center" : "w-full h-11 font-semibold"}
             >
-              <MoreVertical className="w-3.5 h-3.5 mr-1.5" />
+              <MoreVertical className={`w-4 h-4 ${!IMdetail ? "mr-1.5" : ""}`} />
               {!IMdetail && "Actions"}
             </Button>
           )}
@@ -111,7 +110,7 @@ export default function QuickActions({
             Quick Actions
           </DropdownMenuLabel>
 
-          <DropdownMenuItem onClick={() => setViewMode(true)}>
+          <DropdownMenuItem onClick={() => handleCreate()}>
             <Eye className="w-4 h-4 mr-2" />
             View Details
           </DropdownMenuItem>
@@ -121,7 +120,7 @@ export default function QuickActions({
             Edit Audition
           </DropdownMenuItem>
 
-          <DropdownMenuItem>
+          <DropdownMenuItem disabled>
             <Send className="w-4 h-4 mr-2" />
             Message Applicants
           </DropdownMenuItem>
@@ -133,7 +132,7 @@ export default function QuickActions({
 
           <DropdownMenuSeparator />
 
-          <DropdownMenuItem onClick={() => shareLink()}>
+          {/* <DropdownMenuItem onClick={() => shareLink()}>
             <Share2 className="w-4 h-4 mr-2" />
             Share Link
           </DropdownMenuItem>
@@ -141,12 +140,10 @@ export default function QuickActions({
           <DropdownMenuItem>
             <Download className="w-4 h-4 mr-2" />
             Export Applications
-          </DropdownMenuItem>
-
-          <DropdownMenuSeparator />
+          </DropdownMenuItem> */}
 
           <DropdownMenuItem
-            onClick={() => handleDelete()}
+            onClick={() => setShowDeleteConfirm(true)}
             disabled={deleteMutation.isPending}
             className="text-red-600 focus:text-red-600 data-disabled:opacity-60"
           >
@@ -155,6 +152,16 @@ export default function QuickActions({
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
+
+      <ConfirmModal
+        open={showDeleteConfirm}
+        title="Delete Audition?"
+        message={`Are you sure you want to delete the audition "${auditionName || 'this audition'}"? This action cannot be undone.`}
+        confirmLabel="Delete"
+        busy={deleteMutation.isPending}
+        onCancel={() => setShowDeleteConfirm(false)}
+        onConfirm={handleDelete}
+      />
     </div>
   );
 }

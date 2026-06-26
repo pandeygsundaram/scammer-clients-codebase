@@ -10,43 +10,16 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
-  AlertCircle,
-  Camera,
   ChevronDown,
-  Clapperboard,
-  Clock,
-  DollarSign,
-  Edit,
   ExternalLink,
-  Eye,
-  Film,
-  MapPin,
-  MoreVertical,
-  Play,
-  Star,
-  Trash2,
-  User,
-  Pause,
-  FileText,
-  TrendingUp,
+
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import QuickActions from "./QuickActions";
 import RoleDetailsDrawer from "@/features/cast-crew/components/Audition&jobs/RoleDetailsDrawer";
-import { useEffect, useState } from "react";
-import { api } from "@/lib/api/client";
+import { useState } from "react";
 import { useAuditionStore } from "@/store/useAuditionStore";
-import { useRouter, useSearchParams } from "next/navigation";
 import ExtendDeadline from "./ExtendDeadline";
 import { useAuditionTab } from "@/hooks/audition";
 
@@ -68,7 +41,6 @@ export default function AuditionCardGrid({
   const { setAuditionTab } = useAuditionTab();
 
   const isCrew = audition.type?.toLowerCase().includes("crew");
-  
   const totalApplications = audition.no_of_application ?? 0;
   const shortlisted = audition.shortlisted ?? 0;
   const views = audition.views ?? Math.floor(Math.random() * 2000) + 500;
@@ -86,108 +58,126 @@ export default function AuditionCardGrid({
     }
   };
 
-  const priorityLabel = typeof audition.priority === 'string' 
+  const priorityLabel = typeof audition.priority === 'string'
     ? audition.priority.charAt(0).toUpperCase() + audition.priority.slice(1).toLowerCase()
     : "Medium";
 
-  const statusLabel = typeof audition.status === 'string' 
+  const statusLabel = typeof audition.status === 'string'
     ? audition.status.charAt(0).toUpperCase() + audition.status.slice(1).toLowerCase()
     : "Active";
 
-  const genderLabel = Array.isArray(audition.gender_role) 
-    ? audition.gender_role.map((g: any) => typeof g === 'object' && g !== null ? g.name || '' : g).filter(Boolean).join(", ") 
+  const genderLabel = Array.isArray(audition.gender_role)
+    ? audition.gender_role.map((g: any) => typeof g === 'object' && g !== null ? g.name || '' : g).filter(Boolean).join(", ")
     : audition.gender;
 
   const setSelectedAuditionId = useAuditionStore((state: any) => state.setSelectedAuditionId);
 
+  const statusStyles: Record<string, string> = {
+    Active: "bg-emerald-50 border-emerald-100 text-emerald-700 hover:bg-emerald-100/50",
+    Paused: "bg-amber-50 border-amber-100 text-amber-700 hover:bg-amber-100/50",
+    Draft: "bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100/50",
+    Closed: "bg-rose-50 border-rose-100 text-rose-700 hover:bg-rose-100/50",
+    Archived: "bg-slate-100 border-slate-200 text-slate-600 hover:bg-slate-200/50",
+  };
+
+  const priorityStyles: Record<string, string> = {
+    Critical: "bg-rose-50 border-rose-100 text-rose-700 hover:bg-rose-100/50",
+    High: "bg-rose-50 border-rose-100 text-rose-700 hover:bg-rose-100/50",
+    Medium: "bg-blue-50 border-blue-100 text-blue-700 hover:bg-blue-100/50",
+    Low: "bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100/50",
+  };
+
+  const currentStatusStyle = statusStyles[statusLabel] || statusStyles.Draft;
+  const currentPriorityStyle = priorityStyles[priorityLabel] || priorityStyles.Medium;
+
+  const subdepartmentName = typeof audition.subdepartment === 'object' && audition.subdepartment !== null
+    ? audition.subdepartment.name
+    : audition.subdepartment;
+
   return (
-    <Card className={`group relative transition-all duration-300 hover:shadow-xl rounded-[20px] border border-slate-100 overflow-hidden bg-white ${
-      isSelected ? "ring-2 ring-blue-500" : ""
-    } ${isCrew ? "border-t-4 border-t-slate-900" : "border-t-4 border-t-blue-500"}`}>
-      <CardContent className="p-6">
+    <Card className={`group relative transition-all duration-300 hover:shadow-xl rounded-[20px] border border-slate-200/80 overflow-hidden bg-white ${isSelected ? "ring-2 ring-blue-500" : ""
+      } ${isCrew ? "border-t-4 border-t-slate-900" : "border-t-4 border-t-blue-500"}`}>
+      <CardContent className="p-5 flex flex-col h-full">
         {/* Top Header Row */}
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
-            <Badge className={`px-2.5 py-0.5 rounded-full font-semibold text-[11px] tracking-wider border-none shadow-none ${
-              isCrew ? "bg-slate-100 text-slate-500" : "bg-blue-100 text-blue-600"
-            }`}>
+            <Badge className={`px-2.5 py-0.5 rounded-md font-bold text-[10px] tracking-wider border-none shadow-none uppercase ${isCrew ? "bg-slate-100 text-slate-600" : "bg-blue-50 text-[#1E40AF]"
+              }`}>
               {isCrew ? "CREW" : "CAST"}
             </Badge>
-            <span className="text-[12px] font-semibold text-slate-400 truncate max-w-[120px] uppercase tracking-wide">
-              {audition.subdepartment || audition.role_category_name || "LEAD"}
-            </span>
-            <div className="bg-rose-50 text-rose-600 text-[11px] font-semibold px-2 py-0.5 rounded-full">
-              +{totalApplications > 99 ? "99" : totalApplications}
-            </div>
+            {(subdepartmentName || audition.role_category_name || audition.role_category?.name) && (
+              <span className="text-[12px] font-bold text-slate-400 truncate max-w-[120px] uppercase tracking-wider">
+                {subdepartmentName || audition.role_category_name || audition.role_category?.name}
+              </span>
+            )}
+            {totalApplications > 0 && (
+              <div className="bg-rose-50 text-rose-500 text-[11px] font-bold px-2 py-0.5 rounded-full">
+                +{totalApplications > 99 ? "99" : totalApplications}
+              </div>
+            )}
           </div>
-          <div className="flex items-center gap-1">
-            <button 
-              onClick={onToggleFeatured}
-              className={`p-1.5 rounded-full transition-all hover:scale-110 ${isFeatured ? "text-amber-400" : "text-slate-200"}`}
-            >
-              <Star className="w-5 h-5" fill={isFeatured ? "currentColor" : "none"} strokeWidth={2} />
-            </button>
-            <Checkbox 
-              checked={isSelected} 
-              onCheckedChange={onToggleSelect} 
-              className="w-5 h-5 rounded-md border-slate-200"
+          <div className="flex items-center gap-2">
+            <Checkbox
+              checked={isSelected}
+              onCheckedChange={onToggleSelect}
+              className="w-5 h-5 rounded-md border-slate-200 bg-slate-50/50"
             />
           </div>
         </div>
 
         {/* Title Section */}
         <div className="mb-4">
-          <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-widest mb-1 opacity-70">
+          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1 opacity-70">
             {isCrew ? "POSITION / JOB TITLE" : "ROLE / CHARACTER NAME"}
           </p>
-          <h3 className="text-[20px] font-semibold text-slate-900 leading-tight line-clamp-1">
+          <h3 className="text-[20px] font-bold text-slate-900 leading-tight">
             {audition.title || "Untitled Role"}
           </h3>
         </div>
 
         {/* Feature Tags Row */}
-        <div className="flex flex-wrap gap-2 mb-5">
+        <div className="flex flex-wrap gap-1.5 mb-4">
           {genderLabel && (
-            <div className="border border-slate-100 text-slate-500 px-3 py-1 rounded-lg text-[12px] font-medium">
+            <div className="border border-slate-200 text-slate-500 bg-white px-2.5 py-1 rounded-md text-[12px] font-semibold">
               {genderLabel}
             </div>
           )}
           {(audition.age_from || audition.age_to) && (
-            <div className="border border-slate-100 text-slate-500 px-3 py-1 rounded-lg text-[12px] font-medium">
+            <div className="border border-slate-200 text-slate-500 bg-white px-2.5 py-1 rounded-md text-[12px] font-semibold">
               {audition.age_from || "0"}-{audition.age_to || "100"} yrs
             </div>
           )}
-          <div className="border border-slate-100 text-slate-500 px-3 py-1 rounded-lg text-[12px] font-medium">
+          <div className="border border-slate-200 text-slate-500 bg-white px-2.5 py-1 rounded-md text-[12px] font-semibold">
             {audition.audition_format || "Hybrid"}
           </div>
-          <div className="border border-emerald-100 text-emerald-600 px-3 py-1 rounded-lg text-[12px] font-semibold bg-emerald-50/20">
+          <div className="border border-green-200 text-green-600 bg-green-50/50 px-2.5 py-1 rounded-md text-[12px] font-bold">
             Paid
           </div>
         </div>
 
         {/* Interactive Selectors Row */}
-        <div className="flex items-center gap-3 mb-6">
+        <div className="flex items-center gap-3 mb-5">
           <Select defaultValue={statusLabel}>
-            <SelectTrigger className={`w-fit h-9 px-3 border border-slate-100 rounded-lg font-semibold text-[13px] bg-white text-slate-600 focus:ring-0 [&>svg]:hidden`}>
+            <SelectTrigger className={`w-fit h-9 px-3 border border-emerald-200 rounded-full font-semibold text-[13px] focus:ring-0 [&>svg]:hidden bg-emerald-50 text-emerald-700`}>
               <div className="flex items-center gap-2">
-                {statusLabel === "Active" ? <Play className="w-4 h-4 text-emerald-500 fill-emerald-500" /> : 
-                 statusLabel === "Paused" ? <Pause className="w-4 h-4 text-amber-500 fill-amber-500" /> :
-                 <FileText className="w-4 h-4 text-slate-400" />}
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                 <SelectValue />
+                <ChevronDown className="w-3.5 h-3.5 ml-1 opacity-80" />
               </div>
             </SelectTrigger>
             <SelectContent className="rounded-xl border-slate-100 shadow-xl">
-               <SelectItem value="Active" className="rounded-lg">Active</SelectItem>
-               <SelectItem value="Draft" className="rounded-lg">Draft</SelectItem>
-               <SelectItem value="Paused" className="rounded-lg">Paused</SelectItem>
+              <SelectItem value="Active" className="rounded-lg">Active</SelectItem>
+              <SelectItem value="Draft" className="rounded-lg">Draft</SelectItem>
+              <SelectItem value="Paused" className="rounded-lg">Paused</SelectItem>
             </SelectContent>
           </Select>
 
-          <Select defaultValue={priorityLabel}>
-            <SelectTrigger className={`w-fit h-9 px-3 border border-slate-100 rounded-lg font-semibold text-[13px] bg-white text-slate-600 focus:ring-0 [&>svg]:hidden`}>
+          {/* <Select defaultValue={priorityLabel}>
+            <SelectTrigger className={`w-fit h-9 px-3 border border-rose-200 rounded-full font-semibold text-[13px] focus:ring-0 [&>svg]:hidden bg-rose-50 text-rose-700`}>
               <div className="flex items-center gap-2">
-                {priorityLabel === "High" ? <AlertCircle className="w-4 h-4 text-rose-500" /> : <TrendingUp className="w-4 h-4 text-blue-500" />}
+                <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
                 <SelectValue />
+                <ChevronDown className="w-3.5 h-3.5 ml-1 opacity-80" />
               </div>
             </SelectTrigger>
             <SelectContent className="rounded-xl border-slate-100 shadow-xl">
@@ -195,59 +185,70 @@ export default function AuditionCardGrid({
                <SelectItem value="Medium" className="rounded-lg">Medium</SelectItem>
                <SelectItem value="Low" className="rounded-lg">Low</SelectItem>
             </SelectContent>
-          </Select>
+          </Select> */}
         </div>
 
         {/* Information Table */}
-        <div className="space-y-3 mb-6 text-[14px]">
+        <div className="space-y-2.5 mb-5 text-[14px]">
           <div className="flex justify-between items-center">
-            <span className="text-slate-400 font-medium font-normal">Location</span>
-            <span className="text-slate-900 font-semibold">{audition.audition_city || audition.shooting_city || "TBD"}</span>
+            <span className="text-slate-400 font-medium">Location</span>
+            <span className="text-slate-900 font-bold">
+              {(() => {
+                const city = audition.audition_city || audition.city_audition || audition.shooting_city || audition.city_shooting;
+                if (typeof city === "object" && city !== null) {
+                  return city.name || "TBD";
+                }
+                return city || "TBD";
+              })()}
+            </span>
           </div>
           <div className="flex justify-between items-center">
-            <span className="text-slate-400 font-medium font-normal">Compensation</span>
-            <span className="text-slate-900 font-semibold">
+            <span className="text-slate-400 font-medium">Compensation</span>
+            <span className="text-slate-900 font-bold">
               {audition.compensation || (audition.payment?.total_amount ? `₹${Number(audition.payment.total_amount).toLocaleString('en-IN')}` : "Negotiable")}
             </span>
           </div>
           <div className="flex justify-between items-center">
-            <span className="text-slate-400 font-medium font-normal">Audition Start</span>
-            <span className="text-emerald-500 font-semibold">{formatDate(audition.audition_date || audition.audition_start_date)}</span>
+            <span className="text-slate-400 font-medium">Audition Start</span>
+            <span className="text-emerald-600 font-bold">{formatDate(audition.audition_date || audition.audition_start_date)}</span>
           </div>
           <div className="flex justify-between items-center">
-            <span className="text-slate-400 font-medium font-normal">Created On</span>
-            <span className="text-slate-400 font-medium opacity-70">{formatDate(audition.created_at)}</span>
+            <span className="text-slate-400 font-medium">Created On</span>
+            <span className="text-slate-900 font-bold">{formatDate(audition.created_at || new Date().toISOString())}</span>
           </div>
           <div className="flex justify-between items-center">
-            <span className="text-slate-400 font-medium font-normal">Application Deadline</span>
-            <span className="text-blue-500 font-semibold">{formatDate(audition.audition_end_date)}</span>
+            <span className="text-blue-600 font-bold">Application Deadline</span>
+            <span className="text-blue-600 font-bold">{formatDate(audition.audition_end_date)}</span>
           </div>
           <div className="flex justify-between items-center">
-            <span className="text-slate-400 font-medium font-normal">Shooting Period</span>
-            <span className="text-slate-500 font-medium text-[12px]">
-              {audition.shooting_start_date ? `${formatDate(audition.shooting_start_date)} - ${formatDate(audition.shooting_end_date)}` : "TBD"}
+            <span className="text-slate-400 font-medium">Shooting Period</span>
+            <span className="text-slate-900 font-bold">
+              {audition.shooting_start_date && audition.shooting_end_date
+                ? `${new Date(audition.shooting_start_date).toISOString().split('T')[0]} to ${new Date(audition.shooting_end_date).toISOString().split('T')[0]}`
+                : "TBD"
+              }
             </span>
           </div>
         </div>
 
         {/* Stats Section */}
-        <div className="grid grid-cols-3 gap-3 mb-6">
-          <div className="bg-slate-50/50 rounded-xl py-3 text-center border border-slate-100">
-            <div className="text-blue-500 text-[18px] font-semibold mb-0.5">{totalApplications}</div>
-            <div className="text-slate-400 text-[9px] font-semibold uppercase tracking-wider">Applied</div>
+        <div className="grid grid-cols-3 gap-3 mb-5 mt-auto">
+          <div className="bg-blue-50/30 rounded-2xl py-3 text-center border border-blue-100/60">
+            <div className="text-blue-600 text-[20px] font-extrabold mb-0.5">{totalApplications}</div>
+            <div className="text-slate-400 text-[10px] font-bold uppercase tracking-wider">Applied</div>
           </div>
-          <div className="bg-slate-50/50 rounded-xl py-3 text-center border border-slate-100">
-            <div className="text-emerald-500 text-[18px] font-semibold mb-0.5">{shortlisted}</div>
-            <div className="text-slate-400 text-[9px] font-semibold uppercase tracking-wider">Shortlisted</div>
+          <div className="bg-emerald-50/30 rounded-2xl py-3 text-center border border-emerald-100/60">
+            <div className="text-emerald-600 text-[20px] font-extrabold mb-0.5">{shortlisted}</div>
+            <div className="text-slate-400 text-[10px] font-bold uppercase tracking-wider">Shortlisted</div>
           </div>
-          <div className="bg-slate-50/50 rounded-xl py-3 text-center border border-slate-100">
-            <div className="text-slate-400 text-[18px] font-semibold mb-0.5">{views}</div>
-            <div className="text-slate-400 text-[9px] font-semibold uppercase tracking-wider">Views</div>
+          <div className="bg-slate-50/50 rounded-2xl py-3 text-center border border-slate-100/80">
+            <div className="text-slate-600 text-[20px] font-extrabold mb-0.5">{views}</div>
+            <div className="text-slate-400 text-[10px] font-bold uppercase tracking-wider">Views</div>
           </div>
         </div>
 
         {/* Card Footer Actions */}
-        <div className="flex gap-3 mt-auto">
+        <div className="flex gap-3">
           <Button
             onClick={() => {
               setAuditionTab("pipeline");
@@ -255,20 +256,22 @@ export default function AuditionCardGrid({
               const { setSelectedRoleType } = useAuditionStore.getState();
               setSelectedRoleType(isCrew ? "crew" : "cast");
             }}
-            className="flex-1 bg-blue-500 hover:bg-blue-600 text-white font-semibold h-11 rounded-lg text-[14px] shadow-none"
+            className="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold h-11 rounded-xl text-[14px] shadow-none flex items-center justify-center transition-colors"
           >
-            Pipeline
+            <ExternalLink className="w-4 h-4 mr-2" />
+            Go To Pipeline
           </Button>
 
           <QuickActions
             setAuditionTab={setAuditionTab}
             audition={audition.id}
+            auditionName={audition.title}
             setDeadline={setDeadline}
             setViewMode={setViewMode}
             trigger={
               <Button
                 variant="outline"
-                className="w-full border-slate-200 text-slate-800 font-semibold h-11 rounded-lg text-[14px] hover:bg-slate-50"
+                className="w-full border-slate-200 text-slate-800 font-bold h-11 rounded-xl text-[14px] hover:bg-slate-50 transition-colors"
               >
                 Actions
               </Button>

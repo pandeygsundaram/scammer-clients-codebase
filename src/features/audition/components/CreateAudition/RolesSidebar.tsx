@@ -21,7 +21,24 @@ export default function RolesSidebar({
   onDelete,
   onDuplicate,
   onPublish,
+  pagination,
+  onPageChange,
+  characterTypes = [],
 }: any) {
+  const getCategoryName = (categoryId: string) => {
+    if (!categoryId) return "";
+    if (categoryId === "cast_actor") return "";
+    if (Array.isArray(characterTypes)) {
+      for (const parent of characterTypes) {
+        if (parent.id === categoryId) return parent.name;
+        if (Array.isArray(parent.children)) {
+          const child = parent.children.find((c: any) => c.id === categoryId);
+          if (child) return child.name;
+        }
+      }
+    }
+    return "";
+  };
   return (
     <Card className="shadow-sm sticky top-6">
       <CardHeader className="border-b bg-slate-50 text-center pb-4">
@@ -89,12 +106,12 @@ export default function RolesSidebar({
                             <span className="text-xs font-mono text-muted-foreground">#{index + 1}</span>
                           </div>
                           <h4 className="font-bold">
-                            {role.title || (isCast ? role.characterName : role.position)}
+                            {role.title || (isCast ? role.characterName : (role.positionName || role.position))}
                           </h4>
                           {isCast && (
                             <p className="text-xs text-muted-foreground mt-0.5">
                               {[
-                                role.role_category || role.roleType,
+                                getCategoryName(role.role_category),
                                 role.gender_name,
                                 (role.ageRangeMin || role.ageRangeMax) ? `${role.ageRangeMin || '?'} - ${role.ageRangeMax || '?'} yrs` : null
                               ].filter(Boolean).join(' • ')}
@@ -103,8 +120,20 @@ export default function RolesSidebar({
                           {isCrew && (
                             <p className="text-xs text-muted-foreground mt-0.5">
                               {[
-                                role.department,
-                                role.yearsExperience
+                                role.departmentName || role.department,
+                                (() => {
+                                  if (!role.yearsExperience) return "";
+                                  const EXPERIENCE_LEVEL: Record<string, string> = {
+                                    entry_level: "Entry Level / Fresher",
+                                    "0_1_years": "0–1 Years",
+                                    "1_3_years": "1–3 Years",
+                                    "3_5_years": "3–5 Years",
+                                    "5_10_years": "5–10 Years",
+                                    "10_plus_years": "10+ Years",
+                                    expert_master_level: "Expert / Master Level",
+                                  };
+                                  return EXPERIENCE_LEVEL[role.yearsExperience] || role.yearsExperience;
+                                })()
                               ].filter(Boolean).join(' • ')}
                               {role.numberOfOpenings && role.numberOfOpenings > 1 && (
                                 <span className="ml-1 text-orange-600 font-semibold">
@@ -134,14 +163,14 @@ export default function RolesSidebar({
                           <Edit className="w-3 h-3 mr-1" />
                           Edit
                         </Button>
-                        <Button 
+                        {/* <Button 
                           variant="outline" 
                           size="sm"
                           onClick={() => onDuplicate(role)}
                           className="h-8"
                         >
                           <Copy className="w-3 h-3" />
-                        </Button>
+                        </Button> */}
                         <Button 
                           variant="outline" 
                           size="sm"
@@ -157,6 +186,32 @@ export default function RolesSidebar({
                 })}
               </div>
             </ScrollArea>
+
+            {pagination && pagination.totalPages > 1 && (
+              <div className="flex items-center justify-between py-2.5 border-t border-b mt-3 text-xs">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => onPageChange(pagination.page - 1)}
+                  disabled={!pagination.hasPrev}
+                  className="h-8 py-1 px-2.5 font-semibold text-slate-700 hover:bg-slate-50 transition"
+                >
+                  ← Prev
+                </Button>
+                <span className="font-semibold text-slate-500">
+                  Page {pagination.page} of {pagination.totalPages}
+                </span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => onPageChange(pagination.page + 1)}
+                  disabled={!pagination.hasNext}
+                  className="h-8 py-1 px-2.5 font-semibold text-slate-700 hover:bg-slate-50 transition"
+                >
+                  Next →
+                </Button>
+              </div>
+            )}
 
             <Separator className="my-4" />
 
