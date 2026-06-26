@@ -306,7 +306,7 @@ export function DocsWorkspace({ screenplayId }: { screenplayId: string }) {
           disabled={!selectedDoc}
           className="flex items-center gap-1.5 disabled:cursor-default"
         >
-          <span className="text-sm font-medium text-gray-900 underline decoration-gray-300 underline-offset-4">
+          <span className="text-lg font-medium text-gray-900 underline decoration-gray-300 underline-offset-4">
             {selectedDoc ? selectedDoc.title : "Document name"}
           </span>
           {selectedDoc ? (

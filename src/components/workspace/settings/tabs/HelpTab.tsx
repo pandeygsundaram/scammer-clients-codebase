@@ -37,9 +37,9 @@ export default function HelpTab() {
 
         {/* Priority Support */}
         <div className="bg-white border border-zinc-200 shadow-sm rounded-xl flex flex-col overflow-hidden">
-          <div className="px-6 pt-6 pb-4 border-b border-zinc-100 bg-zinc-50/50">
-            <h3 className="text-xl font-bold text-zinc-900">Priority Support</h3>
-            <p className="text-sm text-zinc-500 mt-0.5">Direct line to our dedicated agency support team.</p>
+          <div className="px-6 pt-6 pb-4 border-b border-zinc-100 bg-zinc-50/50 space-y-1">
+            <h3 className="settings-section-heading">Priority Support</h3>
+            <p className="settings-section-subheading">Direct line to our dedicated agency support team.</p>
           </div>
           <div className="flex-1 px-3 py-4 space-y-1">
             {([
@@ -65,9 +65,9 @@ export default function HelpTab() {
 
         {/* Knowledge Base */}
         <div className="bg-white border border-zinc-200 shadow-sm rounded-xl overflow-hidden">
-          <div className="px-6 pt-6 pb-4 border-b border-zinc-100 bg-zinc-50/50">
-            <h3 className="text-xl font-bold text-zinc-900">Knowledge Base</h3>
-            <p className="text-sm text-zinc-500 mt-0.5">Quick answers to common questions.</p>
+          <div className="px-6 pt-6 pb-4 border-b border-zinc-100 bg-zinc-50/50 space-y-1">
+            <h3 className="settings-section-heading">Knowledge Base</h3>
+            <p className="settings-section-subheading">Quick answers to common questions.</p>
           </div>
           <div className="px-6 pt-5 pb-6 space-y-4">
             <div className="relative">

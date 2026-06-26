@@ -122,12 +122,12 @@ export default function EditSceneModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onMouseDown={onClose}>
       <div
-        className="bg-white rounded-2xl shadow-2xl w-[520px] mx-4 relative max-h-[92vh] flex flex-col"
+        className="bg-white rounded-2xl shadow-2xl w-[600px] mx-4 relative max-h-[92vh] flex flex-col"
         onMouseDown={e => e.stopPropagation()}
       >
         {/* ── Sticky fixed header ── */}
-        <div className="sticky top-0 z-10 bg-white rounded-t-2xl px-6 pt-5 pb-4 border-b border-gray-100 shrink-0">
-          <button onClick={onClose} className="absolute top-4 right-4 p-1 rounded hover:bg-gray-100 text-gray-400">
+        <div className="sticky top-0 z-10 bg-white rounded-t-2xl pt-8 pr-12 pb-4 pl-12 border-b border-gray-100 shrink-0">
+          <button onClick={onClose} className="absolute top-8 right-12 p-1 rounded hover:bg-gray-100 text-gray-400">
             <X className="w-4 h-4" />
           </button>
 
@@ -137,32 +137,36 @@ export default function EditSceneModal({
           </div>
 
           {sceneLabel && (
-            <div className="mt-1 mb-3">
+            <div className="mt-1">
               <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-0.5">Scene Description</p>
               <p className="text-base font-bold text-gray-900 uppercase">{sceneLabel}</p>
             </div>
           )}
-
-          {/* Scene #, I/E, D/N — read-only, always visible */}
-          <div className="grid grid-cols-3 gap-3">
-            <div>
-              <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Scene #</label>
-              <div className="w-full border border-gray-100 bg-gray-50 rounded-lg px-3 py-2 text-sm text-gray-700 select-none">{sceneNum || '—'}</div>
-            </div>
-            <div>
-              <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">I/E</label>
-              <div className="w-full border border-gray-100 bg-gray-50 rounded-lg px-3 py-2 text-sm text-gray-700 select-none">{heading || '—'}</div>
-            </div>
-            <div>
-              <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">D/N</label>
-              <div className="w-full border border-gray-100 bg-gray-50 rounded-lg px-3 py-2 text-sm text-gray-700 select-none">{tod || '—'}</div>
-            </div>
-          </div>
         </div>
 
         {/* ── Scrollable body ── */}
-        <div className="overflow-y-auto scroll-smooth px-6 py-5 flex-1">
+        <div className="overflow-y-auto scroll-smooth px-12 pt-6 pb-6 flex-1">
         <div className="space-y-5">
+
+          {/* Scene No., INT/EXT, DAY/NIGHT */}
+          <div className="grid grid-cols-3 gap-6">
+            <div>
+              <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-2">Scene No. #</label>
+              <div className="w-full border-b border-gray-200 py-2 text-sm text-gray-800 select-none">{sceneNum || '—'}</div>
+            </div>
+            <div>
+              <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-2">INT/EXT</label>
+              <div className="w-full border-b border-gray-200 py-2 text-sm text-gray-800 select-none">{heading || '—'}</div>
+            </div>
+            <div>
+              <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-2">Day/Night</label>
+              <div className="w-full flex items-center justify-between border-b border-gray-200 py-2 text-sm text-gray-800 select-none">
+                <span>{tod || '—'}</span>
+                <ChevronDown className="w-4 h-4 text-gray-400 shrink-0" />
+              </div>
+            </div>
+          </div>
+
           {/* Cast ID */}
           <div className="relative">
             <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Cast ID</label>
@@ -170,7 +174,7 @@ export default function EditSceneModal({
             <button
               type="button"
               onClick={() => { setCastDropOpen(o => !o); setLocDropOpen(false); setShowAddLocation(false); }}
-              className="w-full flex items-center justify-between border border-gray-200 rounded-lg px-3 py-2 text-sm text-left min-h-[38px]"
+              className="w-full flex items-center justify-between border-b border-gray-200 py-2 text-sm text-left min-h-[38px]"
             >
               <div className="flex flex-wrap gap-1">
                 {selectedCastIds.length === 0 ? (
@@ -419,34 +423,37 @@ export default function EditSceneModal({
 
           {/* Set Name */}
           <div>
-            <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Set Name <span className="normal-case font-normal text-gray-400">(optional)</span></label>
-            <div className="relative">
-              <input
-                type="text"
-                value={sceneDesc}
-                onChange={e => setSceneDesc(e.target.value)}
-                placeholder="Assign Set name..."
-                className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-300"
-              />
-            </div>
+            <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-2">Set Name <span className="normal-case font-normal text-gray-400">(optional)</span></label>
+            <input
+              type="text"
+              value={sceneDesc}
+              onChange={e => setSceneDesc(e.target.value)}
+              placeholder="Assign Set, Studios name..."
+              className="w-full border-b border-gray-200 py-2 text-sm outline-none placeholder:text-gray-300 bg-transparent"
+            />
           </div>
 
           {/* Note */}
           <div>
-            <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Note</label>
-            <textarea
-              value={note}
-              onChange={e => setNote(e.target.value)}
-              placeholder="Enter scene notes..."
-              rows={3}
-              className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-300 resize-none"
-            />
+            <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-2">Note</label>
+            <div className="relative">
+              <textarea
+                value={note}
+                onChange={e => setNote(e.target.value)}
+                placeholder="Enter scene notes..."
+                rows={3}
+                className="w-full border-b border-gray-200 py-2 pr-7 text-sm outline-none placeholder:text-gray-300 bg-transparent resize-none"
+              />
+              <svg className="absolute right-0 bottom-3 w-4 h-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+              </svg>
+            </div>
           </div>
         </div>
         </div>{/* end scrollable body */}
 
         {/* Sticky footer */}
-        <div className="sticky bottom-0 bg-white rounded-b-2xl px-6 py-4 border-t border-gray-100 shrink-0">
+        <div className="sticky bottom-0 bg-white rounded-b-2xl h-[100px] pt-4 pr-12 pb-8 pl-12 border-t border-gray-100 shrink-0">
           <div className="flex gap-3">
             <Button variant="outline" className="flex-1 uppercase tracking-wide" onClick={onClose}>Cancel</Button>
             <Button variant="brand" className="flex-1 uppercase tracking-wide" onClick={handleSave} disabled={saving}>

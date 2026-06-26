@@ -94,6 +94,11 @@ export default async function ScriptTagPage({
         nextBreakdownId={nextBreakdown?.id}
         location={breakdownLocation}
         castMembers={breakdownCasts}
+        allBreakdowns={(allBreakdowns as any[]).map((b: { id: string; scene_number: number; scene_label: string | null }) => ({
+          id: b.id,
+          sceneNumber: b.scene_number,
+          sceneLabel: b.scene_label,
+        }))}
       />
     </>
   );

@@ -296,7 +296,9 @@ export function mapBackendToCrewForm(
     software_experience: (api.skills?.software_experience ?? []).map(
       (s) => s.id,
     ),
+    other_software: api.skills?.other_software ?? "",
     equipments: (api.equipments?.equipments ?? []).map((e) => e.id),
+    other_equipments: api.equipments?.other_equipments ?? "",
     certification: {
       certification: Array.isArray(certs?.certification)
         ? (certs.certification as string[])

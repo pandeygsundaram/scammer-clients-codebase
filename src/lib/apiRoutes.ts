@@ -184,6 +184,9 @@ export const DJANGO_BREAKDOWN = {
   assignCasts: (breakdownId: string) => `${DJANGO_BASE}/api/breakdown/${breakdownId}/cast/assign/`,
   tagAllMentions: () => `${DJANGO_BASE}/api/breakdown/tag-all-mentions/`,
   elementCastList: (screenplayId: string) => `${DJANGO_BASE}/api/breakdown/element-cast-list/?screenplay=${screenplayId}`,
+  userListing: (screenplayId: string, userType?: string) => `${DJANGO_BASE}/api/breakdown/user-listing/?screenplay=${screenplayId}${userType ? `&user_type=${userType}` : ''}`,
+  moveElement: () => `${DJANGO_BASE}/api/breakdown/move-element/`,
+  connectElementToTalent: () => `${DJANGO_BASE}/api/breakdown/connect-element-to-talent/`,
 
   // Breakdown operations
   createFromScreenplay: () => `${DJANGO_BASE}/api/breakdown/create-from-screenplay/`,
@@ -224,7 +227,15 @@ export const DJANGO_BREAKDOWN = {
   updateElementNotes: (elementId: string) => `${DJANGO_BASE}/api/breakdown/elements/${elementId}/notes/`,
   deleteElements: () => `${DJANGO_BASE}/api/breakdown/elements/delete-multiple/`,
   deleteElementTags: () => `${DJANGO_BASE}/api/breakdown/elements/delete-tags/`,
-  elementsWithScenes: (screenplayId: string) => `${DJANGO_BASE}/api/breakdown/elements-with-scenes/${screenplayId}/`,
+  allElementListing: (screenplayId: string, params?: { search?: string; page?: number; category?: string; breakdown_id?: string }) => {
+    const q = new URLSearchParams({ screenplay: screenplayId });
+    if (params?.search) q.set('search', params.search);
+    if (params?.page) q.set('page', String(params.page));
+    if (params?.category) q.set('category', params.category);
+    if (params?.breakdown_id) q.set('breakdown_id', params.breakdown_id);
+    return `${DJANGO_BASE}/api/breakdown/all-element-listing/?${q.toString()}`;
+  },
+  subdepartmentList: () => `${DJANGO_BASE}/api/subdepartment-list?paginate=false`,
 
   // Tag operations
   tagsByElement: (elementId: string) => `${DJANGO_BASE}/api/breakdown/tags/by-element/${elementId}/`,
@@ -316,10 +327,12 @@ export const DJANGO_STRIPBOARD = {
   agencyListing: () => `${DJANGO_BASE}/api/accounts/agency-listing/`,
   stripboardRental: () => `${DJANGO_BASE}/api/stripboard/striboard-rental/`,
   stripboardRentalDelete: (id: string) => `${DJANGO_BASE}/api/stripboard/striboard-rental/?id=${id}`,
+  stripboardRentalItemDelete: (id: string) => `${DJANGO_BASE}/api/stripboard/rental/item/delete/?id=${id}`,
   locationDelete: (callsheetId: string, locationId: string, source: string) =>
     `${DJANGO_BASE}/api/stripboard/stripboard-location/?callsheet_id=${callsheetId}&location_id=${locationId}&source=${source}`,
   stripboardAttachment: () => `${DJANGO_BASE}/api/stripboard/striboard-attachment/`,
   stripboardDepartments: () => `${DJANGO_BASE}/api/stripboard/striboard-departments/`,
+  stripboardDepartmentsDeleteFile: () => `${DJANGO_BASE}/api/stripboard/striboard-departments/delete/`,
 
   // Tracking
   track: () => `${DJANGO_BASE}/api/stripboard/track-stripboards/`,

@@ -257,11 +257,31 @@ export function BasicInfoSection({
                 onChange={(e) => handleUserChange("full_name", e.target.value)}
               />
 
-              {/* Stage / Screen Name — with a "Same as Legal name" toggle
-                  that mirrors the legal full name into this field. */}
+              {/* Stage / Screen Name — the "Same as Legal name" toggle sits
+                  inline at the right end of the field label (mirrors the
+                  legal full name into this field), so no extra row below. */}
               <div>
+                <div className="flex items-center justify-between gap-2 mb-1.5">
+                  <label
+                    htmlFor="stage-screen-name"
+                    className="text-sm font-semibold text-zinc-700"
+                  >
+                    Stage / Screen Name
+                  </label>
+                  <label className="flex items-center gap-2 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={sameAsLegal}
+                      onChange={(e) => toggleSameAsLegal(e.target.checked)}
+                      className="h-4 w-4 rounded border-zinc-300 accent-[#2D6BE3] cursor-pointer"
+                    />
+                    <span className="text-xs font-medium text-zinc-600">
+                      Same as Legal name
+                    </span>
+                  </label>
+                </div>
                 <TextField
-                  label="Stage / Screen Name"
+                  id="stage-screen-name"
                   placeholder="Professional name (if different)"
                   value={formData.screen_name}
                   maxLength={18}
@@ -269,17 +289,6 @@ export function BasicInfoSection({
                   disabled={sameAsLegal}
                   helperText="Maximum 18 characters"
                 />
-                <label className="mt-2 flex items-center gap-2 cursor-pointer select-none w-fit">
-                  <input
-                    type="checkbox"
-                    checked={sameAsLegal}
-                    onChange={(e) => toggleSameAsLegal(e.target.checked)}
-                    className="h-4 w-4 rounded border-zinc-300 accent-[#2D6BE3] cursor-pointer"
-                  />
-                  <span className="text-xs font-medium text-zinc-600">
-                    Same as Legal name
-                  </span>
-                </label>
               </div>
 
               {/* Department — selected during onboarding, read-only here. */}
