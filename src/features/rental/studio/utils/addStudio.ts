@@ -947,7 +947,7 @@ export const buildFormData = (data: any, serviceFields: any, isEdit = false): Fo
   data.gst !== null && formData.append("rental_item[campaign_tax]", data.gst);
   formData.append("response_time", data.responseTime);
   formData.append("established_year", data.establishedYear);
-  formData.append("map_link", data.mapLink || "");
+  formData.append("rental_item[map_link]", data.mapLink || "");
 
   // 🟡 Arrays — persist enabled service subtypes alongside workflow integrations
   const allTags = [
