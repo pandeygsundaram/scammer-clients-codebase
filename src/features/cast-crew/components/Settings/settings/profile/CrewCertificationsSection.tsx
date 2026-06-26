@@ -6,7 +6,6 @@ import { Separator } from "@/components/ui/separator";
 import { Button } from "@/components/ui/button";
 import { ChevronDown, Plus, ScrollText, X } from "lucide-react";
 import { StatusBadge } from "@/features/cast-crew/custom-ui/StatusBadge";
-import { SelectField } from "@/features/cast-crew/custom-ui/SelectField";
 import type { CrewProfileFormData } from "@/features/cast-crew/types/crewProfile";
 import { cn } from "@/lib/utils";
 
@@ -14,20 +13,6 @@ interface Props {
   formData: CrewProfileFormData;
   onFormDataChange: (data: Partial<CrewProfileFormData>) => void;
 }
-
-// Enum ids match the Swagger contract verbatim (see
-// docs/backend-api-gaps.md §9.5).
-const LICENSE_OPTIONS = [
-  { id: "yes_valid", name: "Yes - Valid" },
-  { id: "yes_heavy_vehicle", name: "Yes - Including heavy vehicles" },
-  { id: "no", name: "No" },
-];
-
-const PASSPORT_OPTIONS = [
-  { id: "yes_valid", name: "Yes - Valid" },
-  { id: "yes_expired", name: "Yes - Expired" },
-  { id: "no", name: "No" },
-];
 
 export function CrewCertificationsSection({
   formData,
@@ -37,8 +22,6 @@ export function CrewCertificationsSection({
   const [newCertification, setNewCertification] = useState("");
 
   const certifications = formData.certification?.certification ?? [];
-  const license = formData.certification?.license ?? "";
-  const passport = formData.certification?.passport ?? "";
 
   const addCertification = () => {
     const name = newCertification.trim();
@@ -63,15 +46,6 @@ export function CrewCertificationsSection({
     });
   };
 
-  const updateField = (field: "license" | "passport", value: string) => {
-    onFormDataChange({
-      certification: {
-        ...formData.certification,
-        [field]: value,
-      },
-    });
-  };
-
   const handleAddKey = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter") {
       e.preventDefault();
@@ -80,10 +54,10 @@ export function CrewCertificationsSection({
   };
 
   // Section is "Completed" once the user has added at least one
-  // certification chip OR picked License OR Passport.
+  // certification chip.
   const isCompleted = useMemo(
-    () => certifications.length > 0 || !!license || !!passport,
-    [certifications.length, license, passport],
+    () => certifications.length > 0,
+    [certifications.length],
   );
 
   return (
@@ -127,13 +101,14 @@ export function CrewCertificationsSection({
                     // zinc close button that flips red on hover.
                     <span
                       key={cert}
-                      className="inline-flex items-center pl-3 pr-2 py-1.5 bg-white border border-zinc-200 rounded-lg text-sm shadow-sm group hover:border-zinc-300 transition-colors"
+                      className="inline-flex items-center gap-2 pl-3 pr-2 py-1.5 bg-white border border-zinc-200 rounded-lg text-sm shadow-sm group hover:border-zinc-300 transition-colors"
                     >
                       <span className="font-medium text-zinc-900">{cert}</span>
+                      <span className="text-zinc-200">|</span>
                       <button
                         type="button"
                         onClick={() => removeCertification(cert)}
-                        className="ml-2 p-0.5 text-zinc-400 hover:text-red-600 hover:bg-red-50 rounded-full transition-colors"
+                        className="p-0.5 text-zinc-400 hover:text-red-600 hover:bg-red-50 rounded-full transition-colors"
                         aria-label={`Remove ${cert}`}
                       >
                         <X className="w-3.5 h-3.5" />
@@ -162,24 +137,6 @@ export function CrewCertificationsSection({
                   <Plus className="w-4 h-4" />
                 </Button>
               </div>
-            </div>
-
-            {/* Driving License + Passport (2 cols) */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-6">
-              <SelectField
-                label="Driving License"
-                options={LICENSE_OPTIONS}
-                value={license}
-                onValueChange={(value) => updateField("license", value)}
-                placeholder="Select"
-              />
-              <SelectField
-                label="Passport"
-                options={PASSPORT_OPTIONS}
-                value={passport}
-                onValueChange={(value) => updateField("passport", value)}
-                placeholder="Select"
-              />
             </div>
           </div>
         </>

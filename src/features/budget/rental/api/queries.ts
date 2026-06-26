@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { addToBudget, getAssetsDetails } from ".";
+import { addToBudget, getAssetsDetails, getAgencyPortfolio } from ".";
 import { useBudgetStore } from "@/store/useBudgetStore";
 import { useSelectedMovieId } from "@/hooks/useSelectedMovieId";
 
@@ -61,5 +61,14 @@ export const useAddToBudget = () => {
       // future code hangs a query off this key.
       queryClient.invalidateQueries({ queryKey: ["budget-details"] });
     },
+  });
+};
+
+export const useAgencyPortfolio = (agencyId: string) => {
+  return useQuery({
+    queryKey: ["agency-portfolio", agencyId],
+    queryFn: () => getAgencyPortfolio(agencyId),
+    enabled: !!agencyId,
+    select: (res) => res?.data || res,
   });
 };

@@ -92,9 +92,39 @@ const FEATURE_LABELS: Record<string, string> = {
   advanced_analytics:       'Advanced Analytics Dashboard',
   custom_roles:             'Custom User Roles & Permissions',
   gst_invoicing:            'GST Compliant Invoicing',
+  inventory_management:     'Inventory Management',
+  team_management:          'Team Management',
+  project_management:       'Project Management',
 };
 function featureLabel(code: string): string {
   return FEATURE_LABELS[code] ?? code.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+}
+
+const LIMIT_LABELS: Record<string, string> = {
+  inventory_limit: 'Inventory Limit',
+  user_limit:      'User Limit',
+};
+function limitLabel(key: string): string {
+  return LIMIT_LABELS[key] ?? key.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+}
+
+/** Render included items from subscription.included array */
+function IncludedList({ items }: { items: import('@/lib/api/services/accountService').SubscriptionIncludedItem[] }) {
+  if (!items.length) return <p className="text-xs text-zinc-400">No details available.</p>;
+  return (
+    <ul className="space-y-2.5 overflow-y-auto max-h-[160px] pr-1">
+      {items.map((item, i) => (
+        <li key={i} className="flex items-start gap-2.5 text-sm text-zinc-600">
+          <CheckCircle2 className="w-4 h-4 text-[#007FFF] shrink-0 mt-0.5" />
+          <span className="leading-tight">
+            {item.type === 'limit'
+              ? `${limitLabel(item.key)}: ${item.value}`
+              : featureLabel(item.code)}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 // ─── BillingTab ───────────────────────────────────────────────────────────────
@@ -116,6 +146,7 @@ export default function BillingTab() {
 
   // ── Section 3: Billing Details ────────────────────────────────────────────
   // Form fields for billing details
+  const [accountHolderName, setAccountHolderName] = useState('');
   const [companyName, setCompanyName] = useState('');
   const [gstinTaxId, setGstinTaxId] = useState('');
   const [billingEmail, setBillingEmail] = useState('');
@@ -141,6 +172,7 @@ export default function BillingTab() {
       const bd = billingData.billing_details;
       
       // Map billing_details fields to form fields
+      setAccountHolderName(bd.account_holder_name ?? '');
       setCompanyName(bd.billing_name ?? '');
       setGstinTaxId(bd.gst_number ?? '');
       setBillingEmail(bd.billing_email ?? '');
@@ -202,6 +234,7 @@ export default function BillingTab() {
       city: city.trim(),
       pincode: postalCode.trim(),
       state: stateName.trim(),
+      accountHolderName: accountHolderName.trim(),
       // Preserve hidden fields
       isGstVerified: _isGstVerified,
       tdsType: _tdsType,
@@ -217,6 +250,7 @@ export default function BillingTab() {
           const bd = updatedData.billing_details;
           
           // Only update if value exists in response, otherwise keep current form value
+          if (bd.account_holder_name !== undefined && bd.account_holder_name !== null) setAccountHolderName(bd.account_holder_name);
           if (bd.billing_name !== undefined && bd.billing_name !== null) setCompanyName(bd.billing_name);
           if (bd.gst_number !== undefined && bd.gst_number !== null) setGstinTaxId(bd.gst_number);
           if (bd.billing_email !== undefined && bd.billing_email !== null) setBillingEmail(bd.billing_email);
@@ -271,8 +305,8 @@ export default function BillingTab() {
         <div className="px-6 pt-5 pb-5 border-b border-zinc-100">
           <div className="flex justify-between items-center">
             <div className="space-y-1">
-              <h3 className="text-base font-semibold text-zinc-900">Subscription &amp; Billing</h3>
-              <p className="text-sm text-zinc-500">Manage your plan, billing details and invoices.</p>
+              <h3 className="settings-section-heading">Subscription &amp; Billing</h3>
+              <p className="settings-section-subheading">Manage your plan, billing details and invoices.</p>
             </div>
             {subscription && (
               <div className={cn(
@@ -322,16 +356,9 @@ export default function BillingTab() {
                     </div>
                     <div className="p-6 md:py-8 w-full md:w-[380px] bg-zinc-50/80 border-t md:border-t-0 md:border-l border-zinc-100 flex flex-col justify-center">
                       <div className="flex items-center justify-between mb-4">
-                        <h4 className="text-sm font-semibold text-zinc-900">What&paos;s included in trial</h4>
+                        <h4 className="text-sm font-semibold text-zinc-900">What&apos;s included in trial</h4>
                       </div>
-                      <ul className="space-y-3">
-                        {['Branded Portfolio', 'Booking Inquiries', 'Order Management', 'Invoice Automation', 'Smart Calendar'].map((benefit, i) => (
-                          <li key={i} className="flex items-start gap-2.5 text-sm text-zinc-600">
-                            <CheckCircle2 className="w-4 h-4 text-[#007FFF] shrink-0 mt-0.5" />
-                            <span className="leading-tight">{benefit}</span>
-                          </li>
-                        ))}
-                      </ul>
+                      <IncludedList items={subscription.included ?? []} />
                     </div>
                   </div>
                 );
@@ -395,14 +422,7 @@ export default function BillingTab() {
                       <h4 className="text-sm font-semibold text-zinc-900">Included in {subscription.plan!.name}</h4>
                       <button className="text-xs text-[#007FFF] hover:text-[#0066CC] font-medium">Full comparison</button>
                     </div>
-                    <ul className="space-y-3">
-                      {subscription.features.slice(0, 5).map((f, i) => (
-                        <li key={i} className="flex items-start gap-2.5 text-sm text-zinc-600">
-                          <CheckCircle2 className="w-4 h-4 text-[#007FFF] shrink-0 mt-0.5" />
-                          <span className="leading-tight">{featureLabel(f[0] ?? '')}</span>
-                        </li>
-                      ))}
-                    </ul>
+                    <IncludedList items={subscription.included ?? []} />
                   </div>
                 </div>
               );
@@ -421,8 +441,8 @@ export default function BillingTab() {
           <div className="border-b border-zinc-100 bg-zinc-50/30 px-6 py-5">
             <div className="flex items-center justify-between">
               <div className="space-y-1">
-                <h3 className="text-base font-semibold text-zinc-900">Payment Methods</h3>
-                <p className="text-sm text-zinc-500">Manage your saved cards and billing options.</p>
+                <h3 className="settings-section-heading">Payment Methods</h3>
+                <p className="settings-section-subheading">Manage your saved cards and billing options.</p>
               </div>
               <button className="h-8 px-3 border border-zinc-200 bg-white text-zinc-700 text-xs font-medium rounded-lg hover:bg-zinc-50 transition-colors flex items-center gap-1.5 shadow-sm">
                 <Plus className="h-3.5 w-3.5" /> Add New
@@ -466,70 +486,23 @@ export default function BillingTab() {
 
         {/* Billing Details */}
         <Card className="h-full flex flex-col">
-          <div className="px-6 py-5 border-b border-zinc-100">
-            <h3 className="text-base font-semibold text-zinc-900">Billing Details</h3>
-            <p className="text-sm text-zinc-500 mt-0.5">Manage your payment methods and billing information.</p>
+          <div className="px-6 py-5 border-b border-zinc-100 space-y-1">
+            <h3 className="settings-section-heading">Billing Details</h3>
+            <p className="settings-section-subheading">Manage your payment methods and billing information.</p>
           </div>
           <CardContent className="pt-5 flex-1">
             <div className="space-y-4">
               <div className="space-y-1.5">
                 <label className="block text-sm font-medium text-zinc-700">
-                  Email Address
+                  Username
                 </label>
-                <input 
-                  type="email" 
-                  value={billingEmail} 
-                  onChange={e => setBillingEmail(e.target.value)} 
-                  className={inputCls} 
-                  placeholder="billing@company.com"
+                <input
+                  type="text"
+                  value={accountHolderName}
+                  onChange={e => setAccountHolderName(e.target.value)}
+                  className={inputCls}
+                  placeholder="Your full name"
                 />
-                {billingEmail && billingEmail.trim() && !/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(billingEmail) && (
-                  <p className="text-xs text-red-500 mt-1">Please enter a valid email address</p>
-                )}
-              </div>
-
-              <div className="w-full h-px bg-zinc-100" />
-
-              <div className="space-y-1.5">
-                <label className="block text-sm font-medium text-zinc-700">
-                  Street Address
-                </label>
-                <input value={streetAddress} onChange={e => setStreetAddress(e.target.value)} className={inputCls} placeholder="Enter street address" />
-              </div>
-
-              
-              <div className="space-y-1.5">
-                <label className="block text-sm font-medium text-zinc-700">Country</label>
-                <input value={country} onChange={e => setCountry(e.target.value)} className={inputCls} disabled />
-              </div>
-              
-              <div className="grid grid-cols-3 gap-4">
-                <div className="space-y-1.5">
-                  <label className="block text-sm font-medium text-zinc-700">City</label>
-                  <input value={city} onChange={e => setCity(e.target.value)} className={inputCls} placeholder="Mumbai" />
-                </div>
-                <div className="space-y-1.5">
-                  <label className="block text-sm font-medium text-zinc-700">State</label>
-                  <input value={stateName} onChange={e => setStateName(e.target.value)} className={inputCls} placeholder="Maharashtra" />
-                </div>
-                <div className="space-y-1.5">
-                  <label className="block text-sm font-medium text-zinc-700">Pin Code</label>
-                  <input 
-                    value={postalCode} 
-                    onChange={e => {
-                      const value = e.target.value.replace(/\D/g, '');
-                      if (value.length <= 6) {
-                        setPostalCode(value);
-                      }
-                    }} 
-                    className={inputCls} 
-                    placeholder="400065" 
-                    maxLength={6}
-                  />
-                  {postalCode && postalCode.trim() && postalCode.length > 0 && postalCode.length < 6 && (
-                    <p className="text-xs text-amber-600 mt-1">Pin code must be 6 digits</p>
-                  )}
-                </div>
               </div>
 
               {/* GSTIN Collapsible Section */}
@@ -593,6 +566,65 @@ export default function BillingTab() {
                 )}
               </div>
 
+              <div className="space-y-1.5">
+                <label className="block text-sm font-medium text-zinc-700">
+                  Email Address
+                </label>
+                <input 
+                  type="email" 
+                  value={billingEmail} 
+                  onChange={e => setBillingEmail(e.target.value)} 
+                  className={inputCls} 
+                  placeholder="billing@company.com"
+                />
+                {billingEmail && billingEmail.trim() && !/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(billingEmail) && (
+                  <p className="text-xs text-red-500 mt-1">Please enter a valid email address</p>
+                )}
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="block text-sm font-medium text-zinc-700">
+                  Street Address
+                </label>
+                <input value={streetAddress} onChange={e => setStreetAddress(e.target.value)} className={inputCls} placeholder="Enter street address" />
+              </div>
+
+              
+              <div className="space-y-1.5">
+                <label className="block text-sm font-medium text-zinc-700">Country</label>
+                <input value={country} onChange={e => setCountry(e.target.value)} className={inputCls} disabled />
+              </div>
+              
+              <div className="grid grid-cols-3 gap-4">
+                <div className="space-y-1.5">
+                  <label className="block text-sm font-medium text-zinc-700">City</label>
+                  <input value={city} onChange={e => setCity(e.target.value)} className={inputCls} placeholder="Mumbai" />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="block text-sm font-medium text-zinc-700">State</label>
+                  <input value={stateName} onChange={e => setStateName(e.target.value)} className={inputCls} placeholder="Maharashtra" />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="block text-sm font-medium text-zinc-700">Pin Code</label>
+                  <input 
+                    value={postalCode} 
+                    onChange={e => {
+                      const value = e.target.value.replace(/\D/g, '');
+                      if (value.length <= 6) {
+                        setPostalCode(value);
+                      }
+                    }} 
+                    className={inputCls} 
+                    placeholder="400065" 
+                    maxLength={6}
+                  />
+                  {postalCode && postalCode.trim() && postalCode.length > 0 && postalCode.length < 6 && (
+                    <p className="text-xs text-amber-600 mt-1">Pin code must be 6 digits</p>
+                  )}
+                </div>
+              </div>
+
+
 
               {saveError && (
                 <p className="text-sm text-red-600 flex items-center gap-1.5"><AlertTriangle className="h-4 w-4" />{saveError}</p>
@@ -617,9 +649,9 @@ export default function BillingTab() {
       <Card className="overflow-hidden">
         <div className="px-6 py-5 border-b border-zinc-100 bg-white">
           <div className="flex items-center justify-between">
-            <div className="space-y-0.5">
-              <h3 className="text-base font-semibold text-zinc-900">Transaction History</h3>
-              <p className="text-sm text-zinc-500">View and manage your recent billing activity.</p>
+            <div className="space-y-1">
+              <h3 className="settings-section-heading">Transaction History</h3>
+              <p className="settings-section-subheading">View and manage your recent billing activity.</p>
             </div>
             <button className="h-8 px-3 border border-zinc-200 bg-white text-zinc-700 text-xs font-medium rounded-lg hover:bg-zinc-50 flex items-center gap-1.5 shadow-sm transition-all">
               <Download className="h-3.5 w-3.5" /> Export CSV

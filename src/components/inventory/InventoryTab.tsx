@@ -145,8 +145,46 @@ function DeleteConfirmModal({ isOpen, itemName, onClose, onConfirm, isDeleting }
           </div>
 
           {/* Warning message - full width */}
-          <p className="text-sm text-zinc-500 leading-relaxed">
-            You are about to permanently delete this inventory item and all associated records. Once deleted, the data cannot be recovered. 🔒
+          <p className="text-sm text-zinc-500 leading-relaxed flex items-center gap-2">
+            You are about to permanently delete this inventory item and all associated records. Once deleted, the data cannot be recovered.
+            <span className="relative group inline-flex">
+              <AlertTriangle className="h-4 w-4 text-zinc-400 hover:text-orange-500 transition-colors cursor-help" />
+              {/* Tooltip */}
+              <span className="absolute bottom-full left-1/2 -translate-x-1/8 mb-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 pointer-events-none z-10">
+
+                <span className="relative block w-[280px] rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs font-normal leading-5 text-amber-800 shadow-md translate-x-[-120px]">
+                  This action is irreversible. All linked data — Ads listing,
+                  circulation advertising packages, pricing, and inventory
+                  details will be permanently removed.
+                </span>
+
+                {/* Arrow */}
+                <span className="absolute top-full left-[13%] -translate-x-1/2 -mt-px">
+
+                  {/* Border Arrow */}
+                  <svg
+                    width="18"
+                    height="10"
+                    viewBox="0 0 18 10"
+                    className="text-amber-300"
+                  >
+                    <path d="M9 10L0 0H18L9 10Z" fill="currentColor" />
+                  </svg>
+
+                  {/* Fill Arrow */}
+                  <svg
+                    width="14"
+                    height="8"
+                    viewBox="0 0 14 8"
+                    className="absolute top-0 left-1/2 -translate-x-1/2 text-amber-50"
+                  >
+                    <path d="M7 8L0 0H14L7 8Z" fill="currentColor" />
+                  </svg>
+
+                </span>
+
+              </span>
+            </span>
           </p>
 
           {/* Confirmation section - full width */}
@@ -271,13 +309,13 @@ function InventoryItemRow({ item, onUpdated, onDeleted, onToggleExpand, onToggle
 
         <div className="flex items-center justify-between px-5 py-4 pl-6">
           <div className="flex flex-col gap-0.5 min-w-0">
-            <span className="font-medium text-sm text-zinc-900 truncate">{item.name}</span>
+            <span className="font-semibold text-sm text-zinc-900 truncate">{item.name}</span>
             {item.tags.length > 0 && (
               <div className="flex flex-wrap gap-1 mt-1">
                 {item.tags.slice(0, 3).map(tag => (
-                  <span key={tag} className="text-[10px] font-medium text-zinc-500 bg-zinc-100 px-1.5 py-0.5 rounded">{tag}</span>
+                  <span key={tag} className="text-xs font-medium text-zinc-500 bg-zinc-100 px-1.5 py-0.5 rounded">{tag}</span>
                 ))}
-                {item.tags.length > 3 && <span className="text-[10px] font-medium text-zinc-400">+{item.tags.length - 3}</span>}
+                {item.tags.length > 3 && <span className="text-xs font-medium text-zinc-400">+{item.tags.length - 3}</span>}
               </div>
             )}
           </div>
@@ -297,7 +335,7 @@ function InventoryItemRow({ item, onUpdated, onDeleted, onToggleExpand, onToggle
                 {isToggling
                   ? <Loader2 className="absolute inset-0 m-auto h-3 w-3 animate-spin text-white" />
                   : <div className={cn('absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform',
-                      item.isActive ? 'translate-x-5' : 'translate-x-0.5')} />
+                    item.isActive ? 'translate-x-5' : 'translate-x-0.5')} />
                 }
               </button>
             </div>
@@ -339,18 +377,18 @@ function InventoryItemRow({ item, onUpdated, onDeleted, onToggleExpand, onToggle
 
 // ─── InventoryTab ─────────────────────────────────────────────────────────────
 export default function InventoryTab() {
-  const [isLoading, setIsLoading]     = useState(true);
-  const [loadError, setLoadError]     = useState<string | null>(null);
-  const [items, setItems]             = useState<InventoryUIItem[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [items, setItems] = useState<InventoryUIItem[]>([]);
   const [allServices, setAllServices] = useState<AccountService[]>([]);
 
   const [isAddFormatOpen, setIsAddFormatOpen] = useState(false);
-  const [formatSearch, setFormatSearch]       = useState('');
+  const [formatSearch, setFormatSearch] = useState('');
   const [addingServiceId, setAddingServiceId] = useState<string | null>(null);
-  const [addError, setAddError]               = useState<string | null>(null);
+  const [addError, setAddError] = useState<string | null>(null);
 
-  const searchInputRef      = useRef<HTMLInputElement>(null);
-  const pendingSidebarSync  = useRef(false);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const pendingSidebarSync = useRef(false);
 
   // ── Load ────────────────────────────────────────────────────────────────────
   const loadInventory = useCallback(async () => {
@@ -404,12 +442,12 @@ export default function InventoryTab() {
       const created = await addUserService(service.id);
       const newItem: InventoryUIItem = {
         userServiceId: created.id,
-        serviceId:     service.id,
-        name:          service.name,
-        tags:          service.tags ?? [],
-        isActive:      created.is_active,
-        expanded:      false,
-        isSaving:      false,
+        serviceId: service.id,
+        name: service.name,
+        tags: service.tags ?? [],
+        isActive: created.is_active,
+        expanded: false,
+        isSaving: false,
       };
       setItems(prev => [...prev, newItem]);
       setFormatSearch(''); // clear search so user sees the updated badge immediately
@@ -453,15 +491,15 @@ export default function InventoryTab() {
       {/* Header */}
       <div className="flex flex-row items-center justify-between px-6 py-5 border-b border-zinc-100">
         <div className="space-y-1">
-          <h3 className="text-xl font-bold text-zinc-900">Inventory Definitions</h3>
-          <p className="text-sm text-zinc-500 mt-0.5">
+          <h3 className="settings-section-heading">Inventory Definitions</h3>
+          <p className="settings-section-subheading">
             Configure standard terms and manage available inventory types.
           </p>
         </div>
         <button
           onClick={() => { setIsAddFormatOpen(true); setFormatSearch(''); }}
           disabled={isLoading}
-          className="h-9 px-4 bg-[#007FFF] hover:bg-[#0066CC] text-white rounded-full text-xs font-medium flex items-center gap-2 shadow-sm transition-colors disabled:opacity-50"
+          className="h-9 px-4 bg-[#007FFF] hover:bg-[#0066CC] text-white rounded-full text-sm font-semibold flex items-center gap-2 shadow-sm transition-colors disabled:opacity-50"
         >
           <Plus className="h-3.5 w-3.5" /> Add Format
         </button>
@@ -513,7 +551,7 @@ export default function InventoryTab() {
                 <p className="text-sm text-zinc-400 px-3 py-6 text-center">No formats match your search.</p>
               )}
               {filteredServices.map(service => {
-                const isAdded  = addedServiceIds.has(service.id);
+                const isAdded = addedServiceIds.has(service.id);
                 const isAdding = addingServiceId === service.id;
 
                 return (

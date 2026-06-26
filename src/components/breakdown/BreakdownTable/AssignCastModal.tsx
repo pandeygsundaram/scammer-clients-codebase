@@ -1,11 +1,10 @@
 'use client';
 
-import React from 'react';
-import { Search, CheckCircle2, Circle, Trash2, Link } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
+import React, { useState } from 'react';
+import Image from 'next/image';
+import { X, Search, Link, CheckCircle2, Trash2 } from 'lucide-react';
 
-type CastMember = { id: string; name: string };
+type CastMember = { id: string; name: string; role?: string | null; image?: string | null };
 
 export type AssignCastModalProps = {
   open: boolean;
@@ -37,100 +36,145 @@ export default function AssignCastModal({
   if (!open) return null;
 
   const filtered = castList.filter(c =>
-    c.name?.toLowerCase().includes(castSearch.toLowerCase())
+    (c.name ?? '').toLowerCase().includes(castSearch.toLowerCase())
   );
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-end" onMouseDown={onClose}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onMouseDown={onClose}>
       <div
-        className="relative bg-white rounded-2xl w-full max-w-[560px] mx-2 sm:mx-4 mt-[126px] shadow-2xl border border-gray-100 max-h-[80vh] overflow-y-auto scroll-smooth"
+        className="relative bg-white rounded-2xl w-[520px] flex flex-col shadow-2xl max-h-[90vh]"
         onMouseDown={e => e.stopPropagation()}
       >
-        {/* Sticky header */}
-        <div className="sticky top-0 bg-white rounded-t-2xl px-6 pt-6 pb-4 border-b border-gray-100 z-10">
-          <div className="flex justify-center mb-3">
-            <div className="w-12 h-12 rounded-full bg-blue-50 flex items-center justify-center">
-              <img src="/script/c.svg" alt="cast" width={24} height={24} />
+        {/* Header */}
+        <div className="px-8 pt-8 pb-4 shrink-0">
+          <button onClick={onClose} className="absolute top-5 right-5 p-1.5 rounded-lg hover:bg-gray-100 text-gray-400 transition-colors">
+            <X className="w-4 h-4" />
+          </button>
+
+          <div className="flex items-center gap-3 mb-5">
+            <div className="w-9 h-9 rounded-xl bg-blue-50 flex items-center justify-center shrink-0">
+              <Image src="/script/c.svg" alt="cast" width={18} height={18} />
             </div>
+            <h3 className="text-xl font-bold text-gray-900">Assign Cast</h3>
           </div>
-          <h3 className="text-lg font-bold text-center text-gray-900 mb-4">Assign Cast</h3>
-          {/* Search */}
+
+          {/* CAST ID label + search */}
+          <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2">Cast ID</label>
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
             <input
               type="text"
-              placeholder="Search cast..."
+              placeholder="Select cast..."
               value={castSearch}
               onChange={e => onSearchChange(e.target.value)}
-              className="w-full bg-gray-50 border border-gray-100 rounded-xl pl-9 pr-3 py-2.5 text-sm outline-none focus:border-blue-300"
+              autoFocus
+              className="w-full border-b-2 border-blue-400 py-2 pr-4 text-sm outline-none placeholder:text-gray-300 bg-transparent"
             />
           </div>
         </div>
 
-        {/* Cast list */}
-        <div className="px-4 pt-3 space-y-1">
+        {/* List */}
+        <div className="flex-1 overflow-y-auto px-4 pb-2">
           {filtered.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-10 text-gray-400">
-              <img src="/script/c.svg" alt="" width={36} height={36} className="mb-2 opacity-20" />
+            <div className="flex flex-col items-center py-10 text-gray-400">
+              <Search className="w-6 h-6 mb-2 opacity-30" />
               <span className="text-sm">No cast members found</span>
             </div>
           ) : (
-            filtered.map((cast, idx) => {
-              const isSelected = selectedCastIds.has(cast.id);
-              const initials = (cast.name ?? '??').split(' ').map((w: string) => w[0]).join('').toUpperCase().slice(0, 2);
-              return (
-                <div
-                  key={cast.id}
-                  onClick={() => onToggleCast(cast.id)}
-                  className={`flex items-center gap-3 px-3 py-2.5 rounded-xl cursor-pointer transition-colors ${isSelected ? 'bg-gray-50 border border-gray-200' : 'hover:bg-gray-50'}`}
-                >
-                  {/* Number badge */}
-                  <span className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${isSelected ? 'bg-gray-900 text-white' : 'bg-gray-100 text-gray-600'}`}>
-                    {idx + 1}
-                  </span>
-                  {/* Link icon */}
-                  <Link className="w-3.5 h-3.5 text-gray-300 shrink-0" />
-                  {/* Avatar */}
-                  <div className="w-9 h-9 rounded-full bg-gray-200 flex items-center justify-center text-xs font-bold text-gray-600 shrink-0">
-                    {initials}
-                  </div>
-                  {/* Name */}
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-bold text-gray-900 truncate">{cast.name}</p>
-                  </div>
-                  {/* Selected badge */}
-                  {isSelected && (
-                    <span className="text-[10px] font-bold text-green-600 bg-green-50 border border-green-200 px-2 py-0.5 rounded-full shrink-0">SELECTED</span>
-                  )}
-                  {/* Check / circle */}
-                  {isSelected
-                    ? <CheckCircle2 className="w-5 h-5 text-blue-500 shrink-0" />
-                    : <Circle className="w-5 h-5 text-gray-300 shrink-0" />
-                  }
-                  {/* Delete */}
-                  <button
-                    type="button"
-                    onClick={e => { e.stopPropagation(); if (isSelected) onToggleCast(cast.id); }}
-                    className={`p-1 rounded-lg transition-colors shrink-0 ${isSelected ? 'text-red-400 hover:bg-red-50' : 'text-gray-300 hover:bg-red-50 hover:text-red-400'}`}
+            <div className="space-y-1 py-2">
+              {filtered.map((cast) => {
+                const isSelected = selectedCastIds.has(cast.id);
+                const idx = castList.findIndex(c => c.id === cast.id);
+                const initials = (cast.name ?? '??').split(' ').map((w: string) => w[0]).join('').toUpperCase().slice(0, 2);
+
+                return (
+                  <div
+                    key={cast.id}
+                    onClick={() => onToggleCast(cast.id)}
+                    className={`flex items-center gap-3 px-4 py-3 rounded-xl cursor-pointer transition-colors ${
+                      isSelected ? 'bg-blue-50 border border-blue-100' : 'hover:bg-gray-50'
+                    }`}
                   >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-              );
-            })
+                    {/* Index badge */}
+                    <span className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${
+                      isSelected ? 'bg-gray-900 text-white' : 'bg-gray-100 text-gray-600'
+                    }`}>
+                      {idx + 1}
+                    </span>
+
+                    {/* Link icon */}
+                    <Link className="w-3.5 h-3.5 text-gray-300 shrink-0" />
+
+                    {/* Avatar */}
+                    {cast.image ? (
+                      <Image src={cast.image} alt={cast.name} width={36} height={36} className="rounded-full object-cover shrink-0" unoptimized />
+                    ) : (
+                      <div className="w-9 h-9 rounded-full bg-gray-200 flex items-center justify-center text-xs font-bold text-gray-600 shrink-0">
+                        {initials}
+                      </div>
+                    )}
+
+                    {/* Name + role */}
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-semibold text-gray-900 truncate">{cast.name}</p>
+                      {cast.role && (
+                        <p className="text-[11px] font-semibold text-blue-500 uppercase tracking-wide truncate">{cast.role}</p>
+                      )}
+                    </div>
+
+                    {/* Right side */}
+                    {isSelected ? (
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className="text-[10px] font-bold text-green-600 uppercase tracking-wide">SELECTED</span>
+                        <CheckCircle2 className="w-5 h-5 text-blue-500" />
+                        <button
+                          type="button"
+                          onClick={e => { e.stopPropagation(); onToggleCast(cast.id); }}
+                          className="p-1 rounded text-gray-300 hover:text-red-500 hover:bg-red-50 transition-colors"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="flex items-center gap-2 shrink-0">
+                        <div className="w-5 h-5 rounded-full border-2 border-gray-200" />
+                        <Trash2 className="w-4 h-4 text-gray-200" />
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
           )}
         </div>
 
-
-        {/* Sticky footer */}
-        <div className="sticky bottom-0 bg-white rounded-b-2xl px-6 py-4 border-t border-gray-100">
-          <label className="flex items-center gap-3 mb-4 cursor-pointer">
-            <Checkbox checked={tagAllMentionsChecked} onCheckedChange={checked => onTagAllMentionsChange(!!checked)} />
-            <span className="text-sm text-gray-700">Tag all mentions in script</span>
+        {/* Footer */}
+        <div className="px-8 py-5 border-t border-gray-100 shrink-0">
+          <label className="flex items-center gap-3 mb-4 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={tagAllMentionsChecked}
+              onChange={e => onTagAllMentionsChange(e.target.checked)}
+              className="w-4 h-4 accent-blue-500 rounded"
+            />
+            <span className="text-sm text-gray-600">Tag all mentions in script</span>
           </label>
-          <Button variant="brand" className="w-full" size="lg" disabled={selectedCastIds.size === 0 || assigning} onClick={onApply}>
-            {assigning ? 'Applying...' : 'Apply'}
-          </Button>
+          <div className="flex gap-3">
+            <button
+              type="button"
+              onClick={onClose}
+              className="flex-1 py-3 border border-gray-200 rounded-full text-sm font-bold uppercase tracking-wider text-gray-600 hover:bg-gray-50 transition-colors"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={selectedCastIds.size === 0 || assigning}
+              onClick={onApply}
+              className="flex-1 py-3 bg-blue-500 hover:bg-blue-600 text-white rounded-full text-sm font-bold uppercase tracking-wider transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {assigning ? 'Saving...' : 'Save Cast'}
+            </button>
+          </div>
         </div>
       </div>
     </div>

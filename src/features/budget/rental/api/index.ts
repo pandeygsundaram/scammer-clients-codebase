@@ -85,3 +85,20 @@ export const addToBudget = async (body: any) => {
 
   return res.data;
 };
+
+export const getAgencyPortfolio = async (agencyId: string) => {
+  const token = await getAuthToken();
+
+  const res = await axios.get(
+    `${process.env.NEXT_PUBLIC_DJANGO_BASE_URL}/api/rental/producer/agency-portfolio/`,
+    {
+      params: { agency: agencyId },
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+    },
+  );
+
+  return res.data;
+};
