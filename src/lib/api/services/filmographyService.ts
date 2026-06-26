@@ -31,7 +31,7 @@ export interface Filmography {
   character_name: string | null;
   production: string | null;
   project_link: string | null;
-  stats: string | null;
+  service_type: string | null;
   image?: string | null;             // Read-only from API
   status: FilmographyStatus | null;
   awards: string | null;
@@ -192,7 +192,7 @@ export function buildFilmographyFormData(data: {
   character_name: string | null;
   production: string | null;
   project_link: string | null;
-  stats: string | null;
+  service_type: string | null;
   status: FilmographyStatus | null;
   awards: string | null;
   image?: File | null;
@@ -216,7 +216,7 @@ export function buildFilmographyFormData(data: {
   if (data.character_name) fd.append('character_name', data.character_name);
   if (data.production) fd.append('production', data.production);
   if (data.project_link) fd.append('project_link', data.project_link);
-  if (data.stats) fd.append('stats', data.stats);
+  if (data.service_type) fd.append('service_type', data.service_type);
   if (data.status) fd.append('status', data.status);
   if (data.awards) fd.append('awards', data.awards);
   if (data.image) fd.append('image', data.image);
@@ -291,4 +291,16 @@ export function getMonthOptions(): { value: string; label: string }[] {
     { value: 'November', label: 'November' },
     { value: 'December', label: 'December' },
   ];
+}
+
+/**
+ * GET /api/audition-projects/project-type/?paginate=False
+ * Fetch all project types for the category dropdown
+ */
+export async function getProjectTypes(): Promise<ProjectType[]> {
+  const res = await apiClient.get('/api/audition-projects/project-type/', {
+    params: { paginate: 'False' },
+  }) as any;
+  const json = res.data || res;
+  return (json.data?.results ?? json.results ?? []) as ProjectType[];
 }

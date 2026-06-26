@@ -28,6 +28,7 @@ export const TaggerEditor = ({
   initialElementCategories,
   initialBreakdownTags,
   onMountToggle,
+  onSidebarCollapsedChange,
 }: {
   screenplayId: string;
   breakdownId: string;
@@ -36,6 +37,7 @@ export const TaggerEditor = ({
   initialElementCategories?: ElementItem[];
   initialBreakdownTags?: BreakdownTag[];
   onMountToggle?: (toggleFn: () => void) => void;
+  onSidebarCollapsedChange?: (collapsed: boolean) => void;
 }) => {
   // --- Data from TanStack Query ---
   const { data: sceneContent, isLoading: loadingScene } = useSceneContent(breakdownId, initialSceneContent);
@@ -96,6 +98,9 @@ export const TaggerEditor = ({
   useEffect(() => {
     onMountToggle?.(handleToggleSidebar);
   }, [onMountToggle, handleToggleSidebar]);
+  useEffect(() => {
+    onSidebarCollapsedChange?.(sidebarCollapsed);
+  }, [sidebarCollapsed, onSidebarCollapsedChange]);
 
   // --- Mutations ---
   const saveNoteMutation = useSaveSceneNote(breakdownId);

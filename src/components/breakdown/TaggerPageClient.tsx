@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import SceneHeader from './SceneHeader';
 import { TaggerEditor } from './TaggerEditor';
 import type { ElementItem, BreakdownTag, CustomElement } from '@/types/breakdown';
@@ -16,6 +16,7 @@ interface TaggerPageClientProps {
   nextBreakdownId?: string | null;
   location?: string | null;
   castMembers?: Array<{ castName: string; characterName: string | null }>;
+  allBreakdowns?: Array<{ id: string; sceneNumber: number; sceneLabel: string | null }>;
   initialSceneContent?: { nodes?: CustomElement[]; characters?: string[] };
   initialSceneNote?: string;
   initialElementCategories?: ElementItem[];
@@ -33,12 +34,14 @@ export default function TaggerPageClient({
   nextBreakdownId,
   location,
   castMembers,
+  allBreakdowns,
   initialSceneContent,
   initialSceneNote,
   initialElementCategories,
   initialBreakdownTags,
 }: TaggerPageClientProps) {
   const toggleSidebarRef = useRef<(() => void) | null>(null);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   return (
     <>
@@ -51,6 +54,8 @@ export default function TaggerPageClient({
         nextBreakdownId={nextBreakdownId}
         location={location}
         castMembers={castMembers}
+        allBreakdowns={allBreakdowns}
+        sidebarCollapsed={sidebarCollapsed}
         onToggleSidebar={() => toggleSidebarRef.current?.()}
       />
 
@@ -63,6 +68,7 @@ export default function TaggerPageClient({
           initialElementCategories={initialElementCategories}
           initialBreakdownTags={initialBreakdownTags}
           onMountToggle={(toggleFn: () => void) => { toggleSidebarRef.current = toggleFn; }}
+          onSidebarCollapsedChange={setSidebarCollapsed}
         />
       </div>
     </>

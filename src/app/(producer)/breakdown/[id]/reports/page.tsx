@@ -3,7 +3,7 @@ import { getMovieById } from "@/lib/movies/getMovieById";
 import { getAllScreenplays } from "@/lib/screenplay/screenplay";
 import { notFound, redirect } from "next/navigation";
 import {
-  getElementsWithScenes,
+  getAllElementListingV2,
   getElementCategories,
   getScreenplayIdWithBreakdown,
 } from "@/lib/breakdown/breakdown";
@@ -46,8 +46,34 @@ export default async function ReportsPage({
     );
   }
 
-  const elements = await getElementsWithScenes(activeScreenplayId);
-  const categories = await getElementCategories(activeScreenplayId ?? undefined);
+  const [rawCategories, rawElements] = await Promise.all([
+    getElementCategories(activeScreenplayId ?? undefined),
+    getAllElementListingV2(activeScreenplayId),
+  ]);
+
+  const categories = rawCategories as Array<{ id: string; name: string; default_color: string | null; icon?: string | null }>;
+
+  const colorMap = new Map(categories.map((c) => [c.id, c.default_color ?? '#94a3b8']));
+
+  let elementIndex = 0;
+  const elements = rawElements.flatMap((category) =>
+    category.elements.map((el) => ({
+      index: elementIndex++,
+      id: el.id,
+      name: el.name,
+      categoryId: category.id,
+      categoryName: category.name,
+      color: colorMap.get(category.id) ?? '#94a3b8',
+      taggedScenes: el.tags.map((tag) => ({
+        tagId: tag.id,
+        breakdownId: tag.breakdown.id,
+        sceneNumber: tag.breakdown.scene_number,
+        sceneLabel: tag.breakdown.scene_description ?? null,
+      })),
+      notes: el.notes ?? undefined,
+      element_number: el.element_number != null ? String(el.element_number) : null,
+    }))
+  );
 
   return (
     <>
