@@ -3,10 +3,9 @@ import { getMovieById } from "@/lib/movies/getMovieById";
 import { getAllScreenplays } from "@/lib/screenplay/screenplay";
 import { notFound, redirect } from "next/navigation";
 import {
-  getElementsWithScenes,
+  getAllElementListingV2,
   getElementCategories,
   getScreenplayIdWithBreakdown,
-  getBreakdownByScreenplay,
 } from "@/lib/breakdown/breakdown";
 import ElementsTable from "@/components/breakdown/ElementsTable";
 import { BreakdownTopbarSlot } from "../BreakdownTopbarSlot";
@@ -47,14 +46,35 @@ export default async function ElementsPage({
     );
   }
 
-  const breakdowns = await getBreakdownByScreenplay(activeScreenplayId);
-  const breakdownId =
-    Array.isArray(breakdowns) && breakdowns.length > 0
-      ? breakdowns[0].id
-      : undefined;
+  const [rawCategories, rawElements] = await Promise.all([
+    getElementCategories(activeScreenplayId ?? undefined),
+    getAllElementListingV2(activeScreenplayId),
+  ]);
 
-  const elements = await getElementsWithScenes(activeScreenplayId, breakdownId);
-  const categories = await getElementCategories(activeScreenplayId ?? undefined);
+  const categories = rawCategories as Array<{ id: string; name: string; default_color: string | null; icon?: string | null }>;
+
+  const colorMap = new Map(categories.map((c) => [c.id, c.default_color ?? '#94a3b8']));
+
+  let elementIndex = 0;
+  const elements = rawElements.flatMap((category) =>
+    category.elements.map((el) => ({
+      index: elementIndex++,
+      id: el.id,
+      name: el.name,
+      categoryId: category.id,
+      categoryName: category.name,
+      color: colorMap.get(category.id) ?? '#94a3b8',
+      taggedScenes: el.tags.map((tag) => ({
+        tagId: tag.id,
+        breakdownId: tag.breakdown.id,
+        sceneNumber: tag.breakdown.scene_number,
+        sceneLabel: tag.breakdown.scene_description ?? null,
+      })),
+      notes: el.notes ?? undefined,
+      element_number: el.element_number != null ? String(el.element_number) : null,
+      linked: el.linked ?? null,
+    }))
+  );
 
   return (
     <>
@@ -65,8 +85,8 @@ export default async function ElementsPage({
       />
       <div className="flex-1 overflow-hidden">
         <ElementsTable
-          elements={elements}
-          categories={categories}
+          elements={elements as any[]}
+          categories={categories as any[]}
           movieId={id}
           screenplayId={activeScreenplayId}
         />

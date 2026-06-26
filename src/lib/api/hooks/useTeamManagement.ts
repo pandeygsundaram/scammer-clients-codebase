@@ -1,15 +1,19 @@
 // lib/api/hooks/useTeamManagement.ts
 // TanStack Query hooks for Team Management V2 API (external experts)
 
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient, useInfiniteQuery } from '@tanstack/react-query';
+import { useEffect, useRef } from 'react';
 import {
   getTeamMembersV2,
   createTeamMemberV2,
   updateTeamMemberV2,
   deleteTeamMemberV2,
-  getUserList,
+  getUserListV2,
+  getDepartmentList,
   type TeamMemberV2,
   type UserListItem,
+  type UserListPage,
+  type Department,
 } from '@/lib/api/services/accountService';
 
 // ─── Query Keys ───────────────────────────────────────────────────────────────
@@ -110,17 +114,45 @@ export function useDeleteTeamMember() {
 }
 
 
-// ─── useUserList ──────────────────────────────────────────────────────────────
-// Fetches the list of all registered users for inviting to team
-export function useUserList(enabled: boolean = true) {
-  return useQuery({
-    queryKey: teamManagementKeys.userList,
-    queryFn: async () => {
-      const users = await getUserList();
-      return users;
+// ─── useInfiniteUserList ──────────────────────────────────────────────────────
+// Paginated + searchable user list for the Invite Member modal
+// Uses getUserListV2 (page-only, no limit param) with department filter
+export function useInfiniteUserList(
+  params: {
+    search?: string;
+    department?: string;
+    subdepartment?: string;
+    ordering?: string;
+  },
+  enabled: boolean = true
+) {
+  return useInfiniteQuery<UserListPage>({
+    queryKey: [...teamManagementKeys.userList, 'infinite', params],
+    queryFn: ({ pageParam }) =>
+      getUserListV2({
+        ...params,
+        page: pageParam as number,
+      }),
+    initialPageParam: 1,
+    getNextPageParam: (lastPage) => {
+      // next contains the actual next page number as a string, or null when done
+      if (!lastPage.next) return undefined;
+      return Number(lastPage.next);
     },
-    enabled, // Allow controlling when to fetch
-    staleTime: 2 * 60 * 1000, // 2 minutes
-    gcTime: 5 * 60 * 1000,    // 5 minutes
+    enabled,
+    staleTime: 2 * 60 * 1000,
+    gcTime: 5 * 60 * 1000,
+  });
+}
+
+// ─── useDepartmentList ────────────────────────────────────────────────────────
+// Fetches all departments (all pages merged) for filter tabs in Invite modal
+export function useDepartmentList(enabled: boolean = true) {
+  return useQuery<Department[]>({
+    queryKey: ['department-list'],
+    queryFn: getDepartmentList,
+    enabled,
+    staleTime: 30 * 60 * 1000, // 30 min — departments rarely change
+    gcTime: 60 * 60 * 1000,
   });
 }
