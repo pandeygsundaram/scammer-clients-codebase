@@ -125,10 +125,6 @@ export interface RoleData {
   facialHair?: string;
   distinctiveFeatures?: string;
   auditionMapLink?: string;
-  shootingMapLink?: string;
-  callSheetStartTime?: string;
-  callSheetEndTime?: string;
-  shootingPinCode?: string;
 
   // Software & gear
   softwareGearRequirements?: string;
@@ -141,7 +137,6 @@ export interface RoleData {
   fullPaymentScheduleOther?: string;
   overtimeRateOther?: string;
   holidayRateOther?: string;
-  payment_made_in?: string;
 
   pickUp?: {
     pickup_address?: string;
@@ -855,10 +850,10 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
   const [formData, setFormData] = useState<RoleData>(emptyRole);
 
   useEffect(() => {
-    if (!isChecking && !isDetailLoading && activeTab !== "basic" && !validateRole(true)) {
+    if (!isChecking && !isDetailLoading && activeTab !== "basic" && !validateBasicInfo(true)) {
       setActiveTab("basic");
     }
-  }, [activeTab, isChecking, isDetailLoading, formData]);
+  }, [activeTab, isChecking, isDetailLoading]);
 
   const resetFormAndUrl = () => {
     setCurrentRole(null);
@@ -884,13 +879,13 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
 
   // FETCH DRAFT ROLES ON MOUNT
   const { data: draftsPayload, isLoading: isLoadingDrafts } = useQuery({
-    queryKey: ["audition-drafts", selectedMovie?.id, rolesPage],
+    queryKey: ["audition-drafts", selectedMovie?.id],
     queryFn: async () => {
       const res: any = await api.get("/audition-projects/audition/", {
         params: {
           project_setup: selectedMovie?.id,
           status: "draft",
-          page: rolesPage,
+          paginate: "False",
         },
       });
       return res.data || res;
@@ -899,7 +894,9 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
   });
 
   const draftedRoles = useMemo(() => {
-    const results = draftsPayload?.results || draftsPayload?.data || [];
+    const results = Array.isArray(draftsPayload)
+      ? draftsPayload
+      : (draftsPayload?.results || draftsPayload?.data || []);
     return results.map((r: any) => normalizeAuditionResponse(r));
   }, [draftsPayload]);
 
@@ -1022,13 +1019,12 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
     }
   };
 
-  const validateRole = (silent: boolean = false) => {
+  const validateBasicInfo = (silent: boolean = false) => {
     if (formData.roleFor === "Cast") {
       if (!formData.role_category) {
         if (!silent) toast.error("Role Category is required");
         return false;
       }
-      // Junior Artist check commented out — all cast roles require character name
       if (!formData.characterName) {
         if (!silent) toast.error("Role (Character) Name is required");
         return false;
@@ -1055,6 +1051,11 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
         return false;
       }
     }
+    return true;
+  };
+
+  const validateRole = (silent: boolean = false) => {
+    if (!validateBasicInfo(silent)) return false;
 
     // Link validations
     if (formData.auditionMapLink && !isValidUrl(formData.auditionMapLink)) {
@@ -1108,9 +1109,9 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
     } else {
       const isEditing = !!currentRole || (formData.id && formData.id.includes("-"));
       if (isEditing) {
-        await handleUpdateRole(true);
+        await handleUpdateRole(false);
       } else {
-        await handleAddRole(true);
+        await handleAddRole(false);
       }
     }
   };
@@ -1727,7 +1728,7 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
                 <Tabs
                   value={activeTab}
                   onValueChange={(val) => {
-                    if (val !== 'basic' && !validateRole(true)) {
+                    if (val !== 'basic' && !validateBasicInfo(true)) {
                       toast.error("Please fill up the basic details first");
                       return;
                     }
@@ -1749,15 +1750,15 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
                           <div className="flex-1 flex h-full">
                             <TabsTrigger
                               value="details"
-                              className={`w-full inline-flex items-center justify-center border-b-2 border-transparent bg-transparent px-4 py-0 h-full text-sm font-semibold text-slate-600 transition-all hover:text-slate-900 data-[state=active]:border-[#4880FF] data-[state=active]:text-[#4880FF] data-[state=active]:bg-transparent data-[state=active]:shadow-none rounded-none focus-visible:ring-0 focus-visible:ring-offset-0 focus:outline-none ring-0 border-t-0 border-x-0 ${!validateRole(true) ? 'opacity-50 cursor-not-allowed' : ''}`}
-                              disabled={!validateRole(true)}
+                              className={`w-full inline-flex items-center justify-center border-b-2 border-transparent bg-transparent px-4 py-0 h-full text-sm font-semibold text-slate-600 transition-all hover:text-slate-900 data-[state=active]:border-[#4880FF] data-[state=active]:text-[#4880FF] data-[state=active]:bg-transparent data-[state=active]:shadow-none rounded-none focus-visible:ring-0 focus-visible:ring-offset-0 focus:outline-none ring-0 border-t-0 border-x-0 ${!validateBasicInfo(true) ? 'opacity-50 cursor-not-allowed' : ''}`}
+                              disabled={!validateBasicInfo(true)}
                             >
                               <FileText className="w-4 h-4 mr-2" />
                               {formData.roleFor === "Cast" ? "Character Details" : "Crew Details"}
                             </TabsTrigger>
                           </div>
                         </TooltipTrigger>
-                        {!validateRole(true) && (
+                        {!validateBasicInfo(true) && (
                           <TooltipContent>
                             <p>Please fill up the basic details first.</p>
                           </TooltipContent>
@@ -1770,15 +1771,15 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
                         <div className="flex-1 flex h-full">
                           <TabsTrigger
                             value="audition"
-                            className={`w-full inline-flex items-center justify-center border-b-2 border-transparent bg-transparent px-4 py-0 h-full text-sm font-semibold text-slate-600 transition-all hover:text-slate-900 data-[state=active]:border-[#4880FF] data-[state=active]:text-[#4880FF] data-[state=active]:bg-transparent data-[state=active]:shadow-none rounded-none focus-visible:ring-0 focus-visible:ring-offset-0 focus:outline-none ring-0 border-t-0 border-x-0 ${!validateRole(true) ? 'opacity-50 cursor-not-allowed' : ''}`}
-                            disabled={!validateRole(true)}
+                            className={`w-full inline-flex items-center justify-center border-b-2 border-transparent bg-transparent px-4 py-0 h-full text-sm font-semibold text-slate-600 transition-all hover:text-slate-900 data-[state=active]:border-[#4880FF] data-[state=active]:text-[#4880FF] data-[state=active]:bg-transparent data-[state=active]:shadow-none rounded-none focus-visible:ring-0 focus-visible:ring-offset-0 focus:outline-none ring-0 border-t-0 border-x-0 ${!validateBasicInfo(true) ? 'opacity-50 cursor-not-allowed' : ''}`}
+                            disabled={!validateBasicInfo(true)}
                           >
                             <Video className="w-4 h-4 mr-2" />
                             Audition & Production
                           </TabsTrigger>
                         </div>
                       </TooltipTrigger>
-                      {!validateRole(true) && (
+                      {!validateBasicInfo(true) && (
                         <TooltipContent>
                           <p>Please fill up the basic details first.</p>
                         </TooltipContent>
@@ -1790,15 +1791,15 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
                         <div className="flex-1 flex h-full">
                           <TabsTrigger
                             value="compensation"
-                            className={`w-full inline-flex items-center justify-center border-b-2 border-transparent bg-transparent px-4 py-0 h-full text-sm font-semibold text-slate-600 transition-all hover:text-slate-900 data-[state=active]:border-[#4880FF] data-[state=active]:text-[#4880FF] data-[state=active]:bg-transparent data-[state=active]:shadow-none rounded-none focus-visible:ring-0 focus-visible:ring-offset-0 focus:outline-none ring-0 border-t-0 border-x-0 ${!validateRole(true) ? 'opacity-50 cursor-not-allowed' : ''}`}
-                            disabled={!validateRole(true)}
+                            className={`w-full inline-flex items-center justify-center border-b-2 border-transparent bg-transparent px-4 py-0 h-full text-sm font-semibold text-slate-600 transition-all hover:text-slate-900 data-[state=active]:border-[#4880FF] data-[state=active]:text-[#4880FF] data-[state=active]:bg-transparent data-[state=active]:shadow-none rounded-none focus-visible:ring-0 focus-visible:ring-offset-0 focus:outline-none ring-0 border-t-0 border-x-0 ${!validateBasicInfo(true) ? 'opacity-50 cursor-not-allowed' : ''}`}
+                            disabled={!validateBasicInfo(true)}
                           >
                             <DollarSign className="w-4 h-4 mr-2" />
                             Compensation & Benefits
                           </TabsTrigger>
                         </div>
                       </TooltipTrigger>
-                      {!validateRole(true) && (
+                      {!validateBasicInfo(true) && (
                         <TooltipContent>
                           <p>Please fill up the basic details first.</p>
                         </TooltipContent>

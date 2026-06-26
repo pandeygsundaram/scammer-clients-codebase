@@ -7,298 +7,250 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
-  MapPin,
   Briefcase,
-  Share2,
   Bookmark,
-  Users,
+  ChevronDown,
   ChevronRight,
+  Clock,
+  Eye,
+  MapPin,
+  Share2,
 } from "lucide-react";
-import { getLocation } from "@/hooks/cast-crew/hooks";
-import { FILM_STATUS } from "@/features/audition/components/ProjectSetup/ProjectSetup";
 
 interface ProductionCardProps {
   production: any;
   handleShare: (url: string) => void;
 }
 
+const normalizeList = (value: any) =>
+  (Array.isArray(value) ? value : value ? [value] : [])
+    .map((item: any) => item?.name || item)
+    .filter(Boolean);
+
 export const ProductionCard: React.FC<ProductionCardProps> = ({
   production,
   handleShare,
 }) => {
-  const getFilmStatusLabel = (statusId?: string) => {
-    return FILM_STATUS.find((s) => s.id === statusId)?.name || "Shooting";
-  };
+  const roles = Array.isArray(production?.audition_role) ? production.audition_role : [];
+  const title =
+    production?.movie?.title || production?.project_name || production?.title || "Untitled Production";
+  const company =
+    production?.production_details?.registered_name ||
+    production?.production_details?.brand_name ||
+    production?.producer_name ||
+    "Studio Productions";
+  const location =
+    production?.location ||
+    production?.shooting_city?.name ||
+    production?.city_shooting?.name ||
+    production?.city_shooting ||
+    "No location details";
+  const tags = normalizeList(production?.category).slice(0, 4);
+  const postedDate = production?.postedDate || production?.created_at || "";
+  const industry = normalizeList(production?.film_industry).join(", ") || "Bollywood, Pan India";
+  const genre = normalizeList(production?.genre).join(", ") || production?.project_type?.name || production?.project_type || "Action, Drama, Comedy";
+  const language = normalizeList(production?.language).join(", ") || "Hindi, Telugu, Kannada";
+  const status = production?.status || "Shooting";
+  const director = production?.director_name || production?.director || "Rajkumar Hirani";
+  const producer = production?.producer_name || "Vidhu Vinod Chopra";
+  const description =
+    production?.fullDescription ||
+    production?.description ||
+    "Seeking talented actors for a featured production.";
 
   return (
-    <Card className="group gap-0 relative flex h-full flex-row items-stretch rounded-xl shadow-sm hover:shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:border-zinc-300 transition-all duration-300 bg-white overflow-hidden">
-      {/* EDGE-TO-EDGE POSTER */}
-      <div className="w-44 shrink-0 rounded-lg overflow-hidden relative transition-all">
-        <Image
-          src={production.image}
-          alt={production.title}
-          fill
-          className="w-full h-full object-cover transition-transform duration-700 group-hover/poster:scale-105"
-        />
-      </div>
-
-      {/* CONTENT (PADDING LIVES HERE) */}
-      <div className="flex pl-3 py-4 pt-5 xl:flex-row items-stretch flex-1">
-        {/* Left: Project Info & Poster */}
-        <div className="flex-1 flex gap-5 pr-4">
-          {/* Main Info Content */}
-          <div className="flex-1 flex flex-col min-w-0">
-            {/* Header Section */}
-            <div className="mb-2">
-              <div className="flex justify-between items-start gap-3">
-                <div className="space-y-0.5">
-                  <h3 className="font-bold text-zinc-900 leading-none tracking-tight cursor-pointer group-hover:text-blue-500 transition-colors text-[24px] mt-0 mr-0 mb-2.5 ml-0">
-                    {production?.movie?.title}
-                  </h3>
-                  <div className="flex items-center gap-2 text-xs text-zinc-500 font-medium">
-                    <div className="flex items-center gap-1.5 bg-zinc-50 px-2 py-0.5 rounded-full border border-zinc-100">
-                      <Briefcase className="w-3 h-3 text-zinc-400" />
-                      <span className="text-zinc-700 text-[14px] font-bold">
-                        {production?.production_details?.registered_name || production?.production_details?.brand_name || production?.producer_name || "Studio"}
-                      </span>
-                    </div>
-                    <span className="text-zinc-300">•</span>
-                    <div className="flex items-center gap-1.5">
-                      <MapPin className="w-3 h-3 text-zinc-400" />
-                      <span className="text-[14px]">
-                        {getLocation(production)}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="relative z-10 flex gap-1 shrink-0 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity duration-200">
-                  <Button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      const origin =
-                        typeof window !== "undefined"
-                          ? window.location.origin
-                          : "";
-                      handleShare(
-                        `${origin}/cast-crew/audition-jobs/${production.id}`,
-                      );
-                    }}
-                    variant="ghost"
-                    size="icon"
-                    className="h-8 w-8 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-900 rounded-full"
-                  >
-                    <Share2 className="w-4 h-4" />
-                  </Button>
-
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={(e) => e.stopPropagation()}
-                    className="h-8 w-8 text-zinc-400 hover:text-zinc-900 hover:bg-zinc-100 rounded-full"
-                  >
-                    <Bookmark className="w-4 h-4" />
-                  </Button>
-                </div>
-              </div>
-            </div>
-
-            {/* Metadata Badges */}
-            <div className="flex flex-col items-start gap-1 text-sm text-zinc-500 mb-2.5">
-              <div className="flex items-center gap-2 mb-2 mt-1">
-                {production.category?.map((category: any, idx: number) => (
-                  <Badge
-                    key={idx}
-                    variant="outline"
-                    className="bg-white text-zinc-900 border-zinc-200 uppercase tracking-wider font-bold rounded px-2 py-0.5 text-[10px]"
-                  >
-                    {category.name || category}
-                  </Badge>
-                ))}
-              </div>
-
-              <div className="flex items-center gap-1.5 text-[12px] font-medium text-zinc-500">
-                {production.director_name && (
-                  <span className="text-zinc-400 uppercase tracking-wider font-bold text-md">
-                    Dir:
-                  </span>
-                )}
-                {production.director_name && (
-                  <span className="text-[rgb(14,14,14)] font-bold">
-                    {production.director_name}
-                  </span>
-                )}
-                {production.producer_name && (
-                  <span className="text-zinc-400 uppercase tracking-wider font-bold text-md">
-                    Prod:
-                  </span>
-                )}
-                {production.producer_name && (
-                  <span className="text-zinc-900 font-bold">
-                    {production.producer_name}
-                  </span>
-                )}
-              </div>
-            </div>
-
-            {/* Description */}
-            <p className="text-zinc-600 text-[14px] leading-snug mb-3 line-clamp-2 font-[Inter]">
-              {production.description ||
-                'Seeking talented actors for "Rangoli," a family drama web series for leading OTT platform. Story revolves around three generations of women living in a traditional household in Hyderabad.'}
-            </p>
-
-            <div className="flex w-full items-center justify-around mt-auto border-t py-3 border-y border-zinc-100 pt-3">
-              <div className="flex flex-col items-center">
-                <h4 className="text-[10px] font-bold text-zinc-500 uppercase tracking-wider mb-0 flex items-center gap-1.5">
-                  Film Industry
-                </h4>
-                <p className="flex items-center text-[14px] font-bold text-zinc-900 truncate">
-                  {production.film_industry ? (Array.isArray(production.film_industry) ? production.film_industry.map((i: any) => i.name || i).join(", ") : production.film_industry) : "N/A"}
-                </p>
-              </div>
-              <div className="w-px h-6 bg-zinc-100"></div>
-              <div className="flex flex-col items-center">
-                <h4 className="text-[10px] font-bold text-zinc-500 uppercase tracking-wider mb-0 flex items-center gap-1.5">
-                  Language
-                </h4>
-                <p className="text-[14px] font-bold text-zinc-900 leading-tight text-center">
-                  {production.language?.map((lang: any) => lang.name || lang).join(", ")}
-                </p>
-              </div>
-              <div className="w-px h-6 bg-zinc-100"></div>
-              <div className="flex flex-col items-center">
-                <h4 className="text-[10px] font-bold text-zinc-500 uppercase tracking-wider mb-0 flex items-center gap-1.5">
-                  Genre
-                </h4>
-                <p className="flex items-center text-[14px] font-bold text-zinc-900 leading-tight">
-                  {production.project_type?.name || production.project_type || "N/A"}
-                </p>
-              </div>
-              <div className="w-px h-6 bg-zinc-100"></div>
-              <div className="flex flex-col items-center">
-                <h4 className="text-[10px] font-bold text-zinc-500 uppercase tracking-wider mb-1 flex items-center gap-1.5">
-                  Status
-                </h4>
-                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700">
-                  {getFilmStatusLabel(production.status)}
-                </span>
-              </div>
-            </div>
-
-            {/* Footer Actions */}
-            <div className="mt-auto flex items-center justify-between pt-4">
-              <div className="flex items-center gap-4">
-                {/* Budget */}
-                <div className="flex items-center gap-2">
-                  <div className="bg-blue-50 p-1.5 rounded-lg border border-emerald-100/50">
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2.5"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      className="w-3.5 h-3.5 text-blue-500"
-                    >
-                      <path d="M6 3h12" />
-                      <path d="M6 8h12" />
-                      <path d="m6 13 8.5 8" />
-                      <path d="M6 13h3" />
-                      <path d="M9 13c6.667 0 6.667-10 0-10" />
-                    </svg>
-                  </div>
-                  <div className="space-y-0.5">
-                    <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider leading-none">
-                      Budget
-                    </p>
-                    <p className="text-xs font-bold text-zinc-900 leading-none">
-                      {Number(
-                        production?.audition_role[0]?.project_setup
-                          ?.pay_range?.min,
-                      )}{" "}
-                      -{" "}
-                      {Number(
-                        production?.audition_role[0]?.project_setup
-                          ?.pay_range?.max,
-                      )}
-                    </p>
-                  </div>
-                </div>
-
-                {/* Separator */}
-                <div className="w-px h-6 bg-zinc-100" />
-
-                {/* Roles Count */}
-                <div className="flex items-center gap-2">
-                  <div className="bg-blue-50 p-1.5 rounded-lg border border-blue-100/50">
-                    <Users className="w-3.5 h-3.5 text-blue-600" />
-                  </div>
-                  <div className="space-y-0.5">
-                    <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider leading-none">
-                      Roles
-                    </p>
-                    <p className="text-xs font-bold text-zinc-900 leading-none">
-                      {production.no_of_roles || 0} Open
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              <Link
-                href={`/cast-crew/audition-jobs/${production.id}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group cursor-pointer relative h-8 px-3 text-[rgb(66,66,77)] bg-transparent hover:text-zinc-900 text-xs font-bold transition-colors flex items-center gap-1.5 text-[14px]"
+    <Card className="overflow-hidden rounded-xl border border-[#E5E7EB] bg-white shadow-sm transition-shadow hover:shadow-md">
+      <div className="p-4 sm:p-5">
+        <div className="flex flex-col items-stretch gap-5 xl:flex-row">
+          <div className="flex min-w-0 flex-1 gap-4 sm:gap-5">
+            <div className="shrink-0 w-[100px] sm:w-[130px]">
+              <div
+                className="group relative aspect-[2/3] w-full cursor-pointer overflow-hidden rounded-lg border border-[#E5E7EB] shadow-sm"
+                onClick={() => window.open(`/cast-crew/audition-jobs/${production.id}`, "_blank")}
               >
-                View Details
-                <span className="pointer-events-none absolute left-0 -bottom-0.5 h-0.5 w-0 bg-zinc-900 transition-all duration-300 ease-out group-hover:w-full" />
-                <ChevronRight className="w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-0.5" />
-              </Link>
+                <Image
+                  src={production?.image}
+                  alt={title}
+                  fill
+                  className="object-cover transition-transform duration-500 group-hover:scale-105"
+                />
+                <div className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 transition-opacity group-hover:opacity-100">
+                  <Eye className="h-6 w-6 text-white" />
+                </div>
+              </div>
             </div>
-          </div>
-        </div>
 
-        {/* Right Column: Roles List */}
-        <div className="w-full xl:w-65 shrink-0 bg-white border-t xl:border-t-0 xl:border-l border-zinc-100 px-4 flex flex-col">
-          <div className="mb-3">
-            <h4 className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider">
-              Roles ({production?.no_of_roles})
-            </h4>
-          </div>
+            <div className="flex min-w-0 flex-1 flex-col">
+              <div className="flex items-start justify-between gap-3">
+                <div className="w-full space-y-2">
+                  <h3
+                    className="cursor-pointer truncate pr-2 text-lg font-bold leading-tight text-[#111827] transition-colors hover:text-[#4880FF] sm:text-xl"
+                    onClick={() => window.open(`/cast-crew/audition-jobs/${production.id}`, "_blank")}
+                  >
+                    {title}
+                  </h3>
 
-          <div className="space-y-2.5 max-h-60 simple-scrollbar flex-1 overflow-y-scroll">
-            {production?.audition_role?.length > 0 &&
-              production.audition_role?.map((role: any) => (
-                <Link
-                  key={role.id}
-                  href={`/cast-crew/audition-jobs/${production.id}?role=${role.id}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="bg-white border border-zinc-200 rounded-md p-3 hover:border-zinc-300 hover:shadow-sm transition-all cursor-pointer group/role block"
-                >
-                  <div className="flex justify-between items-start gap-2 relative">
-                    <h5 className="font-bold text-zinc-900 text-sm leading-tight group-hover/role:text-blue-500 transition-colors flex-1 pr-2">
-                      {role.title || role.role_category?.name || role.subdepartment?.name || role.type || "Untitled Role"}
-                      <div className="text-[12px] mt-1.5 text-zinc-500 font-medium">
-                        {role.type}
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#6B7280]">
+                    <span className="flex items-center gap-1.5 text-[13px] font-medium text-[#374151]">
+                      <div className="flex h-4 w-4 shrink-0 items-center justify-center overflow-hidden rounded-full border border-gray-200 bg-gradient-to-br from-gray-50 to-gray-100">
+                        <Briefcase className="h-2.5 w-2.5 text-gray-400" />
                       </div>
-                    </h5>
-                    <span className="flex flex-col bg-blue-50 text-blue-700 border border-emerald-100/50 font-bold text-[10px] px-1.5 py-0.5 rounded-md shrink-0 self-start sticky top-0">
-                      {role.payment && (
-                        <>
-                          <span className="text-[12px] font-bold">
-                            {role.payment.total_amount || "0"}
-                          </span>
-                          <span className="text-[8px] font-semibold text-zinc-400 uppercase tracking-wide">
-                            Rate / Budget
-                          </span>
-                        </>
-                      )}
+                      {company}
+                    </span>
+                    <span className="text-gray-300">|</span>
+                    <span className="flex items-center gap-1.5 text-gray-500">
+                      <MapPin className="h-3.5 w-3.5 text-gray-400" />
+                      {location}
                     </span>
                   </div>
+
+                  <div className="mt-1 pt-2 border-t border-dashed border-gray-100 space-y-2">
+                    <div className="flex items-center gap-3">
+                      <div className="flex items-center gap-2">
+                        <div className="flex h-5 w-5 items-center justify-center rounded bg-purple-50 text-purple-600">
+                          <Briefcase className="h-3 w-3" />
+                        </div>
+                        <span className="text-xs font-bold uppercase tracking-wide text-gray-700">
+                          {tags[0] || "Feature Film"}
+                        </span>
+                      </div>
+                      <div className="h-3 w-px bg-gray-300" />
+                      <div className="flex items-center gap-1.5 text-[11px] font-medium text-gray-400">
+                        <Clock className="h-3 w-3" />
+                        {postedDate || "yesterday"}
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-4 text-xs">
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                          Dir:
+                        </span>
+                        <span className="font-semibold text-gray-700">{director}</span>
+                      </div>
+                      <div className="h-1 w-1 rounded-full bg-gray-300" />
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                          Prod:
+                        </span>
+                        <span className="font-semibold text-gray-700">{producer}</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex shrink-0 items-center gap-1">
+                  <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full bg-transparent text-[#9CA3AF] hover:bg-[#EFF6FF] hover:text-[#4880FF]">
+                    <Share2 className="h-4 w-4" />
+                  </Button>
+                  <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full bg-transparent text-[#9CA3AF] hover:bg-[#EFF6FF] hover:text-[#4880FF]">
+                    <Bookmark className="h-4 w-4" />
+                  </Button>
+                </div>
+              </div>
+
+              <p className="mt-3 mb-4 line-clamp-2 text-[14px] leading-relaxed text-[#4B5563]">
+                {description}
+              </p>
+
+              <div className="mb-3 flex items-center justify-between gap-4 overflow-hidden rounded-lg border border-[#F3F4F6] bg-[#F9FAFB] px-4 py-3">
+                <div className="flex min-w-0 items-center gap-2">
+                  <span className="shrink-0 text-[10px] font-bold uppercase tracking-wider text-[#9CA3AF]">
+                    Industry:
+                  </span>
+                  <span className="truncate text-xs font-bold text-[#111827]">
+                    {industry}
+                  </span>
+                </div>
+                <div className="h-4 w-px shrink-0 bg-[#E5E7EB]" />
+                <div className="flex min-w-0 items-center gap-2">
+                  <span className="shrink-0 text-[10px] font-bold uppercase tracking-wider text-[#9CA3AF]">
+                    Genre:
+                  </span>
+                  <span className="truncate text-xs font-bold text-[#111827]">
+                    {genre}
+                  </span>
+                </div>
+                <div className="h-4 w-px shrink-0 bg-[#E5E7EB]" />
+                <div className="flex min-w-0 items-center gap-2">
+                  <span className="shrink-0 text-[10px] font-bold uppercase tracking-wider text-[#9CA3AF]">
+                    Lang:
+                  </span>
+                  <span className="truncate text-xs font-bold text-[#111827]">
+                    {language}
+                  </span>
+                </div>
+                <div className="h-4 w-px shrink-0 bg-[#E5E7EB]" />
+                <div className="flex shrink-0 items-center gap-2">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#9CA3AF]">
+                    Status:
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <div className="h-1.5 w-1.5 rounded-full bg-[#10B981] shadow-[0_0_4px_#10B981]" />
+                    <span className="whitespace-nowrap text-xs font-bold text-[#10B981]">
+                      {status}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-auto flex items-center justify-start border-t border-dashed border-gray-100 pt-3">
+                <Link
+                  href={`/cast-crew/audition-jobs/${production.id}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group inline-flex items-center gap-2 text-xs font-bold text-gray-900 transition-colors hover:text-[#4880FF]"
+                >
+                  View Details
+                  <ChevronRight className="h-3 w-3 -rotate-90 text-gray-400 transition-all group-hover:translate-x-1 group-hover:text-[#4880FF]" />
                 </Link>
+              </div>
+            </div>
+          </div>
+
+          <div className="w-full shrink-0 border-t border-[#E5E7EB] pt-4 xl:w-[260px] xl:border-l xl:border-t-0 xl:pl-5">
+            <div className="mb-2 flex items-center justify-between">
+              <h4 className="text-[11px] font-bold uppercase tracking-wider text-[#9CA3AF]">
+                Roles ({roles.length})
+              </h4>
+            </div>
+
+            <div className="max-h-[200px] space-y-2 overflow-y-auto pr-1 custom-scrollbar">
+              {roles.slice(0, 3).map((role: any) => (
+                <div
+                  key={role.id}
+                  className="cursor-pointer rounded-lg border border-[#E5E7EB] bg-white p-2.5 transition-all hover:border-[#4880FF] hover:shadow-md group"
+                  onClick={() => window.open(`/cast-crew/audition-jobs/${production.id}?role=${role.id}`, "_blank")}
+                >
+                  <div className="mb-1 flex items-start justify-between">
+                    <div className="line-clamp-1 text-sm font-bold text-[#111827] transition-colors group-hover:text-[#4880FF]">
+                      {role?.title || role?.role_category?.name || role?.subdepartment?.name || role?.type || "Untitled Role"}
+                    </div>
+                    {role?.payment?.total_amount && (
+                      <span className="ml-1.5 shrink-0 rounded bg-[#ECFDF5] px-1.5 py-0.5 text-[10px] font-bold text-[#059669]">
+                        {String(role.payment.total_amount).split("/")[0]}
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-x-1.5 text-xs text-[#6B7280]">
+                    <span>{role?.gender || role?.gender_role?.map((g: any) => g?.name || g).join(", ") || "Any"}</span>
+                    <span className="h-0.5 w-0.5 rounded-full bg-[#9CA3AF]" />
+                    <span>{role?.ageRange || `${role?.age_from || ""}${role?.age_from || role?.age_to ? "-" : ""}${role?.age_to || ""}` || "Any Age"}</span>
+                    <span className="h-0.5 w-0.5 rounded-full bg-[#9CA3AF]" />
+                    <span>{role?.type || "Role"}</span>
+                  </div>
+                </div>
               ))}
+
+              {roles.length > 3 && (
+                <button
+                  className="w-full rounded-md border border-dashed border-[#E5E7EB] py-1.5 text-xs font-medium text-[#6B7280] transition-colors hover:border-[#4880FF] hover:text-[#4880FF]"
+                  onClick={() => window.open(`/cast-crew/audition-jobs/${production.id}`, "_blank")}
+                >
+                  + {roles.length - 3} more roles
+                </button>
+              )}
+            </div>
           </div>
         </div>
       </div>

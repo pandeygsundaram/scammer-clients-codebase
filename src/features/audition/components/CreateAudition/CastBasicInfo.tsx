@@ -73,6 +73,10 @@ export default function CastBasicInfo({
 
   // Initialize selectedParentId when loading a draft
   useEffect(() => {
+    if (!formData.role_category) {
+      setSelectedParentId("");
+      return;
+    }
     if (formData.role_category && !selectedParentId && characterTypes.length > 0) {
       const isParent = characterTypes.some((r: any) => r.id === formData.role_category);
       if (isParent) {

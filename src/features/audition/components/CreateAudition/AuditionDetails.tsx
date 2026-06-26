@@ -191,7 +191,7 @@ export default function AuditionDetails({
           />
         </div>
 
-        {["in_person", "hybrid"].includes(formData.auditionFormat) && (
+        {["in_person", "hybrid", "interview_only"].includes(formData.auditionFormat) && (
           <div className="space-y-6">
             <div className="space-y-3">
               <h4 className="text-[13px] font-bold text-[#111827]">Audition Timing</h4>

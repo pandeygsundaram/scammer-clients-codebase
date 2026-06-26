@@ -22,7 +22,6 @@ import { NormalizedAudition } from "../../lib";
 import { AllAuditionFilters } from "./sections/AllAuditionFilters";
 import AuditionCardGrid from "./components/AuditionCardGrid";
 import AuditionCardDetailed from "./components/AuditionCardDetailed";
-import { ViewMode } from "storybook/internal/types";
 import { ConfirmModal } from "@/components/docs/ConfirmModal";
 
 interface AllAuditionsExpertProps {
@@ -41,7 +40,7 @@ export default function AllAuditionsExpert({
   const router = useRouter();
   const pathname = usePathname();
 
-  const [viewMode, setViewMode] = useState<ViewMode>("grid");
+  const [viewMode, setViewMode] = useState<'grid' | 'list' | 'detailed'>("grid");
   const [selectedAuditions, setSelectedAuditions] = useState<string[]>([]);
   const [showFilters, setShowFilters] = useState(false);
   const [featuredAuditions, setFeaturedAuditions] = useState<string[]>([]);
@@ -400,6 +399,7 @@ export default function AllAuditionsExpert({
         viewMode={viewMode}
         setViewMode={setViewMode}
         auditionCounts={{
+          All: auditionsResponse?.total || auditionsResponse?.data?.total || totalCount,
           Active: auditionsResponse?.active || auditionsResponse?.data?.active || 0,
           Draft: auditionsResponse?.draft || auditionsResponse?.data?.draft || 0,
           Paused: auditionsResponse?.paused || auditionsResponse?.data?.paused || 0,

@@ -25,11 +25,13 @@ export default function Auditionjobs() {
 
   return (
     <div className="w-full mx-auto space-y-4 font-sans text-zinc-900">
-      <AuditionHeader 
-        title="Auditions & Jobs"
-        roleCount={10}
-        productionCount={5}
-      />
+      {activeTab !== "all-jobs" && (
+        <AuditionHeader
+          title="Auditions & Jobs"
+          roleCount={10}
+          productionCount={5}
+        />
+      )}
 
       <AuditionTabs 
         tabs={tabs}

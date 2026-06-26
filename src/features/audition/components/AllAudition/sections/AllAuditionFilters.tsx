@@ -110,7 +110,7 @@ export function AllAuditionFilters({
           {/* Status Pills */}
           <div className="flex flex-wrap items-center gap-2.5">
             {[
-              { id: "all", label: "All", count: auditionsAllCount, color: "blue" },
+              { id: "all", label: "All", count: auditionCounts.All || 0, color: "blue" },
               { id: "active", label: "Active", count: auditionCounts.Active, color: "emerald" },
               { id: "draft", label: "Draft", count: auditionCounts.Draft || 0, color: "slate" },
               { id: "paused", label: "Paused", count: auditionCounts.Paused || 0, color: "amber" },

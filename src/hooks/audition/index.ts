@@ -207,9 +207,7 @@ export function normalizeAuditionResponse(apiData: any): RoleData {
     characterName: apiData.title ?? "",
     jobTitle: apiData.title ?? "",
     role_category: apiData.role_category?.id ?? apiData.role_category ?? null,
-    experienceLevel: (apiData.type === "cast_actor" || apiData.type === "Cast / Actor")
-      ? (apiData.experience_requirements?.experience_level?.id ?? "")
-      : "",
+    experienceLevel: apiData.experience_requirements?.experience_level?.id ?? "",
     yearsExperience: (apiData.type === "crew_technician" || apiData.type === "Crew / Technician")
       ? (apiData.experience_level ?? "")
       : "",
@@ -313,6 +311,7 @@ export function normalizeAuditionResponse(apiData: any): RoleData {
     unionAffiliation: (apiData.union_affiliation ?? "").trim(),
     unionJurisdiction: (apiData.union_jurisdiction ?? "").trim(),
     unionWaiver: apiData.open_to_non_union_member ?? false,
+    openToNonUnion: apiData.open_to_non_union_member ?? false,
 
     preparationMaterial: apiData.what_to_prepare ?? "",
     whatToPrepare: apiData.what_to_prepare ?? "",
@@ -381,6 +380,19 @@ export function normalizeAuditionResponse(apiData: any): RoleData {
       return Array.from(new Set([...list, ...fromSkills]));
     })(),
     otherTalents: apiData.skill_requirements?.other_talents ?? "",
+    otherSpecialTalents: apiData.skill_requirements?.other_talents ?? "",
+    keySkills:
+      apiData.skill_requirements?.key_skills?.filter((s: any) => !s.is_custom).map((s: any) => s.id) ?? [],
+    customKeySkills: (() => {
+      const raw = apiData.skill_requirements?.custom_key_skills;
+      const fromSkills = apiData.skill_requirements?.key_skills?.filter((s: any) => s.is_custom).map((s: any) => String(s.name || s.id).trim()).filter(Boolean) ?? [];
+      let list: string[] = [];
+      if (raw) {
+        if (Array.isArray(raw)) list = raw.map((s: any) => String(s).trim()).filter(Boolean);
+        else if (typeof raw === "string") list = raw.split(",").map((s: string) => s.trim()).filter(Boolean);
+      }
+      return Array.from(new Set([...list, ...fromSkills]));
+    })(),
 
     intimacyLevel: apiData.content_requirements?.intimacy_level?.id ?? "",
     nudityLevel: apiData.content_requirements?.nudity_level?.id ?? "",
@@ -396,9 +408,9 @@ export function normalizeAuditionResponse(apiData: any): RoleData {
 
     paymentStructure:
       apiData.payment?.payment_structure === "full_payment"
-        ? "Full Payment"
+        ? "full_after"
         : apiData.payment?.payment_structure === "split_payment"
-          ? "Split Payment"
+          ? "split"
           : apiData.payment?.payment_structure ?? "",
     paymentBasis: apiData.payment?.payment_basis?.id ?? apiData.payment?.payment_basis?.name ?? null,
     ratePer: apiData.payment?.payment_basis?.id ?? apiData.payment?.payment_basis?.name ?? null,
@@ -413,6 +425,20 @@ export function normalizeAuditionResponse(apiData: any): RoleData {
     holidayRate: apiData.payment?.holiday_rate?.id ?? apiData.payment?.holiday_rate?.name ?? "",
     custom_additional_compensations:
       apiData.payment?.custom_additional_compensations ?? [],
+    customBenefits: (() => {
+      const raw = apiData.payment?.custom_benefits ?? apiData.payment?.custom_additional_compensations;
+      if (!raw) return [];
+      if (typeof raw === "string") {
+        try {
+          return JSON.parse(raw);
+        } catch {
+          return [];
+        }
+      }
+      if (Array.isArray(raw)) return raw;
+      if (typeof raw === "object") return Object.values(raw);
+      return [];
+    })(),
     gstBillRequired: apiData.payment?.gst_bill_required ? "yes" : "no",
     tdsApplicable: apiData.payment?.tds_applicable ?? false,
     paymentNotes: apiData.payment?.payment_description ?? "",
@@ -426,8 +452,16 @@ export function normalizeAuditionResponse(apiData: any): RoleData {
     certificateProvided: apiData.payment?.certificate_provided ?? false,
     collegeCredit: apiData.payment?.college_credit_available ?? false,
 
-    fittingFee: apiData.payment?.fitting_fee ?? false,
-    rehearsalPay: apiData.payment?.rehearsal_pay ?? false,
+    fittingFee: Array.isArray(apiData.payment?.additional_compensation) &&
+      apiData.payment.additional_compensation.some((item: any) =>
+        item.id === "959c5224-ea2e-4e63-ac65-46e3081c830b" ||
+        item.code === "fitting_fee"
+      ) || apiData.payment?.fitting_fee === true || apiData.payment?.fitting_fee === "true",
+    rehearsalPay: Array.isArray(apiData.payment?.additional_compensation) &&
+      apiData.payment.additional_compensation.some((item: any) =>
+        item.id === "561c6e35-a590-4887-9c1d-64bfe89cf17a" ||
+        item.code === "rehearsal_day"
+      ) || apiData.payment?.rehearsal_pay === true || apiData.payment?.rehearsal_pay === "true",
     deferredPayment: apiData.payment?.deferred_payment ?? false,
     profitParticipation: apiData.payment?.profit_participation ?? false,
 
@@ -450,7 +484,12 @@ export function normalizeAuditionResponse(apiData: any): RoleData {
     },
 
 
-    payment_made_in: apiData.payment?.payment_made_in ?? "",
+    payment_made_in: (() => {
+      const pm = apiData.payment?.payment_made_in;
+      if (!pm) return "";
+      if (typeof pm === "object") return pm.id ?? pm.name ?? "";
+      return pm;
+    })(),
     payment_made_in_custom: apiData.payment?.payment_made_in_custom ?? "",
     advance_payment_custom: apiData.payment?.advance_payment_custom ?? "",
     payment_schedule_custom: apiData.payment?.payment_schedule_custom ?? "",
@@ -460,7 +499,12 @@ export function normalizeAuditionResponse(apiData: any): RoleData {
     holidayRateOther: apiData.payment?.holiday_rate_custom ?? "",
     over_time_rate_custom: apiData.payment?.over_time_rate_custom ?? "",
     overtimeRateOther: apiData.payment?.over_time_rate_custom ?? "",
-    employmentClassification: apiData.payment?.internship_category ?? "",
+    employmentClassification: (() => {
+      const cat = apiData.payment?.internship_category;
+      if (cat === "institutional") return "Institutional";
+      if (cat === "new_comer") return "Fresher";
+      return cat ?? "";
+    })(),
     internshipDuration: apiData.payment?.internship_duration ?? "",
     learningObjectives: apiData.payment?.learning_objective ?? "",
     supervision: apiData.payment?.mentorship ?? "",

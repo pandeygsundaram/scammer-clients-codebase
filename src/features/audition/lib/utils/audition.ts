@@ -6,6 +6,7 @@ export function prepareAuditionFormData(
   role: RoleData,
   projectId: string,
 ): FormData {
+  const isUuid = (val: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val);
   const formData = new FormData();
   formData.append("project_setup", projectId);
   let typeValue = role.roleType || (role.roleFor === "Crew" ? "crew_technician" : "cast_actor");
@@ -62,8 +63,8 @@ export function prepareAuditionFormData(
     if (role.auditionLocation !== undefined) formData.append("audition_address", role.auditionLocation || "");
     if (role.auditionCity) formData.append("audition_city", role.auditionCity);
     if (role.auditionState) formData.append("audition_state", role.auditionState);
-    if (role.auditionPinCode !== undefined) formData.append("audition_pin", role.auditionPinCode || "");
-    else if (role.auditionPincode !== undefined) formData.append("audition_pin", role.auditionPincode || "");
+    const pinValCrew = role.auditionPincode !== undefined ? role.auditionPincode : role.auditionPinCode;
+    if (pinValCrew !== undefined) formData.append("audition_pin", pinValCrew || "");
     if (role.auditionMapLink !== undefined) formData.append("audition_location_map_link", role.auditionMapLink || "");
     if (role.auditionStartDate) formData.append("audition_start_date", role.auditionStartDate);
     if (role.auditionEndDate) formData.append("audition_end_date", role.auditionEndDate);
@@ -97,6 +98,51 @@ export function prepareAuditionFormData(
     if (role.callSheetEndTime) formData.append("callsheet_end_time", role.callSheetEndTime);
     if (role.whatToPrepare !== undefined) formData.append("what_to_prepare", role.whatToPrepare || "");
     else if (role.preparationMaterial !== undefined) formData.append("what_to_prepare", role.preparationMaterial || "");
+
+    // Experience Requirements (Crew)
+    if (role.experienceLevel !== undefined)
+      formData.append("experience_requirements[experience_level]", role.experienceLevel || "");
+    if (role.trainingRequired !== undefined || role.trainingEducation !== undefined)
+      formData.append("experience_requirements[training]", role.trainingRequired || role.trainingEducation || "");
+    if (role.previousWorkType && role.previousWorkType.length > 0) {
+      role.previousWorkType.forEach((type, index) => {
+        formData.append(`experience_requirements[work_type][${index}]`, type);
+      });
+    }
+
+    // Skills / Languages (Crew)
+    if (role.languageFluency !== undefined && role.languageFluency.length > 0) {
+      role.languageFluency.forEach((lang, index) => {
+        formData.append(`skill_requirements[language_skills][${index}]`, lang);
+      });
+    }
+    if (role.customLanguages !== undefined) {
+      if (role.customLanguages.length === 0) {
+        formData.append("skill_requirements[custom_languages]", " ");
+      } else {
+        role.customLanguages.forEach((lang: string, index: number) => {
+          formData.append(`skill_requirements[custom_languages][${index}]`, lang);
+        });
+      }
+    }
+    if (role.keySkills !== undefined && role.keySkills.length > 0) {
+      role.keySkills.filter(isUuid).forEach((skill, index) => {
+        formData.append(`skill_requirements[key_skills][${index}]`, skill);
+      });
+    }
+    if (role.customKeySkills !== undefined) {
+      if (role.customKeySkills.length === 0) {
+        formData.append("skill_requirements[custom_key_skills]", " ");
+      } else {
+        role.customKeySkills.forEach((skill: string, index: number) => {
+          formData.append(`skill_requirements[custom_key_skills][${index}]`, skill);
+        });
+      }
+    }
+    const otherTalentsVal = role.otherTalents || role.otherSpecialTalents;
+    if (otherTalentsVal !== undefined) {
+      formData.append("skill_requirements[other_talents]", otherTalentsVal || "");
+    }
 
     // Payment Details
     appendPaymentData(formData, role, "crew_technician");
@@ -227,7 +273,7 @@ export function prepareAuditionFormData(
       }
     }
     if (role.keySkills !== undefined && role.keySkills.length > 0) {
-      role.keySkills.forEach((skill, index) => {
+      role.keySkills.filter(isUuid).forEach((skill, index) => {
         formData.append(`skill_requirements[key_skills][${index}]`, skill);
       });
     }
@@ -235,7 +281,9 @@ export function prepareAuditionFormData(
       if (role.customKeySkills.length === 0) {
         formData.append("skill_requirements[custom_key_skills]", " ");
       } else {
-        formData.append("skill_requirements[custom_key_skills]", role.customKeySkills.join(","));
+        role.customKeySkills.forEach((skill: string, index: number) => {
+          formData.append(`skill_requirements[custom_key_skills][${index}]`, skill);
+        });
       }
     }
     if (role.otherTalents !== undefined) formData.append("skill_requirements[other_talents]", role.otherTalents || "");
@@ -302,8 +350,8 @@ export function prepareAuditionFormData(
     if (role.callbackDate) formData.append("callback_date", role.callbackDate);
     if (role.auditionLocation !== undefined) formData.append("audition_address", role.auditionLocation || "");
     if (role.auditionCity) formData.append("audition_city", role.auditionCity);
-    if (role.auditionPinCode !== undefined) formData.append("audition_pin", role.auditionPinCode || "");
-    else if (role.auditionPincode !== undefined) formData.append("audition_pin", role.auditionPincode || "");
+    const pinValCast = role.auditionPincode !== undefined ? role.auditionPincode : role.auditionPinCode;
+    if (pinValCast !== undefined) formData.append("audition_pin", pinValCast || "");
     if (role.auditionState) formData.append("audition_state", role.auditionState);
     if (role.auditionMapLink !== undefined) formData.append("audition_location_map_link", role.auditionMapLink || "");
     if (role.preparationMaterial !== undefined) formData.append("what_to_prepare", role.preparationMaterial || "");
@@ -345,7 +393,8 @@ export function prepareAuditionFormData(
   // Union & Legal (Common to both Cast and Crew)
   if (role.unionAffiliation !== undefined) formData.append("union_affiliation", role.unionAffiliation || "");
   if (role.unionJurisdiction !== undefined) formData.append("union_jurisdiction", role.unionJurisdiction || "");
-  if (role.unionWaiver !== undefined) formData.append("open_to_non_union_member", role.unionWaiver ? "true" : "false");
+  const unionWaiverVal = role.unionWaiver !== undefined ? role.unionWaiver : role.openToNonUnion;
+  if (unionWaiverVal !== undefined) formData.append("open_to_non_union_member", unionWaiverVal ? "true" : "false");
 
   return formData;
 }
@@ -534,12 +583,22 @@ export function appendPaymentData(
   }
 
   // Custom Benefits
-  if (role.customBenefits !== undefined)
-    formData.append("payment[custom_benefits]", role.customBenefits && role.customBenefits.length > 0 ? JSON.stringify(role.customBenefits) : "[]");
+  if (role.customBenefits !== undefined) {
+    const customJSON = role.customBenefits && role.customBenefits.length > 0 ? JSON.stringify(role.customBenefits) : "[]";
+    formData.append("payment[custom_benefits]", customJSON);
+    formData.append("payment[custom_additional_compensations]", customJSON);
+  }
 
-  // Additional Compensation
-  if (role.fittingFee !== undefined) formData.append("payment[fitting_fee]", role.fittingFee ? "true" : "false");
-  if (role.rehearsalPay !== undefined) formData.append("payment[rehearsal_pay]", role.rehearsalPay ? "true" : "false");
+  // Additional Compensation (Relations using UUIDs)
+  const addCompUuids: string[] = [];
+  if (role.fittingFee) addCompUuids.push("959c5224-ea2e-4e63-ac65-46e3081c830b");
+  if (role.rehearsalPay) addCompUuids.push("561c6e35-a590-4887-9c1d-64bfe89cf17a");
+  if (addCompUuids.length > 0) {
+    addCompUuids.forEach((uuid, idx) => {
+      formData.append(`payment[additional_compensation][${idx}]`, uuid);
+    });
+  }
+
   if (role.deferredPayment !== undefined) formData.append("payment[deferred_payment]", role.deferredPayment ? "true" : "false");
   if (role.profitParticipation !== undefined) formData.append("payment[profit_participation]", role.profitParticipation ? "true" : "false");
 
@@ -557,17 +616,19 @@ export function appendPaymentData(
   formData.append("payment[insurance_provided]", role.insuranceProvided ? "true" : "false");
 
   // Internship Details
-  if (role.employmentClassification !== undefined)
-    formData.append("payment[internship_category]", role.employmentClassification || "");
+  if (role.employmentClassification !== undefined) {
+    let catVal = role.employmentClassification;
+    if (catVal === "Institutional") catVal = "institutional";
+    if (catVal === "Fresher") catVal = "new_comer";
+    formData.append("payment[internship_category]", catVal || "");
+  }
   if (role.internshipDuration !== undefined)
     formData.append("payment[internship_duration]", role.internshipDuration || "");
 
-  if (roleType === "cast_actor") {
-    if (role.learningObjectives !== undefined) formData.append("payment[learning_objective]", role.learningObjectives || "");
-    if (role.supervision !== undefined) formData.append("payment[mentorship]", role.supervision || "");
-    if (role.certificateProvided !== undefined) formData.append("payment[certificate_provided]", role.certificateProvided ? "true" : "false");
-    if (role.collegeCredit !== undefined) formData.append("payment[college_credit_available]", role.collegeCredit ? "true" : "false");
-  }
+  if (role.learningObjectives !== undefined) formData.append("payment[learning_objective]", role.learningObjectives || "");
+  if (role.supervision !== undefined) formData.append("payment[mentorship]", role.supervision || "");
+  if (role.certificateProvided !== undefined) formData.append("payment[certificate_provided]", role.certificateProvided ? "true" : "false");
+  if (role.collegeCredit !== undefined) formData.append("payment[college_credit_available]", role.collegeCredit ? "true" : "false");
 }
 
 

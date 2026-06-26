@@ -41,7 +41,7 @@ export const resolveLookupName = (
 export function useTalentLookups() {
   const { data: stateRes } = useQuery({
     queryKey: ["talent-db-state-list"],
-    queryFn: () => api.get("/hoarding/state-list/?paginate=false"),
+    queryFn: () => api.get("/hoarding/states/?paginate=false"),
     staleTime: Infinity,
   });
   const { data: cityRes } = useQuery({

@@ -384,8 +384,8 @@ export default function CompensationDetails({ formData, updateField, toggleArray
           <button
             onClick={() => updateField('compensationType', paidId)}
             className={`p-3 rounded-lg border text-left transition-all ${isPaid
-                ? 'border-emerald-600 bg-emerald-50 ring-1 ring-emerald-600 shadow-sm'
-                : 'border-slate-200 bg-white hover:border-emerald-300'
+              ? 'border-emerald-600 bg-emerald-50 ring-1 ring-emerald-600 shadow-sm'
+              : 'border-slate-200 bg-white hover:border-emerald-300'
               }`}
           >
             <div className="flex items-center gap-2 mb-1">
@@ -402,8 +402,8 @@ export default function CompensationDetails({ formData, updateField, toggleArray
           <button
             onClick={() => updateField('compensationType', nonMonetaryId)}
             className={`p-3 rounded-lg border text-left transition-all ${isNonMonetary
-                ? 'border-blue-600 bg-blue-50 ring-1 ring-blue-600 shadow-sm'
-                : 'border-slate-200 bg-white hover:border-blue-300'
+              ? 'border-blue-600 bg-blue-50 ring-1 ring-blue-600 shadow-sm'
+              : 'border-slate-200 bg-white hover:border-blue-300'
               }`}
           >
             <div className="flex items-center gap-2 mb-1">
@@ -420,8 +420,8 @@ export default function CompensationDetails({ formData, updateField, toggleArray
           <button
             onClick={() => updateField('compensationType', internshipId)}
             className={`p-3 rounded-lg border text-left transition-all ${isInternship
-                ? 'border-rose-600 bg-rose-50 ring-1 ring-rose-600 shadow-sm'
-                : 'border-slate-200 bg-white hover:border-rose-300'
+              ? 'border-rose-600 bg-rose-50 ring-1 ring-rose-600 shadow-sm'
+              : 'border-slate-200 bg-white hover:border-rose-300'
               }`}
           >
             <div className="flex items-center gap-2 mb-1">
@@ -498,12 +498,12 @@ export default function CompensationDetails({ formData, updateField, toggleArray
                         type="button"
                         onClick={() => updateField('paymentStructure', 'split')}
                         className={`px-3 py-2.5 rounded-xl border-2 text-left transition-all cursor-pointer ${(!formData.paymentStructure || formData.paymentStructure === 'split')
-                            ? 'border-[#4880FF] bg-white shadow-sm'
-                            : 'border-slate-200 bg-slate-50 hover:border-slate-300'
+                          ? 'border-[#4880FF] bg-white shadow-sm'
+                          : 'border-slate-200 bg-slate-50 hover:border-slate-300'
                           }`}
                       >
                         <span className={`block font-semibold ${(!formData.paymentStructure || formData.paymentStructure === 'split')
-                            ? 'text-[#4880FF]' : 'text-slate-700'
+                          ? 'text-[#4880FF]' : 'text-slate-700'
                           }`}>Split Payment</span>
                         <span className="text-xs text-slate-400 mt-0.5 block">Advance + Balance</span>
                       </button>
@@ -511,47 +511,19 @@ export default function CompensationDetails({ formData, updateField, toggleArray
                         type="button"
                         onClick={() => updateField('paymentStructure', 'full_after')}
                         className={`px-3 py-2.5 rounded-xl border-2 text-left transition-all cursor-pointer ${formData.paymentStructure === 'full_after'
-                            ? 'border-[#4880FF] bg-white shadow-sm'
-                            : 'border-slate-200 bg-slate-50 hover:border-slate-300'
+                          ? 'border-[#4880FF] bg-white shadow-sm'
+                          : 'border-slate-200 bg-slate-50 hover:border-slate-300'
                           }`}
                       >
                         <span className={`block font-semibold ${formData.paymentStructure === 'full_after'
-                            ? 'text-[#4880FF]' : 'text-slate-700'
+                          ? 'text-[#4880FF]' : 'text-slate-700'
                           }`}>Full Payment</span>
                         <span className="text-xs text-slate-400 mt-0.5 block">After Completion</span>
                       </button>
                     </div>
                   </div>
 
-                  {formData.paymentStructure === 'full_after' ? (
-                    <div className="md:col-span-2">
-                      <Label htmlFor="fullPaymentSchedule" className="font-semibold text-sm mb-1.5 block">When Will Payment Be Made?</Label>
-                      <Select value={getSelectedId(formData.fullPaymentSchedule || '', fullPaymentScheduleList)} onValueChange={(v) => { updateField('fullPaymentSchedule', v); if (v !== 'Other') updateField('fullPaymentScheduleOther', ''); }}>
-                        <SelectTrigger id="fullPaymentSchedule" className="bg-slate-50">
-                          <SelectValue placeholder="Select payment timeline" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {fullPaymentScheduleList.map((item: any) => (
-                            <SelectItem key={item.id} value={item.id}>
-                              {item.name}
-                            </SelectItem>
-                          ))}
-                          <SelectItem value="Other">Other</SelectItem>
-                        </SelectContent>
-                      </Select>
-                      {formData.fullPaymentSchedule === 'Other' && (
-                        <div className="mt-2">
-                          <Input
-                            id="fullPaymentScheduleOther"
-                            placeholder="Please specify payment terms..."
-                            value={formData.fullPaymentScheduleOther || ''}
-                            onChange={(e) => updateField('fullPaymentScheduleOther', e.target.value)}
-                            className="bg-slate-50"
-                          />
-                        </div>
-                      )}
-                    </div>
-                  ) : (
+                  {(!formData.paymentStructure || formData.paymentStructure === 'split') && (
                     <>
                       <div>
                         <Label className="font-semibold text-sm mb-1.5 block">Advance Payment?</Label>
@@ -713,7 +685,7 @@ export default function CompensationDetails({ formData, updateField, toggleArray
                     {/* Saved custom benefits as tags - shown above checkboxes */}
                     {(formData.customBenefits || []).length > 0 && (
                       <div className="flex flex-wrap gap-2">
-                        {(formData.customBenefits || []).map((benefit:any) => (
+                        {(formData.customBenefits || []).map((benefit: any) => (
                           <span
                             key={benefit.id}
                             className="inline-flex items-center gap-1.5 pl-3 pr-1.5 py-1.5 text-sm bg-blue-50 text-blue-700 border border-blue-200 rounded-full"
@@ -722,7 +694,7 @@ export default function CompensationDetails({ formData, updateField, toggleArray
                             <button
                               type="button"
                               onClick={() => {
-                                const updated = (formData.customBenefits || []).filter((b:any) => b.id !== benefit.id);
+                                const updated = (formData.customBenefits || []).filter((b: any) => b.id !== benefit.id);
                                 updateField('customBenefits', updated);
                               }}
                               className="p-0.5 rounded-full hover:bg-blue-200/60 text-blue-400 hover:text-red-500 transition-colors"
@@ -735,35 +707,39 @@ export default function CompensationDetails({ formData, updateField, toggleArray
                       </div>
                     )}
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div className="flex items-center space-x-2 p-2 bg-white rounded border border-slate-200">
-                        <Checkbox
-                          id="fittingFee"
-                          checked={formData.fittingFee}
-                          onCheckedChange={(checked) => updateField('fittingFee', checked)}
-                        />
-                        <label htmlFor="fittingFee" className="cursor-pointer">
-                          <span className="text-sm font-medium text-slate-700">Fitting Fee</span>
-                          <span className="block text-slate-400" style={{ fontSize: '12px' }}>For Costume Fittings</span>
-                        </label>
-                      </div>
+                    {roleFor === "Cast" && (
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div className="flex items-center space-x-2 p-2 bg-white rounded border border-slate-200">
+                          <Checkbox
+                            id="fittingFee"
+                            checked={formData.fittingFee}
+                            onCheckedChange={(checked) => updateField('fittingFee', checked)}
+                          />
+                          <label htmlFor="fittingFee" className="cursor-pointer">
+                            <span className="text-sm font-medium text-slate-700">Fitting Fee</span>
+                            <span className="block text-slate-400" style={{ fontSize: '12px' }}>For Costume Fittings</span>
+                          </label>
+                        </div>
 
-                      <div className="flex items-center space-x-2 p-2 bg-white rounded border border-slate-200">
-                        <Checkbox
-                          id="rehearsalPay"
-                          checked={formData.rehearsalPay}
-                          onCheckedChange={(checked) => updateField('rehearsalPay', checked)}
-                        />
-                        <label htmlFor="rehearsalPay" className="cursor-pointer">
-                          <span className="text-sm font-medium text-slate-700">Rehearsal/Workshop Pay</span>
-                          <span className="block text-slate-400" style={{ fontSize: '12px' }}>Separate from shoot days</span>
-                        </label>
+                        <div className="flex items-center space-x-2 p-2 bg-white rounded border border-slate-200">
+                          <Checkbox
+                            id="rehearsalPay"
+                            checked={formData.rehearsalPay}
+                            onCheckedChange={(checked) => updateField('rehearsalPay', checked)}
+                          />
+                          <label htmlFor="rehearsalPay" className="cursor-pointer">
+                            <span className="text-sm font-medium text-slate-700">Rehearsal/Workshop Pay</span>
+                            <span className="block text-slate-400" style={{ fontSize: '12px' }}>Separate from shoot days</span>
+                          </label>
+                        </div>
                       </div>
-                    </div>
+                    )}
 
                     {/* Other's sub-heading and inline add form */}
                     <div className="pt-1">
-                      <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2 block">Others</label>
+                      {roleFor == 'Cast' &&
+                        <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2 block">Others</label>
+                      }
                       <div className="flex items-end gap-2">
                         <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-2">
                           <input
@@ -876,8 +852,8 @@ export default function CompensationDetails({ formData, updateField, toggleArray
                       </div>
                       <Switch
                         id="gstBillRequired"
-                        checked={!!formData.gstBillRequired}
-                        onCheckedChange={(checked) => updateField('gstBillRequired', checked)}
+                        checked={formData.gstBillRequired === "yes" || formData.gstBillRequired === true}
+                        onCheckedChange={(checked) => updateField('gstBillRequired', checked ? "yes" : "no")}
                       />
                     </div>
                   </div>
@@ -933,8 +909,8 @@ export default function CompensationDetails({ formData, updateField, toggleArray
                     <button
                       onClick={() => updateField('employmentClassification', 'Institutional')}
                       className={`p-4 rounded-xl border-2 transition-all text-left ${formData.employmentClassification === 'Institutional' || !formData.employmentClassification
-                          ? 'border-blue-600 bg-blue-50/50 ring-1 ring-blue-600'
-                          : 'border-slate-200 bg-white hover:border-slate-300'
+                        ? 'border-blue-600 bg-blue-50/50 ring-1 ring-blue-600'
+                        : 'border-slate-200 bg-white hover:border-slate-300'
                         }`}
                     >
                       <div className={`font-semibold text-base ${formData.employmentClassification === 'Institutional' || !formData.employmentClassification ? 'text-blue-700' : 'text-slate-700'}`}>
@@ -946,8 +922,8 @@ export default function CompensationDetails({ formData, updateField, toggleArray
                     <button
                       onClick={() => updateField('employmentClassification', 'Fresher')}
                       className={`p-4 rounded-xl border-2 transition-all text-left ${formData.employmentClassification === 'Fresher'
-                          ? 'border-blue-600 bg-blue-50/50 ring-1 ring-blue-600'
-                          : 'border-slate-200 bg-white hover:border-slate-300'
+                        ? 'border-blue-600 bg-blue-50/50 ring-1 ring-blue-600'
+                        : 'border-slate-200 bg-white hover:border-slate-300'
                         }`}
                     >
                       <div className={`font-semibold text-base ${formData.employmentClassification === 'Fresher' ? 'text-blue-700' : 'text-slate-700'}`}>

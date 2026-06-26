@@ -178,6 +178,55 @@ export default function CrewDetails({
                 </Button>
                 */}
               </div>
+
+              {/* Selected languages tags display (both standard and custom) */}
+              {((formData.languageFluency || []).length > 0 || (formData.customLanguages || []).length > 0) && (
+                <div className="flex flex-wrap gap-2 mb-3">
+                  {/* Standard checked languages */}
+                  {(formData.languageFluency || []).map((langId: string) => {
+                    const langObj = (skills["Languages"] || []).find((l: any) => l.id === langId);
+                    if (!langObj) return null;
+                    return (
+                      <Badge
+                        key={`std-lang-${langId}`}
+                        variant="outline"
+                        className="pl-3 pr-1 py-1 bg-white border-zinc-200 text-zinc-900 rounded-full flex items-center gap-1.5 shadow-sm"
+                      >
+                        {langObj.name}
+                        <button
+                          type="button"
+                          onClick={() => toggleArrayField("languageFluency", langId)}
+                          className="hover:bg-zinc-100 rounded-full p-0.5"
+                        >
+                          <X className="w-3.5 h-3.5 text-zinc-400" />
+                        </button>
+                      </Badge>
+                    );
+                  })}
+
+                  {/* Custom languages */}
+                  {(formData.customLanguages || []).map((customLang: string, idx: number) => (
+                    <Badge
+                      key={`custom-lang-${idx}`}
+                      variant="outline"
+                      className="pl-3 pr-1 py-1 bg-white border-zinc-200 text-zinc-900 rounded-full flex items-center gap-1.5 shadow-sm"
+                    >
+                      {customLang}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const newArr = (formData.customLanguages || []).filter((s: string) => s !== customLang);
+                          updateField("customLanguages", newArr);
+                        }}
+                        className="hover:bg-zinc-100 rounded-full p-0.5"
+                      >
+                        <X className="w-3.5 h-3.5 text-zinc-400" />
+                      </button>
+                    </Badge>
+                  ))}
+                </div>
+              )}
+
               <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
                 {(skills["Languages"] || [])
                   .filter((lang: any) => !lang.is_custom)
@@ -208,59 +257,98 @@ export default function CrewDetails({
                   Key Skills & Competencies
                 </Label>
                 
-                {/* Selected Skills Tags */}
-                <div className="flex flex-wrap gap-2 mb-3">
-                  {formData.keySkills?.map((skill: string) => (
-                    <Badge
-                      key={skill}
-                      variant="outline"
-                      className="pl-3 pr-1 py-1.5 bg-white border-zinc-200 text-zinc-900 rounded-full flex items-center gap-1.5 shadow-sm"
-                    >
-                      {skill}
-                      <button
-                        onClick={() => toggleArrayField("keySkills", skill)}
-                        className="hover:bg-zinc-100 rounded-full p-0.5"
+                {/* Selected Skills Tags (both standard and custom) */}
+                {((formData.keySkills || []).length > 0 || (formData.customKeySkills || []).length > 0) && (
+                  <div className="flex flex-wrap gap-2 mb-3">
+                    {/* Standard checked key skills */}
+                    {(formData.keySkills || []).map((skillId: string) => {
+                      const skillObj = (skills["Key Skills"] || []).find((s: any) => s.id === skillId);
+                      if (!skillObj) return null;
+                      return (
+                        <Badge
+                          key={`std-key-${skillId}`}
+                          variant="outline"
+                          className="pl-3 pr-1 py-1 bg-white border-zinc-200 text-zinc-900 rounded-full flex items-center gap-1.5 shadow-sm"
+                        >
+                          {skillObj.name}
+                          <button
+                            type="button"
+                            onClick={() => toggleArrayField("keySkills", skillId)}
+                            className="hover:bg-zinc-100 rounded-full p-0.5"
+                          >
+                            <X className="w-3.5 h-3.5 text-zinc-400" />
+                          </button>
+                        </Badge>
+                      );
+                    })}
+
+                    {/* Custom key skills */}
+                    {(formData.customKeySkills || []).map((customSkill: string, idx: number) => (
+                      <Badge
+                        key={`custom-key-${idx}`}
+                        variant="outline"
+                        className="pl-3 pr-1 py-1 bg-white border-zinc-200 text-zinc-900 rounded-full flex items-center gap-1.5 shadow-sm"
                       >
-                        <X className="w-3.5 h-3.5 text-zinc-400" />
-                      </button>
+                        {customSkill}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const newArr = (formData.customKeySkills || []).filter((s) => s !== customSkill);
+                            updateField("customKeySkills", newArr);
+                          }}
+                          className="hover:bg-zinc-100 rounded-full p-0.5"
+                        >
+                          <X className="w-3.5 h-3.5 text-zinc-400" />
+                        </button>
+                      </Badge>
+                    ))}
+                  </div>
+                )}
+
+                {/* Grid of checkable standard key skills */}
+                <div className="border rounded-xl p-4 bg-white space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h4 className="text-[12px] font-bold text-zinc-400 uppercase tracking-wider">
+                      Standard Key Skills
+                    </h4>
+                    <Badge className="bg-zinc-100 text-zinc-500 font-medium text-[10px] rounded-sm px-2 py-0.5">
+                      Select all that apply
                     </Badge>
-                  ))}
-                </div>
+                  </div>
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+                    {(skills["Key Skills"] || [])
+                      .filter((s: any) => !s.is_custom)
+                      .map((skill: any) => {
+                        const isChecked = formData.keySkills?.includes(skill.id);
+                        return (
+                          <label
+                            key={skill.id}
+                            className={`flex items-center text-xs space-x-2 p-2 border rounded-xl cursor-pointer transition-colors ${
+                              isChecked ? "bg-purple-50 border-[#9333EA]/30" : "hover:bg-slate-50 border-zinc-100"
+                            }`}
+                          >
+                            <Checkbox
+                              checked={isChecked}
+                              onCheckedChange={() => toggleArrayField("keySkills", skill.id)}
+                              className="data-[state=checked]:bg-[#9333EA]"
+                            />
+                            <span className="font-medium text-zinc-700">{skill.name}</span>
+                          </label>
+                        );
+                      })}
+                  </div>
 
-                {/* Skill Input */}
-                <div className="flex items-center gap-2">
-                  <Input
-                    placeholder="e.g., Steadicam, Underwater, High Speed, Virtual Production..."
-                    value={skillInput}
-                    onChange={(e) => setSkillInput(e.target.value)}
-                    onKeyDown={(e) => e.key === "Enter" && handleAddSkill(skillInput)}
-                    className="h-11 rounded-xl border-zinc-200"
-                  />
-                  <Button
-                    onClick={() => handleAddSkill(skillInput)}
-                    className="shrink-0 w-11 h-11 rounded-xl bg-white border border-zinc-200 hover:bg-zinc-50 shadow-sm"
-                  >
-                    <Plus className="w-5 h-5 text-zinc-400" />
-                  </Button>
-                </div>
-              </div>
-
-              {/* Suggested Skills */}
-              <div className="space-y-2">
-                <p className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider">
-                  Suggested Skills:
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  {SUGGESTED_SKILLS.filter(s => !formData.keySkills?.includes(s)).map((skill) => (
-                    <button
-                      key={skill}
-                      onClick={() => handleAddSkill(skill)}
-                      className="flex items-center gap-1.5 px-3 py-1.5 bg-white border border-zinc-200 rounded-full text-[12px] font-medium text-zinc-600 hover:bg-zinc-50 transition-colors shadow-sm"
-                    >
-                      <Plus className="w-3 h-3 text-zinc-400" />
-                      {skill}
-                    </button>
-                  ))}
+                  {/* Custom tag input for other key skills */}
+                  <div className="pt-2 border-t border-zinc-100">
+                    <Label className="text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-2 block">
+                      Add Custom Key Skills
+                    </Label>
+                    <CustomTagInput
+                      values={formData.customKeySkills ?? []}
+                      onChange={(vals) => updateField("customKeySkills", vals)}
+                      placeholder="Add other..."
+                    />
+                  </div>
                 </div>
               </div>
             </div>
@@ -399,19 +487,15 @@ export default function CrewDetails({
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label className="text-[13px] font-bold text-[#111827]">Union Affiliation</Label>
-                <Select
-                  value={formData.unionAffiliation}
-                  onValueChange={(v) => updateField("unionAffiliation", v)}
-                >
-                  <SelectTrigger className="rounded-xl">
-                    <SelectValue placeholder="Select union status" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {(experience["Union Affiliation"] || []).map((item: any) => (
-                      <SelectItem key={item.id} value={item.id}>{item.name}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <Input
+                  id="unionAffiliation"
+                  placeholder="e.g. SAG-AFTRA, CINTAA, etc."
+                  value={formData.unionAffiliation || ""}
+                  onChange={(e) =>
+                    updateField("unionAffiliation", e.target.value)
+                  }
+                  className="rounded-xl h-11"
+                />
               </div>
               <div className="space-y-2">
                 <Label className="text-[13px] font-bold text-[#111827]">Union Jurisdiction</Label>
@@ -426,8 +510,8 @@ export default function CrewDetails({
 
             <label className="flex items-center gap-2 p-3 border border-zinc-100 rounded-xl hover:bg-slate-50 transition-colors cursor-pointer">
               <Checkbox
-                checked={formData.openToNonUnion}
-                onCheckedChange={(checked) => updateField("openToNonUnion", !!checked)}
+                checked={formData.unionWaiver}
+                onCheckedChange={(checked) => updateField("unionWaiver", !!checked)}
                 className="data-[state=checked]:bg-[#F59E0B]"
               />
               <span className="text-sm font-bold text-zinc-700">Open to Non-Union Members</span>

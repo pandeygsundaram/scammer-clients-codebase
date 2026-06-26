@@ -388,6 +388,7 @@ export default function CrewBasicInfo({
               >
                 {softwareLookup[id] || id}
                 <button
+                  type="button"
                   onClick={() => toggleArrayField("softwareTools", id)}
                   className="hover:bg-zinc-100 rounded-full p-0.5"
                 >
@@ -403,6 +404,7 @@ export default function CrewBasicInfo({
               >
                 {software}
                 <button
+                  type="button"
                   onClick={() => toggleArrayField("otherSoftwares", software)}
                   className="hover:bg-zinc-100 rounded-full p-0.5"
                 >
@@ -418,6 +420,7 @@ export default function CrewBasicInfo({
           {SOFTWARE_TABS.map((tab) => (
             <button
               key={tab.key}
+              type="button"
               onClick={() => setActiveSoftTab(tab.key)}
               className={cn(
                 "relative pb-3 text-sm font-bold transition-all whitespace-nowrap",
@@ -492,6 +495,7 @@ export default function CrewBasicInfo({
               className="h-11 rounded-xl border-zinc-200 bg-white"
             />
             <Button
+              type="button"
               onClick={handleAddOtherSoftware}
               className="shrink-0 w-11 h-11 rounded-xl bg-[#4880FF] hover:bg-[#3b6ae0]"
             >
@@ -550,6 +554,7 @@ export default function CrewBasicInfo({
               >
                 {equipmentLookup[id] || id}
                 <button
+                  type="button"
                   onClick={() => toggleArrayField("equipmentTools", id)}
                   className="hover:bg-zinc-100 rounded-full p-0.5"
                 >
@@ -565,6 +570,7 @@ export default function CrewBasicInfo({
               >
                 {equip}
                 <button
+                  type="button"
                   onClick={() => toggleArrayField("otherEquipments", equip)}
                   className="hover:bg-zinc-100 rounded-full p-0.5"
                 >
@@ -580,6 +586,7 @@ export default function CrewBasicInfo({
           {equipmentCategories.map((cat: any) => (
             <button
               key={cat.id}
+              type="button"
               onClick={() => setActiveEquipTabId(cat.id)}
               className={cn(
                 "relative pb-3 text-sm font-bold transition-all whitespace-nowrap",
@@ -654,6 +661,7 @@ export default function CrewBasicInfo({
               className="h-11 rounded-xl border-zinc-200 bg-white"
             />
             <Button
+              type="button"
               onClick={handleAddOtherEquipment}
               className="shrink-0 w-11 h-11 rounded-xl bg-[#4880FF] hover:bg-[#3b6ae0]"
             >
