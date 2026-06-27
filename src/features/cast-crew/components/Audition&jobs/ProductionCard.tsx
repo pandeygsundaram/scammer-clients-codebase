@@ -3,18 +3,13 @@
 import React from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { formatDistanceToNow } from "date-fns";
 import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import {
-  Briefcase,
-  Bookmark,
-  ChevronDown,
   ChevronRight,
   Clock,
   Eye,
   MapPin,
-  Share2,
   Building2,
   Users,
 } from "lucide-react";
@@ -82,12 +77,20 @@ export const ProductionCard: React.FC<ProductionCardProps> = ({
     production?.description ||
     "Seeking talented actors for a featured production.";
 
-  const weekday = (() => {
+  const postedRelative = (() => {
     if (!postedDate) return "Recently Posted";
     try {
       const date = new Date(postedDate);
       if (isNaN(date.getTime())) return "Recently Posted";
-      return date.toLocaleDateString("en-US", { weekday: "long" });
+
+      const now = new Date();
+      const diffTime = Math.abs(now.getTime() - date.getTime());
+      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+      if (diffDays > 7) {
+        return date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+      }
+      return formatDistanceToNow(date, { addSuffix: true });
     } catch {
       return "Recently Posted";
     }
@@ -149,9 +152,9 @@ export const ProductionCard: React.FC<ProductionCardProps> = ({
                     <span className="rounded-full bg-zinc-100 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-zinc-700">
                       {tags[0] || "DUBBING"}
                     </span>
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-zinc-50 border border-zinc-200 px-3 py-1 text-[11px] font-medium text-zinc-500">
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-zinc-50 px-3 py-1 text-[11px] font-medium text-zinc-500">
                       <Clock className="h-3 w-3 text-zinc-400" />
-                      {weekday}
+                      {postedRelative}
                     </span>
                   </div>
 

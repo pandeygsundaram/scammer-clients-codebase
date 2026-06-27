@@ -17,6 +17,7 @@ import {
   Users,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { formatDistanceToNow } from "date-fns";
 
 interface RoleCardProps {
   role: any;
@@ -82,12 +83,20 @@ export const RoleCard: React.FC<RoleCardProps> = ({
     return cleanShoot || cleanAudit || "No location details";
   })();
   const postedDate = role?.created_at || role?.audition_start_date || "";
-  const weekday = (() => {
+  const postedRelative = (() => {
     if (!postedDate) return "Recently Posted";
     try {
       const date = new Date(postedDate);
       if (isNaN(date.getTime())) return "Recently Posted";
-      return date.toLocaleDateString("en-US", { weekday: "long" });
+      
+      const now = new Date();
+      const diffTime = Math.abs(now.getTime() - date.getTime());
+      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)); 
+      
+      if (diffDays > 7) {
+        return date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+      }
+      return formatDistanceToNow(date, { addSuffix: true });
     } catch {
       return "Recently Posted";
     }
@@ -124,10 +133,10 @@ export const RoleCard: React.FC<RoleCardProps> = ({
   const shootingCountry = role?.shooting_country || "";
   const callbackDate = role?.callback_date
     ? new Date(role.callback_date).toLocaleDateString("en-US", {
-        month: "short",
-        day: "numeric",
-        year: "numeric",
-      })
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    })
     : "";
   const hasProductionMeta = Boolean(productionName || productionTitle);
   const rightPanelItems = [
@@ -139,9 +148,9 @@ export const RoleCard: React.FC<RoleCardProps> = ({
       : null,
     [genderLabel || "Any Gender", ageLabel].filter(Boolean).join(" • ")
       ? {
-          label: "Casting Needs",
-          value: [genderLabel || "Any Gender", ageLabel].filter(Boolean).join(" • "),
-        }
+        label: "Casting Needs",
+        value: [genderLabel || "Any Gender", ageLabel].filter(Boolean).join(" • "),
+      }
       : null,
     callbackDate
       ? { label: "Callback Date", value: callbackDate }
@@ -188,7 +197,7 @@ export const RoleCard: React.FC<RoleCardProps> = ({
                       {title}
                     </h3>
                     <div className="flex items-center gap-2">
-                      <Button
+                      {/* <Button
                         variant="ghost"
                         size="icon"
                         className="h-8 w-8 rounded-full text-zinc-400 hover:bg-zinc-100 hover:text-zinc-900"
@@ -198,7 +207,7 @@ export const RoleCard: React.FC<RoleCardProps> = ({
                         }}
                       >
                         <Share2 className="h-4 w-4" />
-                      </Button>
+                      </Button> */}
                       <Button
                         variant="ghost"
                         size="icon"
@@ -233,7 +242,7 @@ export const RoleCard: React.FC<RoleCardProps> = ({
                     </Badge>
                     <span className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-zinc-50 px-3 py-1 text-[11px] font-medium text-zinc-500">
                       <Clock className="h-3 w-3 text-zinc-400" />
-                      {weekday}
+                      {postedRelative}
                     </span>
                   </div>
 
