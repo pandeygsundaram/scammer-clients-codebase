@@ -176,13 +176,11 @@ export function prepareAuditionFormData(
       formData.append("title", "Junior Artists");
     }
 
-    if (!isJuniorArtist) {
-      if (role.gender !== undefined) formData.append("gender_role[0]", role.gender || "");
-      if (role.ageRangeMin !== undefined)
-        formData.append("age_from", role.ageRangeMin !== null && role.ageRangeMin !== undefined ? Math.min(100, Math.max(0, role.ageRangeMin)).toString() : "");
-      if (role.ageRangeMax !== undefined)
-        formData.append("age_to", role.ageRangeMax !== null && role.ageRangeMax !== undefined ? Math.min(100, Math.max(0, role.ageRangeMax)).toString() : "");
-    }
+    if (role.gender !== undefined) formData.append("gender_role[0]", role.gender || "");
+    if (role.ageRangeMin !== undefined)
+      formData.append("age_from", role.ageRangeMin !== null && role.ageRangeMin !== undefined ? Math.min(100, Math.max(0, role.ageRangeMin)).toString() : "");
+    if (role.ageRangeMax !== undefined)
+      formData.append("age_to", role.ageRangeMax !== null && role.ageRangeMax !== undefined ? Math.min(100, Math.max(0, role.ageRangeMax)).toString() : "");
 
     if (role.characterDescription !== undefined)
       formData.append("description", (role.characterDescription || "").slice(0, 800));
@@ -332,14 +330,18 @@ export function prepareAuditionFormData(
       if (p.pick_up_state !== undefined) formData.append("pick_up[pick_up_state]", p.pick_up_state || "");
       if (p.pick_up_google_map_location !== undefined)
         formData.append("pick_up[pick_up_google_map_location]", p.pick_up_google_map_location || "");
-      if (p.pick_up_time !== undefined) formData.append("pick_up[pick_up_time]", p.pick_up_time || "");
+      
+      // Prevent "Time has wrong format" error by not sending empty strings
+      if (p.pick_up_time) formData.append("pick_up[pick_up_time]", p.pick_up_time);
+      
       if (p.drop_off_address !== undefined) formData.append("pick_up[drop_off_address]", p.drop_off_address || "");
       if (p.drop_off_city !== undefined) formData.append("pick_up[drop_off_city]", p.drop_off_city || "");
       if (p.drop_off_pincode !== undefined) formData.append("pick_up[drop_off_pincode]", p.drop_off_pincode || "");
       if (p.drop_off_state !== undefined) formData.append("pick_up[drop_off_state]", p.drop_off_state || "");
       if (p.drop_off_google_map_location !== undefined)
         formData.append("pick_up[drop_off_google_map_location]", p.drop_off_google_map_location || "");
-      if (p.drop_off_time !== undefined) formData.append("pick_up[drop_off_time]", p.drop_off_time || "");
+        
+      if (p.drop_off_time) formData.append("pick_up[drop_off_time]", p.drop_off_time);
     }
 
     // Experience Requirements

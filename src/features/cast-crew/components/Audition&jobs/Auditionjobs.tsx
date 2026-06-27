@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Alljobs from "./Alljobs";
 import MyApplications from "./MyApplications/MyApplications";
@@ -10,6 +11,8 @@ import { AuditionTabs } from "./AuditionTabs";
 export default function Auditionjobs() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const [roleCount, setRoleCount] = useState(0);
+  const [productionCount, setProductionCount] = useState(0);
 
   const activeTab = searchParams.get("tab") || "all-jobs";
 
@@ -23,15 +26,37 @@ export default function Auditionjobs() {
     { id: "applications", label: "My Applications" },
   ];
 
+  const handleTotalCountChange = ({
+    totalRoles,
+    totalProjects,
+    count,
+    mode,
+  }: {
+    totalRoles?: number;
+    totalProjects?: number;
+    count?: number;
+    mode: "productions" | "roles";
+  }) => {
+    if (typeof totalRoles === "number") {
+      setRoleCount(totalRoles);
+    } else if (mode === "roles" && typeof count === "number") {
+      setRoleCount(count);
+    }
+
+    if (typeof totalProjects === "number") {
+      setProductionCount(totalProjects);
+    } else if (mode === "productions" && typeof count === "number") {
+      setProductionCount(count);
+    }
+  };
+
   return (
-    <div className="w-full mx-auto space-y-4 font-sans text-zinc-900">
-      {activeTab !== "all-jobs" && (
-        <AuditionHeader
-          title="Auditions & Jobs"
-          roleCount={10}
-          productionCount={5}
-        />
-      )}
+    <div className="w-full space-y-6 font-sans text-zinc-900">
+      <AuditionHeader
+        title="Auditions & Jobs"
+        roleCount={roleCount}
+        productionCount={productionCount}
+      />
 
       <AuditionTabs 
         tabs={tabs}
@@ -39,10 +64,15 @@ export default function Auditionjobs() {
         onTabChange={changeTab}
       />
 
-      {activeTab === "all-jobs" && <Alljobs />}
+      {activeTab === "all-jobs" && (
+        <Alljobs
+          totalRoleCount={roleCount}
+          totalProductionCount={productionCount}
+          onTotalCountChange={handleTotalCountChange}
+        />
+      )}
       {activeTab === "interested" && <IntrestedInYou />}
       {activeTab === "applications" && <MyApplications />}
     </div>
   );
 }
-
