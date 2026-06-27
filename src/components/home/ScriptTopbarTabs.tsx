@@ -55,6 +55,10 @@ export function ScriptTopbarTabs({
   const setAuditionTab = (tab: string) => {
     const params = new URLSearchParams(searchParams.toString());
     params.set("tab", tab);
+    if (tab !== "create") {
+      params.delete("role_id");
+      params.delete("details");
+    }
     router.push(`?${params.toString()}`);
   };
 

@@ -155,7 +155,35 @@ export default function AllAuditionsExpert({
       isForCrew: isCrew,
 
       auditionDetails: {
-        location: a.project_setup?.project_name || "TBD",
+        location: (() => {
+          const isUuid = (val: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val);
+          const getCityName = (val: any) => {
+            if (!val) return "";
+            if (typeof val === "object") return val.name || "";
+            if (typeof val === "string" && !isUuid(val)) return val;
+            return "";
+          };
+
+          const shootCity = getCityName(a.city_shooting) || getCityName(a.shooting_city);
+          const shootAddr = a.shooting_address || "";
+          const shootLoc = shootCity || shootAddr;
+
+          const auditCity = getCityName(a.city_audition) || getCityName(a.audition_city);
+          const auditAddr = a.audition_address || "";
+          const auditLoc = auditCity || auditAddr;
+
+          const cleanShoot = String(shootLoc).trim();
+          const cleanAudit = String(auditLoc).trim();
+
+          if (cleanShoot && cleanAudit) {
+            // Avoid duplicate strings if both are exactly the same
+            if (cleanShoot.toLowerCase() === cleanAudit.toLowerCase()) {
+              return cleanShoot;
+            }
+            return `${cleanShoot} (Audition: ${cleanAudit})`;
+          }
+          return cleanShoot || cleanAudit || "TBD";
+        })(),
         endDate: a.audition_end_date,
       },
 

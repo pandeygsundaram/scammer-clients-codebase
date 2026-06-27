@@ -922,23 +922,45 @@ function RoleDetailsDrawer({
                             </div>
                             <div>
                               <span className="text-sm font-bold text-zinc-900 block">
-                                {role.location_info || "Shooting Location"}
+                                {role.location_info || "Project Location"}
                               </span>
-                              <span className="text-xs text-zinc-500 block mb-1.5">
-                                {[role.shooting_city, role.shooting_country]
-                                  .filter(Boolean)
-                                  .join(", ") ||
-                                  "Location details to be shared"}
+                              <span className="text-xs text-zinc-500 block mb-1.5 leading-relaxed">
+                                {(() => {
+                                  const shootLoc = [
+                                    role.city_shooting?.name || role.shooting_city,
+                                    role.state_shooting?.name || role.shooting_state,
+                                    role.shooting_country
+                                  ].filter(Boolean).join(", ");
+                                  
+                                  const isUuid = (val: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val);
+                                  const auditCity = role.city_audition?.name || (role.audition_city && !isUuid(role.audition_city) ? role.audition_city : "");
+                                  const auditLoc = [
+                                    auditCity,
+                                    role.audition_address
+                                  ].filter(Boolean).join(", ");
+                                  
+                                  if (shootLoc && auditLoc) {
+                                    return (
+                                      <>
+                                        <span className="block"><strong>Shooting:</strong> {shootLoc}</span>
+                                        <span className="block mt-0.5"><strong>Audition:</strong> {auditLoc}</span>
+                                      </>
+                                    );
+                                  }
+                                  return shootLoc || auditLoc || "Location details to be shared";
+                                })()}
                               </span>
-                              <a
-                                href={role.shooting_address}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center text-[14px] font-bold text-blue-600 hover:text-blue-700 hover:underline gap-1"
-                              >
-                                View on Google Maps{" "}
-                                <ArrowRight className="w-2.5 h-2.5" />
-                              </a>
+                              {(role.audition_location_map_link || role.shooting_address) && (
+                                <a
+                                  href={role.audition_location_map_link || role.shooting_address}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center text-[14px] font-bold text-blue-600 hover:text-blue-700 hover:underline gap-1"
+                                >
+                                  View on Google Maps{" "}
+                                  <ArrowRight className="w-2.5 h-2.5" />
+                                </a>
+                              )}
                             </div>
                           </div>
                         </div>

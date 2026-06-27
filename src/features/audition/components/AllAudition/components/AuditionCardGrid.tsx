@@ -192,14 +192,8 @@ export default function AuditionCardGrid({
         <div className="space-y-2.5 mb-5 text-[14px]">
           <div className="flex justify-between items-center">
             <span className="text-slate-400 font-medium">Location</span>
-            <span className="text-slate-900 font-bold">
-              {(() => {
-                const city = audition.audition_city || audition.city_audition || audition.shooting_city || audition.city_shooting;
-                if (typeof city === "object" && city !== null) {
-                  return city.name || "TBD";
-                }
-                return city || "TBD";
-              })()}
+            <span className="text-slate-900 font-bold truncate max-w-[180px]" title={audition.auditionDetails?.location || "TBD"}>
+              {audition.auditionDetails?.location || "TBD"}
             </span>
           </div>
           <div className="flex justify-between items-center">
