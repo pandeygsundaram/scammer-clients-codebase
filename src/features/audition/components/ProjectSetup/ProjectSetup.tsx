@@ -209,8 +209,12 @@ export function ProjectSetup({ onProjectSaved, initialMovie }: ProjectSetupProps
         setLoadingState((prev) => ({ ...prev, genres: true }));
         setErrorState((prev) => ({ ...prev, genres: null }));
 
+        const typeParam = typeof projectData.projectType === "string"
+          ? projectData.projectType
+          : (projectData.projectType.code || (projectData.projectType as any).id);
+
         const res: any = await projectSetupService.loadGenres(
-          projectData.projectType.code,
+          typeParam,
           false,
         );
 

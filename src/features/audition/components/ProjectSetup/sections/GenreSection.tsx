@@ -35,6 +35,8 @@ export function GenreSection({
 }: GenreSectionProps) {
   const description = data.genre && data.genre?.length > 0 ? (
     data.genre.slice(0, 3).map((g) => g.name).join(", ") + (data.genre.length > 3 ? "..." : "")
+  ) : !projectType ? (
+    "Please select a project type first"
   ) : undefined;
 
   return (
