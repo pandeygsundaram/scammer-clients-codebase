@@ -1,12 +1,5 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { genId } from "@/features/rental/studio/config/addStudio";
 import {
   MixFormatPricing,
@@ -37,7 +30,7 @@ export const VolumeDiscounts = ({
                 ...f,
                 volumeDiscountTiers: [
                   ...f.volumeDiscountTiers,
-                  { id: genId(), quantity: "", unit: "days", percentOff: "" },
+                  { id: genId(), quantity: "", unit: "reels", percentOff: "" },
                 ],
               }
             : f,
@@ -103,10 +96,10 @@ export const VolumeDiscounts = ({
           </div>
           <div>
             <p className="text-[14px] font-semibold text-zinc-900">
-              Volume Discounts
+              Duration Discounts
             </p>
             <p className="text-[13px] text-zinc-500">
-              Encourage multi-day bookings
+              Discounts for bulk reels
             </p>
           </div>
         </div>
@@ -135,7 +128,7 @@ export const VolumeDiscounts = ({
               className="flex items-center gap-3 rounded-lg bg-zinc-50 border border-zinc-100 px-4 py-3"
             >
               <span className="text-[13px] font-medium text-zinc-500 uppercase shrink-0">
-                Buy
+                On
               </span>
               <Input
                 value={tier.quantity}
@@ -151,27 +144,7 @@ export const VolumeDiscounts = ({
                 placeholder="0"
                 className="h-9 w-20 text-[14px] text-center focus-visible:ring-[#007FFF] bg-white"
               />
-
-              <Select
-                value={tier.unit || "days"}
-                onValueChange={(val) =>
-                  updateMixFormatDiscountTier(
-                    svc.key,
-                    format.id,
-                    tier.id,
-                    "unit",
-                    val,
-                  )
-                }
-              >
-                <SelectTrigger className="h-9 w-[85px] text-[13px] bg-white border-zinc-200 focus:ring-[#007FFF]">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="days">Days</SelectItem>
-                  <SelectItem value="reels">Reels</SelectItem>
-                </SelectContent>
-              </Select>
+              <span className="text-[13px] text-zinc-500 shrink-0">+ Reels</span>
 
               <ChevronRight className="h-4 w-4 text-zinc-300 shrink-0 mx-2" />
               <span className="text-[13px] font-medium text-zinc-500 uppercase shrink-0">

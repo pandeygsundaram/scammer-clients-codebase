@@ -1,5 +1,6 @@
 "use client";
 
+import toast from "react-hot-toast";
 import { useEffect, useRef, useState } from "react";
 import {
   DynSection,
@@ -7,7 +8,9 @@ import {
   LayoutItem,
   PolicyItem,
   ServicePricing,
+  StudioForm,
   StudioType,
+  subtypeDetailConfig,
   WorkstationItem,
 } from "../../types/addStudio";
 import { TypeCards } from "./TypeCards";
@@ -16,12 +19,27 @@ import {
   defaultPolicies,
   defaultWorkstations,
   formTabs,
+  resolveCategoryCode,
+  findCategoryByStudioType,
   sectionNav,
+  serviceConfig,
 } from "../../config/addStudio";
 import {
   buildSectionsFromConfig,
-  buildServiceConfig,
+  buildServicesForStudioType,
+  dedupeLayoutsByName,
+  findServiceFieldForKey,
+  assignOrphanServiceRates,
+  getServiceOptionsForFields,
+  hydrateServiceRateFromApi,
+  parseLayoutFieldData,
+  stampServiceIds,
 } from "../../utils/addStudio";
+import {
+  pickBestServiceRates,
+  resolveServiceRateCode,
+  collectEnabledServiceKeys,
+} from "@/lib/rental/serviceRates";
 import { cn } from "@/lib/utils";
 import { Separator } from "@/components/ui/separator";
 import { Eye, EyeOff, Save } from "lucide-react";
@@ -56,9 +74,7 @@ export const AddStudioPanel = ({
 }: AddStudioPanelProps) => {
   const { data, isLoading, error } = useRentalCategories("studio");
   const { data: serviceFields } = useGetServicesField(
-    data?.data?.results?.filter((item: any) =>
-      item?.name?.includes(studioType),
-    )?.[0]?.code,
+    resolveCategoryCode(data?.data?.results, studioType) ?? "",
   );
 
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -74,16 +90,21 @@ export const AddStudioPanel = ({
     "listing",
   );
 
-  const [form, setForm] = useState({
+  const [form, setForm] = useState<StudioForm>({
     name: "",
     location: "",
     studioState: "",
     responseTime: "",
     establishedYear: "",
+    mapLink: "",
     about: "",
+    gst: null,
   });
 
   const hasInitializedRef = useRef<string | null>(null);
+  const serviceFieldsSignature = serviceFields?.data?.results
+    ?.map((s: any) => `${s.id}::${s.code}`)
+    .join("|") ?? "";
 
   // Populate form with editingStudio data when editingStudio changes
   useEffect(() => {
@@ -92,11 +113,15 @@ export const AddStudioPanel = ({
       return;
     }
 
+    // Wait for service field metadata before mapping pricing on edit
+    const resultsCount = serviceFields?.data?.results?.length ?? 0;
+    if (editingStudio && resultsCount === 0) return;
+
     // Determine the unique key for initialization:
     // If editingStudio is present, we initialize when editingStudio or studioType changes.
     // If editingStudio is null, we only initialize once per open session.
     const initKey = editingStudio 
-      ? `${editingStudio.id || editingStudio.rental_item?.id || "edit"}::${studioType}`
+      ? `${editingStudio.id || editingStudio.rental_item?.id || "edit"}::${studioType}::${serviceFieldsSignature}`
       : "new";
 
     if (hasInitializedRef.current === initKey) return;
@@ -109,7 +134,9 @@ export const AddStudioPanel = ({
         studioState: editingStudio?.rental_item?.state?.id || "",
         responseTime: editingStudio?.response_time || editingStudio?.rental_item?.response_time || "",
         establishedYear: editingStudio?.established_year || editingStudio?.rental_item?.established_year || "",
+        mapLink: editingStudio?.map_link || editingStudio?.rental_item?.map_link || "",
         about: editingStudio?.rental_item?.description || editingStudio?.rental_item?.about || editingStudio?.description || "",
+        gst: Number(editingStudio?.rental_item?.campaign_tax).toString() || null,
       });
 
       const mapServiceToSubType = (val: string) => {
@@ -158,10 +185,25 @@ export const AddStudioPanel = ({
       }
       mappedSubTypes = mappedSubTypes.map(mapServiceToSubType);
 
-      // If subTypes is empty, fallback to active service codes from service_rates
+      const categoryCode =
+        resolveCategoryCode(data?.data?.results, studioType) ??
+        (studioType === "Audio" ? "audio_studio" : "video_studio");
+      const serviceOptions = getServiceOptionsForFields(serviceFields, studioType);
+      const subtypeValues = serviceOptions.map((item) => item.value);
+
+      // Derive enabled services from pricing rows (source of truth when sub_types missing)
+      for (const formKey of collectEnabledServiceKeys(serviceRates, categoryCode)) {
+        const matched = serviceOptions.find((item) => item.formKey === formKey);
+        const mapped = matched?.value || mapServiceToSubType(formKey);
+        if (mapped && !mappedSubTypes.includes(mapped)) {
+          mappedSubTypes.push(mapped);
+        }
+      }
+
+      // Legacy fallback when nothing resolved yet
       if (mappedSubTypes.length === 0 && serviceRates.length > 0) {
-        serviceRates.forEach((sr: any) => {
-          const code = sr.service?.code || sr.service?.name;
+        pickBestServiceRates(serviceRates).forEach((sr: any) => {
+          const code = resolveServiceRateCode(sr);
           if (code) {
             const mapped = mapServiceToSubType(code);
             if (mapped && !mappedSubTypes.includes(mapped)) {
@@ -170,7 +212,6 @@ export const AddStudioPanel = ({
           }
         });
       }
-      setSubType(mappedSubTypes);
 
       // Policies mapping
       const policiesVal = editingStudio?.rental_item?.policies || editingStudio?.policies || [];
@@ -205,7 +246,7 @@ export const AddStudioPanel = ({
       setFeatures(mappedAmenities);
 
       // GST Slab
-      setGstSlab(editingStudio?.rental_item?.gst_slab || editingStudio?.gst_slab || editingStudio?.gst || null);
+      setGstSlab(Number(editingStudio?.rental_item?.campaign_tax).toString() || null,);
 
       // Integrations / tags mapping
       let tagsVal = editingStudio?.tags || editingStudio?.rental_item?.tags || [];
@@ -226,40 +267,46 @@ export const AddStudioPanel = ({
           return "";
         }).filter(Boolean);
       }
-      setSelectedIntegrations(mappedTags);
+
+      const integrationTags = mappedTags.filter((tag) => !subtypeValues.includes(tag));
+      const subtypeTagsFromApi = mappedTags.filter((tag) => subtypeValues.includes(tag));
+      subtypeTagsFromApi.forEach((tag) => {
+        if (!mappedSubTypes.includes(tag)) mappedSubTypes.push(tag);
+      });
+      setSelectedIntegrations(integrationTags);
 
       // Layouts / equipment sections
-      const layoutsVal = editingStudio?.layouts || editingStudio?.rental_item?.layouts || editingStudio?.agency_layout || [];
+      const layoutsVal = dedupeLayoutsByName(
+        editingStudio?.layouts ||
+          editingStudio?.rental_item?.layouts ||
+          editingStudio?.agency_layout ||
+          [],
+      );
       if (Array.isArray(layoutsVal) && layoutsVal.length > 0) {
         setEquipmentSections(
-          layoutsVal.map((l: any) => {
-            let fieldDataObj = l.field_data || {};
-            if (typeof fieldDataObj === "string") {
-              try {
-                fieldDataObj = JSON.parse(fieldDataObj);
-              } catch (e) {
-                fieldDataObj = {};
-              }
-            }
-            return {
-              id: l.id || crypto.randomUUID(),
-              title: l.name || "",
-              subtitle: l.description || "",
-              fields: Object.entries(fieldDataObj).map(([label, value]: any) => ({
+          layoutsVal.map((l: any) => ({
+            id: l.id || crypto.randomUUID(),
+            title: l.title || l.name || "",
+            subtitle: l.description || l.subtitle || "",
+            fields: parseLayoutFieldData(l.field_data || l.fields).map(
+              (field) => ({
                 id: crypto.randomUUID(),
-                label,
-                value: String(value),
-              })),
-              isCollapsed: false,
-            };
-          })
+                label: field.label,
+                value: field.value,
+              }),
+            ),
+            isCollapsed: false,
+          })),
         );
       }
 
       // Photos
       const imagesVal = editingStudio?.rental_item?.images || editingStudio?.images || [];
+      if (imagesVal.length > 12) {
+        toast.error(`Only the first 12 photos were loaded. The gallery limit is 12 photos.`);
+      }
       setPhotos(
-        imagesVal.map((img: any) => ({
+        imagesVal.slice(0, 12).map((img: any) => ({
           id: img.id || crypto.randomUUID(),
           url: img.image || img.url || "",
           name: img.name || (img.image ? img.image.split("/").pop() : "image"),
@@ -268,49 +315,81 @@ export const AddStudioPanel = ({
       );
 
       // Services / pricing mapping
-      const initialServices = buildServiceConfig(studioType);
-      serviceRates.forEach((sr: any) => {
-        const code = sr.service?.code;
+      const initialServices = buildServicesForStudioType(
+        studioType,
+        serviceFields,
+      );
+      pickBestServiceRates(serviceRates).forEach((sr: any) => {
+        const code = resolveServiceRateCode(sr);
         if (code && initialServices[code]) {
-          const rates = sr.rates || [];
-          const hourlyRateObj = rates.find((r: any) => r.rate_type?.unit === "hour");
-          const dayShiftRateObj = rates.find((r: any) => r.rate_type?.unit === "day");
-          const perMinuteRateObj = rates.find((r: any) => r.rate_type?.unit === "minute");
-          const perReelRateObj = rates.find((r: any) => r.rate_type?.unit === "reel");
+          initialServices[code] = hydrateServiceRateFromApi(
+            initialServices[code],
+            sr,
+            code,
+            serviceFields,
+          );
 
-          // Map discount tiers from the first rate type (usually hourly)
-          const firstRateObj = rates[0];
-          const discountsVal = firstRateObj?.rate_type_discount || firstRateObj?.discounts || [];
-          const volumeDiscountTiers = discountsVal.map((d: any) => ({
-            id: d.id || crypto.randomUUID(),
-            days: String(d.value || ""),
-            percentOff: String(d.discount_percent || ""),
-          }));
+          const mapped = mapServiceToSubType(code);
+          if (mapped && !mappedSubTypes.includes(mapped)) {
+            mappedSubTypes.push(mapped);
+          }
+        }
+      });
 
-          const deliverablesVal = sr.service_deliverable || sr.deliverables || [];
-          const deliverables = deliverablesVal.map((d: any) => ({
-            id: d.id || crypto.randomUUID(),
-            heading: d.name || d.heading || "",
-            description: d.description || "",
-            price: String(d.price || ""),
-            isEditing: false,
-          }));
+      const assignedRateIds = new Set<string>();
+      Object.values(initialServices).forEach((svc) => {
+        if (svc.serviceRateId) assignedRateIds.add(svc.serviceRateId);
+      });
 
-          initialServices[code] = {
-            ...initialServices[code],
+      serviceRates.forEach((sr: any) => {
+        if (assignedRateIds.has(sr.id)) return;
+
+        for (const svc of serviceConfig[studioType]) {
+          const formKey = svc.key;
+          if (initialServices[formKey]?.serviceRateId) continue;
+          const fieldService = findServiceFieldForKey(serviceFields, formKey);
+          const matchesServiceId =
+            fieldService?.id &&
+            (sr.service?.id === fieldService.id ||
+              sr.service_id === fieldService.id);
+
+          if (!matchesServiceId) continue;
+
+          initialServices[formKey] = hydrateServiceRateFromApi(
+            initialServices[formKey],
+            sr,
+            formKey,
+            serviceFields,
+          );
+          assignedRateIds.add(sr.id);
+          const mapped = mapServiceToSubType(formKey);
+          if (mapped && !mappedSubTypes.includes(mapped)) {
+            mappedSubTypes.push(mapped);
+          }
+          break;
+        }
+      });
+
+      assignOrphanServiceRates(
+        initialServices,
+        serviceRates,
+        studioType,
+        mappedSubTypes,
+        assignedRateIds,
+      );
+
+      serviceConfig[studioType].forEach((svc, index) => {
+        const subTypeValue = subtypeDetailConfig[studioType][index]?.value;
+        if (subTypeValue && mappedSubTypes.includes(subTypeValue)) {
+          initialServices[svc.key] = {
+            ...initialServices[svc.key],
             enabled: true,
-            hourlyRate: hourlyRateObj ? String(hourlyRateObj.price || "") : "",
-            dayShiftRate: dayShiftRateObj ? String(dayShiftRateObj.price || "") : "",
-            perMinuteRate: perMinuteRateObj ? String(perMinuteRateObj.price || "") : "",
-            perReelRate: perReelRateObj ? String(perReelRateObj.price || "") : "",
-            fullPackageMaxDuration: String(sr.full_movie_hour || ""),
-            fullPackagePrice: String(sr.full_movie_price || ""),
-            volumeDiscountTiers,
-            deliverables,
           };
         }
       });
-      setServices(initialServices);
+
+      setSubType(mappedSubTypes);
+      setServices(stampServiceIds(initialServices, serviceFields, studioType));
       prevSubTypeRef.current = `${studioType}::${[...mappedSubTypes].sort().join(",")}`;
     } else {
       setForm({
@@ -319,7 +398,9 @@ export const AddStudioPanel = ({
         studioState: "",
         responseTime: "",
         establishedYear: "",
+        mapLink: "",
         about: "",
+        gst: null,
       });
       setSubType([]);
       setPolicies([]);
@@ -328,10 +409,10 @@ export const AddStudioPanel = ({
       setSelectedIntegrations([]);
       setPhotos([]);
       setEquipmentSections([]);
-      setServices(buildServiceConfig(studioType));
+      setServices(buildServicesForStudioType(studioType, serviceFields));
       prevSubTypeRef.current = "";
     }
-  }, [editingStudio, open, studioType]);
+  }, [editingStudio, open, studioType, serviceFieldsSignature]);
 
   const [selectedIntegrations, setSelectedIntegrations] = useState<string[]>(
     [],
@@ -353,8 +434,7 @@ export const AddStudioPanel = ({
   const [newFieldSectionId, setNewFieldSectionId] = useState<string | null>(
     null,
   );
-  const [services, setServices] =
-    useState<Record<string, ServicePricing>>(() => buildServiceConfig(studioType));
+  const [services, setServices] = useState<Record<string, ServicePricing>>({});
   const [showPreview, setShowPreview] = useState(true);
   const [photos, setPhotos] = useState<GalleryPhoto[]>([]);
   const [activeSection, setActiveSection] = useState("details");
@@ -384,6 +464,8 @@ export const AddStudioPanel = ({
     }, 50);
   };
   useEffect(() => {
+    if (editingStudio) return;
+
     const key = `${studioType}::${[...subType].sort().join(",")}`;
     if (key !== prevSubTypeRef.current) {
       prevSubTypeRef.current = key;
@@ -392,13 +474,19 @@ export const AddStudioPanel = ({
       setEditingFieldMap({});
       setNewFieldSectionId(null);
     }
-  }, [studioType, subType]);
+  }, [studioType, subType, editingStudio]);
 
   const handleSave = () => {
+    if (form?.mapLink) {
+      const trimmed = form.mapLink.trim();
+      if (!/^https?:\/\//i.test(trimmed)) {
+        toast.error("Please enter a valid map URL starting with http:// or https://");
+        return;
+      }
+    }
+
     onSave({
-      studioType: data?.data?.results?.filter((item: any) =>
-        item?.name?.includes(studioType),
-      )?.[0]?.id,
+      studioType: findCategoryByStudioType(data?.data?.results, studioType)?.id,
       subType,
       name: form?.name,
       location: form?.location,
@@ -407,14 +495,16 @@ export const AddStudioPanel = ({
       features,
       responseTime: form?.responseTime,
       establishedYear: form?.establishedYear,
+      mapLink: form?.mapLink?.trim(),
       photos,
       selectedIntegrations,
       layoutItems,
       workstationItems,
       equipmentSections,
-      services,
+      services: stampServiceIds(services, serviceFields, studioType),
       policies,
       gst: gstSlab,
+      serviceFields,
     });
   };
 

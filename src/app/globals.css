@@ -920,6 +920,15 @@ input::-webkit-contacts-auto-fill-button {
     display: none;
   }
 
+  .marketplace-list-clamp {
+    display: block;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
   .scrollbar-thin::-webkit-scrollbar {
     width: 6px;
     height: 6px;

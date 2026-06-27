@@ -8,9 +8,13 @@ import { filterTabsStudio } from "@/features/rental/studio/config/rental";
 import { Button } from "@/components/ui/button";
 import { Plus, TrendingUp } from "lucide-react";
 import { useStudiosListAgency } from "@/features/rental/studio/api/queries";
+import { parseStudiosListPage } from "@/features/rental/studio/api";
 
 export default function RentalPage() {
-  const { data: studiosList } = useStudiosListAgency();
+  const { data: studiosPages } = useStudiosListAgency();
+  const firstPage = studiosPages?.pages[0];
+  const { count: totalCount, results: firstPageResults } =
+    parseStudiosListPage(firstPage);
   const [activeTab, setActiveTab] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
@@ -24,13 +28,13 @@ export default function RentalPage() {
   const [panelOpen, setPanelOpen] = useState(false);
 
   const counts = {
-    all: studiosList?.data?.count,
+    all: totalCount ?? firstPageResults.length,
     Audio:
-      studiosList?.data?.results?.filter((studio: any) =>
+      firstPageResults.filter((studio: any) =>
         studio.rental_item.category.name.includes("Audio"),
       ).length ?? 0,
     Video:
-      studiosList?.data?.results?.filter((studio: any) =>
+      firstPageResults.filter((studio: any) =>
         studio.rental_item.category.name.includes("Video"),
       ).length ?? 0,
   };

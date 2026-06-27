@@ -15,7 +15,7 @@ import {
   PolicyItem,
   StudioType,
 } from "../../types/addStudio";
-import { useGetCities, useGetStates } from "../../api/queries";
+import { useGetStates } from "../../api/queries";
 
 type ListingViewProps = {
   photos: GalleryPhoto[];
@@ -48,9 +48,11 @@ export const ListingView = ({
   policies,
   location,
 }: ListingViewProps) => {
-  const { data: cities, isLoading, error } = useGetCities();
   const { data: states } = useGetStates();
-  console.log(studioState, "s");
+  const statesData = Array.isArray(states) ? states : (states?.data?.results || states?.data || []);
+  const selectedStateObj = statesData.find((s: any) => s.id === studioState);
+  const stateName = selectedStateObj?.name || "";
+  const cityName = selectedStateObj?.cities?.find((c: any) => c.id === location)?.name || "";
 
   return (
     <>
@@ -119,12 +121,8 @@ export const ListingView = ({
                 <MapPin className="h-3.5 w-3.5 text-zinc-400" />
                 <span className="text-[13px] text-zinc-500 truncate">
                   {[
-                    cities?.data?.results?.filter(
-                      (city: any) => city?.id === location,
-                    )?.[0]?.name,
-                    states?.data?.results?.filter(
-                      (state: any) => state?.id === studioState,
-                    )?.[0]?.name,
+                    cityName,
+                    stateName,
                   ]
                     .filter(Boolean)
                     .join(", ")}
@@ -138,33 +136,33 @@ export const ListingView = ({
         {(responseTime ||
           establishedYear ||
           selectedIntegrations.length > 0) && (
-          <div className="flex items-center gap-2.5 mt-3.5 flex-wrap">
-            {responseTime && (
-              <div className="flex items-center gap-1.5 bg-zinc-100 rounded-md px-2.5 py-1">
-                <Zap className="h-3.5 w-3.5 text-zinc-500" />
-                <span className="text-[12px] text-zinc-600 font-medium">
-                  {responseTime}
-                </span>
-              </div>
-            )}
-            {establishedYear && (
-              <div className="flex items-center gap-1.5 bg-zinc-100 rounded-md px-2.5 py-1">
-                <Calendar className="h-3.5 w-3.5 text-zinc-500" />
-                <span className="text-[12px] text-zinc-600 font-medium">
-                  Est. {establishedYear}
-                </span>
-              </div>
-            )}
-            {selectedIntegrations.length > 0 && (
-              <div className="flex items-center gap-1.5 bg-zinc-100 rounded-md px-2.5 py-1">
-                <Cable className="h-3.5 w-3.5 text-zinc-500" />
-                <span className="text-[12px] text-zinc-600 font-medium">
-                  {selectedIntegrations.length} integrations
-                </span>
-              </div>
-            )}
-          </div>
-        )}
+            <div className="flex items-center gap-2.5 mt-3.5 flex-wrap">
+              {responseTime && (
+                <div className="flex items-center gap-1.5 bg-zinc-100 rounded-md px-2.5 py-1">
+                  <Zap className="h-3.5 w-3.5 text-zinc-500" />
+                  <span className="text-[12px] text-zinc-600 font-medium">
+                    {responseTime}
+                  </span>
+                </div>
+              )}
+              {establishedYear && (
+                <div className="flex items-center gap-1.5 bg-zinc-100 rounded-md px-2.5 py-1">
+                  <Calendar className="h-3.5 w-3.5 text-zinc-500" />
+                  <span className="text-[12px] text-zinc-600 font-medium">
+                    Est. {establishedYear}
+                  </span>
+                </div>
+              )}
+              {selectedIntegrations.length > 0 && (
+                <div className="flex items-center gap-1.5 bg-zinc-100 rounded-md px-2.5 py-1">
+                  <Cable className="h-3.5 w-3.5 text-zinc-500" />
+                  <span className="text-[12px] text-zinc-600 font-medium">
+                    {selectedIntegrations.length} integrations
+                  </span>
+                </div>
+              )}
+            </div>
+          )}
       </div>
 
       {/* ── About ── */}
@@ -193,6 +191,26 @@ export const ListingView = ({
               >
                 <Check className="h-3.5 w-3.5 text-[#007FFF]" />
                 {f}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* ── Integrations ── */}
+      {selectedIntegrations.length > 0 && (
+        <div className="px-5 pt-4 pb-4 border-b border-zinc-100">
+          <p className="text-[12px] text-zinc-400 uppercase tracking-[0.08em] font-semibold mb-3">
+            Workflows
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {selectedIntegrations.map((intg: any) => (
+              <span
+                key={intg}
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#007FFF]/6 border border-[#007FFF]/12 text-[13px] text-zinc-700 px-3 py-1.5"
+              >
+                <Globe className="h-3.5 w-3.5 text-[#007FFF]" />
+                {intg}
               </span>
             ))}
           </div>
@@ -247,26 +265,6 @@ export const ListingView = ({
                 +{equipmentSections.length - 5} more sections
               </p>
             )}
-          </div>
-        </div>
-      )}
-
-      {/* ── Integrations ── */}
-      {selectedIntegrations.length > 0 && (
-        <div className="px-5 pt-4 pb-4 border-b border-zinc-100">
-          <p className="text-[12px] text-zinc-400 uppercase tracking-[0.08em] font-semibold mb-3">
-            Workflows
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {selectedIntegrations.map((intg: any) => (
-              <span
-                key={intg}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#007FFF]/6 border border-[#007FFF]/12 text-[13px] text-zinc-700 px-3 py-1.5"
-              >
-                <Globe className="h-3.5 w-3.5 text-[#007FFF]" />
-                {intg}
-              </span>
-            ))}
           </div>
         </div>
       )}

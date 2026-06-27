@@ -67,6 +67,7 @@ export const serviceConfig: Record<
       description: "End-to-end audio post-production with all services bundled",
     },
   ],
+  VFX: [],
   Video: [
     {
       key: "editing",
@@ -110,6 +111,7 @@ export const defaultLayouts: Record<StudioType, LayoutItem[]> = {
       isEditing: false,
     },
   ],
+  VFX: [],
   Video: [
     {
       id: "l1",
@@ -162,6 +164,7 @@ export const defaultWorkstations: Record<StudioType, WorkstationItem[]> = {
       isEditing: false,
     },
   ],
+  VFX: [],
   Video: [
     {
       id: "w1",
@@ -208,6 +211,8 @@ export const placeholderImages: Record<StudioType, string> = {
   Audio:
     "https://images.unsplash.com/photo-1769509068789-f242b5a6fc47?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxwcm9mZXNzaWonlMjBhdWRpbyUyMHJlY29yZGluZyUyMHN0dWRpb3xlbnwxfHx8fDE3NzA0OTkxNzJ8MA&ixlib=rb-4.1.0&q=80&w=1080&utm_source=figma&utm_medium=referral",
   Video:
+    "https://images.unsplash.com/photo-1655195215472-c2d66f170e10?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxmaWxtJTIwdmlkZW8lMjBwcm9kdWN0aW9uJTIwc3R1ZGlvfGVufDF8fHx8MTc3MDQ5OTE3Mnww&ixlib=rb-4.1.0&q=80&w=1080&utm_source=figma&utm_medium=referral",
+  VFX:
     "https://images.unsplash.com/photo-1655195215472-c2d66f170e10?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxmaWxtJTIwdmlkZW8lMjBwcm9kdWN0aW9uJTIwc3R1ZGlvfGVufDF8fHx8MTc3MDQ5OTE3Mnww&ixlib=rb-4.1.0&q=80&w=1080&utm_source=figma&utm_medium=referral",
 };
 
@@ -401,6 +406,7 @@ export const integrationOptions: Record<StudioType, string[]> = {
     "Multi-Cam Editing",
     "4K Projector",
   ],
+  VFX: [],
 };
 
 export const suggestions = [
@@ -682,8 +688,8 @@ export const formSections = [
     label: "Payment & Services",
     icon: CreditCard,
     description:
-      "Configure pricing for each service. Options include Hourly Rate, Daily Rate (with shift duration pills: 8/12/24hrs or custom), Volume Discounts, and Full Package pricing. Mix & Mastering has per-format rate cards.",
-    tip: "The 'Daily Rate' card lets you pick a shift duration (8hrs, 12hrs, 24hrs, or custom). For Mix & Mastering, each format (5.1, 7.1, Atmos) gets its own pricing card.",
+      "Configure pricing for each service. Options include Hourly Rate, Daily Rate (with shift duration pills: 8/24hrs or custom), Volume Discounts, and Full Package pricing. Mix & Mastering has per-format rate cards.",
+    tip: "The 'Daily Rate' card lets you pick a shift duration (8hrs, 24hrs, or custom). For Mix & Mastering, each format (5.1, 7.1, Atmos) gets its own pricing card.",
   },
   {
     id: "policies",
@@ -698,7 +704,53 @@ export const formSections = [
 export const mapToStudioType: Record<string, StudioType> = {
   audio_studio: "Audio",
   video_studio: "Video",
+  vfx_studio: "VFX",
 };
+
+export type RentalCategoryItem = {
+  id: string;
+  name: string;
+  code: string;
+  description: string | null;
+  children: unknown[];
+};
+
+export function resolveStudioTypeFromCategory(
+  category: Pick<RentalCategoryItem, "code" | "name">,
+): StudioType {
+  if (mapToStudioType[category.code]) return mapToStudioType[category.code];
+  if (category.name.includes("Audio")) return "Audio";
+  if (category.name.includes("Video")) return "Video";
+  if (category.name.includes("VFX")) return "VFX";
+  return "Audio";
+}
+
+export function getStudioTypeCardSubtitle(
+  category: Pick<RentalCategoryItem, "description" | "name">,
+  type: StudioType,
+): string {
+  if (category.description) return category.description;
+  if (type === "Audio") return "Recording & Mix";
+  if (type === "Video") return "Production & Post";
+  if (type === "VFX") return "Compositing & CG";
+  return "";
+}
+
+export function findCategoryByStudioType(
+  categories: RentalCategoryItem[] | undefined,
+  studioType: StudioType,
+): RentalCategoryItem | undefined {
+  return categories?.find(
+    (category) => resolveStudioTypeFromCategory(category) === studioType,
+  );
+}
+
+export function resolveCategoryCode(
+  categories: RentalCategoryItem[] | undefined,
+  studioType: StudioType,
+): string | undefined {
+  return findCategoryByStudioType(categories, studioType)?.code;
+}
 
 export const equipmentByServiceConfig: Record<
   StudioType,
@@ -1399,6 +1451,7 @@ export const equipmentByServiceConfig: Record<
       },
     ],
   },
+  VFX: {},
   Video: {
     Editing: [
       {
@@ -1657,6 +1710,7 @@ export const equipmentByServiceConfig: Record<
 export const typeIcons: Record<StudioType, typeof Mic2> = {
   Audio: Mic2,
   Video: Video,
+  VFX: MonitorPlay,
 };
 
 export const bookingStatusConfig: Record<
