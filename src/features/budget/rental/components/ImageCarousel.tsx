@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { ImageWithFallback } from "./ImageWithFallback";
 import { cn } from "@/lib/utils";
@@ -10,30 +10,49 @@ export function ImageCarousel({
   alt,
   featured,
   className,
+  currentIndex: controlledIndex,
+  onIndexChange,
+  hideDots = false,
 }: {
   images: string[];
   alt: string;
   featured?: boolean;
   className?: string;
+  currentIndex?: number;
+  onIndexChange?: (index: number) => void;
+  hideDots?: boolean;
 }) {
-  const [currentIndex, setCurrentIndex] = useState(0);
+  const [internalIndex, setInternalIndex] = useState(0);
+  const isControlled = controlledIndex !== undefined;
+  const currentIndex = isControlled ? controlledIndex : internalIndex;
+
+  const setCurrentIndex = (index: number) => {
+    const nextIndex =
+      images.length === 0 ? 0 : ((index % images.length) + images.length) % images.length;
+    if (isControlled) {
+      onIndexChange?.(nextIndex);
+    } else {
+      setInternalIndex(nextIndex);
+    }
+  };
+
+  useEffect(() => {
+    if (images.length === 0) return;
+    if (currentIndex >= images.length) {
+      setCurrentIndex(0);
+    }
+  }, [images.length, currentIndex]);
 
   const nextImage = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    setCurrentIndex((prev) => (prev === images.length - 1 ? 0 : prev + 1));
+    setCurrentIndex(currentIndex + 1);
   };
 
   const prevImage = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    setCurrentIndex((prev) => (prev === 0 ? images.length - 1 : prev - 1));
-  };
-
-  const goToImage = (e: React.MouseEvent, index: number) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setCurrentIndex(index);
+    setCurrentIndex(currentIndex - 1);
   };
 
   const hasMultiple = images.length > 1;
@@ -82,17 +101,19 @@ export function ImageCarousel({
             </div>
           </div>
 
-          <div className="absolute bottom-2 left-0 right-0 flex justify-center gap-1.5 z-20 pointer-events-none">
-            {images.map((_, idx) => (
-              <div
-                key={idx}
-                className={cn(
-                  "w-1.5 h-1.5 rounded-full transition-all shadow-sm",
-                  currentIndex === idx ? "bg-white scale-110" : "bg-white/50",
-                )}
-              />
-            ))}
-          </div>
+          {!hideDots && (
+            <div className="absolute bottom-2 left-0 right-0 flex justify-center gap-1.5 z-20 pointer-events-none">
+              {images.map((_, idx) => (
+                <div
+                  key={idx}
+                  className={cn(
+                    "w-1.5 h-1.5 rounded-full transition-all shadow-sm",
+                    currentIndex === idx ? "bg-white scale-110" : "bg-white/50",
+                  )}
+                />
+              ))}
+            </div>
+          )}
         </>
       )}
 

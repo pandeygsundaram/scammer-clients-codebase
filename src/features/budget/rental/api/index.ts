@@ -17,12 +17,23 @@ import axios from "axios";
  * resolved value here is the DRF pagination envelope directly:
  *   { results: Item[], next: string | null, count: number }
  */
+export type RentalListingCategory =
+  | "studio"
+  | "vehicle"
+  | "props"
+  | "locations"
+  | "costumes"
+  | "equipment";
+
 export async function getAssetsListingProducer(
-  params: { page?: number } = {},
+  params: { page?: number; category?: RentalListingCategory } = {},
 ) {
-  const { page = 1 } = params;
+  const { page = 1, category } = params;
   return apiClient.get(DJANGO_BUDGET_V2.rentalListing(), {
-    params: { page },
+    params: {
+      page,
+      ...(category ? { category } : {}),
+    },
   });
 }
 

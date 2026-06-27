@@ -1,45 +1,361 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  Aperture,
-  Box,
-  CalendarDays,
-  Clock,
+  Check,
   CreditCard,
   Headphones,
-  Layers,
+  Info,
   Mic2,
   MonitorPlay,
   Palette,
   Scissors,
   Sliders,
   Volume2,
-  Wand2,
 } from "lucide-react";
+import { addDays, differenceInDays } from "date-fns";
+import { DateRange } from "react-day-picker";
 import { serviceConfig } from "../../config/addStudio";
-import { StudioType } from "../../types/addStudio";
+import { ServicePricing, StudioType } from "../../types/addStudio";
+import { formServicesToPreviewRates } from "../../utils/formServicesToPreviewRates";
 import { cn } from "@/lib/utils";
-import { Calendar } from "@/features/cast-crew/components/Settings/settings/profile/DateField";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import { Switch } from "@/components/ui/switch";
+import { RateOptionsTiles } from "@/features/budget/rental/components/RateOptionsTiles";
+import { calculateCommercials } from "@/features/budget/rental/utils";
+import { findServiceRate, resolveDefaultBillingMode as resolveServiceBillingMode } from "@/lib/rental/serviceRates";
+import {
+  buildMixBillingMode,
+  filterMixVariantDisplayRates,
+  findMixVariantEntry,
+  getVariantRateEntries,
+  MIX_FORMAT_ID_TO_VARIANT_CODE,
+  parseMixBillingMode,
+  resolveServiceDeliverables,
+  resolveVariantCode,
+} from "@/lib/rental/mixMastering";
 
-export const BookingFormView = ({ services, studioType }: any) => {
-  const enabledServices = serviceConfig[studioType as StudioType].filter(
-    (sc) => services[sc.key]?.enabled,
+type BookingFormViewProps = {
+  services: Record<string, ServicePricing>;
+  studioType: StudioType;
+};
+
+const SERVICE_ICONS: Record<string, typeof Mic2> = {
+  voice_dialogue: Mic2,
+  sound_design: Volume2,
+  mix_mastering: Sliders,
+  full_suite: Headphones,
+  editing: Scissors,
+  di_colourist: Palette,
+  full_suite_video: MonitorPlay,
+};
+
+export const BookingFormView = ({
+  services,
+  studioType,
+}: BookingFormViewProps) => {
+  const isAudio = studioType === "Audio";
+  const isPost = studioType === "Video";
+  const isVFX = false;
+
+  const previewRates = useMemo(
+    () => formServicesToPreviewRates(services, studioType),
+    [services, studioType],
   );
-  const firstEnabled = enabledServices[0];
-  const activeSvc = firstEnabled ? services[firstEnabled.key] : null;
-  const activeLabel = firstEnabled?.label || "";
 
-  // Gather icons for service tabs
-  const svcIcons: Record<string, typeof Mic2> = {
-    voiceDialogue: Mic2,
-    soundDesign: Volume2,
-    mixMastering: Sliders,
-    fullSuite: Headphones,
-    editing: Scissors,
-    diColourist: Palette,
-    fullSuiteStudio: MonitorPlay,
-    compositing: Aperture,
-    animation3d: Box,
-    fullPipeline: Wand2,
-  };
+  const productDetails = useMemo(
+    () => ({
+      details: {
+        assets_details: {
+          service_rates: previewRates,
+        },
+      },
+    }),
+    [previewRates],
+  );
+
+  const enabledServices = useMemo(
+    () =>
+      serviceConfig[studioType].filter((entry) => services[entry.key]?.enabled),
+    [services, studioType],
+  );
+
+  const [serviceType, setServiceType] = useState("");
+  const [billingMode, setBillingMode] = useState("");
+  const [quantity, setQuantity] = useState(2);
+  const [isMultiDay, setIsMultiDay] = useState(false);
+  const [timeSlot, setTimeSlot] = useState({ start: "11:00", end: "13:00" });
+  const [selectedDays, setSelectedDays] = useState<number[]>([
+    0, 1, 2, 3, 4, 5,
+  ]);
+  const [dateRange, setDateRange] = useState<DateRange | undefined>({
+    from: new Date(),
+    to: addDays(new Date(), 3),
+  });
+  const [outputFormats, setOutputFormats] = useState<string[]>([]);
+  const [bundleItems, setBundleItems] = useState({
+    dubbing: true,
+    sfx: true,
+    mixing: true,
+    songs: true,
+    editing: true,
+    di: true,
+    cgi: true,
+    comp: true,
+    advanced: true,
+  });
+  const [fullSuiteMixType, setFullSuiteMixType] = useState<
+    "5.1" | "7.1" | "atmos"
+  >("5.1");
+  const [applyTDS, setApplyTDS] = useState(false);
+
+  const selectedServiceRate = useMemo(
+    () => findServiceRate(previewRates, serviceType),
+    [previewRates, serviceType],
+  );
+
+  const activeRate = useMemo(() => {
+    const mixBilling = parseMixBillingMode(billingMode);
+    if (serviceType === "mix_mastering" && mixBilling) {
+      const variantEntry = findMixVariantEntry(
+        selectedServiceRate,
+        mixBilling.variantCode,
+      );
+      return getVariantRateEntries(variantEntry, selectedServiceRate).find(
+        (rate: any) => rate.rate_type?.code === mixBilling.rateCode,
+      );
+    }
+    return selectedServiceRate?.rates?.find(
+      (rate: any) => rate.rate_type?.code === billingMode,
+    );
+  }, [selectedServiceRate, billingMode, serviceType]);
+
+  const isHourlyBilling = activeRate?.rate_type?.unit === "hour";
+  const isDailyBilling = activeRate?.rate_type?.unit === "day";
+
+  const financials = useMemo(() => {
+    if (!previewRates.length || !serviceType) {
+      return {
+        baseCost: 0,
+        labCost: 0,
+        additionalCost: 0,
+        platformFee: 0,
+        subTotal: 0,
+        gst: 0,
+        grossTotal: 0,
+        tds: 0,
+        netPayable: 0,
+        advanceAmount: 0,
+        applyDiscount: false,
+        isFullSuite: false,
+        discountAmount: 0,
+      };
+    }
+
+    return calculateCommercials(
+      billingMode,
+      serviceType,
+      quantity,
+      {},
+      bundleItems,
+      fullSuiteMixType,
+      isAudio,
+      isPost,
+      isVFX,
+      outputFormats,
+      false,
+      applyTDS,
+      0,
+      productDetails,
+    );
+  }, [
+      billingMode,
+      serviceType,
+      quantity,
+      bundleItems,
+      fullSuiteMixType,
+      isAudio,
+      isPost,
+      isVFX,
+      outputFormats,
+      applyTDS,
+      productDetails,
+      previewRates.length,
+  ]);
+
+  const previewRatesKey = useMemo(
+    () => JSON.stringify(previewRates),
+    [previewRates],
+  );
+  const lastPreviewRatesKeyRef = useRef("");
+
+  useEffect(() => {
+    if (enabledServices.length === 0) {
+      setServiceType("");
+      setBillingMode("");
+      return;
+    }
+
+    const isValidSelection = enabledServices.some(
+      (entry) => entry.key === serviceType,
+    );
+    const active = isValidSelection
+      ? findServiceRate(previewRates, serviceType)
+      : undefined;
+
+    if (!active) {
+      const firstKey = enabledServices[0].key;
+      const firstService = findServiceRate(previewRates, firstKey);
+      setServiceType(firstKey);
+      if (firstService) {
+        setBillingMode(resolveServiceBillingMode(firstService, firstKey));
+      }
+      lastPreviewRatesKeyRef.current = previewRatesKey;
+      return;
+    }
+
+    if (lastPreviewRatesKeyRef.current !== previewRatesKey) {
+      const currentBillingValid =
+        serviceType === "mix_mastering"
+          ? !!parseMixBillingMode(billingMode)
+          : billingMode === "movie_pkg" ||
+            selectedServiceRate?.rates?.some(
+              (rate: any) => rate.rate_type?.code === billingMode,
+            );
+
+      if (!currentBillingValid) {
+        setBillingMode(resolveServiceBillingMode(active, serviceType));
+      }
+      lastPreviewRatesKeyRef.current = previewRatesKey;
+    }
+  }, [
+    previewRates,
+    previewRatesKey,
+    serviceType,
+    billingMode,
+    selectedServiceRate,
+    enabledServices,
+  ]);
+
+  useEffect(() => {
+    if (!serviceType || previewRates.length === 0) return;
+
+    const activeService = findServiceRate(previewRates, serviceType);
+    if (!activeService) return;
+
+    if (serviceType === "mix_mastering" && activeService.variant?.length) {
+      const parsedMix = parseMixBillingMode(billingMode);
+      if (!parsedMix) {
+        setBillingMode(resolveServiceBillingMode(activeService, serviceType));
+      }
+      return;
+    }
+
+    const parsedMix = parseMixBillingMode(billingMode);
+    if (parsedMix) {
+      setBillingMode(resolveServiceBillingMode(activeService, serviceType));
+      return;
+    }
+
+    const hasBillingMode = activeService.rates?.some(
+      (rate: any) => rate.rate_type?.code === billingMode,
+    );
+    if (!hasBillingMode && billingMode !== "movie_pkg") {
+      setBillingMode(resolveServiceBillingMode(activeService, serviceType));
+    }
+  }, [serviceType, previewRates, billingMode]);
+
+  useEffect(() => {
+    setOutputFormats([]);
+  }, [serviceType]);
+
+  useEffect(() => {
+    if (isHourlyBilling && timeSlot.start && timeSlot.end) {
+      const startH =
+        parseInt(timeSlot.start.split(":")[0], 10) +
+        parseInt(timeSlot.start.split(":")[1] || "0", 10) / 60;
+      const endH =
+        parseInt(timeSlot.end.split(":")[0], 10) +
+        parseInt(timeSlot.end.split(":")[1] || "0", 10) / 60;
+      const hoursPerDay = Math.max(0, endH - startH);
+
+      if (isMultiDay && dateRange?.from && dateRange?.to) {
+        let count = 0;
+        let curr = new Date(dateRange.from);
+        const end = new Date(dateRange.to);
+        while (curr <= end) {
+          const dayIndex = (curr.getDay() + 6) % 7;
+          if (selectedDays.includes(dayIndex)) count++;
+          curr = addDays(curr, 1);
+        }
+        const total = Math.ceil(count * hoursPerDay);
+        if (total > 0) setQuantity(total);
+      } else {
+        const total = Math.ceil(hoursPerDay);
+        if (total > 0) setQuantity(total);
+      }
+    } else if (isDailyBilling) {
+      if (isMultiDay && dateRange?.from && dateRange?.to) {
+        const totalDays = differenceInDays(dateRange.to, dateRange.from) + 1;
+        if (totalDays > 0) setQuantity(totalDays);
+      } else {
+        setQuantity(1);
+      }
+    }
+  }, [
+    isHourlyBilling,
+    isDailyBilling,
+    isMultiDay,
+    dateRange,
+    timeSlot,
+    selectedDays,
+  ]);
+
+  const prevBillingServiceRef = useRef({ billingMode, serviceType });
+  useEffect(() => {
+    const unit = activeRate?.rate_type?.unit;
+    const prev = prevBillingServiceRef.current;
+    const modeChanged =
+      prev.billingMode !== billingMode || prev.serviceType !== serviceType;
+    prevBillingServiceRef.current = { billingMode, serviceType };
+
+    if (
+      modeChanged &&
+      (unit === "minute" || unit === "min" || unit === "reel")
+    ) {
+      setQuantity(1);
+    }
+  }, [billingMode, serviceType, activeRate]);
+
+  const availableMixTypes = useMemo((): Array<"5.1" | "7.1" | "atmos"> => {
+    const mixingService = findServiceRate(previewRates, "mix_mastering");
+    if (!mixingService?.variant?.length) {
+      return ["5.1", "7.1", "atmos"];
+    }
+
+    return (["5.1", "7.1", "atmos"] as const).filter((mixType) => {
+      const variantCode = MIX_FORMAT_ID_TO_VARIANT_CODE[mixType];
+      return mixingService.variant.some(
+        (entry: { variant?: { code?: string }; code?: string }) =>
+          resolveVariantCode(entry) === variantCode,
+      );
+    });
+  }, [previewRates]);
+
+  useEffect(() => {
+    if (
+      availableMixTypes.length > 0 &&
+      !availableMixTypes.includes(fullSuiteMixType)
+    ) {
+      setFullSuiteMixType(availableMixTypes[0]);
+    }
+  }, [availableMixTypes, fullSuiteMixType]);
+
+  const deliverables = useMemo(
+    () => resolveServiceDeliverables(selectedServiceRate, serviceType),
+    [selectedServiceRate, serviceType],
+  );
 
   if (enabledServices.length === 0) {
     return (
@@ -54,541 +370,251 @@ export const BookingFormView = ({ services, studioType }: any) => {
           Booking form preview
         </h4>
         <p className="text-[12px] text-zinc-400 mt-1.5 max-w-[240px] leading-relaxed">
-          Enable services in the "Services & Payment" tab to see how the
-          producer booking form will appear.
+          Enable services in the &quot;Services &amp; Payment&quot; tab to see
+          how the producer booking form will appear.
         </p>
       </div>
     );
   }
+
   return (
-    <>
-      return (
       <div className="px-4 py-4 space-y-4">
-        {/* ── SELECT SERVICE ── */}
         <div>
-          <p className="text-[10px] text-zinc-900 uppercase tracking-[0.12em] font-semibold mb-2">
+        <Label className="text-[10px] text-zinc-900 uppercase tracking-[0.12em] font-semibold mb-2 block">
             Select Service
-          </p>
-          <div className="flex gap-1.5 flex-wrap">
-            {enabledServices.map((sc, idx) => {
-              const SIcon = svcIcons[sc.key] || Layers;
-              const isFirst = idx === 0;
-              return (
-                <div
-                  key={sc.key}
+        </Label>
+        <div
+          className={cn(
+            "grid gap-1.5",
+            enabledServices.length <= 3 ? "grid-cols-3" : "grid-cols-4",
+          )}
+        >
+          {enabledServices.map((entry) => {
+            const id = entry.key;
+            const IconComponent = SERVICE_ICONS[id] || Info;
+
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setServiceType(id)}
+                className={cn(
+                  "flex flex-col items-center justify-center gap-1.5 rounded-lg border px-2 py-2 min-h-[64px] text-center transition-all",
+                  serviceType === id
+                    ? "border-zinc-900 bg-zinc-900 text-white shadow-sm"
+                    : "border-zinc-200 bg-white text-zinc-500 hover:border-zinc-300",
+                )}
+              >
+                <IconComponent
                   className={cn(
-                    "flex flex-col items-center gap-1 rounded-lg border px-3 py-2 min-w-[72px] text-center transition-all cursor-default",
-                    isFirst
-                      ? "border-zinc-900 bg-zinc-900 text-white shadow-sm"
-                      : "border-zinc-200 bg-white text-zinc-500 hover:border-zinc-300",
+                    "h-3.5 w-3.5",
+                    serviceType === id ? "text-white" : "text-zinc-400",
+                  )}
+                />
+                <span
+                  className={cn(
+                    "text-[9px] font-semibold leading-tight uppercase line-clamp-2",
+                    serviceType === id ? "text-white" : "text-zinc-600",
                   )}
                 >
-                  <SIcon
+                  {entry.label
+                    .replace(" Recording", "")
+                    .replace(" & Dialogue", " &\nDialogue")
+                    .replace("Full Suite Studio", "Full\nSuite")}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+        </div>
+
+      {serviceType && (
+        <RateOptionsTiles
+          serviceType={serviceType}
+          isAudio={isAudio}
+          details={{}}
+          bundleItems={bundleItems}
+          setBundleItems={setBundleItems}
+          fullSuiteMixType={fullSuiteMixType}
+          setFullSuiteMixType={setFullSuiteMixType}
+          billingMode={billingMode}
+          setBillingMode={setBillingMode}
+          quantity={quantity}
+          setQuantity={setQuantity}
+          isMultiDay={isMultiDay}
+          setIsMultiDay={setIsMultiDay}
+          dateRange={dateRange}
+          setDateRange={setDateRange}
+          selectedDays={selectedDays}
+          setSelectedDays={setSelectedDays}
+          timeSlot={timeSlot}
+          setTimeSlot={setTimeSlot}
+          isPost={isPost}
+          productDetails={productDetails}
+        />
+      )}
+
+      {deliverables.length > 0 && (
+        <div className="space-y-2">
+          <div className="flex justify-between items-center">
+            <Label className="text-[10px] text-zinc-900 uppercase tracking-[0.12em] font-semibold">
+              Deliverables &amp; Mastering
+            </Label>
+            {financials.applyDiscount && (
+              <Badge
+                variant="secondary"
+                className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100 text-[9px] border-none px-1.5 h-4 font-bold"
+              >
+                {financials.isFullSuite ? "50%" : "30%"} BUNDLE SAVE
+              </Badge>
+            )}
+          </div>
+          <div className="space-y-1.5">
+            {deliverables.map((deliv: any) => {
+              const key = deliv.id || deliv.name;
+              const isSelected = outputFormats.includes(key);
+              const originalPrice = parseFloat(deliv.price || "0");
+              const discountedPrice = financials.applyDiscount
+                ? Math.ceil(
+                    originalPrice * (financials.isFullSuite ? 0.5 : 0.7),
+                  )
+                : originalPrice;
+
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => {
+                    if (isSelected) {
+                      setOutputFormats(outputFormats.filter((item) => item !== key));
+                    } else {
+                      setOutputFormats([...outputFormats, key]);
+                    }
+                  }}
+                  className={cn(
+                    "w-full flex items-center gap-2.5 rounded-lg border px-3 py-2 text-left transition-all",
+                    isSelected
+                      ? "border-zinc-900 bg-white shadow-sm"
+                      : "border-zinc-100 bg-zinc-50/50 hover:border-zinc-200",
+                  )}
+                >
+                  <div
                     className={cn(
-                      "h-3.5 w-3.5",
-                      isFirst ? "text-white" : "text-zinc-400",
-                    )}
-                  />
-                  <span
-                    className={cn(
-                      "text-[9px] font-semibold leading-tight",
-                      isFirst ? "text-white" : "text-zinc-600",
+                      "h-4 w-4 rounded-full border-2 shrink-0 flex items-center justify-center",
+                      isSelected
+                        ? "border-zinc-900 bg-zinc-900"
+                        : "border-zinc-300",
                     )}
                   >
-                    {sc.label
-                      .replace("Recording", "")
-                      .replace("Suite", "Suite")
-                      .replace("& Dialogue", "& Dialogue")
-                      .trim()
-                      .split(" ")
-                      .slice(0, 2)
-                      .join("\n")}
-                  </span>
-                </div>
+                    {isSelected && (
+                      <Check className="h-2.5 w-2.5 text-white" strokeWidth={3} />
+                    )}
+                  </div>
+                      <div className="flex-1 min-w-0">
+                    <p className="text-[10px] font-semibold text-zinc-800 uppercase tracking-wide truncate">
+                      {deliv.name}
+                        </p>
+                    {deliv.description && (
+                        <p className="text-[9px] text-zinc-400 truncate">
+                        {deliv.description}
+                      </p>
+                    )}
+                  </div>
+                  {originalPrice > 0 && (
+                    <span className="text-[12px] font-semibold text-zinc-700 shrink-0">
+                      {financials.applyDiscount && isSelected ? (
+                        <>
+                          <span className="text-[10px] text-zinc-400 line-through mr-1">
+                            +₹{originalPrice.toLocaleString()}
+                          </span>
+                          +₹{discountedPrice.toLocaleString()}
+                        </>
+                      ) : (
+                        <>+₹{originalPrice.toLocaleString()}</>
+                      )}
+                      </span>
+                    )}
+                </button>
               );
             })}
-          </div>
-        </div>
-
-        {/* ── SELECT RATE PLAN ── */}
-        {activeSvc && (
-          <div>
-            <p className="text-[10px] text-zinc-900 uppercase tracking-[0.12em] font-semibold mb-2">
-              Select Rate Plan
-            </p>
-
-            {/* Hourly Rate Card */}
-            {(activeSvc.rateType === "standard" || !activeSvc.rateType) &&
-              activeSvc.hourlyRate && (
-                <div className="rounded-lg border border-zinc-900 p-3 bg-white">
-                  <div className="flex items-center justify-between mb-1.5">
-                    <span className="text-[10px] font-semibold text-zinc-900 uppercase tracking-wide">
-                      Hourly Rate
-                    </span>
-                    <span className="text-[9px] font-semibold bg-emerald-100 text-emerald-700 rounded-full px-1.5 py-0.5">
-                      Selected
-                    </span>
-                  </div>
-                  <div className="flex items-end justify-between">
-                    <div>
-                      <span className="text-[18px] font-semibold text-zinc-900">
-                        ₹{activeSvc.hourlyRate}
-                      </span>
-                      <span className="text-[10px] text-zinc-400 ml-1">
-                        Total Amt
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-1 rounded-md border border-zinc-200 px-2 py-1 bg-zinc-50">
-                      <span className="text-[13px] font-semibold text-zinc-900">
-                        2
-                      </span>
-                      <span className="text-[9px] text-zinc-400 uppercase tracking-wider">
-                        Hours
-                      </span>
-                    </div>
                   </div>
                 </div>
               )}
 
-            {/* Per-minute Rate Card */}
-            {activeSvc.rateType === "minute_reel" &&
-              activeSvc.perMinuteRate && (
-                <div className="rounded-lg border border-zinc-900 p-3 bg-white">
-                  <div className="flex items-center justify-between mb-1.5">
-                    <span className="text-[10px] font-semibold text-zinc-900 uppercase tracking-wide">
-                      Per Minute Rate
-                    </span>
-                    <span className="text-[9px] font-semibold bg-emerald-100 text-emerald-700 rounded-full px-1.5 py-0.5">
-                      Selected
-                    </span>
-                  </div>
-                  <div className="flex items-end justify-between">
-                    <div>
-                      <span className="text-[18px] font-semibold text-zinc-900">
-                        ₹{activeSvc.perMinuteRate}
-                      </span>
-                      <span className="text-[10px] text-zinc-400 ml-1">
-                        /min
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-1 rounded-md border border-zinc-200 px-2 py-1 bg-zinc-50">
-                      <span className="text-[13px] font-semibold text-zinc-900">
-                        30
-                      </span>
-                      <span className="text-[9px] text-zinc-400 uppercase tracking-wider">
-                        Mins
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-            {/* Mix & Master Format Cards */}
-            {activeSvc.rateType === "mix_master" &&
-              activeSvc.mixFormats &&
-              (() => {
-                const activeFormats = activeSvc.mixFormats.filter(
-                  (f: any) => f.enabled,
-                );
-                const firstFmt = activeFormats[0];
-                if (!firstFmt) return null;
-                return (
-                  <div className="rounded-lg border border-zinc-900 p-3 bg-white">
-                    <div className="flex items-center justify-between mb-1.5">
-                      <span className="text-[10px] font-semibold text-zinc-900 uppercase tracking-wide">
-                        {firstFmt.label}
-                      </span>
-                      <span className="text-[9px] font-semibold bg-emerald-100 text-emerald-700 rounded-full px-1.5 py-0.5">
-                        Selected
-                      </span>
-                    </div>
-                    <div className="flex items-end justify-between">
-                      <div>
-                        <span className="text-[18px] font-semibold text-zinc-900">
-                          ₹
-                          {firstFmt.perMinuteRate || firstFmt.hourlyRate || "—"}
-                        </span>
-                        <span className="text-[10px] text-zinc-400 ml-1">
-                          {firstFmt.perMinuteRate ? "/min" : "/hr"}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-1 rounded-md border border-zinc-200 px-2 py-1 bg-zinc-50">
-                        <span className="text-[13px] font-semibold text-zinc-900">
-                          30
-                        </span>
-                        <span className="text-[9px] text-zinc-400 uppercase tracking-wider">
-                          {firstFmt.perMinuteRate ? "Mins" : "Hours"}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })()}
-          </div>
-        )}
-
-        {/* ── REQUESTED SLOT ── */}
-        <div>
-          <div className="flex items-center justify-between mb-2">
-            <p className="text-[10px] text-zinc-900 uppercase tracking-[0.12em] font-semibold">
-              Requested Slot
-            </p>
-            <div className="flex items-center gap-1.5">
-              <span className="text-[10px] text-zinc-400">Multi-day</span>
-              <div className="w-7 h-[16px] rounded-full bg-zinc-200 relative cursor-default">
-                <div className="absolute left-[2px] top-[2px] h-[12px] w-[12px] rounded-full bg-white shadow-sm transition-all" />
-              </div>
-            </div>
-          </div>
-
-          {/* Date */}
-          <div className="mb-2">
-            <p className="text-[9px] text-zinc-400 uppercase tracking-wider mb-1">
-              Date
-            </p>
-            <div className="flex items-center gap-2 rounded-lg border border-zinc-200 px-3 py-2 bg-white">
-              <CalendarDays className="h-3.5 w-3.5 text-zinc-400" />
-              <span className="text-[12px] text-zinc-700 flex-1">
-                11/12/2025
+      {serviceType && (
+        <>
+          <div className="bg-zinc-50 border border-zinc-200 rounded-xl p-3 space-y-1.5">
+            <Label className="text-[10px] font-bold text-zinc-900 uppercase tracking-widest block mb-1">
+              Price Breakdown
+            </Label>
+            <div className="flex justify-between text-[11px] items-center">
+              <span className="text-zinc-500 font-medium">Base Cost</span>
+              <span className="font-bold text-zinc-900">
+                ₹{financials.baseCost.toLocaleString()}
               </span>
-              <Calendar className="h-3.5 w-3.5 text-zinc-300" />
-            </div>
-          </div>
-
-          {/* Start / End time */}
-          <div className="grid grid-cols-2 gap-2">
-            <div>
-              <p className="text-[9px] text-zinc-400 uppercase tracking-wider mb-1">
-                Start Time
-              </p>
-              <div className="flex items-center gap-1.5 rounded-lg border border-zinc-200 px-3 py-2 bg-white">
-                <Clock className="h-3 w-3 text-zinc-400" />
-                <span className="text-[12px] text-zinc-700 flex-1">
-                  11:00 AM
-                </span>
-              </div>
-            </div>
-            <div>
-              <p className="text-[9px] text-zinc-400 uppercase tracking-wider mb-1">
-                End Time
-              </p>
-              <div className="flex items-center gap-1.5 rounded-lg border border-zinc-200 px-3 py-2 bg-white">
-                <Clock className="h-3 w-3 text-zinc-400" />
-                <span className="text-[12px] text-zinc-700 flex-1">
-                  01:00 PM
-                </span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* ── DAY SHIFT & PACKAGE CARDS ── */}
-        {activeSvc && (
-          <div className="space-y-2">
-            {activeSvc.dayShiftRate && (
-              <div className="rounded-lg bg-zinc-50 border border-zinc-100 px-3 py-2.5">
-                <p className="text-[9px] text-zinc-400 uppercase tracking-wider font-semibold mb-0.5">
-                  Daily Rate ({activeSvc.dayShiftDuration || "8"} Hrs Shift)
-                </p>
-                <div className="flex items-baseline gap-1">
-                  <span className="text-[16px] font-semibold text-zinc-900">
-                    ₹{activeSvc.dayShiftRate}
-                  </span>
-                  <span className="text-[10px] text-zinc-400">/ day</span>
-                </div>
-              </div>
-            )}
-            {activeSvc.fullPackagePrice && (
-              <div className="rounded-lg bg-zinc-50 border border-zinc-100 px-3 py-2.5">
-                <p className="text-[9px] text-zinc-400 uppercase tracking-wider font-semibold mb-0.5">
-                  Full Movie Package
-                </p>
-                <div className="flex items-baseline gap-1">
-                  <span className="text-[16px] font-semibold text-zinc-900">
-                    ₹{activeSvc.fullPackagePrice}
-                  </span>
-                  <span className="text-[10px] text-zinc-400">/ hr (bulk)</span>
-                </div>
-                {activeSvc.fullPackageMaxDuration && (
-                  <p className="text-[9px] text-zinc-400 mt-0.5">
-                    Up to {activeSvc.fullPackageMaxDuration} hrs
-                  </p>
-                )}
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* ── DELIVERABLES & MASTERING ── */}
-        {activeSvc &&
-          activeSvc.deliverables &&
-          activeSvc.deliverables.length > 0 && (
-            <div>
-              <p className="text-[10px] text-zinc-900 uppercase tracking-[0.12em] font-semibold mb-2">
-                Deliverables & Mastering
-              </p>
-              <div className="space-y-1.5">
-                {activeSvc.deliverables.map((del: any) => (
-                  <div
-                    key={del.id}
-                    className="flex items-center gap-2.5 rounded-lg border border-zinc-100 bg-zinc-50/50 px-3 py-2"
-                  >
-                    <div className="h-4 w-4 rounded-full border-2 border-zinc-300 shrink-0" />
-                    <div className="flex-1 min-w-0">
-                      <p className="text-[10px] font-semibold text-zinc-800 uppercase tracking-wide">
-                        {del.heading}
-                      </p>
-                      <p className="text-[9px] text-zinc-400 truncate">
-                        {del.description}
-                      </p>
                     </div>
-                    {del.price && (
-                      <span className="text-[12px] font-semibold text-zinc-700 shrink-0">
-                        +₹{del.price}
+            {financials.labCost > 0 && (
+              <div className="flex justify-between text-[11px] items-center">
+                <span className="text-zinc-500 font-medium">Lab Charges</span>
+                <span className="font-bold text-zinc-900">
+                  ₹{financials.labCost.toLocaleString()}
                       </span>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-        {/* ── Mix Format Deliverables (for mix_master type) ── */}
-        {activeSvc?.rateType === "mix_master" &&
-          activeSvc.mixFormats &&
-          (() => {
-            const allDeliverables = activeSvc.mixFormats
-              .filter(
-                (f: any) =>
-                  f.enabled && f.deliverables && f.deliverables.length > 0,
-              )
-              .flatMap((f: any) => f.deliverables || []);
-            if (allDeliverables.length === 0) return null;
-            return (
-              <div>
-                <p className="text-[10px] text-zinc-900 uppercase tracking-[0.12em] font-semibold mb-2">
-                  Deliverables & Mastering
-                </p>
-                <div className="space-y-1.5">
-                  {allDeliverables.map((del: any) => (
-                    <div
-                      key={del.id}
-                      className="flex items-center gap-2.5 rounded-lg border border-zinc-100 bg-zinc-50/50 px-3 py-2"
-                    >
-                      <div className="h-4 w-4 rounded-full border-2 border-zinc-300 shrink-0" />
-                      <div className="flex-1 min-w-0">
-                        <p className="text-[10px] font-semibold text-zinc-800 uppercase tracking-wide">
-                          {del.heading}
-                        </p>
-                        <p className="text-[9px] text-zinc-400 truncate">
-                          {del.description}
-                        </p>
-                      </div>
-                      {del.price && (
-                        <span className="text-[12px] font-semibold text-zinc-700 shrink-0">
-                          +₹{del.price}
-                        </span>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            );
-          })()}
-
-        {/* ── Full Suite Breakdown ── */}
-        {activeSvc?.fullSuiteConfig && (
-          <div>
-            <p className="text-[10px] text-zinc-900 uppercase tracking-[0.12em] font-semibold mb-2">
-              Package Breakdown
-            </p>
-            <div className="space-y-1.5">
-              {activeSvc?.fullSuiteConfig?.dubbing?.enabled && (
-                <div className="rounded-lg bg-zinc-50 border border-zinc-100 px-3 py-2.5">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-[10px] font-semibold text-zinc-700 uppercase tracking-wide">
-                        Dubbing / Voice
-                      </p>
-                      {activeSvc.fullSuiteConfig.dubbing.includedHours && (
-                        <p className="text-[9px] text-zinc-400 mt-0.5">
-                          {activeSvc.fullSuiteConfig.dubbing.includedHours} hrs
-                          included
-                          {activeSvc.fullSuiteConfig.dubbing.includedDays
-                            ? ` (~${activeSvc.fullSuiteConfig.dubbing.includedDays} days)`
-                            : ""}
-                        </p>
-                      )}
-                    </div>
-                    {activeSvc.fullSuiteConfig.dubbing.price && (
-                      <span className="text-[14px] font-semibold text-zinc-900">
-                        ₹{activeSvc.fullSuiteConfig.dubbing.price}
-                      </span>
-                    )}
-                  </div>
                 </div>
               )}
-              {activeSvc.fullSuiteConfig.songRecording?.enabled && (
-                <div className="rounded-lg bg-zinc-50 border border-zinc-100 px-3 py-2.5">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-[10px] font-semibold text-zinc-700 uppercase tracking-wide">
-                        Song Recording
-                      </p>
-                      {activeSvc.fullSuiteConfig.songRecording.songCount && (
-                        <p className="text-[9px] text-zinc-400 mt-0.5">
-                          {activeSvc.fullSuiteConfig.songRecording.songCount}{" "}
-                          songs
-                        </p>
-                      )}
-                    </div>
-                    {activeSvc.fullSuiteConfig.songRecording.price && (
-                      <span className="text-[14px] font-semibold text-zinc-900">
-                        ₹{activeSvc.fullSuiteConfig.songRecording.price}
+            {financials.platformFee > 0 && (
+              <div className="flex justify-between text-[11px] items-center">
+                <span className="text-zinc-500 font-medium">Platform Fee</span>
+                <span className="font-bold text-zinc-900">
+                  ₹{financials.platformFee.toLocaleString()}
                       </span>
-                    )}
-                  </div>
                 </div>
               )}
-              {activeSvc.fullSuiteConfig.soundDesign?.enabled && (
-                <div className="rounded-lg bg-zinc-50 border border-zinc-100 px-3 py-2.5">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-[10px] font-semibold text-zinc-700 uppercase tracking-wide">
-                        Sound Design
-                      </p>
-                      {activeSvc.fullSuiteConfig.soundDesign.maxMinutes && (
-                        <p className="text-[9px] text-zinc-400 mt-0.5">
-                          Up to{" "}
-                          {activeSvc.fullSuiteConfig.soundDesign.maxMinutes}{" "}
-                          mins
-                        </p>
-                      )}
-                    </div>
-                    {activeSvc.fullSuiteConfig.soundDesign.price && (
-                      <span className="text-[14px] font-semibold text-zinc-900">
-                        ₹{activeSvc.fullSuiteConfig.soundDesign.price}
+            <div className="flex justify-between text-[11px] items-center pt-1.5 border-t border-zinc-200/60">
+              <span className="text-zinc-500 font-medium">GST (18%)</span>
+              <span className="font-bold text-zinc-900">
+                ₹{financials.gst.toLocaleString()}
                       </span>
-                    )}
                   </div>
-                </div>
-              )}
-              {activeSvc.fullSuiteConfig.offlineEditing?.enabled && (
-                <div className="rounded-lg bg-zinc-50 border border-zinc-100 px-3 py-2.5">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-[10px] font-semibold text-zinc-700 uppercase tracking-wide">
-                        Offline Editing
-                      </p>
-                      {activeSvc.fullSuiteConfig.offlineEditing.totalHours && (
-                        <p className="text-[9px] text-zinc-400 mt-0.5">
-                          {activeSvc.fullSuiteConfig.offlineEditing.totalHours}{" "}
-                          hrs total
-                          {Number(
-                            activeSvc.fullSuiteConfig.offlineEditing.totalHours,
-                          ) >= 8
-                            ? ` (~${Math.ceil(Number(activeSvc.fullSuiteConfig.offlineEditing.totalHours) / 8)} days)`
-                            : ""}
-                        </p>
-                      )}
-                    </div>
-                    {activeSvc.fullSuiteConfig.offlineEditing.price && (
-                      <span className="text-[14px] font-semibold text-zinc-900">
-                        ₹{activeSvc.fullSuiteConfig.offlineEditing.price}
-                      </span>
-                    )}
-                  </div>
-                </div>
-              )}
-              {activeSvc.fullSuiteConfig.diColorGrading?.enabled && (
-                <div className="rounded-lg bg-zinc-50 border border-zinc-100 px-3 py-2.5">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-[10px] font-semibold text-zinc-700 uppercase tracking-wide">
-                        DI & Colour Grading
-                      </p>
-                      {activeSvc.fullSuiteConfig.diColorGrading
-                        .totalMinutes && (
-                        <p className="text-[9px] text-zinc-400 mt-0.5">
-                          {
-                            activeSvc.fullSuiteConfig.diColorGrading
-                              .totalMinutes
-                          }{" "}
-                          mins total
-                        </p>
-                      )}
-                    </div>
-                    {activeSvc.fullSuiteConfig.diColorGrading.price && (
-                      <span className="text-[14px] font-semibold text-zinc-900">
-                        ₹{activeSvc.fullSuiteConfig.diColorGrading.price}
-                      </span>
-                    )}
-                  </div>
-                </div>
-              )}
-              {activeSvc.fullSuiteConfig.mixMaster?.enabled &&
-                activeSvc.fullSuiteConfig.mixMaster.formats.some(
-                  (f: any) => f.enabled,
-                ) && (
-                  <div className="rounded-lg bg-zinc-50 border border-zinc-100 px-3 py-2.5 space-y-1.5">
-                    <p className="text-[10px] font-semibold text-zinc-700 uppercase tracking-wide">
-                      Mix & Mastering
-                    </p>
-                    {activeSvc.fullSuiteConfig.mixMaster.formats
-                      .filter((f: any) => f.enabled)
-                      .map((fmt: any) => (
-                        <div
-                          key={fmt.id}
-                          className="flex items-center justify-between pl-2 border-l-2 border-[#007FFF]/30"
-                        >
-                          <div>
-                            <p className="text-[10px] text-zinc-600">
-                              {fmt.label}
-                            </p>
-                            {fmt.maxMinutes && (
-                              <p className="text-[9px] text-zinc-400">
-                                {fmt.maxMinutes} mins
-                              </p>
-                            )}
-                          </div>
-                          {fmt.price && (
-                            <span className="text-[12px] font-semibold text-zinc-900">
-                              ₹{fmt.price}
-                            </span>
-                          )}
-                        </div>
-                      ))}
-                  </div>
-                )}
-            </div>
-          </div>
-        )}
-
-        {/* Volume Discounts */}
-        {activeSvc && activeSvc.volumeDiscountTiers.length > 0 && (
-          <div>
-            <p className="text-[10px] text-zinc-900 uppercase tracking-[0.12em] font-semibold mb-2">
-              Volume Discounts
-            </p>
-            <div className="space-y-1">
-              {activeSvc.volumeDiscountTiers.map((tier: any) => (
-                <div
-                  key={tier.id}
-                  className="flex items-center justify-between rounded-md bg-emerald-50/50 border border-emerald-100 px-3 py-2"
+            <div className="flex items-center justify-between pt-1 border-t border-zinc-200/60">
+              <div className="flex items-center gap-1.5">
+                <Label
+                  htmlFor="preview-tds"
+                  className="text-[9px] font-bold text-zinc-400 uppercase tracking-widest cursor-pointer"
                 >
-                  <span className="text-[10px] text-emerald-700">
-                    {tier.days}+ days booked
-                  </span>
-                  <span className="text-[10px] font-semibold text-emerald-700">
-                    {tier.percentOff}% off
-                  </span>
-                </div>
-              ))}
+                  Apply TDS (2%)
+                </Label>
+                <Switch
+                  id="preview-tds"
+                  checked={applyTDS}
+                  onCheckedChange={setApplyTDS}
+                  className="scale-75 origin-left"
+                />
+                          </div>
+              {applyTDS && (
+                <span className="text-[11px] font-bold text-zinc-900">
+                  - ₹{financials.tds.toLocaleString()}
+                            </span>
+                )}
             </div>
           </div>
+
+          <div className="bg-zinc-50 border border-zinc-200 rounded-xl px-3 py-2.5">
+            <div className="flex justify-between items-center gap-3">
+              <div className="flex flex-col gap-0.5">
+                <span className="text-[9px] font-bold text-zinc-900 uppercase tracking-widest">
+                  Estimated Total
+                  </span>
+                <span className="text-[9px] font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-100 flex items-center w-fit gap-0.5">
+                  <Check className="h-2.5 w-2.5" /> All Inclusive
+                  </span>
+                </div>
+              <span className="text-lg font-black text-zinc-900 tracking-tight leading-none">
+                ₹{financials.netPayable.toLocaleString()}
+              </span>
+            </div>
+          </div>
+        </>
         )}
       </div>
-      );
-    </>
   );
 };

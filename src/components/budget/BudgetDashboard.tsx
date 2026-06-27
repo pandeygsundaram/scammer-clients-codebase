@@ -11,7 +11,6 @@ import TalentDatabase from "@/features/audition/components/TalentDB/TalentDataba
 import MarketingPanel from "./MarketingPanel";
 import RentalPanel from "./RentalPanel";
 import BudgetComparisonView from "./BudgetComparisonView";
-import { MarketplaceView } from "@/features/budget/rental/MarketplaceView";
 import RentalProducer from "@/app/(producer)/budget/rental/page";
 
 export default function BudgetDashboard() {

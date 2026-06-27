@@ -25,7 +25,7 @@ export function ListImageGallery({ item }: { item: any }) {
   };
 
   return (
-    <div className="relative w-full md:w-[200px] shrink-0 aspect-video md:aspect-[2/1] overflow-hidden bg-zinc-100 border-b md:border-b-0 md:border-r border-zinc-100 group/gallery">
+    <div className="relative h-full w-full shrink-0 overflow-hidden bg-zinc-100 aspect-video md:aspect-[2/1] border-b md:border-b-0 md:border-r border-zinc-100 group/gallery">
       <div
         className="flex h-full w-full transition-transform duration-500 ease-in-out"
         style={{ transform: `translateX(-${currentImageIndex * 100}%)` }}
