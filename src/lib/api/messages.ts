@@ -516,11 +516,12 @@ async getMovies(): Promise<MovieItem[]> {
     messageType,
   }: SendMediaMessagePayload): Promise<any> {
     try {
-      return await messagesAPI.sendMessage(roomSlug, fileUrl, {
-        message_type: messageType,
-        file_url: fileUrl,
-      });
+      return await messagesAPI.sendMessage(roomSlug, "", {
+  message_type: messageType,
+  file_url: fileUrl,
+});
     } catch (error) {
+      console.log("l")
       console.error("Error sending media message:", error);
       throw error;
     }
