@@ -336,12 +336,12 @@ export function useMessagesController({
     void loadCurrentUser();
   }, [loadCurrentUser]);
 
-  useEffect(() => {
-    if (isCurrentUserLoading) return;
+  // useEffect(() => {
+  //   if (isCurrentUserLoading) return;
 
-    void loadChatList();
-    void loadArchivedChatList(searchValue);
-  }, [isCurrentUserLoading, loadChatList, loadArchivedChatList, searchValue]);
+  //   void loadChatList();
+  //   void loadArchivedChatList(searchValue);
+  // }, [isCurrentUserLoading, loadChatList, loadArchivedChatList, searchValue]);
 
   useEffect(() => {
     if (isCurrentUserLoading) return;

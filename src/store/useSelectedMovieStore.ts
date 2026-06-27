@@ -5,45 +5,18 @@ export type MessageMovie = MovieItem;
 
 type SelectedMovieStore = {
   movies: MessageMovie[];
-  selectedMovieId: string | null;
-  selectedMovie: MessageMovie | null;
   setMovies: (movies: MessageMovie[]) => void;
-  setSelectedMovieId: (movieId: string | null) => void;
-  clearSelectedMovie: () => void;
+  clearMovies: () => void;
 };
 
-export const useSelectedMovieStore = create<SelectedMovieStore>((set, get) => ({
+export const useSelectedMovieStore = create<SelectedMovieStore>((set) => ({
   movies: [],
-  selectedMovieId: null,
-  selectedMovie: null,
 
   setMovies: (movies) => {
-    const selectedMovieId = get().selectedMovieId;
-
-    set({
-      movies,
-      selectedMovie: selectedMovieId
-        ? movies.find((movie) => String(movie.id) === String(selectedMovieId)) ??
-          null
-        : null,
-    });
+    set({ movies });
   },
 
-  setSelectedMovieId: (movieId) => {
-    const movies = get().movies;
-
-    set({
-      selectedMovieId: movieId,
-      selectedMovie: movieId
-        ? movies.find((movie) => String(movie.id) === String(movieId)) ?? null
-        : null,
-    });
-  },
-
-  clearSelectedMovie: () => {
-    set({
-      selectedMovieId: null,
-      selectedMovie: null,
-    });
+  clearMovies: () => {
+    set({ movies: [] });
   },
 }));

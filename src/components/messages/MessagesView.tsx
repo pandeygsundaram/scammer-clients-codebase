@@ -25,13 +25,7 @@ export function MessagesView({ movieIdFromUrl }: MessagesViewProps) {
 
   const { permissions } = useMessagePermissions(accountData?.user_type);
 
-  const {
-    movies,
-    selectedMovieId,
-    setMovies,
-    setSelectedMovieId,
-    clearSelectedMovie,
-  } = useSelectedMovieStore();
+const { movies, setMovies, clearMovies } = useSelectedMovieStore();
 
   const normalizedUserType = String(accountData?.user_type || "").toLowerCase();
   const isProducer = normalizedUserType === "producer";
@@ -41,7 +35,7 @@ export function MessagesView({ movieIdFromUrl }: MessagesViewProps) {
     [movieIdFromUrl],
   );
 
-  const activeMovieId = normalizedMovieIdFromUrl || selectedMovieId || null;
+  const activeMovieId = normalizedMovieIdFromUrl ;
 
   const {
     conversations,
@@ -69,42 +63,30 @@ export function MessagesView({ movieIdFromUrl }: MessagesViewProps) {
     movie: activeMovieId,
   });
 
-  useEffect(() => {
-    setSelectedMovieId(normalizedMovieIdFromUrl);
-  }, [normalizedMovieIdFromUrl, setSelectedMovieId]);
 
-  useEffect(() => {
-    if (!isProducer) {
-      clearSelectedMovie();
-      return;
-    }
 
-    let isMounted = true;
+useEffect(() => {
+  if (!isProducer) {
+    clearMovies();
+    return;
+  }
 
-    const loadMovies = async () => {
-      const movieList = await messagesAPI.getMovies();
+  let isMounted = true;
 
-      if (!isMounted) return;
+  const loadMovies = async () => {
+    const movieList = await messagesAPI.getMovies();
 
-      setMovies(movieList);
+    if (!isMounted) return;
 
-      if (normalizedMovieIdFromUrl) {
-        setSelectedMovieId(normalizedMovieIdFromUrl);
-      }
-    };
+    setMovies(movieList);
+  };
 
-    void loadMovies();
+  void loadMovies();
 
-    return () => {
-      isMounted = false;
-    };
-  }, [
-    isProducer,
-    normalizedMovieIdFromUrl,
-    setMovies,
-    setSelectedMovieId,
-    clearSelectedMovie,
-  ]);
+  return () => {
+    isMounted = false;
+  };
+}, [isProducer, setMovies, clearMovies]);
 
   const handleConversationSelect = (conversationId: number) => {
     selectConversation(conversationId);

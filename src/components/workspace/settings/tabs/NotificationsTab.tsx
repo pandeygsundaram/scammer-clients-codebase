@@ -32,7 +32,7 @@ export default function NotificationsTab() {
   // Get email and mobile from account data
   const email = accountData?.user?.email ?? '';
   const mobile = accountData?.user?.mobile ?? '';
-  console.log('Account data in NotificationsTab:', accountData?.user_type);
+  
 
   // Loading state
   if (isLoading) {
