@@ -920,7 +920,7 @@ export function MarketplaceView({ onProductSelect }: MarketplaceViewProps) {
   const filtered = listings.filter((l) => {
     // Server already filters when a category tab is selected.
     const matchesCategory =
-      category === "All" || !!apiCategory || l.type === category;
+      category === "All" || l.type === category;
 
     if (!matchesCategory) return false;
     // Apply search filter

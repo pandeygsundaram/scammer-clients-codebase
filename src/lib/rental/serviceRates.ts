@@ -384,7 +384,7 @@ function scoreOrphanForService(orphan: any, formKey: string): number {
     ) {
       score += 300;
     }
-    score -= moviePrice / 1000;
+    score -= Math.min(moviePrice / 1000, 100);
   }
 
   if (formKey === "full_suite_video" || formKey === "full_suite") {

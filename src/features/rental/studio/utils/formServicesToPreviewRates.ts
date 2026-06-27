@@ -213,10 +213,10 @@ function mergeMixVariants(existingVariants: any[], patchVariants: any[]) {
       ...existingVariant,
       full_movie_price: existingHasRatePricing
         ? existingVariant.full_movie_price
-        : patchVariant.full_movie_price ?? existingVariant.full_movie_price,
+        : patchVariant.full_movie_price || existingVariant.full_movie_price,
       full_movie_hour: existingHasRatePricing
         ? existingVariant.full_movie_hour
-        : patchVariant.full_movie_hour ?? existingVariant.full_movie_hour,
+        : patchVariant.full_movie_hour || existingVariant.full_movie_hour,
     };
   });
 
@@ -272,7 +272,7 @@ function upsertServiceRate(
       rates[index] = {
         ...existing,
         full_movie_price: patch.full_movie_price,
-        full_movie_hour: patch.full_movie_hour ?? existing.full_movie_hour,
+        full_movie_hour: patch.full_movie_hour || existing.full_movie_hour,
       };
       return;
     }

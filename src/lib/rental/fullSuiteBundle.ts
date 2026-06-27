@@ -82,7 +82,7 @@ export function getDubbingSuitePrice(
     const price = parseFloat(resolveRateEntryPrice(row) || "0");
     if (price > 0) return price;
   }
-  return getStandaloneMoviePrice(serviceRates, ["voice_dialogue", "dubbing"]);
+  return getStandaloneMoviePrice(serviceRates, ["voice_dialogue"]);
 }
 
 export function getDubbingSuiteHours(
@@ -92,9 +92,7 @@ export function getDubbingSuiteHours(
   const fromMeta = getMetaValue(row, "Included Hours");
   if (fromMeta) return fromMeta;
 
-  const dubbingService =
-    findServiceRate(serviceRates, "voice_dialogue") ??
-    findServiceRate(serviceRates, "dubbing");
+  const dubbingService = findServiceRate(serviceRates, "voice_dialogue");
   return dubbingService?.full_movie_hour || "200";
 }
 
@@ -133,17 +131,14 @@ export function getSoundDesignSuitePrice(
     const price = parseFloat(resolveRateEntryPrice(row) || "0");
     if (price > 0) return price;
   }
-  return getStandaloneMoviePrice(serviceRates, ["sound_design", "sfx"]);
+  return getStandaloneMoviePrice(serviceRates, ["sound_design"]);
 }
 
 export function getFullSuiteMixingRateRow(serviceRates: any[] | undefined) {
   const suiteRow = findFullSuiteComponentRate(serviceRates, "mixing");
   if (suiteRow?.variant?.length) return suiteRow;
 
-  return (
-    findServiceRate(serviceRates, "mix_mastering") ??
-    findServiceRate(serviceRates, "mixing")
-  );
+  return findServiceRate(serviceRates, "mix_mastering");
 }
 
 function findFullSuiteMixVariantEntry(
@@ -180,9 +175,7 @@ export function getFullSuiteMixPrice(
     if (variantPrice > 0) return variantPrice;
   }
 
-  const mixingService =
-    findServiceRate(serviceRates, "mix_mastering") ??
-    findServiceRate(serviceRates, "mixing");
+  const mixingService = findServiceRate(serviceRates, "mix_mastering");
   if (!mixingService) return 0;
 
   const variantCode = MIX_FORMAT_ID_TO_VARIANT_CODE[mixType];
@@ -239,5 +232,5 @@ export function getDiColourSuitePrice(
     const price = parseFloat(resolveRateEntryPrice(row) || "0");
     if (price > 0) return price;
   }
-  return getStandaloneMoviePrice(serviceRates, ["di_colourist", "di"]);
+  return getStandaloneMoviePrice(serviceRates, ["di_colourist"]);
 }
