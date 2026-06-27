@@ -23,6 +23,8 @@ import { useAuditionStore } from "@/store/useAuditionStore";
 import { useSelectedMovieId } from "@/hooks/useSelectedMovieId";
 import { useState } from "react";
 import { ConfirmModal } from "@/components/docs/ConfirmModal";
+import { useRouter, useSearchParams } from "next/navigation";
+
 
 interface QuickActionsProps {
   IMdetail?: boolean;
@@ -44,6 +46,8 @@ export default function QuickActions({
   trigger,
 }: QuickActionsProps) {
   const queryClient = useQueryClient();
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const { setAuditionMode } = useAuditionStore();
   const movieId = useSelectedMovieId();
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -66,8 +70,23 @@ export default function QuickActions({
     }
   }
 
-  function handleCreate() {
-    setAuditionTab("create");
+  function handleViewDetails() {
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("tab", "create");
+    params.set("role_id", audition);
+    params.set("details", "basic");
+    router.push(`?${params.toString()}`);
+
+    setAuditionMode({ id: audition, status: true });
+  }
+
+  function handleEdit() {
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("tab", "create");
+    params.set("role_id", audition);
+    params.delete("details");
+    router.push(`?${params.toString()}`);
+
     setAuditionMode({ id: audition, status: true });
   }
 
@@ -110,12 +129,12 @@ export default function QuickActions({
             Quick Actions
           </DropdownMenuLabel>
 
-          <DropdownMenuItem onClick={() => handleCreate()}>
+          <DropdownMenuItem onClick={() => handleViewDetails()}>
             <Eye className="w-4 h-4 mr-2" />
             View Details
           </DropdownMenuItem>
 
-          <DropdownMenuItem onClick={() => handleCreate()}>
+          <DropdownMenuItem onClick={() => handleEdit()}>
             <Edit className="w-4 h-4 mr-2" />
             Edit Audition
           </DropdownMenuItem>

@@ -192,8 +192,62 @@ export default function AuditionCardGrid({
         <div className="space-y-2.5 mb-5 text-[14px]">
           <div className="flex justify-between items-center">
             <span className="text-slate-400 font-medium">Location</span>
-            <span className="text-slate-900 font-bold truncate max-w-[180px]" title={audition.auditionDetails?.location || "TBD"}>
-              {audition.auditionDetails?.location || "TBD"}
+            <span className="text-slate-900 font-bold truncate max-w-[180px]" title={(() => {
+              const isUuid = (val: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val);
+              const getCityName = (val: any) => {
+                if (!val) return "";
+                if (typeof val === "object") return val.name || "";
+                if (typeof val === "string" && !isUuid(val)) return val;
+                return "";
+              };
+
+              const shootCity = getCityName(audition.city_shooting) || getCityName(audition.shooting_city);
+              const shootAddr = audition.shooting_address || "";
+              const shootLoc = shootCity || shootAddr;
+
+              const auditCity = getCityName(audition.city_audition) || getCityName(audition.audition_city);
+              const auditAddr = audition.audition_address || "";
+              const auditLoc = auditCity || auditAddr;
+
+              const cleanShoot = String(shootLoc).trim();
+              const cleanAudit = String(auditLoc).trim();
+
+              if (cleanShoot && cleanAudit) {
+                if (cleanShoot.toLowerCase() === cleanAudit.toLowerCase()) {
+                  return cleanShoot;
+                }
+                return `${cleanShoot} (Audition: ${cleanAudit})`;
+              }
+              return cleanShoot || cleanAudit || "TBD";
+            })()}>
+              {(() => {
+                const isUuid = (val: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val);
+                const getCityName = (val: any) => {
+                  if (!val) return "";
+                  if (typeof val === "object") return val.name || "";
+                  if (typeof val === "string" && !isUuid(val)) return val;
+                  return "";
+                };
+
+                const shootCity = getCityName(audition.city_shooting) || getCityName(audition.shooting_city);
+                const shootAddr = audition.shooting_address || "";
+                const shootLoc = shootCity || shootAddr;
+
+                const auditCity = getCityName(audition.city_audition) || getCityName(audition.audition_city);
+                const auditAddr = audition.audition_address || "";
+                const auditLoc = auditCity || auditAddr;
+
+                const cleanShoot = String(shootLoc).trim();
+                const cleanAudit = String(auditLoc).trim();
+
+                if (cleanShoot && cleanAudit) {
+                  if (cleanShoot.toLowerCase() === cleanAudit.toLowerCase()) {
+                    return cleanShoot;
+                  }
+                  return `${cleanShoot} (Audition: ${cleanAudit})`;
+                }
+                return cleanShoot || cleanAudit || "TBD";
+              })()}
             </span>
           </div>
           <div className="flex justify-between items-center">

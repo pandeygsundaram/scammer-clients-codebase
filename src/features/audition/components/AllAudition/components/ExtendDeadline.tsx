@@ -57,7 +57,7 @@ export default function ExtendDeadline({
 
   return (
     <Dialog open onOpenChange={(open) => !open && setDeadline(false)}>
-      <DialogContent className="sm:max-w-md p-0 overflow-hidden">
+      <DialogContent className="sm:max-w-md p-0">
         {/* Header */}
         <div className="px-6 pt-5 pb-4 border-b border-slate-200">
           <DialogHeader>
@@ -85,6 +85,7 @@ export default function ExtendDeadline({
               onChange={(val) => setDate(val)}
               minDate={new Date().toISOString().split("T")[0]}
               placeholder="Select date"
+              position="absolute"
             />
 
             <p className="text-xs text-slate-500">
