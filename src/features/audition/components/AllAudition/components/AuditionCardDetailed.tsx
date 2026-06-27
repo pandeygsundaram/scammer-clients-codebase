@@ -101,6 +101,8 @@ export default function AuditionCardDetailed({
                 auditionName={audition.title}
                 setDeadline={setDeadline}
                 setViewMode={setViewMode}
+                status={audition.status}
+                setauditionsAll={setauditionsAll}
               />
             </div>
 

@@ -316,6 +316,8 @@ export default function AuditionCardGrid({
             auditionName={audition.title}
             setDeadline={setDeadline}
             setViewMode={setViewMode}
+            status={audition.status}
+            setauditionsAll={setauditionsAll}
             trigger={
               <Button
                 variant="outline"

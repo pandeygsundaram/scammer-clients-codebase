@@ -24,6 +24,9 @@ import { useSelectedMovieId } from "@/hooks/useSelectedMovieId";
 import { useState } from "react";
 import { ConfirmModal } from "@/components/docs/ConfirmModal";
 import { useRouter, useSearchParams } from "next/navigation";
+import toast from "react-hot-toast";
+import { Check } from "lucide-react";
+
 
 
 interface QuickActionsProps {
@@ -34,6 +37,8 @@ interface QuickActionsProps {
   setViewMode: (val: boolean) => void;
   setDeadline: (val: boolean) => void;
   trigger?: React.ReactNode;
+  status?: string;
+  setauditionsAll?: any;
 }
 
 export default function QuickActions({
@@ -44,6 +49,8 @@ export default function QuickActions({
   setViewMode,
   setDeadline,
   trigger,
+  status,
+  setauditionsAll,
 }: QuickActionsProps) {
   const queryClient = useQueryClient();
   const router = useRouter();
@@ -90,6 +97,33 @@ export default function QuickActions({
     setAuditionMode({ id: audition, status: true });
   }
 
+  const [isPublishing, setIsPublishing] = useState(false);
+  const isDraft = status?.toLowerCase() === "draft";
+
+  async function handlePublish() {
+    setIsPublishing(true);
+    try {
+      await apiClient.post("/audition-projects/audition/bulk-update-status/", {
+        roles: [audition],
+        status: "active",
+      });
+      toast.success("Audition published successfully!");
+      if (setauditionsAll) {
+        setauditionsAll((prev: any) =>
+          prev.map((item: any) =>
+            item.id === audition ? { ...item, status: "Active" } : item
+          )
+        );
+      }
+      queryClient.invalidateQueries({ queryKey: ["all-auditions"] });
+    } catch (error) {
+      console.error("❌ Failed to publish audition", error);
+      toast.error("Failed to publish audition.");
+    } finally {
+      setIsPublishing(false);
+    }
+  }
+
   // async function shareLink() {
   //   if (!movieId || !audition) return;
 
@@ -133,6 +167,13 @@ export default function QuickActions({
             <Eye className="w-4 h-4 mr-2" />
             View Details
           </DropdownMenuItem>
+
+          {isDraft && (
+            <DropdownMenuItem onClick={() => handlePublish()} disabled={isPublishing}>
+              <Check className="w-4 h-4 mr-2" />
+              {isPublishing ? "Publishing..." : "Publish Audition"}
+            </DropdownMenuItem>
+          )}
 
           <DropdownMenuItem onClick={() => handleEdit()}>
             <Edit className="w-4 h-4 mr-2" />
