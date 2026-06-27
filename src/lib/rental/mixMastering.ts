@@ -160,7 +160,10 @@ export function findMoviePackageRateType(serviceFieldMeta: any): RateTypeMeta | 
     if (
       code === "movie_pkg" ||
       code === "full_movie" ||
-      code.includes("movie") ||
+      code.startsWith("movie") ||
+      code.endsWith("movie") ||
+      code.includes("_movie") ||
+      code.includes("-movie") ||
       name.includes("full movie") ||
       name.includes("movie pkg") ||
       rate.unit === "movie"
@@ -273,7 +276,10 @@ export function isMoviePackagePricingEntry(entry: any): boolean {
   return (
     code === "movie_pkg" ||
     code === "full_movie" ||
-    code.includes("movie") ||
+    code.startsWith("movie") ||
+    code.endsWith("movie") ||
+    code.includes("_movie") ||
+    code.includes("-movie") ||
     name.includes("full movie") ||
     name.includes("movie pkg")
   );

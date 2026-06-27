@@ -1,5 +1,6 @@
 "use client";
 
+import toast from "react-hot-toast";
 import { useEffect, useRef, useState } from "react";
 import {
   DynSection,
@@ -101,7 +102,9 @@ export const AddStudioPanel = ({
   });
 
   const hasInitializedRef = useRef<string | null>(null);
-  const serviceFieldsResultCount = serviceFields?.data?.results?.length ?? 0;
+  const serviceFieldsSignature = serviceFields?.data?.results
+    ?.map((s: any) => `${s.id}::${s.code}`)
+    .join("|") ?? "";
 
   // Populate form with editingStudio data when editingStudio changes
   useEffect(() => {
@@ -111,13 +114,14 @@ export const AddStudioPanel = ({
     }
 
     // Wait for service field metadata before mapping pricing on edit
-    if (editingStudio && serviceFieldsResultCount === 0) return;
+    const resultsCount = serviceFields?.data?.results?.length ?? 0;
+    if (editingStudio && resultsCount === 0) return;
 
     // Determine the unique key for initialization:
     // If editingStudio is present, we initialize when editingStudio or studioType changes.
     // If editingStudio is null, we only initialize once per open session.
     const initKey = editingStudio 
-      ? `${editingStudio.id || editingStudio.rental_item?.id || "edit"}::${studioType}::${serviceFieldsResultCount}`
+      ? `${editingStudio.id || editingStudio.rental_item?.id || "edit"}::${studioType}::${serviceFieldsSignature}`
       : "new";
 
     if (hasInitializedRef.current === initKey) return;
@@ -298,8 +302,11 @@ export const AddStudioPanel = ({
 
       // Photos
       const imagesVal = editingStudio?.rental_item?.images || editingStudio?.images || [];
+      if (imagesVal.length > 12) {
+        toast.error(`Only the first 12 photos were loaded. The gallery limit is 12 photos.`);
+      }
       setPhotos(
-        imagesVal.map((img: any) => ({
+        imagesVal.slice(0, 12).map((img: any) => ({
           id: img.id || crypto.randomUUID(),
           url: img.image || img.url || "",
           name: img.name || (img.image ? img.image.split("/").pop() : "image"),
@@ -405,7 +412,7 @@ export const AddStudioPanel = ({
       setServices(buildServicesForStudioType(studioType, serviceFields));
       prevSubTypeRef.current = "";
     }
-  }, [editingStudio, open, studioType, serviceFieldsResultCount]);
+  }, [editingStudio, open, studioType, serviceFieldsSignature]);
 
   const [selectedIntegrations, setSelectedIntegrations] = useState<string[]>(
     [],
@@ -470,6 +477,14 @@ export const AddStudioPanel = ({
   }, [studioType, subType, editingStudio]);
 
   const handleSave = () => {
+    if (form?.mapLink) {
+      const trimmed = form.mapLink.trim();
+      if (!/^https?:\/\//i.test(trimmed)) {
+        toast.error("Please enter a valid map URL starting with http:// or https://");
+        return;
+      }
+    }
+
     onSave({
       studioType: findCategoryByStudioType(data?.data?.results, studioType)?.id,
       subType,
@@ -480,7 +495,7 @@ export const AddStudioPanel = ({
       features,
       responseTime: form?.responseTime,
       establishedYear: form?.establishedYear,
-      mapLink: form?.mapLink,
+      mapLink: form?.mapLink?.trim(),
       photos,
       selectedIntegrations,
       layoutItems,

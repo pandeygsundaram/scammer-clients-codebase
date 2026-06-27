@@ -128,7 +128,9 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
       assetsDetails?.rental_item?.map_link ??
       assetsDetails?.map_link ??
       productDetails?.details?.map_link;
-    return typeof link === "string" ? link.trim() : "";
+    if (typeof link !== "string") return "";
+    const trimmed = link.trim();
+    return /^https?:\/\//i.test(trimmed) ? trimmed : "";
   }, [assetsDetails, productDetails]);
 
   const serviceRates = useMemo(

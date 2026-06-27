@@ -1,5 +1,6 @@
 "use client";
 
+import toast from "react-hot-toast";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -72,7 +73,14 @@ export const BasicInfo = ({
     const files = Array.from(e.target.files || []);
     const remainingSlots = 12 - photos.length;
 
-    if (remainingSlots <= 0) return;
+    if (remainingSlots <= 0) {
+      toast.error("Gallery is full - limit is 12 photos.");
+      return;
+    }
+
+    if (files.length > remainingSlots) {
+      toast.error(`${files.length - remainingSlots} image(s) skipped - gallery is limited to 12 photos.`);
+    }
 
     const allowedFiles = files.slice(0, remainingSlots);
 
@@ -162,12 +170,12 @@ export const BasicInfo = ({
 
             <div className="space-y-1.5">
               <Label className="text-[14px]">
-                GPS Coordinates (Map Link)
+                Map Link
               </Label>
               <div className="relative">
                 <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-zinc-400 pointer-events-none" />
                 <Input
-                  placeholder="e.g. Google Map Location Link"
+                  placeholder="e.g. https://..."
                   value={form?.mapLink}
                   onChange={(e) =>
                     setForm({ ...form, mapLink: e.target.value })
@@ -176,7 +184,7 @@ export const BasicInfo = ({
                 />
               </div>
               <p className="text-[11px] text-zinc-400">
-                Latitude, Longitude format of Google Map Location
+                Please enter a valid HTTP/HTTPS link to the studio's map location
               </p>
             </div>
 
