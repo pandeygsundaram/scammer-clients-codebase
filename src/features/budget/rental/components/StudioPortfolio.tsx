@@ -284,7 +284,7 @@ export function StudioPortfolio({ product, onBack }: StudioPortfolioProps) {
         let value = descText;
         let desc = "";
         
-        const separators = [" | ", " - ", " : "];
+        const separators = [" | ", " : ", " - "];
         for (const sep of separators) {
           if (descText.includes(sep)) {
             const parts = descText.split(sep);
@@ -317,7 +317,7 @@ export function StudioPortfolio({ product, onBack }: StudioPortfolioProps) {
   return (
     <div className="w-full min-h-screen bg-white p-4 md:p-6 lg:p-8 font-sans flex flex-col gap-6 animate-in fade-in duration-300">
       {/* Header Top Bar */}
-      <div className="w-full flex justify-between items-center bg-white rounded-2xl p-3 px-5 border border-zinc-200/60 shadow-sm relative z-20">
+      <div className="w-full flex justify-between items-center bg-white rounded-2xl p-3 px-5 border border-zinc-200/60 shadow-sm sticky top-14 z-20">
         <div className="flex items-center gap-3">
           <button
             onClick={onBack}
@@ -483,6 +483,7 @@ export function StudioPortfolio({ product, onBack }: StudioPortfolioProps) {
             <div className="grid grid-cols-2 2xl:grid-cols-4 gap-y-6 2xl:gap-y-0 mt-8 pt-8 border-t border-zinc-200">
               {statsItems.map((stat: any, idx: number) => {
                 const displayValue = stat.value;
+                const hasSpace = typeof displayValue === "string" && displayValue.includes(" ");
                 return (
                   <div
                     key={idx}
@@ -493,8 +494,8 @@ export function StudioPortfolio({ product, onBack }: StudioPortfolioProps) {
                     )}
                   >
                     <div>
-                      <span className="text-2xl md:text-[32px] font-bold text-zinc-950 tracking-tight leading-none">
-                        {displayValue}
+                      <span className="text-2xl md:text-[32px] font-bold text-zinc-950 tracking-tight leading-tight whitespace-pre-line">
+                        {hasSpace ? displayValue.replace(" ", "\n") : displayValue}
                       </span>
                       <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest leading-tight mt-1.5 block">
                         {stat.label}
@@ -643,13 +644,13 @@ export function StudioPortfolio({ product, onBack }: StudioPortfolioProps) {
                               {item.category}
                             </span>
                           )}
-                          <h4 className="text-[16px] font-bold text-zinc-950 mt-0.5 leading-snug">
+                          <h4 className="text-[16px] font-bold text-zinc-950 mt-0.5 leading-snug truncate">
                             {item.value}
                           </h4>
                         </div>
 
                         {/* Description */}
-                        <p className="text-xs text-zinc-500 font-medium z-10 mt-1 leading-normal pr-8">
+                        <p className="text-xs text-zinc-500 font-medium z-10 mt-1 leading-normal pr-8 line-clamp-2">
                           {item.desc}
                         </p>
                       </div>
@@ -699,13 +700,13 @@ export function StudioPortfolio({ product, onBack }: StudioPortfolioProps) {
                               {item.subtitle}
                             </span>
                           )}
-                          <h4 className="text-[16px] font-bold text-zinc-950 mt-0.5 leading-snug">
+                          <h4 className="text-[16px] font-bold text-zinc-950 mt-0.5 leading-snug truncate">
                             {item.title}
                           </h4>
                         </div>
 
                         {/* Description */}
-                        <p className="text-xs text-zinc-500 font-medium z-10 mt-1 leading-normal pr-8">
+                        <p className="text-xs text-zinc-500 font-medium z-10 mt-1 leading-normal pr-8 line-clamp-2">
                           {item.description}
                         </p>
                       </div>
@@ -717,7 +718,7 @@ export function StudioPortfolio({ product, onBack }: StudioPortfolioProps) {
           </div>
 
           {/* Right Column: Contact Info Card */}
-          <div className="w-full lg:w-[346.66px] lg:shrink-0 h-fit lg:h-[333.16px] bg-white rounded-[24px] border border-zinc-200/80 shadow-sm p-6 flex flex-col gap-5">
+          <div className="w-full lg:w-[347px] lg:shrink-0 h-fit lg:h-[333px] bg-white rounded-[24px] border border-zinc-200/80 shadow-sm p-6 flex flex-col gap-5">
             <h3 className="text-lg font-bold text-zinc-950 px-1">Rental Desk</h3>
             <div className="flex flex-col gap-6 mt-1">
               {/* Main Warehouse */}
