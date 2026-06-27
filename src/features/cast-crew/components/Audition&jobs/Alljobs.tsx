@@ -66,7 +66,9 @@ export default function Alljobs() {
   const matchesLocation = (item: any) => {
     if (locationFilter === "any") return true;
     const locationValue = [
+      item?.audition_city?.name,
       item?.audition_city,
+      item?.city_audition?.name,
       item?.city_audition,
       item?.audition_address,
       item?.shooting_city?.name,
@@ -75,6 +77,14 @@ export default function Alljobs() {
       item?.city_shooting,
       item?.location_info,
       item?.project_setup?.project_name,
+      item?.state_audition?.name,
+      item?.state_audition,
+      item?.audition_state?.name,
+      item?.audition_state,
+      item?.state_shooting?.name,
+      item?.state_shooting,
+      item?.shooting_state?.name,
+      item?.shooting_state,
     ]
       .map(normalizeText)
       .join(" ");

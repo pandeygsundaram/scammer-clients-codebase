@@ -39,12 +39,34 @@ export const ProductionCard: React.FC<ProductionCardProps> = ({
     production?.production_details?.brand_name ||
     production?.producer_name ||
     "Studio Productions";
-  const location =
-    production?.location ||
-    production?.shooting_city?.name ||
-    production?.city_shooting?.name ||
-    production?.city_shooting ||
-    "No location details";
+  const location = (() => {
+    const isUuid = (val: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val);
+    const getCityName = (val: any) => {
+      if (!val) return "";
+      if (typeof val === "object") return val.name || "";
+      if (typeof val === "string" && !isUuid(val)) return val;
+      return "";
+    };
+
+    const shootCity = getCityName(production?.city_shooting) || getCityName(production?.shooting_city);
+    const shootAddr = production?.shooting_address || "";
+    const shootLoc = shootCity || shootAddr;
+
+    const auditCity = getCityName(production?.city_audition) || getCityName(production?.audition_city);
+    const auditAddr = production?.audition_address || "";
+    const auditLoc = auditCity || auditAddr;
+
+    const cleanShoot = String(shootLoc).trim();
+    const cleanAudit = String(auditLoc).trim();
+
+    if (cleanShoot && cleanAudit) {
+      if (cleanShoot.toLowerCase() === cleanAudit.toLowerCase()) {
+        return cleanShoot;
+      }
+      return `${cleanShoot} (Audition: ${cleanAudit})`;
+    }
+    return cleanShoot || cleanAudit || "No location details";
+  })();
   const tags = normalizeList(production?.category).slice(0, 4);
   const postedDate = production?.postedDate || production?.created_at || "";
   const industry = normalizeList(production?.film_industry).join(", ") || "Bollywood, Pan India";

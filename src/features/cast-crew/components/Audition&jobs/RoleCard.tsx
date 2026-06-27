@@ -97,9 +97,63 @@ export const RoleCard: React.FC<RoleCardProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-3 text-sm text-zinc-600">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-white px-3 py-1.5 font-medium">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-white px-3 py-1.5 font-medium" title={(() => {
+              const isUuid = (val: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val);
+              const getCityName = (val: any) => {
+                if (!val) return "";
+                if (typeof val === "object") return val.name || "";
+                if (typeof val === "string" && !isUuid(val)) return val;
+                return "";
+              };
+
+              const shootCity = getCityName(role?.city_shooting) || getCityName(role?.shooting_city);
+              const shootAddr = role?.shooting_address || "";
+              const shootLoc = shootCity || shootAddr;
+
+              const auditCity = getCityName(role?.city_audition) || getCityName(role?.audition_city);
+              const auditAddr = role?.audition_address || "";
+              const auditLoc = auditCity || auditAddr;
+
+              const cleanShoot = String(shootLoc).trim();
+              const cleanAudit = String(auditLoc).trim();
+
+              if (cleanShoot && cleanAudit) {
+                if (cleanShoot.toLowerCase() === cleanAudit.toLowerCase()) {
+                  return cleanShoot;
+                }
+                return `${cleanShoot} (Audition: ${cleanAudit})`;
+              }
+              return cleanShoot || cleanAudit || "Location not specified";
+            })()}>
               <MapPin className="h-3.5 w-3.5 text-zinc-400" />
-              {role?.shooting_city?.name || role?.shooting_city || "Location not specified"}
+              {(() => {
+                const isUuid = (val: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val);
+                const getCityName = (val: any) => {
+                  if (!val) return "";
+                  if (typeof val === "object") return val.name || "";
+                  if (typeof val === "string" && !isUuid(val)) return val;
+                  return "";
+                };
+
+                const shootCity = getCityName(role?.city_shooting) || getCityName(role?.shooting_city);
+                const shootAddr = role?.shooting_address || "";
+                const shootLoc = shootCity || shootAddr;
+
+                const auditCity = getCityName(role?.city_audition) || getCityName(role?.audition_city);
+                const auditAddr = role?.audition_address || "";
+                const auditLoc = auditCity || auditAddr;
+
+                const cleanShoot = String(shootLoc).trim();
+                const cleanAudit = String(auditLoc).trim();
+
+                if (cleanShoot && cleanAudit) {
+                  if (cleanShoot.toLowerCase() === cleanAudit.toLowerCase()) {
+                    return cleanShoot;
+                  }
+                  return `${cleanShoot} (Audition: ${cleanAudit})`;
+                }
+                return cleanShoot || cleanAudit || "Location not specified";
+              })()}
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-white px-3 py-1.5 font-medium">
               <Users className="h-3.5 w-3.5 text-zinc-400" />
