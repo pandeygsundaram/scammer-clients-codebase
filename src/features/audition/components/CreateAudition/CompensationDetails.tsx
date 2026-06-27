@@ -826,6 +826,7 @@ export default function CompensationDetails({ formData, updateField, toggleArray
                         id="rateNegotiable"
                         checked={!!formData.rateNegotiable}
                         onCheckedChange={(checked) => updateField('rateNegotiable', checked)}
+                        className="data-[state=unchecked]:bg-slate-200 data-[state=checked]:bg-[#4880FF]"
                       />
                     </div>
 
@@ -840,6 +841,7 @@ export default function CompensationDetails({ formData, updateField, toggleArray
                         id="tdsApplicable"
                         checked={!!formData.tdsApplicable}
                         onCheckedChange={(checked) => updateField('tdsApplicable', checked)}
+                        className="data-[state=unchecked]:bg-slate-200 data-[state=checked]:bg-[#4880FF]"
                       />
                     </div>
 
@@ -854,6 +856,7 @@ export default function CompensationDetails({ formData, updateField, toggleArray
                         id="gstBillRequired"
                         checked={formData.gstBillRequired === "yes" || formData.gstBillRequired === true}
                         onCheckedChange={(checked) => updateField('gstBillRequired', checked ? "yes" : "no")}
+                        className="data-[state=unchecked]:bg-slate-200 data-[state=checked]:bg-[#4880FF]"
                       />
                     </div>
                   </div>

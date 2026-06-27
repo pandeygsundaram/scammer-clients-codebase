@@ -34,29 +34,39 @@ export function prepareAuditionFormData(
       formData.append("description", (role.technicalRequirements || "").slice(0, 800));
 
     // Software requirements — UUID array
-    if (role.softwareTools && role.softwareTools.length > 0) {
-      role.softwareTools.forEach((tool, index) => {
-        formData.append(`software_requirements[${index}]`, tool);
-      });
+    if (role.softwareTools !== undefined) {
+      if (role.softwareTools.length === 0) {
+        formData.append("software_requirements", "");
+      } else {
+        role.softwareTools.forEach((tool, index) => {
+          formData.append(`software_requirements[${index}]`, tool);
+        });
+      }
     }
-    if (role.otherSoftwares?.some((t) => typeof t === "string"))
+    if (role.otherSoftwares !== undefined) {
       formData.append("other_softwares", role.otherSoftwares.join(", "));
+    }
     if (role.softwareGearRequirements !== undefined)
       formData.append("software_gear_requirements", role.softwareGearRequirements || "");
 
     // Equipment gear — UUID array from checklist (equipmentTools)
     // equipmentAccess is a FREE-TEXT textarea note, NOT UUIDs — do NOT send as equipment_gear
-    if (role.equipmentTools && role.equipmentTools.length > 0) {
-      (role.equipmentTools as string[]).forEach((tool, index) => {
-        formData.append(`equipment_gear[${index}]`, tool);
-      });
+    if (role.equipmentTools !== undefined) {
+      if (role.equipmentTools.length === 0) {
+        formData.append("equipment_gear", "");
+      } else {
+        (role.equipmentTools as string[]).forEach((tool, index) => {
+          formData.append(`equipment_gear[${index}]`, tool);
+        });
+      }
     }
     // Equipment gear requirements — the free-text note field
     if (role.equipmentAccess !== undefined)
       formData.append("equipment_gear_requirements", role.equipmentAccess || "");
     // Other custom equipment proficiency tags (user-typed strings)
-    if (role.otherEquipments && role.otherEquipments.length > 0)
+    if (role.otherEquipments !== undefined) {
       formData.append("other_equipments", role.otherEquipments.join(", "));
+    }
 
     // Audition Details (Crew)
     if (role.auditionFormat) formData.append("audition_format", role.auditionFormat);
@@ -111,10 +121,14 @@ export function prepareAuditionFormData(
     }
 
     // Skills / Languages (Crew)
-    if (role.languageFluency !== undefined && role.languageFluency.length > 0) {
-      role.languageFluency.forEach((lang, index) => {
-        formData.append(`skill_requirements[language_skills][${index}]`, lang);
-      });
+    if (role.languageFluency !== undefined) {
+      if (role.languageFluency.length === 0) {
+        formData.append("skill_requirements[language_skills]", "");
+      } else {
+        role.languageFluency.forEach((lang, index) => {
+          formData.append(`skill_requirements[language_skills][${index}]`, lang);
+        });
+      }
     }
     if (role.customLanguages !== undefined) {
       if (role.customLanguages.length === 0) {
@@ -125,10 +139,14 @@ export function prepareAuditionFormData(
         });
       }
     }
-    if (role.keySkills !== undefined && role.keySkills.length > 0) {
-      role.keySkills.filter(isUuid).forEach((skill, index) => {
-        formData.append(`skill_requirements[key_skills][${index}]`, skill);
-      });
+    if (role.keySkills !== undefined) {
+      if (role.keySkills.length === 0) {
+        formData.append("skill_requirements[key_skills]", "");
+      } else {
+        role.keySkills.filter(isUuid).forEach((skill, index) => {
+          formData.append(`skill_requirements[key_skills][${index}]`, skill);
+        });
+      }
     }
     if (role.customKeySkills !== undefined) {
       if (role.customKeySkills.length === 0) {
@@ -535,34 +553,32 @@ export function appendPaymentData(
       formData.append("payment[full_payment_schedule_custom]", "");
   }
 
-  // Rates (Cast only)
-  if (roleType === "cast_actor") {
-    if (role.overtimeRate !== undefined) {
-      appendUuidOrRaw("payment[over_time_rate]", role.overtimeRate);
-      if (role.overtimeRate === "Other" && role.overtimeRateOther)
-        formData.append("payment[over_time_rate_custom]", role.overtimeRateOther);
-      else if (role.overtimeRate !== "Other")
-        formData.append("payment[over_time_rate_custom]", "");
-    }
-    if (role.holidayRate !== undefined) {
-      appendUuidOrRaw("payment[holiday_rate]", role.holidayRate);
-      if (role.holidayRate === "Other" && role.holidayRateOther)
-        formData.append("payment[holiday_rate_custom]", role.holidayRateOther);
-      else if (role.holidayRate !== "Other")
-        formData.append("payment[holiday_rate_custom]", "");
-    }
+  // Rates (Common to Cast and Crew)
+  if (role.overtimeRate !== undefined) {
+    appendUuidOrRaw("payment[over_time_rate]", role.overtimeRate);
+    if (role.overtimeRate === "Other" && role.overtimeRateOther)
+      formData.append("payment[over_time_rate_custom]", role.overtimeRateOther);
+    else if (role.overtimeRate !== "Other")
+      formData.append("payment[over_time_rate_custom]", "");
+  }
+  if (role.holidayRate !== undefined) {
+    appendUuidOrRaw("payment[holiday_rate]", role.holidayRate);
+    if (role.holidayRate === "Other" && role.holidayRateOther)
+      formData.append("payment[holiday_rate_custom]", role.holidayRateOther);
+    else if (role.holidayRate !== "Other")
+      formData.append("payment[holiday_rate_custom]", "");
+  }
 
-    // Self Tape Specs
-    if (role.selfTapeSpecs) {
-      const s = role.selfTapeSpecs;
-      if (typeof s.videoFormat === "boolean" || s.videoFormat !== undefined)
-        formData.append("audition_video", s.videoFormat ? "true" : "false");
-      if (s.maxLength !== undefined) formData.append("max_length", s.maxLength || "");
-      if (typeof s.slateRequired === "boolean" || s.slateRequired !== undefined)
-        formData.append("slate_required", s.slateRequired ? "true" : "false");
-      if (s.backgroundType !== undefined) formData.append("background_type", s.backgroundType || "");
-      if (s.uploadPlatform !== undefined) formData.append("upload_platform", s.uploadPlatform || "");
-    }
+  // Self Tape Specs (Common to Cast and Crew)
+  if (role.selfTapeSpecs) {
+    const s = role.selfTapeSpecs;
+    if (typeof s.videoFormat === "boolean" || s.videoFormat !== undefined)
+      formData.append("audition_video", s.videoFormat ? "true" : "false");
+    if (s.maxLength !== undefined) formData.append("max_length", s.maxLength || "");
+    if (typeof s.slateRequired === "boolean" || s.slateRequired !== undefined)
+      formData.append("slate_required", s.slateRequired ? "true" : "false");
+    if (s.backgroundType !== undefined) formData.append("background_type", s.backgroundType || "");
+    if (s.uploadPlatform !== undefined) formData.append("upload_platform", s.uploadPlatform || "");
   }
 
   // Per Diem / Travel Allowance

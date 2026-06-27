@@ -1414,67 +1414,67 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
 
   console.log("Current Form Data:", formData);
 
-  const handleSaveDraft = async () => {
-    if (!validateRole()) return;
-    const projectId = selectedMovie?.id;
+  // const handleSaveDraft = async () => {
+  //   if (!validateRole()) return;
+  //   const projectId = selectedMovie?.id;
 
-    // Fallback if no project ID exists
-    if (!projectId) {
-      const draft = {
-        roles,
-        currentFormData: formData,
-        timestamp: Date.now(),
-      };
-      localStorage.setItem("audition_draft", JSON.stringify(draft));
-      toast.success("Draft saved locally (Project ID missing)!");
-      setIsDraftSaved(true);
-      return;
-    }
+  //   // Fallback if no project ID exists
+  //   if (!projectId) {
+  //     const draft = {
+  //       roles,
+  //       currentFormData: formData,
+  //       timestamp: Date.now(),
+  //     };
+  //     localStorage.setItem("audition_draft", JSON.stringify(draft));
+  //     toast.success("Draft saved locally (Project ID missing)!");
+  //     setIsDraftSaved(true);
+  //     return;
+  //   }
 
-    try {
-      setLoadingMessage("Saving drafts to backend...");
-      setIsDetailLoading(true);
-      const updatedRoles = [...roles];
+  //   try {
+  //     setLoadingMessage("Saving drafts to backend...");
+  //     setIsDetailLoading(true);
+  //     const updatedRoles = [...roles];
 
-      for (let i = 0; i < updatedRoles.length; i++) {
-        const role = updatedRoles[i];
-        const isNewRole = !role.id || !role.id.includes("-");
+  //     for (let i = 0; i < updatedRoles.length; i++) {
+  //       const role = updatedRoles[i];
+  //       const isNewRole = !role.id || !role.id.includes("-");
 
-        if (isNewRole) {
-          role.status = "draft";
-          const formDataPayload = prepareAuditionFormData(role, projectId);
+  //       if (isNewRole) {
+  //         role.status = "draft";
+  //         const formDataPayload = prepareAuditionFormData(role, projectId);
 
-          try {
-            const response: any = await api.uploadFile(
-              "/audition-projects/audition/",
-              formDataPayload,
-            );
-            if (response?.id || response?.data?.id) {
-              updatedRoles[i].id = response?.id || response?.data?.id;
-            }
-          } catch (error) {
-            console.error(`Failed to save draft role ${i + 1}:`, error);
-          }
-        }
-      }
+  //         try {
+  //           const response: any = await api.uploadFile(
+  //             "/audition-projects/audition/",
+  //             formDataPayload,
+  //           );
+  //           if (response?.id || response?.data?.id) {
+  //             updatedRoles[i].id = response?.id || response?.data?.id;
+  //           }
+  //         } catch (error) {
+  //           console.error(`Failed to save draft role ${i + 1}:`, error);
+  //         }
+  //       }
+  //     }
 
-      setRoles(updatedRoles);
-      const draft = {
-        roles: updatedRoles,
-        currentFormData: formData,
-        timestamp: Date.now(),
-      };
-      localStorage.setItem("audition_draft", JSON.stringify(draft));
-      queryClient.invalidateQueries({ queryKey: ["audition-drafts"] });
+  //     setRoles(updatedRoles);
+  //     const draft = {
+  //       roles: updatedRoles,
+  //       currentFormData: formData,
+  //       timestamp: Date.now(),
+  //     };
+  //     localStorage.setItem("audition_draft", JSON.stringify(draft));
+  //     queryClient.invalidateQueries({ queryKey: ["audition-drafts"] });
 
-      toast.success("Draft saved successfully!");
-    } catch (error) {
-      console.error("Error saving draft:", error);
-      toast.error("Failed to save draft completely.");
-    } finally {
-      setIsDetailLoading(false);
-    }
-  };
+  //     toast.success("Draft saved successfully!");
+  //   } catch (error) {
+  //     console.error("Error saving draft:", error);
+  //     toast.error("Failed to save draft completely.");
+  //   } finally {
+  //     setIsDetailLoading(false);
+  //   }
+  // };
 
   if (!projectData) {
     if (isChecking) {
@@ -1592,169 +1592,180 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
   return (
     <TooltipProvider>
       <div className="min-h-screen bg-[#F8FAFC] pb-8 relative">
-      {/* Sticky Header Section */}
-      <div className="sticky top-0 z-[50] bg-[#F8FAFC]/80 backdrop-blur-md pb-4 pt-2 px-6">
-        <AuditionCreationHeader projectData={projectData} roles={roles} />
-      </div>
+        {/* Sticky Header Section */}
+        <div className="sticky top-0 z-[50] bg-[#F8FAFC]/80 backdrop-blur-md pb-4 pt-2 px-6">
+          <AuditionCreationHeader projectData={projectData} roles={roles} />
+        </div>
 
-      <div className="px-6 font-medium">
+        <div className="px-6 font-medium">
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Main Form */}
-          <div className="lg:col-span-2 border">
-            <Card className="shadow-sm">
-              <CardHeader className="border-b bg-slate-50">
-                <div className="flex items-center w-full justify-between">
-                  <div>
-                    <CardTitle className="text-xl">
-                      {currentRole ? "Edit Role" : "Create New Audition Role"}
-                    </CardTitle>
-                    <CardDescription className="mt-1">
-                      Fill in the details to create a comprehensive casting call
-                    </CardDescription>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => currentRole ? handleUpdateRole() : handleAddRole()}
-                      className="h-9 text-xs font-semibold border-slate-300 text-slate-700 hover:border-[#4880FF] hover:text-[#4880FF] hover:bg-blue-50 transition-all duration-200 flex items-center gap-1.5"
-                    >
-                      <Save className="w-4 h-4" />
-                      {currentRole ? "Update Draft" : "Save Draft"}
-                    </Button>
-
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => {
-                        resetFormAndUrl();
-                        toast.success("Form cleared! Start adding a new role.");
-                      }}
-                      className="h-9 text-xs bg-blue-600  font-semibold border-slate-300 text-white hover:border-emerald-600  transition-all duration-200 flex items-center gap-1.5"
-                    >
-                      <Plus className="w-4 h-4" />
-                      Add New Role
-                    </Button>
-                  </div>
-                </div>
-              </CardHeader>
-
-              <CardContent className="p-6">
-                {saveError && (
-                  <div className="mb-6 p-4 bg-red-50 border border-red-300 rounded-lg flex items-start gap-3">
-                    <AlertCircle className="w-5 h-5 text-red-600 mt-0.5 shrink-0" />
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            {/* Main Form */}
+            <div className="lg:col-span-2 border">
+              <Card className="shadow-sm">
+                <CardHeader className="border-b bg-slate-50">
+                  <div className="flex items-center w-full justify-between">
                     <div>
-                      <h4 className="text-[14px] font-semibold text-red-900">
-                        Error Saving Role
-                      </h4>
-                      <p className="text-[13px] text-red-700 mt-1">{saveError}</p>
+                      <CardTitle className="text-xl">
+                        {currentRole ? "Edit Role" : "Create New Audition Role"}
+                      </CardTitle>
+                      <CardDescription className="mt-1">
+                        Fill in the details to create a comprehensive casting call
+                      </CardDescription>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          resetFormAndUrl();
+                          toast.success("Start adding a new role.");
+                        }}
+                        className="h-9 text-xs bg-blue-600  font-semibold border-slate-300 text-white hover:border-emerald-600  transition-all duration-200 flex items-center gap-1.5"
+                      >
+                        <Plus className="w-4 h-4" />
+                        Add New Role
+                      </Button>
                     </div>
                   </div>
-                )}
-                {/* Role Type Selector */}
-                {(() => {
-                  const isEditMode = !!currentRole || (!!formData.id && formData.id.includes("-"));
-                  return (
-                    <div className="mb-6 p-4 bg-blue-50 border border-blue-100 rounded-lg">
-                      <Label className="text-sm font-semibold mb-3 block">
-                        {"I'm looking for:"}
-                      </Label>
+                </CardHeader>
 
-                      <div className="grid grid-cols-2 gap-3">
-                        <button
-                          disabled={isEditMode}
-                          onClick={() => {
-                            if (isEditMode) return;
-                            updateField("roleFor", "Cast");
-                            updateField("roleType", "cast_actor");
-                          }}
-                          className={`p-4 rounded-lg border-2 flex items-center justify-center transition-all ${formData.roleFor === "Cast"
-                              ? "border-blue-600 bg-blue-50 shadow-sm"
-                              : "border-gray-200 bg-white hover:border-blue-200"
-                            } ${isEditMode ? "opacity-60 cursor-not-allowed" : ""}`}
-                        >
-                          {/* INNER WRAPPER (centered group) */}
-                          <div className="flex items-center gap-3 text-left">
-                            <Drama
-                              className={`w-9 h-9 ${formData.roleFor === "Cast"
-                                  ? "text-blue-600"
-                                  : "text-gray-400"
-                                }`}
-                            />
-                            <div>
-                              <div className="font-semibold">Cast / Actor</div>
-                              <div className="text-xs text-muted-foreground mt-1">
-                                For on-screen talent
-                              </div>
-                            </div>
-                          </div>
-                        </button>
-
-                        <button
-                          disabled={isEditMode}
-                          onClick={() => {
-                            if (isEditMode) return;
-                            updateField("roleFor", "Crew");
-                            updateField("roleType", "crew_technician");
-                          }}
-                          className={`p-4 rounded-lg border-2 flex items-center justify-center transition-all ${formData.roleFor === "Crew"
-                              ? "border-blue-600 bg-blue-50 shadow-sm"
-                              : "border-gray-200 bg-white hover:border-blue-200"
-                            } ${isEditMode ? "opacity-60 cursor-not-allowed" : ""}`}
-                        >
-                          {/* INNER WRAPPER (centered group) */}
-                          <div className="flex items-center gap-3 text-left">
-                            <Clapperboard
-                              className={`w-8 h-8 ${formData.roleFor === "Crew"
-                                  ? "text-blue-600"
-                                  : "text-gray-400"
-                                }`}
-                            />
-                            <div>
-                              <div className="font-semibold">Crew / Technician</div>
-                              <div className="text-xs text-muted-foreground mt-1">
-                                For production team
-                              </div>
-                            </div>
-                          </div>
-                        </button>
+                <CardContent className="p-6">
+                  {saveError && (
+                    <div className="mb-6 p-4 bg-red-50 border border-red-300 rounded-lg flex items-start gap-3">
+                      <AlertCircle className="w-5 h-5 text-red-600 mt-0.5 shrink-0" />
+                      <div>
+                        <h4 className="text-[14px] font-semibold text-red-900">
+                          Error Saving Role
+                        </h4>
+                        <p className="text-[13px] text-red-700 mt-1">{saveError}</p>
                       </div>
                     </div>
-                  );
-                })()}
-                <Separator className="my-6" />
-                {/* Tabbed Interface */}
-                <Tabs
-                  value={activeTab}
-                  onValueChange={(val) => {
-                    if (val !== 'basic' && !validateBasicInfo(true)) {
-                      toast.error("Please fill up the basic details first");
-                      return;
-                    }
-                    setActiveTab(val);
-                  }}
-                >
-                  <TabsList className="flex w-full border-b rounded-none border-slate-200 bg-transparent p-0 mb-8 h-12">
-                    <TabsTrigger
-                      value="basic"
-                      className="flex-1 inline-flex items-center justify-center border-b-2 border-transparent bg-transparent px-4 py-0 h-full text-sm font-semibold text-slate-600 transition-all hover:text-slate-900 data-[state=active]:border-[#4880FF] data-[state=active]:text-[#4880FF] data-[state=active]:bg-transparent data-[state=active]:shadow-none rounded-none focus-visible:ring-0 focus-visible:ring-offset-0 focus:outline-none ring-0 border-t-0 border-x-0"
-                    >
-                      <Users className="w-4 h-4 mr-2" />
-                      Basic info
-                    </TabsTrigger>
+                  )}
+                  {/* Role Type Selector */}
+                  {(() => {
+                    const isEditMode = !!currentRole || (!!formData.id && formData.id.includes("-"));
+                    return (
+                      <div className="mb-6 p-4 bg-blue-50 border border-blue-100 rounded-lg">
+                        <Label className="text-sm font-semibold mb-3 block">
+                          {"I'm looking for:"}
+                        </Label>
 
-                    {!isJuniorArtist && (
+                        <div className="grid grid-cols-2 gap-3">
+                          <button
+                            disabled={isEditMode}
+                            onClick={() => {
+                              if (isEditMode) return;
+                              updateField("roleFor", "Cast");
+                              updateField("roleType", "cast_actor");
+                            }}
+                            className={`p-4 rounded-lg border-2 flex items-center justify-center transition-all ${formData.roleFor === "Cast"
+                              ? "border-blue-600 bg-blue-50 shadow-sm"
+                              : "border-gray-200 bg-white hover:border-blue-200"
+                              } ${isEditMode ? "opacity-60 cursor-not-allowed" : ""}`}
+                          >
+                            {/* INNER WRAPPER (centered group) */}
+                            <div className="flex items-center gap-3 text-left">
+                              <Drama
+                                className={`w-9 h-9 ${formData.roleFor === "Cast"
+                                  ? "text-blue-600"
+                                  : "text-gray-400"
+                                  }`}
+                              />
+                              <div>
+                                <div className="font-semibold">Cast / Actor</div>
+                                <div className="text-xs text-muted-foreground mt-1">
+                                  For on-screen talent
+                                </div>
+                              </div>
+                            </div>
+                          </button>
+
+                          <button
+                            disabled={isEditMode}
+                            onClick={() => {
+                              if (isEditMode) return;
+                              updateField("roleFor", "Crew");
+                              updateField("roleType", "crew_technician");
+                            }}
+                            className={`p-4 rounded-lg border-2 flex items-center justify-center transition-all ${formData.roleFor === "Crew"
+                              ? "border-blue-600 bg-blue-50 shadow-sm"
+                              : "border-gray-200 bg-white hover:border-blue-200"
+                              } ${isEditMode ? "opacity-60 cursor-not-allowed" : ""}`}
+                          >
+                            {/* INNER WRAPPER (centered group) */}
+                            <div className="flex items-center gap-3 text-left">
+                              <Clapperboard
+                                className={`w-8 h-8 ${formData.roleFor === "Crew"
+                                  ? "text-blue-600"
+                                  : "text-gray-400"
+                                  }`}
+                              />
+                              <div>
+                                <div className="font-semibold">Crew / Technician</div>
+                                <div className="text-xs text-muted-foreground mt-1">
+                                  For production team
+                                </div>
+                              </div>
+                            </div>
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })()}
+                  <Separator className="my-6" />
+                  {/* Tabbed Interface */}
+                  <Tabs
+                    value={activeTab}
+                    onValueChange={(val) => {
+                      if (val !== 'basic' && !validateBasicInfo(true)) {
+                        toast.error("Please fill up the basic details first");
+                        return;
+                      }
+                      setActiveTab(val);
+                    }}
+                  >
+                    <TabsList className="flex w-full border-b rounded-none border-slate-200 bg-transparent p-0 mb-8 h-12">
+                      <TabsTrigger
+                        value="basic"
+                        className="flex-1 inline-flex items-center justify-center border-b-2 border-transparent bg-transparent px-4 py-0 h-full text-sm font-semibold text-slate-600 transition-all hover:text-slate-900 data-[state=active]:border-[#4880FF] data-[state=active]:text-[#4880FF] data-[state=active]:bg-transparent data-[state=active]:shadow-none rounded-none focus-visible:ring-0 focus-visible:ring-offset-0 focus:outline-none ring-0 border-t-0 border-x-0"
+                      >
+                        <Users className="w-4 h-4 mr-2" />
+                        Basic info
+                      </TabsTrigger>
+
+                      {!isJuniorArtist && (
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <div className="flex-1 flex h-full">
+                              <TabsTrigger
+                                value="details"
+                                className={`w-full inline-flex items-center justify-center border-b-2 border-transparent bg-transparent px-4 py-0 h-full text-sm font-semibold text-slate-600 transition-all hover:text-slate-900 data-[state=active]:border-[#4880FF] data-[state=active]:text-[#4880FF] data-[state=active]:bg-transparent data-[state=active]:shadow-none rounded-none focus-visible:ring-0 focus-visible:ring-offset-0 focus:outline-none ring-0 border-t-0 border-x-0 ${!validateBasicInfo(true) ? 'opacity-50 cursor-not-allowed' : ''}`}
+                                disabled={!validateBasicInfo(true)}
+                              >
+                                <FileText className="w-4 h-4 mr-2" />
+                                {formData.roleFor === "Cast" ? "Character Details" : "Crew Details"}
+                              </TabsTrigger>
+                            </div>
+                          </TooltipTrigger>
+                          {!validateBasicInfo(true) && (
+                            <TooltipContent>
+                              <p>Please fill up the basic details first.</p>
+                            </TooltipContent>
+                          )}
+                        </Tooltip>
+                      )}
+
                       <Tooltip>
                         <TooltipTrigger asChild>
                           <div className="flex-1 flex h-full">
                             <TabsTrigger
-                              value="details"
+                              value="audition"
                               className={`w-full inline-flex items-center justify-center border-b-2 border-transparent bg-transparent px-4 py-0 h-full text-sm font-semibold text-slate-600 transition-all hover:text-slate-900 data-[state=active]:border-[#4880FF] data-[state=active]:text-[#4880FF] data-[state=active]:bg-transparent data-[state=active]:shadow-none rounded-none focus-visible:ring-0 focus-visible:ring-offset-0 focus:outline-none ring-0 border-t-0 border-x-0 ${!validateBasicInfo(true) ? 'opacity-50 cursor-not-allowed' : ''}`}
                               disabled={!validateBasicInfo(true)}
                             >
-                              <FileText className="w-4 h-4 mr-2" />
-                              {formData.roleFor === "Cast" ? "Character Details" : "Crew Details"}
+                              <Video className="w-4 h-4 mr-2" />
+                              Audition & Production
                             </TabsTrigger>
                           </div>
                         </TooltipTrigger>
@@ -1764,125 +1775,104 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
                           </TooltipContent>
                         )}
                       </Tooltip>
-                    )}
 
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <div className="flex-1 flex h-full">
-                          <TabsTrigger
-                            value="audition"
-                            className={`w-full inline-flex items-center justify-center border-b-2 border-transparent bg-transparent px-4 py-0 h-full text-sm font-semibold text-slate-600 transition-all hover:text-slate-900 data-[state=active]:border-[#4880FF] data-[state=active]:text-[#4880FF] data-[state=active]:bg-transparent data-[state=active]:shadow-none rounded-none focus-visible:ring-0 focus-visible:ring-offset-0 focus:outline-none ring-0 border-t-0 border-x-0 ${!validateBasicInfo(true) ? 'opacity-50 cursor-not-allowed' : ''}`}
-                            disabled={!validateBasicInfo(true)}
-                          >
-                            <Video className="w-4 h-4 mr-2" />
-                            Audition & Production
-                          </TabsTrigger>
-                        </div>
-                      </TooltipTrigger>
-                      {!validateBasicInfo(true) && (
-                        <TooltipContent>
-                          <p>Please fill up the basic details first.</p>
-                        </TooltipContent>
-                      )}
-                    </Tooltip>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <div className="flex-1 flex h-full">
+                            <TabsTrigger
+                              value="compensation"
+                              className={`w-full inline-flex items-center justify-center border-b-2 border-transparent bg-transparent px-4 py-0 h-full text-sm font-semibold text-slate-600 transition-all hover:text-slate-900 data-[state=active]:border-[#4880FF] data-[state=active]:text-[#4880FF] data-[state=active]:bg-transparent data-[state=active]:shadow-none rounded-none focus-visible:ring-0 focus-visible:ring-offset-0 focus:outline-none ring-0 border-t-0 border-x-0 ${!validateBasicInfo(true) ? 'opacity-50 cursor-not-allowed' : ''}`}
+                              disabled={!validateBasicInfo(true)}
+                            >
+                              <DollarSign className="w-4 h-4 mr-2" />
+                              Compensation & Benefits
+                            </TabsTrigger>
+                          </div>
+                        </TooltipTrigger>
+                        {!validateBasicInfo(true) && (
+                          <TooltipContent>
+                            <p>Please fill up the basic details first.</p>
+                          </TooltipContent>
+                        )}
+                      </Tooltip>
+                    </TabsList>
 
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <div className="flex-1 flex h-full">
-                          <TabsTrigger
-                            value="compensation"
-                            className={`w-full inline-flex items-center justify-center border-b-2 border-transparent bg-transparent px-4 py-0 h-full text-sm font-semibold text-slate-600 transition-all hover:text-slate-900 data-[state=active]:border-[#4880FF] data-[state=active]:text-[#4880FF] data-[state=active]:bg-transparent data-[state=active]:shadow-none rounded-none focus-visible:ring-0 focus-visible:ring-offset-0 focus:outline-none ring-0 border-t-0 border-x-0 ${!validateBasicInfo(true) ? 'opacity-50 cursor-not-allowed' : ''}`}
-                            disabled={!validateBasicInfo(true)}
-                          >
-                            <DollarSign className="w-4 h-4 mr-2" />
-                            Compensation & Benefits
-                          </TabsTrigger>
-                        </div>
-                      </TooltipTrigger>
-                      {!validateBasicInfo(true) && (
-                        <TooltipContent>
-                          <p>Please fill up the basic details first.</p>
-                        </TooltipContent>
-                      )}
-                    </Tooltip>
-                  </TabsList>
-
-                  <ScrollArea className="h-9/12 pr-4 pb-3 overflow-visible">
-                    {/* BASIC INFORMATION TAB */}
-                    <TabsContent value="basic" className="space-y-2 mt-0">
-                      {formData.roleFor === "Cast" ? (
-                        <CastBasicInfo
-                          formData={formData}
-                          updateField={updateField}
-                          selectedParentId={selectedParentId}
-                          setSelectedParentId={setSelectedParentId}
-                          toggleArrayField={toggleArrayField}
-                        />
-                      ) : (
-                        <CrewBasicInfo
-                          formData={formData}
-                          updateField={updateField}
-                          toggleArrayField={toggleArrayField}
-                        />
-                      )}
-                    </TabsContent>
-
-                    {/* DETAILS TAB - For Cast & Crew */}
-                    {!isJuniorArtist && (
-                      <TabsContent value="details" className="space-y-6 mt-0">
+                    <ScrollArea className="h-9/12 pr-4 pb-3 overflow-visible">
+                      {/* BASIC INFORMATION TAB */}
+                      <TabsContent value="basic" className="space-y-2 mt-0">
                         {formData.roleFor === "Cast" ? (
-                          <CastDetails
+                          <CastBasicInfo
                             formData={formData}
                             updateField={updateField}
+                            selectedParentId={selectedParentId}
+                            setSelectedParentId={setSelectedParentId}
                             toggleArrayField={toggleArrayField}
                           />
                         ) : (
-                          <CrewDetails
+                          <CrewBasicInfo
                             formData={formData}
                             updateField={updateField}
                             toggleArrayField={toggleArrayField}
                           />
                         )}
                       </TabsContent>
-                    )}
 
-                    {/* AUDITION TAB (Combined with Production for Crew) */}
-                    <TabsContent
-                      value="audition"
-                      className="space-y-4 mt-0 overflow-visible mb-2"
-                    >
-                      <div className="p-4 bg-slate-50 border-l-4 border-l-slate-600 rounded">
-                        <div className="flex gap-2">
-                          <Video className="w-5 h-5 text-slate-600 shrink-0 mt-0.5" />
-                          <div>
-                            <p className="font-semibold text-sm">
-                              Audition & Production Logistics
-                            </p>
-                            <p className="text-xs text-muted-foreground mt-1">
-                              Manage audition schedules, submission requirements,
-                              and production dates for this role
-                            </p>
+                      {/* DETAILS TAB - For Cast & Crew */}
+                      {!isJuniorArtist && (
+                        <TabsContent value="details" className="space-y-6 mt-0">
+                          {formData.roleFor === "Cast" ? (
+                            <CastDetails
+                              formData={formData}
+                              updateField={updateField}
+                              toggleArrayField={toggleArrayField}
+                            />
+                          ) : (
+                            <CrewDetails
+                              formData={formData}
+                              updateField={updateField}
+                              toggleArrayField={toggleArrayField}
+                            />
+                          )}
+                        </TabsContent>
+                      )}
+
+                      {/* AUDITION TAB (Combined with Production for Crew) */}
+                      <TabsContent
+                        value="audition"
+                        className="space-y-4 mt-0 overflow-visible mb-2"
+                      >
+                        <div className="p-4 bg-slate-50 border-l-4 border-l-slate-600 rounded">
+                          <div className="flex gap-2">
+                            <Video className="w-5 h-5 text-slate-600 shrink-0 mt-0.5" />
+                            <div>
+                              <p className="font-semibold text-sm">
+                                Audition & Production Logistics
+                              </p>
+                              <p className="text-xs text-muted-foreground mt-1">
+                                Manage audition schedules, submission requirements,
+                                and production dates for this role
+                              </p>
+                            </div>
                           </div>
                         </div>
-                      </div>
-                      <Accordion type="multiple" value={openSections} onValueChange={setOpenSections} className="w-full space-y-4">
-                        <AuditionDetails
-                          formData={formData}
-                          updateField={updateField}
-                          toggleArrayField={toggleArrayField}
-                          roleFor={formData.roleFor}
-                        />
-                        <ProductionDetails
-                          formData={formData}
-                          updateField={updateField}
-                          toggleArrayField={toggleArrayField}
-                          roleFor={formData.roleFor}
-                        />
-                      </Accordion>
-                    </TabsContent>
+                        <Accordion type="multiple" value={openSections} onValueChange={setOpenSections} className="w-full space-y-4">
+                          <AuditionDetails
+                            formData={formData}
+                            updateField={updateField}
+                            toggleArrayField={toggleArrayField}
+                            roleFor={formData.roleFor}
+                          />
+                          <ProductionDetails
+                            formData={formData}
+                            updateField={updateField}
+                            toggleArrayField={toggleArrayField}
+                            roleFor={formData.roleFor}
+                          />
+                        </Accordion>
+                      </TabsContent>
 
-                    {/* PRODUCTION TAB (Only for Cast) */}
-                    {/* {formData.roleFor === "Cast" && (
+                      {/* PRODUCTION TAB (Only for Cast) */}
+                      {/* {formData.roleFor === "Cast" && (
                     <TabsContent value="production" className="space-y-6 mt-0">
                       <ProductionDetails
                         formData={formData}
@@ -1893,74 +1883,74 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
                     </TabsContent>
                   )} */}
 
-                    {/* COMPENSATION TAB */}
-                    <TabsContent
-                      value="compensation"
-                      className="space-y-6 mt-0 mb-2"
-                    >
-                      <CompensationDetails
-                        setPaymentTypes={setPaymentTypes}
-                        paymentTypes={paymentTypes}
-                        formData={formData}
-                        updateField={updateField}
-                        toggleArrayField={toggleArrayField}
-                        roleFor={formData.roleFor}
-                      />
-                    </TabsContent>
-
-                    {/* LEGAL TAB - Only for Cast */}
-                    {formData.roleFor === "Cast" && (
-                      <TabsContent value="legal" className="space-y-6 mt-0">
-                        <LegalDetails
+                      {/* COMPENSATION TAB */}
+                      <TabsContent
+                        value="compensation"
+                        className="space-y-6 mt-0 mb-2"
+                      >
+                        <CompensationDetails
+                          setPaymentTypes={setPaymentTypes}
+                          paymentTypes={paymentTypes}
                           formData={formData}
                           updateField={updateField}
                           toggleArrayField={toggleArrayField}
+                          roleFor={formData.roleFor}
                         />
                       </TabsContent>
-                    )}
-                  </ScrollArea>
-                </Tabs>
-                {/* Action Buttons */}
-                <div className="flex gap-3 mt-6 pt-6 border-t">
-                  {currentRole ? (
-                    <Button onClick={handleSaveAndContinue} className="w-full bg-[#4880FF] hover:bg-[#3a66cc]">
-                      {getNextTab(activeTab, formData.roleFor) ? (
-                        <><Plus className="w-4 h-4 mr-2" /> Save & Continue</>
-                      ) : (
-                        <><CheckCircle2 className="w-4 h-4 mr-2" /> Update Role</>
-                      )}
-                    </Button>
-                  ) : (
-                    <Button onClick={handleSaveAndContinue} className="w-full bg-[#4880FF] hover:bg-[#3a66cc]">
-                      {getNextTab(activeTab, formData.roleFor) ? (
-                        <><Plus className="w-4 h-4 mr-2" /> Save & Continue</>
-                      ) : (
-                        <><Plus className="w-4 h-4 mr-2" /> Add Role to List</>
-                      )}
-                    </Button>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
-          </div>
 
-          {/* Roles Sidebar */}
-          <div className="lg:col-span-1">
-            <RolesSidebar
-              roles={roles}
-              isLoading={isLoadingDrafts}
-              onEdit={handleEditRole}
-              onDelete={handleDeleteRole}
-              onDuplicate={handleDuplicateRole}
-              onPublish={handlePublishAll}
-              pagination={draftsPagination}
-              onPageChange={setRolesPage}
-              characterTypes={characterTypes}
-            />
+                      {/* LEGAL TAB - Only for Cast */}
+                      {formData.roleFor === "Cast" && (
+                        <TabsContent value="legal" className="space-y-6 mt-0">
+                          <LegalDetails
+                            formData={formData}
+                            updateField={updateField}
+                            toggleArrayField={toggleArrayField}
+                          />
+                        </TabsContent>
+                      )}
+                    </ScrollArea>
+                  </Tabs>
+                  {/* Action Buttons */}
+                  <div className="flex gap-3 mt-6 pt-6 border-t">
+                    {currentRole ? (
+                      <Button onClick={handleSaveAndContinue} className="w-full bg-[#4880FF] hover:bg-[#3a66cc]">
+                        {getNextTab(activeTab, formData.roleFor) ? (
+                          <><Plus className="w-4 h-4 mr-2" /> Save & Continue</>
+                        ) : (
+                          <><CheckCircle2 className="w-4 h-4 mr-2" /> Update Role</>
+                        )}
+                      </Button>
+                    ) : (
+                      <Button onClick={handleSaveAndContinue} className="w-full bg-[#4880FF] hover:bg-[#3a66cc]">
+                        {getNextTab(activeTab, formData.roleFor) ? (
+                          <><Plus className="w-4 h-4 mr-2" /> Save & Continue</>
+                        ) : (
+                          <><Plus className="w-4 h-4 mr-2" /> Add Role to List</>
+                        )}
+                      </Button>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+
+            {/* Roles Sidebar */}
+            <div className="lg:col-span-1">
+              <RolesSidebar
+                roles={roles}
+                isLoading={isLoadingDrafts}
+                onEdit={handleEditRole}
+                onDelete={handleDeleteRole}
+                onDuplicate={handleDuplicateRole}
+                onPublish={handlePublishAll}
+                pagination={draftsPagination}
+                onPageChange={setRolesPage}
+                characterTypes={characterTypes}
+              />
+            </div>
           </div>
         </div>
-      </div>
-      <BackdropLoader show={isDetailLoading} message={loadingMessage} />
+        <BackdropLoader show={isDetailLoading} message={loadingMessage} />
       </div>
     </TooltipProvider>
   );

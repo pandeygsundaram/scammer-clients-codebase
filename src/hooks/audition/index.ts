@@ -443,7 +443,7 @@ export function normalizeAuditionResponse(apiData: any): RoleData {
     tdsApplicable: apiData.payment?.tds_applicable ?? false,
     paymentNotes: apiData.payment?.payment_description ?? "",
     travelExpenses: apiData.payment?.out_station_travel_covered ?? false,
-    perDiem: apiData.payment?.travel_allowances?.name ?? apiData.payment?.daily_allowances ?? null,
+    perDiem: apiData.payment?.travel_allowances?.id ?? apiData.payment?.travel_allowances?.name ?? apiData.payment?.daily_allowances ?? null,
     perDiemAmount: apiData.payment?.travel_allowances_amount ?? apiData.payment?.daily_allowances ?? "",
     accommodation: apiData.payment?.accommodation?.id ?? apiData.payment?.accommodation?.name ?? "",
     meals: apiData.payment?.food_on_set?.id ?? apiData.payment?.food_on_set?.name ?? "",
