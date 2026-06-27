@@ -16,6 +16,8 @@ import {
   MoreVertical,
   Send,
   Trash2,
+  XCircle,
+  Archive,
 } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import apiClient from "@/lib/api-client";
@@ -100,27 +102,24 @@ export default function QuickActions({
   const [isPublishing, setIsPublishing] = useState(false);
   const isDraft = status?.toLowerCase() === "draft";
 
-  async function handlePublish() {
-    setIsPublishing(true);
+  async function handleUpdateStatus(newStatus: string) {
     try {
       await apiClient.post("/audition-projects/audition/bulk-update-status/", {
         roles: [audition],
-        status: "active",
+        status: newStatus.toLowerCase(),
       });
-      toast.success("Audition published successfully!");
+      toast.success(`Audition status updated to ${newStatus}!`);
       if (setauditionsAll) {
         setauditionsAll((prev: any) =>
           prev.map((item: any) =>
-            item.id === audition ? { ...item, status: "Active" } : item
+            item.id === audition ? { ...item, status: newStatus } : item
           )
         );
       }
       queryClient.invalidateQueries({ queryKey: ["all-auditions"] });
     } catch (error) {
-      console.error("❌ Failed to publish audition", error);
-      toast.error("Failed to publish audition.");
-    } finally {
-      setIsPublishing(false);
+      console.error(`❌ Failed to update status to ${newStatus}`, error);
+      toast.error(`Failed to update status to ${newStatus}.`);
     }
   }
 
@@ -169,7 +168,7 @@ export default function QuickActions({
           </DropdownMenuItem>
 
           {isDraft && (
-            <DropdownMenuItem onClick={() => handlePublish()} disabled={isPublishing}>
+            <DropdownMenuItem onClick={() => handleUpdateStatus("Active")} disabled={isPublishing}>
               <Check className="w-4 h-4 mr-2" />
               {isPublishing ? "Publishing..." : "Publish Audition"}
             </DropdownMenuItem>
@@ -189,6 +188,20 @@ export default function QuickActions({
             <Calendar className="w-4 h-4 mr-2" />
             Extend Deadline
           </DropdownMenuItem>
+
+          {status?.toLowerCase() !== "closed" && (
+            <DropdownMenuItem onClick={() => handleUpdateStatus("Closed")}>
+              <XCircle className="w-4 h-4 mr-2" />
+              Close Audition
+            </DropdownMenuItem>
+          )}
+
+          {status?.toLowerCase() !== "archived" && (
+            <DropdownMenuItem onClick={() => handleUpdateStatus("Archived")}>
+              <Archive className="w-4 h-4 mr-2" />
+              Archive Audition
+            </DropdownMenuItem>
+          )}
 
           <DropdownMenuSeparator />
 

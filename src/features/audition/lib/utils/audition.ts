@@ -71,8 +71,8 @@ export function prepareAuditionFormData(
     // Audition Details (Crew)
     if (role.auditionFormat) formData.append("audition_format", role.auditionFormat);
     if (role.auditionLocation !== undefined) formData.append("audition_address", role.auditionLocation || "");
-    if (role.auditionCity) formData.append("audition_city", role.auditionCity);
-    if (role.auditionState) formData.append("audition_state", role.auditionState);
+    if (role.auditionCity) formData.append("city_audition", role.auditionCity);
+    if (role.auditionState) formData.append("state_audition", role.auditionState);
     const pinValCrew = role.auditionPincode !== undefined ? role.auditionPincode : role.auditionPinCode;
     if (pinValCrew !== undefined) formData.append("audition_pin", pinValCrew || "");
     if (role.auditionMapLink !== undefined) formData.append("audition_location_map_link", role.auditionMapLink || "");
@@ -367,10 +367,10 @@ export function prepareAuditionFormData(
     if (role.auditionEndDate) formData.append("audition_end_date", role.auditionEndDate);
     if (role.callbackDate) formData.append("callback_date", role.callbackDate);
     if (role.auditionLocation !== undefined) formData.append("audition_address", role.auditionLocation || "");
-    if (role.auditionCity) formData.append("audition_city", role.auditionCity);
+    if (role.auditionCity) formData.append("city_audition", role.auditionCity);
     const pinValCast = role.auditionPincode !== undefined ? role.auditionPincode : role.auditionPinCode;
     if (pinValCast !== undefined) formData.append("audition_pin", pinValCast || "");
-    if (role.auditionState) formData.append("audition_state", role.auditionState);
+    if (role.auditionState) formData.append("state_audition", role.auditionState);
     if (role.auditionMapLink !== undefined) formData.append("audition_location_map_link", role.auditionMapLink || "");
     if (role.preparationMaterial !== undefined) formData.append("what_to_prepare", role.preparationMaterial || "");
 

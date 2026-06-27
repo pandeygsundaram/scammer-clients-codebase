@@ -24,6 +24,8 @@ import AuditionCardGrid from "./components/AuditionCardGrid";
 import AuditionCardDetailed from "./components/AuditionCardDetailed";
 import { ConfirmModal } from "@/components/docs/ConfirmModal";
 
+const EMPTY_ARRAY: any[] = [];
+
 interface AllAuditionsExpertProps {
   onNavigateToPipeline?: (auditionId: string) => void;
   initialData?: any[];
@@ -231,7 +233,7 @@ export default function AllAuditionsExpert({
   });
 
   const audits = useMemo(
-    () => initialData || auditionsResponse?.results || auditionsResponse?.data?.results || [],
+    () => initialData || auditionsResponse?.results || auditionsResponse?.data?.results || EMPTY_ARRAY,
     [initialData, auditionsResponse]
   );
 

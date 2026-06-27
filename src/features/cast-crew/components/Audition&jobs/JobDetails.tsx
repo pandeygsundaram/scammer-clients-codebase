@@ -121,6 +121,10 @@ export function JobDetailsPage({
   const projectDescription =
     primaryRole?.description ?? job?.description ?? projectSetup?.description ?? "";
 
+  const budgetText = primaryRole?.payment?.total_amount
+    ? `₹${parseFloat(primaryRole.payment.total_amount).toLocaleString()}`
+    : "Negotiable";
+
   const [applicationStep, setApplicationStep] = useState<
     "details" | "selection" | "success"
   >("details");

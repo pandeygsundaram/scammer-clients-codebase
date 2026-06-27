@@ -22,6 +22,9 @@ import { useState } from "react";
 import { useAuditionStore } from "@/store/useAuditionStore";
 import ExtendDeadline from "./ExtendDeadline";
 import { useAuditionTab } from "@/hooks/audition";
+import { useQueryClient } from "@tanstack/react-query";
+import apiClient from "@/lib/api-client";
+import toast from "react-hot-toast";
 
 export default function AuditionCardGrid({
   audition,
@@ -39,6 +42,29 @@ export default function AuditionCardGrid({
   const [role, setRole] = useState(null);
 
   const { setAuditionTab } = useAuditionTab();
+
+  const queryClient = useQueryClient();
+
+  const handleStatusChange = async (newStatus: string) => {
+    try {
+      await apiClient.post("/audition-projects/audition/bulk-update-status/", {
+        roles: [audition.id],
+        status: newStatus.toLowerCase(),
+      });
+      toast.success(`Audition status updated to ${newStatus}!`);
+      if (setauditionsAll) {
+        setauditionsAll((prev: any) =>
+          prev.map((item: any) =>
+            item.id === audition.id ? { ...item, status: newStatus } : item
+          )
+        );
+      }
+      queryClient.invalidateQueries({ queryKey: ["all-auditions"] });
+    } catch (error) {
+      console.error("❌ Failed to update status", error);
+      toast.error("Failed to update status.");
+    }
+  };
 
   const isCrew = audition.type?.toLowerCase().includes("crew");
   const totalApplications = audition.no_of_application ?? 0;
@@ -72,12 +98,27 @@ export default function AuditionCardGrid({
 
   const setSelectedAuditionId = useAuditionStore((state: any) => state.setSelectedAuditionId);
 
-  const statusStyles: Record<string, string> = {
-    Active: "bg-emerald-50 border-emerald-100 text-emerald-700 hover:bg-emerald-100/50",
-    Paused: "bg-amber-50 border-amber-100 text-amber-700 hover:bg-amber-100/50",
-    Draft: "bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100/50",
-    Closed: "bg-rose-50 border-rose-100 text-rose-700 hover:bg-rose-100/50",
-    Archived: "bg-slate-100 border-slate-200 text-slate-600 hover:bg-slate-200/50",
+  const statusStyles: Record<string, { active: string; dot: string }> = {
+    Active: {
+      active: "bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100/50",
+      dot: "bg-emerald-500",
+    },
+    Paused: {
+      active: "bg-amber-50 border-amber-200 text-amber-700 hover:bg-amber-100/50",
+      dot: "bg-amber-500",
+    },
+    Draft: {
+      active: "bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100/50",
+      dot: "bg-slate-400",
+    },
+    Closed: {
+      active: "bg-rose-50 border-rose-200 text-rose-700 hover:bg-rose-100/50",
+      dot: "bg-rose-500",
+    },
+    Archived: {
+      active: "bg-slate-100 border-slate-200 text-slate-600 hover:bg-slate-200/50",
+      dot: "bg-slate-500",
+    },
   };
 
   const priorityStyles: Record<string, string> = {
@@ -157,10 +198,10 @@ export default function AuditionCardGrid({
 
         {/* Interactive Selectors Row */}
         <div className="flex items-center gap-3 mb-5">
-          <Select defaultValue={statusLabel}>
-            <SelectTrigger className={`w-fit h-9 px-3 border border-emerald-200 rounded-full font-semibold text-[13px] focus:ring-0 [&>svg]:hidden bg-emerald-50 text-emerald-700`}>
+          <Select value={statusLabel} onValueChange={handleStatusChange}>
+            <SelectTrigger className={`w-fit h-9 px-3 border rounded-full font-semibold text-[13px] focus:ring-0 [&>svg]:hidden ${currentStatusStyle.active}`}>
               <div className="flex items-center gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                <span className={`w-1.5 h-1.5 rounded-full ${currentStatusStyle.dot}`} />
                 <SelectValue />
                 <ChevronDown className="w-3.5 h-3.5 ml-1 opacity-80" />
               </div>
@@ -169,6 +210,8 @@ export default function AuditionCardGrid({
               <SelectItem value="Active" className="rounded-lg">Active</SelectItem>
               <SelectItem value="Draft" className="rounded-lg">Draft</SelectItem>
               <SelectItem value="Paused" className="rounded-lg">Paused</SelectItem>
+              <SelectItem value="Closed" className="rounded-lg">Closed</SelectItem>
+              <SelectItem value="Archived" className="rounded-lg">Archived</SelectItem>
             </SelectContent>
           </Select>
 
