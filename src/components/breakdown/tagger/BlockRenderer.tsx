@@ -6,6 +6,17 @@ import type { CustomElement, BreakdownTag } from '@/types/breakdown';
 
 const SCRIPT_FONT = '"Courier Prime", Courier, monospace';
 
+const snapToGrapheme = (text: string, index: number, direction: 'start' | 'end'): number => {
+  if (typeof Intl === 'undefined' || !('Segmenter' in Intl)) return index;
+  const segmenter = new (Intl as any).Segmenter();
+  for (const seg of segmenter.segment(text)) {
+    const segEnd = seg.index + seg.segment.length;
+    if (direction === 'start' && seg.index <= index && index < segEnd) return seg.index;
+    if (direction === 'end' && seg.index < index && index <= segEnd) return segEnd;
+  }
+  return index;
+};
+
 const renderTextWithHighlights = (
   text: string,
   blockStart: number,
@@ -25,8 +36,8 @@ const renderTextWithHighlights = (
   let lastIndex = 0;
 
   sorted.forEach((highlight, idx) => {
-    const start = Math.max(0, (highlight.anchorStart || 0) - blockStart);
-    const end = Math.min(text.length, (highlight.anchorEnd || 0) - blockStart);
+    const start = snapToGrapheme(text, Math.max(0, (highlight.anchorStart || 0) - blockStart), 'start');
+    const end = snapToGrapheme(text, Math.min(text.length, (highlight.anchorEnd || 0) - blockStart), 'end');
 
     if (start >= text.length || end <= 0 || end <= lastIndex) return;
 
@@ -47,6 +58,7 @@ const renderTextWithHighlights = (
           border: `1.5px solid ${highlightColor}`,
           borderRadius: '3px',
           padding: '0 2px',
+          // lineHeight: '1.2',
           backgroundColor: `${highlightColor}18`,
         }}
         title={highlight.elementName || ''}
@@ -76,7 +88,7 @@ export const BlockRenderer = ({
   blockStartIndex: number;
   onTextSelect: (start: number, end: number, text: string, rect: DOMRect) => void;
 }) => {
-  const baseStyle = { fontFamily: SCRIPT_FONT, color: '#000', lineHeight: '1' };
+  const baseStyle = { fontFamily: SCRIPT_FONT, color: '#000'};
   const blockRef = useRef<HTMLDivElement>(null);
 
   const handleMouseUp = () => {
@@ -110,7 +122,7 @@ export const BlockRenderer = ({
           ref={blockRef}
           onMouseUp={handleMouseUp}
           className="relative flex items-start mt-8 mb-4 tracking-wider"
-          style={{ minHeight: 32, ...baseStyle }}
+          style={{ minHeight: 32, lineHeight: '1.6', ...baseStyle }}
         >
           <span className="absolute left-[-48px] top-0 text-black font-mono w-12 text-right select-none">
             {element.sceneLabel || ''}

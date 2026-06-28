@@ -27,6 +27,12 @@ type ElementRow = {
     sceneNumber: number;
     sceneLabel: string | null;
   }>;
+  script?: Array<{
+    breakdownId: string;
+    heading: string;
+    nodes?: Array<{ id: string; type: string; children: { text: string }[]; sceneLabel?: string }>;
+    characters?: string[];
+  }>;
   notes?: string;
   element_number?: string | null;
   linked?: { id: string; screen_name: string | null; image: string | null; sub_department: string | null } | null;
@@ -57,7 +63,6 @@ export default function ElementsTable({ elements, categories, screenplayId }: El
   const [isDeleting, setIsDeleting] = useState(false);
   const [showMergeModal, setShowMergeModal] = useState(false);
   const [isMerging, setIsMerging] = useState(false);
-  const [draggingElementIds, setDraggingElementIds] = useState<string[]>([]);
   const [moveElementId, setMoveElementId] = useState<string | null>(null);
   const [isMoving, setIsMoving] = useState(false);
   const [showElementModal, setShowElementModal] = useState(false);
@@ -250,34 +255,43 @@ export default function ElementsTable({ elements, categories, screenplayId }: El
   const handleMergeElements = async (newName: string, newElementNumber?: string) => {
     setIsMerging(true);
     try {
-      // TODO: call merge API once endpoint is available
-
+      const { mergeElements } = await import('@/lib/breakdown/breakdown');
+      const sourceIds = Array.from(selectedRows);
+      await mergeElements({
+        source_element_ids: sourceIds,
+        name: newName,
+        notes_source_element: sourceIds[0],
+        user_source_element: sourceIds[0],
+        main_image_source_element: sourceIds[0],
+      });
+      setShowMergeModal(false);
+      setSelectedRows(new Set());
+      router.refresh();
     } catch (error) {
-
+      console.error('Failed to merge elements:', error);
       alert('Failed to merge elements. Please try again.');
-      return;
     } finally {
       setIsMerging(false);
     }
-    setShowMergeModal(false);
-    setSelectedRows(new Set());
-    router.refresh();
   };
 
-  const openLinkPerson = async (elementId: string, elementName: string, categoryType: CustomIdCategory) => {
+  const openLinkPerson = async (elementId: string, elementName: string, categoryType: CustomIdCategory, currentLinkedId?: string | null) => {
     setLinkPersonState({ elementId, elementName, categoryType });
+    setLinkPersonSelectedId(currentLinkedId ?? null);
     setLinkPersonLoading(true);
     setLinkPersonPeople([]);
     try {
       const { getUserListing } = await import('@/lib/breakdown/breakdown');
       const people = await getUserListing(screenplayId, 'cast');
-      setLinkPersonPeople(
+setLinkPersonPeople(
         people.map((p) => ({
           id: p.id,
           name: p.screen_name ?? p.sub_department ?? p.department ?? 'Unknown',
           image: p.image,
           role: p.sub_department,
           location: p.department,
+          isLinked: p.is_linked,
+          castId: p.cast_id,
         }))
       );
     } catch (error) {
@@ -300,26 +314,16 @@ export default function ElementsTable({ elements, categories, screenplayId }: El
         selectedCategory={selectedCategory}
         onSelectCategory={setSelectedCategory}
         onOpenAddCategory={() => openElementModal('add', 'category')}
-        openMenuId={openMenuId}
-        onOpenMenu={setOpenMenuId}
+        onAddElement={(categoryId) => openElementModal('add', 'element', undefined, categoryId)}
         getCategoryCount={getCategoryCount}
         totalCount={elements.length}
-        onEditCategory={(id, name, color, icon) => openElementModal('edit', 'category', undefined, id, name, color ?? undefined, icon)}
-        onDeleteCategory={(id, name) => openElementModal('delete', 'category', undefined, id, name)}
-        onToggleSidebar={() => setSidebarCollapsed((v) => !v)}
-        draggingElementIds={draggingElementIds}
-        onDropElement={async (elementIds, targetCategoryId) => {
-          try {
-            const { moveElements } = await import('@/lib/breakdown/breakdown');
-            await moveElements(elementIds, targetCategoryId);
-            setDraggingElementIds([]);
-            setSelectedRows(new Set());
-            router.refresh();
-          } catch (error) {
-            console.error('Failed to move elements:', error);
-            alert('Failed to move elements. Please try again.');
-          }
+        onEditElement={(id, name) => {
+          const el = elements.find(e => e.id === id);
+          openElementModal('edit', 'element', id, el?.categoryId, name);
+          setModalElementNumber(el?.element_number ?? '');
         }}
+        onDeleteElement={(id, name) => openElementModal('delete', 'element', id, undefined, name)}
+        onToggleSidebar={() => setSidebarCollapsed((v) => !v)}
       />
 
       <ElementsDataTable
@@ -338,7 +342,8 @@ export default function ElementsTable({ elements, categories, screenplayId }: El
           const el = elements.find(e => e.id === id);
           const catName = el?.categoryName ?? '';
           if (CUSTOM_ID_CATEGORIES.includes(catName as CustomIdCategory)) {
-            openLinkPerson(id, name, catName as CustomIdCategory);
+            const linkedId = el?.linked?.id ?? null;
+            openLinkPerson(id, name, catName as CustomIdCategory, linkedId);
           } else {
             setMediaAssetsElement({ id, name });
           }
@@ -353,9 +358,6 @@ export default function ElementsTable({ elements, categories, screenplayId }: El
         onMergeElements={() => setShowMergeModal(true)}
         onClearSelection={() => setSelectedRows(new Set())}
         totalElements={elements.length}
-        draggingElementIds={draggingElementIds}
-        onDragElement={(ids) => setDraggingElementIds(ids)}
-        onDragEnd={() => setDraggingElementIds([])}
         onInlineEditSave={async (id, newName) => {
           try {
             const { updateElement } = await import('@/lib/breakdown/breakdown');
@@ -433,8 +435,8 @@ export default function ElementsTable({ elements, categories, screenplayId }: El
           selectedId={linkPersonSelectedId}
           loading={linkPersonLoading}
           saving={linkPersonSaving}
-          onSelect={(person) => setLinkPersonSelectedId(person.id)}
-          onRemove={() => setLinkPersonSelectedId(null)}
+          onSelect={(person) => { setLinkPersonSelectedId(person.id); }}
+          onRemove={() => {}}
           onConfirm={async (person) => {
             if (!linkPersonState) return;
             setLinkPersonSaving(true);
@@ -451,7 +453,21 @@ export default function ElementsTable({ elements, categories, screenplayId }: El
               setLinkPersonSaving(false);
             }
           }}
-          onClose={() => { setLinkPersonState(null); setLinkPersonSelectedId(null); }}
+          onUnlink={async () => {
+            if (!linkPersonState) return;
+            setLinkPersonSaving(true);
+            try {
+              const { connectElementToTalent } = await import('@/lib/breakdown/breakdown');
+              await connectElementToTalent(linkPersonState.elementId, null);
+              setLinkPersonSelectedId(null);
+            } catch (error) {
+              console.error('Failed to unlink person:', error);
+              alert('Failed to unlink. Please try again.');
+            } finally {
+              setLinkPersonSaving(false);
+            }
+          }}
+          onClose={(didUnlink) => { setLinkPersonState(null); setLinkPersonSelectedId(null); if (didUnlink) router.refresh(); }}
         />
       )}
 
@@ -507,6 +523,7 @@ export default function ElementsTable({ elements, categories, screenplayId }: El
           />
         );
       })()}
+
     </div>
   );
 }
