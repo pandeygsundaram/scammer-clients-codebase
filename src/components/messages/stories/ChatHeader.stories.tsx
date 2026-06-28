@@ -93,7 +93,7 @@ export const PersonalHeaderMenu: Story = {
   args: {
     conversation: personalConversation,
     onMenuAction: (action, conversation) =>
-      console.log("Header action", action, conversation),
+      {},
   },
   render: (args) => (
     <div className="bg-zinc-50 p-6">
@@ -108,7 +108,7 @@ export const GroupHeaderMenu: Story = {
   args: {
     conversation: groupConversation,
     onMenuAction: (action, conversation) =>
-      console.log("Header action", action, conversation),
+      {},
   },
   render: (args) => (
     <div className="bg-zinc-50 p-6">
@@ -123,7 +123,7 @@ export const BroadcastHeaderMenu: Story = {
   args: {
     conversation: broadcastConversation,
     onMenuAction: (action, conversation) =>
-      console.log("Header action", action, conversation),
+      {},
   },
   render: (args) => (
     <div className="bg-zinc-50 p-6">
@@ -150,7 +150,7 @@ export const ProducerMovieSelector: Story = {
       } as any,
     ],
     onMenuAction: (action, conversation) =>
-      console.log("Header action", action, conversation),
+      {},
   },
   render: (args) => (
     <div className="bg-zinc-50 p-6">

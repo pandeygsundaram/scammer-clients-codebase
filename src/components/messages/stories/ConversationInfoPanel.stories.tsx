@@ -193,12 +193,12 @@ const Template = (args: any) => {
       <div className="ml-auto h-full w-[390px] overflow-hidden rounded-xl border bg-white">
         <ConversationInfoPanel
           {...args}
-          onClose={() => console.log("Close info panel")}
+          onClose={() =>{}}
           onMenuAction={(action, conversation) =>
-            console.log("Info action", action, conversation)
+           {}
           }
           onRoomMemberAction={(params) =>
-            console.log("Room member action", params)
+          {}
           }
         />
       </div>

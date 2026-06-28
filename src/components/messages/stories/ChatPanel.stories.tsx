@@ -63,15 +63,15 @@ export const GroupChatPanel: Story = {
     conversation: groupConversation,
     isInfoPanelOpen: false,
     onSendMessage: async (content) => {
-      console.log("Send message", content);
+      
       return null;
     },
     onSendMedia: async (file, messageType) => {
-      console.log("Send media", file, messageType);
+     
       return null;
     },
     onMenuAction: (action, conversation) =>
-      console.log("Menu action", action, conversation),
+      {}
   },
   render: (args) => (
     <div className="h-screen bg-zinc-50">
@@ -84,18 +84,18 @@ export const GroupChatPanelWithInfo: Story = {
   args: {
     conversation: groupConversation,
     isInfoPanelOpen: true,
-    onCloseInfoPanel: () => console.log("Close info"),
+    onCloseInfoPanel: () => {},
     onSendMessage: async (content) => {
-      console.log("Send message", content);
+      
       return null;
     },
     onSendMedia: async (file, messageType) => {
-      console.log("Send media", file, messageType);
+     
       return null;
     },
     onMenuAction: (action, conversation) =>
-      console.log("Menu action", action, conversation),
-    onRoomMemberAction: (params) => console.log("Room member action", params),
+      {},
+    onRoomMemberAction: (params) => {},
   },
   render: (args) => (
     <div className="h-screen bg-zinc-50">
@@ -121,7 +121,7 @@ export const BlockedPersonalChatPanel: Story = {
     onSendMessage: async () => null,
     onSendMedia: async () => null,
     onMenuAction: (action, conversation) =>
-      console.log("Menu action", action, conversation),
+      {},
   },
   render: (args) => (
     <div className="h-screen bg-zinc-50">

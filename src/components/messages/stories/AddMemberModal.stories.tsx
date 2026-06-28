@@ -129,7 +129,7 @@ export const AddMemberToGroup: Story = {
   args: {
     conversation: groupConversation,
     onMemberAdded: (user, conversation) =>
-      console.log("Member added", user, conversation),
+  {},
   },
 };
 
@@ -144,6 +144,6 @@ export const AddMemberToBroadcast: Story = {
       group_name: "Schedule Updates",
     },
     onMemberAdded: (user, conversation) =>
-      console.log("Member added", user, conversation),
+      {},
   },
 };
