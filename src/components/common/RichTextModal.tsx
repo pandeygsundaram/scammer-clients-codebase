@@ -93,7 +93,7 @@ export function RichTextModal({
         onMouseDown={e => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 shrink-0">
+        <div className="flex items-center justify-between px-6 py-4 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
             {icon && (
               <div className="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center shrink-0">
@@ -118,12 +118,14 @@ export function RichTextModal({
         </div>
 
         {/* Editor */}
-        <div className="flex-1 overflow-y-auto px-6 py-4">
+        <div className="flex-1 overflow-y-auto">
           <RichTextEditor
             value={value}
             onChange={handleChange}
             placeholder={placeholder}
             rows={expanded ? 20 : 8}
+            toolbarClassName="px-8 py-2 pb-1"
+            editorClassName={`pt-3 pr-8 pb-4 pl-8 outline-none ${expanded ? 'min-h-[60vh]' : 'min-h-[326px]'}`}
           />
         </div>
 

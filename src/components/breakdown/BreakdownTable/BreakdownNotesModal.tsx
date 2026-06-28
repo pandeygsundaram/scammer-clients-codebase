@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback } from 'react';
+import { FolderOpen } from 'lucide-react';
 import { saveSceneNote } from '@/lib/breakdown/breakdown';
 import { RichTextModal } from '@/components/common/RichTextModal';
 
@@ -28,6 +29,7 @@ export default function BreakdownNotesModal({
     <RichTextModal
       title="Scene Notes"
       subtitle={sceneLabel}
+      icon={<FolderOpen className="w-4 h-4 text-gray-500" />}
       initialValue={initialNote ?? ''}
       placeholder="Enter notes for this scene..."
       onClose={onClose}
