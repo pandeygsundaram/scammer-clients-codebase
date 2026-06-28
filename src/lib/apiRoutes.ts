@@ -226,6 +226,7 @@ export const DJANGO_BREAKDOWN = {
   deleteElement: (elementId: string) => `${DJANGO_BASE}/api/breakdown/elements/${elementId}/delete/`,
   updateElementNotes: (elementId: string) => `${DJANGO_BASE}/api/breakdown/elements/${elementId}/notes/`,
   deleteElements: () => `${DJANGO_BASE}/api/breakdown/elements/delete-multiple/`,
+  mergeElements: () => `${DJANGO_BASE}/api/breakdown/elements/merge/`,
   deleteElementTags: () => `${DJANGO_BASE}/api/breakdown/elements/delete-tags/`,
   allElementListing: (screenplayId: string, params?: { search?: string; page?: number; category?: string; breakdown_id?: string }) => {
     const q = new URLSearchParams({ screenplay: screenplayId });
@@ -245,7 +246,7 @@ export const DJANGO_BREAKDOWN = {
 
   // Breakdown tag operations
   breakdownTags: (breakdownId: string) => `${DJANGO_BASE}/api/breakdown/${breakdownId}/tags/`,
-  createBreakdownTag: (breakdownId: string) => `${DJANGO_BASE}/api/breakdown/${breakdownId}/tags/create/`,
+  createBreakdownTag: (breakdownId: string) => `${DJANGO_BASE}/api/breakdown/${breakdownId}/tags/create-v2/`,
   deleteBreakdownTag: (breakdownTagId: string) => `${DJANGO_BASE}/api/breakdown/breakdown-tags/${breakdownTagId}/delete/`,
 
   // Sync breakdowns to screenplay

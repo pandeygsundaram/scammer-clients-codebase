@@ -47,17 +47,18 @@ export default function SceneHeader({
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   const parsed = useMemo(() => {
-    const TIME_OF_DAY = /DAY|NIGHT|DUSK|DAWN|MORNING|EVENING|CONTINUOUS|LATER/i;
+    const TOD_UNIT = 'DAY|NIGHT|DUSK|DAWN|MORNING|EVENING|CONTINUOUS|LATER';
+    const TOD_PAT = `(?:${TOD_UNIT})(?:/(?:${TOD_UNIT}))*`;
 
-    // Extract INT/EXT prefix
-    const prefixMatch = sceneLabel.match(/^(INT\.?(?:\/EXT\.?)?|EXT\.?(?:\/INT\.?)?)\s*(.*)$/i);
+    // Extract INT/EXT prefix (handles INT, EXT, INT/EXT, EXT/INT)
+    const prefixMatch = sceneLabel.match(/^((?:INT|EXT)(?:\.)?(?:\/(?:INT|EXT)(?:\.)?)?)\s*(.*)$/i);
     if (!prefixMatch) return { typeTag: null, description: sceneLabel };
 
     const intExt = prefixMatch[1].replace(/\./g, '').trim().toUpperCase();
     const rest = prefixMatch[2];
 
-    // Look for time of day in remaining text (may be before or after a dash/dot)
-    const timeMatch = rest.match(/^[.\s-]*?(DAY|NIGHT|DUSK|DAWN|MORNING|EVENING|CONTINUOUS|LATER)[.\s-]*(.*)?$/i);
+    // Look for time of day — separator may be ., space, -, or |
+    const timeMatch = rest.match(new RegExp(`^[.|\\s\\-]*?(${TOD_PAT})[.|\\s\\-]*(.*)?$`, 'i'));
     if (timeMatch) {
       const time = timeMatch[1].toUpperCase();
       const description = timeMatch[2]?.trim() || null;
@@ -65,7 +66,7 @@ export default function SceneHeader({
     }
 
     // No time of day — strip leading separator and show rest as description
-    const descMatch = rest.match(/^[.\s-]+(.+)$/);
+    const descMatch = rest.match(/^[.||\s\-]+(.+)$/);
     return { typeTag: intExt, description: descMatch ? descMatch[1].trim() : rest.trim() || null };
   }, [sceneLabel]);
 
@@ -184,7 +185,7 @@ export default function SceneHeader({
       </div>
 
       {/* ── Right section: aligns with editor ── */}
-      <div className="flex-1 flex items-center px-3">
+      <div className="flex-1 flex items-center px-8">
         {/* Prev — at the very start of the editor */}
         {prevBtn}
 

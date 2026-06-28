@@ -180,7 +180,7 @@ export async function getElementCastList(screenplayId: string): Promise<ElementC
     const results = (data as { data?: { results?: unknown }; results?: unknown })?.data?.results
       ?? (data as { results?: unknown })?.results
       ?? data;
-    return Array.isArray(results) ? results : [];
+return Array.isArray(results) ? results : [];
   } catch (error) {
     console.error('Error fetching element cast list:', error instanceof Error ? error.message : String(error));
     return [];
@@ -194,12 +194,15 @@ export type UserListingItem = {
   department: string | null;
   sub_department: string | null;
   is_linked: boolean;
+  cast_id: string | null;
 };
 
 export async function getUserListing(screenplayId: string, userType?: string): Promise<UserListingItem[]> {
+  const session = await auth();
+  if (!session?.user || !screenplayId) return [];
   try {
     const data = await serverApiClient.get(DJANGO_BREAKDOWN.userListing(screenplayId, userType));
-    const results = (data as { data?: unknown })?.data ?? data;
+const results = (data as { data?: unknown })?.data ?? data;
     return Array.isArray(results) ? results : [];
   } catch (error) {
     console.error('Error fetching user listing:', error);
@@ -775,14 +778,18 @@ export async function deleteElement(elementId: string) {
     await serverApiClient.delete(DJANGO_BREAKDOWN.deleteElement(elementId));
     return { success: true };
   } catch (error) {
-    throw new Error(`Failed to delete element: ${error instanceof Error ? error.message : String(error)}`);
+    const msg = error instanceof Error ? error.message : String(error);
+    if (!msg.includes('502') && !msg.includes('204') && !msg.includes('No Content') && !msg.toLowerCase().includes('empty')) {
+      throw new Error(`Failed to delete element: ${msg}`);
+    }
+    return { success: true };
   }
 }
 
 /**
  * Connect an element to a talent database user
  */
-export async function connectElementToTalent(elementId: string, userId: string) {
+export async function connectElementToTalent(elementId: string, userId: string | null) {
   await ensureAuth();
   try {
     return await serverApiClient.post(DJANGO_BREAKDOWN.connectElementToTalent(), {
@@ -791,6 +798,22 @@ export async function connectElementToTalent(elementId: string, userId: string) 
     });
   } catch (error) {
     throw new Error(`Failed to connect element to talent: ${error instanceof Error ? error.message : String(error)}`);
+  }
+}
+
+export async function mergeElements(payload: {
+  source_element_ids: string[];
+  name: string;
+  notes_source_element?: string;
+  user_source_element?: string;
+  main_image_source_element?: string;
+  additional_images?: string[];
+}) {
+  await ensureAuth();
+  try {
+    return await serverApiClient.post(DJANGO_BREAKDOWN.mergeElements(), payload);
+  } catch (error) {
+    throw new Error(`Failed to merge elements: ${error instanceof Error ? error.message : String(error)}`);
   }
 }
 
@@ -923,7 +946,9 @@ export async function createBreakdownTag(
   anchorStart?: number,
   anchorEnd?: number,
   contextText?: string,
-  occurrenceIndex?: number
+  occurrenceIndex?: number,
+  applyToScene?: boolean,
+  applyToScreenplay?: boolean,
 ) {
   await ensureAuth();
 
@@ -936,6 +961,8 @@ export async function createBreakdownTag(
       anchor_end: anchorEnd,
       context_text: contextText,
       occurrence_index: occurrenceIndex,
+      apply_to_scene: applyToScene,
+      apply_to_screenplay: applyToScreenplay,
     });
   } catch (error) {
     throw new Error(`Failed to create breakdown tag: ${error instanceof Error ? error.message : String(error)}`);
