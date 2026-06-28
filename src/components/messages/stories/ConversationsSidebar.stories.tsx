@@ -226,7 +226,7 @@ const Template = (args: any) => {
         onFilterChange={handleFilterChange}
         onConversationSelect={setActiveConversationId}
         handleConversationMenuAction={(action, conversation) =>
-          console.log("Conversation menu", action, conversation)
+          {}
         }
       />
     </div>
@@ -256,9 +256,9 @@ export const ProducerSidebar: Story = {
     canCreateGroup: true,
     canCreateBroadcast: true,
     onConversationCreated: (response, user) =>
-      console.log("Conversation created", response, user),
-    onGroupCreated: (response) => console.log("Group created", response),
-    onBroadcastCreated: (response) => console.log("Broadcast created", response),
+     {},
+    onGroupCreated: (response) => {},
+    onBroadcastCreated: (response) => {},
   },
 };
 

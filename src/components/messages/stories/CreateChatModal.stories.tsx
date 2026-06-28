@@ -125,7 +125,7 @@ export const NewPersonalConversation: Story = {
     mode: "conversation",
     selectedMovieId: "movie-1",
     onConversationCreated: (response, user) =>
-      console.log("Conversation created", response, user),
+      {},
   },
 };
 
@@ -134,7 +134,7 @@ export const NewGroup: Story = {
   args: {
     mode: "group",
     selectedMovieId: "movie-1",
-    onGroupCreated: (response) => console.log("Group created", response),
+    onGroupCreated: (response) => {},
   },
 };
 
@@ -143,6 +143,6 @@ export const NewBroadcast: Story = {
   args: {
     mode: "broadcast",
     selectedMovieId: "movie-1",
-    onBroadcastCreated: (response) => console.log("Broadcast created", response),
+    onBroadcastCreated: (response) => {},
   },
 };

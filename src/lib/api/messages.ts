@@ -521,7 +521,7 @@ async getMovies(): Promise<MovieItem[]> {
   file_url: fileUrl,
 });
     } catch (error) {
-      console.log("l")
+   
       console.error("Error sending media message:", error);
       throw error;
     }
