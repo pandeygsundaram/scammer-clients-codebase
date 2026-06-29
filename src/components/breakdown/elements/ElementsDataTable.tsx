@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
 import { CUSTOM_ID_CATEGORIES } from '@/lib/breakdown/constants';
 import { CATEGORY_ICON_MAP } from '@/components/breakdown/elements/modals/ElementCategoryModal';
+import { SceneScriptModal } from '@/components/breakdown/elements/modals/SceneScriptModal';
 
 function hexToRgba(hex: string, alpha: number): string {
   const clean = hex.replace('#', '');
@@ -34,6 +35,20 @@ type LinkedUser = {
   sub_department: string | null;
 };
 
+type ScriptNode = {
+  id: string;
+  type: string;
+  children: { text: string }[];
+  sceneLabel?: string;
+};
+
+type ScriptScene = {
+  breakdownId: string;
+  heading: string;
+  nodes?: ScriptNode[];
+  characters?: string[];
+};
+
 type ElementRow = {
   index: number;
   displayIndex?: number;
@@ -43,6 +58,7 @@ type ElementRow = {
   categoryName: string | null;
   color: string;
   taggedScenes: TaggedScene[];
+  script?: ScriptScene[];
   notes?: string;
   element_number?: string | null;
   linked?: LinkedUser | null;
@@ -77,9 +93,6 @@ interface ElementsDataTableProps {
   onMergeElements: () => void;
   onClearSelection: () => void;
   totalElements: number;
-  onDragElement: (elementIds: string[]) => void;
-  onDragEnd: () => void;
-  draggingElementIds: string[];
   onInlineEditSave: (id: string, newName: string) => void;
   onMoveElement: (elementId: string) => void;
   onRemoveFromScript: (elementId: string) => void;
@@ -108,9 +121,6 @@ export function ElementsDataTable({
   onMergeElements,
   onClearSelection,
   totalElements,
-  onDragElement,
-  onDragEnd,
-  draggingElementIds,
   onInlineEditSave,
   onMoveElement,
   onRemoveFromScript,
@@ -214,9 +224,6 @@ export function ElementsDataTable({
               <Button variant="ghost" size="icon" className="h-8 w-8 text-gray-500 hover:text-gray-700">
                 <MoreHorizontal className="w-4 h-4" />
               </Button>
-              <button className="h-8 w-8 rounded-full bg-blue-500 hover:bg-blue-600 flex items-center justify-center transition-colors">
-                <MessageSquare className="w-4 h-4 text-white" />
-              </button>
             </div>
           </>
         )}
@@ -272,13 +279,6 @@ export function ElementsDataTable({
                       onOpenNotes={onOpenNotes}
                       onOpenMediaAssets={onOpenMediaAssets}
                       showIdColumn={showIdColumn}
-                      onDragStart={(id) => {
-                        const ids = selectedRows.has(id) && selectedRows.size > 1
-                          ? Array.from(selectedRows) : [id];
-                        onDragElement(ids);
-                      }}
-                      onDragEnd={onDragEnd}
-                      isDragging={draggingElementIds.includes(el.id)}
                       onInlineEditSave={onInlineEditSave}
                       onMoveElement={onMoveElement}
                       onRemoveFromScript={onRemoveFromScript}
@@ -302,13 +302,6 @@ export function ElementsDataTable({
                   onOpenNotes={onOpenNotes}
                   onOpenMediaAssets={onOpenMediaAssets}
                   showIdColumn={showIdColumn}
-                  onDragStart={(id) => {
-                    const ids = selectedRows.has(id) && selectedRows.size > 1
-                      ? Array.from(selectedRows) : [id];
-                    onDragElement(ids);
-                  }}
-                  onDragEnd={onDragEnd}
-                  isDragging={draggingElementIds.includes(el.id)}
                   onInlineEditSave={onInlineEditSave}
                   onMoveElement={onMoveElement}
                   onRemoveFromScript={onRemoveFromScript}
@@ -344,9 +337,6 @@ interface ElementRowItemProps {
   onOpenNotes: (id: string, name: string, notes: string) => void;
   onOpenMediaAssets: (id: string, name: string) => void;
   showIdColumn: boolean;
-  onDragStart: (elementId: string) => void;
-  onDragEnd: () => void;
-  isDragging: boolean;
   onInlineEditSave: (id: string, newName: string) => void;
   onMoveElement: (elementId: string) => void;
   onRemoveFromScript: (elementId: string) => void;
@@ -354,7 +344,7 @@ interface ElementRowItemProps {
 
 function ElementRowItem({
   el, linkedCast, categories, selected, onSelect, expandedScenes, onToggleScenes,
-  onOpenNotes, onOpenMediaAssets, showIdColumn, onDragStart, onDragEnd, isDragging,
+  onOpenNotes, onOpenMediaAssets, showIdColumn,
   onInlineEditSave, onMoveElement, onRemoveFromScript,
 }: ElementRowItemProps) {
   const category = categories.find(c => c.id === el.categoryId);
@@ -366,6 +356,8 @@ function ElementRowItem({
   const [menuOpen, setMenuOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   const [editValue, setEditValue] = useState(el.name);
+  const [tagsExpanded, setTagsExpanded] = useState(false);
+  const [scriptModalOpen, setScriptModalOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -403,14 +395,7 @@ function ElementRowItem({
   return (
     <React.Fragment>
       <tr
-        draggable={!editing}
-        onDragStart={(e) => {
-          if (editing) return;
-          e.dataTransfer.effectAllowed = 'move';
-          onDragStart(el.id);
-        }}
-        onDragEnd={onDragEnd}
-        className={`hover:bg-gray-50 transition-opacity ${editing ? '' : 'cursor-grab active:cursor-grabbing'} ${isDragging ? 'opacity-40' : ''}`}
+        className={`hover:bg-gray-50 transition-opacity`}
       >
         <td className="px-6 py-3">
           <Checkbox checked={selected} onCheckedChange={onSelect} />
@@ -457,23 +442,34 @@ function ElementRowItem({
         <td className="px-4 py-3">
           {CUSTOM_ID_CATEGORIES.includes((el.categoryName ?? '') as typeof CUSTOM_ID_CATEGORIES[number]) ? (
             linkedCast ? (
-              <button className="flex items-center gap-2 hover:opacity-80 transition-opacity text-left" onClick={() => onOpenMediaAssets(el.id, el.name)}>
-                {linkedCast.image ? (
-                  <Image src={linkedCast.image} alt={linkedCast.screen_name ?? ''} width={32} height={32} className="rounded-full object-cover flex-shrink-0" unoptimized />
-                ) : (
-                  <div className="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center text-xs font-medium text-gray-600 flex-shrink-0">
-                    {(linkedCast.screen_name ?? '?').charAt(0).toUpperCase()}
+              <div className="flex items-center gap-2">
+                <button className="flex items-center gap-2 hover:opacity-80 transition-opacity text-left" onClick={() => onOpenMediaAssets(el.id, el.name)}>
+                  {linkedCast.image ? (
+                    <Image src={linkedCast.image} alt={linkedCast.screen_name ?? ''} width={32} height={32} className="rounded-full object-cover flex-shrink-0" unoptimized />
+                  ) : (
+                    <div className="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center text-xs font-medium text-gray-600 flex-shrink-0">
+                      {(linkedCast.screen_name ?? '?').charAt(0).toUpperCase()}
+                    </div>
+                  )}
+                  <div className="min-w-0">
+                    <div className="text-sm font-medium text-gray-900 truncate">{linkedCast.screen_name}</div>
+                    {linkedCast.sub_department && <div className="text-xs text-gray-500 truncate">{linkedCast.sub_department}</div>}
                   </div>
+                </button>
+                {editing && (
+                  <button
+                    onClick={(e) => { e.stopPropagation(); onOpenMediaAssets(el.id, el.name); }}
+                    className="p-1 rounded-full bg-blue-50 hover:bg-blue-100 text-blue-500 transition-colors shrink-0"
+                    title="Change linked person"
+                  >
+                    <Pencil className="w-3.5 h-3.5" />
+                  </button>
                 )}
-                <div className="min-w-0">
-                  <div className="text-sm font-medium text-gray-900 truncate">{linkedCast.screen_name}</div>
-                  {linkedCast.sub_department && <div className="text-xs text-gray-500 truncate">{linkedCast.sub_department}</div>}
-                </div>
-              </button>
+              </div>
             ) : (
               <button onClick={() => onOpenMediaAssets(el.id, el.name)} className="flex items-center gap-1 text-sm text-gray-400 hover:text-blue-500 transition-colors">
                 <Link className="w-3.5 h-3.5" />
-                Add Link
+                {editing ? <span className="text-blue-500 font-medium">Add Link</span> : 'Add Link'}
               </button>
             )
           ) : (
@@ -494,31 +490,42 @@ function ElementRowItem({
 
         {/* Script */}
         <td className="px-4 py-3 text-center">
-          <Button variant="ghost" size="icon" title="View in script" className="text-gray-400 hover:text-gray-600">
-            <File className="w-5 h-5" />
-          </Button>
+          {el.script && el.script.length > 0 ? (
+            <button
+              onClick={() => setScriptModalOpen(true)}
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium transition-colors bg-gray-100 text-gray-600 hover:bg-gray-200"
+              title="View script scenes"
+            >
+              <File className="w-3.5 h-3.5" />
+              {[...new Set(el.script.map(s => s.breakdownId))].length}
+            </button>
+          ) : (
+            <span className="text-gray-300"><File className="w-5 h-5 inline" /></span>
+          )}
         </td>
 
         {/* Tags */}
         <td className="px-4 py-3 text-center">
-          <Button variant="ghost" size="icon" title="View tags" className="text-gray-400 hover:text-gray-600">
-            <Tag className="w-5 h-5" />
-          </Button>
+          {el.taggedScenes.length > 0 ? (
+            <button
+              onClick={() => setTagsExpanded(v => !v)}
+              className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium transition-colors ${tagsExpanded ? 'bg-gray-200 text-gray-700' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}
+              title="View tags"
+            >
+              <Tag className="w-3.5 h-3.5" />
+              {el.taggedScenes.length}
+            </button>
+          ) : (
+            <span className="text-gray-300"><Tag className="w-5 h-5 inline" /></span>
+          )}
         </td>
 
         {/* Scenes + 3-dot menu */}
         <td className="px-4 py-3">
           <div className="flex items-center justify-end gap-2">
-            {sceneCount > 0 ? (
-              <button
-                onClick={() => onToggleScenes(el.id)}
-                className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-700 hover:bg-gray-200 transition-colors whitespace-nowrap"
-              >
-                {sceneCount} {sceneCount === 1 ? 'Scene' : 'Scenes'}
-              </button>
-            ) : (
-              <span className="text-xs text-gray-400">—</span>
-            )}
+            <span className="text-sm font-medium text-gray-700">
+              {sceneCount > 0 ? sceneCount : '—'}
+            </span>
 
             {/* 3-dot menu */}
             <div className="relative" ref={menuRef}>
@@ -558,14 +565,14 @@ function ElementRowItem({
         </td>
       </tr>
 
-      {scenesExpanded && el.taggedScenes.length > 0 && (
+      {tagsExpanded && el.taggedScenes.length > 0 && (
         <tr className="bg-gray-50">
-          <td colSpan={colSpan} className="px-6 py-4">
+          <td colSpan={colSpan} className="px-6 py-3">
             <div className="pl-8">
               <div className="text-xs font-semibold text-gray-500 uppercase mb-2">Tagged Scenes ({el.taggedScenes.length})</div>
               <div className="flex flex-wrap gap-2">
                 {el.taggedScenes.map((scene) => (
-                  <a key={scene.breakdownId} target="_blank" rel="noopener noreferrer"
+                  <a key={scene.tagId} target="_blank" rel="noopener noreferrer"
                     href={`/breakdown/${scene.breakdownId}/tag`}
                     className="text-sm text-gray-700 hover:text-blue-600 bg-white border border-gray-200 rounded px-2 py-1"
                   >
@@ -577,13 +584,24 @@ function ElementRowItem({
           </td>
         </tr>
       )}
-
-      {scenesExpanded && el.taggedScenes.length === 0 && (
+{tagsExpanded && el.taggedScenes.length === 0 && (
         <tr className="bg-gray-50">
           <td colSpan={colSpan} className="px-6 py-4">
             <div className="pl-8 text-sm text-gray-500 italic">No scenes tagged with this element yet.</div>
           </td>
         </tr>
+      )}
+      {scriptModalOpen && el.script && el.script.length > 0 && (
+        <SceneScriptModal
+          elementName={el.name}
+          script={el.script.map(s => ({
+            breakdown_id: s.breakdownId,
+            heading: s.heading,
+            nodes: s.nodes ?? [],
+            characters: s.characters,
+          }))}
+          onClose={() => setScriptModalOpen(false)}
+        />
       )}
     </React.Fragment>
   );

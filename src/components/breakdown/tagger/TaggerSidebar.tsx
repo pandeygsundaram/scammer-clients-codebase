@@ -2,14 +2,16 @@
 
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   useCreateElementCategory,
   useGetOrCreateElement,
   useCreateBreakdownTag,
-  useDeleteBreakdownTag,
   useDeleteElement,
   useUpdateElement,
+  breakdownKeys,
 } from '@/hooks/breakdown/useBreakdownScene';
+import { deleteBreakdownTag } from '@/lib/breakdown/breakdown';
 import type { ElementItem, TagItem, BreakdownTag } from '@/types/breakdown';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -28,7 +30,7 @@ type TaggerSidebarProps = {
   onExpandToggle: (elementId: string) => void;
   onToggleSidebar: () => void;
   onTagClick: (tag: TagItem, element: ElementItem) => void;
-  onTagAll: (tagName: string, elementId: string, tagId: string) => void;
+  onElementClick?: (element: ElementItem) => void;
 };
 
 export const TaggerSidebar = ({
@@ -42,7 +44,7 @@ export const TaggerSidebar = ({
   collapsed,
   onExpandToggle,
   onTagClick,
-  onTagAll,
+  onElementClick,
 }: TaggerSidebarProps) => {
   const [addElementOpen, setAddElementOpen] = useState(false);
   const [addTagOpen, setAddTagOpen] = useState<string | null>(null);
@@ -67,10 +69,10 @@ export const TaggerSidebar = ({
     setTimeout(() => setToast({ visible: false, message: '', type: 'error' }), 3000);
   };
 
+  const queryClient = useQueryClient();
   const createCategoryMutation = useCreateElementCategory(screenplayId);
   const getOrCreateElementMutation = useGetOrCreateElement(screenplayId);
   const createBreakdownTagMutation = useCreateBreakdownTag(breakdownId, screenplayId);
-  const deleteBreakdownTagMutation = useDeleteBreakdownTag(breakdownId, screenplayId);
   const deleteElementMutation = useDeleteElement(screenplayId);
   const updateElementMutation = useUpdateElement(screenplayId);
 
@@ -100,7 +102,7 @@ export const TaggerSidebar = ({
       setAddTagOpen(null);
 
       if (autoTag) {
-        onTagAll(tagName, elementId, result.id);
+        createBreakdownTagMutation.mutate({ elementId, tagId: result.id, text: tagName, applyToScene: true });
       } else {
         createBreakdownTagMutation.mutate({ elementId, tagId: result.id });
       }
@@ -116,8 +118,15 @@ export const TaggerSidebar = ({
     setRemoveSceneDialog(null);
     try {
       const tagsToDelete = breakdownTags.filter(t => t.tagId === tagId);
-      await Promise.all(tagsToDelete.map(t => deleteBreakdownTagMutation.mutateAsync(t.id)));
-    } catch {
+      // Call server action directly per tag (not the shared mutation) to avoid React Query cancelling parallel calls
+      const results = await Promise.allSettled(tagsToDelete.map(t => deleteBreakdownTag(t.id)));
+      await queryClient.invalidateQueries({ queryKey: breakdownKeys.breakdownTags(breakdownId, screenplayId) });
+      const failed = results.filter(r => r.status === 'rejected');
+      if (failed.length === tagsToDelete.length) {
+        showToast('Failed to remove from scene. Please try again.');
+      }
+    } catch (err) {
+      console.error('[RemoveFromScene] catch error:', err);
       showToast('Failed to remove from scene. Please try again.');
     } finally {
       setDeleting(false);
@@ -131,7 +140,8 @@ export const TaggerSidebar = ({
     setRemoveAllDialog(null);
     try {
       await deleteElementMutation.mutateAsync(tagId);
-    } catch {
+    } catch (err) {
+      console.error('[RemoveFromScript] catch error:', err);
       showToast('Failed to remove element. Please try again.');
     } finally {
       setDeleting(false);
@@ -190,7 +200,7 @@ export const TaggerSidebar = ({
             const IconComp = element.icon ? CATEGORY_ICON_MAP[element.icon] : null;
 
             return (
-              <div key={element.id} className={`mx-2 rounded-lg ${expanded ? 'border border-slate-200 bg-slate-50/50' : ''}`}>
+              <div key={element.id} className="mx-2">
                 {/* Category Header Row */}
                 <button
                   onClick={() => onExpandToggle(element.id)}
