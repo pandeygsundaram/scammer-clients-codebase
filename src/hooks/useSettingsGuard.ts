@@ -96,6 +96,7 @@ export function useSettingsGuard() {
     (async () => {
       try {
         const profile = await fetchProfileCached();
+       
 
         // ── gate 1: settings ──
         if (!isSettingsFilled(profile)) {
