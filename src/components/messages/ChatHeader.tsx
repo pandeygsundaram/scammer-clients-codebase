@@ -1,13 +1,16 @@
 "use client";
 
 import type { ChatListItem } from "@/lib/api/messages";
-import { useRouter } from "next/navigation";
 import type { MessageMovie } from "@/store/useSelectedMovieStore";
+import { useRouter } from "next/navigation";
+import * as Select from "@radix-ui/react-select";
 import type { ConversationMenuAction } from "./hooks/useMessagesController";
 import {
   ArrowLeft,
   Ban,
   BellOff,
+  ChevronDown,
+  Clapperboard,
   Ellipsis,
   Info,
   LogOut,
@@ -44,6 +47,8 @@ type ChatHeaderProps = {
   canSelectMovie?: boolean;
 };
 
+const MOVIE_ALL_VALUE = "all-projects";
+
 export function ChatHeader({
   conversation,
   showBackButton = false,
@@ -54,14 +59,18 @@ export function ChatHeader({
   canSelectMovie = false,
 }: ChatHeaderProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+
   const menuRef = useRef<HTMLDivElement | null>(null);
+
   const router = useRouter();
 
   useEffect(() => {
     if (!isMenuOpen) return;
 
     const handleClickOutside = (event: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+      const target = event.target as Node;
+
+      if (menuRef.current && !menuRef.current.contains(target)) {
         setIsMenuOpen(false);
       }
     };
@@ -98,13 +107,16 @@ export function ChatHeader({
       null
     : null;
 
-  const handleMovieChange = (movieId: string) => {
-    if (!movieId) {
-      router.push("/messages");
-      return;
-    }
+  const movieSelectValue =
+    selectedMovieId && selectedMovie ? String(selectedMovieId) : MOVIE_ALL_VALUE;
 
-    router.push(`/messages?movie=${encodeURIComponent(movieId)}`);
+  const handleMovieChange = (movieId: string) => {
+    if (!movieId || movieId === MOVIE_ALL_VALUE) {
+     router.push("/messages");
+     return;
+  }
+
+    router.push(`/messages/${encodeURIComponent(movieId)}`);
   };
 
   const handleMenuAction = async (action: ConversationMenuAction) => {
@@ -232,24 +244,97 @@ export function ChatHeader({
 
       <div className="flex shrink-0 items-center gap-2">
         {canSelectMovie ? (
-          <select
-            value={selectedMovieId || ""}
-            onChange={(event) => handleMovieChange(event.target.value)}
-            className="h-9 max-w-[150px] rounded-[10px] border border-[#E2E8F0] bg-white px-2 text-[12px] font-medium text-[#20242B] outline-none transition focus:border-[#4880FF] md:max-w-[190px]"
-            aria-label="Select movie messages"
+          <Select.Root
+            value={movieSelectValue}
+            onValueChange={handleMovieChange}
           >
-            <option value="">Common messages</option>
+            <Select.Trigger
+              aria-label="Select movie messages"
+              className="flex h-auto w-[150px] items-center justify-between gap-2 rounded-[8px] border border-[#9F9FA9] bg-[#F4F4F5] px-3 py-1 text-left text-[13px] font-medium leading-[20px] text-[#4B4F5C] shadow-sm outline-none transition hover:bg-white focus:border-[#4880FF] focus:ring-2 focus:ring-[#4880FF]/20 max-sm:min-w-[145px] max-sm:max-w-[155px] max-sm:text-[13px]"
+            >
+              <span className="flex min-w-0 items-center gap-2">
+                <Clapperboard
+                  size={16}
+                  className="shrink-0 text-[#4B4F5C]"
+                />
 
-            {selectedMovieId && !selectedMovie ? (
-              <option value={selectedMovieId}>Loading movie...</option>
-            ) : null}
+                <Select.Value asChild>
+                  <span className="truncate">
+                    {selectedMovie?.title || "All Projects"}
+                  </span>
+                </Select.Value>
+              </span>
 
-            {movies.map((movie) => (
-              <option key={movie.id} value={movie.id}>
-                {movie.title || "Untitled movie"}
-              </option>
-            ))}
-          </select>
+              <Select.Icon asChild>
+                <ChevronDown
+                  size={16}
+                  className="shrink-0 text-[#4B4F5C]"
+                />
+              </Select.Icon>
+            </Select.Trigger>
+
+            <Select.Portal>
+              <Select.Content
+                position="popper"
+                align="end"
+                sideOffset={6}
+                avoidCollisions
+                className="z-50 max-h-[min(320px,var(--radix-select-content-available-height))] w-[var(--radix-select-trigger-width)] min-w-[178px] overflow-hidden rounded-[13px] border border-[#E5E7EB] bg-white p-[6px] shadow-[0_14px_35px_rgba(15,23,42,0.16)]"
+              >
+                <Select.Viewport className="max-h-[280px] overflow-y-auto">
+                  <Select.Item
+                    value={MOVIE_ALL_VALUE}
+                    className="flex cursor-pointer select-none items-center gap-3 rounded-[8px] px-3 py-2 text-left text-[13px] font-medium text-[#4B4F5C] outline-none transition data-[highlighted]:bg-[#F8FAFC] data-[state=checked]:bg-[#F4F4F5] data-[state=checked]:text-[#20242B]"
+                  >
+                    <Clapperboard
+                      size={16}
+                      className="shrink-0 text-[#4B4F5C]"
+                    />
+
+                    <Select.ItemText>
+                      <span className="truncate">All Projects</span>
+                    </Select.ItemText>
+                  </Select.Item>
+
+                  {selectedMovieId && !selectedMovie ? (
+                    <Select.Item
+                      value="loading-movie"
+                      disabled
+                      className="flex cursor-not-allowed select-none items-center gap-3 rounded-[8px] px-3 py-2 text-left text-[13px] font-medium text-[#9CA3AF] outline-none"
+                    >
+                      <Clapperboard
+                        size={16}
+                        className="shrink-0 text-[#9CA3AF]"
+                      />
+
+                      <Select.ItemText>
+                        <span className="truncate">Loading movie...</span>
+                      </Select.ItemText>
+                    </Select.Item>
+                  ) : null}
+
+                  {movies.map((movie) => (
+                    <Select.Item
+                      key={movie.id}
+                      value={String(movie.id)}
+                      className="flex cursor-pointer select-none items-center gap-3 rounded-[8px] px-3 py-2 text-left text-[13px] font-medium text-[#52525C] outline-none transition data-[highlighted]:bg-[#F4F4F5] data-[state=checked]:bg-[#F4F4F5] data-[state=checked]:text-[#20242B]"
+                    >
+                      <Clapperboard
+                        size={16}
+                        className="shrink-0 text-[#4B4F5C]"
+                      />
+
+                      <Select.ItemText>
+                        <span className="truncate">
+                          {movie.title || "Untitled movie"}
+                        </span>
+                      </Select.ItemText>
+                    </Select.Item>
+                  ))}
+                </Select.Viewport>
+              </Select.Content>
+            </Select.Portal>
+          </Select.Root>
         ) : null}
 
         <div ref={menuRef} className="relative">
@@ -259,12 +344,16 @@ export function ChatHeader({
             className="flex h-9 w-9 items-center justify-center rounded-full bg-[#F4F5F7] text-[#5E6672] transition hover:bg-[#EAECF0] md:rounded-[10px]"
             aria-label="Conversation options"
             aria-expanded={isMenuOpen}
+            aria-haspopup="menu"
           >
             {isMenuOpen ? <X size={17} /> : <Ellipsis size={18} />}
           </button>
 
           {isMenuOpen && (
-            <div className="absolute right-0 top-11 z-50 w-[208px] overflow-hidden rounded-[16px] border border-[#E2E8F0] bg-white py-2 shadow-[0px_14px_35px_-8px_rgba(15,23,42,0.24)] max-sm:fixed max-sm:right-3 max-sm:top-[58px] max-sm:w-[calc(100vw-250px)]">
+            <div
+              role="menu"
+              className="absolute right-0 top-11 z-50 w-[208px] overflow-hidden rounded-[16px] border border-[#E2E8F0] bg-white py-2 shadow-[0px_14px_35px_-8px_rgba(15,23,42,0.24)] max-sm:fixed max-sm:right-3 max-sm:top-[58px] max-sm:w-[calc(100vw-250px)]"
+            >
               {menuItems.map((item) => {
                 const Icon = item.icon;
 
@@ -276,8 +365,9 @@ export function ChatHeader({
 
                     <button
                       type="button"
+                      role="menuitem"
                       onClick={() => void handleMenuAction(item.action)}
-                      className={`flex w-full items-center gap-3 px-4 py-2.5 text-left text-[13px] font-medium transition hover:bg-[#F8FAFC] ${
+                      className={`flex w-full items-center gap-3 px-4 py-2.5 text-left text-[13px] font-medium transition hover:bg-[#F8FAFC] focus:bg-[#F8FAFC] focus:outline-none ${
                         item.danger
                           ? "text-[#DC2626]"
                           : item.active
