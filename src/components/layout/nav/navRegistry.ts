@@ -149,7 +149,13 @@ function producerNav(ctx: NavContext): CategoryNav {
     return {
       menu,
       pages: [
-        { icon: MessageSquare, label: "Messages", href: "/messages", capability: "messages" },
+        {
+          icon: MessageSquare,
+          label: "Messages",
+          href: ctx.movieId ? `/messages?movie=${ctx.movieId}` : "/messages",
+          capability: "messages",
+          match: (pathname) => pathname === "/messages",
+        },
         { icon: "/icons/cal.svg", label: "Calendar", href: "/calendar", capability: "calendar" },
         { icon: "/icons/contact.svg", label: "Contacts", href: "/contacts", capability: "contacts" },
       ],
