@@ -9,7 +9,6 @@ import {
   useSaveSceneNote,
   useGetOrCreateElement,
   useCreateBreakdownTag,
-  useCreateBreakdownTagBulk,
   useDeleteBreakdownTag,
 } from '@/hooks/breakdown/useBreakdownScene';
 import { BlockRenderer } from './tagger/BlockRenderer';
@@ -17,8 +16,6 @@ import { TaggerSidebar } from './tagger/TaggerSidebar';
 import { SelectionDropdown } from './tagger/SelectionDropdown';
 import { SceneNotes } from './tagger/SceneNotes';
 import type { TagItem, ElementItem, BreakdownTag, CustomElement } from '@/types/breakdown';
-
-const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 export const TaggerEditor = ({
   screenplayId,
@@ -106,7 +103,6 @@ export const TaggerEditor = ({
   const saveNoteMutation = useSaveSceneNote(breakdownId);
   const getOrCreateElementMutation = useGetOrCreateElement(screenplayId);
   const createBreakdownTagMutation = useCreateBreakdownTag(breakdownId, screenplayId);
-  const { mutateAsync: bulkTagOccurrences } = useCreateBreakdownTagBulk(breakdownId, screenplayId);
   const deleteBreakdownTagMutation = useDeleteBreakdownTag(breakdownId, screenplayId);
 
   // --- Close dropdown when clicking outside ---

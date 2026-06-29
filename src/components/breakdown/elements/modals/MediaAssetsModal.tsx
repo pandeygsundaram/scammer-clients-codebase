@@ -25,6 +25,7 @@ export function MediaAssetsModal({ elementId, elementName, onClose }: MediaAsset
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [isDragging, setIsDragging] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -87,6 +88,7 @@ export function MediaAssetsModal({ elementId, elementName, onClose }: MediaAsset
 
   const handleDelete = useCallback(async (imageId: string) => {
     setDeletingId(imageId);
+    setDeleteError(null);
     try {
       await apiClient.delete(`/api/breakdown/elements/${elementId}/image/`, {
         data: { images: [imageId] },
@@ -94,6 +96,7 @@ export function MediaAssetsModal({ elementId, elementName, onClose }: MediaAsset
       setImages(prev => prev.filter(img => img.id !== imageId));
     } catch (err) {
       console.error('Delete failed:', err);
+      setDeleteError('Failed to delete image. Please try again.');
     } finally {
       setDeletingId(null);
     }
@@ -172,6 +175,10 @@ export function MediaAssetsModal({ elementId, elementName, onClose }: MediaAsset
                 </button>
               </div>
             </div>
+
+            {deleteError && (
+              <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-4 py-2 mb-3">{deleteError}</p>
+            )}
 
             {images.length === 0 ? (
               <p className="text-sm text-gray-400 text-center py-8 italic">No assets uploaded yet.</p>

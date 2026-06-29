@@ -584,7 +584,7 @@ function ElementRowItem({
           </td>
         </tr>
       )}
-{scenesExpanded && el.taggedScenes.length === 0 && (
+{tagsExpanded && el.taggedScenes.length === 0 && (
         <tr className="bg-gray-50">
           <td colSpan={colSpan} className="px-6 py-4">
             <div className="pl-8 text-sm text-gray-500 italic">No scenes tagged with this element yet.</div>

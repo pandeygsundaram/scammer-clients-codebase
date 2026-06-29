@@ -436,7 +436,6 @@ setLinkPersonPeople(
           loading={linkPersonLoading}
           saving={linkPersonSaving}
           onSelect={(person) => { setLinkPersonSelectedId(person.id); }}
-          onRemove={() => {}}
           onConfirm={async (person) => {
             if (!linkPersonState) return;
             setLinkPersonSaving(true);
