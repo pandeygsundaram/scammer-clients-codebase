@@ -149,7 +149,20 @@ function producerNav(ctx: NavContext): CategoryNav {
     return {
       menu,
       pages: [
-        { icon: MessageSquare, label: "Messages", href: "/messages", capability: "messages" },
+        {
+          icon: MessageSquare,
+          label: "Messages",
+          // Carry the current project's movie id so the messages view can
+          // scope the conversation list to this project. Inside any producer
+          // project surface we pass `?movie=<id>`; outside a project the link
+          // stays clean.
+          href: ctx.movieId ? `/messages?movie=${ctx.movieId}` : "/messages",
+          capability: "messages",
+          // Active matcher ignores the query string — the URL is one route,
+          // not many — so the item stays highlighted whether the user arrived
+          // via the in-project link or the bare /messages.
+          match: (pathname) => pathname === "/messages",
+        },
         { icon: "/icons/cal.svg", label: "Calendar", href: "/calendar", capability: "calendar" },
         { icon: "/icons/contact.svg", label: "Contacts", href: "/contacts", capability: "contacts" },
       ],
