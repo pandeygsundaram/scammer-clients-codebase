@@ -113,7 +113,8 @@ function producerNav(ctx: NavContext): CategoryNav {
     ctx.pathname.startsWith("/audition") ||
     ctx.pathname.startsWith("/budget") ||
     ctx.pathname.startsWith("/schedule") ||
-    ctx.pathname.startsWith("/censor/");
+    ctx.pathname.startsWith("/censor/") ||
+    ctx.pathname.startsWith("/messages/");
 
   if (isProjectContext) {
     const menu: NavEntry[] = [
@@ -152,9 +153,10 @@ function producerNav(ctx: NavContext): CategoryNav {
         {
           icon: MessageSquare,
           label: "Messages",
-          href: ctx.movieId ? `/messages?movie=${ctx.movieId}` : "/messages",
+          href: ctx.movieId ? `/messages/${ctx.movieId}` : "/messages",
           capability: "messages",
-          match: (pathname) => pathname === "/messages",
+          match: (pathname) =>
+            pathname === "/messages" || pathname.startsWith("/messages/"),
         },
         { icon: "/icons/cal.svg", label: "Calendar", href: "/calendar", capability: "calendar" },
         { icon: "/icons/contact.svg", label: "Contacts", href: "/contacts", capability: "contacts" },
