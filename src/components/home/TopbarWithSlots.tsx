@@ -33,6 +33,7 @@ const MIGRATED_PREFIXES = [
   "/order-summary",
   "/pricing",
   "/cart",
+  "/messages",
 ];
 
 // Script sub-routes migrated to the shared chrome. The media sub-routes
