@@ -8,6 +8,8 @@ import {
   ArrowLeft,
   Ban,
   BellOff,
+  ChevronDown,
+  Clapperboard,
   Ellipsis,
   Info,
   LogOut,
@@ -54,21 +56,35 @@ export function ChatHeader({
   canSelectMovie = false,
 }: ChatHeaderProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isMovieDropdownOpen, setIsMovieDropdownOpen] = useState(false);
+
   const menuRef = useRef<HTMLDivElement | null>(null);
+  const movieDropdownRef = useRef<HTMLDivElement | null>(null);
+
   const router = useRouter();
 
   useEffect(() => {
-    if (!isMenuOpen) return;
+    if (!isMenuOpen && !isMovieDropdownOpen) return;
 
     const handleClickOutside = (event: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+      const target = event.target as Node;
+
+      if (menuRef.current && !menuRef.current.contains(target)) {
         setIsMenuOpen(false);
+      }
+
+      if (
+        movieDropdownRef.current &&
+        !movieDropdownRef.current.contains(target)
+      ) {
+        setIsMovieDropdownOpen(false);
       }
     };
 
     const handleEscape = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         setIsMenuOpen(false);
+        setIsMovieDropdownOpen(false);
       }
     };
 
@@ -79,7 +95,7 @@ export function ChatHeader({
       document.removeEventListener("mousedown", handleClickOutside);
       document.removeEventListener("keydown", handleEscape);
     };
-  }, [isMenuOpen]);
+  }, [isMenuOpen, isMovieDropdownOpen]);
 
   const getHeaderSubtitle = () => {
     if (conversation.chat_type === "Broadcast") {
@@ -104,7 +120,7 @@ export function ChatHeader({
       return;
     }
 
-    router.push(`/messages?movie=${encodeURIComponent(movieId)}`);
+    router.push(`/messages/${encodeURIComponent(movieId)}`);
   };
 
   const handleMenuAction = async (action: ConversationMenuAction) => {
@@ -232,24 +248,90 @@ export function ChatHeader({
 
       <div className="flex shrink-0 items-center gap-2">
         {canSelectMovie ? (
-          <select
-            value={selectedMovieId || ""}
-            onChange={(event) => handleMovieChange(event.target.value)}
-            className="h-9 max-w-[150px] rounded-[10px] border border-[#E2E8F0] bg-white px-2 text-[12px] font-medium text-[#20242B] outline-none transition focus:border-[#4880FF] md:max-w-[190px]"
-            aria-label="Select movie messages"
-          >
-            <option value="">Common messages</option>
+          <div ref={movieDropdownRef} className="relative">
+            <button
+              type="button"
+              onClick={() => setIsMovieDropdownOpen((current) => !current)}
+              className="flex h-auto w-[150px] items-center justify-between gap-2 rounded-[8px] border border-[#9F9FA9] bg-[#F4F4F5] px-3 py-1 text-left text-[13px] leadind-[20px] font-medium text-[#4B4F5C] shadow-sm outline-none transition hover:bg-white focus:border-[#4880FF] max-sm:min-w-[145px] max-sm:max-w-[155px] max-sm:text-[13px]"
+              aria-label="Select movie messages"
+              aria-expanded={isMovieDropdownOpen}
+            >
+              <span className="flex min-w-0 items-center gap-2">
+                <Clapperboard
+                  size={16}
+                  className="shrink-0 text-[#4B4F5C]"
+                />
 
-            {selectedMovieId && !selectedMovie ? (
-              <option value={selectedMovieId}>Loading movie...</option>
+                <span className="truncate">
+                  {selectedMovie?.title || "All Projects"}
+                </span>
+              </span>
+
+              <ChevronDown
+                size={16}
+                className={`shrink-0 text-[#4B4F5C] transition-transform ${
+                  isMovieDropdownOpen ? "rotate-180" : ""
+                }`}
+              />
+            </button>
+
+            {isMovieDropdownOpen ? (
+              <div className="absolute right-0 top-9 z-50 w-[178px] overflow-hidden rounded-[13px] border border-[#E5E7EB] bg-white p-[6px] shadow-[0_14px_35px_rgba(15,23,42,0.16)] max-sm:right-0 max-sm:w-[220px]">
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleMovieChange("");
+                    setIsMovieDropdownOpen(false);
+                  }}
+                  className="flex w-full items-center gap-3 px-3 py-2 text-left text-[13px] font-medium text-[#4B4F5C] transition hover:bg-[#F8FAFC]"
+                >
+                  <Clapperboard
+                    size={16}
+                    className="shrink-0 text-[#4B4F5C]"
+                  />
+                  <span className="truncate">All Projects</span>
+                </button>
+
+                {selectedMovieId && !selectedMovie ? (
+                  <button
+                    type="button"
+                    disabled
+                    className="flex w-full cursor-not-allowed items-center gap-3 px-3 py-2 text-left text-[13px] font-medium text-[#9CA3AF]"
+                  >
+                    <Clapperboard
+                      size={16}
+                      className="shrink-0 text-[#9CA3AF]"
+                    />
+                    <span className="truncate">Loading movie...</span>
+                  </button>
+                ) : null}
+
+                {movies.map((movie) => (
+                  <button
+                    key={movie.id}
+                    type="button"
+                    onClick={() => {
+                      handleMovieChange(String(movie.id));
+                      setIsMovieDropdownOpen(false);
+                    }}
+                    className={`flex w-full items-center gap-3 px-3 cursor-pointer py-2 text-left text-[13px] font-medium transition hover:bg-[#F4F4F5] ${
+                      String(movie.id) === String(selectedMovieId)
+                        ? "bg-[#F4F4F5] text-[#20242B]"
+                        : "text-[#52525C]"
+                    }`}
+                  >
+                    <Clapperboard
+                      size={16}
+                      className="shrink-0 text-[#4B4F5C]"
+                    />
+                    <span className="truncate">
+                      {movie.title || "Untitled movie"}
+                    </span>
+                  </button>
+                ))}
+              </div>
             ) : null}
-
-            {movies.map((movie) => (
-              <option key={movie.id} value={movie.id}>
-                {movie.title || "Untitled movie"}
-              </option>
-            ))}
-          </select>
+          </div>
         ) : null}
 
         <div ref={menuRef} className="relative">
