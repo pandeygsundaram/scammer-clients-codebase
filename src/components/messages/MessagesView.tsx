@@ -63,6 +63,26 @@ const { movies, setMovies, clearMovies } = useSelectedMovieStore();
     movie: activeMovieId,
   });
 
+  // The chat-list API's `user_data` block sometimes comes back null or with
+  // empty fields. Fall back to the logged-in account profile so the sidebar
+  // shows the user's real name, image, and user_type instead of placeholders.
+  const profileData = useMemo(() => {
+    const cd = chatHistory?.user_data;
+    return {
+      id: cd?.id || "",
+      name:
+        cd?.name ||
+        accountData?.user?.full_name ||
+        accountData?.registered_name ||
+        accountData?.screen_name ||
+        "",
+      image: cd?.image || accountData?.image || "",
+      department: cd?.department || "",
+      subdepartment: cd?.subdepartment || "",
+      user_type: cd?.user_type || accountData?.user_type || "",
+    };
+  }, [chatHistory?.user_data, accountData]);
+
 
 
 useEffect(() => {
@@ -127,7 +147,7 @@ useEffect(() => {
             onFilterChange={handleFilterChange}
             handleConversationMenuAction={handleConversationMenuAction}
             unReadCount={chatHistory?.unread_count || 0}
-            profileData={chatHistory?.user_data}
+            profileData={profileData}
             searchValue={searchValue}
             isLoading={isLoading}
             selectedMovieId={activeMovieId}

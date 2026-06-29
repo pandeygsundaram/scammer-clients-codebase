@@ -130,7 +130,7 @@ export function ConversationsSidebar({
                   {profileData?.name || "User Name"}
                 </p>
                 <p className="truncate text-[11px] font-medium leading-[14px] text-[#52525C]">
-                  {profileData?.user_type
+                  {(profileData?.user_type ?? "")
                     .split("_")
                     .filter(Boolean)
                     .map(
