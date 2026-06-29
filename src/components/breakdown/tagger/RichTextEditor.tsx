@@ -4,12 +4,12 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { createEditor, Descendant, Editor, Element as SlateElement, Transforms, Text } from 'slate';
 import { Slate, Editable, withReact, RenderLeafProps, RenderElementProps, useSlate, useSlateStatic } from 'slate-react';
 import { withHistory } from 'slate-history';
-import { Bold, Italic, Underline, Highlighter, List, ListOrdered, AlignLeft, AlignCenter, AlignRight, Link, Image, ChevronDown } from 'lucide-react';
+import { Bold, Italic, Underline, Strikethrough, List, ListOrdered, AlignLeft, AlignCenter, AlignRight, Link, Image, ChevronDown } from 'lucide-react';
 import { TEXT_COLORS, COLOR_NAMES } from '@/lib/textEditorColors';
 
 // ── Types ──────────────────────────────────────────────────────────────────────
 
-type MarkFormat = 'bold' | 'italic' | 'underline' | 'highlight';
+type MarkFormat = 'bold' | 'italic' | 'underline' | 'strikethrough';
 type BlockFormat = 'paragraph' | 'bulleted-list' | 'numbered-list' | 'list-item' | 'heading-one' | 'heading-two' | 'heading-three' | 'code';
 type AlignValue = 'left' | 'center' | 'right';
 
@@ -18,7 +18,7 @@ type CustomText = {
   bold?: boolean;
   italic?: boolean;
   underline?: boolean;
-  highlight?: boolean;
+  strikethrough?: boolean;
   color?: string;
 };
 
@@ -125,7 +125,7 @@ function MarkButton({ format, icon: Icon }: { format: MarkFormat; icon: React.El
     <button
       type="button"
       onMouseDown={(e) => { e.preventDefault(); toggleMark(editor, format); }}
-      className={`p-1 rounded hover:bg-gray-100 transition-colors ${active ? 'bg-gray-200 text-gray-900' : 'text-gray-500'}`}
+      className={`p-1.5 rounded hover:bg-gray-100 transition-colors ${active ? 'bg-gray-200 text-gray-900' : 'text-gray-500'}`}
     >
       <Icon size={14} />
     </button>
@@ -139,7 +139,7 @@ function BlockButton({ format, icon: Icon }: { format: BlockFormat; icon: React.
     <button
       type="button"
       onMouseDown={(e) => { e.preventDefault(); toggleBlock(editor, format); }}
-      className={`p-1 rounded hover:bg-gray-100 transition-colors ${active ? 'bg-gray-200 text-gray-900' : 'text-gray-500'}`}
+      className={`p-1.5 rounded hover:bg-gray-100 transition-colors ${active ? 'bg-gray-200 text-gray-900' : 'text-gray-500'}`}
     >
       <Icon size={14} />
     </button>
@@ -317,23 +317,22 @@ function Divider() {
   return <div className="w-px h-4 bg-gray-300 mx-0.5 self-center" />;
 }
 
-function Toolbar() {
+function Toolbar({ className = '' }: { className?: string }) {
   return (
-    <div className="flex items-center gap-0.5 px-3 py-1.5 border-b border-gray-200 bg-gray-50 flex-wrap">
+    <div className={`flex items-center gap-1 border-b border-gray-200 bg-white flex-wrap ${className || 'px-3 py-1.5'}`}>
       <TextStyleButton />
-      <Divider />
       <ColorButton />
       <Divider />
       <MarkButton format="bold" icon={Bold} />
       <MarkButton format="italic" icon={Italic} />
       <MarkButton format="underline" icon={Underline} />
-      <MarkButton format="highlight" icon={Highlighter} />
+      <MarkButton format="strikethrough" icon={Strikethrough} />
       <Divider />
       <BlockButton format="bulleted-list" icon={List} />
       <BlockButton format="numbered-list" icon={ListOrdered} />
       <Divider />
-      <AlignButton align="left" icon={AlignLeft} />
       <AlignButton align="center" icon={AlignCenter} />
+      <AlignButton align="left" icon={AlignLeft} />
       <AlignButton align="right" icon={AlignRight} />
       <Divider />
       <LinkButton />
@@ -348,7 +347,7 @@ function Leaf({ attributes, children, leaf }: RenderLeafProps) {
   if (leaf.bold) children = <strong>{children}</strong>;
   if (leaf.italic) children = <em>{children}</em>;
   if (leaf.underline) children = <u>{children}</u>;
-  if (leaf.highlight) children = <mark className="bg-yellow-200 rounded-sm px-0.5">{children}</mark>;
+  if (leaf.strikethrough) children = <s>{children}</s>;
   return <span {...attributes} style={leaf.color ? { color: leaf.color } : undefined}>{children}</span>;
 }
 
@@ -383,16 +382,24 @@ interface RichTextEditorProps {
   onBlur?: () => void;
   placeholder?: string;
   className?: string;
+  toolbarClassName?: string;
+  editorClassName?: string;
   rows?: number;
 }
 
-export function RichTextEditor({ value, onChange, onBlur, placeholder, className = '', rows = 3 }: RichTextEditorProps) {
+export function RichTextEditor({ value, onChange, onBlur, placeholder, className = '', toolbarClassName, editorClassName, rows = 3 }: RichTextEditorProps) {
   const editor = useMemo(() => withHistory(withReact(createEditor())), []);
 
-  const initialValue = useMemo(() => deserialize(value), []);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const initialValue = useMemo(() => deserialize(value), []); // intentionally no dep — Slate owns state after mount
 
   const renderLeaf = useCallback((props: RenderLeafProps) => <Leaf {...props} />, []);
   const renderElement = useCallback((props: RenderElementProps) => <Element {...props} />, []);
+
+  const handleChange = useCallback((nodes: Descendant[]) => {
+    const isAstChange = editor.operations.some(op => op.type !== 'set_selection');
+    if (isAstChange) onChange(serialize(nodes));
+  }, [editor, onChange]);
 
   const minHeight = `${rows * 1.75}rem`;
 
@@ -400,20 +407,17 @@ export function RichTextEditor({ value, onChange, onBlur, placeholder, className
     <Slate
       editor={editor}
       initialValue={initialValue}
-      onChange={(nodes) => {
-          const isAstChange = editor.operations.some(op => op.type !== 'set_selection');
-          if (isAstChange) onChange(serialize(nodes));
-        }}
+      onChange={handleChange}
     >
       <div className={`bg-white rounded-md text-sm overflow-hidden ${className}`}>
-        <Toolbar />
+        <Toolbar className={toolbarClassName} />
         <Editable
           renderLeaf={renderLeaf}
           renderElement={renderElement}
           placeholder={placeholder}
           onBlur={onBlur}
           style={{ minHeight }}
-          className="px-4 py-3 outline-none"
+          className={editorClassName ?? 'px-4 py-3 outline-none'}
           onKeyDown={(e) => {
             if (e.ctrlKey || e.metaKey) {
               if (e.key === 'b') { e.preventDefault(); toggleMark(editor, 'bold'); }

@@ -9,7 +9,6 @@ import {
   useSaveSceneNote,
   useGetOrCreateElement,
   useCreateBreakdownTag,
-  useCreateBreakdownTagBulk,
   useDeleteBreakdownTag,
 } from '@/hooks/breakdown/useBreakdownScene';
 import { BlockRenderer } from './tagger/BlockRenderer';
@@ -17,8 +16,6 @@ import { TaggerSidebar } from './tagger/TaggerSidebar';
 import { SelectionDropdown } from './tagger/SelectionDropdown';
 import { SceneNotes } from './tagger/SceneNotes';
 import type { TagItem, ElementItem, BreakdownTag, CustomElement } from '@/types/breakdown';
-
-const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 export const TaggerEditor = ({
   screenplayId,
@@ -106,7 +103,6 @@ export const TaggerEditor = ({
   const saveNoteMutation = useSaveSceneNote(breakdownId);
   const getOrCreateElementMutation = useGetOrCreateElement(screenplayId);
   const createBreakdownTagMutation = useCreateBreakdownTag(breakdownId, screenplayId);
-  const { mutateAsync: bulkTagOccurrences } = useCreateBreakdownTagBulk(breakdownId, screenplayId);
   const deleteBreakdownTagMutation = useDeleteBreakdownTag(breakdownId, screenplayId);
 
   // --- Close dropdown when clicking outside ---
@@ -134,41 +130,18 @@ export const TaggerEditor = ({
   // --- Core tagging logic ---
   const tagAllOccurrencesAsync = useCallback(
     async (searchTerm: string, elementId: string, tagId: string) => {
-      if (!sceneContent) return;
-
-      const fullText = sceneContent.nodes
-        .map((n: CustomElement) => n.children.map((c: { text: string }) => c.text).join('\n'))
-        .join('\n');
-
-      const escaped = escapeRegex(searchTerm);
-      const re = new RegExp(`(?<=^|[\\s\\p{P}])${escaped}(?=$|[\\s\\p{P}])`, 'giu');
-
-      const overlapsExisting = (start: number, end: number) =>
-        breakdownTags.some(
-          tag => tag.anchorStart !== null && tag.anchorEnd !== null && start < tag.anchorEnd && end > tag.anchorStart
-        );
-
-      const tags: Array<{ elementId: string; tagId: string; start: number; end: number; text: string; occurrenceIndex: number }> = [];
-      let occurrenceIndex = 1;
-      let m: RegExpExecArray | null;
-
-      while ((m = re.exec(fullText)) !== null) {
-        const index = m.index;
-        const endIndex = index + searchTerm.length;
-        if (overlapsExisting(index, endIndex)) continue;
-        tags.push({ elementId, tagId, start: index, end: endIndex, text: searchTerm, occurrenceIndex });
-        occurrenceIndex++;
-      }
-
-      if (tags.length === 0) return;
-
       try {
-        await bulkTagOccurrences(tags);
-      } catch {
-        // silently skip — partial tagging is acceptable
+        await createBreakdownTagMutation.mutateAsync({
+          elementId,
+          tagId,
+          text: searchTerm,
+          applyToScene: true,
+        });
+      } catch (error) {
+        console.error("Failed to tag occurrences in scene:", error);
       }
     },
-    [sceneContent, breakdownTags, bulkTagOccurrences]
+    [createBreakdownTagMutation]
   );
 
   const autoTagCharacters = async (
@@ -225,14 +198,9 @@ export const TaggerEditor = ({
 
   // --- Dropdown remove handler (edit mode) ---
   const handleDropdownRemove = async () => {
-    try {
-      await Promise.all(editingBreakdownTagIds.map(id => deleteBreakdownTagMutation.mutateAsync(id)));
-      closeSelectionDropdown();
-      window.getSelection()?.removeAllRanges();
-    } catch {
-      setTagError('Failed to remove tag. Please try again.');
-      setTimeout(() => setTagError(null), 3000);
-    }
+    closeSelectionDropdown();
+    window.getSelection()?.removeAllRanges();
+    editingBreakdownTagIds.forEach(id => deleteBreakdownTagMutation.mutate(id));
   };
 
   // --- Dropdown submit handler ---
@@ -255,14 +223,15 @@ export const TaggerEditor = ({
       closeSelectionDropdown();
       window.getSelection()?.removeAllRanges();
 
-      if (tagAllScript) {
-        tagAllOccurrencesAsync(text, selectedCategoryId, result.id);
-      } else if (tagAllScene) {
-        // tag all in current scene only — handled by tagging all occurrences within the current scene
-        tagAllOccurrencesAsync(text, selectedCategoryId, result.id);
-      } else {
-        createBreakdownTagMutation.mutate({ elementId: selectedCategoryId, tagId: result.id, start, end, text });
-      }
+      createBreakdownTagMutation.mutate({
+        elementId: selectedCategoryId,
+        tagId: result.id,
+        start,
+        end,
+        text,
+        applyToScene: tagAllScene,
+        applyToScreenplay: tagAllScript,
+      });
     } catch {
       setTagError('Failed to create tag. Please try again.');
       setTimeout(() => setTagError(null), 3000);
@@ -296,7 +265,6 @@ export const TaggerEditor = ({
           return next;
         })}
         onTagClick={(tag, element) => tagAllOccurrencesAsync(tag.name, element.id, tag.id)}
-        onTagAll={tagAllOccurrencesAsync}
       />
 
       {/* Main content */}
