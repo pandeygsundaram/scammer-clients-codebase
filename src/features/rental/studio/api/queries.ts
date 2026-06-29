@@ -16,6 +16,7 @@ import {
   updateStudio,
   getViewBookings,
   getStates,
+  getEquipmentFields,
 } from ".";
 
 export const useStudiosListAgency = () => {
@@ -117,5 +118,13 @@ export const useViewBookings = () => {
   return useQuery({
     queryKey: ["view-bookings"],
     queryFn: getViewBookings,
+  });
+};
+
+export const useEquipmentFields = (subcategoryId: string) => {
+  return useQuery({
+    queryKey: ["equipment-fields", subcategoryId],
+    queryFn: () => getEquipmentFields(subcategoryId),
+    enabled: !!subcategoryId,
   });
 };

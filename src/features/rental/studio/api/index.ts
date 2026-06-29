@@ -190,3 +190,19 @@ export const getViewBookings = async () => {
 
   return res.data;
 };
+
+export const getEquipmentFields = async (category: string) => {
+  const token = await getAuthToken();
+
+  const res = await axios.get(
+    `${process.env.NEXT_PUBLIC_DJANGO_BASE_URL}/api/rental/equipment-fields/?category=${category}`,
+    {
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+    },
+  );
+
+  return res.data;
+};
