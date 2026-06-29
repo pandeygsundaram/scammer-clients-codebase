@@ -33,7 +33,7 @@ function renderNode(node: ScriptNode, idx: number) {
     case 'scene':
       return (
         <div key={idx} className="flex justify-between font-mono font-bold text-[15px] text-gray-900 mb-3 mt-1">
-          <span>{node.sceneLabel ? `${node.sceneLabel} ${text}` : text}</span>
+          <span>{text}</span>
           {node.sceneLabel && <span>{node.sceneLabel}</span>}
         </div>
       );

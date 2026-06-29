@@ -779,7 +779,7 @@ export async function deleteElement(elementId: string) {
     return { success: true };
   } catch (error) {
     const msg = error instanceof Error ? error.message : String(error);
-    if (!msg.includes('502') && !msg.includes('204') && !msg.includes('No Content') && !msg.toLowerCase().includes('empty')) {
+    if (!msg.includes('204') && !msg.includes('No Content') && !msg.toLowerCase().includes('empty')) {
       throw new Error(`Failed to delete element: ${msg}`);
     }
     return { success: true };

@@ -7,7 +7,6 @@ import {
   useCreateElementCategory,
   useGetOrCreateElement,
   useCreateBreakdownTag,
-  useDeleteBreakdownTag,
   useDeleteElement,
   useUpdateElement,
   breakdownKeys,
@@ -74,7 +73,6 @@ export const TaggerSidebar = ({
   const createCategoryMutation = useCreateElementCategory(screenplayId);
   const getOrCreateElementMutation = useGetOrCreateElement(screenplayId);
   const createBreakdownTagMutation = useCreateBreakdownTag(breakdownId, screenplayId);
-  const deleteBreakdownTagMutation = useDeleteBreakdownTag(breakdownId, screenplayId);
   const deleteElementMutation = useDeleteElement(screenplayId);
   const updateElementMutation = useUpdateElement(screenplayId);
 
@@ -120,16 +118,13 @@ export const TaggerSidebar = ({
     setRemoveSceneDialog(null);
     try {
       const tagsToDelete = breakdownTags.filter(t => t.tagId === tagId);
-      console.log('[RemoveFromScene] tags to delete:', tagsToDelete);
       // Call server action directly per tag (not the shared mutation) to avoid React Query cancelling parallel calls
       const results = await Promise.allSettled(tagsToDelete.map(t => deleteBreakdownTag(t.id)));
-      console.log('[RemoveFromScene] results:', results);
+      await queryClient.invalidateQueries({ queryKey: breakdownKeys.breakdownTags(breakdownId, screenplayId) });
       const failed = results.filter(r => r.status === 'rejected');
-      if (failed.length > 0) {
-        console.error('[RemoveFromScene] some failed:', failed);
+      if (failed.length === tagsToDelete.length) {
         showToast('Failed to remove from scene. Please try again.');
       }
-      queryClient.invalidateQueries({ queryKey: breakdownKeys.breakdownTags(breakdownId, screenplayId) });
     } catch (err) {
       console.error('[RemoveFromScene] catch error:', err);
       showToast('Failed to remove from scene. Please try again.');
@@ -144,9 +139,7 @@ export const TaggerSidebar = ({
     setDeleting(true);
     setRemoveAllDialog(null);
     try {
-      console.log('[RemoveFromScript] deleting element tagId:', tagId);
-      const result = await deleteElementMutation.mutateAsync(tagId);
-      console.log('[RemoveFromScript] result:', result);
+      await deleteElementMutation.mutateAsync(tagId);
     } catch (err) {
       console.error('[RemoveFromScript] catch error:', err);
       showToast('Failed to remove element. Please try again.');

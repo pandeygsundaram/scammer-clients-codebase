@@ -10,6 +10,8 @@ import { resolveProjectColor } from '@/lib/constants/projectColors';
 import { IoLocation, IoPeople, IoTrash } from 'react-icons/io5';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { VisuallyHidden } from '@radix-ui/react-visually-hidden';
 import { Search, X, Plus, MoreHorizontal, MoreVertical, Printer, Download, Settings, FileText, FilePlus, Pencil, Copy, Layers, Slash, Eye, RefreshCw, StickyNote } from 'lucide-react';
 import AssignLocationModal from './AssignLocationModal';
 import WriteSceneModal from './WriteSceneModal';
@@ -157,8 +159,7 @@ export default function BreakdownTable({ rows, movieId, omittedFilter = 'all', s
 
   const [filterMenuOpen, setFilterMenuOpen] = useState(false);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
-  const [searchOpen, setSearchOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
+const [searchQuery, setSearchQuery] = useState('');
   const [rowMenuId, setRowMenuId] = useState<string | null>(null);
   const [rowMenuPos, setRowMenuPos] = useState<{ top: number; left: number }>({ top: 0, left: 0 });
   const rowMenuRef = useRef<HTMLDivElement>(null);
@@ -724,7 +725,7 @@ export default function BreakdownTable({ rows, movieId, omittedFilter = 'all', s
 
             <div className="flex items-center gap-2">
               <button onClick={() => setSyncModalOpen(true)}
-                className="bg-blue-500 text-white px-4 py-0.5 rounded-xl flex items-center gap-2 hover:bg-blue-400 cursor-pointer trainsition-all duration-200"
+                className="bg-blue-500 text-white px-4 py-0.5 rounded-xl flex items-center gap-2 hover:bg-blue-400 cursor-pointer transition-all duration-200"
               >
                 <span className="font-semibold text-sm">Sync Project</span>
                 <div className="m-1 bg-[#458df9c5] rounded-xl w-10 h-10 flex items-center justify-center text-lg font-bold">
@@ -1145,78 +1146,73 @@ export default function BreakdownTable({ rows, movieId, omittedFilter = 'all', s
       )}
 
       {/* Sync Project Modal */}
-      {syncModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center">
-          <div className="absolute inset-0 bg-black/40" onClick={() => setSyncModalOpen(false)} />
-          <div className="relative bg-white rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden">
-            <button onClick={() => setSyncModalOpen(false)} className="absolute top-4 right-4 p-1 rounded hover:bg-gray-100 text-gray-400">
-              <X className="w-4 h-4" />
-            </button>
-            <div className="px-6 pt-6 pb-4">
-              <h2 className="text-xl font-bold flex items-center gap-2.5 text-gray-900">
-                <Image src="/s1.svg" alt="" width={20} height={20} />
-                {(() => {
-                  const sel = syncScreenplays?.find(sp => sp.id === syncSelectedId);
-                  return sel ? `Confirm "${sel.title}"` : 'Sync Project Script';
-                })()}
-              </h2>
-              <p className="mt-2 text-sm text-gray-500 leading-relaxed">Select a screenplay version to sync with this breakdown. Existing scenes will be updated.</p>
-            </div>
-            <div className="px-6 pb-2">
-              <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-3">Select Version</p>
-              {syncScreenplays === null && <div className="text-sm text-gray-400 py-4 text-center">Loading…</div>}
-              {syncScreenplays && syncScreenplays.length === 0 && <div className="text-sm text-gray-400 py-4 text-center">No screenplays found.</div>}
-              {syncScreenplays && syncScreenplays.length > 0 && (
-                <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
-                  {syncScreenplays.map((sp) => {
-                    const isSelected = syncSelectedId === sp.id;
-                    const date = sp.updated_at || sp.created_at;
-                    const formatted = (() => {
-                      if (!date) return '';
-                      const d = new Date(date);
-                      const datePart = d.toLocaleString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
-                      const timePart = d.toLocaleString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true }).replace(' ', '');
-                      return `Edited ${datePart} at ${timePart}`;
-                    })();
-                    const version = sp.version ?? 1;
-                    const projectColor = resolveProjectColor(sp.color);
-                    return (
-                      <div
-                        key={sp.id}
-                        onClick={() => setSyncSelectedId(sp.id)}
-                        className={`flex items-center gap-3 px-4 py-3 rounded-xl cursor-pointer border transition-all ${isSelected ? 'border-blue-100 bg-blue-50' : 'border-transparent hover:bg-gray-50'}`}
-                      >
-                        <div className="w-1 h-10 rounded-full shrink-0 -ml-1" style={{ backgroundColor: projectColor }} />
-                        <div className={`text-[11px] font-bold px-2 py-1 rounded-lg shrink-0 ${isSelected ? 'bg-blue-100 text-blue-600' : 'bg-gray-100 text-gray-500'}`}>V{version}</div>
-                        <div className="flex-1 min-w-0">
-                          <p className={`text-sm truncate ${isSelected ? 'font-bold text-gray-900' : 'font-medium text-gray-700'}`}>{sp.title}</p>
-                          <p className="text-[12px] font-medium text-gray-400 mt-0.5">{formatted}</p>
-                        </div>
-                        {isSelected && (
-                          <svg className="w-5 h-5 text-blue-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <circle cx="12" cy="12" r="10" strokeWidth="2" />
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4" />
-                          </svg>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-            <div className="px-6 py-4 flex justify-end gap-3 border-t border-gray-100 mt-2">
-              <button onClick={() => setSyncModalOpen(false)} className="px-5 py-2 text-sm font-medium border border-gray-200 rounded-xl hover:bg-gray-50 text-gray-600 transition-colors">Cancel</button>
-              <button
-                onClick={handleSyncConfirm}
-                disabled={syncing || !syncSelectedId}
-                className="px-6 py-2 text-sm font-semibold bg-blue-500 text-white rounded-xl hover:bg-blue-600 transition-colors disabled:opacity-50"
-              >
-                {syncing ? 'Syncing…' : 'Confirm'}
-              </button>
-            </div>
+      <Dialog open={syncModalOpen} onOpenChange={setSyncModalOpen}>
+        <DialogContent className="max-w-lg rounded-2xl overflow-hidden p-0">
+          <VisuallyHidden><DialogTitle>Sync Project Script</DialogTitle></VisuallyHidden>
+          <div className="px-6 pt-6 pb-4">
+            <h2 className="text-xl font-bold flex items-center gap-2.5 text-gray-900">
+              <Image src="/s1.svg" alt="" width={20} height={20} />
+              {(() => {
+                const sel = syncScreenplays?.find(sp => sp.id === syncSelectedId);
+                return sel ? `Confirm "${sel.title}"` : 'Sync Project Script';
+              })()}
+            </h2>
+            <p className="mt-2 text-sm text-gray-500 leading-relaxed">Select a screenplay version to sync with this breakdown. Existing scenes will be updated.</p>
           </div>
-        </div>
-      )}
+          <div className="px-6 pb-2">
+            <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-3">Select Version</p>
+            {syncScreenplays === null && <div className="text-sm text-gray-400 py-4 text-center">Loading…</div>}
+            {syncScreenplays && syncScreenplays.length === 0 && <div className="text-sm text-gray-400 py-4 text-center">No screenplays found.</div>}
+            {syncScreenplays && syncScreenplays.length > 0 && (
+              <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
+                {syncScreenplays.map((sp) => {
+                  const isSelected = syncSelectedId === sp.id;
+                  const date = sp.updated_at || sp.created_at;
+                  const formatted = (() => {
+                    if (!date) return '';
+                    const d = new Date(date);
+                    const datePart = d.toLocaleString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+                    const timePart = d.toLocaleString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true }).replace(' ', '');
+                    return `Edited ${datePart} at ${timePart}`;
+                  })();
+                  const version = sp.version ?? 1;
+                  const projectColor = resolveProjectColor(sp.color);
+                  return (
+                    <div
+                      key={sp.id}
+                      onClick={() => setSyncSelectedId(sp.id)}
+                      className={`flex items-center gap-3 px-4 py-3 rounded-xl cursor-pointer border transition-all ${isSelected ? 'border-blue-100 bg-blue-50' : 'border-transparent hover:bg-gray-50'}`}
+                    >
+                      <div className="w-1 h-10 rounded-full shrink-0 -ml-1" style={{ backgroundColor: projectColor }} />
+                      <div className={`text-[11px] font-bold px-2 py-1 rounded-lg shrink-0 ${isSelected ? 'bg-blue-100 text-blue-600' : 'bg-gray-100 text-gray-500'}`}>V{version}</div>
+                      <div className="flex-1 min-w-0">
+                        <p className={`text-sm truncate ${isSelected ? 'font-bold text-gray-900' : 'font-medium text-gray-700'}`}>{sp.title}</p>
+                        <p className="text-[12px] font-medium text-gray-400 mt-0.5">{formatted}</p>
+                      </div>
+                      {isSelected && (
+                        <svg className="w-5 h-5 text-blue-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <circle cx="12" cy="12" r="10" strokeWidth="2" />
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4" />
+                        </svg>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+          <div className="px-6 py-4 flex justify-end gap-3 border-t border-gray-100 mt-2">
+            <button onClick={() => setSyncModalOpen(false)} className="px-5 py-2 text-sm font-medium border border-gray-200 rounded-xl hover:bg-gray-50 text-gray-600 transition-colors">Cancel</button>
+            <button
+              onClick={handleSyncConfirm}
+              disabled={syncing || !syncSelectedId}
+              className="px-6 py-2 text-sm font-semibold bg-blue-500 text-white rounded-xl hover:bg-blue-600 transition-colors disabled:opacity-50"
+            >
+              {syncing ? 'Syncing…' : 'Confirm'}
+            </button>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {toast.visible && (
         <div className="fixed bottom-6 right-6 z-[70] animate-in slide-in-from-bottom-4">

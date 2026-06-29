@@ -23,7 +23,6 @@ interface LinkPersonModalProps {
   people: PersonItem[];
   selectedId?: string | null;
   onSelect: (person: PersonItem) => void;
-  onRemove: () => void;
   onConfirm: (person: PersonItem) => void;
   onUnlink?: () => void;
   onClose: (didUnlink?: boolean) => void;
@@ -57,7 +56,6 @@ export function LinkPersonModal({
   people,
   selectedId,
   onSelect,
-  onRemove,
   onConfirm,
   onUnlink,
   onClose,
