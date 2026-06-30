@@ -17,6 +17,7 @@ import {
   getViewBookings,
   getStates,
   getEquipmentFields,
+  getRentalServiceFields,
 } from ".";
 
 export const useStudiosListAgency = () => {
@@ -126,5 +127,13 @@ export const useEquipmentFields = (subcategoryId: string) => {
     queryKey: ["equipment-fields", subcategoryId],
     queryFn: () => getEquipmentFields(subcategoryId),
     enabled: !!subcategoryId,
+  });
+};
+
+export const useRentalServiceFields = (categoryCode: string) => {
+  return useQuery({
+    queryKey: ["rental-service-fields", categoryCode],
+    queryFn: () => getRentalServiceFields(categoryCode),
+    enabled: !!categoryCode,
   });
 };

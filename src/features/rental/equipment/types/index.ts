@@ -64,4 +64,5 @@ export interface EquipmentForm {
   ratePerOperator?: string;
   totalOperatorAmount?: string;
   volumeDiscounts?: { id: string; days: string; discount: string }[];
+  images?: { id: string; name: string; url: string; file?: File }[];
 }

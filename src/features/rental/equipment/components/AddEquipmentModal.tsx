@@ -10,9 +10,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import Modal from "@/components/ui/Modal";
-import { useRentalCategories, useEquipmentFields } from "@/features/rental/studio/api/queries";
+import { useRentalCategories, useEquipmentFields, useRentalServiceFields } from "@/features/rental/studio/api/queries";
 import { EquipmentCategory, EquipmentForm, EquipmentCondition } from "../types";
 import { cn } from "@/lib/utils";
+import { toast } from "react-hot-toast";
 import {
   Select,
   SelectContent,
@@ -137,12 +138,94 @@ export const AddEquipmentModal = ({ open, onClose, onSave }: AddEquipmentModalPr
   const [customKitCategories, setCustomKitCategories] = useState<string[]>([]);
   const [newCategoryInput, setNewCategoryInput] = useState("");
   const [showAddCategoryInput, setShowAddCategoryInput] = useState(false);
+  const [customGroupItems, setCustomGroupItems] = useState<Record<string, string[]>>({});
+
+  // Photo gallery state
+  const [photos, setPhotos] = useState<{ id: string; name: string; url: string; file: File }[]>([]);
+
+  const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    const remainingSlots = 10 - photos.length;
+
+    if (remainingSlots <= 0) {
+      toast.error("Gallery is full - limit is 10 photos.");
+      return;
+    }
+
+    if (files.length > remainingSlots) {
+      toast.error(`${files.length - remainingSlots} image(s) skipped - gallery is limited to 10 photos.`);
+    }
+
+    const allowedFiles = files.slice(0, remainingSlots);
+
+    const newPhotos = allowedFiles.map((file) => ({
+      id: crypto.randomUUID(),
+      name: file.name,
+      url: URL.createObjectURL(file),
+      file,
+    }));
+
+    setPhotos((prev) => [...prev, ...newPhotos]);
+  };
+
+  useEffect(() => {
+    setForm((prev) => ({ ...prev, images: photos }));
+  }, [photos]);
+
+  const handleAddKitItem = (groupId: string, itemName: string, matchedPredefinedItem?: any) => {
+    if (matchedPredefinedItem) {
+      setForm((prev) => {
+        const kitIds = prev.kitIds || [];
+        if (kitIds.includes(matchedPredefinedItem.id)) return prev;
+        return {
+          ...prev,
+          kitIds: [...kitIds, matchedPredefinedItem.id],
+        };
+      });
+    } else {
+      setCustomGroupItems((prev) => ({
+        ...prev,
+        [groupId]: [...(prev[groupId] || []).filter(name => name.toLowerCase() !== itemName.toLowerCase()), itemName],
+      }));
+      setForm((prev) => {
+        const kitList = prev.kitList || [];
+        if (kitList.includes(itemName)) return prev;
+        return {
+          ...prev,
+          kitList: [...kitList, itemName],
+        };
+      });
+    }
+  };
+
+  const handleRemoveKitItem = (groupId: string, itemName: string, isPredefined: boolean, itemId?: string) => {
+    if (isPredefined && itemId) {
+      setForm((prev) => ({
+        ...prev,
+        kitIds: (prev.kitIds || []).filter((id) => id !== itemId),
+      }));
+    } else {
+      setCustomGroupItems((prev) => ({
+        ...prev,
+        [groupId]: (prev[groupId] || []).filter((name) => name !== itemName),
+      }));
+      setForm((prev) => ({
+        ...prev,
+        kitList: (prev.kitList || []).filter((name) => name !== itemName),
+      }));
+    }
+  };
 
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const selectedCategory = categories.find((c) => c.id === form.categoryId);
+  const selectedSubcategory = selectedCategory?.children?.find((sc) => sc.id === form.subcategoryId);
+  const subcategoryCode = selectedSubcategory?.code || "";
 
   // Fetch dynamic fields based on active subcategory ID
   const { data: fieldsData, isLoading: isFieldsLoading } = useEquipmentFields(form.subcategoryId);
+
+  // Fetch dynamic pricing service fields
+  const { data: serviceFieldsData, isLoading: isServiceFieldsLoading } = useRentalServiceFields(subcategoryCode);
 
   // Sync category ID in form once loaded
   useEffect(() => {
@@ -240,6 +323,9 @@ export const AddEquipmentModal = ({ open, onClose, onSave }: AddEquipmentModalPr
   if (!open) return null;
 
   const visibleBrands = fieldsData?.brands || [];
+
+  const shiftDurationNum = (form.dailyRateShift || "").replace("hrs", "").trim();
+  const shiftLabel = shiftDurationNum ? `${shiftDurationNum} Hrs Call sheet` : "Call sheet";
 
   return (
     <Modal onClose={onClose}>
@@ -826,17 +912,17 @@ export const AddEquipmentModal = ({ open, onClose, onSave }: AddEquipmentModalPr
                       </div>
 
                       {/* Display Kit Categories dynamically */}
-                      {fieldsData?.kit && fieldsData.kit.length > 0 ? (
+                      {((fieldsData?.kit && fieldsData.kit.length > 0) || customKitCategories.length > 0) ? (
                         <div className="space-y-4">
-                          {fieldsData.kit.map((group: any) => {
+                          {/* Predefined Categories */}
+                          {(fieldsData?.kit || []).map((group: any) => {
                             const groupCustomInput = kitInputs[group.id] || "";
                             
-                            // Find checked items for this category
-                            const selectedItems = group.items?.filter((item: any) => 
-                              form.kitIds?.includes(item.id) || form.kitList?.includes(item.name)
+                            const selectedPredefined = group.items?.filter((item: any) => 
+                              form.kitIds?.includes(item.id)
                             ) || [];
-                            
-                            const addedCount = selectedItems.length;
+                            const selectedCustom = customGroupItems[group.id] || [];
+                            const addedCount = selectedPredefined.length + selectedCustom.length;
 
                             return (
                               <div key={group.id} className="p-[17px] border border-[#E4E4E7] bg-white shadow-[0_1px_3px_rgba(0,0,0,0.05),0_1px_2px_-1px_rgba(0,0,0,0.05)] rounded-[14px] space-y-3">
@@ -852,20 +938,27 @@ export const AddEquipmentModal = ({ open, onClose, onSave }: AddEquipmentModalPr
                                 {/* Active tags displays */}
                                 {addedCount > 0 && (
                                   <div className="flex flex-wrap gap-2 p-[11px] bg-[#FAFAFA] border border-[#F4F4F5] rounded-[10px]">
-                                    {selectedItems.map((item: any) => (
+                                    {selectedPredefined.map((item: any) => (
                                       <div key={item.id} className="relative bg-white border border-[#D4D4D8] rounded-[10px] px-[11px] py-[5.5px] h-7 flex items-center gap-1.5 text-[12px] font-medium text-[#3F3F47] animate-in zoom-in-95">
                                         <Check className="h-3 w-3 text-[#71717B]" />
                                         <span>{item.name}</span>
                                         <button
                                           type="button"
                                           className="text-[#9F9FA9] hover:text-[#52525C] transition-colors"
-                                          onClick={() => {
-                                            setForm((prev) => ({
-                                              ...prev,
-                                              kitIds: (prev.kitIds || []).filter((id) => id !== item.id),
-                                              kitList: (prev.kitList || []).filter((name) => name !== item.name),
-                                            }));
-                                          }}
+                                          onClick={() => handleRemoveKitItem(group.id, item.name, true, item.id)}
+                                        >
+                                          <X className="h-3 w-3 stroke-[2.5]" />
+                                        </button>
+                                      </div>
+                                    ))}
+                                    {selectedCustom.map((itemStr) => (
+                                      <div key={itemStr} className="relative bg-white border border-[#D4D4D8] rounded-[10px] px-[11px] py-[5.5px] h-7 flex items-center gap-1.5 text-[12px] font-medium text-[#3F3F47] animate-in zoom-in-95">
+                                        <Check className="h-3 w-3 text-[#71717B]" />
+                                        <span>{itemStr}</span>
+                                        <button
+                                          type="button"
+                                          className="text-[#9F9FA9] hover:text-[#52525C] transition-colors"
+                                          onClick={() => handleRemoveKitItem(group.id, itemStr, false)}
                                         >
                                           <X className="h-3 w-3 stroke-[2.5]" />
                                         </button>
@@ -889,19 +982,7 @@ export const AddEquipmentModal = ({ open, onClose, onSave }: AddEquipmentModalPr
                                         e.preventDefault();
                                         const customItemName = groupCustomInput.trim();
                                         const matchedItem = group.items?.find((item: any) => item.name.toLowerCase() === customItemName.toLowerCase());
-                                        
-                                        setForm((prev) => {
-                                          const kitList = prev.kitList || [];
-                                          const kitIds = prev.kitIds || [];
-                                          if (kitList.includes(customItemName) || (matchedItem && kitIds.includes(matchedItem.id))) {
-                                            return prev;
-                                          }
-                                          return {
-                                            ...prev,
-                                            kitList: [...kitList, customItemName],
-                                            ...(matchedItem && { kitIds: [...kitIds, matchedItem.id] }),
-                                          };
-                                        });
+                                        handleAddKitItem(group.id, customItemName, matchedItem);
                                         setKitInputs({ ...kitInputs, [group.id]: "" });
                                       }
                                     }}
@@ -913,19 +994,7 @@ export const AddEquipmentModal = ({ open, onClose, onSave }: AddEquipmentModalPr
                                       if (groupCustomInput.trim()) {
                                         const customItemName = groupCustomInput.trim();
                                         const matchedItem = group.items?.find((item: any) => item.name.toLowerCase() === customItemName.toLowerCase());
-                                        
-                                        setForm((prev) => {
-                                          const kitList = prev.kitList || [];
-                                          const kitIds = prev.kitIds || [];
-                                          if (kitList.includes(customItemName) || (matchedItem && kitIds.includes(matchedItem.id))) {
-                                            return prev;
-                                          }
-                                          return {
-                                            ...prev,
-                                            kitList: [...kitList, customItemName],
-                                            ...(matchedItem && { kitIds: [...kitIds, matchedItem.id] }),
-                                          };
-                                        });
+                                        handleAddKitItem(group.id, customItemName, matchedItem);
                                         setKitInputs({ ...kitInputs, [group.id]: "" });
                                       }
                                     }}
@@ -951,7 +1020,7 @@ export const AddEquipmentModal = ({ open, onClose, onSave }: AddEquipmentModalPr
                                   </div>
                                   <div className="flex flex-wrap gap-2">
                                     {group.items?.map((item: any) => {
-                                      const isSelected = form.kitIds?.includes(item.id) || form.kitList?.includes(item.name);
+                                      const isSelected = form.kitIds?.includes(item.id) || form.kitList?.includes(item.name) || (customGroupItems[group.id] || []).includes(item.name);
                                       return (
                                         <button
                                           key={item.id}
@@ -975,6 +1044,105 @@ export const AddEquipmentModal = ({ open, onClose, onSave }: AddEquipmentModalPr
                                       );
                                     })}
                                   </div>
+                                </div>
+                              </div>
+                            );
+                          })}
+
+                          {/* Custom Categories */}
+                          {customKitCategories.map((catName) => {
+                            const groupCustomInput = kitInputs[catName] || "";
+                            const selectedCustom = customGroupItems[catName] || [];
+                            const addedCount = selectedCustom.length;
+
+                            return (
+                              <div key={catName} className="p-[17px] border border-[#E4E4E7] bg-white shadow-[0_1px_3px_rgba(0,0,0,0.05),0_1px_2px_-1px_rgba(0,0,0,0.05)] rounded-[14px] space-y-3">
+                                <div className="flex items-center justify-between">
+                                  <div className="flex items-center gap-2">
+                                    <h4 className="text-[13px] font-semibold text-[#27272A]">{catName}</h4>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setCustomKitCategories((prev) => prev.filter((name) => name !== catName));
+                                        setCustomGroupItems((prev) => {
+                                          const next = { ...prev };
+                                          delete next[catName];
+                                          return next;
+                                        });
+                                        setForm((prev) => ({
+                                          ...prev,
+                                          kitList: (prev.kitList || []).filter((name) => !selectedCustom.includes(name)),
+                                        }));
+                                      }}
+                                      className="text-zinc-400 hover:text-red-500 transition-colors p-0.5 rounded"
+                                    >
+                                      <Trash2 className="h-3.5 w-3.5" />
+                                    </button>
+                                  </div>
+                                  {addedCount > 0 && (
+                                    <span className="text-[10px] font-semibold bg-[#F4F4F5] border border-[#E4E4E7] text-[#52525C] px-2.5 py-0.5 rounded-full shrink-0">
+                                      {addedCount} added
+                                    </span>
+                                  )}
+                                </div>
+
+                                {/* Active tags displays */}
+                                {addedCount > 0 && (
+                                  <div className="flex flex-wrap gap-2 p-[11px] bg-[#FAFAFA] border border-[#F4F4F5] rounded-[10px]">
+                                    {selectedCustom.map((itemStr) => (
+                                      <div key={itemStr} className="relative bg-white border border-[#D4D4D8] rounded-[10px] px-[11px] py-[5.5px] h-7 flex items-center gap-1.5 text-[12px] font-medium text-[#3F3F47] animate-in zoom-in-95">
+                                        <Check className="h-3 w-3 text-[#71717B]" />
+                                        <span>{itemStr}</span>
+                                        <button
+                                          type="button"
+                                          className="text-[#9F9FA9] hover:text-[#52525C] transition-colors"
+                                          onClick={() => handleRemoveKitItem(catName, itemStr, false)}
+                                        >
+                                          <X className="h-3 w-3 stroke-[2.5]" />
+                                        </button>
+                                      </div>
+                                    ))}
+                                  </div>
+                                )}
+
+                                {/* Input query text add row */}
+                                <div className="flex items-center p-[8px] gap-2 h-[46px] bg-[#FAFAFA]/50 border border-[#E4E4E7] rounded-[10px]">
+                                  <div className="flex items-center justify-center w-6 h-6 bg-[#F4F4F5] border border-transparent rounded-[8px] text-zinc-500 shrink-0">
+                                    <Plus className="w-3 h-3 text-[#71717B]" />
+                                  </div>
+                                  <input
+                                    type="text"
+                                    placeholder="Type item name and press Enter..."
+                                    value={groupCustomInput}
+                                    onChange={(e) => setKitInputs({ ...kitInputs, [catName]: e.target.value })}
+                                    onKeyDown={(e) => {
+                                      if (e.key === "Enter" && groupCustomInput.trim()) {
+                                        e.preventDefault();
+                                        handleAddKitItem(catName, groupCustomInput.trim());
+                                        setKitInputs({ ...kitInputs, [catName]: "" });
+                                      }
+                                    }}
+                                    className="flex-1 h-7 px-2 text-[12px] bg-white border border-[#E4E4E7] shadow-[0_1px_3px_rgba(0,0,0,0.05)] rounded-md placeholder-[#71717B] text-[#18181B] focus:border-[#007FFF] outline-none"
+                                  />
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      if (groupCustomInput.trim()) {
+                                        handleAddKitItem(catName, groupCustomInput.trim());
+                                        setKitInputs({ ...kitInputs, [catName]: "" });
+                                      }
+                                    }}
+                                    className="flex items-center justify-center gap-1.5 h-7 px-3 bg-[#EFF6FF] border border-[#8EC5FF] text-[#1447E6] text-[12px] font-medium rounded-[10px] hover:bg-blue-100/55 transition-all shrink-0 w-auto"
+                                  >
+                                    ✓ Add
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setKitInputs({ ...kitInputs, [catName]: "" })}
+                                    className="flex items-center justify-center h-7 w-auto px-2 bg-[#FEF2F2] border border-[#FFC9C9] text-[#FB2C36] rounded-[10px] hover:bg-red-100/50 transition-all shrink-0"
+                                  >
+                                    <X className="h-3.5 w-3.5" />
+                                  </button>
                                 </div>
                               </div>
                             );
@@ -1030,37 +1198,86 @@ export const AddEquipmentModal = ({ open, onClose, onSave }: AddEquipmentModalPr
                       </div>
                     </div>
                   )}
-
                   {/* ── Media & Free Inclusions tab ── */}
                   {activeBottomTab === "inclusions" && (
                     <div className="space-y-5">
-                      
                       {/* Section 1: Media & Photos */}
                       <div className="p-5 border border-zinc-100 rounded-2xl bg-white space-y-5">
-                        <div className="flex items-start gap-3">
-                          <div className="h-8 w-8 rounded-lg bg-sky-50 flex items-center justify-center">
-                            <ImageIcon className="h-4 w-4 text-[#007FFF]" />
-                          </div>
-                          <div>
-                            <h3 className="text-[15px] font-bold text-zinc-800">Media & Photos</h3>
-                            <p className="text-[12px] text-zinc-400 mt-0.5">Upload images of your generator set</p>
+                        <div className="flex items-start justify-between">
+                          <div className="flex items-start gap-3">
+                            <div className="h-8 w-8 rounded-lg bg-sky-50 flex items-center justify-center">
+                              <ImageIcon className="h-4 w-4 text-[#007FFF]" />
+                            </div>
+                            <div>
+                              <h3 className="text-[15px] font-bold text-zinc-800">Media & Photos</h3>
+                              <p className="text-[12px] text-zinc-400 mt-0.5">Upload images of your generator set</p>
+                            </div>
                           </div>
                         </div>
 
-                        {/* Drag and Drop Card area */}
-                        <div className="border border-dashed border-zinc-250 bg-zinc-50/40 rounded-2xl p-8 flex flex-col items-center justify-center text-center cursor-pointer hover:bg-zinc-50/70 transition-all select-none">
-                          <div className="h-11 w-11 bg-white border border-zinc-150 rounded-xl flex items-center justify-center shadow-sm mb-3">
-                            <Upload className="h-5 w-5 text-zinc-400" />
+                        {/* File input uploader trigger */}
+                        <input
+                          id="gallery-upload"
+                          type="file"
+                          multiple
+                          accept="image/*"
+                          onChange={handlePhotoUpload}
+                          className="hidden"
+                          disabled={photos.length >= 10}
+                        />
+
+                        <button
+                          type="button"
+                          disabled={photos.length >= 10}
+                          onClick={() => document.getElementById("gallery-upload")?.click()}
+                          className={cn(
+                            "border border-dashed border-[#D4D4D8] bg-white rounded-2xl p-8 flex flex-col items-center justify-center text-center cursor-pointer hover:bg-zinc-50/70 hover:border-zinc-400 transition-all select-none w-full",
+                            photos.length >= 10 ? "opacity-50 cursor-not-allowed pointer-events-none" : ""
+                          )}
+                        >
+                          <div className="h-8 w-8 bg-[#F4F4F5] border border-transparent rounded-[10px] flex items-center justify-center mb-3">
+                            <Upload className="h-4 w-4 text-[#71717B]" />
                           </div>
-                          <span className="text-[13px] font-bold text-zinc-700">Click or drag photos to upload</span>
-                          <span className="text-[11px] text-zinc-400 mt-1">JPG, PNG, WebP — max 10 photos • Recommended 1200×800px</span>
-                        </div>
+                          <span className="text-[13px] font-bold text-[#27272A]">Click or drag photos to upload</span>
+                          <span className="text-[11px] text-[#71717B] mt-1">JPG, PNG, WebP — max 10 photos • Recommended 1200×800px</span>
+                        </button>
+
+                        {/* Thumbnail gallery grid */}
+                        {photos.length > 0 && (
+                          <div className="grid grid-cols-4 gap-3 mt-4 animate-in fade-in duration-200">
+                            {photos.map((photo) => (
+                              <div
+                                key={photo.id}
+                                className="relative group/photo rounded-lg overflow-hidden border border-zinc-200 bg-white"
+                              >
+                                <img
+                                  src={photo.url}
+                                  alt={photo.name}
+                                  className="w-full h-24 object-cover"
+                                />
+
+                                <div className="absolute inset-0 bg-black/0 group-hover/photo:bg-black/30 transition-all flex items-center justify-center">
+                                  <button
+                                    type="button"
+                                    onClick={() => setPhotos((prev) => prev.filter((x) => x.id !== photo.id))}
+                                    className="opacity-0 group-hover/photo:opacity-100 h-7 w-7 rounded-full bg-white/90 flex items-center justify-center transition-opacity hover:bg-red-50"
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5 text-red-500" />
+                                  </button>
+                                </div>
+
+                                <p className="text-[10px] text-zinc-500 px-2 py-1 truncate">
+                                  {photo.name}
+                                </p>
+                              </div>
+                            ))}
+                          </div>
+                        )}
 
                         {/* Photo tips message */}
-                        <div className="p-3 bg-zinc-50/60 rounded-xl border border-zinc-150/60 flex items-start gap-2.5">
-                          <Info className="h-4 w-4 text-zinc-500 shrink-0 mt-0.5" />
-                          <p className="text-[12px] text-zinc-500 leading-relaxed">
-                            <strong className="text-zinc-700">Photo tips:</strong> Include front, rear, control panel, nameplate, and connection points. The cover photo appears on listing cards and search results.
+                        <div className="p-[15px] bg-[#FAFAFA] rounded-[10px] border border-[#F4F4F5]">
+                          <p className="text-[12px] text-[#71717B] leading-relaxed">
+                            <strong className="text-[#27272A] font-semibold">Photo tips:</strong> Include front, rear, control panel, nameplate, and connection points. The cover photo appears on listing cards and search results.
                           </p>
                         </div>
                       </div>
@@ -1268,107 +1485,301 @@ export const AddEquipmentModal = ({ open, onClose, onSave }: AddEquipmentModalPr
                         </div>
 
                         <div className="grid grid-cols-2 gap-5">
-                          {/* Daily Rate Input */}
-                          <div className="p-4 border border-zinc-100 bg-white rounded-xl space-y-3 shadow-sm">
-                            <div className="flex flex-col gap-0.5">
-                              <div className="flex items-center gap-1">
-                                <span className="text-[12.5px] font-bold text-zinc-700">Daily Rate <span className="text-[#FF6600] font-semibold">(12 Hrs Call sheet)</span> <span className="text-red-500">*</span></span>
-                              </div>
-                              <span className="text-[11px] text-zinc-400">Per day charge</span>
+                          {isServiceFieldsLoading ? (
+                            <div className="col-span-2 py-10 flex flex-col items-center justify-center gap-2">
+                              <div className="h-5 w-5 border-2 border-[#007FFF] border-t-transparent animate-spin rounded-full" />
+                              <span className="text-[12px] text-zinc-400">Loading pricing models...</span>
                             </div>
-                            
-                            <div className="relative">
-                              <span className="absolute left-3 top-3 text-[13px] font-bold text-zinc-450">₹</span>
-                              <input
-                                type="number"
-                                placeholder="0"
-                                value={form.ratePerDay}
-                                onChange={(e) => handleInputChange("ratePerDay", e.target.value)}
-                                className="pl-6 pr-12 w-full h-10 text-[13px] border border-zinc-200 rounded-lg bg-white placeholder-zinc-300 focus:border-[#007FFF] outline-none"
-                              />
-                              <span className="absolute right-3 top-3 text-[11px] font-semibold text-zinc-400">/ day</span>
-                            </div>
+                          ) : (() => {
+                            const commercialRatesResult = serviceFieldsData?.data?.results?.find((r: any) => r.code === "commercial_rate");
+                            const rateTypes = commercialRatesResult?.rate_type || [];
+                            const hasServiceRates = rateTypes.length > 0;
 
-                            {/* Shift duration button group */}
-                            <div className="space-y-1.5 pt-1">
-                              <span className="text-[10px] font-bold text-zinc-400 tracking-wider">Shift Duration (Hours)</span>
-                              <div className="flex gap-1.5">
-                                {["8hrs", "12hrs", "24hrs"].map((shift) => {
-                                  const isSelected = form.dailyRateShift === shift;
-                                  return (
-                                    <button
-                                      key={shift}
-                                      type="button"
-                                      onClick={() => handleInputChange("dailyRateShift", shift)}
-                                      className={cn(
-                                        "px-3 py-1 text-[11px] font-semibold border rounded-lg transition-all",
-                                        isSelected
-                                          ? "bg-sky-50 text-[#007FFF] border-[#007FFF]"
-                                          : "bg-white text-zinc-400 border-zinc-200 hover:bg-zinc-50"
-                                      )}
-                                    >
-                                      {shift}
-                                    </button>
-                                  );
-                                })}
-                                <button type="button" className="px-3 py-1 text-[11px] font-semibold border border-dashed border-zinc-200 text-zinc-400 bg-white rounded-lg">
-                                  + Custom
-                                </button>
-                              </div>
-                              <p className="text-[10px] text-zinc-400 mt-1">Standard working hours per shooting day</p>
-                            </div>
-                          </div>
+                            if (!hasServiceRates) {
+                              // Default static fallbacks if API results are empty
+                              return (
+                                <>
+                                  {/* Daily Rate Input */}
+                                  <div className="p-4 border border-zinc-100 bg-white rounded-xl space-y-3 shadow-sm">
+                                    <div className="flex flex-col gap-0.5">
+                                      <div className="flex items-center gap-1">
+                                        <span className="text-[12.5px] font-bold text-zinc-700">Daily Rate <span className="text-[#FF6600] font-semibold">({shiftLabel})</span> <span className="text-red-500">*</span></span>
+                                      </div>
+                                      <span className="text-[11px] text-zinc-400">Per day charge</span>
+                                    </div>
+                                    <div className="relative">
+                                      <span className="absolute left-3 top-3 text-[13px] font-bold text-zinc-450">₹</span>
+                                      <input
+                                        type="number"
+                                        placeholder="0"
+                                        value={form.ratePerDay}
+                                        onChange={(e) => handleInputChange("ratePerDay", e.target.value)}
+                                        className="pl-6 pr-12 w-full h-10 text-[13px] border border-zinc-200 rounded-lg bg-white placeholder-zinc-300 focus:border-[#007FFF] outline-none"
+                                      />
+                                      <span className="absolute right-3 top-3 text-[11px] font-semibold text-zinc-400">/ day</span>
+                                    </div>
+                                    <div className="space-y-1.5 pt-1">
+                                      <span className="text-[10px] font-bold text-zinc-400 tracking-wider">Shift Duration (Hours)</span>
+                                      <div className="flex gap-1.5">
+                                        {["8hrs", "12hrs", "24hrs"].map((shift) => {
+                                          const isSelected = form.dailyRateShift === shift;
+                                          return (
+                                            <button
+                                              key={shift}
+                                              type="button"
+                                              onClick={() => handleInputChange("dailyRateShift", shift)}
+                                              className={cn(
+                                                "px-3 py-1 text-[11px] font-semibold border rounded-lg transition-all",
+                                                isSelected ? "bg-sky-50 text-[#007FFF] border-[#007FFF]" : "bg-white text-zinc-400 border-zinc-200 hover:bg-zinc-50"
+                                              )}
+                                            >
+                                              {shift}
+                                            </button>
+                                          );
+                                        })}
+                                        <button type="button" className="px-3 py-1 text-[11px] font-semibold border border-dashed border-zinc-200 text-zinc-400 bg-white rounded-lg">
+                                          + Custom
+                                        </button>
+                                      </div>
+                                      <p className="text-[10px] text-zinc-400 mt-1">Standard working hours per shooting day</p>
+                                    </div>
+                                  </div>
 
-                          {/* Movie Package Input */}
-                          <div className="p-4 border border-zinc-100 bg-white rounded-xl space-y-3 shadow-sm">
-                            <div className="flex flex-col gap-0.5">
-                              <div className="flex items-center gap-1">
-                                <span className="text-[12.5px] font-bold text-zinc-700">Movie Package</span>
-                              </div>
-                              <span className="text-[11px] text-zinc-400">Full shoot flat rate</span>
-                            </div>
-                            
-                            <div className="relative">
-                              <span className="absolute left-3 top-3 text-[13px] font-bold text-zinc-455">₹</span>
-                              <input
-                                type="number"
-                                placeholder="0"
-                                value={form.moviePackageRate || ""}
-                                onChange={(e) => handleInputChange("moviePackageRate", e.target.value)}
-                                className="pl-6 pr-12 w-full h-10 text-[13px] border border-zinc-200 rounded-lg bg-white placeholder-zinc-300 focus:border-[#007FFF] outline-none"
-                              />
-                              <span className="absolute right-3 top-3 text-[11px] font-semibold text-zinc-400">/ pkg</span>
-                            </div>
+                                  {/* Movie Package Input */}
+                                  <div className="p-4 border border-zinc-100 bg-white rounded-xl space-y-3 shadow-sm">
+                                    <div className="flex flex-col gap-0.5">
+                                      <div className="flex items-center gap-1">
+                                        <span className="text-[12.5px] font-bold text-zinc-700">Movie Package</span>
+                                      </div>
+                                      <span className="text-[11px] text-zinc-400">Full shoot flat rate</span>
+                                    </div>
+                                    <div className="relative">
+                                      <span className="absolute left-3 top-3 text-[13px] font-bold text-zinc-455">₹</span>
+                                      <input
+                                        type="number"
+                                        placeholder="0"
+                                        value={form.moviePackageRate || ""}
+                                        onChange={(e) => handleInputChange("moviePackageRate", e.target.value)}
+                                        className="pl-6 pr-12 w-full h-10 text-[13px] border border-zinc-200 rounded-lg bg-white placeholder-zinc-300 focus:border-[#007FFF] outline-none"
+                                      />
+                                      <span className="absolute right-3 top-3 text-[11px] font-semibold text-zinc-400">/ pkg</span>
+                                    </div>
+                                    <div className="space-y-1.5 pt-1">
+                                      <span className="text-[10px] font-bold text-zinc-400 tracking-wider">Package Duration (Days)</span>
+                                      <div className="flex gap-1.5">
+                                        {["30 days", "45 days"].map((days) => {
+                                          const isSelected = form.moviePackageDays === days;
+                                          return (
+                                            <button
+                                              key={days}
+                                              type="button"
+                                              onClick={() => handleInputChange("moviePackageDays", days)}
+                                              className={cn(
+                                                "px-3 py-1 text-[11px] font-semibold border rounded-lg transition-all",
+                                                isSelected ? "bg-sky-50 text-[#007FFF] border-[#007FFF]" : "bg-white text-zinc-400 border-zinc-200 hover:bg-zinc-50"
+                                              )}
+                                            >
+                                              {days}
+                                            </button>
+                                          );
+                                        })}
+                                        <button type="button" className="px-3 py-1 text-[11px] font-semibold border border-dashed border-zinc-200 text-zinc-400 bg-white rounded-lg">
+                                          + Custom
+                                        </button>
+                                      </div>
+                                      <p className="text-[10px] text-zinc-400 mt-1">Total shooting days included in package</p>
+                                    </div>
+                                  </div>
+                                </>
+                              );
+                            }
 
-                            {/* Package Duration button group */}
-                            <div className="space-y-1.5 pt-1">
-                              <span className="text-[10px] font-bold text-zinc-400 tracking-wider">Package Duration (Days)</span>
-                              <div className="flex gap-1.5">
-                                {["30 days", "45 days"].map((days) => {
-                                  const isSelected = form.moviePackageDays === days;
-                                  return (
-                                    <button
-                                      key={days}
-                                      type="button"
-                                      onClick={() => handleInputChange("moviePackageDays", days)}
-                                      className={cn(
-                                        "px-3 py-1 text-[11px] font-semibold border rounded-lg transition-all",
-                                        isSelected
-                                          ? "bg-sky-50 text-[#007FFF] border-[#007FFF]"
-                                          : "bg-white text-zinc-400 border-zinc-200 hover:bg-zinc-50"
-                                      )}
-                                    >
-                                      {days}
-                                    </button>
-                                  );
-                                })}
-                                <button type="button" className="px-3 py-1 text-[11px] font-semibold border border-dashed border-zinc-200 text-zinc-400 bg-white rounded-lg">
-                                  + Custom
-                                </button>
-                              </div>
-                              <p className="text-[10px] text-zinc-400 mt-1">Total shooting days included in package</p>
-                            </div>
-                          </div>
+                            return rateTypes.map((rateType: any) => {
+                              const isDaily = rateType.code === "daily_rental" || rateType.code === "daily_rate";
+                              const isMovie = rateType.code === "movie_package";
+
+                              if (isDaily) {
+                                return (
+                                  <div key={rateType.id} className="p-4 border border-zinc-100 bg-white rounded-xl space-y-3 shadow-sm">
+                                    <div className="flex flex-col gap-0.5">
+                                      <div className="flex items-center gap-1">
+                                        <span className="text-[12.5px] font-bold text-zinc-700">{rateType.name} <span className="text-[#FF6600] font-semibold">({shiftLabel})</span> <span className="text-red-500">*</span></span>
+                                      </div>
+                                      <span className="text-[11px] text-zinc-400">Per day charge</span>
+                                    </div>
+                                    <div className="relative">
+                                      <span className="absolute left-3 top-3 text-[13px] font-bold text-zinc-450">₹</span>
+                                      <input
+                                        type="number"
+                                        placeholder="0"
+                                        value={form.ratePerDay}
+                                        onChange={(e) => handleInputChange("ratePerDay", e.target.value)}
+                                        className="pl-6 pr-12 w-full h-10 text-[13px] border border-zinc-200 rounded-lg bg-white placeholder-zinc-300 focus:border-[#007FFF] outline-none"
+                                      />
+                                      <span className="absolute right-3 top-3 text-[11px] font-semibold text-zinc-400">/ day</span>
+                                    </div>
+                                    <div className="space-y-1.5 pt-1">
+                                      <span className="text-[10px] font-bold text-zinc-400 tracking-wider">Shift Duration (Hours)</span>
+                                      <div className="flex flex-wrap items-center gap-1.5">
+                                        {["8hrs", "12hrs", "24hrs"].map((shift) => {
+                                          const isSelected = form.dailyRateShift === shift;
+                                          return (
+                                            <button
+                                              key={shift}
+                                              type="button"
+                                              onClick={() => handleInputChange("dailyRateShift", shift)}
+                                              className={cn(
+                                                "h-8 rounded-lg border px-2.5 text-[12px] font-medium transition-all",
+                                                isSelected 
+                                                  ? "border-blue-400 bg-blue-50 text-blue-700 shadow-sm ring-1 ring-blue-200/60" 
+                                                  : "border-zinc-200 text-zinc-500 hover:border-zinc-300 hover:bg-zinc-50"
+                                              )}
+                                            >
+                                              {shift}
+                                            </button>
+                                          );
+                                        })}
+                                        
+                                        {form.dailyRateShift === "" || (!["8hrs", "12hrs", "24hrs"].includes(form.dailyRateShift || "") && form.dailyRateShift !== undefined) ? (
+                                          <div className="h-8 rounded-lg border px-2.5 text-[12px] font-medium transition-all flex items-center gap-1.5 border-blue-400 bg-blue-50 text-blue-700 shadow-sm ring-1 ring-blue-200/60">
+                                            <Plus className="h-3 w-3 shrink-0" />
+                                            <input
+                                              autoFocus
+                                              type="number"
+                                              min={1}
+                                              max={48}
+                                              placeholder="e.g. 16"
+                                              value={(form.dailyRateShift || "").replace("hrs", "")}
+                                              onChange={(e) => handleInputChange("dailyRateShift", e.target.value ? `${e.target.value}hrs` : "")}
+                                              className="h-6 w-[52px] border-none bg-transparent p-0 text-[12px] font-medium text-blue-700 placeholder:text-blue-400 focus:outline-none focus:ring-0 shadow-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                                            />
+                                            <span className="text-[11px] text-blue-400">hrs</span>
+                                            <button
+                                              type="button"
+                                              onClick={() => handleInputChange("dailyRateShift", "12hrs")}
+                                              className="h-5 w-5 p-0 flex items-center justify-center text-blue-400 hover:text-blue-600 hover:bg-transparent"
+                                            >
+                                              <X className="h-3 w-3" />
+                                            </button>
+                                          </div>
+                                        ) : (
+                                          <button
+                                            type="button"
+                                            onClick={() => handleInputChange("dailyRateShift", "")}
+                                            className="h-8 rounded-lg border border-dashed border-zinc-300 px-2.5 text-[12px] font-medium transition-all flex items-center gap-1 text-zinc-400 hover:border-blue-300 hover:text-blue-500 hover:bg-blue-50/30"
+                                          >
+                                            <Plus className="h-3 w-3" />
+                                            Custom
+                                          </button>
+                                        )}
+                                      </div>
+                                      <p className="text-[10px] text-zinc-400 mt-1">Standard working hours per shooting day</p>
+                                    </div>
+                                  </div>
+                                );
+                              }
+
+                              if (isMovie) {
+                                return (
+                                  <div key={rateType.id} className="p-4 border border-zinc-100 bg-white rounded-xl space-y-3 shadow-sm">
+                                    <div className="flex flex-col gap-0.5">
+                                      <div className="flex items-center gap-1">
+                                        <span className="text-[12.5px] font-bold text-zinc-700">{rateType.name}</span>
+                                      </div>
+                                      <span className="text-[11px] text-zinc-400">Full shoot flat rate</span>
+                                    </div>
+                                    <div className="relative">
+                                      <span className="absolute left-3 top-3 text-[13px] font-bold text-zinc-455">₹</span>
+                                      <input
+                                        type="number"
+                                        placeholder="0"
+                                        value={form.moviePackageRate || ""}
+                                        onChange={(e) => handleInputChange("moviePackageRate", e.target.value)}
+                                        className="pl-6 pr-12 w-full h-10 text-[13px] border border-zinc-200 rounded-lg bg-white placeholder-zinc-300 focus:border-[#007FFF] outline-none"
+                                      />
+                                      <span className="absolute right-3 top-3 text-[11px] font-semibold text-zinc-400">/ pkg</span>
+                                    </div>
+                                    <div className="space-y-1.5 pt-1">
+                                      <span className="text-[10px] font-bold text-zinc-400 tracking-wider">Package Duration (Days)</span>
+                                      <div className="flex flex-wrap items-center gap-1.5">
+                                        {["30 days", "45 days"].map((days) => {
+                                          const isSelected = form.moviePackageDays === days;
+                                          return (
+                                            <button
+                                              key={days}
+                                              type="button"
+                                              onClick={() => handleInputChange("moviePackageDays", days)}
+                                              className={cn(
+                                                "h-8 rounded-lg border px-2.5 text-[12px] font-medium transition-all",
+                                                isSelected 
+                                                  ? "border-blue-400 bg-blue-50 text-blue-700 shadow-sm ring-1 ring-blue-200/60" 
+                                                  : "border-zinc-200 text-zinc-500 hover:border-zinc-300 hover:bg-zinc-50"
+                                              )}
+                                            >
+                                              {days}
+                                            </button>
+                                          );
+                                        })}
+
+                                        {form.moviePackageDays === "" || (!["30 days", "45 days"].includes(form.moviePackageDays || "") && form.moviePackageDays !== undefined) ? (
+                                          <div className="h-8 rounded-lg border px-2.5 text-[12px] font-medium transition-all flex items-center gap-1.5 border-blue-400 bg-blue-50 text-blue-700 shadow-sm ring-1 ring-blue-200/60">
+                                            <Plus className="h-3 w-3 shrink-0" />
+                                            <input
+                                              autoFocus
+                                              type="number"
+                                              min={1}
+                                              max={365}
+                                              placeholder="e.g. 60"
+                                              value={(form.moviePackageDays || "").replace(" days", "")}
+                                              onChange={(e) => handleInputChange("moviePackageDays", e.target.value ? `${e.target.value} days` : "")}
+                                              className="h-6 w-[52px] border-none bg-transparent p-0 text-[12px] font-medium text-blue-700 placeholder:text-blue-400 focus:outline-none focus:ring-0 shadow-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                                            />
+                                            <span className="text-[11px] text-blue-400">days</span>
+                                            <button
+                                              type="button"
+                                              onClick={() => handleInputChange("moviePackageDays", "30 days")}
+                                              className="h-5 w-5 p-0 flex items-center justify-center text-blue-400 hover:text-blue-600 hover:bg-transparent"
+                                            >
+                                              <X className="h-3 w-3" />
+                                            </button>
+                                          </div>
+                                        ) : (
+                                          <button
+                                            type="button"
+                                            onClick={() => handleInputChange("moviePackageDays", "")}
+                                            className="h-8 rounded-lg border border-dashed border-zinc-300 px-2.5 text-[12px] font-medium transition-all flex items-center gap-1 text-zinc-400 hover:border-blue-300 hover:text-blue-500 hover:bg-blue-50/30"
+                                          >
+                                            <Plus className="h-3 w-3" />
+                                            Custom
+                                          </button>
+                                        )}
+                                      </div>
+                                      <p className="text-[10px] text-zinc-400 mt-1">Total shooting days included in package</p>
+                                    </div>
+                                  </div>
+                                );
+                              }
+
+                              // Dynamic fallback card for other rate configurations (e.g. replacement_value)
+                              return (
+                                <div key={rateType.id} className="p-4 border border-zinc-100 bg-white rounded-xl space-y-3 shadow-sm">
+                                  <div className="flex flex-col gap-0.5">
+                                    <span className="text-[12.5px] font-bold text-zinc-700">{rateType.name}</span>
+                                    <span className="text-[11px] text-zinc-400">Fixed rate configuration</span>
+                                  </div>
+                                  <div className="relative">
+                                    <span className="absolute left-3 top-3 text-[13px] font-bold text-zinc-450">₹</span>
+                                    <input
+                                      type="number"
+                                      placeholder="0"
+                                      className="pl-6 pr-12 w-full h-10 text-[13px] border border-zinc-200 rounded-lg bg-white placeholder-zinc-300 focus:border-[#007FFF] outline-none"
+                                    />
+                                    <span className="absolute right-3 top-3 text-[11px] font-semibold text-zinc-400">/ {rateType.unit || "day"}</span>
+                                  </div>
+                                </div>
+                              );
+                            });
+                          })()}
                         </div>
 
                         {/* Operator charges container card */}
