@@ -130,6 +130,7 @@ function buildStandardServiceRate(
     rates,
     full_movie_price: service.fullPackagePrice || undefined,
     full_movie_hour: service.fullPackageMaxDuration || undefined,
+    bundle_discount: service.fullPackageDiscount ? Number(service.fullPackageDiscount) : undefined,
     service_deliverable: buildDeliverables(service.deliverables),
   };
 }
@@ -177,6 +178,7 @@ function buildMixMasterServiceRate(
         pricing,
         full_movie_price: format.fullPackagePrice || undefined,
         full_movie_hour: format.fullPackageMaxDuration || undefined,
+        bundle_discount: format.fullPackageDiscount ? Number(format.fullPackageDiscount) : undefined,
         service_deliverable: buildDeliverables(format.deliverables),
       };
     })

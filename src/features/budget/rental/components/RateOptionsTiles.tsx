@@ -133,6 +133,26 @@ export const RateOptionsTiles = ({
     (r: any) => r.rate_type?.code === billingMode
   );
 
+  const ratePlansCount = useMemo(() => {
+    if (hasMixVariantRates) {
+      return mixVariantEntries.length;
+    }
+    if (hasDynamicRates && selectedServiceRate?.rates) {
+      const uniqueCodes = new Set(
+        selectedServiceRate.rates
+          .map((r: any) => r.rate_type?.code)
+          .filter(Boolean)
+      );
+      return uniqueCodes.size;
+    }
+    // Static fallback options count based on service type
+    if (serviceType === "voice_dialogue") return 2;
+    if (serviceType === "sound_design") return 2;
+    if (serviceType === "editing") return 2;
+    if (serviceType === "di_colourist") return 2;
+    return 0;
+  }, [hasMixVariantRates, mixVariantEntries, hasDynamicRates, selectedServiceRate, serviceType]);
+
   const bookingDayCount = useMemo(
     () => (isMultiDay ? countBookingDays(dateRange, selectedDays) : 0),
     [isMultiDay, dateRange, selectedDays],
@@ -171,10 +191,19 @@ export const RateOptionsTiles = ({
 
   return (
     <div className="space-y-2">
-      <Label className="text-xs font-bold text-zinc-900 uppercase tracking-widest">
-        {serviceType === "full_suite"
-          ? "Configure Package"
-          : "Select Rate Plan"}
+      <Label className="text-xs font-bold text-zinc-900 uppercase tracking-widest flex items-baseline gap-1.5">
+        {serviceType === "full_suite" ? (
+          "Configure Package"
+        ) : (
+          <>
+            <span>Select Rate Plan</span>
+            {ratePlansCount > 0 && (
+              <span className="text-xs font-bold text-zinc-400 normal-case tracking-normal">
+                ({ratePlansCount} rate plans)
+              </span>
+            )}
+          </>
+        )}
       </Label>
       <div className="grid grid-cols-1 gap-2">
         {/* DYNAMIC RATES LOGIC */}
@@ -278,17 +307,23 @@ export const RateOptionsTiles = ({
         )}
 
         {hasMixVariantRates && (
-          <Accordion
-            type="single"
-            collapsible
-            defaultValue={
-              parsedMixBilling?.variantCode ||
-              resolveVariantCode(mixVariantEntries[0]) ||
-              undefined
-            }
-            className="space-y-3"
+          <div
+            className={cn(
+              "pb-2 pr-0.5",
+              mixVariantEntries.length > 3 && "max-h-[250px] overflow-y-auto pr-1.5 scrollbar-thin scrollbar-thumb-zinc-200 scrollbar-track-transparent"
+            )}
           >
-            {mixVariantEntries.map((variantEntry: any) => {
+            <Accordion
+              type="single"
+              collapsible
+              defaultValue={
+                parsedMixBilling?.variantCode ||
+                resolveVariantCode(mixVariantEntries[0]) ||
+                undefined
+              }
+              className="space-y-3"
+            >
+              {mixVariantEntries.map((variantEntry: any) => {
               const variantCode = resolveVariantCode(variantEntry);
               if (!variantCode) return null;
 
@@ -308,7 +343,7 @@ export const RateOptionsTiles = ({
                 <AccordionItem
                   key={variantEntry.id || variantCode}
                   value={variantCode}
-                  className="group rounded-xl border border-zinc-200 bg-white overflow-hidden data-[state=open]:border-zinc-300 data-[state=open]:shadow-sm"
+                  className="group rounded-xl border border-b! border-zinc-200 bg-white overflow-hidden data-[state=open]:border-zinc-300 data-[state=open]:shadow-sm"
                 >
                   <AccordionTrigger className="px-4 py-3 hover:bg-zinc-50 hover:no-underline">
                     <div className="flex items-center gap-2">
@@ -342,10 +377,7 @@ export const RateOptionsTiles = ({
                           "reel",
                         ].includes(unit);
                         const normalizedDiscounts = normalizeRateDiscounts(rate);
-                        const discountsForRate =
-                          unit === "reel" && normalizedDiscounts.length === 0
-                            ? DEFAULT_REEL_DISCOUNT_TIERS
-                            : normalizedDiscounts;
+                        const discountsForRate = normalizedDiscounts;
                         const billingId = buildMixBillingMode(
                           variantCode,
                           rateCode,
@@ -417,7 +449,8 @@ export const RateOptionsTiles = ({
                 </AccordionItem>
               );
             })}
-          </Accordion>
+            </Accordion>
+          </div>
         )}
 
         {hasDynamicRates &&
@@ -461,10 +494,7 @@ export const RateOptionsTiles = ({
               unit,
             );
             const normalizedDiscounts = normalizeRateDiscounts(rate);
-            const discountsForRate =
-              unit === "reel" && normalizedDiscounts.length === 0
-                ? DEFAULT_REEL_DISCOUNT_TIERS
-                : normalizedDiscounts;
+            const discountsForRate = normalizedDiscounts;
 
             return (
               <div key={rate.id} className="space-y-2">

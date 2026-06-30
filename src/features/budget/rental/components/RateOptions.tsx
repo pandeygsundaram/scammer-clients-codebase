@@ -39,21 +39,6 @@ export function RateOption({
   let activeTiers: any[] = [];
   if (discounts && discounts.length > 0) {
     activeTiers = [...discounts].sort((a, b) => b.value - a.value);
-  } else if (isReel) {
-    activeTiers = [
-      { value: 10, discount_percent: 20 },
-      { value: 7, discount_percent: 15 },
-      { value: 5, discount_percent: 10 },
-      { value: 3, discount_percent: 5 },
-    ];
-  } else if (isDaily) {
-    activeTiers = [
-      { value: 30, discount_percent: 25 },
-      { value: 15, discount_percent: 20 },
-      { value: 10, discount_percent: 15 },
-      { value: 5, discount_percent: 10 },
-      { value: 3, discount_percent: 5 },
-    ];
   }
 
   // Find the applied discount

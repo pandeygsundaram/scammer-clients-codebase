@@ -353,8 +353,8 @@ export const BookingFormView = ({
   }, [availableMixTypes, fullSuiteMixType]);
 
   const deliverables = useMemo(
-    () => resolveServiceDeliverables(selectedServiceRate, serviceType),
-    [selectedServiceRate, serviceType],
+    () => resolveServiceDeliverables(selectedServiceRate, serviceType, billingMode),
+    [selectedServiceRate, serviceType, billingMode],
   );
 
   if (enabledServices.length === 0) {
@@ -454,31 +454,51 @@ export const BookingFormView = ({
         />
       )}
 
-      {deliverables.length > 0 && (
-        <div className="space-y-2">
-          <div className="flex justify-between items-center">
-            <Label className="text-[10px] text-zinc-900 uppercase tracking-[0.12em] font-semibold">
-              Deliverables &amp; Mastering
-            </Label>
-            {financials.applyDiscount && (
-              <Badge
-                variant="secondary"
-                className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100 text-[9px] border-none px-1.5 h-4 font-bold"
-              >
-                {financials.isFullSuite ? "50%" : "30%"} BUNDLE SAVE
-              </Badge>
-            )}
-          </div>
-          <div className="space-y-1.5">
-            {deliverables.map((deliv: any) => {
-              const key = deliv.id || deliv.name;
-              const isSelected = outputFormats.includes(key);
-              const originalPrice = parseFloat(deliv.price || "0");
-              const discountedPrice = financials.applyDiscount
-                ? Math.ceil(
-                    originalPrice * (financials.isFullSuite ? 0.5 : 0.7),
-                  )
-                : originalPrice;
+      {deliverables.length > 0 && (() => {
+        let discountPercent = 0;
+        if (financials.isFullSuite) {
+          discountPercent = selectedServiceRate?.bundle_discount ? Number(selectedServiceRate.bundle_discount) : 50;
+        } else {
+          let percent: number | undefined;
+          if (serviceType === "mix_mastering") {
+            const mixBilling = parseMixBillingMode(billingMode);
+            if (mixBilling?.variantCode) {
+              const variantEntry = findMixVariantEntry(
+                selectedServiceRate,
+                mixBilling.variantCode,
+              );
+              percent = variantEntry?.bundle_discount;
+            }
+          }
+          if (percent === undefined) {
+            percent = selectedServiceRate?.bundle_discount;
+          }
+          discountPercent = percent ? Number(percent) : 30;
+        }
+
+        return (
+          <div className="space-y-2">
+            <div className="flex justify-between items-center">
+              <Label className="text-[10px] text-zinc-900 uppercase tracking-[0.12em] font-semibold">
+                Deliverables &amp; Mastering
+              </Label>
+              {financials.applyDiscount && (
+                <Badge
+                  variant="secondary"
+                  className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100 text-[9px] border-none px-1.5 h-4 font-bold"
+                >
+                  {discountPercent}% BUNDLE SAVE
+                </Badge>
+              )}
+            </div>
+            <div className="space-y-1.5">
+              {deliverables.map((deliv: any) => {
+                const key = deliv.id || deliv.name;
+                const isSelected = outputFormats.includes(key);
+                const originalPrice = parseFloat(deliv.price || "0");
+                const discountedPrice = financials.applyDiscount
+                  ? Math.ceil(originalPrice * (1 - discountPercent / 100))
+                  : originalPrice;
 
               return (
                 <button
@@ -522,7 +542,7 @@ export const BookingFormView = ({
                   </div>
                   {originalPrice > 0 && (
                     <span className="text-[12px] font-semibold text-zinc-700 shrink-0">
-                      {financials.applyDiscount && isSelected ? (
+                      {financials.applyDiscount ? (
                         <>
                           <span className="text-[10px] text-zinc-400 line-through mr-1">
                             +₹{originalPrice.toLocaleString()}
@@ -539,7 +559,8 @@ export const BookingFormView = ({
             })}
                   </div>
                 </div>
-              )}
+              );
+            })()}
 
       {serviceType && (
         <>

@@ -57,7 +57,11 @@ import {
   resolveDefaultBillingMode,
   resolveServiceRateCode,
 } from "@/lib/rental/serviceRates";
-import { resolveServiceDeliverables } from "@/lib/rental/mixMastering";
+import {
+  findMixVariantEntry,
+  parseMixBillingMode,
+  resolveServiceDeliverables,
+} from "@/lib/rental/mixMastering";
 
 interface SimplifiedBookingBudgetProps {
   serviceType: string;
@@ -372,38 +376,64 @@ export const SimplifiedBookingBudget = ({
               const deliverables = resolveServiceDeliverables(
                 selectedServiceRate,
                 serviceType,
+                billingMode,
               );
 
               if (!deliverables || deliverables.length === 0) return null;
 
               return (
-                <div className="space-y-3">
-                  <div className="flex justify-between items-center px-1">
-                    <Label className="text-[11px] font-black text-zinc-900 uppercase tracking-widest">
-                      Deliverables & Mastering
-                    </Label>
-                    {financials.applyDiscount && (
-                      <Badge
-                        variant="secondary"
-                        className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100 text-[10px] border-none px-2 h-5 font-bold tracking-tight"
-                      >
-                        {financials.isFullSuite ? "50%" : "30%"} BUNDLE SAVE
-                      </Badge>
-                    )}
-                  </div>
-                  <div className="grid grid-cols-1 gap-2.5">
-                    {deliverables.map((deliv: any) => {
-                      const key = deliv.id || deliv.name;
-                      const name = deliv.name;
-                      const description = deliv.description;
-                      const price = parseFloat(deliv.price || "0");
-                      const isSelected = outputFormats.includes(key);
+                (() => {
+                  let discountPercent = 0;
+                  if (financials.applyDiscount) {
+                    if (financials.isFullSuite) {
+                      discountPercent = selectedServiceRate?.bundle_discount ? Number(selectedServiceRate.bundle_discount) : 50;
+                    } else {
+                      let percent: number | undefined;
+                      if (serviceType === "mix_mastering") {
+                        const mixBilling = parseMixBillingMode(billingMode);
+                        if (mixBilling?.variantCode) {
+                          const variantEntry = findMixVariantEntry(
+                            selectedServiceRate,
+                            mixBilling.variantCode,
+                          );
+                          percent = variantEntry?.bundle_discount;
+                        }
+                      }
+                      if (percent === undefined) {
+                        percent = selectedServiceRate?.bundle_discount;
+                      }
+                      discountPercent = percent ? Number(percent) : 30;
+                    }
+                  }
 
-                      // Discount calculation for display logic
-                      const originalPrice = price;
-                      const discountedPrice = financials.applyDiscount
-                        ? Math.ceil(price * (financials.isFullSuite ? 0.5 : 0.7))
-                        : price;
+                  return (
+                    <div className="space-y-3">
+                      <div className="flex justify-between items-center px-1">
+                        <Label className="text-[11px] font-black text-zinc-900 uppercase tracking-widest">
+                          Deliverables & Mastering
+                        </Label>
+                        {financials.applyDiscount && (
+                          <Badge
+                            variant="secondary"
+                            className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100 text-[10px] border-none px-2 h-5 font-bold tracking-tight"
+                          >
+                            {discountPercent}% BUNDLE SAVE
+                          </Badge>
+                        )}
+                      </div>
+                      <div className="grid grid-cols-1 gap-2.5">
+                        {deliverables.map((deliv: any) => {
+                          const key = deliv.id || deliv.name;
+                          const name = deliv.name;
+                          const description = deliv.description;
+                          const price = parseFloat(deliv.price || "0");
+                          const isSelected = outputFormats.includes(key);
+
+                          // Discount calculation for display logic
+                          const originalPrice = price;
+                          const discountedPrice = financials.applyDiscount
+                            ? Math.ceil(price * (1 - discountPercent / 100))
+                            : price;
 
                       return (
                         <div
@@ -465,10 +495,12 @@ export const SimplifiedBookingBudget = ({
                             )}
                           </div>
                         </div>
-                      );
-                    })}
+                        );
+                      })}
+                    </div>
                   </div>
-                </div>
+                  );
+                })()
               );
             })()
           ) : (details.pricing.service_outputs

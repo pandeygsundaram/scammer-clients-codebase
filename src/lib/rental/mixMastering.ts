@@ -236,8 +236,21 @@ export function aggregateMixServiceDeliverables(serviceRate: any): any[] {
 export function resolveServiceDeliverables(
   serviceRate: any,
   serviceType: string,
+  billingMode?: string,
 ): any[] {
   if (serviceType === "mix_mastering" && serviceRate?.variant?.length) {
+    if (billingMode) {
+      const mixBilling = parseMixBillingMode(billingMode);
+      if (mixBilling?.variantCode) {
+        const variantEntry = findMixVariantEntry(
+          serviceRate,
+          mixBilling.variantCode,
+        );
+        if (variantEntry) {
+          return getVariantDeliverables(variantEntry);
+        }
+      }
+    }
     const aggregated = aggregateMixServiceDeliverables(serviceRate);
     if (aggregated.length > 0) return aggregated;
   }

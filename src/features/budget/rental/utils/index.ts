@@ -265,7 +265,11 @@ export const calculateCommercials = (
   if (hasDynamicRates) {
     const selectedServiceRate = findServiceRate(serviceRates, serviceType);
 
-    const isBulk = billingMode === "movie_pkg" || billingMode === "bulk";
+    const isBulk =
+      billingMode === "movie_pkg" ||
+      billingMode === "bulk" ||
+      (typeof billingMode === "string" &&
+        (billingMode.endsWith("_movie") || billingMode.endsWith("_pkg")));
     const isFullSuite = serviceType === "full_suite";
     const applyDiscount = isBulk || isFullSuite;
 
@@ -325,9 +329,6 @@ export const calculateCommercials = (
             let discountPercent = 0;
             const rateUnit = activeRate.rate_type?.unit;
             let rateDiscounts = normalizeRateDiscounts(activeRate);
-            if (rateUnit === "reel" && rateDiscounts.length === 0) {
-              rateDiscounts = DEFAULT_REEL_DISCOUNT_TIERS;
-            }
             if (rateDiscounts.length > 0) {
               const applicableDiscounts = rateDiscounts.filter(
                 (d) => quantity >= (d.value || 0),
@@ -354,9 +355,6 @@ export const calculateCommercials = (
           let discountPercent = 0;
           const rateUnit = activeRate.rate_type?.unit;
           let rateDiscounts = normalizeRateDiscounts(activeRate);
-          if (rateUnit === "reel" && rateDiscounts.length === 0) {
-            rateDiscounts = DEFAULT_REEL_DISCOUNT_TIERS;
-          }
           if (rateDiscounts.length > 0) {
             const applicableDiscounts = rateDiscounts.filter(
               (d) => quantity >= (d.value || 0),
@@ -376,14 +374,38 @@ export const calculateCommercials = (
     const deliverablesSource = resolveServiceDeliverables(
       selectedServiceRate,
       serviceType,
+      billingMode,
     );
 
     if (deliverablesSource) {
+      let discountPercent = 0;
+      if (applyDiscount) {
+        if (isFullSuite) {
+          discountPercent = selectedServiceRate?.bundle_discount ? Number(selectedServiceRate.bundle_discount) : 50;
+        } else {
+          let percent: number | undefined;
+          if (serviceType === "mix_mastering") {
+            const mixBilling = parseMixBillingMode(billingMode);
+            if (mixBilling?.variantCode) {
+              const variantEntry = findMixVariantEntry(
+                selectedServiceRate,
+                mixBilling.variantCode,
+              );
+              percent = variantEntry?.bundle_discount;
+            }
+          }
+          if (percent === undefined) {
+            percent = selectedServiceRate?.bundle_discount;
+          }
+          discountPercent = percent ? Number(percent) : 30;
+        }
+      }
+
       deliverablesSource.forEach((deliv: any) => {
         if (outputFormats.includes(deliv.id || deliv.name)) {
           let price = parseFloat(deliv.price || "0");
           if (applyDiscount) {
-            const discountFactor = isFullSuite ? 0.5 : 0.7;
+            const discountFactor = 1 - discountPercent / 100;
             price = Math.ceil(price * discountFactor);
           }
           labCost += price;
@@ -426,7 +448,10 @@ export const calculateCommercials = (
     };
   }
 
-  const isBulk = billingMode === "movie_pkg";
+  const isBulk =
+    billingMode === "movie_pkg" ||
+    (typeof billingMode === "string" &&
+      (billingMode.endsWith("_movie") || billingMode.endsWith("_pkg")));
   const isFullSuite = serviceType === "full_suite";
   const applyDiscount = isBulk || isFullSuite; // Discount for Bulk or Full Suite
 

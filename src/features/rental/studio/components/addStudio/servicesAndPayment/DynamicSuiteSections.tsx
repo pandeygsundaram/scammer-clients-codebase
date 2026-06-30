@@ -86,6 +86,14 @@ function resolveSuiteSectionIcon(
   };
 }
 
+const gridColsMap: Record<number, string> = {
+  1: "md:grid-cols-1",
+  2: "md:grid-cols-2",
+  3: "md:grid-cols-3",
+  4: "md:grid-cols-4",
+  5: "md:grid-cols-5",
+};
+
 type DynamicSuiteSectionsProps = {
   serviceKey: string;
   pricing: ServicePricing;
@@ -266,7 +274,10 @@ export const DynamicSuiteSections = ({
             </div>
 
             {section.enabled && !hasNestedVariants && (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 animate-in fade-in slide-in-from-top-2">
+              <div className={cn(
+                "grid grid-cols-1 gap-4 animate-in fade-in slide-in-from-top-2",
+                gridColsMap[section.fieldConfigs.length + 1] || "md:grid-cols-2"
+              )}>
                 {section.fieldConfigs.map((config) => (
                   <DynamicFieldInput
                     key={config.name}
@@ -423,7 +434,10 @@ export const DynamicSuiteSections = ({
                       </div>
 
                       {variant.enabled && (
-                        <div className="p-4 grid grid-cols-1 md:grid-cols-2 gap-4 animate-in slide-in-from-top-1 duration-200">
+                        <div className={cn(
+                          "p-4 grid grid-cols-1 gap-4 animate-in slide-in-from-top-1 duration-200",
+                          gridColsMap[variant.fieldConfigs.length + 1] || "md:grid-cols-2"
+                        )}>
                           {variant.fieldConfigs.map((config) => (
                             <DynamicFieldInput
                               key={config.name}
