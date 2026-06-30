@@ -17,6 +17,7 @@ import {
 import {
   parseLayoutFieldData,
   serializeLayoutFieldData,
+  serializeLayoutPayload,
 } from "@/lib/rental/layouts";
 import {
   normalizeFormServiceKey,
@@ -797,7 +798,11 @@ export function dedupeLayoutsByName<T extends { name?: string; title?: string }>
   });
 }
 
-export { parseLayoutFieldData, serializeLayoutFieldData } from "@/lib/rental/layouts";
+export {
+  parseLayoutFieldData,
+  serializeLayoutFieldData,
+  serializeLayoutPayload,
+} from "@/lib/rental/layouts";
 
 function appendSuiteSectionMetaData(
   formData: FormData,
@@ -956,20 +961,12 @@ export const buildFormData = (data: any, serviceFields: any, isEdit = false): Fo
   formData.append("tags", JSON.stringify(allTags));
   formData.append("amenities", JSON.stringify(data.features));
 
-  // 🔵 Layouts (equipmentSections → layouts[])
+  // 🔵 Layouts — each row is a JSON object under layouts[i] (Postman/API shape)
   data.equipmentSections.forEach((section: any, i: number) => {
-    const fieldData = serializeLayoutFieldData(section.fields || []);
-
-    if (isEdit && isBackendUuid(section.id)) {
-      formData.append(`layouts[${i}][id]`, section.id);
-    }
-
-    formData.append(`layouts[${i}][title]`, section.title);
-    formData.append(
-      `layouts[${i}][description]`,
-      section.subtitle || section.description || "",
-    );
-    formData.append(`layouts[${i}][field_data]`, JSON.stringify(fieldData));
+    const layoutPayload = serializeLayoutPayload(section, {
+      includeId: isEdit && isBackendUuid(section.id),
+    });
+    formData.append(`layouts[${i}]`, JSON.stringify(layoutPayload));
   });
 
   let imageIndex = 0;

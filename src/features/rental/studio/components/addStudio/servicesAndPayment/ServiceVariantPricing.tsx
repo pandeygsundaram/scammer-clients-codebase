@@ -95,7 +95,7 @@ export const ServiceVariantPricing = ({
                 onCheckedChange={(val) =>
                   updateMixFormat(serviceKey, format.id, "enabled", val)
                 }
-                className="data-[state=checked]:bg-[#007FFF] shrink-0"
+                className="data-[state=checked]:bg-[#007FFF] shrink-0 bg-[#CCCED4]"
               />
               {format.isCustom ? (
                 <Input

@@ -138,8 +138,7 @@ export const LayoutAndEquipment = ({
                 Layout & Equipment
               </h3>
               <p className="text-[12px] text-zinc-400 mt-0.5">
-                Define the gear, setup, and technical specs for each area of
-                your studio.
+                Define the gear, setup, and technical specs for each area of your studio.
               </p>
               <div className="border-b border-zinc-200 mt-3" />
             </div>
@@ -158,8 +157,7 @@ export const LayoutAndEquipment = ({
                   ))}
                 {subType.length === 0 && (
                   <span className="text-[13px] text-zinc-400">
-                    No services selected — add sections manually or select
-                    services above
+                    No services selected — add sections manually or select services above
                   </span>
                 )}
               </div>

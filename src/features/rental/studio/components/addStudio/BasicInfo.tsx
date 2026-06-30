@@ -260,7 +260,7 @@ export const BasicInfo = ({
                     <Badge
                       key={f}
                       variant="secondary"
-                      className="text-[11px] px-2.5 py-0.5 gap-1.5 bg-zinc-100 hover:bg-zinc-200"
+                      className="text-[14px] px-2.5 py-0.5 gap-1.5 bg-zinc-100 hover:bg-zinc-200"
                     >
                       {f}
                       <button

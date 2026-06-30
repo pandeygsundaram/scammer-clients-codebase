@@ -23,6 +23,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { RateOptionsTiles } from "@/features/budget/rental/components/RateOptionsTiles";
+import { DeliverablesMasteringList } from "@/features/budget/rental/components/DeliverablesMasteringList";
 import { calculateCommercials } from "@/features/budget/rental/utils";
 import { findServiceRate, resolveDefaultBillingMode as resolveServiceBillingMode } from "@/lib/rental/serviceRates";
 import {
@@ -477,90 +478,26 @@ export const BookingFormView = ({
         }
 
         return (
-          <div className="space-y-2">
-            <div className="flex justify-between items-center">
-              <Label className="text-[10px] text-zinc-900 uppercase tracking-[0.12em] font-semibold">
-                Deliverables &amp; Mastering
-              </Label>
-              {financials.applyDiscount && (
-                <Badge
-                  variant="secondary"
-                  className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100 text-[9px] border-none px-1.5 h-4 font-bold"
-                >
-                  {discountPercent}% BUNDLE SAVE
-                </Badge>
-              )}
-            </div>
-            <div className="space-y-1.5">
-              {deliverables.map((deliv: any) => {
-                const key = deliv.id || deliv.name;
-                const isSelected = outputFormats.includes(key);
-                const originalPrice = parseFloat(deliv.price || "0");
-                const discountedPrice = financials.applyDiscount
-                  ? Math.ceil(originalPrice * (1 - discountPercent / 100))
-                  : originalPrice;
-
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => {
-                    if (isSelected) {
-                      setOutputFormats(outputFormats.filter((item) => item !== key));
-                    } else {
-                      setOutputFormats([...outputFormats, key]);
-                    }
-                  }}
-                  className={cn(
-                    "w-full flex items-center gap-2.5 rounded-lg border px-3 py-2 text-left transition-all",
-                    isSelected
-                      ? "border-zinc-900 bg-white shadow-sm"
-                      : "border-zinc-100 bg-zinc-50/50 hover:border-zinc-200",
-                  )}
-                >
-                  <div
-                    className={cn(
-                      "h-4 w-4 rounded-full border-2 shrink-0 flex items-center justify-center",
-                      isSelected
-                        ? "border-zinc-900 bg-zinc-900"
-                        : "border-zinc-300",
-                    )}
-                  >
-                    {isSelected && (
-                      <Check className="h-2.5 w-2.5 text-white" strokeWidth={3} />
-                    )}
-                  </div>
-                      <div className="flex-1 min-w-0">
-                    <p className="text-[10px] font-semibold text-zinc-800 uppercase tracking-wide truncate">
-                      {deliv.name}
-                        </p>
-                    {deliv.description && (
-                        <p className="text-[9px] text-zinc-400 truncate">
-                        {deliv.description}
-                      </p>
-                    )}
-                  </div>
-                  {originalPrice > 0 && (
-                    <span className="text-[12px] font-semibold text-zinc-700 shrink-0">
-                      {financials.applyDiscount ? (
-                        <>
-                          <span className="text-[10px] text-zinc-400 line-through mr-1">
-                            +₹{originalPrice.toLocaleString()}
-                          </span>
-                          +₹{discountedPrice.toLocaleString()}
-                        </>
-                      ) : (
-                        <>+₹{originalPrice.toLocaleString()}</>
-                      )}
-                      </span>
-                    )}
-                </button>
-              );
-            })}
-                  </div>
-                </div>
-              );
-            })()}
+          <DeliverablesMasteringList
+            deliverables={deliverables.map((deliv: { id?: string; name: string; description?: string; price?: string }) => ({
+              key: deliv.id || deliv.name,
+              name: deliv.name,
+              description: deliv.description,
+              price: parseFloat(deliv.price || "0"),
+            }))}
+            selectedKeys={outputFormats}
+            onToggle={(key) => {
+              if (outputFormats.includes(key)) {
+                setOutputFormats(outputFormats.filter((item) => item !== key));
+              } else {
+                setOutputFormats([...outputFormats, key]);
+              }
+            }}
+            applyDiscount={financials.applyDiscount}
+            discountPercent={discountPercent}
+          />
+        );
+      })()}
 
       {serviceType && (
         <>

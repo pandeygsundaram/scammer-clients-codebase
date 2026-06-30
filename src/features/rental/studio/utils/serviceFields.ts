@@ -234,6 +234,37 @@ export function getBillableRateTypes(
   );
 }
 
+const RATE_TYPE_SUBTITLE_BY_UNIT: Record<string, string> = {
+  hour: "Rate per hour of studio time",
+  minute: "Rate per minute of footage",
+  reel: "Rate per reel (Max 20 min)",
+  day: "Per day charge",
+};
+
+/** Subtitle under rate card title — API description first, then unit fallback. */
+export function resolveRateTypeSubtitle(rate: ServiceRateTypeRow): string {
+  const fromApi = rate.description?.trim();
+  if (fromApi) return fromApi;
+
+  const unit = (rate.unit || "").toLowerCase();
+  if (RATE_TYPE_SUBTITLE_BY_UNIT[unit]) {
+    return RATE_TYPE_SUBTITLE_BY_UNIT[unit];
+  }
+
+  const code = (rate.code || "").toLowerCase();
+  if (/per_minute|minute/.test(code)) {
+    return RATE_TYPE_SUBTITLE_BY_UNIT.minute;
+  }
+  if (/per_reel|reel/.test(code)) {
+    return RATE_TYPE_SUBTITLE_BY_UNIT.reel;
+  }
+  if (/hourly|hour/.test(code)) {
+    return RATE_TYPE_SUBTITLE_BY_UNIT.hour;
+  }
+
+  return "";
+}
+
 export function buildMixFormatsFromVariants(
   field: ServiceFieldRow,
 ): MixFormatPricing[] {

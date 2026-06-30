@@ -42,6 +42,39 @@ export function serializeLayoutFieldData(
   }));
 }
 
+export type LayoutFormSection = {
+  id?: string;
+  title?: string;
+  subtitle?: string;
+  description?: string;
+  fields?: Array<{ label: string; value: string }>;
+};
+
+/** Build one layout row for multipart `layouts[i]` JSON payload. */
+export function serializeLayoutPayload(
+  section: LayoutFormSection,
+  options: { includeId?: boolean } = {},
+): Record<string, unknown> {
+  const payload: Record<string, unknown> = {
+    title: section.title ?? "",
+    field_data: serializeLayoutFieldData(section.fields ?? []),
+  };
+
+  const description =
+    section.subtitle?.trim() ||
+    section.description?.trim() ||
+    "";
+  if (description) {
+    payload.description = description;
+  }
+
+  if (options.includeId && section.id) {
+    payload.id = section.id;
+  }
+
+  return payload;
+}
+
 export function resolveLayoutTitle(layout: {
   title?: string;
   name?: string;

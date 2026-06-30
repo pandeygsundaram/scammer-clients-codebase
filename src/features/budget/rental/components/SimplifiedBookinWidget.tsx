@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { Dispatch, SetStateAction, useMemo, useState } from "react";
 import { RateOptionsTiles } from "./RateOptionsTiles";
+import { DeliverablesMasteringList } from "./DeliverablesMasteringList";
 import { DateRange } from "react-day-picker";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
@@ -407,246 +408,109 @@ export const SimplifiedBookingBudget = ({
                   }
 
                   return (
-                    <div className="space-y-3">
-                      <div className="flex justify-between items-center px-1">
-                        <Label className="text-[11px] font-black text-zinc-900 uppercase tracking-widest">
-                          Deliverables & Mastering
-                        </Label>
-                        {financials.applyDiscount && (
-                          <Badge
-                            variant="secondary"
-                            className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100 text-[10px] border-none px-2 h-5 font-bold tracking-tight"
-                          >
-                            {discountPercent}% BUNDLE SAVE
-                          </Badge>
-                        )}
-                      </div>
-                      <div className="grid grid-cols-1 gap-2.5">
-                        {deliverables.map((deliv: any) => {
-                          const key = deliv.id || deliv.name;
-                          const name = deliv.name;
-                          const description = deliv.description;
-                          const price = parseFloat(deliv.price || "0");
-                          const isSelected = outputFormats.includes(key);
-
-                          // Discount calculation for display logic
-                          const originalPrice = price;
-                          const discountedPrice = financials.applyDiscount
-                            ? Math.ceil(price * (1 - discountPercent / 100))
-                            : price;
-
-                      return (
-                        <div
-                          key={key}
-                          onClick={() => {
-                            if (isSelected)
-                              setOutputFormats(
-                                outputFormats.filter((f) => f !== key),
-                              );
-                            else setOutputFormats([...outputFormats, key]);
-                          }}
-                          className={cn(
-                            "group flex items-center justify-between p-3.5 rounded-xl border-[1.5px] transition-all duration-200 cursor-pointer select-none",
-                            isSelected
-                              ? "border-zinc-600 bg-white shadow-sm"
-                              : "border-zinc-100 bg-zinc-50 hover:border-zinc-200",
-                          )}
-                        >
-                          <div className="flex items-start gap-3.5">
-                            <div
-                              className={cn(
-                                "mt-0.5 h-5 w-5 rounded-md border flex items-center justify-center transition-all shrink-0",
-                                isSelected
-                                  ? "bg-zinc-900 border-zinc-900 text-white"
-                                  : "bg-white border-zinc-300 text-transparent group-hover:border-zinc-400",
-                              )}
-                            >
-                              <Check className="h-3.5 w-3.5" strokeWidth={3} />
-                            </div>
-                            <div className="flex flex-col gap-0.5">
-                              <span
-                                className={cn(
-                                  "text-xs font-bold uppercase tracking-wide leading-none",
-                                  isSelected ? "text-zinc-900" : "text-zinc-700",
-                                )}
-                              >
-                                {name}
-                              </span>
-                              <span className="text-[12px] text-zinc-500 font-medium leading-tight max-w-[200px] truncate">
-                                {description || "Professional delivery format"}
-                              </span>
-                            </div>
-                          </div>
-
-                          <div className="text-right shrink-0 pl-4">
-                            {financials.applyDiscount ? (
-                              <div className="flex flex-col items-end leading-none">
-                                <span className="text-[10px] text-zinc-400 line-through font-medium mb-0.5">
-                                  ₹{originalPrice.toLocaleString()}
-                                </span>
-                                <span className="text-sm font-black text-emerald-600">
-                                  +₹{discountedPrice.toLocaleString()}
-                                </span>
-                              </div>
-                            ) : (
-                              <span className="text-sm font-bold text-zinc-900">
-                                +₹{originalPrice.toLocaleString()}
-                              </span>
-                            )}
-                          </div>
-                        </div>
-                        );
-                      })}
-                    </div>
-                  </div>
+                    <DeliverablesMasteringList
+                      deliverables={deliverables.map(
+                        (deliv: {
+                          id?: string;
+                          name: string;
+                          description?: string;
+                          price?: string;
+                        }) => ({
+                          key: deliv.id || deliv.name,
+                          name: deliv.name,
+                          description: deliv.description?.trim() || undefined,
+                          price: parseFloat(deliv.price || "0"),
+                        }),
+                      )}
+                      selectedKeys={outputFormats}
+                      onToggle={(key) => {
+                        if (outputFormats.includes(key)) {
+                          setOutputFormats(
+                            outputFormats.filter((f) => f !== key),
+                          );
+                        } else {
+                          setOutputFormats([...outputFormats, key]);
+                        }
+                      }}
+                      applyDiscount={financials.applyDiscount}
+                      discountPercent={discountPercent}
+                    />
                   );
                 })()
               );
             })()
           ) : (details.pricing.service_outputs
             ? details.pricing.service_outputs[serviceType]
-            : details.pricing.outputs) && (
-            <div className="space-y-3">
-              <div className="flex justify-between items-center px-1">
-                <Label className="text-[11px] font-black text-zinc-900 uppercase tracking-widest">
-                  Deliverables & Mastering
-                </Label>
-                {financials.applyDiscount && (
-                  <Badge
-                    variant="secondary"
-                    className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100 text-[10px] border-none px-2 h-5 font-bold tracking-tight"
-                  >
-                    {financials.isFullSuite ? "50%" : "30%"} BUNDLE SAVE
-                  </Badge>
-                )}
-              </div>
-              <div className="grid grid-cols-1 gap-2.5">
-                {Object.entries(
-                  details.pricing.service_outputs
-                    ? details.pricing.service_outputs[serviceType]
-                    : details.pricing.outputs,
-                ).map(([key, price]: [string, any]) => {
-                  const isSelected = outputFormats.includes(key);
+            : details.pricing.outputs) &&
+            (() => {
+              const outputs =
+                details.pricing.service_outputs?.[serviceType] ??
+                details.pricing.outputs;
+              const mockDiscountPercent = financials.isFullSuite ? 50 : 30;
+              const descriptions: Record<string, string> = {
+                raw_mono_wav:
+                  "Single WAV file (mono per character) - Session file",
+                combined_mix:
+                  "Combined dialogue track (mono/stereo) - Session File",
+                sync_session:
+                  "Sync Sound - Dialogue synced with picture - Session File",
+                foley_stems: "Foley Eg. Footsteps, Cloth, Props, SFX Foley",
+                sfx_stems: "Sound Design Hard FX, Ambience, Designed FX",
+                combined_sfx_mix: "Combined SFX Mix",
+                sync_sfx_session: "Sync Sound Foley/Design Session File",
+                stereo: "Standard 2-channel mix for TV & Web",
+                stereo_master: "Standard 2-channel mix for TV & Web",
+                surround_51: "Cinema standard 6-channel format",
+                surround_71: "Enhanced 8-channel theatrical mix",
+                atmos: "Immersive 3D object-based audio",
+                digital: "Digital streaming optimized master",
+                dts: "DTS encoded surround master",
+                ref_copy: "Watermarked proxy for review",
+                censor_dcp: "Submission format for CBFC",
+                theatrical_2k: "Standard cinema projection (2K)",
+                theatrical_4k: "Premium cinema projection (4K)",
+                ott_master: "Netflix/Amazon compliant IMP/IMF",
+                satellite_mxf: "Broadcast standard for TV channels",
+                dubbing_master: "Stem separation for localization",
+                songs_4k: "Individual song grade & export",
+                project_backup: "Complete source project & assets",
+                rough_cut: "Initial assembly for story flow",
+                fine_cut: "Locked edit with pacing refinement",
+                export_web: "H.264/H.265 for YouTube/Socials",
+                di_handover: "XML/AAF + Reference for Grading",
+                master_ref: "High-res ProRes master file",
+                social_promo: "Vertical/Square cuts for Reels",
+                dcp_master: "DCP Master Package",
+                prores_master: "ProRes 4444 XQ Master",
+                stems_delivery: "Full Stems Delivery",
+              };
 
-                  // Discount calculation for display logic
-                  const originalPrice = price;
-                  const discountedPrice = financials.applyDiscount
-                    ? Math.ceil(price * (financials.isFullSuite ? 0.5 : 0.7))
-                    : price;
-
-                  const descriptions: Record<string, string> = {
-                    // Recording - Dubbing
-                    raw_mono_wav:
-                      "Single WAV file (mono per character) - Session file",
-                    combined_mix:
-                      "Combined dialogue track (mono/stereo) - Session File",
-                    sync_session:
-                      "Sync Sound - Dialogue synced with picture - Session File",
-
-                    // Recording - SFX
-                    foley_stems: "Foley Eg. Footsteps, Cloth, Props, SFX Foley",
-                    sfx_stems: "Sound Design Hard FX, Ambience, Designed FX",
-                    combined_sfx_mix: "Combined SFX Mix",
-                    sync_sfx_session: "Sync Sound Foley/Design Session File",
-
-                    // Recording - Mixing (and generic)
-                    stereo: "Standard 2-channel mix for TV & Web",
-                    stereo_master: "Standard 2-channel mix for TV & Web",
-                    surround_51: "Cinema standard 6-channel format",
-                    surround_71: "Enhanced 8-channel theatrical mix",
-                    atmos: "Immersive 3D object-based audio",
-                    digital: "Digital streaming optimized master",
-                    dts: "DTS encoded surround master",
-
-                    // Post
-                    ref_copy: "Watermarked proxy for review",
-                    censor_dcp: "Submission format for CBFC",
-                    theatrical_2k: "Standard cinema projection (2K)",
-                    theatrical_4k: "Premium cinema projection (4K)",
-                    ott_master: "Netflix/Amazon compliant IMP/IMF",
-                    satellite_mxf: "Broadcast standard for TV channels",
-                    dubbing_master: "Stem separation for localization",
-                    songs_4k: "Individual song grade & export",
-                    project_backup: "Complete source project & assets",
-                    rough_cut: "Initial assembly for story flow",
-                    fine_cut: "Locked edit with pacing refinement",
-                    export_web: "H.264/H.265 for YouTube/Socials",
-                    di_handover: "XML/AAF + Reference for Grading",
-                    master_ref: "High-res ProRes master file",
-                    social_promo: "Vertical/Square cuts for Reels",
-
-                    // DI Specific
-                    dcp_master: "DCP Master Package",
-                    prores_master: "ProRes 4444 XQ Master",
-                    stems_delivery: "Full Stems Delivery",
-                  };
-
-                  return (
-                    <div
-                      key={key}
-                      onClick={() => {
-                        if (isSelected)
-                          setOutputFormats(
-                            outputFormats.filter((f) => f !== key),
-                          );
-                        else setOutputFormats([...outputFormats, key]);
-                      }}
-                      className={cn(
-                        "group flex items-center justify-between p-3.5 rounded-xl border-[1.5px] transition-all duration-200 cursor-pointer select-none",
-                        isSelected
-                          ? "border-zinc-600 bg-white shadow-sm"
-                          : "border-zinc-100 bg-zinc-50 hover:border-zinc-200",
-                      )}
-                    >
-                      <div className="flex items-start gap-3.5">
-                        <div
-                          className={cn(
-                            "mt-0.5 h-5 w-5 rounded-md border flex items-center justify-center transition-all shrink-0",
-                            isSelected
-                              ? "bg-zinc-900 border-zinc-900 text-white"
-                              : "bg-white border-zinc-300 text-transparent group-hover:border-zinc-400",
-                          )}
-                        >
-                          <Check className="h-3.5 w-3.5" strokeWidth={3} />
-                        </div>
-                        <div className="flex flex-col gap-0.5">
-                          <span
-                            className={cn(
-                              "text-xs font-bold uppercase tracking-wide leading-none",
-                              isSelected ? "text-zinc-900" : "text-zinc-700",
-                            )}
-                          >
-                            {key.replace(/_/g, " ")}
-                          </span>
-                          <span className="text-[12px] text-zinc-500 font-medium leading-tight max-w-[200px] truncate">
-                            {descriptions[key] ||
-                              "Professional delivery format"}
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="text-right shrink-0 pl-4">
-                        {financials.applyDiscount ? (
-                          <div className="flex flex-col items-end leading-none">
-                            <span className="text-[10px] text-zinc-400 line-through font-medium mb-0.5">
-                              ₹{originalPrice.toLocaleString()}
-                            </span>
-                            <span className="text-sm font-black text-emerald-600">
-                              +₹{discountedPrice.toLocaleString()}
-                            </span>
-                          </div>
-                        ) : (
-                          <span className="text-sm font-bold text-zinc-900">
-                            +₹{originalPrice.toLocaleString()}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
+              return (
+                <DeliverablesMasteringList
+                  deliverables={Object.entries(outputs).map(
+                    ([key, price]) => ({
+                      key,
+                      name: key.replace(/_/g, " "),
+                      description:
+                        descriptions[key] || "Professional delivery format",
+                      price: Number(price),
+                    }),
+                  )}
+                  selectedKeys={outputFormats}
+                  onToggle={(key) => {
+                    if (outputFormats.includes(key)) {
+                      setOutputFormats(outputFormats.filter((f) => f !== key));
+                    } else {
+                      setOutputFormats([...outputFormats, key]);
+                    }
+                  }}
+                  applyDiscount={financials.applyDiscount}
+                  discountPercent={
+                    financials.applyDiscount ? mockDiscountPercent : 0
+                  }
+                />
+              );
+            })()}
 
           {/* C. Price Breakdown */}
           <div className="bg-zinc-50 border border-zinc-200 rounded-xl p-4 mb-4 mt-6">
