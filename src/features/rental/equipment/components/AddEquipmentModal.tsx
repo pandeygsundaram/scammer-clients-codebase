@@ -21,6 +21,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { EquipmentLivePreview } from "./EquipmentLivePreview";
+import DatePicker from "@/components/ui/DatePicker";
 
 interface AddEquipmentModalProps {
   open: boolean;
@@ -110,6 +112,20 @@ const categoryDisplayLabels: Record<string, string> = {
   stabilizer_movement: "Stabilizers & Movement",
 };
 
+/** Even field count → rows of 2; odd count → rows of 2 then a final row of 3 */
+function chunkFormFieldRows<T>(fields: T[]): T[][] {
+  const count = fields.length;
+  if (count === 0) return [];
+  if (count % 2 === 0) {
+    return Array.from({ length: count / 2 }, (_, i) => fields.slice(i * 2, i * 2 + 2));
+  }
+  if (count <= 3) return [fields];
+  const pairRows = Array.from({ length: (count - 3) / 2 }, (_, i) =>
+    fields.slice(i * 2, i * 2 + 2),
+  );
+  return [...pairRows, fields.slice(count - 3)];
+}
+
 export const AddEquipmentModal = ({ open, onClose, onSave }: AddEquipmentModalProps) => {
   const { data: categoriesData, isLoading: isCategoriesLoading } = useRentalCategories("equipment");
   const rawCategories: EquipmentCategory[] = categoriesData?.data?.results || [];
@@ -123,6 +139,7 @@ export const AddEquipmentModal = ({ open, onClose, onSave }: AddEquipmentModalPr
 
   const [activeSection, setActiveSection] = useState<string>("category");
   const [activeBottomTab, setActiveBottomTab] = useState<string>("specs");
+  const [previewMode, setPreviewMode] = useState<"card" | "list">("card");
   const [form, setForm] = useState<EquipmentForm>(initialFormState);
   
   // Brand handling
@@ -1283,29 +1300,31 @@ export const AddEquipmentModal = ({ open, onClose, onSave }: AddEquipmentModalPr
                       </div>
 
                       {/* Section 2: Free Inclusions */}
-                      <div className="p-5 border border-zinc-100 rounded-2xl bg-white space-y-5">
-                        <div className="flex items-start justify-between">
-                          <div className="flex items-start gap-3">
-                            <div className="h-8 w-8 rounded-lg bg-sky-50 flex items-center justify-center">
-                              <Star className="h-4 w-4 text-[#007FFF]" />
-                            </div>
-                            <div>
-                              <h3 className="text-[15px] font-bold text-zinc-800">Free Inclusions</h3>
-                              <p className="text-[12px] text-zinc-400 mt-0.5">Items provided free with this camera rental</p>
-                            </div>
+                      <div className="flex flex-col items-start px-4 pt-4 pb-0 gap-[10px] w-full border border-zinc-100 rounded-2xl bg-white">
+                        {/* Header */}
+                        <div className="flex flex-row items-center gap-3 w-full">
+                          <div className="flex items-center justify-center w-8 h-8 px-2 rounded-[10px] bg-[rgba(0,188,125,0.1)] shrink-0">
+                            <Star className="h-4 w-4 text-[#009966]" strokeWidth={1.33} />
                           </div>
-
-                          <Button
-                            type="button"
-                            onClick={() => setInclusionsInputOpen(!inclusionsInputOpen)}
-                            className="h-8 text-[12px] bg-sky-50 text-[#007FFF] hover:bg-sky-100 border border-sky-100 rounded-lg px-3 font-semibold shrink-0"
-                          >
-                            + Add Free Item
-                          </Button>
+                          <div className="flex flex-col items-start">
+                            <h3 className="text-[16px] font-semibold leading-6 text-[#18181B]">Free Inclusions</h3>
+                            <p className="text-[13px] font-normal leading-5 text-[#9F9FA9]">Items provided free with this camera rental</p>
+                          </div>
                         </div>
 
+                        <div className="w-full h-px bg-black/10" />
+
+                        <button
+                          type="button"
+                          onClick={() => setInclusionsInputOpen(!inclusionsInputOpen)}
+                          className="box-border w-full h-9 flex items-center justify-center gap-1.5 bg-white border border-dashed border-[#74D4FF] rounded-md text-[13px] font-medium leading-5 text-[#0084D1] hover:bg-[#FAFAFA] transition-colors"
+                        >
+                          <Plus className="h-3.5 w-3.5 text-[#0084D1]" strokeWidth={1.17} />
+                          Add Free Item
+                        </button>
+
                         {inclusionsInputOpen && (
-                          <div className="flex gap-2 p-3 bg-zinc-50 border border-zinc-150/60 rounded-xl animate-in slide-in-from-top-1 duration-150">
+                          <div className="flex gap-2 p-3 w-full bg-[#FAFAFA4D] border border-zinc-150/60 rounded-md animate-in slide-in-from-top-1 duration-150">
                             <Input
                               placeholder="e.g. Lens Cleaning Kit, Hard Case, Rain Cover"
                               value={customInclusion}
@@ -1313,33 +1332,33 @@ export const AddEquipmentModal = ({ open, onClose, onSave }: AddEquipmentModalPr
                               onKeyDown={(e) => e.key === "Enter" && handleAddInclusion()}
                               className="h-9 text-[13px] border-zinc-200"
                             />
-                            <Button type="button" onClick={handleAddInclusion} className="h-9 text-[12px] bg-[#007FFF] hover:bg-[#0066CC] text-white shrink-0 px-4">
+                            <Button type="button" onClick={handleAddInclusion} className="h-9 text-[12px] bg-[#0084D1] hover:bg-[#006BB3] text-white shrink-0 px-4">
                               Add
                             </Button>
                           </div>
                         )}
 
                         {form.freeInclusions.length > 0 ? (
-                          <div className="grid grid-cols-2 gap-3">
+                          <div className="grid grid-cols-2 gap-3 w-full pb-4">
                             {form.freeInclusions.map((inc, index) => (
-                              <div key={index} className="flex items-center justify-between p-3.5 bg-white border border-zinc-150/60 rounded-xl shadow-sm hover:shadow transition-all">
+                              <div key={index} className="flex items-center justify-between p-3.5 bg-white border border-[#E4E4E7] rounded-md shadow-[0px_1px_3px_rgba(0,0,0,0.05)]">
                                 <div className="flex items-center gap-2 min-w-0">
-                                  <div className="h-2 w-2 rounded-full bg-emerald-500 shrink-0" />
-                                  <span className="text-[13px] font-medium text-zinc-700 truncate">{inc}</span>
+                                  <div className="h-2 w-2 rounded-full bg-[#009966] shrink-0" />
+                                  <span className="text-[13px] font-medium text-[#52525C] truncate">{inc}</span>
                                 </div>
-                                <button type="button" onClick={() => handleRemoveInclusion(index)} className="text-zinc-400 hover:text-red-500 p-1 hover:bg-red-50 rounded-full transition-colors ml-2 shrink-0">
+                                <button type="button" onClick={() => handleRemoveInclusion(index)} className="text-[#9F9FA9] hover:text-red-500 p-1 hover:bg-red-50 rounded-full transition-colors ml-2 shrink-0">
                                   <Trash2 className="h-3.5 w-3.5" />
                                 </button>
                               </div>
                             ))}
                           </div>
                         ) : (
-                          <div className="border border-dashed border-zinc-200 bg-zinc-50/20 rounded-2xl py-12 flex flex-col items-center justify-center text-center">
-                            <div className="h-12 w-12 rounded-full bg-zinc-50 flex items-center justify-center mb-3 border border-zinc-100">
-                              <Star className="h-5 w-5 text-zinc-300" />
+                          <div className="box-border w-full h-[134.5px] flex flex-col items-center justify-center gap-1 bg-[rgba(250,250,250,0.3)] border border-dashed border-[#E4E4E7] rounded-md mb-4">
+                            <div className="flex items-center justify-center w-10 h-10 px-3 bg-[#DFF2FE] rounded-md">
+                              <Star className="h-4 w-4 text-[#0084D1]" strokeWidth={1.33} />
                             </div>
-                            <span className="text-[13.5px] font-bold text-zinc-700">No free inclusions added</span>
-                            <span className="text-[11.5px] text-zinc-450 mt-1 max-w-[280px]">Click "Add Free Item" to include complimentary items</span>
+                            <p className="text-[12px] font-medium leading-[18px] text-[#52525C] text-center">No free inclusions added</p>
+                            <p className="text-[11px] font-normal leading-4 text-[#9F9FA9] text-center">Click &quot;Add Free Item&quot; to include complimentary items</p>
                           </div>
                         )}
                       </div>
@@ -1360,99 +1379,111 @@ export const AddEquipmentModal = ({ open, onClose, onSave }: AddEquipmentModalPr
                         </div>
                       </div>
 
-                      <div className="grid grid-cols-2 gap-4">
-                        <div className="space-y-1.5">
-                          <label className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider">Condition</label>
-                          <Select
-                            value={form.condition}
-                            onValueChange={(value: EquipmentCondition) => handleInputChange("condition", value)}
-                          >
-                            <SelectTrigger className="h-10 text-[13px] bg-white border border-zinc-200 focus:ring-[#007FFF]">
-                              <SelectValue placeholder="Select condition" />
-                            </SelectTrigger>
-                            <SelectContent className="z-[200]">
-                              <SelectItem value="Excellent" className="text-[13px]">Excellent</SelectItem>
-                              <SelectItem value="Good" className="text-[13px]">Good</SelectItem>
-                              <SelectItem value="Fair" className="text-[13px]">Fair</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        </div>
+                      <div className="space-y-4">
+                        {chunkFormFieldRows([
+                          <div key="condition" className="space-y-1.5">
+                            <label className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider">Condition</label>
+                            <Select
+                              value={form.condition}
+                              onValueChange={(value: EquipmentCondition) => handleInputChange("condition", value)}
+                            >
+                              <SelectTrigger className="h-10 text-[13px] bg-white border border-zinc-200 focus:ring-[#007FFF]">
+                                <SelectValue placeholder="Select condition" />
+                              </SelectTrigger>
+                              <SelectContent className="z-[200]">
+                                <SelectItem value="Excellent" className="text-[13px]">Excellent</SelectItem>
+                                <SelectItem value="Good" className="text-[13px]">Good</SelectItem>
+                                <SelectItem value="Fair" className="text-[13px]">Fair</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </div>,
 
-                        <div className="space-y-1.5">
-                          <label className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider">Serial Number</label>
-                          <div className="relative">
-                            <span className="absolute left-3 top-3 text-[13.5px] font-bold text-zinc-400">#</span>
+                          <div key="serialNo" className="space-y-1.5">
+                            <label className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider">Serial Number</label>
+                            <div className="relative">
+                              <span className="absolute left-3 top-3 text-[13.5px] font-bold text-zinc-400">#</span>
+                              <Input
+                                placeholder="e.g. ALEXA35-12345"
+                                value={form.serialNo}
+                                onChange={(e) => handleInputChange("serialNo", e.target.value)}
+                                className="pl-7 h-10 text-[13px] border-zinc-200 bg-white"
+                              />
+                            </div>
+                          </div>,
+
+                          <div key="handlerOwner" className="space-y-1.5">
+                            <label className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider">Handler / Owner</label>
+                            <Select
+                              value={form.handlerOwner || ""}
+                              onValueChange={(value) => handleInputChange("handlerOwner", value)}
+                            >
+                              <SelectTrigger className="h-10 text-[13px] bg-white border border-zinc-200 focus:ring-[#007FFF]">
+                                <SelectValue placeholder="Select handler/owner" />
+                              </SelectTrigger>
+                              <SelectContent className="z-[200]">
+                                <SelectItem value="Agency Storekeeper" className="text-[13px]">Agency Storekeeper</SelectItem>
+                                <SelectItem value="Lead Technician" className="text-[13px]">Lead Technician</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </div>,
+
+                          <div key="sensorChange" className="space-y-1.5">
+                            <label className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider">Sensor Change</label>
+                            <Select
+                              value={form.sensorChange || ""}
+                              onValueChange={(value) => handleInputChange("sensorChange", value)}
+                            >
+                              <SelectTrigger className="h-10 text-[13px] bg-white border border-zinc-200 focus:ring-[#007FFF]">
+                                <SelectValue placeholder="Select condition" />
+                              </SelectTrigger>
+                              <SelectContent className="z-[200]">
+                                <SelectItem value="Factory Calibrated" className="text-[13px]">Factory Calibrated</SelectItem>
+                                <SelectItem value="Replaced" className="text-[13px]">Replaced</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </div>,
+
+                          <div key="purchaseMonthYear" className="space-y-1.5">
+                            <label className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider">Purchase Month & Year</label>
                             <Input
-                              placeholder="e.g. ALEXA35-12345"
-                              value={form.serialNo}
-                              onChange={(e) => handleInputChange("serialNo", e.target.value)}
-                              className="pl-7 h-10 text-[13px] border-zinc-200 bg-white"
+                              placeholder="MM/YYYY"
+                              value={form.purchaseMonthYear || ""}
+                              onChange={(e) => handleInputChange("purchaseMonthYear", e.target.value)}
+                              className="h-10 text-[13px] border-zinc-200 bg-white"
                             />
+                          </div>,
+
+                          <div key="totalRunningHours" className="space-y-1.5">
+                            <label className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider">Total Running Hours</label>
+                            <Input
+                              type="number"
+                              placeholder="0"
+                              value={form.totalRunningHours || ""}
+                              onChange={(e) => handleInputChange("totalRunningHours", e.target.value)}
+                              className="h-10 text-[13px] border-zinc-200 bg-white"
+                            />
+                          </div>,
+
+                          <div key="lastServiceDate" className="space-y-1.5">
+                            <label className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider">Last Service Date</label>
+                            <div className="[&>div]:space-y-0 [&_button]:mt-0 [&_button]:h-10 [&_button]:rounded-lg [&_button]:bg-white [&_button]:border [&_button]:border-zinc-200 [&_button]:text-[13px] [&_button]:shadow-none [&_button]:hover:border-zinc-300">
+                              <DatePicker
+                                value={form.lastServiceDate || ""}
+                                onChange={(value) => handleInputChange("lastServiceDate", value)}
+                                placeholder="Select date"
+                                maxDate={new Date().toISOString().split("T")[0]}
+                                align="auto"
+                              />
+                            </div>
+                          </div>,
+                        ]).map((row, rowIdx) => (
+                          <div
+                            key={rowIdx}
+                            className={cn("grid gap-4", row.length === 3 ? "grid-cols-3" : "grid-cols-2")}
+                          >
+                            {row}
                           </div>
-                        </div>
-
-                        <div className="space-y-1.5">
-                          <label className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider">Handler / Owner</label>
-                          <Select
-                            value={form.handlerOwner || ""}
-                            onValueChange={(value) => handleInputChange("handlerOwner", value)}
-                          >
-                            <SelectTrigger className="h-10 text-[13px] bg-white border border-zinc-200 focus:ring-[#007FFF]">
-                              <SelectValue placeholder="Select handler/owner" />
-                            </SelectTrigger>
-                            <SelectContent className="z-[200]">
-                              <SelectItem value="Agency Storekeeper" className="text-[13px]">Agency Storekeeper</SelectItem>
-                              <SelectItem value="Lead Technician" className="text-[13px]">Lead Technician</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        </div>
-
-                        <div className="space-y-1.5">
-                          <label className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider">Sensor Change</label>
-                          <Select
-                            value={form.sensorChange || ""}
-                            onValueChange={(value) => handleInputChange("sensorChange", value)}
-                          >
-                            <SelectTrigger className="h-10 text-[13px] bg-white border border-zinc-200 focus:ring-[#007FFF]">
-                              <SelectValue placeholder="Select condition" />
-                            </SelectTrigger>
-                            <SelectContent className="z-[200]">
-                              <SelectItem value="Factory Calibrated" className="text-[13px]">Factory Calibrated</SelectItem>
-                              <SelectItem value="Replaced" className="text-[13px]">Replaced</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        </div>
-
-                        <div className="space-y-1.5">
-                          <label className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider">Purchase Month & Year</label>
-                          <Input
-                            placeholder="MM/YYYY"
-                            value={form.purchaseMonthYear || ""}
-                            onChange={(e) => handleInputChange("purchaseMonthYear", e.target.value)}
-                            className="h-10 text-[13px] border-zinc-200 bg-white"
-                          />
-                        </div>
-
-                        <div className="space-y-1.5">
-                          <label className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider">Total Running Hours</label>
-                          <Input
-                            type="number"
-                            placeholder="0"
-                            value={form.totalRunningHours || ""}
-                            onChange={(e) => handleInputChange("totalRunningHours", e.target.value)}
-                            className="h-10 text-[13px] border-zinc-200 bg-white"
-                          />
-                        </div>
-                      </div>
-
-                      <div className="space-y-1.5">
-                        <label className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider">Last Service Date</label>
-                        <Input
-                          type="date"
-                          value={form.lastServiceDate || ""}
-                          onChange={(e) => handleInputChange("lastServiceDate", e.target.value)}
-                          className="h-10 text-[13px] border-zinc-200 bg-white"
-                        />
+                        ))}
                       </div>
 
                       <div className="space-y-1.5">
@@ -2000,20 +2031,19 @@ export const AddEquipmentModal = ({ open, onClose, onSave }: AddEquipmentModalPr
 
           </div>
 
-          {/* ─── Right Panel (Live Preview) — blank for now ─── */}
-          <div className="w-[300px] shrink-0 border-l border-zinc-100 bg-white p-5 flex flex-col">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-[13px] font-semibold text-zinc-800">Live Preview</h3>
-              <div className="flex bg-zinc-100 p-0.5 rounded-lg border border-zinc-200/80">
-                <button disabled className="px-2.5 py-0.5 text-[11px] font-medium rounded-md bg-white text-zinc-700 shadow-sm">Card</button>
-                <button disabled className="px-2.5 py-0.5 text-[11px] font-medium rounded-md text-zinc-400">List</button>
-              </div>
-            </div>
-            <p className="text-[11px] text-zinc-400 mb-4">Updates in real-time as you fill the form</p>
-            <div className="flex-1 rounded-2xl border-2 border-dashed border-zinc-200 bg-zinc-50/50 flex flex-col items-center justify-center text-center p-4">
-              <span className="text-[12px] font-medium text-zinc-300">Preview will appear here</span>
-            </div>
-          </div>
+          <EquipmentLivePreview
+            form={form}
+            photos={photos}
+            categoryLabel={
+              categoryDisplayLabels[selectedCategory?.code || ""] ||
+              selectedCategory?.name ||
+              ""
+            }
+            categoryCode={selectedCategory?.code || ""}
+            subcategoryLabel={selectedSubcategory?.name || ""}
+            previewMode={previewMode}
+            setPreviewMode={setPreviewMode}
+          />
 
         </div>
       </div>
