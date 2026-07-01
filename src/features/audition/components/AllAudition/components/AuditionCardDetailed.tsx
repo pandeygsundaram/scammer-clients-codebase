@@ -25,7 +25,6 @@ export default function AuditionCardDetailed({
   audition,
   isSelected,
   onToggleSelect,
-  setauditionsAll,
   isFeatured,
 }: any) {
   const [viewMode, setViewMode] = useState(false);
@@ -95,14 +94,13 @@ export default function AuditionCardDetailed({
                 </div>
               </div>
               <QuickActions
-                IMdetail={true}
+                isInDetail={true}
                 setAuditionTab={setAuditionTab}
                 audition={audition.id}
                 auditionName={audition.title}
                 setDeadline={setDeadline}
                 setViewMode={setViewMode}
                 status={audition.status}
-                setauditionsAll={setauditionsAll}
               />
             </div>
 
@@ -255,7 +253,6 @@ export default function AuditionCardDetailed({
 
           {deadline && (
             <ExtendDeadline
-              setauditionsAll={setauditionsAll}
               auditionId={audition.id}
               setDeadline={setDeadline}
             />

@@ -10,48 +10,36 @@ import {
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { useUpdateDeadlineMutation } from "@/features/audition/lib/api/queries";
-import { normalizeAuditionDetailToListItem } from "@/hooks/audition";
 import DatePicker from "@/components/ui/DatePicker";
+import { useQueryClient } from "@tanstack/react-query";
+import toast from "react-hot-toast";
 
 interface ExtendDeadlineProps {
   setDeadline: (val: boolean) => void;
-  setauditionsAll: any;
   auditionId?: string;
 }
 
 export default function ExtendDeadline({
   setDeadline,
-  setauditionsAll,
   auditionId,
 }: ExtendDeadlineProps) {
   const [date, setDate] = useState("");
   const { mutateAsync: updateDeadline, isPending: isLoading } = useUpdateDeadlineMutation();
+  const queryClient = useQueryClient();
 
   async function handleUpdate() {
     if (!date) return;
 
     try {
-      const data = await updateDeadline({ auditionId, date });
-      function updateAuditionFromDetail(detail: any) {
-        const normalized = normalizeAuditionDetailToListItem(detail);
-        console.log("Hiii");
-
-        setauditionsAll((prev: any) =>
-          prev.map((item: any) =>
-            item.id === normalized.id
-              ? {
-                  ...item, // keep list-only fields
-                  ...normalized, // overwrite normalized fields
-                }
-              : item,
-          ),
-        );
-      }
-      updateAuditionFromDetail(data.data || data);
-
-      setDeadline(false); // close modal on success
+      await updateDeadline({ auditionId, date });
+      // The mutation itself only invalidates ["auditions"], but the
+      // list this dialog is opened from reads from ["all-auditions"].
+      // Invalidate here so the row re-fetches its new deadline.
+      queryClient.invalidateQueries({ queryKey: ["all-auditions"] });
+      setDeadline(false);
     } catch (error) {
-      console.error("❌ Deadline update failed", error);
+      console.error("Deadline update failed", error);
+      toast.error("Failed to update deadline.");
     }
   }
 
@@ -109,7 +97,7 @@ export default function ExtendDeadline({
             disabled={!date || isLoading}
             className="bg-blue-600 hover:bg-blue-700 min-w-[140px]"
           >
-            {isLoading ? "Updating…" : "Update Deadline"}
+            {isLoading ? "Updating..." : "Update Deadline"}
           </Button>
         </div>
       </DialogContent>

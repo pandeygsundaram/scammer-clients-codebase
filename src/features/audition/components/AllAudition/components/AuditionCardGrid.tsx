@@ -111,8 +111,8 @@ export default function AuditionCardGrid({
         status: newStatus.toLowerCase(),
       });
       toast.success(`Audition status updated to ${newStatus}!`);
-      // Rely on TanStack to reconcile the list - the parent no longer
-      // hands us a setauditionsAll prop (shadow state was removed).
+      // Rely on TanStack to reconcile the list; the parent no longer
+      // mirrors the server list in local state.
       queryClient.invalidateQueries({ queryKey: ["all-auditions"] });
     } catch (error) {
       console.error("Failed to update status", error);
