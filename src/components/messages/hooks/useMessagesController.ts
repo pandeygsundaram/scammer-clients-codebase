@@ -402,8 +402,7 @@ function updateMessageById(
 
 function isConversationArchived(conversation: ChatListItem) {
   return Boolean(
-    conversation.chat_state?.is_archived ??
-      conversation.chat_state?.is_achrived,
+    conversation.chat_state?.is_archived 
   );
 }
 
@@ -566,7 +565,7 @@ export function useMessagesController({
               chat_state: {
                 ...conversation.chat_state,
                 is_archived: true,
-                is_achrived: true,
+               
               },
             });
           });
@@ -619,7 +618,7 @@ export function useMessagesController({
               chat_state: {
                 ...conversation.chat_state,
                 is_archived: true,
-                is_achrived: true,
+                
               },
             }))
           : [];
@@ -785,10 +784,7 @@ export function useMessagesController({
             return;
           }
 
-          console.info("Chat websocket connecting:", {
-            roomSlug,
-            url: maskTokenFromUrl(url),
-          });
+         
 
           setChatWebSocketStatus("connecting");
 
@@ -799,10 +795,7 @@ export function useMessagesController({
             reconnectAttemptRef.current = 0;
             connectingSocketPromiseRef.current = null;
 
-            console.info("Chat websocket opened:", {
-              roomSlug,
-              url: maskTokenFromUrl(url),
-            });
+         
 
             setChatWebSocketStatus("open");
             resolve(socket);
@@ -812,7 +805,7 @@ export function useMessagesController({
             try {
               const payload = JSON.parse(event.data);
 
-              console.info("Chat websocket message received:", payload);
+             
 
               if (payload?.type === "message_edited") {
                 const editedMessageId = String(
@@ -843,9 +836,7 @@ export function useMessagesController({
                   currentUser,
                 );
 
-                console.info("Chat websocket history received:", {
-                  messageCount: historyMessages.length,
-                });
+               
 
                 setMessages(historyMessages);
                 return;
@@ -937,7 +928,7 @@ export function useMessagesController({
                 ),
               );
             } catch {
-              console.info("Chat websocket raw message received:", event.data);
+              //console.info("Chat websocket raw message received:", event.data);
             }
           };
 
@@ -949,13 +940,7 @@ export function useMessagesController({
           socket.onclose = (event) => {
             connectingSocketPromiseRef.current = null;
 
-            console.info("Chat websocket closed:", {
-              roomSlug,
-              code: event.code,
-              reason: event.reason,
-              wasClean: event.wasClean,
-              manual: isManualSocketCloseRef.current,
-            });
+            
 
             if (
               isManualSocketCloseRef.current ||
@@ -1070,7 +1055,7 @@ export function useMessagesController({
     void connectChatSocket(roomSlug);
 
     return () => {
-      console.info("Chat websocket cleanup:", roomSlug);
+     
       closeCurrentSocket();
     };
   }, [
@@ -1580,7 +1565,7 @@ export function useMessagesController({
         chat_state: {
           ...conversation.chat_state,
           is_archived: nextIsArchived,
-          is_achrived: nextIsArchived,
+         
         },
       };
 

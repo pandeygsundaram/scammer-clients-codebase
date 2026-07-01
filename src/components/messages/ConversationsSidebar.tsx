@@ -72,9 +72,7 @@ const FILTERS: Array<{ value: ConversationFilter; label: string }> = [
 
 function isConversationArchived(conversation: ChatListItem) {
   return Boolean(
-    conversation.chat_state?.is_archived ??
-    (conversation.chat_state as { is_achrived?: boolean } | undefined)
-      ?.is_achrived,
+    conversation.chat_state?.is_archived 
   );
 }
 

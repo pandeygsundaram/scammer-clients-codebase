@@ -109,7 +109,7 @@ export interface ChatListItem {
     is_pinned: boolean;
     is_muted: boolean;
     is_archived: boolean;
-    is_achrived?: boolean;
+    
     muted_until: string | null;
   };
   unread_count: number;

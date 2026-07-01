@@ -265,7 +265,7 @@ export function ChatHeader({
       ? getGroupSubtitle(conversation, selectedMovie)
       : getPersonalSubtitle(conversation);
 
-  const badgeLabel = isBroadcast ? "Broadcast" : isGroup ? "Group" : "Online";
+  const badgeLabel = isBroadcast ? "Broadcast" : "Group" ;
 
   const avatarClass = isBroadcast
     ? "bg-[#FF9500] text-white"
