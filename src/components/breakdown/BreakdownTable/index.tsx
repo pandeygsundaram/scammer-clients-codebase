@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import { getScenePreview, getLocations, assignLocations, createLocation, updateLocation, deleteLocation, getCast, createCast, assignCasts, omitBreakdown, createBreakdownScene, createSubscene, updateBreakdownScene, duplicateBreakdownScene, saveColumnPreferences, saveSceneNote, createBreakdownFromScreenplay } from '@/lib/breakdown/breakdown';
+import { getScenePreview, getLocations, assignLocations, createLocation, updateLocation, deleteLocation, getCast, createCast, assignCasts, tagAllMentions, omitBreakdown, createBreakdownScene, createSubscene, updateBreakdownScene, duplicateBreakdownScene, saveColumnPreferences, saveSceneNote, createBreakdownFromScreenplay } from '@/lib/breakdown/breakdown';
 import type { CreatedLocation, CreatedCast } from '@/lib/breakdown/breakdown';
 import { getAllScreenplays } from '@/lib/screenplay/screenplay';
 import { resolveProjectColor } from '@/lib/constants/projectColors';
@@ -92,7 +92,9 @@ type BreakdownRow = {
   scene_description?: string | null;
   cast_ids?: string[];
   scene_suffix?: string | null;
-  assigned_casts?: { castId: string; characterName?: string | null }[];
+  assigned_casts?: { id: string; cast_id: { id: string; name: string | null; image: string | null; subdepartment?: string | null } | null; character_name?: string | null }[];
+  character_names?: string[];
+  elements?: { id: string; cast_id?: string | null; element_number?: number | null; name?: string | null; assigned_cast?: { id?: string; name?: string | null; image?: string | null } | null }[];
 };
 
 type Props = {
@@ -120,7 +122,8 @@ export default function BreakdownTable({ rows, movieId, omittedFilter = 'all', s
   const [previewCharacters, setPreviewCharacters] = useState<string[]>([]);
   const [previewSceneNumber, setPreviewSceneNumber] = useState<number | null>(null);
   const [previewCache, setPreviewCache] = useState<Record<string, { heading?: string; nodes?: CustomElement[]; characters?: string[] }>>({});
-  const [tooltip, setTooltip] = useState<{ visible: boolean; text: string; x: number; y: number }>({ visible: false, text: '', x: 0, y: 0 });
+  const prefetchedIds = useRef<Set<string>>(new Set());
+  const [tooltip, setTooltip] = useState<{ visible: boolean; text: string; x: number; y: number; image?: string | null }>({ visible: false, text: '', x: 0, y: 0 });
 
   // Location assignment state
   const [assignOpen, setAssignOpen] = useState(false);
@@ -135,7 +138,7 @@ export default function BreakdownTable({ rows, movieId, omittedFilter = 'all', s
     google_map_url?: string | null;
     icon?: string | null;
   }>>([]);
-  const [selectedLocation, setSelectedLocation] = useState<string | null>(null);
+  const [selectedLocations, setSelectedLocations] = useState<string[]>([]);
   const [assigning, setAssigning] = useState(false);
   const [locationSearch, setLocationSearch] = useState('');
   const [newLocationName, setNewLocationName] = useState('');
@@ -149,8 +152,9 @@ export default function BreakdownTable({ rows, movieId, omittedFilter = 'all', s
   // Cast assignment state
   const [castOpen, setCastOpen] = useState(false);
   const [assigningCastRowId, setAssigningCastRowId] = useState<string | null>(null);
-  const [castList, setCastList] = useState<Array<{ id: string; name: string; role?: string | null; image?: string | null }>>([]);
+  const [castList, setCastList] = useState<Array<{ id: string; name: string | null; role?: string | null; image?: string | null; source?: string | null }>>([]);
   const [selectedCastIds, setSelectedCastIds] = useState<Set<string>>(new Set());
+  const [characterNames, setCharacterNames] = useState<Record<string, string>>({});
   const [assigningCast, setAssigningCast] = useState(false);
   const [castSearch, setCastSearch] = useState('');
   const [newCastName, setNewCastName] = useState('');
@@ -235,9 +239,11 @@ const [searchQuery, setSearchQuery] = useState('');
     (async () => {
       for (const r of rows) {
         if (!mounted) return;
-        if (previewCache[r.id]) continue;
+        if (prefetchedIds.current.has(r.id)) continue;
+        prefetchedIds.current.add(r.id);
         try {
           const data = await getScenePreview(r.id as string);
+          if (!data) continue;
           const nodes = Array.isArray(data.nodes) ? data.nodes : [];
           const characters = Array.isArray(data.characters) ? data.characters : [];
           if (!mounted) return;
@@ -258,6 +264,10 @@ const [searchQuery, setSearchQuery] = useState('');
     }
     setRowLocations(locMap);
   }, [rows]);
+
+  useEffect(() => {
+    getCast().then(list => setCastList(list)).catch(() => {});
+  }, []);
 
   const toggle = (id: string) => setSelected(s => ({ ...s, [id]: !s[id] }));
 
@@ -286,7 +296,7 @@ const [searchQuery, setSearchQuery] = useState('');
         google_map_url: opts.google_map_url ?? null,
         icon: opts.icon ?? null,
       }]);
-      setSelectedLocation(created.id);
+      setSelectedLocations(prev => [...prev, created.id]);
       setNewLocationName('');
       setNewLocationUrl('');
       setShowAddLocationInline(false);
@@ -325,7 +335,7 @@ const [searchQuery, setSearchQuery] = useState('');
           }
           : location
       )));
-      if (selectedLocation === locationId) {
+      if (selectedLocations.includes(locationId)) {
         setRowLocations(prev => {
           const next = { ...prev };
           for (const rowId of assigningRowIds) next[rowId] = updated.name;
@@ -345,7 +355,7 @@ const [searchQuery, setSearchQuery] = useState('');
       setDeletingLocationId(locationId);
       await deleteLocation(locationId);
       setLocations(prev => prev.filter((location) => location.id !== locationId));
-      if (selectedLocation === locationId) setSelectedLocation(null);
+      if (selectedLocations.includes(locationId)) setSelectedLocations(prev => prev.filter(id => id !== locationId));
       router.refresh();
     } catch (err) {
       console.error('Delete location failed', err);
@@ -355,11 +365,11 @@ const [searchQuery, setSearchQuery] = useState('');
   };
 
   const handleApplyLocation = async () => {
-    if (!selectedLocation || assigningRowIds.length === 0) return;
+    if (selectedLocations.length === 0 || assigningRowIds.length === 0) return;
     try {
       setAssigning(true);
-      await assignLocations(assigningRowIds, selectedLocation);
-      const selectedLocName = locations.find(l => l.id === selectedLocation)?.name || '';
+      await assignLocations(assigningRowIds, selectedLocations);
+      const selectedLocName = selectedLocations.map(id => locations.find(l => l.id === id)?.name || '').filter(Boolean).join(', ');
       setRowLocations(prev => {
         const updated = { ...prev };
         for (const id of assigningRowIds) updated[id] = selectedLocName;
@@ -389,19 +399,32 @@ const [searchQuery, setSearchQuery] = useState('');
 
   const handleApplyCast = async () => {
     if (!assigningCastRowId) return;
-    const assignments = Array.from(selectedCastIds).map(castId => ({ castId }));
+    const assignments = Array.from(selectedCastIds).map(castId => ({
+      castId,
+      characterName: characterNames[castId] ?? '',
+      source: (castList.find(c => c.id === castId) as any)?.source ?? 'registered',
+    }));
     try {
       setAssigningCast(true);
       await assignCasts(assigningCastRowId, assignments);
+      if (tagAllMentionsChecked && screenplayId) {
+        await Promise.all(
+          assignments
+            .filter(a => a.characterName)
+            .map(a => tagAllMentions(screenplayId, a.characterName, a.castId))
+        );
+      }
       setCastOpen(false);
       setAssigningCast(false);
       setSelected({});
       setAssigningCastRowId(null);
       setToast({ visible: true, message: 'Cast assigned successfully', type: 'success' });
       setTimeout(() => setToast({ visible: false, message: '', type: 'success' }), 3000);
+      router.refresh();
     } catch (err) {
       console.error('Assign cast failed', err);
       setAssigningCast(false);
+      setAssigningCastRowId(null);
     }
   };
 
@@ -805,7 +828,8 @@ const [searchQuery, setSearchQuery] = useState('');
                   const list = await getLocations();
                   setLocations(list);
                   const selectedRow = rows.find(r => r.id === selectedIds[0]);
-                  setSelectedLocation(selectedRow?.shoot_location_id ?? null);
+                  const existingIds = (selectedRow as any)?.shoot_location_ids ?? (selectedRow?.shoot_location_id ? [selectedRow.shoot_location_id] : []);
+                  setSelectedLocations(existingIds);
                 } catch (err) {
                   console.error('Failed to load locations', err);
                 }
@@ -821,8 +845,16 @@ const [searchQuery, setSearchQuery] = useState('');
               className="flex items-center gap-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold text-sm px-4 py-2 rounded-full transition-colors disabled:opacity-50"
               onClick={async () => {
                 const selectedIds = Object.keys(selected).filter(k => selected[k]);
-                setAssigningCastRowId(selectedIds[0]);
-                setSelectedCastIds(new Set());
+                const rowId = selectedIds[0];
+                setAssigningCastRowId(rowId);
+                const existingRow = rows.find(r => r.id === rowId);
+                const existingCasts = existingRow?.assigned_casts ?? [];
+                setSelectedCastIds(new Set(existingCasts.map(ac => ac.cast_id?.id).filter(Boolean) as string[]));
+                setCharacterNames(Object.fromEntries(
+                  existingCasts
+                    .filter(ac => ac.cast_id?.id && ac.character_name)
+                    .map(ac => [ac.cast_id!.id, ac.character_name!])
+                ));
                 setCastSearch('');
                 setShowAddCastInline(false);
                 setNewCastName('');
@@ -898,28 +930,32 @@ const [searchQuery, setSearchQuery] = useState('');
                 )}
                 {visibleColumns.castId && (
                   <td className="p-3 text-center">
-                    <div className="inline-flex gap-1">
-                      {r.assigned_casts?.length ? (
-                        r.assigned_casts.map((cast, idx) => (
+                    <div className="inline-flex flex-wrap gap-1 justify-center">
+                      {r.elements?.filter(el => el.cast_id).length ? (
+                        r.elements!.filter(el => el.cast_id).map((el) => {
+                          const actorName = el.assigned_cast?.name ?? null;
+                          const image = el.assigned_cast?.image ?? null;
+                          return (
                           <div
-                            key={cast.castId}
-                            className="bg-blue-50 text-blue-600 rounded px-1 text-xs cursor-pointer"
+                            key={el.id}
+                            className="bg-blue-50 text-blue-600 rounded px-2 py-0.5 text-xs cursor-pointer font-medium"
                             onMouseEnter={(e) => {
                               const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
-                              setTooltip({ visible: true, text: `${idx + 1}: ${cast.characterName || cast.castId}`, x: rect.left + rect.width / 2, y: rect.top - 8 });
+                              setTooltip({ visible: true, text: actorName ?? el.cast_id ?? '', image, x: rect.left + rect.width / 2, y: rect.top - 8 });
                             }}
                             onMouseLeave={() => setTooltip({ visible: false, text: '', x: 0, y: 0 })}
                             onFocus={(e) => {
                               const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
-                              setTooltip({ visible: true, text: `${idx + 1}: ${cast.characterName || cast.castId}`, x: rect.left + rect.width / 2, y: rect.top - 8 });
+                              setTooltip({ visible: true, text: actorName ?? el.cast_id ?? '', image, x: rect.left + rect.width / 2, y: rect.top - 8 });
                             }}
                             onBlur={() => setTooltip({ visible: false, text: '', x: 0, y: 0 })}
                             tabIndex={0}
                             role="button"
-                          >{idx + 1}</div>
-                        ))
+                          >{el.cast_id}</div>
+                          );
+                        })
                       ) : (
-                        <div className="text-gray-400">—</div>
+                        <span className="text-gray-400">—</span>
                       )}
                     </div>
                   </td>
@@ -1066,8 +1102,8 @@ const [searchQuery, setSearchQuery] = useState('');
         open={assignOpen}
         onClose={() => setAssignOpen(false)}
         locations={locations}
-        selectedLocation={selectedLocation}
-        onSelectLocation={setSelectedLocation}
+        selectedLocations={selectedLocations}
+        onToggleLocation={(id) => setSelectedLocations(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id])}
         locationSearch={locationSearch}
         onSearchChange={setLocationSearch}
         showAddInline={showAddLocationInline}
@@ -1097,6 +1133,9 @@ const [searchQuery, setSearchQuery] = useState('');
           next.has(id) ? next.delete(id) : next.add(id);
           return next;
         })}
+        characterNames={characterNames}
+        onCharacterNameChange={(id, name) => setCharacterNames(prev => ({ ...prev, [id]: name }))}
+        sceneCharacterNames={previewCache[assigningCastRowId ?? '']?.characters ?? []}
         castSearch={castSearch}
         onSearchChange={setCastSearch}
         tagAllMentionsChecked={tagAllMentionsChecked}
@@ -1141,7 +1180,16 @@ const [searchQuery, setSearchQuery] = useState('');
 
       {tooltip.visible && (
         <div style={{ position: 'fixed', left: tooltip.x, top: tooltip.y, zIndex: 60, transform: 'translate(-50%, -100%)' }}>
-          <div className="bg-white text-black text-xs rounded px-2 py-1 shadow border pointer-events-none">{tooltip.text}</div>
+          <div className="bg-white rounded-xl shadow-lg border border-gray-100 p-2 pointer-events-none flex items-center gap-2 min-w-[120px]">
+            {tooltip.image ? (
+              <img src={tooltip.image} alt="" className="w-8 h-8 rounded-full object-cover shrink-0" />
+            ) : (
+              <div className="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center text-xs font-bold text-gray-600 shrink-0">
+                {(tooltip.text ?? '?').slice(0, 2).toUpperCase()}
+              </div>
+            )}
+            <span className="text-xs font-medium text-gray-800 truncate max-w-[100px]">{tooltip.text}</span>
+          </div>
         </div>
       )}
 

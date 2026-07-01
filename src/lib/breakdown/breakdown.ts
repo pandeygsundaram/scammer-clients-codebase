@@ -128,13 +128,13 @@ export async function deleteLocation(locationId: string) {
 /**
  * Assign a location to a set of breakdown rows
  */
-export async function assignLocations(breakdownIds: string[], locationId: string) {
+export async function assignLocations(breakdownIds: string[], locationIds: string | string[]) {
   await ensureAuth();
 
   try {
-    return await serverApiClient.post(DJANGO_BREAKDOWN.assignLocations(), { 
-      breakdown_ids: breakdownIds, 
-      location_id: locationId 
+    return await serverApiClient.post(DJANGO_BREAKDOWN.assignLocations(), {
+      breakdown_ids: breakdownIds,
+      location_ids: Array.isArray(locationIds) ? locationIds : [locationIds],
     });
   } catch (error) {
     throw new Error(`Failed to assign locations: ${error instanceof Error ? error.message : String(error)}`);
@@ -146,13 +146,20 @@ export async function assignLocations(breakdownIds: string[], locationId: string
 /**
  * Return a list of available cast members (id + name)
  */
-export async function getCast(): Promise<Array<{ id: string; name: string; role?: string | null; image?: string | null }>> {
+export async function getCast(): Promise<Array<{ id: string; name: string | null; role?: string | null; image?: string | null; source?: string | null }>> {
   const session = await auth();
   if (!session?.user) return [];
 
   try {
     const data = await serverApiClient.get(DJANGO_BREAKDOWN.cast());
-    return Array.isArray(data) ? data : [];
+    const list = Array.isArray(data) ? data : [];
+    return list.map((item: any) => ({
+      id: item.id,
+      name: item.name ?? null,
+      role: item.subdepartment ?? null,
+      image: item.image ?? null,
+      source: item.source ?? null,
+    }));
   } catch (error) {
     console.error('Error fetching cast:', error);
     return [];
@@ -354,12 +361,21 @@ export async function createCast(name: string, age?: number, gender?: string, co
 /**
  * Assign cast members to a breakdown row with character mappings
  */
-export async function assignCasts(breakdownId: string, assignments: Array<{ castId: string; characterName?: string }>) {
+export async function assignCasts(breakdownId: string, assignments: Array<{ castId: string; characterName?: string; source?: string }>) {
   await ensureAuth();
 
+  const url = DJANGO_BREAKDOWN.assignCasts(breakdownId);
+  const payload = {
+    assignments: assignments.map(a => ({
+      cast_id: a.castId,
+      character_name: a.characterName ?? '',
+      source: a.source ?? 'registered',
+    })),
+  };
   try {
-    return await serverApiClient.post(DJANGO_BREAKDOWN.assignCasts(breakdownId), { assignments });
+    return await serverApiClient.post(url, payload);
   } catch (error) {
+    console.error('[assignCasts] error:', error instanceof Error ? error.message : String(error));
     throw new Error(`Failed to assign casts: ${error instanceof Error ? error.message : String(error)}`);
   }
 }
