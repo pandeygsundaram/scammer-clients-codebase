@@ -1,16 +1,7 @@
 "use client";
 
-// import { Shield } from "lucide-react";
-// import {
-//   Card,
-//   CardContent,
-//   CardDescription,
-//   CardHeader,
-//   CardTitle,
-// } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
   SelectContent,
@@ -18,41 +9,18 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-// import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
-// import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-// import { ScrollArea } from "@/components/ui/scroll-area";
-// import { Separator } from "@/components/ui/separator";
-// import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   Users,
   Briefcase,
   FileText,
-  // Video,
-  // Calendar,
-  // MapPin,
-  // DollarSign,
   Shield,
   Info,
-  // Trash2,
-  // Edit,
-  // Copy,
-  // Send,
-  // Save,
-  // Film,
   AlertCircle,
-  // CheckCircle2,
-  // Clock,
-  // Camera,
-  // Clapperboard,
   Star,
-  // Award,
-  // Heart,
   Zap,
   X,
-  // CheckSquare,
-  // Square,
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import apiClient from "@/lib/api-client";
@@ -221,7 +189,7 @@ export default function CastDetails({
           </AccordionTrigger>
 
           <AccordionContent className="p-4 pt-6">
-            {/* 🔽 YOUR EXISTING CODE – UNCHANGED 🔽 */}
+            {/* Existing content below - unchanged */}
             <div>
               <div className="p-4 bg-cyan-50 border-l-4 border-l-cyan-600 rounded mb-6">
                 <div className="flex gap-2">
@@ -576,7 +544,7 @@ export default function CastDetails({
             </AccordionTrigger>
 
             <AccordionContent className="p-4 pt-6">
-              {/* 🔽 YOUR EXISTING CONTENT – COMPLETELY UNCHANGED 🔽 */}
+              {/* Existing content below - unchanged */}
               <div>
                 <div className="p-4 bg-[#F5F6FA] border-l-4 border-l-[#9333EA] rounded mb-6">
                   <div className="flex gap-2">
@@ -1211,7 +1179,7 @@ export default function CastDetails({
                 </div>
               </div>
             </div>
-            {/* 🔽 YOUR EXISTING CONTENT – COMPLETELY UNCHANGED 🔽 */}
+            {/* Existing content below - unchanged */}
             <div>
               {/* Experience Level */}
               <div className="grid grid-cols-2 gap-4">

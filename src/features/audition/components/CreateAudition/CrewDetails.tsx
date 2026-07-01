@@ -31,8 +31,6 @@ import {
   Shield,
   CheckSquare,
   Square,
-  Plus,
-  Trash2,
   X,
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
@@ -240,7 +238,7 @@ export default function CrewDetails({
                     );
                   })}
               </div>
-              {/* "Add other" input — shown when API has an is_custom language */}
+              {/* "Add other" input - shown when API has an is_custom language */}
               {(skills["Languages"] || []).some((l: any) => l.is_custom) && (
                 <CustomTagInput
                   values={formData.customLanguages ?? []}
