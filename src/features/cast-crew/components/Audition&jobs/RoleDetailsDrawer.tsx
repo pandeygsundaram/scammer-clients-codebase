@@ -60,6 +60,11 @@ function RoleDetailsDrawer({
   isLoading = false,
   setViewMode,
   layoutMode = "drawer",
+  // No caller currently passes isBackground; the six leftover branches
+  // below read it to swap in "background artist" placeholder copy. Kept
+  // as a no-op default so the compile is clean; drop the prop entirely
+  // when we remove the last background-artist branch.
+  isBackground = false,
 }: RoleDetailsDrawerProps) {
   const character = role?.character || {};
   const physical = role?.physical_requirements || {};

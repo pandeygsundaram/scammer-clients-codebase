@@ -552,10 +552,7 @@ export function appendPaymentData(
    * real UUID. This prevents the previous "quietly POST the display label
    * as if it were a UUID" bug when an option isn't in PAYMENT_UUID_MAP.
    */
-  const appendResolvedUuid = (
-    key: string,
-    value: string | undefined | null,
-  ): void => {
+  const appendResolvedUuid = (key: string, value: unknown): void => {
     if (value === undefined || value === null || value === "") return;
     const cleanValue =
       typeof value === "string" ? value.trim() : String(value);

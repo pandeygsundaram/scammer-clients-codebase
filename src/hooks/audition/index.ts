@@ -3,7 +3,7 @@
 import { useEffect, useCallback, useRef } from "react";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { apiClient } from "@/lib/api/client";
+import { api } from "@/lib/api/client";
 import { RoleData } from "@/features/audition/components/CreateAudition/CreateAudition";
 import {
   FITTING_FEE_UUID,
@@ -110,7 +110,7 @@ export async function handleForm(
   formData.append("shoot_date_to", payload.shoot_date_to);
   formData.append("responded_by", payload.responded_by);
 
-  const res: any = await apiClient.uploadFile(
+  const res: any = await api.uploadFile(
     "/audition-projects/send-offer/",
     formData,
   );
