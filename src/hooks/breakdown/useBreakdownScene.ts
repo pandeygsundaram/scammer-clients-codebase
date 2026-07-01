@@ -151,6 +151,8 @@ export const useCreateBreakdownTag = (breakdownId: string, screenplayId: string)
       end,
       text,
       occurrenceIndex,
+      applyToScene,
+      applyToScreenplay,
     }: {
       elementId: string;
       tagId: string;
@@ -158,12 +160,20 @@ export const useCreateBreakdownTag = (breakdownId: string, screenplayId: string)
       end?: number;
       text?: string;
       occurrenceIndex?: number;
+      applyToScene?: boolean;
+      applyToScreenplay?: boolean;
     }) =>
-      createBreakdownTag(breakdownId, elementId, screenplayId, tagId, start, end, text, occurrenceIndex),
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: breakdownKeys.breakdownTags(breakdownId, screenplayId),
-      });
+      createBreakdownTag(breakdownId, elementId, screenplayId, tagId, start, end, text, occurrenceIndex, applyToScene, applyToScreenplay),
+    onSuccess: (_, variables) => {
+      if (variables.applyToScreenplay) {
+        queryClient.invalidateQueries({
+          queryKey: ['breakdown-tags'],
+        });
+      } else {
+        queryClient.invalidateQueries({
+          queryKey: breakdownKeys.breakdownTags(breakdownId, screenplayId),
+        });
+      }
     },
   });
 };
@@ -198,7 +208,7 @@ export const useDeleteBreakdownTag = (breakdownId: string, screenplayId: string)
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (tagId: string) => deleteBreakdownTag(tagId),
-    onSuccess: () => {
+    onSettled: () => {
       queryClient.invalidateQueries({
         queryKey: breakdownKeys.breakdownTags(breakdownId, screenplayId),
       });

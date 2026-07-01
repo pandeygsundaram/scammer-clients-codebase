@@ -51,6 +51,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { ImageWithFallback } from "./ImageWithFallback";
+import { ImageCarousel } from "./ImageCarousel";
 import { cn } from "@/lib/utils";
 import {
   useAddToBudget,
@@ -60,6 +61,14 @@ import {
 import { BookingDialog } from "./BookingDialog";
 import { audioSpecsGrid, getDetails } from "../config";
 import { calculateCommercials } from "../utils";
+import { findServiceRate, getStudioDisplayServiceRates, resolveDefaultBillingMode, resolveServiceRateCode } from "@/lib/rental/serviceRates";
+import {
+  buildMixBillingMode,
+  filterMixVariantDisplayRates,
+  getVariantRateEntries,
+  parseMixBillingMode,
+  resolveVariantCode,
+} from "@/lib/rental/mixMastering";
 import { ProducerAndProjectInfo } from "./ProduceAndProjectInfo";
 import { DynamicServicesRequired } from "./DynamicServicesRequired";
 import { StudioRateReference } from "./StudioRateReference";
@@ -68,7 +77,10 @@ import { ScheduleAndBudget } from "./ScheduleAndBudget";
 import { PricingData } from "../types";
 import { RateOptionsTiles } from "./RateOptionsTiles";
 import { SimplifiedBookingBudget } from "./SimplifiedBookinWidget";
-import { time } from "console";
+import {
+  parseLayoutFieldData,
+  resolveLayoutTitle,
+} from "@/lib/rental/layouts";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 
@@ -103,11 +115,32 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
   });
   const [outputFormats, setOutputFormats] = useState<string[]>([]);
 
-  const serviceRates = productDetails?.details?.assets_details?.service_rates;
+  const assetsDetails = productDetails?.details?.assets_details;
+  const studioLocationLabel = useMemo(() => {
+    const city = productDetails?.details?.city?.name;
+    const state = productDetails?.details?.state?.name;
+    const fromApi = [city, state].filter(Boolean).join(", ");
+    return fromApi || product.location || "India";
+  }, [productDetails, product.location]);
+
+  const studioMapLink = useMemo(() => {
+    const link =
+      assetsDetails?.rental_item?.map_link ??
+      assetsDetails?.map_link ??
+      productDetails?.details?.map_link;
+    if (typeof link !== "string") return "";
+    const trimmed = link.trim();
+    return /^https?:\/\//i.test(trimmed) ? trimmed : "";
+  }, [assetsDetails, productDetails]);
+
+  const serviceRates = useMemo(
+    () => getStudioDisplayServiceRates(assetsDetails),
+    [assetsDetails],
+  );
   const hasDynamicRates = serviceRates && serviceRates.length > 0;
 
   const selectedServiceRate = useMemo(() => {
-    return serviceRates?.find((sr: any) => sr.service?.code === serviceType);
+    return findServiceRate(serviceRates, serviceType);
   }, [serviceRates, serviceType]);
 
   const activeRate = useMemo(() => {
@@ -166,6 +199,23 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
     }
   }, [isHourlyBilling, isDailyBilling, isMultiDay, dateRange, timeSlot, selectedDays]);
 
+  const prevBillingServiceRef = useRef({ billingMode, serviceType });
+  useEffect(() => {
+    const unit = activeRate?.rate_type?.unit;
+    const prev = prevBillingServiceRef.current;
+    const modeChanged =
+      prev.billingMode !== billingMode || prev.serviceType !== serviceType;
+    prevBillingServiceRef.current = { billingMode, serviceType };
+
+    if (
+      hasDynamicRates &&
+      modeChanged &&
+      (unit === "minute" || unit === "min" || unit === "reel")
+    ) {
+      setQuantity(1);
+    }
+  }, [billingMode, serviceType, activeRate, hasDynamicRates]);
+
   // Gallery State
   const [selectedImage, setSelectedImage] = useState(0);
 
@@ -203,8 +253,8 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
   const [bookingSuccess, setBookingSuccess] = useState(false);
   const [discountAmount, setDiscountAmount] = useState(0);
 
-  const isAudio = product.subType === "Recording";
-  const isDI = product.subType === "DI/Color";
+  const isAudio = product.subType === "Recording" || product.subType === "Audio";
+  const isDI = product.subType === "DI/Color" || product.subType === "DI";
   const isPost =
     product.subType === "Editing" ||
     isDI ||
@@ -279,17 +329,32 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
 
   // Set default service type and billing mode when productDetails loads
   useEffect(() => {
-    const serviceRates = productDetails?.details?.assets_details?.service_rates;
+    const latestAssets = productDetails?.details?.assets_details;
+    const initServiceRates = getStudioDisplayServiceRates(latestAssets);
     
     if (productDetails && lastInitializedProductIdRef.current !== product.id) {
-      if (serviceRates && serviceRates.length > 0) {
-        const firstService = serviceRates[0];
-        const firstServiceCode = firstService?.service?.code;
+      if (initServiceRates && initServiceRates.length > 0) {
+        const firstService = initServiceRates[0];
+        const firstServiceCode = resolveServiceRateCode(firstService);
         if (firstServiceCode) {
           setServiceType(firstServiceCode);
-          const firstRateCode = firstService?.rates?.[0]?.rate_type?.code;
-          if (firstRateCode) {
-            setBillingMode(firstRateCode);
+
+          if (
+            firstServiceCode === "mix_mastering" &&
+            firstService?.variant?.length
+          ) {
+            const firstVariant = firstService.variant[0];
+            const variantCode = resolveVariantCode(firstVariant);
+            const firstRateCode = filterMixVariantDisplayRates(
+              getVariantRateEntries(firstVariant, firstService),
+            )[0]?.rate_type?.code;
+            if (variantCode && firstRateCode) {
+              setBillingMode(buildMixBillingMode(variantCode, firstRateCode));
+            }
+          } else {
+            setBillingMode(
+              resolveDefaultBillingMode(firstService, firstServiceCode),
+            );
           }
         }
       } else {
@@ -315,13 +380,35 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
   // Update billing mode when service type specifically changes (user interaction)
   useEffect(() => {
     const latestDetails = productDetailsRef.current;
-    const serviceRates = latestDetails?.details?.assets_details?.service_rates;
-    if (serviceRates && serviceRates.length > 0) {
-      const activeService = serviceRates.find((sr: any) => sr.service?.code === serviceType);
-      if (activeService && activeService.rates && activeService.rates.length > 0) {
-        const firstRateCode = activeService.rates[0]?.rate_type?.code;
-        if (firstRateCode) {
-          setBillingMode(firstRateCode);
+    const latestAssets = latestDetails?.details?.assets_details;
+    const latestServiceRates = getStudioDisplayServiceRates(latestAssets);
+    if (latestServiceRates && latestServiceRates.length > 0) {
+      const activeService = findServiceRate(latestServiceRates, serviceType);
+      if (activeService) {
+        if (serviceType === "mix_mastering" && activeService.variant?.length) {
+          const parsedMix = parseMixBillingMode(billingMode);
+          if (!parsedMix) {
+            const firstVariant = activeService.variant[0];
+            const variantCode = resolveVariantCode(firstVariant);
+            const firstRateCode = filterMixVariantDisplayRates(
+              getVariantRateEntries(firstVariant, activeService),
+            )[0]?.rate_type?.code;
+            if (variantCode && firstRateCode) {
+              setBillingMode(buildMixBillingMode(variantCode, firstRateCode));
+            }
+          }
+        } else {
+          const parsedMix = parseMixBillingMode(billingMode);
+          const hasValidBilling =
+            parsedMix ||
+            billingMode === "movie_pkg" ||
+            activeService.rates?.some(
+              (rate: any) => rate.rate_type?.code === billingMode,
+            );
+
+          if (!hasValidBilling) {
+            setBillingMode(resolveDefaultBillingMode(activeService, serviceType));
+          }
         }
       }
     } else {
@@ -331,7 +418,9 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
         if (serviceType === "mixing") setBillingMode("mix_atmos");
       } else if (isPost) {
         if (serviceType === "editing") setBillingMode("hourly");
-        if (serviceType === "di") setBillingMode("hourly");
+        if (serviceType === "di" || serviceType === "di_colourist") {
+          setBillingMode("hourly");
+        }
       } else if (isVFX) {
         if (serviceType === "cgi") setBillingMode("per_sec");
         if (serviceType === "comp") setBillingMode("per_shot_simple");
@@ -438,19 +527,25 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
             </div>
           </div>
 
-          <div className="max-w-[1600px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-4 md:gap-6 auto-rows-auto">
+          <div className="max-w-[1600px] mx-auto grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_376px] gap-4 md:gap-6 auto-rows-auto">
             {/* 1. Main Visual & Studio Info Column */}
-            <div className="lg:col-span-7 lg:row-span-2 flex flex-col gap-8 font-sans">
+            <div className="lg:row-span-2 flex flex-col gap-8 font-sans min-w-0">
               {/* A. Image Gallery (Product Style) */}
               <div className="bg-white rounded-[24px] p-5 border border-zinc-100 shadow-sm flex flex-col gap-4">
-                {/* Main Image */}
+                {/* Main Image Carousel */}
                 <div className="w-full h-[360px] relative rounded-[20px] overflow-hidden bg-zinc-100 shadow-inner">
-                  <ImageWithFallback
-                    src={galleryImages[selectedImage]}
-                    alt={product.title}
-                    className="w-full h-full object-cover"
-                  />
-                  {/* Share/Heart buttons moved to top bar */}
+                  {galleryImages.length > 0 ? (
+                    <ImageCarousel
+                      images={galleryImages}
+                      alt={product.title}
+                      currentIndex={selectedImage}
+                      onIndexChange={setSelectedImage}
+                      hideDots
+                      className="rounded-[20px]"
+                    />
+                  ) : (
+                    <div className="w-full h-full bg-zinc-100" />
+                  )}
                 </div>
 
                 {/* Thumbnails - Bottom Position */}
@@ -512,14 +607,26 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
 
                         {/* Location & Rating Row */}
                         <div className="flex items-center gap-3 text-sm text-zinc-500 flex-wrap">
-                          <div className="flex items-center gap-1.5 text-zinc-700 font-medium">
+                          <div className="flex items-center gap-1.5 text-zinc-700 font-medium min-w-0">
                             <MapPin className="h-4 w-4 text-zinc-400 shrink-0" />
-                            <span className="truncate">
-                              {productDetails?.details?.city?.name}
-                            </span>
+                            <span className="truncate">{studioLocationLabel}</span>
                           </div>
 
-                          <div className="h-4 w-[1px] bg-zinc-200 shrink-0"></div>
+                          {studioMapLink ? (
+                            <>
+                              <div className="h-4 w-px bg-zinc-200 shrink-0" />
+                              <a
+                                href={studioMapLink}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-[11px] font-bold uppercase tracking-wider text-[#4880FF] hover:underline shrink-0"
+                              >
+                                View on Google Maps
+                              </a>
+                            </>
+                          ) : null}
+
+                          {/* <div className="h-4 w-px bg-zinc-200 shrink-0" />
 
                           <div className="flex items-center gap-2">
                             <div className="flex items-center gap-1 bg-white px-2.5 py-0.5 rounded-full text-zinc-900 font-bold border border-zinc-200 text-xs h-6 shadow-sm transition-transform hover:scale-105 cursor-default">
@@ -529,7 +636,7 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
                             <span className="text-zinc-500 text-xs font-medium underline decoration-dotted decoration-zinc-300 underline-offset-4 hover:text-zinc-900 cursor-pointer transition-colors">
                               128 reviews
                             </span>
-                          </div>
+                          </div> */}
                         </div>
 
                         {/* Est Row */}
@@ -720,8 +827,11 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
 
             {/* 5. Specs Grid (from API agency_layout) */}
             {/* {(showRichDetails && productDetails?.details?.assets_details?.agency_layout?.length > 0) ? ( */}
-            {(productDetails?.details?.assets_details?.agency_layout?.length > 0 && productDetails?.details?.assets_details?.agency_layout?.some((s: any) => s.name)) ? (
-              <div className="lg:col-span-12 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-6">
+            {(productDetails?.details?.assets_details?.agency_layout?.length > 0 &&
+              productDetails?.details?.assets_details?.agency_layout?.some(
+                (s: any) => resolveLayoutTitle(s),
+              )) ? (
+              <div className="lg:col-span-2 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-6">
                 {productDetails.details.assets_details.agency_layout.map((section: any) => (
                   <div
                     key={section.id}
@@ -733,7 +843,7 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
                       </div>
                       <div>
                         <h3 className="font-bold text-zinc-900 leading-tight">
-                          {section.name}
+                          {resolveLayoutTitle(section)}
                         </h3>
                         {section.description && (
                           <p className="text-[12px] text-zinc-400">
@@ -743,19 +853,21 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
                       </div>
                     </div>
                     <div className="space-y-3">
-                      {Object.entries(section.field_data || {}).map(([label, value]: [string, any], idx: number) => (
+                      {parseLayoutFieldData(section.field_data).map(
+                        (field, idx) => (
                         <div
                           key={idx}
                           className="flex justify-between items-center text-sm border-b border-zinc-50 pb-2 last:border-0 last:pb-0"
                         >
                           <span className="text-zinc-500 font-[Inter]">
-                            {label}
+                            {field.label}
                           </span>
                           <span className="font-medium text-zinc-900 text-right font-[Inter]">
-                            {value || "-"}
+                            {field.value || "-"}
                           </span>
                         </div>
-                      ))}
+                      ),
+                      )}
                     </div>
                   </div>
                 ))}
@@ -763,7 +875,7 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
             ) : null}
 
             {/* 6. Terms & Conditions */}
-            <div className="lg:col-span-12">
+            <div className="lg:col-span-2">
               <div className="bg-zinc-50 rounded-3xl p-6 border border-zinc-200">
                 <div className="flex items-center gap-3 mb-4">
                   <div className="h-10 w-10 rounded-full bg-white border border-zinc-200 flex items-center justify-center shadow-sm shrink-0">

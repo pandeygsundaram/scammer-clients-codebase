@@ -50,6 +50,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { mapToStudioType } from "../config/addStudio";
+import { getMixServiceDisplayPrice } from "@/lib/rental/mixMastering";
 
 export function StudioGridCard({
   studio,
@@ -77,13 +78,18 @@ export function StudioGridCard({
   const mappedType = mapToStudioType[type];
 
   const getHourlyPrice = () => {
-    for (const item of studio?.service_rates) {
+    for (const item of studio?.service_rates || []) {
       const hourlyRate = item.rates?.find(
         (rate: any) => rate.rate_type?.unit === "hour",
       );
 
       if (hourlyRate) {
         return Number(hourlyRate.price);
+      }
+
+      const mixPrice = getMixServiceDisplayPrice(item);
+      if (mixPrice !== null) {
+        return mixPrice;
       }
     }
 

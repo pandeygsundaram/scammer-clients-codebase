@@ -76,6 +76,12 @@ export const VolumeDuration = ({
                 ? "Discounts for bulk reels"
                 : "Encourage multi-day bookings"}
             </p>
+            <p className="text-[12px] text-zinc-400">
+              {pricing.rateType == "minute_reel"
+                ? "These discounts apply to the per reel rate only."
+                : "These discounts apply to the daily rate (shift) only."
+              }
+            </p>
           </div>
         </div>
         <Button
@@ -88,63 +94,65 @@ export const VolumeDuration = ({
         </Button>
       </div>
 
-      {pricing.volumeDiscountTiers.length === 0 ? (
-        <div className="rounded-xl border-2 border-dashed border-zinc-100 py-8 text-center bg-zinc-50/30">
-          <Percent className="h-6 w-6 mx-auto text-zinc-300 mb-2" />
-          <p className="text-[13px] text-zinc-400 font-medium">
-            No discount tiers yet
-          </p>
-        </div>
-      ) : (
-        <div className="space-y-3">
-          {pricing.volumeDiscountTiers.map((tier) => (
-            <div
-              key={tier.id}
-              className="flex items-center gap-3 rounded-lg bg-zinc-50 border border-zinc-100 px-4 py-3"
-            >
-              <span className="text-[13px] font-medium text-zinc-500 uppercase shrink-0">
-                {pricing.rateType === "minute_reel" ? "On" : "Buy"}
-              </span>
-              <Input
-                value={tier.days}
-                onChange={(e) =>
-                  updateDiscountTier(svc.key, tier.id, "days", e.target.value)
-                }
-                placeholder="0"
-                className="h-9 w-20 text-[14px] text-center focus-visible:ring-[#007FFF] bg-white"
-              />
-              <span className="text-[13px] text-zinc-500 shrink-0">
-                {pricing.rateType === "minute_reel" ? "+ Reels" : "days"}
-              </span>
-              <ChevronRight className="h-4 w-4 text-zinc-300 shrink-0 mx-2" />
-              <span className="text-[13px] font-medium text-zinc-500 uppercase shrink-0">
-                Get
-              </span>
-              <Input
-                value={tier.percentOff}
-                onChange={(e) =>
-                  updateDiscountTier(
-                    svc.key,
-                    tier.id,
-                    "percentOff",
-                    e.target.value,
-                  )
-                }
-                placeholder="0"
-                className="h-9 w-20 text-[14px] text-center focus-visible:ring-[#007FFF] bg-white"
-              />
-              <span className="text-[13px] text-zinc-500 shrink-0">% Off</span>
-              <Button
-                type="button"
-                onClick={() => removeDiscountTier(svc.key, tier.id)}
-                className="ml-auto h-8 w-8 rounded-lg flex items-center justify-center text-zinc-400 hover:text-red-500 hover:bg-red-50 transition-colors shrink-0"
+      {
+        pricing.volumeDiscountTiers.length === 0 ? (
+          <div className="rounded-xl border-2 border-dashed border-zinc-100 py-8 text-center bg-zinc-50/30">
+            <Percent className="h-6 w-6 mx-auto text-zinc-300 mb-2" />
+            <p className="text-[13px] text-zinc-400 font-medium">
+              No discount tiers yet
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {pricing.volumeDiscountTiers.map((tier) => (
+              <div
+                key={tier.id}
+                className="flex items-center gap-3 rounded-lg bg-zinc-50 border border-zinc-100 px-4 py-3"
               >
-                <X className="h-4 w-4" />
-              </Button>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
+                <span className="text-[13px] font-medium text-zinc-500 uppercase shrink-0">
+                  {pricing.rateType === "minute_reel" ? "On" : "Buy"}
+                </span>
+                <Input
+                  value={tier.days}
+                  onChange={(e) =>
+                    updateDiscountTier(svc.key, tier.id, "days", e.target.value)
+                  }
+                  placeholder="0"
+                  className="h-9 w-20 text-[14px] text-center focus-visible:ring-[#007FFF] bg-white"
+                />
+                <span className="text-[13px] text-zinc-500 shrink-0">
+                  {pricing.rateType === "minute_reel" ? "+ Reels" : "days"}
+                </span>
+                <ChevronRight className="h-4 w-4 text-zinc-300 shrink-0 mx-2" />
+                <span className="text-[13px] font-medium text-zinc-500 uppercase shrink-0">
+                  Get
+                </span>
+                <Input
+                  value={tier.percentOff}
+                  onChange={(e) =>
+                    updateDiscountTier(
+                      svc.key,
+                      tier.id,
+                      "percentOff",
+                      e.target.value,
+                    )
+                  }
+                  placeholder="0"
+                  className="h-9 w-20 text-[14px] text-center focus-visible:ring-[#007FFF] bg-white"
+                />
+                <span className="text-[13px] text-zinc-500 shrink-0">% Off</span>
+                <Button
+                  type="button"
+                  onClick={() => removeDiscountTier(svc.key, tier.id)}
+                  className="ml-auto h-8 w-8 rounded-lg flex items-center justify-center text-zinc-400 hover:text-red-500 hover:bg-red-50 transition-colors shrink-0"
+                >
+                  <X className="h-4 w-4" />
+                </Button>
+              </div>
+            ))}
+          </div>
+        )
+      }
+    </div >
   );
 };

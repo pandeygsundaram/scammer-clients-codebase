@@ -373,7 +373,10 @@ export default function BreakdownIntro({ movieId }: { movieId: string }) {
                             <div className="px-6 pt-6 pb-4">
                                 <h2 className="text-xl font-bold flex items-center gap-2.5 text-gray-900">
                                     <Image src="/s1.svg" alt="" width={20} height={20} className="text-blue-500" />
-                                    Confirm your Screenplay
+                                    {(() => {
+                                        const selectedTitle = screenplaysList?.find(sp => sp.id === selectedScreenplayId)?.title;
+                                        return selectedTitle ? `Confirm "${selectedTitle}"` : 'Confirm your Screenplay';
+                                    })()}
                                 </h2>
                                 <p className="mt-2 text-sm text-gray-500 leading-relaxed">Select an existing screenplay to use for this project. You can preview it after confirming.</p>
                             </div>
@@ -393,7 +396,13 @@ export default function BreakdownIntro({ movieId }: { movieId: string }) {
                                         {screenplaysList.map((sp: Screenplay) => {
                                             const isSelected = selectedScreenplayId === sp.id;
                                             const date = sp.updated_at || sp.created_at;
-                                            const formatted = date ? new Date(date).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+                                            const formatted = (() => {
+                                                if (!date) return '';
+                                                const d = new Date(date);
+                                                const datePart = d.toLocaleString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+                                                const timePart = d.toLocaleString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true }).replace(' ', '').replace(' ', '');
+                                                return `Edited ${datePart} at ${timePart}`;
+                                            })();
                                             const version = sp.version ?? 1;
                                             // Per-screenplay color from the project palette. Falls
                                             // back to the first palette entry for pre-existing rows
@@ -421,7 +430,7 @@ export default function BreakdownIntro({ movieId }: { movieId: string }) {
                                                     {/* Info */}
                                                     <div className="flex-1 min-w-0">
                                                         <p className={`text-sm truncate ${isSelected ? 'font-bold text-gray-900' : 'font-medium text-gray-700'}`}>{sp.title}</p>
-                                                        <p className="text-[11px] text-gray-400 mt-0.5">{formatted}</p>
+                                                        <p className="text-[12px] font-medium text-gray-400 mt-0.5">{formatted}</p>
                                                     </div>
                                                     {/* Check */}
                                                     {isSelected && (

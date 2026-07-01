@@ -51,6 +51,7 @@ export default async function ElementsPage({
     getAllElementListingV2(activeScreenplayId),
   ]);
 
+
   const categories = rawCategories as Array<{ id: string; name: string; default_color: string | null; icon?: string | null }>;
 
   const colorMap = new Map(categories.map((c) => [c.id, c.default_color ?? '#94a3b8']));
@@ -70,13 +71,19 @@ export default async function ElementsPage({
         sceneNumber: tag.breakdown.scene_number,
         sceneLabel: tag.breakdown.scene_description ?? null,
       })),
+      script: el.script.map((s) => ({
+        breakdownId: s.breakdown_id,
+        heading: s.heading,
+        nodes: s.nodes as Array<{ id: string; type: string; children: { text: string }[]; sceneLabel?: string }>,
+        characters: s.characters,
+      })),
       notes: el.notes ?? undefined,
       element_number: el.element_number != null ? String(el.element_number) : null,
       linked: el.linked ?? null,
     }))
   );
 
-  return (
+return (
     <>
       <BreakdownTopbarSlot
         projectName={movie.projectName}

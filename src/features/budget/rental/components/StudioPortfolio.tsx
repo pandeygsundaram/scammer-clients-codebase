@@ -84,7 +84,7 @@ export function StudioPortfolio({ product, onBack }: StudioPortfolioProps) {
 
   if (isPortfolioLoading && agencyId) {
     return (
-      <div className="w-full min-h-screen bg-[#F2F2F2] p-4 md:p-6 lg:p-8 font-sans flex flex-col gap-6 animate-pulse">
+      <div className="w-full min-h-screen bg-white p-4 md:p-6 lg:p-8 font-sans flex flex-col gap-6 animate-pulse">
         {/* Header Top Bar Skeleton */}
         <div className="w-full flex justify-between items-center bg-white/90 backdrop-blur-md rounded-2xl p-3 px-5 border border-zinc-200 shadow-sm h-16">
           <div className="h-8 bg-zinc-200 rounded w-40" />
@@ -265,20 +265,42 @@ export function StudioPortfolio({ product, onBack }: StudioPortfolioProps) {
       : `https://${website}`)
     : "";
 
-  const statsItems = (portfolioData?.statistics && portfolioData.statistics.length > 0)
-    ? portfolioData.statistics.map((stat: any) => ({
-        value: stat.value,
-        label: stat.label?.name || stat.label || "Stat",
-      }))
+  const statsList = portfolioData?.statistics;
+  const statsItems = Array.isArray(statsList) && statsList.length > 0
+    ? statsList.map((stat: any) => {
+        if (!stat) return { value: "", label: "Stat" };
+        return {
+          value: stat.value || "",
+          label: stat.label?.name || stat.label || "Stat",
+        };
+      })
     : [];
 
-  const fleetItems = (portfolioData?.profile_outline?.fleet_inventory && portfolioData.profile_outline.fleet_inventory.length > 0)
-    ? portfolioData.profile_outline.fleet_inventory.map((item: any, idx: number) => ({
-        num: String(idx + 1).padStart(2, "0"),
-        category: item.title || "Category",
-        value: item.description || "",
-        desc: "",
-      }))
+  const fleetInventory = portfolioData?.profile_outline?.fleet_inventory;
+  const fleetItems = Array.isArray(fleetInventory) && fleetInventory.length > 0
+    ? fleetInventory.map((item: any, idx: number) => {
+        if (!item) return { num: String(idx + 1).padStart(2, "0"), category: "Category", value: "", desc: "" };
+        const descText = typeof item.description === "string" ? item.description : String(item.description || "");
+        let value = descText;
+        let desc = "";
+        
+        const separators = [" | ", " : ", " - "];
+        for (const sep of separators) {
+          if (descText.includes(sep)) {
+            const parts = descText.split(sep);
+            value = parts[0].trim();
+            desc = parts.slice(1).join(sep).trim();
+            break;
+          }
+        }
+        
+        return {
+          num: String(idx + 1).padStart(2, "0"),
+          category: item.title || "Category",
+          value,
+          desc,
+        };
+      })
     : [];
 
   const handleShare = () => {
@@ -293,9 +315,9 @@ export function StudioPortfolio({ product, onBack }: StudioPortfolioProps) {
   };
 
   return (
-    <div className="w-full min-h-screen bg-[#F2F2F2] p-4 md:p-6 lg:p-8 font-sans flex flex-col gap-6 animate-in fade-in duration-300">
+    <div className="w-full min-h-screen bg-white p-4 md:p-6 lg:p-8 font-sans flex flex-col gap-6 animate-in fade-in duration-300">
       {/* Header Top Bar */}
-      <div className="w-full flex justify-between items-center bg-white/90 backdrop-blur-md rounded-2xl p-3 px-5 border border-zinc-200/60 shadow-sm sticky top-14 z-20">
+      <div className="w-full flex justify-between items-center bg-white rounded-2xl p-3 px-5 border border-zinc-200/60 shadow-sm sticky top-14 z-20">
         <div className="flex items-center gap-3">
           <button
             onClick={onBack}
@@ -326,7 +348,7 @@ export function StudioPortfolio({ product, onBack }: StudioPortfolioProps) {
       <div className="w-full bg-white rounded-[40px] border border-zinc-200/70 shadow-sm p-6 md:p-8 lg:p-[40px] flex flex-col lg:flex-row gap-8 lg:gap-10">
         
         {/* Left Column: Image and Message Action */}
-        <div className="w-full lg:w-[328px] lg:shrink-0 flex flex-col gap-5">
+        <div className="w-full lg:w-[328px] xl:shrink-0 flex flex-col gap-5">
           <div className="w-full aspect-[328/230] rounded-[24px] overflow-hidden bg-zinc-50 border border-zinc-200/60 relative shadow-[inset_0_2px_4px_rgba(0,0,0,0.02)]">
             <ImageWithFallback
               src={coverImage}
@@ -384,14 +406,14 @@ export function StudioPortfolio({ product, onBack }: StudioPortfolioProps) {
             <div className="w-full h-px bg-zinc-200/80 my-6" />
 
             {/* Registry Details & Socials (Side by Side) */}
-            <div className="flex flex-col md:flex-row justify-between items-start gap-8 mt-5">
+            <div className="flex flex-col 2xl:flex-row justify-between items-start gap-8 mt-5">
               {/* Left block: Registry Details */}
               <div className="flex flex-col gap-3 flex-1">
                 <span className="text-[10px] font-bold tracking-wider text-zinc-400 uppercase">
                   REGISTERED ENTITY • DIGITAL INVOICE READY
                 </span>
-                <div className="flex gap-12 mt-1">
-                  <div className="flex flex-col">
+                <div className="flex items-center gap-12 mt-1">
+                  <div className="flex flex-col pr-12 border-r border-zinc-200/80">
                     <span className="text-[9px] font-bold text-zinc-400 uppercase tracking-wider">
                       GST NUMBER
                     </span>
@@ -413,10 +435,10 @@ export function StudioPortfolio({ product, onBack }: StudioPortfolioProps) {
               {/* Right block: Connect & Follow */}
               {(socialLinks.facebook || socialLinks.instagram || socialLinks.youtube || socialLinks.twitter || socialLinks.linkedin || socialLinks.imdb || socialLinks.showreel || username) && (
                 <div className="flex flex-col gap-3">
-                  <span className="text-[10px] font-bold tracking-wider text-zinc-400 uppercase md:text-right">
+                  <span className="text-[10px] font-bold tracking-wider text-zinc-400 uppercase 2xl:text-right">
                     CONNECT & FOLLOW
                   </span>
-                  <div className="flex flex-wrap items-center gap-2 md:justify-end mt-1">
+                  <div className="flex flex-wrap items-center gap-2 2xl:justify-end mt-1">
                     {[
                       { icon: Facebook, label: "Facebook", link: socialLinks.facebook },
                       { icon: Instagram, label: "Instagram", link: socialLinks.instagram },
@@ -456,9 +478,9 @@ export function StudioPortfolio({ product, onBack }: StudioPortfolioProps) {
             </div>
           </div>
 
-          {/* Stats Bar Grid */}
+          {/* Stats Bar Grid (Bottom of Right Column) */}
           {statsItems.length > 0 && (
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-y-6 md:gap-y-0 mt-8 pt-8 border-t border-zinc-200/80">
+            <div className="grid grid-cols-2 2xl:grid-cols-4 gap-y-6 2xl:gap-y-0 mt-8 pt-8 border-t border-zinc-200">
               {statsItems.map((stat: any, idx: number) => {
                 const displayValue = stat.value;
                 const hasSpace = typeof displayValue === "string" && displayValue.includes(" ");
@@ -467,16 +489,18 @@ export function StudioPortfolio({ product, onBack }: StudioPortfolioProps) {
                     key={idx}
                     className={cn(
                       "flex flex-col gap-1.5 justify-between pr-4 relative",
-                      idx % 2 === 0 ? "pr-4" : "pl-4",
-                      "md:px-6 md:first:pl-0 md:last:pr-0 md:border-r md:border-zinc-200/80 md:last:border-r-0"
+                      idx % 2 === 0 ? "pr-4 border-r border-zinc-200" : "pl-4",
+                      "2xl:px-6 2xl:first:pl-0 2xl:last:pr-0 2xl:border-r 2xl:border-zinc-200 2xl:last:border-r-0"
                     )}
                   >
-                    <span className="text-2xl md:text-[32px] font-bold text-zinc-950 tracking-tight leading-tight whitespace-pre-line">
-                      {hasSpace ? displayValue.replace(" ", "\n") : displayValue}
-                    </span>
-                    <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest leading-tight">
-                      {stat.label}
-                    </span>
+                    <div>
+                      <span className="text-2xl md:text-[32px] font-bold text-zinc-950 tracking-tight leading-tight whitespace-pre-line">
+                        {hasSpace ? displayValue.replace(" ", "\n") : displayValue}
+                      </span>
+                      <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest leading-tight mt-1.5 block">
+                        {stat.label}
+                      </span>
+                    </div>
                   </div>
                 );
               })}
@@ -486,7 +510,7 @@ export function StudioPortfolio({ product, onBack }: StudioPortfolioProps) {
 
       </div>
 
-      <Tabs value={activeTab} onValueChange={(val) => setActiveTab(val as any)} className="w-full flex flex-col gap-6 mt-2">
+      <Tabs value={activeTab} onValueChange={(val) => setActiveTab(val as any)} className="w-full flex flex-col gap-6 mt-0">
         {/* Navigation Tabs */}
         <div className="w-full bg-white border-b border-zinc-200 px-6 md:px-8 flex items-center">
           <TabsList className="flex gap-8 -mb-px overflow-x-auto no-scrollbar bg-transparent p-0 h-auto rounded-none justify-start w-full">
@@ -555,11 +579,11 @@ export function StudioPortfolio({ product, onBack }: StudioPortfolioProps) {
       )} */}
 
       <TabsContent value="about" className="w-full mt-0 focus-visible:outline-none">
-        <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-6 mt-2 animate-in fade-in duration-300">
+        <div className="w-full flex flex-col lg:flex-row gap-6 mt-2 animate-in fade-in duration-300">
           {/* Left Column: About Card & Fleet/Inventory Card */}
-          <div className="lg:col-span-8 flex flex-col gap-6">
+          <div className="w-full lg:flex-1 lg:max-w-[726px] flex flex-col gap-6">
             {/* About Card */}
-            <div className="bg-white rounded-[24px] border border-zinc-200/80 shadow-sm p-6 md:p-8 flex flex-col gap-4 relative overflow-hidden">
+            <div className="w-full lg:h-[298px] bg-white rounded-[24px] border border-zinc-200/80 shadow-sm p-6 md:p-8 flex flex-col gap-4 relative overflow-hidden">
               <div className="flex items-center gap-2.5 z-10">
                 <div className="w-1.5 h-6 bg-blue-600 rounded-full"></div>
                 <h2 className="text-xl font-bold text-zinc-900">About {title}</h2>
@@ -596,39 +620,37 @@ export function StudioPortfolio({ product, onBack }: StudioPortfolioProps) {
                   {fleetItems.map((item: any, idx: number) => {
                     const accentColors = [
                       "bg-blue-500",
-                      "bg-emerald-500",
-                      "bg-purple-500",
-                      "bg-amber-500"
+                      "bg-sky-500"
                     ];
                     const barClass = accentColors[idx % accentColors.length];
 
                     return (
                       <div
                         key={idx}
-                        className="bg-white border border-zinc-200/80 rounded-[24px] p-8 relative overflow-hidden flex flex-col justify-center min-h-[160px] hover:shadow-md transition-all shadow-sm"
+                        className="w-full xl:w-[310px] h-[120px] xl:shrink-0 bg-white border border-zinc-200/80 rounded-[24px] p-5 relative overflow-hidden flex flex-col justify-center hover:shadow-md transition-all shadow-sm"
                       >
-                        {/* Colored left bar */}
-                        <div className={cn("absolute left-0 top-0 bottom-0 w-[5px] rounded-l-[24px]", barClass)} />
+                        {/* Colored horizontal top bar */}
+                        <div className={cn("w-6 h-1 rounded-full mb-3", barClass)} />
 
                         {/* Background Number (large, top-right aligned and clipped) */}
-                        <div className="absolute top-[-23px] right-[-16px] text-[150px] font-black text-[#F4F4F6] select-none leading-none pointer-events-none font-sans tracking-tighter">
+                        <div className="absolute top-[-10px] right-[-10px] text-[100px] font-black text-[#F4F4F6] select-none leading-none pointer-events-none font-sans tracking-tighter">
                           {item.num}
                         </div>
 
                         {/* Tag & Title */}
-                        <div className="flex flex-col gap-2.5 z-10">
+                        <div className="flex flex-col gap-1 z-10">
                           {item.category && (
-                            <span className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider">
+                            <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider leading-none">
                               {item.category}
                             </span>
                           )}
-                          <h4 className="text-[22px] font-extrabold text-zinc-950 tracking-tight leading-tight">
+                          <h4 className="text-[16px] font-bold text-zinc-950 mt-0.5 leading-snug truncate">
                             {item.value}
                           </h4>
                         </div>
 
                         {/* Description */}
-                        <p className="text-sm text-zinc-500 font-medium z-10 mt-3 pr-12 leading-relaxed">
+                        <p className="text-xs text-zinc-500 font-medium z-10 mt-1 leading-normal pr-8 line-clamp-2">
                           {item.desc}
                         </p>
                       </div>
@@ -653,9 +675,7 @@ export function StudioPortfolio({ product, onBack }: StudioPortfolioProps) {
                   {portfolioData.profile_outline.work_with_us.map((item: any, idx: number) => {
                     const accentColors = [
                       "bg-blue-500",
-                      "bg-emerald-500",
-                      "bg-purple-500",
-                      "bg-amber-500"
+                      "bg-sky-500"
                     ];
                     const barClass = accentColors[idx % accentColors.length];
                     const numStr = String(idx + 1).padStart(2, "0");
@@ -663,30 +683,30 @@ export function StudioPortfolio({ product, onBack }: StudioPortfolioProps) {
                     return (
                       <div
                         key={idx}
-                        className="bg-white border border-zinc-200/80 rounded-[24px] p-8 relative overflow-hidden flex flex-col justify-center min-h-[160px] hover:shadow-md transition-all shadow-sm"
+                        className="w-full xl:w-[310px] h-[120px] xl:shrink-0 bg-white border border-zinc-200/80 rounded-[24px] p-5 relative overflow-hidden flex flex-col justify-center hover:shadow-md transition-all shadow-sm"
                       >
-                        {/* Colored left bar */}
-                        <div className={cn("absolute left-0 top-0 bottom-0 w-[5px] rounded-l-[24px]", barClass)} />
+                        {/* Colored horizontal top bar */}
+                        <div className={cn("w-6 h-1 rounded-full mb-3", barClass)} />
 
                         {/* Background Number (large, top-right aligned and clipped) */}
-                        <div className="absolute top-[-23px] right-[-16px] text-[150px] font-black text-[#F4F4F6] select-none leading-none pointer-events-none font-sans tracking-tighter">
+                        <div className="absolute top-[-10px] right-[-10px] text-[100px] font-black text-[#F4F4F6] select-none leading-none pointer-events-none font-sans tracking-tighter">
                           {numStr}
                         </div>
 
                         {/* Tag & Title */}
-                        <div className="flex flex-col gap-2.5 z-10">
+                        <div className="flex flex-col gap-1 z-10">
                           {item.subtitle && (
-                            <span className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider">
+                            <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider leading-none">
                               {item.subtitle}
                             </span>
                           )}
-                          <h4 className="text-[22px] font-extrabold text-zinc-950 tracking-tight leading-tight">
+                          <h4 className="text-[16px] font-bold text-zinc-950 mt-0.5 leading-snug truncate">
                             {item.title}
                           </h4>
                         </div>
 
                         {/* Description */}
-                        <p className="text-sm text-zinc-500 font-medium z-10 mt-3 pr-12 leading-relaxed">
+                        <p className="text-xs text-zinc-500 font-medium z-10 mt-1 leading-normal pr-8 line-clamp-2">
                           {item.description}
                         </p>
                       </div>
@@ -698,7 +718,7 @@ export function StudioPortfolio({ product, onBack }: StudioPortfolioProps) {
           </div>
 
           {/* Right Column: Contact Info Card */}
-          <div className="lg:col-span-4 bg-white rounded-[24px] border border-zinc-200/80 shadow-sm p-6 flex flex-col gap-5 h-fit">
+          <div className="w-full lg:w-[347px] lg:shrink-0 h-fit lg:h-[333px] bg-white rounded-[24px] border border-zinc-200/80 shadow-sm p-6 flex flex-col gap-5">
             <h3 className="text-lg font-bold text-zinc-950 px-1">Rental Desk</h3>
             <div className="flex flex-col gap-6 mt-1">
               {/* Main Warehouse */}
@@ -724,7 +744,7 @@ export function StudioPortfolio({ product, onBack }: StudioPortfolioProps) {
                 <div>
                   <h4 className="font-bold text-sm text-zinc-900 leading-tight">Quotations</h4>
                   {email ? (
-                    <a href={`mailto:${email}`} className="text-xs text-zinc-500 hover:text-zinc-800 hover:underline mt-1 block font-medium">
+                    <a href={`mailto:${email}`} className="text-xs text-blue-600 hover:text-blue-800 hover:underline mt-1 block font-bold">
                       {email}
                     </a>
                   ) : (
@@ -733,19 +753,19 @@ export function StudioPortfolio({ product, onBack }: StudioPortfolioProps) {
                 </div>
               </div>
 
-              {/* On Call */}
+              {/* Or Call */}
               <div className="flex items-start gap-3">
                 <Phone className="h-5 w-5 text-blue-600 shrink-0 mt-0.5" />
                 <div>
-                  <h4 className="font-bold text-sm text-zinc-900 leading-tight">On Call</h4>
+                  <h4 className="font-bold text-sm text-zinc-900 leading-tight">Or Call</h4>
                   {phone ? (
-                    <a href={`tel:${phone}`} className="text-xs text-zinc-700 hover:text-zinc-900 transition-colors mt-1 block font-medium">
+                    <a href={`tel:${phone}`} className="text-xs text-zinc-950 hover:text-zinc-900 transition-colors mt-1 block font-bold">
                       {phone}
                     </a>
                   ) : (
                     <span className="text-xs text-zinc-400 mt-1 block font-medium">Contact unavailable</span>
                   )}
-                  <p className="text-[10px] text-zinc-400 mt-0.5">Mon-Sat, 9am - 7pm</p>
+                  <p className="text-[10px] text-zinc-400 mt-0.5 uppercase tracking-wider">MON-SAT, 9AM - 7PM</p>
                 </div>
               </div>
             </div>

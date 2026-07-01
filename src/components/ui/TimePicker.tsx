@@ -51,7 +51,7 @@ export function TimePicker({ value, onChange }: any) {
   }
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover open={open} onOpenChange={setOpen} modal={false}>
       <PopoverTrigger asChild>
         <Button variant="outline" className="w-full justify-start font-medium">
           <Clock className="mr-2 h-4 w-4 text-muted-foreground" />
@@ -65,7 +65,10 @@ export function TimePicker({ value, onChange }: any) {
           <div className="flex flex-col items-center w-full">
             <p className="text-xs text-muted-foreground mb-2">Hour</p>
 
-            <div className="h-44 overflow-y-auto rounded-md border bg-muted/20 p-1 space-y-1">
+            <div
+              className="h-44 overflow-y-auto rounded-md border bg-muted/20 p-1 space-y-1"
+              onWheel={(e) => e.stopPropagation()}
+            >
               {hours.map((h) => (
                 <button
                   key={h}
@@ -87,7 +90,10 @@ export function TimePicker({ value, onChange }: any) {
           <div className="flex flex-col items-center w-full">
             <p className="text-xs text-muted-foreground mb-2">Minute</p>
 
-            <div className="h-44 overflow-y-auto rounded-md border bg-muted/20 p-1 space-y-1">
+            <div
+              className="h-44 overflow-y-auto rounded-md border bg-muted/20 p-1 space-y-1"
+              onWheel={(e) => e.stopPropagation()}
+            >
               {minutes.map((m) => (
                 <button
                   key={m}

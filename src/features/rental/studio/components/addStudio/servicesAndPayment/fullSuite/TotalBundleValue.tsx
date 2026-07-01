@@ -4,7 +4,48 @@ interface TotalBundleValueProps {
   pricing: ServicePricing;
 }
 
+function parseAmount(value: string | undefined): number {
+  return parseInt((value ?? "").replace(/,/g, "") || "0", 10) || 0;
+}
+
 export const TotalBundleValue = ({ pricing }: TotalBundleValueProps) => {
+  const total = (() => {
+    let sum = 0;
+
+    if (pricing.suiteSections?.length) {
+      for (const section of pricing.suiteSections) {
+        if (!section.enabled) continue;
+        sum += parseAmount(section.allocatedValue);
+        for (const variant of section.nestedVariants ?? []) {
+          if (variant.enabled) {
+            sum += parseAmount(variant.allocatedValue);
+          }
+        }
+      }
+    } else if (pricing.fullSuiteConfig) {
+      const config = pricing.fullSuiteConfig;
+      if (config.dubbing) sum += parseAmount(config.dubbing.price);
+      if (config.songRecording) sum += parseAmount(config.songRecording.price);
+      if (config.soundDesign) sum += parseAmount(config.soundDesign.price);
+      if (config.mixMaster) {
+        sum += config.mixMaster.formats.reduce(
+          (acc, fmt) =>
+            acc + (fmt.enabled ? parseAmount(fmt.price) : 0),
+          0,
+        );
+      }
+      if (config.offlineEditing) sum += parseAmount(config.offlineEditing.price);
+      if (config.diColorGrading) sum += parseAmount(config.diColorGrading.price);
+    }
+
+    sum += pricing.deliverables.reduce(
+      (acc, item) => acc + parseAmount(item.price),
+      0,
+    );
+
+    return sum;
+  })();
+
   return (
     <div className="rounded-xl bg-zinc-50 border border-zinc-200 p-4 mt-4 flex items-center justify-between">
       <div>
@@ -16,54 +57,7 @@ export const TotalBundleValue = ({ pricing }: TotalBundleValueProps) => {
         </p>
       </div>
       <div className="text-[18px] font-bold text-zinc-900">
-        ₹{" "}
-        {(() => {
-          let total = 0;
-          // Audio Sum
-          if (pricing?.fullSuiteConfig?.dubbing)
-            total += parseInt(
-              pricing.fullSuiteConfig.dubbing.price.replace(/,/g, "") || "0",
-            );
-          if (pricing?.fullSuiteConfig?.songRecording)
-            total += parseInt(
-              pricing.fullSuiteConfig.songRecording.price.replace(/,/g, "") ||
-                "0",
-            );
-          if (pricing?.fullSuiteConfig?.soundDesign)
-            total += parseInt(
-              pricing.fullSuiteConfig.soundDesign.price.replace(/,/g, "") ||
-                "0",
-            );
-          if (pricing?.fullSuiteConfig?.mixMaster)
-            total += pricing.fullSuiteConfig.mixMaster.formats.reduce(
-              (acc, fmt) =>
-                acc +
-                (fmt.enabled
-                  ? parseInt(fmt.price.replace(/,/g, "") || "0")
-                  : 0),
-              0,
-            );
-
-          // Video Sum
-          if (pricing?.fullSuiteConfig?.offlineEditing)
-            total += parseInt(
-              pricing.fullSuiteConfig.offlineEditing.price.replace(/,/g, "") ||
-                "0",
-            );
-          if (pricing?.fullSuiteConfig?.diColorGrading)
-            total += parseInt(
-              pricing.fullSuiteConfig.diColorGrading.price.replace(/,/g, "") ||
-                "0",
-            );
-
-          // Deliverables
-          total += pricing.deliverables.reduce(
-            (acc, item) => acc + parseInt(item.price.replace(/,/g, "") || "0"),
-            0,
-          );
-
-          return total.toLocaleString();
-        })()}
+        ₹ {total.toLocaleString()}
       </div>
     </div>
   );

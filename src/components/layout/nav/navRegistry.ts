@@ -113,7 +113,8 @@ function producerNav(ctx: NavContext): CategoryNav {
     ctx.pathname.startsWith("/audition") ||
     ctx.pathname.startsWith("/budget") ||
     ctx.pathname.startsWith("/schedule") ||
-    ctx.pathname.startsWith("/censor/");
+    ctx.pathname.startsWith("/censor/") ||
+    ctx.pathname.startsWith("/messages/");
 
   if (isProjectContext) {
     const menu: NavEntry[] = [
@@ -149,7 +150,14 @@ function producerNav(ctx: NavContext): CategoryNav {
     return {
       menu,
       pages: [
-        { icon: MessageSquare, label: "Messages", href: "/messages", capability: "messages" },
+        {
+          icon: MessageSquare,
+          label: "Messages",
+          href: ctx.movieId ? `/messages/${ctx.movieId}` : "/messages",
+          capability: "messages",
+          match: (pathname) =>
+            pathname === "/messages" || pathname.startsWith("/messages/"),
+        },
         { icon: "/icons/cal.svg", label: "Calendar", href: "/calendar", capability: "calendar" },
         { icon: "/icons/contact.svg", label: "Contacts", href: "/contacts", capability: "contacts" },
       ],
@@ -177,7 +185,7 @@ function castCrewNav(_ctx: NavContext): CategoryNav {
       { icon: House, label: "Overview", href: "/cast-crew", capability: "dashboard" },
       { icon: Folder, label: "Workspace", href: "/cast-crew/workspace", capability: "workspace" },
       { icon: Briefcase, label: "Audition & Jobs", href: "/cast-crew/audition-jobs", capability: "audition-jobs" },
-      { icon: MessageSquare, label: "Messages", href: "/cast-crew/messages", capability: "messages" },
+      // { icon: MessageSquare, label: "Messages", href: "/cast-crew/messages", capability: "messages" },
       { icon: Calendar, label: "Smart Calendar", href: "/cast-crew/smart-calendar", capability: "smart-calendar" },
     ],
     pages: [

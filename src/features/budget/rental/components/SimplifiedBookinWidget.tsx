@@ -18,7 +18,7 @@ import {
   Volume2,
   Zap,
 } from "lucide-react";
-import { Dispatch, SetStateAction, useState } from "react";
+import { Dispatch, SetStateAction, useMemo, useState } from "react";
 import { RateOptionsTiles } from "./RateOptionsTiles";
 import { DateRange } from "react-day-picker";
 import { Badge } from "@/components/ui/badge";
@@ -51,6 +51,13 @@ import {
   useBudgetDetails,
 } from "../api/queries";
 import { ImageWithFallback } from "./ImageWithFallback";
+import {
+  findServiceRate,
+  getStudioDisplayServiceRates,
+  resolveDefaultBillingMode,
+  resolveServiceRateCode,
+} from "@/lib/rental/serviceRates";
+import { resolveServiceDeliverables } from "@/lib/rental/mixMastering";
 
 interface SimplifiedBookingBudgetProps {
   serviceType: string;
@@ -161,6 +168,11 @@ export const SimplifiedBookingBudget = ({
 }: SimplifiedBookingBudgetProps) => {
   const { data: budgetData, isLoading } = useBudgetDetails();
   const { data: productDetails } = useAssetDetails(product?.id);
+  const assetsDetails = productDetails?.details?.assets_details;
+  const displayServiceRates = useMemo(
+    () => getStudioDisplayServiceRates(assetsDetails),
+    [assetsDetails],
+  );
   const { mutate, isPending } = useAddToBudget();
   const [isBudgetPopoverOpen, setIsBudgetPopoverOpen] = useState(false);
   const [isBudgetSuccessOpen, setIsBudgetSuccessOpen] = useState(false);
@@ -169,7 +181,7 @@ export const SimplifiedBookingBudget = ({
   );
 
   return (
-    <div className="lg:col-span-5 lg:row-span-3">
+    <div className="w-full lg:row-span-3 lg:col-start-2 lg:row-start-1">
       <div className="bg-white rounded-3xl p-6 border border-zinc-100 shadow-sm sticky top-[102px]">
         <div className="mb-6 pb-4 border-b border-zinc-200">
           <div className="flex justify-between items-center mb-2">
@@ -194,23 +206,29 @@ export const SimplifiedBookingBudget = ({
 
         <div className="space-y-6">
           {/* A. Service Selector (Upfront) */}
-          {productDetails?.details?.assets_details?.service_rates && productDetails.details.assets_details.service_rates.length > 0 ? (
+          {displayServiceRates.length > 0 ? (
             <div className="space-y-2">
               <Label className="text-xs font-bold text-zinc-900 uppercase tracking-widest">
                 Select Service
               </Label>
               <div className="grid grid-cols-4 gap-2">
-                {productDetails.details.assets_details.service_rates.map((sr: any) => {
-                  const id = sr.service?.code;
-                  const label = sr.service?.name;
-                  
+                {displayServiceRates.map((sr: any) => {
+                  const id = resolveServiceRateCode(sr);
+                  const label =
+                    sr.service?.name ||
+                    sr.rates?.[0]?.rate_type?.service_name ||
+                    id;
+
                   let IconComponent = Info;
                   if (id === "voice_dialogue" || id === "dubbing") IconComponent = Mic;
                   else if (id === "sound_design" || id === "sfx") IconComponent = Volume2;
                   else if (id === "mix_mastering" || id === "mixing") IconComponent = Speaker;
                   else if (id === "full_suite") IconComponent = Layers;
                   else if (id === "editing") IconComponent = Monitor;
-                  else if (id === "di") IconComponent = Tv;
+                  else if (id === "di" || id === "di_colourist") IconComponent = Tv;
+                  else if (id === "full_suite_video") IconComponent = Layers;
+
+                  if (!id) return null;
 
                   return (
                     <div
@@ -345,12 +363,18 @@ export const SimplifiedBookingBudget = ({
           )}
 
           {/* B.2. Output & Deliverables Section (Restored) */}
-          {productDetails?.details?.assets_details?.service_rates && productDetails.details.assets_details.service_rates.length > 0 ? (
+          {displayServiceRates.length > 0 ? (
             (() => {
-              const selectedServiceRate = productDetails.details.assets_details.service_rates.find(
-                (sr: any) => sr.service?.code === serviceType
+              const selectedServiceRate = findServiceRate(
+                displayServiceRates,
+                serviceType,
               );
-              if (!selectedServiceRate?.service_deliverable || selectedServiceRate.service_deliverable.length === 0) return null;
+              const deliverables = resolveServiceDeliverables(
+                selectedServiceRate,
+                serviceType,
+              );
+
+              if (!deliverables || deliverables.length === 0) return null;
 
               return (
                 <div className="space-y-3">
@@ -368,8 +392,8 @@ export const SimplifiedBookingBudget = ({
                     )}
                   </div>
                   <div className="grid grid-cols-1 gap-2.5">
-                    {selectedServiceRate.service_deliverable.map((deliv: any) => {
-                      const key = deliv.id;
+                    {deliverables.map((deliv: any) => {
+                      const key = deliv.id || deliv.name;
                       const name = deliv.name;
                       const description = deliv.description;
                       const price = parseFloat(deliv.price || "0");
@@ -679,7 +703,7 @@ export const SimplifiedBookingBudget = ({
           </div>
 
           <div className="space-y-3">
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 lg:flex lg:items-center lg:justify-between gap-3">
               <Popover
                 open={isBudgetPopoverOpen}
                 onOpenChange={setIsBudgetPopoverOpen}
@@ -689,7 +713,7 @@ export const SimplifiedBookingBudget = ({
                     variant="outline"
                     className="h-12 border-zinc-200 text-zinc-700 uppercase tracking-wide hover:bg-zinc-50 transition-all shadow-sm rounded-lg text-[14px] font-bold font-[Inter]"
                   >
-                    <Calculator className="mr-2 h-4 w-4" /> Add to Budget
+                    <Calculator className="h-4 w-4" /> Add to Budget
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent
@@ -772,9 +796,9 @@ export const SimplifiedBookingBudget = ({
 
               <Button
                 onClick={() => setIsBookingOpen(true)}
-                className="h-12 bg-[#4880FF] hover:bg-[#4880FF]/90 text-white font-bold uppercase tracking-wide shadow-sm transition-all hover:-translate-y-0.5 rounded-lg text-[14px]"
+                className="h-12 lg:flex-1 bg-[#4880FF] hover:bg-[#4880FF]/90 text-white font-bold uppercase tracking-wide shadow-sm transition-all hover:-translate-y-0.5 rounded-lg text-[14px]"
               >
-                <CalendarDays className="mr-2 h-4 w-4" /> Book Now
+                <CalendarDays className="h-4 w-4" /> Book Now
               </Button>
             </div>
 

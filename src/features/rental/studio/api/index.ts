@@ -2,12 +2,41 @@ import axios from "axios";
 import { getAuthToken } from "@/lib/api/auth-utils";
 import { DJANGO_BASE } from "@/lib/apiRoutes";
 
-export const getStudiosListAgency = async () => {
+export type StudiosListPage = {
+  results: unknown[];
+  next: string | null;
+  count: number | null;
+};
+
+/** Normalize DRF pagination envelope (`{ results, next, count }` or nested `{ data: … }`). */
+export function parseStudiosListPage(response: unknown): StudiosListPage {
+  const res = response as Record<string, unknown>;
+  const data = res?.data as Record<string, unknown> | undefined;
+  const envelope =
+    data && Array.isArray(data.results) ? data : res;
+
+  const countRaw = envelope?.count ?? envelope?.total_count;
+  const count = typeof countRaw === "number" ? countRaw : null;
+
+  return {
+    results: (Array.isArray(envelope?.results) ? envelope.results : []) as unknown[],
+    next:
+      (envelope?.links as { next?: string } | undefined)?.next ??
+      (typeof envelope?.next === "string" ? envelope.next : null),
+    count,
+  };
+}
+
+export const getStudiosListAgency = async (
+  params: { page?: number } = {},
+) => {
+  const { page = 1 } = params;
   const token = await getAuthToken();
 
   const res = await axios.get(
     `${process.env.NEXT_PUBLIC_DJANGO_BASE_URL}/api/rental/rental-details/`,
     {
+      params: { page },
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${token}`,
@@ -70,7 +99,7 @@ export const updateStudio = async (body: FormData, id: string) => {
   const token = await getAuthToken();
 
   const res = await axios.patch(
-    `${DJANGO_BASE}/api/rental/rental-details/${id}/basic-details`,
+    `${process.env.NEXT_PUBLIC_DJANGO_BASE_URL}/api/rental/rental-details/${id}/basic-details/`,
     body,
     {
       headers: {
@@ -102,7 +131,7 @@ export const getStates = async () => {
   const token = await getAuthToken();
 
   const response = await axios.get(
-    `${process.env.NEXT_PUBLIC_DJANGO_BASE_URL}/api/hoarding/state-list/`,
+    `${process.env.NEXT_PUBLIC_DJANGO_BASE_URL}/api/hoarding/state-list/?paginate=false`,
     {
       headers: {
         "Content-Type": "application/json",
