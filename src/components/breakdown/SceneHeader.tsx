@@ -109,7 +109,7 @@ export default function SceneHeader({
   );
 
   return (
-    <div className="sticky top-14 z-50 bg-white border-b border-gray-200 shadow-sm flex h-12">
+    <div className="sticky top-14 z-50 border-b border-gray-200 shadow-sm flex h-12">
 
       {/* ── Left section: aligns with sidebar ── */}
       <div

@@ -1,10 +1,10 @@
 'use client';
 
-import React, { useState } from 'react';
+import React from 'react';
 import Image from 'next/image';
 import { X, Search, Link, CheckCircle2, Trash2 } from 'lucide-react';
 
-type CastMember = { id: string; name: string; role?: string | null; image?: string | null };
+type CastMember = { id: string; name: string | null; role?: string | null; image?: string | null };
 
 export type AssignCastModalProps = {
   open: boolean;
@@ -12,6 +12,9 @@ export type AssignCastModalProps = {
   castList: CastMember[];
   selectedCastIds: Set<string>;
   onToggleCast: (id: string) => void;
+  characterNames: Record<string, string>;
+  onCharacterNameChange: (castId: string, name: string) => void;
+  sceneCharacterNames: string[];
   castSearch: string;
   onSearchChange: (value: string) => void;
   tagAllMentionsChecked: boolean;
@@ -26,6 +29,9 @@ export default function AssignCastModal({
   castList,
   selectedCastIds,
   onToggleCast,
+  characterNames,
+  onCharacterNameChange,
+  sceneCharacterNames,
   castSearch,
   onSearchChange,
   tagAllMentionsChecked,
@@ -87,11 +93,11 @@ export default function AssignCastModal({
                 const initials = (cast.name ?? '??').split(' ').map((w: string) => w[0]).join('').toUpperCase().slice(0, 2);
 
                 return (
+                  <div key={cast.id}>
                   <div
-                    key={cast.id}
                     onClick={() => onToggleCast(cast.id)}
                     className={`flex items-center gap-3 px-4 py-3 rounded-xl cursor-pointer transition-colors ${
-                      isSelected ? 'bg-blue-50 border border-blue-100' : 'hover:bg-gray-50'
+                      isSelected ? 'bg-blue-50 border border-blue-100 rounded-b-none' : 'hover:bg-gray-50'
                     }`}
                   >
                     {/* Index badge */}
@@ -106,7 +112,7 @@ export default function AssignCastModal({
 
                     {/* Avatar */}
                     {cast.image ? (
-                      <Image src={cast.image} alt={cast.name} width={36} height={36} className="rounded-full object-cover shrink-0" unoptimized />
+                      <Image src={cast.image} alt={cast.name ?? ''} width={36} height={36} className="rounded-full object-cover shrink-0" unoptimized />
                     ) : (
                       <div className="w-9 h-9 rounded-full bg-gray-200 flex items-center justify-center text-xs font-bold text-gray-600 shrink-0">
                         {initials}
@@ -124,7 +130,6 @@ export default function AssignCastModal({
                     {/* Right side */}
                     {isSelected ? (
                       <div className="flex items-center gap-2 shrink-0">
-                        <span className="text-[10px] font-bold text-green-600 uppercase tracking-wide">SELECTED</span>
                         <CheckCircle2 className="w-5 h-5 text-blue-500" />
                         <button
                           type="button"
@@ -140,6 +145,40 @@ export default function AssignCastModal({
                         <Trash2 className="w-4 h-4 text-gray-200" />
                       </div>
                     )}
+                  </div>
+                  {isSelected && (
+                    <div className="px-4 py-2 bg-blue-50 border border-blue-100 border-t-0 rounded-b-xl" onClick={e => e.stopPropagation()}>
+                      {sceneCharacterNames.length > 0 ? (
+                        <div>
+                          <p className="text-xs text-gray-400 mb-2">
+                            {characterNames[cast.id] ? (
+                              <span className="text-gray-600 font-medium">Character: {characterNames[cast.id]}</span>
+                            ) : (
+                              'Select character name (required)'
+                            )}
+                          </p>
+                          <div className="flex flex-wrap gap-1">
+                          {sceneCharacterNames.map(name => (
+                            <button
+                              key={name}
+                              type="button"
+                              onClick={() => onCharacterNameChange(cast.id, name)}
+                              className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border transition-colors ${
+                                characterNames[cast.id] === name
+                                  ? 'bg-blue-500 text-white border-blue-500'
+                                  : 'bg-white text-blue-600 border-blue-200 hover:bg-blue-100'
+                              }`}
+                            >
+                              {name}
+                            </button>
+                          ))}
+                          </div>
+                        </div>
+                      ) : (
+                        <p className="text-xs text-gray-400 py-1">No character names available for this scene</p>
+                      )}
+                    </div>
+                  )}
                   </div>
                 );
               })}
@@ -168,7 +207,11 @@ export default function AssignCastModal({
             </button>
             <button
               type="button"
-              disabled={selectedCastIds.size === 0 || assigning}
+              disabled={
+                selectedCastIds.size === 0
+                || assigning
+                || (sceneCharacterNames.length > 0 && Array.from(selectedCastIds).some(id => !characterNames[id]?.trim()))
+              }
               onClick={onApply}
               className="flex-1 py-3 bg-blue-500 hover:bg-blue-600 text-white rounded-full text-sm font-bold uppercase tracking-wider transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
