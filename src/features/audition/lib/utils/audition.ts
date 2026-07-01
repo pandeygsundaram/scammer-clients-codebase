@@ -1,12 +1,24 @@
 import { RoleData } from "../../components/CreateAudition/CreateAudition";
+import {
+  FITTING_FEE_UUID,
+  REHEARSAL_PAY_UUID,
+} from "@/features/audition/constants/paymentUuids";
 
 const JUNIOR_ARTIST_ROLE_CATEGORY_ID = "72bd52ae-5853-4337-ab5f-c65632a38106";
+
+/**
+ * Anchored, canonical UUID v1-v5 check. Use this everywhere - do not fork it.
+ * Previously the file also carried a permissive "starts-with UUID prefix"
+ * variant which accepted malformed UUIDs; both call sites now use this one.
+ */
+const isUuid = (val: string): boolean =>
+  typeof val === "string" &&
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val);
 
 export function prepareAuditionFormData(
   role: RoleData,
   projectId: string,
 ): FormData {
-  const isUuid = (val: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val);
   const formData = new FormData();
   formData.append("project_setup", projectId);
   let typeValue = role.roleType || (role.roleFor === "Crew" ? "crew_technician" : "cast_actor");
@@ -33,7 +45,7 @@ export function prepareAuditionFormData(
     if (role.technicalRequirements !== undefined)
       formData.append("description", (role.technicalRequirements || "").slice(0, 800));
 
-    // Software requirements — UUID array
+    // Software requirements - UUID array
     if (role.softwareTools !== undefined) {
       if (role.softwareTools.length === 0) {
         formData.append("software_requirements", "");
@@ -49,8 +61,8 @@ export function prepareAuditionFormData(
     if (role.softwareGearRequirements !== undefined)
       formData.append("software_gear_requirements", role.softwareGearRequirements || "");
 
-    // Equipment gear — UUID array from checklist (equipmentTools)
-    // equipmentAccess is a FREE-TEXT textarea note, NOT UUIDs — do NOT send as equipment_gear
+    // Equipment gear - UUID array from checklist (equipmentTools).
+    // equipmentAccess is a FREE-TEXT textarea note, NOT UUIDs - do NOT send as equipment_gear.
     if (role.equipmentTools !== undefined) {
       if (role.equipmentTools.length === 0) {
         formData.append("equipment_gear", "");
@@ -60,7 +72,7 @@ export function prepareAuditionFormData(
         });
       }
     }
-    // Equipment gear requirements — the free-text note field
+    // Equipment gear requirements - the free-text note field
     if (role.equipmentAccess !== undefined)
       formData.append("equipment_gear_requirements", role.equipmentAccess || "");
     // Other custom equipment proficiency tags (user-typed strings)
@@ -120,7 +132,11 @@ export function prepareAuditionFormData(
       });
     }
 
-    // Skills / Languages (Crew)
+    // Skills / Languages (Crew).
+    // NOTE: the single-space " " sent to skill_requirements[custom_*] on
+    // empty arrays is the current agreed "clear this list" sentinel with BE.
+    // If BE ever accepts an explicit null / empty string, replace this magic
+    // literal with a shared constant. Tracked in docs/nilesh-pr-followup.md #77.
     if (role.languageFluency !== undefined) {
       if (role.languageFluency.length === 0) {
         formData.append("skill_requirements[language_skills]", "");
@@ -218,7 +234,7 @@ export function prepareAuditionFormData(
         formData.append(`physical_attributes[skin_tone][${index}]`, item);
       });
     }
-    // Ethnicity — normalise both object and string
+    // Ethnicity - normalise both object and string
     if (role.ethnicity !== undefined && role.ethnicity.length > 0) {
       role.ethnicity.forEach((item: any, index) => {
         const id = typeof item === "string" ? item : item?.id;
@@ -236,7 +252,8 @@ export function prepareAuditionFormData(
         formData.append(`skill_requirements[language_skills][${index}]`, lang);
       });
     }
-    // Custom languages — send as indexed array per spec
+    // Custom languages - send as indexed array per spec. Empty " " sentinel
+    // matches the crew path above; see the note there.
     if (role.customLanguages !== undefined) {
       if (role.customLanguages.length === 0) {
         formData.append("skill_requirements[custom_languages]", " ");
@@ -330,17 +347,17 @@ export function prepareAuditionFormData(
       if (p.pick_up_state !== undefined) formData.append("pick_up[pick_up_state]", p.pick_up_state || "");
       if (p.pick_up_google_map_location !== undefined)
         formData.append("pick_up[pick_up_google_map_location]", p.pick_up_google_map_location || "");
-      
+
       // Prevent "Time has wrong format" error by not sending empty strings
       if (p.pick_up_time) formData.append("pick_up[pick_up_time]", p.pick_up_time);
-      
+
       if (p.drop_off_address !== undefined) formData.append("pick_up[drop_off_address]", p.drop_off_address || "");
       if (p.drop_off_city !== undefined) formData.append("pick_up[drop_off_city]", p.drop_off_city || "");
       if (p.drop_off_pincode !== undefined) formData.append("pick_up[drop_off_pincode]", p.drop_off_pincode || "");
       if (p.drop_off_state !== undefined) formData.append("pick_up[drop_off_state]", p.drop_off_state || "");
       if (p.drop_off_google_map_location !== undefined)
         formData.append("pick_up[drop_off_google_map_location]", p.drop_off_google_map_location || "");
-        
+
       if (p.drop_off_time) formData.append("pick_up[drop_off_time]", p.drop_off_time);
     }
 
@@ -434,11 +451,27 @@ export function formatApiErrors(errs: any): string {
         return isNumericKey ? formattedVal : `${key}: ${formattedVal}`;
       })
       .filter(Boolean)
-      .join(" · ");
+      .join(" - ");
   }
   return String(errs);
 }
 
+/**
+ * Hand-curated label -> UUID lookup for BE payment options.
+ *
+ * KNOWN DEBT (docs/NileshPR.md #20): the correct fix is to resolve UUIDs from
+ * the API options that the dropdown already loaded and delete this map. Until
+ * that plumbing exists this map is the fallback. To limit the blast radius:
+ *
+ *   - `appendResolvedUuid` below only appends when the value is already a
+ *     UUID or maps cleanly here; unmapped labels are dropped with a warn
+ *     rather than silently posted as raw text (previous behaviour).
+ *   - Duplicated entries (e.g. "Monthly"/"monthly") intentionally cover BE
+ *     casing variants until the API-resolution refactor lands.
+ *
+ * Any label that ships to BE MUST live here or be a real UUID; otherwise the
+ * field will simply not save.
+ */
 const PAYMENT_UUID_MAP: Record<string, string> = {
   "Same Day/Cash": "daa814aa-2e9a-4a52-8263-4e3419a11d78",
   "Same Day (Cash)": "8a990c74-bb55-42fa-a552-c7a4835574c4",
@@ -448,15 +481,15 @@ const PAYMENT_UUID_MAP: Record<string, string> = {
   "Net 30 Days": "832872da-4063-4d77-bb21-8561307c8ffc",
   "Net 45 Days": "9f72f0f9-9c73-4d50-b141-513afda8bed6",
   "Net 60 Days": "c8a479d8-0d95-46f8-8baf-fcee5e1dc961",
-  "Fitting Fee (for costume fittings)": "959c5224-ea2e-4e63-ac65-46e3081c830b",
-  "Rehearsal Pay (separate from shoot days)": "561c6e35-a590-4887-9c1d-64bfe89cf17a",
+  "Fitting Fee (for costume fittings)": FITTING_FEE_UUID,
+  "Rehearsal Pay (separate from shoot days)": REHEARSAL_PAY_UUID,
   "Night Shoot Premium": "0009bec7-0d3a-453f-910f-76daf37a5a41",
   "Travel Expenses Covered": "eb888c3f-a352-4a3b-ac00-a06b20b3f058",
   "100% Advance": "f6b7740f-2680-4bd5-9098-ae08a414df4c",
   "50% Advance, 50% on Wrap": "3a6273ea-b648-4809-8266-642a90af3cba",
   "Weekly Invoice (Long Format)": "9213dcce-8d6f-4186-aeed-6ea1f77ac530",
   "Daily Settlement (Spot Cash)": "783d7d7e-b37b-481a-a23f-d78dfa82e4c8",
-  "45–60 Days Credit": "2df1e3f3-27e4-4002-bd90-4e530c2407a2",
+  "45-60 Days Credit": "2df1e3f3-27e4-4002-bd90-4e530c2407a2",
   "90 Days Credit": "2318dc56-4776-4663-b963-a9119cd713da",
   "Standard (No OT Charge)": "4276746a-48d0-4baa-82a3-50ff4b708b09",
   "Pro-rata (Hourly Rate)": "73a14f3e-9904-4ca9-8c34-3e3c43e204a1",
@@ -506,7 +539,7 @@ const PAYMENT_UUID_MAP: Record<string, string> = {
   "Standard Hourly": "8f4cb81f-ead0-4ba0-ab6f-f4cafc13babe",
   "Double Hourly Rate": "c96fba6c-8725-41f4-831b-4d08515cb9d9",
   "Double Rate": "a6deed31-a1f6-4869-b08d-523e2b9422d6",
-  "Per Hour": "e43ce7ef-2992-4773-a97d-8c4233e19ce2"
+  "Per Hour": "e43ce7ef-2992-4773-a97d-8c4233e19ce2",
 };
 
 export function appendPaymentData(
@@ -514,20 +547,44 @@ export function appendPaymentData(
   role: RoleData,
   roleType: "cast_actor" | "crew_technician",
 ): void {
-  const appendUuidOrRaw = (key: string, value: string | undefined | null) => {
+  /**
+   * Append a payment field to the form ONLY when the value resolves to a
+   * real UUID. This prevents the previous "quietly POST the display label
+   * as if it were a UUID" bug when an option isn't in PAYMENT_UUID_MAP.
+   */
+  const appendResolvedUuid = (
+    key: string,
+    value: string | undefined | null,
+  ): void => {
     if (value === undefined || value === null || value === "") return;
-    const cleanValue = typeof value === 'string' ? value.trim() : String(value);
+    const cleanValue =
+      typeof value === "string" ? value.trim() : String(value);
     if (!cleanValue) return;
-    const mapped = PAYMENT_UUID_MAP[cleanValue] || cleanValue;
-    formData.append(key, mapped);
+
+    if (isUuid(cleanValue)) {
+      formData.append(key, cleanValue);
+      return;
+    }
+
+    const mapped = PAYMENT_UUID_MAP[cleanValue];
+    if (mapped) {
+      formData.append(key, mapped);
+      return;
+    }
+
+    // Anything else is a display label the map hasn't captured yet. Refuse
+    // to POST it as a UUID (that silently corrupted the field before) and
+    // surface it during dev so PAYMENT_UUID_MAP can be filled in.
+    if (typeof console !== "undefined" && console.warn) {
+      console.warn(
+        `[audition.appendResolvedUuid] Skipped ${key}: value "${cleanValue}" is not a UUID and not in PAYMENT_UUID_MAP`,
+      );
+    }
   };
 
-  // Helper: only send value if it looks like a UUID (dynamic API data), skip display-name fallbacks
-  const isUuidLike = (v: any) => typeof v === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(v);
-
   // Compensation Type & Structure
-  if (isUuidLike(role.compensationType)) appendUuidOrRaw("payment[payment_type]", role.compensationType);
-  if (role.ratePer !== undefined && role.ratePer !== null) appendUuidOrRaw("payment[payment_basis]", role.ratePer);
+  if (isUuid(String(role.compensationType || ""))) appendResolvedUuid("payment[payment_type]", role.compensationType);
+  if (role.ratePer !== undefined && role.ratePer !== null) appendResolvedUuid("payment[payment_basis]", role.ratePer);
   if (role.rateAmount !== undefined) formData.append("payment[total_amount]", role.rateAmount || "");
   if (role.paymentStructure !== undefined) {
     let mappedStructure = role.paymentStructure;
@@ -537,9 +594,9 @@ export function appendPaymentData(
   }
 
   // Split Payment
-  if (role.advancePayment !== undefined) appendUuidOrRaw("payment[advance_payment]", role.advancePayment);
+  if (role.advancePayment !== undefined) appendResolvedUuid("payment[advance_payment]", role.advancePayment);
   if (role.paymentSchedule !== undefined) {
-    appendUuidOrRaw("payment[balance_payment]", role.paymentSchedule);
+    appendResolvedUuid("payment[balance_payment]", role.paymentSchedule);
     if (role.paymentSchedule === "Other" && role.paymentScheduleOther)
       formData.append("payment[payment_schedule_custom]", role.paymentScheduleOther);
     else if (role.paymentSchedule !== "Other")
@@ -548,7 +605,7 @@ export function appendPaymentData(
 
   // Full Payment
   if (role.fullPaymentSchedule !== undefined) {
-    appendUuidOrRaw("payment[full_payment_schedule]", role.fullPaymentSchedule);
+    appendResolvedUuid("payment[full_payment_schedule]", role.fullPaymentSchedule);
     if (role.fullPaymentSchedule === "Other" && role.fullPaymentScheduleOther)
       formData.append("payment[full_payment_schedule_custom]", role.fullPaymentScheduleOther);
     else if (role.fullPaymentSchedule !== "Other")
@@ -557,14 +614,14 @@ export function appendPaymentData(
 
   // Rates (Common to Cast and Crew)
   if (role.overtimeRate !== undefined) {
-    appendUuidOrRaw("payment[over_time_rate]", role.overtimeRate);
+    appendResolvedUuid("payment[over_time_rate]", role.overtimeRate);
     if (role.overtimeRate === "Other" && role.overtimeRateOther)
       formData.append("payment[over_time_rate_custom]", role.overtimeRateOther);
     else if (role.overtimeRate !== "Other")
       formData.append("payment[over_time_rate_custom]", "");
   }
   if (role.holidayRate !== undefined) {
-    appendUuidOrRaw("payment[holiday_rate]", role.holidayRate);
+    appendResolvedUuid("payment[holiday_rate]", role.holidayRate);
     if (role.holidayRate === "Other" && role.holidayRateOther)
       formData.append("payment[holiday_rate_custom]", role.holidayRateOther);
     else if (role.holidayRate !== "Other")
@@ -585,14 +642,14 @@ export function appendPaymentData(
 
   // Per Diem / Travel Allowance
   if (role.perDiem !== undefined) {
-    appendUuidOrRaw("payment[travel_allowances]", role.perDiem);
+    appendResolvedUuid("payment[travel_allowances]", role.perDiem);
     if (role.perDiemAmount !== undefined)
       formData.append("payment[travel_allowances_amount]", role.perDiemAmount || "");
   }
 
   // Final Payment Made In
   if (role.payment_made_in !== undefined) {
-    appendUuidOrRaw("payment[payment_made_in]", role.payment_made_in);
+    appendResolvedUuid("payment[payment_made_in]", role.payment_made_in);
     if (role.payment_made_in === "Other" && role.payment_made_in_custom) {
       formData.append("payment[payment_made_in_custom]", role.payment_made_in_custom);
     } else if (role.payment_made_in !== "Other") {
@@ -600,17 +657,23 @@ export function appendPaymentData(
     }
   }
 
-  // Custom Benefits
+  // Custom Benefits.
+  // NOTE: both payment[custom_benefits] and payment[custom_additional_compensations]
+  // receive the same JSON. One is legacy; BE team needs to confirm the
+  // canonical key so the other can be dropped. Tracked in
+  // docs/nilesh-pr-followup.md #78.
   if (role.customBenefits !== undefined) {
     const customJSON = role.customBenefits && role.customBenefits.length > 0 ? JSON.stringify(role.customBenefits) : "[]";
     formData.append("payment[custom_benefits]", customJSON);
     formData.append("payment[custom_additional_compensations]", customJSON);
   }
 
-  // Additional Compensation (Relations using UUIDs)
+  // Additional Compensation (Relations using UUIDs). UUIDs imported from
+  // src/features/audition/constants/paymentUuids so BE re-seeds only touch
+  // one file.
   const addCompUuids: string[] = [];
-  if (role.fittingFee) addCompUuids.push("959c5224-ea2e-4e63-ac65-46e3081c830b");
-  if (role.rehearsalPay) addCompUuids.push("561c6e35-a590-4887-9c1d-64bfe89cf17a");
+  if (role.fittingFee) addCompUuids.push(FITTING_FEE_UUID);
+  if (role.rehearsalPay) addCompUuids.push(REHEARSAL_PAY_UUID);
   if (addCompUuids.length > 0) {
     addCompUuids.forEach((uuid, idx) => {
       formData.append(`payment[additional_compensation][${idx}]`, uuid);
@@ -627,11 +690,16 @@ export function appendPaymentData(
   if (role.paymentNotes !== undefined) formData.append("payment[payment_description]", role.paymentNotes || "");
 
   // Essential Benefits
-  if (role.meals !== undefined) appendUuidOrRaw("payment[food_on_set]", role.meals);
-  if (role.transportation !== undefined) appendUuidOrRaw("payment[transport]", role.transportation);
-  if (role.accommodation !== undefined) appendUuidOrRaw("payment[accommodation]", role.accommodation);
-  formData.append("payment[out_station_travel_covered]", role.travelExpenses ? "true" : "false");
-  formData.append("payment[insurance_provided]", role.insuranceProvided ? "true" : "false");
+  if (role.meals !== undefined) appendResolvedUuid("payment[food_on_set]", role.meals);
+  if (role.transportation !== undefined) appendResolvedUuid("payment[transport]", role.transportation);
+  if (role.accommodation !== undefined) appendResolvedUuid("payment[accommodation]", role.accommodation);
+  // Guard both flags: only send when the caller actually set them. The
+  // previous code unconditionally coerced undefined -> "false" and would
+  // overwrite existing BE values on partial drafts.
+  if (role.travelExpenses !== undefined)
+    formData.append("payment[out_station_travel_covered]", role.travelExpenses ? "true" : "false");
+  if (role.insuranceProvided !== undefined)
+    formData.append("payment[insurance_provided]", role.insuranceProvided ? "true" : "false");
 
   // Internship Details
   if (role.employmentClassification !== undefined) {
@@ -656,31 +724,37 @@ export function mapRawToPipelineApplication(api: any) {
     status: api.application_status,
 
     applicantName:
-      api.user_details?.screen_name || api.user_details?.user?.full_name || "—",
+      api.user_details?.screen_name || api.user_details?.user?.full_name || "",
 
     applicantPhoto: api.user_details?.image || "",
 
-    applicantEmail: api.user_details?.user?.email ?? "—",
-    applicantPhone: api.user_details?.user?.mobile ?? "—",
+    applicantEmail: api.user_details?.user?.email ?? "",
+    applicantPhone: api.user_details?.user?.mobile ?? "",
 
     roleName:
       api.user_details?.user?.sub_department?.name ||
       api.user_details?.user?.department?.name ||
-      "—",
+      "",
 
-    projectTitle: "—",
+    // Populate from the audition payload rather than hardcoding "-". Callers
+    // that want a placeholder should render it themselves so downstream code
+    // can distinguish missing from present.
+    projectTitle:
+      api.audition_project?.project_setup?.movie?.title ??
+      api.audition_project?.project_setup?.project_name ??
+      "",
 
-    location: api.user_details?.location || api.user_details?.city || "—",
+    location: api.user_details?.location || api.user_details?.city || "",
 
     ageMin: api.user_details?.playing_age_min,
     ageMax: api.user_details?.playing_age_max,
 
-    gender: api.user_details?.user?.gender ?? "—",
+    gender: api.user_details?.user?.gender ?? "",
 
     experience:
-      api.user_details?.cast_experiences?.total_experience || "—",
+      api.user_details?.cast_experiences?.total_experience || "",
 
-    coverLetter: api.note || "—",
+    coverLetter: api.note || "",
 
     portfolioLink: null,
     videoLink: null,
@@ -694,6 +768,8 @@ export function mapRawToPipelineApplication(api: any) {
       api.application_history?.[api.application_history.length - 1]
         ?.created_at || api.user_details?.created_at,
 
-    agreementStatus: "Not Initiated",
+    // Read from the API when present; empty string means "not initiated" to
+    // the view layer, which is free to render "Not Initiated" itself.
+    agreementStatus: api.agreement?.status ?? "",
   };
 }
