@@ -9,7 +9,7 @@ function AuditionCreationHeader({ projectData, roles }: any) {
   const [isHeaderExpanded, setIsHeaderExpanded] = useState(false);
 
   const filmTitle =
-    projectData?.project_name || projectData?.movie?.title || "—";
+    projectData?.project_name || projectData?.movie?.title || "";
   const posterImage =
     projectData?.image ||
     projectData?.display_picture ||
@@ -19,10 +19,10 @@ function AuditionCreationHeader({ projectData, roles }: any) {
     projectData?.movie?.display_image ||
     null;
 
-  const projectType = projectData?.project_type?.name || "—";
+  const projectType = projectData?.project_type?.name || "";
   const filmStatus = projectData?.status || "";
   const getFilmStatusLabel = (statusId?: string) => {
-    return FILM_STATUS.find((s) => s.id === statusId)?.name || statusId || "—";
+    return FILM_STATUS.find((s) => s.id === statusId)?.name || statusId || "";
   };
 
   const industry =
@@ -38,28 +38,39 @@ function AuditionCreationHeader({ projectData, roles }: any) {
 
   return (
     <div className="space-y-6">
-      {/* Header Section */}
       <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden transition-all duration-300 hover:shadow-md">
         {!isHeaderExpanded ? (
-          // Compact View
-          <div 
-            className="flex items-center gap-5 p-4 cursor-pointer group" 
+          // Compact View. Finding #58/#60: the expand trigger was a
+          // <div onClick> - keyboard-inaccessible and gave no
+          // aria-expanded state. Now a real <button> spanning the
+          // whole card face so keyboard/tap semantics are correct.
+          <button
+            type="button"
             onClick={() => setIsHeaderExpanded(true)}
+            aria-expanded={false}
+            aria-controls="project-overview-panel"
+            className="flex items-center gap-5 p-4 group w-full text-left"
           >
              <div className="flex-1 min-w-0 pl-2">
                <div className="flex flex-col gap-2">
                   <div className="flex items-start justify-between gap-4">
                      <div className="space-y-1.5">
-                        <h2 className="text-xl font-black text-slate-900 leading-tight">{filmTitle}</h2>
+                        <h2 className="text-xl font-black text-slate-900 leading-tight">
+                          {filmTitle || "Untitled Project"}
+                        </h2>
                         <div className="flex flex-wrap gap-2">
-                           <div className="inline-flex items-center px-2 py-0.5 rounded-md bg-[#F5F6FA] text-[#0F172B] text-[10px] font-bold uppercase tracking-wide">
-                              <Film className="w-3 h-3 mr-1.5 opacity-70" />
-                              {projectType}
-                           </div>
-                           <div className="inline-flex items-center px-2 py-0.5 rounded-md bg-[#F5F6FA] text-[#0F172B] text-[10px] font-bold uppercase tracking-wide">
-                              <Clapperboard className="w-3 h-3 mr-1.5 opacity-70" />
-                              {getFilmStatusLabel(filmStatus)}
-                           </div>
+                           {projectType && (
+                             <div className="inline-flex items-center px-2 py-0.5 rounded-md bg-[#F5F6FA] text-[#0F172B] text-[10px] font-bold uppercase tracking-wide">
+                                <Film className="w-3 h-3 mr-1.5 opacity-70" />
+                                {projectType}
+                             </div>
+                           )}
+                           {getFilmStatusLabel(filmStatus) && (
+                             <div className="inline-flex items-center px-2 py-0.5 rounded-md bg-[#F5F6FA] text-[#0F172B] text-[10px] font-bold uppercase tracking-wide">
+                                <Clapperboard className="w-3 h-3 mr-1.5 opacity-70" />
+                                {getFilmStatusLabel(filmStatus)}
+                             </div>
+                           )}
                            {industry?.slice(0, 2).map((ind: string, i: number) => (
                               <div key={i} className="inline-flex items-center px-2 py-0.5 rounded-md bg-[#F5F6FA] text-[#0F172B] text-[10px] font-bold uppercase tracking-wide">
                                   {ind}
@@ -83,37 +94,45 @@ function AuditionCreationHeader({ projectData, roles }: any) {
              </div>
 
              <div className="pl-4 border-l border-slate-100 flex items-center text-slate-400 group-hover:text-[#4880FF] transition-colors">
-               <ChevronDown className="w-5 h-5" />
+               <ChevronDown className="w-5 h-5" aria-hidden />
+               <span className="sr-only">Expand project overview</span>
              </div>
-          </div>
+          </button>
         ) : (
-          // Expanded View - Reference Design
-          <div className="relative p-5 pb-4">
+          // Expanded View
+          <div id="project-overview-panel" className="relative p-5 pb-4">
              <div className="absolute top-3 right-3 z-10 flex items-center gap-2">
                <div className="flex flex-col items-center justify-center bg-slate-50 border border-slate-200/60 rounded-lg px-4 py-2 mr-1">
                  <span className="text-[9px] font-semibold text-slate-400 uppercase tracking-wider">Roles</span>
                  <span className="text-xl font-black text-slate-900 leading-none">{roles?.length || 0}</span>
                </div>
-               <Button 
-                 variant="ghost" 
-                 size="sm" 
+               <Button
+                 variant="ghost"
+                 size="sm"
                  className="h-7 w-7 p-0 rounded-full bg-white hover:bg-slate-50 text-slate-400 hover:text-slate-600 shadow-sm border border-slate-200"
                  onClick={() => setIsHeaderExpanded(false)}
+                 aria-label="Collapse project overview"
+                 aria-expanded={true}
+                 aria-controls="project-overview-panel"
                >
-                 <ChevronUp className="w-3.5 h-3.5" />
+                 <ChevronUp className="w-3.5 h-3.5" aria-hidden />
                </Button>
              </div>
 
              <div className="flex flex-col md:flex-row gap-5">
-                {/* Poster - Left Side */}
+                {/* Poster */}
                 <div className="w-full md:w-36 flex-shrink-0">
                    <div className="aspect-[3/4] w-full rounded-xl overflow-hidden border border-slate-200 bg-slate-50 relative">
                       {posterImage ? (
-                        <img src={posterImage} alt={filmTitle} className="w-full h-full object-cover" />
+                        <img
+                          src={posterImage}
+                          alt={filmTitle ? `${filmTitle} poster` : "Project poster"}
+                          className="w-full h-full object-cover"
+                        />
                       ) : (
                         <div className="w-full h-full flex flex-col items-center justify-center p-4 text-center">
                           <div className="w-11 h-11 rounded-full bg-white flex items-center justify-center mb-2 border border-slate-200">
-                            <Film className="w-5 h-5 text-slate-300" />
+                            <Film className="w-5 h-5 text-slate-300" aria-hidden />
                           </div>
                           <span className="text-[11px] text-slate-400">No Poster</span>
                         </div>
@@ -121,12 +140,13 @@ function AuditionCreationHeader({ projectData, roles }: any) {
                    </div>
                 </div>
 
-                {/* Details - Right Side */}
+                {/* Details */}
                 <div className="flex-1 min-w-0">
-                   {/* Title & Badges */}
                    <div className="mb-2">
                       <div className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-1">Project Overview</div>
-                      <h1 className="text-2xl font-black text-slate-900 tracking-tight leading-tight mb-2">{filmTitle}</h1>
+                      <h1 className="text-2xl font-black text-slate-900 tracking-tight leading-tight mb-2">
+                        {filmTitle || "Untitled Project"}
+                      </h1>
                       <div className="flex flex-wrap gap-1.5">
                          {industry?.map((item: string, idx: number) => (
                             <span key={idx} className="inline-flex items-center px-2.5 py-1 rounded-md bg-slate-100 text-slate-600 font-semibold border border-slate-200/60 text-[10px]">
@@ -141,28 +161,26 @@ function AuditionCreationHeader({ projectData, roles }: any) {
                       </div>
                    </div>
 
-                   {/* Description */}
                    <p className="text-sm leading-relaxed mb-3 max-w-2xl line-clamp-2 text-[#0f172b]">
                       {projectDescription || "No description provided."}
                    </p>
-                      
-                   {/* Info Grid */}
+
                    <div className="grid grid-cols-4 gap-x-4 mb-0">
                       <div className="py-1.5">
                          <div className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-0.5">Project</div>
-                         <div className="text-sm font-semibold text-slate-800 truncate">{projectType}</div>
+                         <div className="text-sm font-semibold text-slate-800 truncate">{projectType || "-"}</div>
                       </div>
                       <div className="py-1.5">
                          <div className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-0.5">Producer</div>
-                         <div className="text-sm font-semibold text-slate-800 truncate">{producerName || '—'}</div>
+                         <div className="text-sm font-semibold text-slate-800 truncate">{producerName || "-"}</div>
                       </div>
                       <div className="py-1.5">
                          <div className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-0.5">Director</div>
-                         <div className="text-sm font-semibold text-slate-800 truncate">{directorName || '—'}</div>
+                         <div className="text-sm font-semibold text-slate-800 truncate">{directorName || "-"}</div>
                       </div>
                       <div className="py-1.5">
                          <div className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-0.5">Status</div>
-                         <div className="text-sm font-semibold text-slate-800 truncate">{getFilmStatusLabel(filmStatus)}</div>
+                         <div className="text-sm font-semibold text-slate-800 truncate">{getFilmStatusLabel(filmStatus) || "-"}</div>
                       </div>
                    </div>
                 </div>
