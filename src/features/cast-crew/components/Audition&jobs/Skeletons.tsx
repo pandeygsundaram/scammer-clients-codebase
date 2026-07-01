@@ -36,9 +36,9 @@ export function ProductionCardSkeleton({ count = 3 }: { count?: number }) {
               <Skeleton className="h-6 w-36 rounded-md" />
             </div>
 
-            <div className="flex flex-wrap gap-x-3 gap-y-1">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <Skeleton className="h-4 w-28" />
-              <Skeleton className="h-4 w-1" />
+              <span className="h-1 w-1 rounded-full bg-zinc-300" aria-hidden />
               <Skeleton className="h-4 w-32" />
             </div>
 
@@ -91,8 +91,9 @@ export function RoleCardSkeleton({ count = 5 }: { count?: number }) {
           key={i}
           className="p-2 md:p-2 border border-zinc-200/60 rounded-2xl bg-white flex flex-col md:flex-row md:gap-4 items-stretch"
         >
-          {/* Poster */}
-          <div className="w-44 shrink-0 rounded-lg overflow-hidden relative">
+          {/* Poster: fixed 2:3 aspect on desktop matches RoleCard poster
+              exactly, so the row height doesn't jump when data lands. */}
+          <div className="w-full md:w-44 shrink-0 rounded-lg overflow-hidden relative aspect-[2/3] md:aspect-auto md:h-40">
             <Skeleton className="h-full w-full" />
           </div>
 
@@ -116,12 +117,14 @@ export function RoleCardSkeleton({ count = 5 }: { count?: number }) {
               <Skeleton className="h-4 w-1/3" />
             </div>
 
-            {/* Meta */}
+            {/* Meta: dot separators are plain divs, not <Skeleton>, so
+                they don't pulse alongside the surrounding placeholders
+                (twelve pulsing dots per screen was distracting). */}
             <div className="flex items-center gap-3 mb-3">
               <Skeleton className="h-4 w-24" />
-              <Skeleton className="h-1 w-1 rounded-full" />
+              <span className="h-1 w-1 rounded-full bg-zinc-300" aria-hidden />
               <Skeleton className="h-4 w-20" />
-              <Skeleton className="h-1 w-1 rounded-full" />
+              <span className="h-1 w-1 rounded-full bg-zinc-300" aria-hidden />
               <Skeleton className="h-4 w-24" />
             </div>
 
