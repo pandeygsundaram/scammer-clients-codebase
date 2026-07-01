@@ -231,22 +231,18 @@ export const StudiosView = ({
           </CardContent>
         </Card>
       ) : viewMode === "grid" ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6 justify-items-center [&>*]:w-full [&>*]:max-w-[300px]">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(233px,300px))] gap-6 justify-items-stretch">
           {filteredStudios?.map((studio: any) => (
-            <div key={studio.id}>
+            <div key={studio.id} className="min-w-0">
               {!studio?.rental_item?.is_archived && (
-                <div key={studio?.id}>
-                  {!studio?.rental_item?.is_archived && (
-                    <StudioGridCard
-                      studio={studio}
-                      onDelete={handleDeleteStudio}
-                      onArchive={handleArchiveStudio}
-                      onStatusChange={handleChangeStatus}
-                      onViewBookings={setBookingsPanelStudio}
-                      onEdit={handleEditStudio}
-                    />
-                  )}
-                </div>
+                <StudioGridCard
+                  studio={studio}
+                  onDelete={handleDeleteStudio}
+                  onArchive={handleArchiveStudio}
+                  onStatusChange={handleChangeStatus}
+                  onViewBookings={setBookingsPanelStudio}
+                  onEdit={handleEditStudio}
+                />
               )}
             </div>
           ))}

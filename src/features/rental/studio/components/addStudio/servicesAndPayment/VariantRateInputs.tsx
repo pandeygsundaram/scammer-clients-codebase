@@ -7,6 +7,7 @@ import {
   getPricingFieldForRateUnit,
   getRateSuffix,
   getRateTypeIdField,
+  resolveRateTypeSubtitle,
   ServiceRateTypeRow,
 } from "../../../utils/serviceFields";
 import { MixFormatPricing } from "../../../types/addStudio";
@@ -69,7 +70,7 @@ export const VariantRateInputs = ({
             <DailyRateSection
               key={rateType.id}
               title={rateType.name}
-              subtitle={rateType.description?.trim() || "Per day charge"}
+              subtitle={resolveRateTypeSubtitle(rateType)}
               dayShiftRate={format.dayShiftRate}
               dayShiftDuration={format.dayShiftDuration}
               onRateChange={(value) => {
@@ -90,21 +91,21 @@ export const VariantRateInputs = ({
 
         const value = String(format[pricingField] ?? "");
 
+        const subtitle = resolveRateTypeSubtitle(rateType);
+
         return (
           <div
             key={rateType.id}
             className="rounded-xl border border-zinc-200 p-5"
           >
-            <div className={`flex gap-3 mb-6 ${rateType.description ? "items-start" : "items-center"}`}>
+            <div className="mb-6 flex items-start gap-3">
               <RateTypeIcon unit={rateType.unit} />
               <div>
                 <p className="text-[14px] font-semibold text-zinc-900">
                   {rateType.name}
                 </p>
-                {rateType.description ? (
-                  <p className="text-[13px] text-zinc-500">
-                    {rateType.description}
-                  </p>
+                {subtitle ? (
+                  <p className="text-[13px] text-zinc-500">{subtitle}</p>
                 ) : null}
               </div>
             </div>

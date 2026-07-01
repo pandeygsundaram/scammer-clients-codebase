@@ -158,6 +158,24 @@ export const deleteStudio = async (id: string) => {
   return res.data;
 };
 
+export const deleteRentalLayout = async (
+  rentalDetailsId: string,
+  layoutId: string,
+) => {
+  const token = await getAuthToken();
+
+  const res = await axios.delete(
+    `${process.env.NEXT_PUBLIC_DJANGO_BASE_URL}/api/rental/rental-details/${rentalDetailsId}/rental-layout/${layoutId}/`,
+    {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    },
+  );
+
+  return res.data;
+};
+
 export const getViewBookings = async () => {
   const token = await getAuthToken();
 

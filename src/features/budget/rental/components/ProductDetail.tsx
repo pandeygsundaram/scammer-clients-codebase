@@ -61,7 +61,7 @@ import {
 import { BookingDialog } from "./BookingDialog";
 import { audioSpecsGrid, getDetails } from "../config";
 import { calculateCommercials } from "../utils";
-import { findServiceRate, getStudioDisplayServiceRates, resolveDefaultBillingMode, resolveServiceRateCode } from "@/lib/rental/serviceRates";
+import { findServiceRate, getStudioDisplayServiceRates, isVideoStudioAssets, resolveDefaultBillingMode, resolveServiceRateCode } from "@/lib/rental/serviceRates";
 import {
   buildMixBillingMode,
   filterMixVariantDisplayRates,
@@ -243,9 +243,7 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
     advanced: true,
   });
 
-  const [fullSuiteMixType, setFullSuiteMixType] = useState<
-    "5.1" | "7.1" | "atmos"
-  >("atmos");
+  const [fullSuiteMixType, setFullSuiteMixType] = useState<string>("atmos");
 
   const [addOnlineConform, setAddOnlineConform] = useState(false);
   const [applyTDS, setApplyTDS] = useState(false);
@@ -255,10 +253,15 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
 
   const isAudio = product.subType === "Recording" || product.subType === "Audio";
   const isDI = product.subType === "DI/Color" || product.subType === "DI";
+  const isVideoStudio =
+    isVideoStudioAssets(assetsDetails) ||
+    product.subType === "Video" ||
+    /video/i.test(product.subType || "");
   const isPost =
     product.subType === "Editing" ||
     isDI ||
-    product.subType === "Post-Production";
+    product.subType === "Post-Production" ||
+    isVideoStudio;
   const isVFX = product.subType === "VFX";
 
   // Rich Detail View for Recording & DI Studios & Editing

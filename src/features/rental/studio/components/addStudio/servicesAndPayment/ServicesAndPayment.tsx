@@ -217,6 +217,7 @@ export const ServicesAndPayment = ({
                                 updateDeliverable={updateDeliverable}
                                 addDeliverable={addDeliverable}
                                 deleteDeliverable={deleteDeliverable}
+                                updateService={updateService}
                                 svc={svc}
                               />
                               <TotalBundleValue pricing={pricing} />

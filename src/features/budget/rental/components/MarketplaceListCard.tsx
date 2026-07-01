@@ -23,38 +23,26 @@ export type MarketplaceListItem = {
 };
 
 function ListingDescription({ item }: { item: MarketplaceListItem }) {
-  const defaultDescription =
-    "Premium production resource available for daily or weekly rentals.";
-  const defaultTags =
+  if (
+    item.type === "Equipment" ||
+    item.type === "Stabilizer" ||
     item.type === "Studio"
-      ? ["Dubbing", "Sound Design", "7.1 Surround", "5.1 Surround"]
-      : ["Industry Standard", "Maintained", "Ready to Shoot"];
+  ) {
+    if (!item.tags?.length) return null;
 
-  if (item.type === "Equipment" || item.type === "Stabilizer") {
     return (
       <p className="marketplace-list-clamp text-[13px] text-zinc-600 font-medium tracking-wide leading-[18px]">
-        {(item.tags?.length ? item.tags : defaultTags).join(" • ")}
+        {item.tags.join(" • ")}
       </p>
     );
   }
 
-  if (item.type === "Studio") {
-    return (
-      <>
-        <p className="marketplace-list-clamp text-[13px] text-zinc-600 font-medium leading-[18px]">
-          {item.description?.trim() || defaultDescription}
-        </p>
-        <p className="marketplace-list-clamp text-[13px] text-zinc-600 font-medium tracking-wide leading-[18px]">
-          {(item.tags?.length ? item.tags : defaultTags).join(" • ")}
-        </p>
-      </>
-    );
-  }
+  const description = item.description?.trim();
+  if (!description) return null;
 
   return (
     <p className="marketplace-list-clamp text-[13px] text-zinc-500 leading-[18px]">
-      {item.description?.trim() ||
-        `${defaultDescription} Fully equipped to meet industry standards.`}
+      {description}
     </p>
   );
 }
@@ -69,6 +57,13 @@ export function MarketplaceListCard({
   item: MarketplaceListItem;
   onSelect: () => void;
 }) {
+  const hasListingDetails =
+    ((item.type === "Equipment" ||
+      item.type === "Stabilizer" ||
+      item.type === "Studio") &&
+      (item.tags?.length ?? 0) > 0) ||
+    Boolean(item.description?.trim());
+
   return (
     <div
       onClick={onSelect}
@@ -98,7 +93,7 @@ export function MarketplaceListCard({
           <div className="flex min-w-0 items-center gap-1.5 overflow-hidden">
             <MapPin className="h-3.5 w-3.5 shrink-0" />
             <span className="marketplace-list-clamp text-[12px]">
-              {item.location}, Maharashtra
+              {item.location}
             </span>
           </div>
           <div className="flex min-w-0 items-center gap-2 overflow-hidden text-zinc-600">
@@ -112,16 +107,20 @@ export function MarketplaceListCard({
                 {item.agencyName || "CineSpace Agency"}
               </span>
             </div>
-            <div className="flex shrink-0 items-center gap-1 rounded-[4px] border border-zinc-100 bg-zinc-50 px-1 py-px text-[12px] font-semibold text-zinc-900">
-              <Star className="h-3 w-3 fill-zinc-900 text-zinc-900" />
-              {item.rating}
-            </div>
+            {item.rating > 0 && (
+              <div className="flex shrink-0 items-center gap-1 rounded-[4px] border border-zinc-100 bg-zinc-50 px-1 py-px text-[12px] font-semibold text-zinc-900">
+                <Star className="h-3 w-3 fill-zinc-900 text-zinc-900" />
+                {item.rating}
+              </div>
+            )}
           </div>
         </div>
 
-        <div className="mt-1 flex min-w-0 flex-col gap-1 overflow-hidden">
-          <ListingDescription item={item} />
-        </div>
+        {hasListingDetails ? (
+          <div className="mt-1 flex min-w-0 flex-col gap-1 overflow-hidden">
+            <ListingDescription item={item} />
+          </div>
+        ) : null}
       </div>
 
       <div className="flex w-full shrink-0 flex-row items-center justify-between gap-0 border-t border-zinc-100 p-4 md:flex-col md:items-stretch md:justify-center md:border-l md:border-t-0 md:p-5 md:gap-6">
@@ -133,7 +132,9 @@ export function MarketplaceListCard({
             <span className="text-xl font-bold leading-none text-zinc-900 md:text-2xl">
               {item.price}
             </span>
-            <span className="text-xs font-medium text-zinc-500">{item.unit}</span>
+            {item.unit ? (
+              <span className="text-xs font-medium text-zinc-500">{item.unit}</span>
+            ) : null}
           </div>
         </div>
 

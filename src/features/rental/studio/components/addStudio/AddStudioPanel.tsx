@@ -27,6 +27,7 @@ import {
 import {
   buildSectionsFromConfig,
   buildServicesForStudioType,
+  createServicePricingEntry,
   dedupeLayoutsByName,
   findServiceFieldForKey,
   assignOrphanServiceRates,
@@ -51,7 +52,7 @@ import Modal from "@/components/ui/Modal";
 import { ServicesAndPayment } from "./servicesAndPayment/ServicesAndPayment";
 import { GstTab } from "./GstTab";
 import { StudioPolicies } from "./StudioPolicies";
-import { useGetServicesField, useRentalCategories } from "../../api/queries";
+import { useGetServicesField, useRentalCategories, useDeleteRentalLayout } from "../../api/queries";
 import { LivePreview } from "@/components/workspace/social-media/LivePreview";
 import { LivePreviewPanel } from "../preview/LivePreviewPane";
 
@@ -76,6 +77,8 @@ export const AddStudioPanel = ({
   const { data: serviceFields } = useGetServicesField(
     resolveCategoryCode(data?.data?.results, studioType) ?? "",
   );
+  const { mutateAsync: deleteLayoutAsync } = useDeleteRentalLayout();
+  const rentalDetailsId = editingStudio?.id as string | undefined;
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const prevSubTypeRef = useRef<string>("");
@@ -321,18 +324,28 @@ export const AddStudioPanel = ({
       );
       pickBestServiceRates(serviceRates).forEach((sr: any) => {
         const code = resolveServiceRateCode(sr);
-        if (code && initialServices[code]) {
-          initialServices[code] = hydrateServiceRateFromApi(
-            initialServices[code],
-            sr,
-            code,
-            serviceFields,
-          );
+        if (!code) return;
 
-          const mapped = mapServiceToSubType(code);
-          if (mapped && !mappedSubTypes.includes(mapped)) {
-            mappedSubTypes.push(mapped);
-          }
+        if (!initialServices[code]) {
+          const field = findServiceFieldForKey(serviceFields, code);
+          initialServices[code] = createServicePricingEntry(
+            code,
+            studioType,
+            field?.id ?? sr.service?.id,
+            field,
+          );
+        }
+
+        initialServices[code] = hydrateServiceRateFromApi(
+          initialServices[code],
+          sr,
+          code,
+          serviceFields,
+        );
+
+        const mapped = mapServiceToSubType(code);
+        if (mapped && !mappedSubTypes.includes(mapped)) {
+          mappedSubTypes.push(mapped);
         }
       });
 
@@ -381,8 +394,10 @@ export const AddStudioPanel = ({
       serviceConfig[studioType].forEach((svc, index) => {
         const subTypeValue = subtypeDetailConfig[studioType][index]?.value;
         if (subTypeValue && mappedSubTypes.includes(subTypeValue)) {
+          const field = findServiceFieldForKey(serviceFields, svc.key);
           initialServices[svc.key] = {
-            ...initialServices[svc.key],
+            ...(initialServices[svc.key] ??
+              createServicePricingEntry(svc.key, studioType, field?.id, field)),
             enabled: true,
           };
         }
@@ -483,6 +498,16 @@ export const AddStudioPanel = ({
         toast.error("Please enter a valid map URL starting with http:// or https://");
         return;
       }
+    }
+
+    const sectionMissingTitle = equipmentSections.find(
+      (section) => !section.title.trim(),
+    );
+    if (sectionMissingTitle) {
+      toast.error("Each layout section needs a title before saving");
+      setEditingSectionHeader(sectionMissingTitle.id);
+      scrollToSection("layout");
+      return;
     }
 
     onSave({
@@ -705,6 +730,12 @@ export const AddStudioPanel = ({
                   setEditingSectionHeader={setEditingSectionHeader}
                   editingFieldMap={editingFieldMap}
                   setEditingFieldMap={setEditingFieldMap}
+                  onDeleteLayout={
+                    rentalDetailsId
+                      ? (layoutId) =>
+                          deleteLayoutAsync({ rentalDetailsId, layoutId })
+                      : undefined
+                  }
                 />
               )}
               {currentTab === "pricing" && (
@@ -745,6 +776,7 @@ export const AddStudioPanel = ({
               setPreviewMode={setPreviewMode}
               location={form?.location}
               services={services}
+              serviceFields={serviceFields}
             />
           )}
         </div>
