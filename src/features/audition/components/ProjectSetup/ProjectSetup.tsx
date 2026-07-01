@@ -18,6 +18,14 @@ import ContactDetails from "./sections/ContactDetails";
 import toast from "react-hot-toast";
 import { formatApiErrors } from "@/features/audition/lib/utils/audition";
 
+// Payload-side length caps for buildProjectSetupForm. Mirror the
+// input maxLength values (FilmTitleSection, ContactDetails,
+// DescriptionSection). Kept as constants so a limit change here is
+// a single-file edit that stays aligned with the UI.
+const PROJECT_NAME_MAX = 250;
+const PERSON_NAME_MAX = 250;
+const PROJECT_DESCRIPTION_MAX = 2000;
+
 function getPrefillDataFromMovie(data: any): Partial<ProjectData> {
   if (!data) return {};
 
@@ -414,12 +422,17 @@ export function ProjectSetup({ onProjectSaved, initialMovie }: ProjectSetupProps
     if (!selectedMovie?.is_completed && validMovieId && validMovieId !== "undefined") {
       formData.append("movie", validMovieId);
     }
-    if (data.filmTitle !== undefined) formData.append("project_name", data.filmTitle);
-    if (data.directorName !== undefined) formData.append("director_name", data.directorName);
-    if (data.producerName !== undefined) formData.append("producer_name", data.producerName);
-    if (data.projectType) formData.append("project_type", data.projectType.id); // Extract ID
+    // Payload-side length cap. The input maxLength attributes already
+    // enforce 250 / 2000, but a programmatic prefill (draft hydration,
+    // paste-with-newlines that bypasses maxLength, or a URL prefill)
+    // can still ship a longer value. Clamp at the FormData boundary
+    // so the wire always matches the declared BE column widths.
+    if (data.filmTitle !== undefined) formData.append("project_name", (data.filmTitle ?? "").slice(0, PROJECT_NAME_MAX));
+    if (data.directorName !== undefined) formData.append("director_name", (data.directorName ?? "").slice(0, PERSON_NAME_MAX));
+    if (data.producerName !== undefined) formData.append("producer_name", (data.producerName ?? "").slice(0, PERSON_NAME_MAX));
+    if (data.projectType) formData.append("project_type", data.projectType.id);
     if (data.projectDescription !== undefined)
-      formData.append("description", data.projectDescription);
+      formData.append("description", (data.projectDescription ?? "").slice(0, PROJECT_DESCRIPTION_MAX));
     if (data.filmStatus && typeof data.filmStatus === "string" && data.filmStatus !== "true" && data.filmStatus !== "false") {
       formData.append("status", data.filmStatus);
     }
