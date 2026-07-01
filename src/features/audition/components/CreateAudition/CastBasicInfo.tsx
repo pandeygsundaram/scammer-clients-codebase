@@ -3,8 +3,7 @@
 import { useEffect } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { DebouncedTextarea } from "@/components/ui/DebouncedForm";
+import { DebouncedInput, DebouncedTextarea } from "@/components/ui/DebouncedForm";
 import {
   Select,
   SelectContent,
@@ -23,13 +22,36 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 
+// Finding #101: pull magic numbers out of the JSX so they read as intent
+// (max chars, char-count thresholds) instead of drifting constants.
+const NAME_MAX = 250;
+const SCENE_MAX = 150;
+const RELATION_MAX = 150;
+const DESC_MAX = 800;
+const DESC_MIN_GOOD = 300;
+const ARC_MAX = 400;
+const ARC_MIN_GOOD = 300;
+const AGE_MAX = 100;
+// Keys that must not survive into a numeric age input. onKeyDown was
+// only blocking '-' and 'e'; the review flagged '.', '+', 'E' bypasses.
+const BLOCKED_NUMERIC_KEYS = new Set(["-", "+", "e", "E", "."]);
+
+// Finding #70: clamp only when a value is present. Number("") is 0, so
+// clearing the field silently stored 0 (the minimum) - impossible to
+// leave age blank in the UI.
+function clampAge(raw: string): number | "" {
+  if (raw === "") return "";
+  const n = Math.floor(Number(raw));
+  if (!Number.isFinite(n)) return "";
+  return Math.min(AGE_MAX, Math.max(0, n));
+}
+
 export default function CastBasicInfo({
   formData,
   updateField,
   selectedParentId,
   setSelectedParentId,
 }: any) {
-  // Queries
   const { data: characterTypes = [] } = useQuery({
     queryKey: ["role-category", "cast"],
     queryFn: async () => {
@@ -54,24 +76,6 @@ export default function CastBasicInfo({
     (role: any) => role.id === selectedParentId,
   );
 
-  // ---- JUNIOR ARTIST SPECIAL FLOW — commented out ----
-  // All cast roles (including Junior Artist) now use the same 4-tab flow.
-  // const JUNIOR_ARTIST_ROLE_CATEGORY_ID = "72bd52ae-5853-4337-ab5f-c65632a38106";
-  // const isJuniorArtist = formData.roleFor === "Cast" && formData.role_category === JUNIOR_ARTIST_ROLE_CATEGORY_ID;
-  // useEffect(() => {
-  //   if (isJuniorArtist) {
-  //     updateField("gender", "");
-  //     updateField("ageRangeMin", 0);
-  //     updateField("ageRangeMax", 0);
-  //     updateField("characterType", "");
-  //     updateField("dialogueType", "non_speaking");
-  //     updateField("relationshipToProtagonist", "");
-  //     updateField("characterArc", "");
-  //   }
-  // }, [formData.role_category, isJuniorArtist]);
-  // -------------------------------------------------------
-
-  // Initialize selectedParentId when loading a draft
   useEffect(() => {
     if (!formData.role_category) {
       setSelectedParentId("");
@@ -90,6 +94,26 @@ export default function CastBasicInfo({
     }
   }, [formData.role_category, characterTypes, selectedParentId, setSelectedParentId]);
 
+  const handleAgeKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (BLOCKED_NUMERIC_KEYS.has(e.key)) e.preventDefault();
+  };
+
+  const descLen = formData.characterDescription?.length || 0;
+  const arcLen = formData.characterArc?.length || 0;
+
+  const descCountClass =
+    descLen > DESC_MAX
+      ? "text-red-600"
+      : descLen < DESC_MIN_GOOD
+        ? "text-orange-600"
+        : "text-green-600";
+  const arcCountClass =
+    arcLen > ARC_MAX
+      ? "text-red-600"
+      : arcLen < ARC_MIN_GOOD
+        ? "text-orange-600"
+        : "text-green-600";
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -105,7 +129,7 @@ export default function CastBasicInfo({
         </div>
       </div>
 
-      {/* Main fields — same for ALL cast roles */}
+      {/* Main fields */}
       <div className="grid grid-cols-2 gap-4">
         {/* Role Category */}
         <div>
@@ -135,19 +159,20 @@ export default function CastBasicInfo({
 
         {/* Character Name */}
         <div>
-          <Label className="font-semibold">
+          <Label htmlFor="characterName" className="font-semibold">
             Character Name / Role Title <span className="text-red-500">*</span>
           </Label>
-          <Input
+          <DebouncedInput
+            id="characterName"
             className="mt-2"
             placeholder="e.g., Sarah Mitchell, Lead Detective, Village Elder"
-            value={formData.characterName}
-            onChange={(e) => updateField("characterName", e.target.value)}
-            maxLength={250}
+            value={formData.characterName || ""}
+            onChange={(val) => updateField("characterName", val)}
+            maxLength={NAME_MAX}
           />
         </div>
 
-        {/* Sub Role Category (only when parent has children) */}
+        {/* Sub Role Category */}
         {selectedParentRole?.children?.length > 0 && (
           <div>
             <Label className="font-semibold">
@@ -202,20 +227,26 @@ export default function CastBasicInfo({
             <Input
               type="number"
               min={0}
-              max={100}
+              max={AGE_MAX}
+              step={1}
+              inputMode="numeric"
               placeholder="Min"
-              value={formData.ageRangeMin}
-              onKeyDown={(e) => { if (e.key === "-" || e.key === "e") e.preventDefault(); }}
-              onChange={(e) => updateField("ageRangeMin", Math.min(100, Math.max(0, +e.target.value)))}
+              value={formData.ageRangeMin ?? ""}
+              onKeyDown={handleAgeKeyDown}
+              onChange={(e) => updateField("ageRangeMin", clampAge(e.target.value))}
+              aria-label="Minimum age"
             />
             <Input
               type="number"
               min={0}
-              max={100}
+              max={AGE_MAX}
+              step={1}
+              inputMode="numeric"
               placeholder="Max"
-              value={formData.ageRangeMax}
-              onKeyDown={(e) => { if (e.key === "-" || e.key === "e") e.preventDefault(); }}
-              onChange={(e) => updateField("ageRangeMax", Math.min(100, Math.max(0, +e.target.value)))}
+              value={formData.ageRangeMax ?? ""}
+              onKeyDown={handleAgeKeyDown}
+              onChange={(e) => updateField("ageRangeMax", clampAge(e.target.value))}
+              aria-label="Maximum age"
             />
           </div>
         </div>
@@ -225,28 +256,21 @@ export default function CastBasicInfo({
 
       {/* Character Description */}
       <div>
-        <Label className="font-semibold">
+        <Label htmlFor="characterDescription" className="font-semibold">
           Character Description <span className="text-red-500">*</span>
         </Label>
         <div className="flex items-center justify-between mt-2">
           <p className="text-xs text-muted-foreground">
             Detailed descriptions attract the right talent
           </p>
-          <span
-            className={`text-xs font-medium ${
-              (formData.characterDescription?.length || 0) > 800
-                ? "text-red-600"
-                : (formData.characterDescription?.length || 0) < 300
-                  ? "text-orange-600"
-                  : "text-green-600"
-            }`}
-          >
-            {formData.characterDescription?.length || 0} / 800 characters
+          <span className={`text-xs font-medium ${descCountClass}`}>
+            {descLen} / {DESC_MAX} characters
           </span>
         </div>
         <DebouncedTextarea
+          id="characterDescription"
           rows={10}
-          maxLength={800}
+          maxLength={DESC_MAX}
           value={formData.characterDescription}
           placeholder="Detailed character breakdown: Who are they? What's their story? What's their role in the plot? Include personality traits, background, motivations..."
           onChange={(val) => updateField("characterDescription", val)}
@@ -254,7 +278,7 @@ export default function CastBasicInfo({
         />
       </div>
 
-      {/* In-depth Character Info — shown for ALL cast roles */}
+      {/* In-depth Character Info */}
       <Accordion type="single" collapsible className="w-full mt-6 mb-1">
         <AccordionItem
           value="indepth"
@@ -323,50 +347,45 @@ export default function CastBasicInfo({
 
               {/* Scenes */}
               <div>
-                <Label className="font-semibold">Scenes</Label>
-                <Input
+                <Label htmlFor="sceneCount" className="font-semibold">Scenes</Label>
+                <DebouncedInput
+                  id="sceneCount"
                   className="mt-2"
                   placeholder="e.g., 5 Scenes"
                   value={formData.sceneCount || ""}
-                  onChange={(e) => updateField("sceneCount", e.target.value)}
-                  maxLength={150}
+                  onChange={(val) => updateField("sceneCount", val)}
+                  maxLength={SCENE_MAX}
                 />
               </div>
 
               {/* Relation to Main Character */}
               <div>
-                <Label className="font-semibold">Relation to Main Character</Label>
-                <Input
+                <Label htmlFor="relationshipToProtagonist" className="font-semibold">Relation to Main Character</Label>
+                <DebouncedInput
+                  id="relationshipToProtagonist"
                   className="mt-2"
                   placeholder="e.g., Father"
                   value={formData.relationshipToProtagonist || ""}
-                  onChange={(e) => updateField("relationshipToProtagonist", e.target.value)}
-                  maxLength={150}
+                  onChange={(val) => updateField("relationshipToProtagonist", val)}
+                  maxLength={RELATION_MAX}
                 />
               </div>
             </div>
 
             <div>
-              <Label className="font-semibold">Character Arc</Label>
+              <Label htmlFor="characterArc" className="font-semibold">Character Arc</Label>
               <div className="flex items-center justify-between mt-2">
                 <p className="text-xs text-muted-foreground">
                   Describe how the character evolves through the story
                 </p>
-                <span
-                  className={`text-xs font-medium ${
-                    (formData.characterArc?.length || 0) > 400
-                      ? "text-red-600"
-                      : (formData.characterArc?.length || 0) < 300
-                        ? "text-orange-600"
-                        : "text-green-600"
-                  }`}
-                >
-                  {formData.characterArc?.length || 0} / 400 characters
+                <span className={`text-xs font-medium ${arcCountClass}`}>
+                  {arcLen} / {ARC_MAX} characters
                 </span>
               </div>
               <DebouncedTextarea
+                id="characterArc"
                 rows={5}
-                maxLength={400}
+                maxLength={ARC_MAX}
                 className="mt-2 w-full"
                 value={formData.characterArc || ""}
                 placeholder="How does this character change throughout the story? What transformation do they undergo?"
@@ -376,19 +395,6 @@ export default function CastBasicInfo({
           </AccordionContent>
         </AccordionItem>
       </Accordion>
-
-      {/* JUNIOR ARTIST SPECIFIC — commented out (re-enable when needed)
-      {isJuniorArtist && (
-        <>
-          <Separator />
-          <JuniorArtistsBasic
-            formData={formData}
-            updateField={updateField}
-            toggleArrayField={toggleArrayField}
-          />
-        </>
-      )}
-      */}
     </div>
   );
 }
