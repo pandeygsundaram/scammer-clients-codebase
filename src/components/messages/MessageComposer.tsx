@@ -74,7 +74,29 @@ function getMessagePreview(message?: ChatMessage | null) {
   if (message.type === "file") return message.fileName || "Document";
   return "Message";
 }
+function getMediaMessageTypeFromFile(
+  file: File,
+  selectedType: AttachmentType,
+): MediaMessageType {
+  if (file.type.startsWith("image/")) {
+    return "image";
+  }
 
+  if (file.type.startsWith("audio/")) {
+    return "audio";
+  }
+
+  // Backend does not have "video", so videos should go as file
+  if (file.type.startsWith("video/")) {
+    return "file";
+  }
+
+  if (selectedType === "camera") {
+    return "image";
+  }
+
+  return selectedType as MediaMessageType;
+}
 export function MessageComposer({
   onSendMessage,
   onSendMedia,
@@ -288,19 +310,24 @@ export function MessageComposer({
     }, 0);
   };
 
-  const handleFileChange = async (
-    event: ChangeEvent<HTMLInputElement>,
-  ) => {
-    const file = event.target.files?.[0];
+const handleFileChange = async (
+  event: ChangeEvent<HTMLInputElement>,
+) => {
+  const file = event.target.files?.[0];
 
-    if (!file || isSending) {
-      return;
-    }
+  if (!file || isSending) {
+    return;
+  }
 
-    await onSendMedia(file, selectedMediaType as MediaMessageType);
+  const messageType = getMediaMessageTypeFromFile(
+    file,
+    selectedMediaType,
+  );
 
-    event.target.value = "";
-  };
+  await onSendMedia(file, messageType);
+
+  event.target.value = "";
+};
 
   const canSend = message.trim().length > 0 && !isSending;
   const isEditMode = mode === "edit" && Boolean(contextMessage);
