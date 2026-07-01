@@ -2,6 +2,21 @@
 
 import { useState, useEffect, useRef, useMemo } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
+
+/**
+ * True when the id string looks like a full backend UUID.
+ *
+ * We used to test `id.includes("-")` in 7+ places to decide whether an
+ * id came from BE (UUID) vs. a locally-minted `Date.now().toString()`.
+ * That admitted any hyphenated string. This anchored check is the single
+ * source of truth for that distinction; extend it if the BE format changes.
+ */
+const isPersistedId = (id: string | undefined | null): boolean => {
+  if (!id || typeof id !== "string") return false;
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+    id,
+  );
+};
 import {
   Card,
   CardContent,
@@ -411,7 +426,9 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
   const [openSections, setOpenSections] = useState<string[]>(["audition-section"]);
   const [paymentTypes, setPaymentTypes] = useState<any[]>([]);
   const [isDetailLoading, setIsDetailLoading] = useState(false);
-  const [isDraftSaved, setIsDraftSaved] = useState(false);
+  // Drives the Publish All button state without walking the DOM. Replaces
+  // the previous document.querySelector('[class*="bg-green-600"]') hack.
+  const [isPublishing, setIsPublishing] = useState(false);
   const [loadingMessage, setLoadingMessage] = useState("Loading details, please wait...");
 
   const getFancyLoadingMessage = (action: "save" | "update" | "load" | "duplicate", tab: string) => {
@@ -461,138 +478,30 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
 
   useEffect(() => {
     const roleIdFromUrl = searchParams.get("role_id");
-    if (roleIdFromUrl && roleIdFromUrl.includes("-") && (!currentRole || currentRole.id !== roleIdFromUrl)) {
+    if (
+      roleIdFromUrl &&
+      isPersistedId(roleIdFromUrl) &&
+      (!currentRole || currentRole.id !== roleIdFromUrl)
+    ) {
       handleEditRole({ id: roleIdFromUrl } as RoleData);
     }
-  }, [searchParams]);
+    // handleEditRole is intentionally omitted from deps; it's stable
+    // enough for this hydration effect and adding it would loop on
+    // every setFormData inside handleEditRole. currentRole IS listed
+    // now so the id compare is fresh.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams, currentRole]);
 
 
-
-  // const emptyRole: RoleData = {
-  //   id: "",
-  //   roleFor: "Cast",
-  //   characterName: "",
-  //   roleType: "cast_actor",
-  //   role_category: null,
-  //   paymentBasis: null,
-  //   gstBillRequired: "",
-  //   gender: "",
-  //   ageRangeMin: 0,
-  //   ageRangeMax: 0,
-  //   auditionSlides: null,
-  //   insuranceProvided: false,
-  //   characterDescription: "",
-  //   characterType: "",
-  //   dialogueType: "",
-  //   learningObjectives: "",
-  //   overtimeRate: "",
-  //   holidayRate: "",
-  //   payment_made_in: "",
-
-  //   department: "",
-  //   position: "",
-  //   other_department: "",
-  //   other_subdepartment: "",
-
-  //   // Customs
-  //   advance_payment_custom: "",
-  //   payment_schedule_custom: "",
-  //   holiday_rate_custom: "",
-  //   over_time_rate_custom: "",
-  //   payment_made_in_custom: "",
-
-  //   supervision: "",
-  //   workDaysPerWeek: "",
-  //   collegeCredit: false,
-  //   internship_category: "institutional",
-  //   internshipDuration: "",
-
-  //   // AUDITION
-  //   auditionFormat: "",
-  //   auditionCity: "",
-  //   auditionState: "",
-  //   auditionLocation: "",
-  //   auditionPinCode: "",
-  //   has_audition_timing: false,
-  //   audition_start_time: "",
-  //   audition_end_time: "",
-  //   auditionStartDate: "",
-  //   auditionEndDate: "",
-  //   callbackDate: "",
-
-  //   ratePer: {},
-  //   rateAmount: "",
-  //   custom_additional_compensations: [],
-  //   experienceLevel: "",
-  //   shootingCountry: "",
-  //   relationshipToProtagonist: "",
-  //   paymentSchedule: "",
-  //   shootingCity: "",
-  //   sensitiveContent: "",
-  //   unionAffiliation: "",
-  //   compensationType: null,
-  //   rateNegotiable: true,
-  //   certificateProvided: true,
-  //   wardrobeProvided: true,
-  //   specialEffects: false,
-  //   makeupHairProvided: true,
-  //   whatToBring: [],
-  //   tdsApplicable: "",
-  //   paymentStructure: "split_payment",
-  //   advancePayment: "",
-  //   juniorArtistGroups: [],
-  //   intimacyCoordinator: false,
-  //   customBenefits: [],
-  //   submissionMethod: [],
-  //   usageRights: [],
-  //   territory: [],
-  //   creditType: [],
-  //   covidCompliance: [],
-  //   actingSkills: [],
-  //   physicalSkills: [],
-  //   musicalSkills: [],
-  //   perDiem: "",
-  //   otherSoftwares: [],
-  //   certifications: [],
-  //   previousWorkType: [],
-  //   build: [],
-  //   skinTone: [],
-  //   ethnicity: [],
-  //   shootingLocation: "",
-  //   hairColor: [],
-  //   eyeColor: [],
-  //   languageFluency: [],
-  //   dialectAccent: [],
-  //   travelRequired: [],
-  //   selfTapeSpecs: {
-  //     videoFormat: false,
-  //     maxLength: "",
-  //     slateRequired: false,
-  //     backgroundType: "",
-  //     uploadPlatform: "",
-  //   },
-  //   pickUp: {
-  //     pickup_address: "",
-  //     pick_up_city: "",
-  //     pick_up_pincode: "",
-  //     pick_up_state: "",
-  //     pick_up_google_map_location: "",
-  //     pick_up_time: "",
-
-  //     drop_off_address: "",
-  //     drop_off_city: "",
-  //     drop_off_pincode: "",
-  //     drop_off_state: "",
-  //     drop_off_google_map_location: "",
-  //     drop_off_time: "",
-  //   },
-  // };
 
   const emptyRole: RoleData = {
     id: "",
     roleFor: "Cast",
     paymentBasis: null,
-    compensationType: "Paid",
+    // Empty string so the compensation Select drives its own default from
+    // the loaded options. Previously defaulted to the literal 'Paid' (a
+    // display label) fed into a UUID field. See NileshPR.md #17, #41.
+    compensationType: "",
 
     characterName: "",
     roleType: "cast_actor",
@@ -602,8 +511,11 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
     tdsApplicable: "",
 
     gender: "",
-    ageRangeMin: 25,
-    ageRangeMax: 35,
+    // 0 not 25/35: pre-filling the age slider with 25-35 biases every new
+    // draft. Reverted per NileshPR.md #9 (docs/nilesh-pr-followup.md notes
+    // that Bharat / Resil can re-enable a suggested default later).
+    ageRangeMin: 0,
+    ageRangeMax: 0,
 
     characterDescription: "",
     characterType: "",
@@ -706,7 +618,10 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
     auditionPincode: "",
     auditionCity: "",
 
-    paymentStructure: "split_payment",
+    // 'split' matches the UI compare (formData.paymentStructure === 'split').
+    // The utils layer normalises 'split' <-> 'split_payment' at the API
+    // boundary, so the canonical FE value is 'split'.
+    paymentStructure: "split",
     advancePayment: "",
 
     selfTapeDeadline: "",
@@ -791,7 +706,9 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
     covidCompliance: [],
     insuranceProvided: false,
 
-    compensationType: null,
+    // Duplicate compensationType removed: this key was set to null further
+    // down the literal and silently overrode the '' (previously 'Paid')
+    // default at the top. See NileshPR.md #17.
     rateAmount: "",
     ratePer: null,
     rateNegotiable: true,
@@ -849,11 +766,34 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
 
   const [formData, setFormData] = useState<RoleData>(emptyRole);
 
+  // Memoised silent-mode basic validity used across tab disable / opacity /
+  // tooltip render paths and the redirect effect below. Previously
+  // isBasicValid ran 8+ times per render because every JSX
+  // consumer called it inline.
+  const isBasicValid = useMemo(() => {
+    if (formData.roleFor === "Cast") {
+      return !!(
+        formData.role_category &&
+        formData.characterName &&
+        formData.gender &&
+        formData.ageRangeMin &&
+        formData.ageRangeMax &&
+        formData.characterDescription
+      );
+    }
+    return !!(formData.department && formData.position);
+  }, [formData]);
+
   useEffect(() => {
-    if (!isChecking && !isDetailLoading && activeTab !== "basic" && !validateBasicInfo(true)) {
+    // formData was missing from deps previously, so the tab-redirect could
+    // stay wrong until the next tab change even after the required fields
+    // became valid / invalid. isBasicValid tracks formData for us.
+    if (!isChecking && !isDetailLoading && activeTab !== "basic" && !isBasicValid) {
       setActiveTab("basic");
     }
-  }, [activeTab, isChecking, isDetailLoading]);
+    // setActiveTab is stable (setRoleTab from the URL hook).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeTab, isChecking, isDetailLoading, isBasicValid]);
 
   const resetFormAndUrl = () => {
     setCurrentRole(null);
@@ -970,30 +910,11 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
     }
   }, [auditionData, auditionMode.id]);
 
-  // console.log("FORM DATA", formData);
-
-  // JUNIOR ARTIST SPECIAL FLOW — commented out, all cast roles use same tabs
-  // const JUNIOR_ARTIST_ROLE_CATEGORY_ID = "72bd52ae-5853-4337-ab5f-c65632a38106";
-  // const isJuniorArtist = formData.roleFor === "Cast" && formData.role_category === JUNIOR_ARTIST_ROLE_CATEGORY_ID;
-  const isJuniorArtist = false; // disabled — treat all cast roles uniformly
-
-  // JUNIOR ARTIST field reset — commented out
-  // useEffect(() => {
-  //   if (formData.role_category === JUNIOR_ARTIST_ROLE_CATEGORY_ID) {
-  //     setFormData((prev) => ({
-  //       ...prev,
-  //       gender: "",
-  //       ageRangeMin: 0,
-  //       ageRangeMax: 0,
-  //       heightMin: "",
-  //       heightMax: "",
-  //       actingSkills: [],
-  //       physicalSkills: [],
-  //       intimacyLevel: "",
-  //       nudityLevel: "",
-  //     }));
-  //   }
-  // }, [formData.role_category]);
+  // The former "Junior Artist" special flow (dedicated tabs + a field-reset
+  // effect keyed on a hardcoded role_category UUID) is disabled - cast roles
+  // now share the same tabs uniformly. Keeping the boolean here so any
+  // downstream condition can flip it back on when / if that flow returns.
+  const isJuniorArtist = false;
 
   const updateField = (field: keyof RoleData, value: any) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
@@ -1078,7 +999,10 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
     return true;
   };
 
-  const getNextTab = (currentTab: string, roleFor: "Cast" | "Crew"): string | null => {
+  // roleFor is not consulted; every path is currently role-agnostic. The
+  // signature stayed for a while as forward-compat for the Cast-only "legal"
+  // tab; drop it until that tab returns to keep the callsite obvious.
+  const getNextTab = (currentTab: string): string | null => {
     if (currentTab === "basic") return "details";
     if (currentTab === "details") return "audition";
     if (currentTab === "audition") return "compensation";
@@ -1086,17 +1010,19 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
   };
 
   const handleSaveAndContinue = async () => {
-    const nextTab = getNextTab(activeTab, formData.roleFor);
+    const nextTab = getNextTab(activeTab);
+    const isEditing = !!currentRole || isPersistedId(formData.id);
+
     if (nextTab) {
-      const isEditing = !!currentRole || (formData.id && formData.id.includes("-"));
       const result = isEditing
         ? await handleUpdateRole(false)
         : await handleAddRole(false);
 
-      if (result) {
-        // Combined URL push: set both role_id and details tab in one go to avoid stale searchParams race
+      if (result && typeof result === "object") {
+        // Combined URL push: set both role_id and details tab in one go so
+        // the searchParams read on the next render sees both at once.
         const params = new URLSearchParams(searchParams.toString());
-        const roleId = typeof result === 'object' ? result.id : (currentRole?.id || formData.id);
+        const roleId = result.id || currentRole?.id || formData.id;
         if (roleId) params.set("role_id", roleId);
         if (nextTab === "basic") {
           params.delete("details");
@@ -1107,7 +1033,6 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
         router.push(query ? `?${query}` : window.location.pathname);
       }
     } else {
-      const isEditing = !!currentRole || (formData.id && formData.id.includes("-"));
       if (isEditing) {
         await handleUpdateRole(false);
       } else {
@@ -1139,9 +1064,15 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
             ...prev,
             ...savedRole,
           }));
-          // Don't push URL here — let handleSaveAndContinue do a single combined push
+          // Do not push URL here - handleSaveAndContinue does a single
+          // combined push for us.
           return savedRole;
         }
+
+        if (shouldResetForm) {
+          resetFormAndUrl();
+        }
+        return savedRole;
       } catch (err: any) {
         console.error(err);
         const drf = err?.response?.data || err?.data;
@@ -1152,21 +1083,24 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
       } finally {
         setIsDetailLoading(false);
       }
-    } else {
-      const newRole = { ...formData, id: Date.now().toString() };
-      setRoles((prev) => [...prev, newRole]);
     }
+
+    // Local-only path (no projectId): mint an id and keep it around. The
+    // previous version pushed newRole to state but returned formData
+    // without the id, breaking the URL / state sync in the caller.
+    const newRole: RoleData = { ...formData, id: Date.now().toString() };
+    setRoles((prev) => [...prev, newRole]);
 
     if (shouldResetForm) {
       resetFormAndUrl();
     }
-    return formData as RoleData;
+    return newRole;
   };
 
   const handleEditRole = async (role: RoleData) => {
     setCurrentRole(role);
     setRoleEditParam(role.id);
-    if (role.id && role.id.includes("-")) {
+    if (isPersistedId(role.id)) {
       setLoadingMessage(getFancyLoadingMessage("load", activeTab));
       setIsDetailLoading(true);
       try {
@@ -1174,22 +1108,32 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
         const fullRole = normalizeAuditionResponse(res.data || res);
         setFormData({
           ...fullRole,
-          compensationType: fullRole.compensationType || "Paid",
+          compensationType: fullRole.compensationType || "",
         });
       } catch (err) {
         console.error("Failed to fetch full role details", err);
-        toast.error("Failed to load details, using local data");
-        setFormData({
-          ...role,
-          compensationType: role.compensationType || "Paid",
-        });
+        // Only fall back to the passed-in role when it actually carries
+        // form data. When we're driven by the URL role_id effect the
+        // caller passes { id: roleIdFromUrl } - blanking the whole form
+        // with that would be worse than leaving what's on screen.
+        const passedInHasData =
+          Object.keys(role).filter((k) => k !== "id").length > 0;
+        if (passedInHasData) {
+          toast.error("Failed to load details, using local data");
+          setFormData({
+            ...role,
+            compensationType: role.compensationType || "",
+          });
+        } else {
+          toast.error("Failed to load role details. Please try again.");
+        }
       } finally {
         setIsDetailLoading(false);
       }
     } else {
       setFormData({
         ...role,
-        compensationType: role.compensationType || "Paid",
+        compensationType: role.compensationType || "",
       });
     }
   };
@@ -1199,8 +1143,8 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
     if (!validateRole()) return false;
 
     const projectId = selectedMovie?.id;
-    if (projectId && currentRole.id && currentRole.id.includes("-")) {
-      // It has a UUID from backend — use PATCH
+    if (projectId && isPersistedId(currentRole.id)) {
+      // It has a UUID from backend, use PATCH.
       setLoadingMessage(getFancyLoadingMessage("update", activeTab));
       setIsDetailLoading(true);
       setSaveError(null);
@@ -1219,8 +1163,13 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
             ...prev,
             ...updatedRole,
           }));
-          return updatedRole;
+        } else {
+          resetFormAndUrl();
         }
+        // Return the object so callers can read the id (previously
+        // returned the naked boolean `true`, which the URL push in
+        // handleSaveAndContinue treated as "no result").
+        return updatedRole;
       } catch (err: any) {
         console.error(err);
         const drf = err?.response?.data || err?.data;
@@ -1237,22 +1186,20 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
       } finally {
         setIsDetailLoading(false);
       }
-    } else {
-      setRoles((prev) =>
-        prev.map((r) =>
-          r.id === currentRole.id ? { ...formData, id: currentRole.id } : r,
-        ),
-      );
     }
+
+    // Local-only path: no projectId or the row hasn't been persisted yet.
+    const localUpdated: RoleData = { ...formData, id: currentRole.id };
+    setRoles((prev) => prev.map((r) => (r.id === currentRole.id ? localUpdated : r)));
 
     if (shouldResetForm) {
       resetFormAndUrl();
     }
-    return true;
+    return localUpdated;
   };
 
   const handleDeleteRole = async (id: string) => {
-    if (id && id.includes("-")) {
+    if (isPersistedId(id)) {
       try {
         await api.delete(`/audition-projects/audition/${id}/`);
       } catch (err) {
@@ -1299,7 +1246,23 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
     }
   };
 
-  console.log("Current formData: ", formData);
+  /**
+   * PublishAllError carries the index of the role that failed and the
+   * raw DRF payload so the toast handler can render field-level messages.
+   * Using a real Error subclass avoids the previous "toast renders NaN"
+   * bug where a plain-object throw meant `error.i` could be undefined and
+   * `undefined + 1 === NaN` leaked into the UI.
+   */
+  class PublishAllError extends Error {
+    index: number;
+    erd: unknown;
+    constructor(index: number, erd: unknown, message: string) {
+      super(message);
+      this.name = "PublishAllError";
+      this.index = index;
+      this.erd = erd;
+    }
+  }
 
   const handlePublishAll = async () => {
     if (roles.length === 0) {
@@ -1307,52 +1270,46 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
       return;
     }
 
+    const projectId = selectedMovie?.id;
+    if (!projectId) {
+      toast.error("Project ID not found!");
+      return;
+    }
+
+    // Publish state drives the button in RolesSidebar directly instead of
+    // walking the DOM with document.querySelector('[class*="bg-green-600"]').
+    setIsPublishing(true);
     try {
-      // Show loading state
-      const publishButton = document.querySelector(
-        '[class*="bg-green-600"]',
-      ) as HTMLButtonElement;
-      if (publishButton) {
-        publishButton.disabled = true;
-        publishButton.textContent = "Publishing...";
-      }
-
-      const projectId = selectedMovie?.id;
-      if (!projectId) {
-        toast.error("Project ID not found!");
-        return;
-      }
-
       const draftRoleIds: string[] = [];
 
-      // Publish each role
       for (let i = 0; i < roles.length; i++) {
-        const role = roles[i];
-        const isNewRole = !role.id || !role.id.includes("-");
+        // Immutable copy: mutating roles[i].status directly mutated React
+        // state in place, producing stale renders and confusing diffs.
+        const role: RoleData = { ...roles[i], status: "active" };
+        const isNewRole = !isPersistedId(role.id);
 
         if (isNewRole) {
-          role.status = "active";
           const formDataPayload = prepareAuditionFormData(role, projectId);
-
           try {
-            const response: any = await api.uploadFile(
+            await api.uploadFile(
               "/audition-projects/audition/",
               formDataPayload,
             );
-
-            console.log("res", response);
           } catch (error: any) {
-            const erd = error.response?.data || error.data;
-            console.log("res-error  ", erd);
+            const erd = error?.response?.data ?? error?.data;
             console.error(`Failed to publish role ${i + 1}:`, error);
-            throw { i, erd, message: error.message };
+            throw new PublishAllError(
+              i,
+              erd,
+              error?.message || "Failed to publish role",
+            );
           }
         } else {
           draftRoleIds.push(role.id);
         }
       }
 
-      // Bulk update existing drafts to active
+      // Bulk update existing drafts to active.
       if (draftRoleIds.length > 0) {
         try {
           await apiClient.post("/audition-projects/audition/bulk-update-status/", {
@@ -1361,120 +1318,55 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
           });
         } catch (error: any) {
           console.error("Failed to bulk publish drafted roles", error);
-          throw { i: roles.length, message: "Failed to publish some drafted roles" };
+          throw new PublishAllError(
+            roles.length,
+            error?.response?.data ?? error?.data,
+            "Failed to publish some drafted roles",
+          );
         }
       }
 
-      // Success
       toast.success(`Successfully published ${roles.length} audition(s)!`);
       setRoles([]);
       setFormData(emptyRole);
       setActiveTab("basic");
-
-      // Restore button
-      if (publishButton) {
-        publishButton.disabled = false;
-        publishButton.textContent = `Publish All ${roles.length} ${roles.length === 1 ? "Role" : "Roles"}`;
-      }
     } catch (error: any) {
       console.error("Error publishing auditions:", error);
 
-      const errorData = error.erd;
-      if (errorData && typeof errorData === 'object') {
-        Object.entries(errorData).forEach(([key, messages]: any) => {
-          if (Array.isArray(messages)) {
-            messages.forEach((message: any) => {
-              toast.error(`Audition ${error.i + 1}: ${message}`, {
-                duration: 6000,
-                style: {
-                  maxWidth: "600px",
-                  whiteSpace: "normal",
-                  wordBreak: "break-word",
-                },
-              });
-            });
-          } else {
-            toast.error(`Audition ${error.i + 1}: ${messages}`);
-          }
-        });
-      } else {
-        toast.error(error.message || "Failed to publish auditions. Please try again.");
-      }
+      const errIndex =
+        error instanceof PublishAllError ? error.index : 0;
+      const auditionLabel = `Audition ${errIndex + 1}`;
+      const errorData =
+        error instanceof PublishAllError ? error.erd : undefined;
 
-      // Restore button
-      const publishButton = document.querySelector(
-        '[class*="bg-green-600"]',
-      ) as HTMLButtonElement;
-      if (publishButton) {
-        publishButton.disabled = false;
-        publishButton.textContent = "Publish All";
+      if (errorData && typeof errorData === "object") {
+        Object.entries(errorData as Record<string, unknown>).forEach(
+          ([, messages]) => {
+            if (Array.isArray(messages)) {
+              messages.forEach((message) => {
+                toast.error(`${auditionLabel}: ${message}`, {
+                  duration: 6000,
+                  style: {
+                    maxWidth: "600px",
+                    whiteSpace: "normal",
+                    wordBreak: "break-word",
+                  },
+                });
+              });
+            } else {
+              toast.error(`${auditionLabel}: ${messages}`);
+            }
+          },
+        );
+      } else {
+        toast.error(
+          error?.message || "Failed to publish auditions. Please try again.",
+        );
       }
+    } finally {
+      setIsPublishing(false);
     }
   };
-
-  console.log("Current Form Data:", formData);
-
-  // const handleSaveDraft = async () => {
-  //   if (!validateRole()) return;
-  //   const projectId = selectedMovie?.id;
-
-  //   // Fallback if no project ID exists
-  //   if (!projectId) {
-  //     const draft = {
-  //       roles,
-  //       currentFormData: formData,
-  //       timestamp: Date.now(),
-  //     };
-  //     localStorage.setItem("audition_draft", JSON.stringify(draft));
-  //     toast.success("Draft saved locally (Project ID missing)!");
-  //     setIsDraftSaved(true);
-  //     return;
-  //   }
-
-  //   try {
-  //     setLoadingMessage("Saving drafts to backend...");
-  //     setIsDetailLoading(true);
-  //     const updatedRoles = [...roles];
-
-  //     for (let i = 0; i < updatedRoles.length; i++) {
-  //       const role = updatedRoles[i];
-  //       const isNewRole = !role.id || !role.id.includes("-");
-
-  //       if (isNewRole) {
-  //         role.status = "draft";
-  //         const formDataPayload = prepareAuditionFormData(role, projectId);
-
-  //         try {
-  //           const response: any = await api.uploadFile(
-  //             "/audition-projects/audition/",
-  //             formDataPayload,
-  //           );
-  //           if (response?.id || response?.data?.id) {
-  //             updatedRoles[i].id = response?.id || response?.data?.id;
-  //           }
-  //         } catch (error) {
-  //           console.error(`Failed to save draft role ${i + 1}:`, error);
-  //         }
-  //       }
-  //     }
-
-  //     setRoles(updatedRoles);
-  //     const draft = {
-  //       roles: updatedRoles,
-  //       currentFormData: formData,
-  //       timestamp: Date.now(),
-  //     };
-  //     localStorage.setItem("audition_draft", JSON.stringify(draft));
-  //     queryClient.invalidateQueries({ queryKey: ["audition-drafts"] });
-
-  //     toast.success("Draft saved successfully!");
-  //   } catch (error) {
-  //     console.error("Error saving draft:", error);
-  //     toast.error("Failed to save draft completely.");
-  //   } finally {
-  //     setIsDetailLoading(false);
-  //   }
-  // };
 
   if (!projectData) {
     if (isChecking) {
@@ -1644,7 +1536,7 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
                   )}
                   {/* Role Type Selector */}
                   {(() => {
-                    const isEditMode = !!currentRole || (!!formData.id && formData.id.includes("-"));
+                    const isEditMode = !!currentRole || isPersistedId(formData.id);
                     return (
                       <div className="mb-6 p-4 bg-blue-50 border border-blue-100 rounded-lg">
                         <Label className="text-sm font-semibold mb-3 block">
@@ -1718,7 +1610,7 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
                   <Tabs
                     value={activeTab}
                     onValueChange={(val) => {
-                      if (val !== 'basic' && !validateBasicInfo(true)) {
+                      if (val !== 'basic' && !isBasicValid) {
                         toast.error("Please fill up the basic details first");
                         return;
                       }
@@ -1740,15 +1632,15 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
                             <div className="flex-1 flex h-full">
                               <TabsTrigger
                                 value="details"
-                                className={`w-full inline-flex items-center justify-center border-b-2 border-transparent bg-transparent px-4 py-0 h-full text-sm font-semibold text-slate-600 transition-all hover:text-slate-900 data-[state=active]:border-[#4880FF] data-[state=active]:text-[#4880FF] data-[state=active]:bg-transparent data-[state=active]:shadow-none rounded-none focus-visible:ring-0 focus-visible:ring-offset-0 focus:outline-none ring-0 border-t-0 border-x-0 ${!validateBasicInfo(true) ? 'opacity-50 cursor-not-allowed' : ''}`}
-                                disabled={!validateBasicInfo(true)}
+                                className={`w-full inline-flex items-center justify-center border-b-2 border-transparent bg-transparent px-4 py-0 h-full text-sm font-semibold text-slate-600 transition-all hover:text-slate-900 data-[state=active]:border-[#4880FF] data-[state=active]:text-[#4880FF] data-[state=active]:bg-transparent data-[state=active]:shadow-none rounded-none focus-visible:ring-0 focus-visible:ring-offset-0 focus:outline-none ring-0 border-t-0 border-x-0 ${!isBasicValid ? 'opacity-50 cursor-not-allowed' : ''}`}
+                                disabled={!isBasicValid}
                               >
                                 <FileText className="w-4 h-4 mr-2" />
                                 {formData.roleFor === "Cast" ? "Character Details" : "Crew Details"}
                               </TabsTrigger>
                             </div>
                           </TooltipTrigger>
-                          {!validateBasicInfo(true) && (
+                          {!isBasicValid && (
                             <TooltipContent>
                               <p>Please fill up the basic details first.</p>
                             </TooltipContent>
@@ -1761,15 +1653,15 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
                           <div className="flex-1 flex h-full">
                             <TabsTrigger
                               value="audition"
-                              className={`w-full inline-flex items-center justify-center border-b-2 border-transparent bg-transparent px-4 py-0 h-full text-sm font-semibold text-slate-600 transition-all hover:text-slate-900 data-[state=active]:border-[#4880FF] data-[state=active]:text-[#4880FF] data-[state=active]:bg-transparent data-[state=active]:shadow-none rounded-none focus-visible:ring-0 focus-visible:ring-offset-0 focus:outline-none ring-0 border-t-0 border-x-0 ${!validateBasicInfo(true) ? 'opacity-50 cursor-not-allowed' : ''}`}
-                              disabled={!validateBasicInfo(true)}
+                              className={`w-full inline-flex items-center justify-center border-b-2 border-transparent bg-transparent px-4 py-0 h-full text-sm font-semibold text-slate-600 transition-all hover:text-slate-900 data-[state=active]:border-[#4880FF] data-[state=active]:text-[#4880FF] data-[state=active]:bg-transparent data-[state=active]:shadow-none rounded-none focus-visible:ring-0 focus-visible:ring-offset-0 focus:outline-none ring-0 border-t-0 border-x-0 ${!isBasicValid ? 'opacity-50 cursor-not-allowed' : ''}`}
+                              disabled={!isBasicValid}
                             >
                               <Video className="w-4 h-4 mr-2" />
                               Audition & Production
                             </TabsTrigger>
                           </div>
                         </TooltipTrigger>
-                        {!validateBasicInfo(true) && (
+                        {!isBasicValid && (
                           <TooltipContent>
                             <p>Please fill up the basic details first.</p>
                           </TooltipContent>
@@ -1781,15 +1673,15 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
                           <div className="flex-1 flex h-full">
                             <TabsTrigger
                               value="compensation"
-                              className={`w-full inline-flex items-center justify-center border-b-2 border-transparent bg-transparent px-4 py-0 h-full text-sm font-semibold text-slate-600 transition-all hover:text-slate-900 data-[state=active]:border-[#4880FF] data-[state=active]:text-[#4880FF] data-[state=active]:bg-transparent data-[state=active]:shadow-none rounded-none focus-visible:ring-0 focus-visible:ring-offset-0 focus:outline-none ring-0 border-t-0 border-x-0 ${!validateBasicInfo(true) ? 'opacity-50 cursor-not-allowed' : ''}`}
-                              disabled={!validateBasicInfo(true)}
+                              className={`w-full inline-flex items-center justify-center border-b-2 border-transparent bg-transparent px-4 py-0 h-full text-sm font-semibold text-slate-600 transition-all hover:text-slate-900 data-[state=active]:border-[#4880FF] data-[state=active]:text-[#4880FF] data-[state=active]:bg-transparent data-[state=active]:shadow-none rounded-none focus-visible:ring-0 focus-visible:ring-offset-0 focus:outline-none ring-0 border-t-0 border-x-0 ${!isBasicValid ? 'opacity-50 cursor-not-allowed' : ''}`}
+                              disabled={!isBasicValid}
                             >
                               <DollarSign className="w-4 h-4 mr-2" />
                               Compensation & Benefits
                             </TabsTrigger>
                           </div>
                         </TooltipTrigger>
-                        {!validateBasicInfo(true) && (
+                        {!isBasicValid && (
                           <TooltipContent>
                             <p>Please fill up the basic details first.</p>
                           </TooltipContent>
@@ -1913,16 +1805,24 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
                   {/* Action Buttons */}
                   <div className="flex gap-3 mt-6 pt-6 border-t">
                     {currentRole ? (
-                      <Button onClick={handleSaveAndContinue} className="w-full bg-[#4880FF] hover:bg-[#3a66cc]">
-                        {getNextTab(activeTab, formData.roleFor) ? (
+                      <Button
+                        onClick={handleSaveAndContinue}
+                        disabled={isDetailLoading}
+                        className="w-full bg-[#4880FF] hover:bg-[#3a66cc] disabled:opacity-60"
+                      >
+                        {getNextTab(activeTab) ? (
                           <><Plus className="w-4 h-4 mr-2" /> Save & Continue</>
                         ) : (
                           <><CheckCircle2 className="w-4 h-4 mr-2" /> Update Role</>
                         )}
                       </Button>
                     ) : (
-                      <Button onClick={handleSaveAndContinue} className="w-full bg-[#4880FF] hover:bg-[#3a66cc]">
-                        {getNextTab(activeTab, formData.roleFor) ? (
+                      <Button
+                        onClick={handleSaveAndContinue}
+                        disabled={isDetailLoading}
+                        className="w-full bg-[#4880FF] hover:bg-[#3a66cc] disabled:opacity-60"
+                      >
+                        {getNextTab(activeTab) ? (
                           <><Plus className="w-4 h-4 mr-2" /> Save & Continue</>
                         ) : (
                           <><Plus className="w-4 h-4 mr-2" /> Add Role to List</>
@@ -1943,6 +1843,7 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
                 onDelete={handleDeleteRole}
                 onDuplicate={handleDuplicateRole}
                 onPublish={handlePublishAll}
+                isPublishing={isPublishing}
                 pagination={draftsPagination}
                 onPageChange={setRolesPage}
                 characterTypes={characterTypes}
