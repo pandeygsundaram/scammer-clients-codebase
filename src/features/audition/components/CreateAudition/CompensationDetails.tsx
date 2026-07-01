@@ -1,17 +1,9 @@
 "use client";
 
-// import { Shield } from "lucide-react";
-// import { useState, useEffect } from "react";
-// import {
-//   Card,
-//   CardContent,
-//   CardDescription,
-//   CardHeader,
-//   CardTitle,
-// } from "@/components/ui/card";
+import { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-// import { Textarea } from "@/components/ui/textarea";
 import { DebouncedTextarea } from "@/components/ui/DebouncedForm";
 import {
   Select,
@@ -20,38 +12,16 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-// import { Button } from "@/components/ui/button";
-// import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
-// import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-// import { ScrollArea } from "@/components/ui/scroll-area";
-// import { Separator } from "@/components/ui/separator";
-// import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
-  // Users,
-  // Briefcase,
-  // FileText,
-  // Video,
-  // Calendar,
-  // MapPin,
-  // Shield,
   Info,
-  // Plus,
-  // Trash2,
-  // Edit,
-  // Copy,
-  // Send,
-  // Save,
-  // Film,
-  // AlertCircle,
-  // CheckCircle2,
   Clock,
-  // Camera,
-  // Clapperboard,
-  // Star,
-  // Zap,
+  Heart,
+  Award,
+  DollarSign,
+  X,
+  Plus,
 } from "lucide-react";
-// import { api } from "@/lib/api/client";
 import {
   Accordion,
   AccordionContent,
@@ -59,305 +29,234 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { Switch } from "@/components/ui/switch";
-import {
-  Heart,
-  Award,
-  DollarSign,
-  Banknote,
-  CreditCard,
-  IndianRupee,
-} from "lucide-react";
-// import { Award, DollarSign, Heart } from "lucide-react";
+import apiClient from "@/lib/api-client";
 
-<Award />;
+/**
+ * Sentinel Select value used to represent the user-picked "Other" option.
+ * Chosen so it cannot collide with a real BE UUID (previously the literal
+ * string "Other" was injected next to server-driven UUIDs).
+ */
+const OTHER_OPTION = "__other__";
 
-// const OVERTIME_CUSTOM_ID = "1f9aa541-066c-4501-85e0-8d1f6cff088a";
-// const HOLIDAY_CUSTOM_ID = "88ada3ba-6f51-43ff-94db-0a21989ca482";
-// const ADVANCE_CUSTOM_ID = "0b63721f-d0ac-421f-9388-4f50964a7bbe";
-// const BALANCE_CUSTOM_ID = "49258e54-9ce9-4d6a-975d-4e431717aab8";
-// const PAYMENT_MADE_IN_ID = "5e0eacad-76b0-4cea-b455-42c8b30b04dd";
+/**
+ * Payment-master categories the compensation surface fetches. Each returns
+ * a list of { id, name } from /audition-projects/payment-master/.
+ */
+type PaymentMasterCategory =
+  | "payment_type"
+  | "food_on_set"
+  | "transport"
+  | "accommodation"
+  | "payment_basis"
+  | "advance_payment"
+  | "balance_payment"
+  | "full_payment_schedule"
+  | "over_time_rate"
+  | "holiday_rate"
+  | "travel_allowances"
+  | "payment_made_in";
 
-export const CATEGORY_CHOICES = {
-  payment_basis: "Payment Basis",
-  advance_payment: "Advance Payment",
-  balance_payment: "Balance Payment",
-  travel_allowances: "Travel Allowances",
-  food_on_set: "Food On Set",
-  holiday_rate: "Holiday Rate",
-  over_time_rate: "Over Time Rate",
-  transport: "Transport",
-  accommodation: "Accommodation",
-  payment_type: "Payment Type",
-  payment_made_in: "Payment Made In",
-  rate_per: "Rate Per",
-  payment_schedule: "Payment Schedule",
-  additional_compensation: "Additional Compensation",
-  daily_allowances: "Daily Allowances",
-} as const;
+const PAYMENT_MASTER_STALE_MS = 15 * 60 * 1000;
 
-// const IdForOthers = [];
+/**
+ * Fetch a single payment-master category. Replaces the 12 near-identical
+ * useQuery blocks that only differed by category. Bugs fix in one place
+ * instead of twelve.
+ */
+function usePaymentMaster(category: PaymentMasterCategory) {
+  return useQuery({
+    queryKey: ["payment-master", category] as const,
+    queryFn: async () => {
+      const { data } = await apiClient.get(
+        "/audition-projects/payment-master/",
+        { params: { paginate: false, category } },
+      );
+      return (data?.results || data || []) as Array<{ id: string; name: string }>;
+    },
+    staleTime: PAYMENT_MASTER_STALE_MS,
+  });
+}
 
-const getSelectedId = (value: string, list: any[]) => {
+/**
+ * Resolve a stored value (either a UUID or a legacy label) to an option id.
+ * Returns "" when there is no value at all. Refuses to fall through to
+ * substring matching - "Pay" would otherwise match "Payment", "Other"
+ * would match any option containing "other", etc.
+ */
+const getSelectedId = (value: string, list: any[]): string => {
   if (!value) return "";
   const cleanVal = String(value).trim();
-  const found = list.find((item: any) =>
-    item.id === cleanVal ||
-    item.name.toLowerCase() === cleanVal.toLowerCase()
+  const found = list.find(
+    (item: any) =>
+      item.id === cleanVal ||
+      item.name?.toLowerCase() === cleanVal.toLowerCase(),
   );
-  if (found) return found.id;
-
-  const partialFound = list.find((item: any) =>
-    item.name.toLowerCase().includes(cleanVal.toLowerCase()) ||
-    cleanVal.toLowerCase().includes(item.name.toLowerCase())
-  );
-  if (partialFound) return partialFound.id;
-
-  return cleanVal;
+  return found ? found.id : cleanVal;
 };
-
-// const ICON_MAP: Record<string, any> = {
-//   heart: Heart,
-//   banknote: Banknote,
-//   creditcard: CreditCard,
-//   award: Award,
-//   "dollar-sign": DollarSign,
-//   indianrupee: IndianRupee,
-// };
 
 export const PAYMENT_STRUCTURE = [
   { id: "split_payment", name: "Split Payment" },
   { id: "full_payment", name: "Full Payment" },
 ];
 
-// type CustomBenefit = {
-//   id: string;
-//   name: string;
-//   details?: string;
-//   checked: boolean;
-// };
-
-// const PAYMENT_TERMS = [
-//   {
-//     id: "rateNegotiable",
-//     label: "Rate Negotiable",
-//     description: "The offered rate is open to negotiation with the artist.",
-//   },
-//   {
-//     id: "tdsApplicable",
-//     label: "TDS Applicable (10%)",
-//     description: "10% tax deducted at source will be applied on payment.",
-//   },
-//   {
-//     id: "gstBillRequired",
-//     label: "GST Bill Required",
-//     description: "Artist must provide a GST invoice for payment processing.",
-//   },
-// ];
-
-// const AddOns = [
-//   {
-//     id: "fittingFee",
-//     label: "Fitting Fee",
-//     description: "For Costume Fittings",
-//     removable: false,
-//   },
-//   {
-//     id: "rehearsalPay",
-//     label: "Rehearsal/Workshop Pay",
-//     description: "Separate from shoot days",
-//     removable: false,
-//   },
-// ];
-
-import { useQuery } from "@tanstack/react-query";
-import apiClient from "@/lib/api-client";
-
-// Component: Compensation Details
-
 export default function CompensationDetails({ formData, updateField, toggleArrayField, roleFor }: any) {
+  // Controlled state for the "add other benefit" name/details inputs.
+  // Replaces the previous document.getElementById + imperative
+  // .value = '' pattern, which broke SSR, collided with sibling instances,
+  // and made the form untestable.
+  const [customBenefitName, setCustomBenefitName] = useState("");
+  const [customBenefitDetails, setCustomBenefitDetails] = useState("");
 
-  const handleAmountChange = (field: string, val: string) => {
-    const cleanVal = val.replace(/[^0-9.]/g, '');
-    const parts = cleanVal.split('.');
-    const sanitized = parts.length > 1 ? parts[0] + '.' + parts.slice(1).join('') : cleanVal;
-    updateField(field, sanitized);
+  const handleAddCustomBenefit = () => {
+    const name = customBenefitName.trim();
+    if (!name) return;
+    const details = customBenefitDetails.trim();
+    // crypto.randomUUID is stable across rapid Enter presses; the previous
+    // Date.now().toString() collided if two adds landed in the same
+    // millisecond and later remove-by-id deleted the wrong row.
+    const id =
+      typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+        ? crypto.randomUUID()
+        : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const current = formData.customBenefits || [];
+    updateField("customBenefits", [...current, { id, name, details }]);
+    setCustomBenefitName("");
+    setCustomBenefitDetails("");
   };
 
-  const { data: paymentTypes = [] } = useQuery({
-    queryKey: ["payment-type-list"],
-    queryFn: async () => {
-      const { data } = await apiClient.get("/audition-projects/payment-master/", {
-        params: { paginate: false, category: "payment_type" }
-      });
-      return data?.results || data || [];
-    },
-    staleTime: 15 * 60 * 1000,
-  });
+  /**
+   * Amount input sanitiser.
+   *
+   * Rules:
+   *  - Digits only, optionally one decimal point, optionally two decimals.
+   *  - Empty is allowed (user can clear the field).
+   *  - No leading zeros (except a single lone "0" or "0.xxx").
+   *  - Rejects "1.2.3", "000123", "abc", etc.
+   */
+  const handleAmountChange = (field: string, val: string) => {
+    if (val === "") {
+      updateField(field, "");
+      return;
+    }
+    // Strip anything that is not a digit or dot first so paste-junk cannot
+    // sneak in via a partial regex match.
+    const raw = val.replace(/[^0-9.]/g, "");
+    // Then enforce the actual shape.
+    if (!/^\d*(\.\d{0,2})?$/.test(raw)) return;
+    // Normalise leading zeros: "007" -> "7", but keep "0.xx" and lone "0".
+    const normalised = raw.replace(/^0+(?=\d)/, "");
+    updateField(field, normalised);
+  };
 
-  const { data: foodOnSetList = [] } = useQuery({
-    queryKey: ["food-on-set-list"],
-    queryFn: async () => {
-      const { data } = await apiClient.get("/audition-projects/payment-master/", {
-        params: { paginate: false, category: "food_on_set" }
-      });
-      return data?.results || data || [];
-    },
-    staleTime: 15 * 60 * 1000,
-  });
-
-  const { data: transportList = [] } = useQuery({
-    queryKey: ["transport-list"],
-    queryFn: async () => {
-      const { data } = await apiClient.get("/audition-projects/payment-master/", {
-        params: { paginate: false, category: "transport" }
-      });
-      return data?.results || data || [];
-    },
-    staleTime: 15 * 60 * 1000,
-  });
-
-  const { data: accommodationList = [] } = useQuery({
-    queryKey: ["accommodation-list"],
-    queryFn: async () => {
-      const { data } = await apiClient.get("/audition-projects/payment-master/", {
-        params: { paginate: false, category: "accommodation" }
-      });
-      return data?.results || data || [];
-    },
-    staleTime: 15 * 60 * 1000,
-  });
-
-  const { data: ratePerList = [] } = useQuery({
-    queryKey: ["rate-per-list"],
-    queryFn: async () => {
-      const { data } = await apiClient.get("/audition-projects/payment-master/", {
-        params: { paginate: false, category: "payment_basis" }
-      });
-      return data?.results || data || [];
-    },
-    staleTime: 15 * 60 * 1000,
-  });
-
-  const { data: advancePaymentList = [] } = useQuery({
-    queryKey: ["advance-payment-list"],
-    queryFn: async () => {
-      const { data } = await apiClient.get("/audition-projects/payment-master/", {
-        params: { paginate: false, category: "advance_payment" }
-      });
-      return data?.results || data || [];
-    },
-    staleTime: 15 * 60 * 1000,
-  });
-
-  const { data: balancePaymentList = [] } = useQuery({
-    queryKey: ["balance-payment-list"],
-    queryFn: async () => {
-      const { data } = await apiClient.get("/audition-projects/payment-master/", {
-        params: { paginate: false, category: "balance_payment" }
-      });
-      return data?.results || data || [];
-    },
-    staleTime: 15 * 60 * 1000,
-  });
-
-  const { data: fullPaymentScheduleList = [] } = useQuery({
-    queryKey: ["full-payment-schedule-list"],
-    queryFn: async () => {
-      const { data } = await apiClient.get("/audition-projects/payment-master/", {
-        params: { paginate: false, category: "full_payment_schedule" }
-      });
-      return data?.results || data || [];
-    },
-    staleTime: 15 * 60 * 1000,
-  });
-
-  const { data: overtimeRateList = [] } = useQuery({
-    queryKey: ["overtime-rate-list"],
-    queryFn: async () => {
-      const { data } = await apiClient.get("/audition-projects/payment-master/", {
-        params: { paginate: false, category: "over_time_rate" }
-      });
-      return data?.results || data || [];
-    },
-    staleTime: 15 * 60 * 1000,
-  });
-
-  const { data: holidayRateList = [] } = useQuery({
-    queryKey: ["holiday-rate-list"],
-    queryFn: async () => {
-      const { data } = await apiClient.get("/audition-projects/payment-master/", {
-        params: { paginate: false, category: "holiday_rate" }
-      });
-      return data?.results || data || [];
-    },
-    staleTime: 15 * 60 * 1000,
-  });
-
-  const { data: travelAllowancesList = [] } = useQuery({
-    queryKey: ["travel-allowances-list"],
-    queryFn: async () => {
-      const { data } = await apiClient.get("/audition-projects/payment-master/", {
-        params: { paginate: false, category: "travel_allowances" }
-      });
-      return data?.results || data || [];
-    },
-    staleTime: 15 * 60 * 1000,
-  });
-
-  const { data: paymentMadeInList = [] } = useQuery({
-    queryKey: ["payment-made-in-list"],
-    queryFn: async () => {
-      const { data } = await apiClient.get("/audition-projects/payment-master/", {
-        params: { paginate: false, category: "payment_made_in" }
-      });
-      return data?.results || data || [];
-    },
-    staleTime: 15 * 60 * 1000,
-  });
-
-  const paidItem = paymentTypes.find((p: any) => p.name.toLowerCase().includes('paid'));
-  const nonMonetaryItem = paymentTypes.find((p: any) => p.name.toLowerCase().includes('non'));
-  const internshipItem = paymentTypes.find((p: any) => p.name.toLowerCase().includes('intern'));
-
-  const paidId = paidItem?.id || 'Paid';
-  const nonMonetaryId = nonMonetaryItem?.id || 'Non-Monetary';
-  const internshipId = internshipItem?.id || 'Internship';
-
-  const defaultMealsItem = foodOnSetList.find((f: any) => f.name.toLowerCase().includes('provided'));
-  const defaultMealsId = defaultMealsItem?.id || '';
-
-  const defaultTransportItem = transportList.find((t: any) => t.name.toLowerCase().includes('provided') || t.name.toLowerCase().includes('pick-up'));
-  const defaultTransportId = defaultTransportItem?.id || '';
-
-  const defaultAccommodationItem = accommodationList.find((a: any) => a.name.toLowerCase().includes('not'));
-  const defaultAccommodationId = defaultAccommodationItem?.id || '';
-
-  const defaultRatePerItem = ratePerList.find((r: any) => r.name.toLowerCase().includes('day'));
-  const defaultRatePerId = defaultRatePerItem?.id || '';
-
-  const defaultAdvanceItem = advancePaymentList.find((a: any) => a.name.toLowerCase().includes('no'));
-  const defaultAdvanceId = defaultAdvanceItem?.id || '';
-
-  const defaultBalanceItem = balancePaymentList.find((b: any) => b.name.toLowerCase().includes('shooting') || b.name.toLowerCase().includes('completion'));
-  const defaultBalanceId = defaultBalanceItem?.id || '';
-
-  const selectedTravelAllowance = travelAllowancesList.find(
-    (item: any) => item.id === formData.perDiem || item.name === formData.perDiem
+  const { data: paymentTypes = [] } = usePaymentMaster("payment_type");
+  const { data: foodOnSetList = [] } = usePaymentMaster("food_on_set");
+  const { data: transportList = [] } = usePaymentMaster("transport");
+  const { data: accommodationList = [] } = usePaymentMaster("accommodation");
+  const { data: ratePerList = [] } = usePaymentMaster("payment_basis");
+  const { data: advancePaymentList = [] } = usePaymentMaster("advance_payment");
+  const { data: balancePaymentList = [] } = usePaymentMaster("balance_payment");
+  const { data: fullPaymentScheduleList = [] } = usePaymentMaster(
+    "full_payment_schedule",
   );
-  const showPerDiemAmount = selectedTravelAllowance
-    ? !selectedTravelAllowance.name.toLowerCase().includes("not provided") &&
-    !selectedTravelAllowance.name.toLowerCase().includes("not applicable") &&
-    !selectedTravelAllowance.name.toLowerCase().includes("no ") &&
-    selectedTravelAllowance.name.toLowerCase() !== "no"
-    : (formData.perDiem === "Provided" || formData.perDiem === "Reimbursed");
+  const { data: overtimeRateList = [] } = usePaymentMaster("over_time_rate");
+  const { data: holidayRateList = [] } = usePaymentMaster("holiday_rate");
+  const { data: travelAllowancesList = [] } = usePaymentMaster(
+    "travel_allowances",
+  );
+  const { data: paymentMadeInList = [] } = usePaymentMaster("payment_made_in");
 
-  // Normalize compensationType for case-insensitive comparison
-  const compType = (formData.compensationType || "").toLowerCase();
-  const isPaid = compType === 'paid' || compType === paidId.toLowerCase();
-  const isNonMonetary = compType === 'copy/credit/meals' || compType === 'non-monetary' || compType === nonMonetaryId.toLowerCase();
-  const isInternship = compType === 'internship/unpaid' || compType === 'internship' || compType === internshipId.toLowerCase();
+  // Memoise the 'well-known' option lookups so they don't re-walk their
+  // lists on every keystroke. Each depends only on the fetched list, so
+  // React re-uses the id across renders until the list identity changes.
+  const paidId = useMemo(
+    () =>
+      paymentTypes.find((p: any) => p.name?.toLowerCase().includes("paid"))?.id ??
+      "",
+    [paymentTypes],
+  );
+  const nonMonetaryId = useMemo(
+    () =>
+      paymentTypes.find((p: any) => p.name?.toLowerCase().includes("non"))?.id ??
+      "",
+    [paymentTypes],
+  );
+  const internshipId = useMemo(
+    () =>
+      paymentTypes.find((p: any) => p.name?.toLowerCase().includes("intern"))
+        ?.id ?? "",
+    [paymentTypes],
+  );
 
-  console.log("CompensationDetails formData:", formData.compensationType, "Normalized:", compType);
+  const defaultMealsId = useMemo(
+    () =>
+      foodOnSetList.find((f: any) => f.name?.toLowerCase().includes("provided"))
+        ?.id ?? "",
+    [foodOnSetList],
+  );
+  const defaultTransportId = useMemo(
+    () =>
+      transportList.find(
+        (t: any) =>
+          t.name?.toLowerCase().includes("provided") ||
+          t.name?.toLowerCase().includes("pick-up"),
+      )?.id ?? "",
+    [transportList],
+  );
+  const defaultAccommodationId = useMemo(
+    () =>
+      accommodationList.find((a: any) => a.name?.toLowerCase().includes("not"))
+        ?.id ?? "",
+    [accommodationList],
+  );
+  const defaultAdvanceId = useMemo(
+    () =>
+      advancePaymentList.find((a: any) => a.name?.toLowerCase().includes("no"))
+        ?.id ?? "",
+    [advancePaymentList],
+  );
+  const defaultBalanceId = useMemo(
+    () =>
+      balancePaymentList.find(
+        (b: any) =>
+          b.name?.toLowerCase().includes("shooting") ||
+          b.name?.toLowerCase().includes("completion"),
+      )?.id ?? "",
+    [balancePaymentList],
+  );
+
+  const showPerDiemAmount = useMemo(() => {
+    const selected = travelAllowancesList.find(
+      (item: any) =>
+        item.id === formData.perDiem || item.name === formData.perDiem,
+    );
+    if (selected) {
+      const n = selected.name?.toLowerCase() ?? "";
+      return (
+        !n.includes("not provided") &&
+        !n.includes("not applicable") &&
+        !n.includes("no ") &&
+        n !== "no"
+      );
+    }
+    return (
+      formData.perDiem === "Provided" || formData.perDiem === "Reimbursed"
+    );
+  }, [travelAllowancesList, formData.perDiem]);
+
+  // Compare the stored compensationType against the resolved UUIDs from the
+  // API, not against display labels. Previous version accepted 'paid',
+  // 'copy/credit/meals', 'non-monetary', 'internship' and 'internship/unpaid'
+  // as valid matches - all brittle to BE renames. When the API hasn't loaded
+  // yet (empty id), we fall back to the label-check so the initial render
+  // isn't blank.
+  const compType = String(formData.compensationType || "");
+  const isPaid = paidId ? compType === paidId : /paid/i.test(compType);
+  const isNonMonetary = nonMonetaryId
+    ? compType === nonMonetaryId
+    : /non/i.test(compType);
+  const isInternship = internshipId
+    ? compType === internshipId
+    : /intern/i.test(compType);
 
   return (
     <div className="space-y-6">
@@ -482,7 +381,7 @@ export default function CompensationDetails({ formData, updateField, toggleArray
                     <Label htmlFor="rateAmount" className="font-semibold text-sm mb-1.5 block">Total Amount</Label>
                     <Input
                       id="rateAmount"
-                      placeholder="e.g., ₹5,000 or ₹1,50,000"
+                      placeholder="e.g. 50000"
                       value={formData.rateAmount}
                       onChange={(e) => handleAmountChange('rateAmount', e.target.value)}
                       className="bg-slate-50"
@@ -543,7 +442,7 @@ export default function CompensationDetails({ formData, updateField, toggleArray
 
                       <div>
                         <Label htmlFor="paymentSchedule" className="font-semibold text-sm mb-1.5 block">Balance Payment</Label>
-                        <Select value={getSelectedId(formData.paymentSchedule || defaultBalanceId, balancePaymentList)} onValueChange={(v) => { updateField('paymentSchedule', v); if (v !== 'Other') updateField('paymentScheduleOther', ''); }}>
+                        <Select value={getSelectedId(formData.paymentSchedule || defaultBalanceId, balancePaymentList)} onValueChange={(v) => { updateField('paymentSchedule', v); if (v !== OTHER_OPTION) updateField('paymentScheduleOther', ''); }}>
                           <SelectTrigger id="paymentSchedule" className="bg-slate-50">
                             <SelectValue placeholder="When will balance be paid?" />
                           </SelectTrigger>
@@ -553,10 +452,10 @@ export default function CompensationDetails({ formData, updateField, toggleArray
                                 {item.name}
                               </SelectItem>
                             ))}
-                            <SelectItem value="Other">Other</SelectItem>
+                            <SelectItem value={OTHER_OPTION}>Other</SelectItem>
                           </SelectContent>
                         </Select>
-                        {formData.paymentSchedule === 'Other' && (
+                        {formData.paymentSchedule === OTHER_OPTION && (
                           <div className="mt-2">
                             <Input
                               id="paymentScheduleOther"
@@ -579,7 +478,7 @@ export default function CompensationDetails({ formData, updateField, toggleArray
                       value={getSelectedId(formData.payment_made_in, paymentMadeInList)}
                       onValueChange={(v) => {
                         updateField('payment_made_in', v);
-                        if (v !== 'Other') updateField('payment_made_in_custom', '');
+                        if (v !== OTHER_OPTION) updateField('payment_made_in_custom', '');
                       }}
                     >
                       <SelectTrigger id="payment_made_in" className="bg-slate-50">
@@ -594,7 +493,7 @@ export default function CompensationDetails({ formData, updateField, toggleArray
                         <SelectItem value="Other">Other</SelectItem>
                       </SelectContent>
                     </Select>
-                    {formData.payment_made_in === 'Other' && (
+                    {formData.payment_made_in === OTHER_OPTION && (
                       <Input
                         id="payment_made_in_custom"
                         placeholder="Specify payment method..."
@@ -609,7 +508,7 @@ export default function CompensationDetails({ formData, updateField, toggleArray
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mb-5">
                   <div>
                     <Label htmlFor="overtimeRate" className="font-semibold text-sm mb-1.5 block">Overtime Rate</Label>
-                    <Select value={getSelectedId(formData.overtimeRate, overtimeRateList)} onValueChange={(v) => { updateField('overtimeRate', v); if (v !== 'Other') updateField('overtimeRateOther', ''); }}>
+                    <Select value={getSelectedId(formData.overtimeRate, overtimeRateList)} onValueChange={(v) => { updateField('overtimeRate', v); if (v !== OTHER_OPTION) updateField('overtimeRateOther', ''); }}>
                       <SelectTrigger id="overtimeRate" className="bg-slate-50">
                         <SelectValue placeholder="Select overtime" />
                       </SelectTrigger>
@@ -622,7 +521,7 @@ export default function CompensationDetails({ formData, updateField, toggleArray
                         <SelectItem value="Other">Other</SelectItem>
                       </SelectContent>
                     </Select>
-                    {formData.overtimeRate === 'Other' && (
+                    {formData.overtimeRate === OTHER_OPTION && (
                       <div className="mt-2">
                         <Input
                           id="overtimeRateOther"
@@ -690,7 +589,7 @@ export default function CompensationDetails({ formData, updateField, toggleArray
                             key={benefit.id}
                             className="inline-flex items-center gap-1.5 pl-3 pr-1.5 py-1.5 text-sm bg-blue-50 text-blue-700 border border-blue-200 rounded-full"
                           >
-                            <span>{benefit.name}{benefit.details ? ` — ${benefit.details}` : ''}</span>
+                            <span>{benefit.name}{benefit.details ? ` - ${benefit.details}` : ""}</span>
                             <button
                               type="button"
                               onClick={() => {
@@ -699,8 +598,9 @@ export default function CompensationDetails({ formData, updateField, toggleArray
                               }}
                               className="p-0.5 rounded-full hover:bg-blue-200/60 text-blue-400 hover:text-red-500 transition-colors"
                               title="Remove"
+                              aria-label="Remove custom benefit"
                             >
-                              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg>
+                              <X size={14} />
                             </button>
                           </span>
                         ))}
@@ -712,7 +612,7 @@ export default function CompensationDetails({ formData, updateField, toggleArray
                         <div className="flex items-center space-x-2 p-2 bg-white rounded border border-slate-200">
                           <Checkbox
                             id="fittingFee"
-                            checked={formData.fittingFee}
+                            checked={!!formData.fittingFee}
                             onCheckedChange={(checked) => updateField('fittingFee', checked)}
                           />
                           <label htmlFor="fittingFee" className="cursor-pointer">
@@ -724,7 +624,7 @@ export default function CompensationDetails({ formData, updateField, toggleArray
                         <div className="flex items-center space-x-2 p-2 bg-white rounded border border-slate-200">
                           <Checkbox
                             id="rehearsalPay"
-                            checked={formData.rehearsalPay}
+                            checked={!!formData.rehearsalPay}
                             onCheckedChange={(checked) => updateField('rehearsalPay', checked)}
                           />
                           <label htmlFor="rehearsalPay" className="cursor-pointer">
@@ -735,73 +635,52 @@ export default function CompensationDetails({ formData, updateField, toggleArray
                       </div>
                     )}
 
-                    {/* Other's sub-heading and inline add form */}
+                    {/* "Others" - controlled inputs + Enter shortcut. */}
                     <div className="pt-1">
-                      {roleFor == 'Cast' &&
-                        <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2 block">Others</label>
-                      }
+                      {roleFor === "Cast" && (
+                        <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2 block">
+                          Others
+                        </label>
+                      )}
                       <div className="flex items-end gap-2">
                         <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-2">
                           <input
                             type="text"
-                            id="customBenefitNameInput"
                             placeholder="Other benefit name (e.g., Night Shoot Premium)"
+                            value={customBenefitName}
+                            onChange={(e) => setCustomBenefitName(e.target.value)}
+                            maxLength={100}
                             className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 transition-all placeholder:text-slate-400"
                             onKeyDown={(e) => {
-                              if (e.key === 'Enter') {
+                              if (e.key === "Enter") {
                                 e.preventDefault();
-                                const nameInput = document.getElementById('customBenefitNameInput') as HTMLInputElement;
-                                const detailsInput = document.getElementById('customBenefitDetailsInput') as HTMLInputElement;
-                                const name = nameInput?.value?.trim();
-                                if (!name) return;
-                                const details = detailsInput?.value?.trim() || '';
-                                const current = formData.customBenefits || [];
-                                updateField('customBenefits', [...current, { id: Date.now().toString(), name, details }]);
-                                nameInput.value = '';
-                                detailsInput.value = '';
-                                nameInput.focus();
+                                handleAddCustomBenefit();
                               }
                             }}
                           />
                           <input
                             type="text"
-                            id="customBenefitDetailsInput"
                             placeholder="Details (optional)"
+                            value={customBenefitDetails}
+                            onChange={(e) => setCustomBenefitDetails(e.target.value)}
+                            maxLength={200}
                             className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 transition-all placeholder:text-slate-400"
                             onKeyDown={(e) => {
-                              if (e.key === 'Enter') {
+                              if (e.key === "Enter") {
                                 e.preventDefault();
-                                const nameInput = document.getElementById('customBenefitNameInput') as HTMLInputElement;
-                                const detailsInput = document.getElementById('customBenefitDetailsInput') as HTMLInputElement;
-                                const name = nameInput?.value?.trim();
-                                if (!name) return;
-                                const details = detailsInput?.value?.trim() || '';
-                                const current = formData.customBenefits || [];
-                                updateField('customBenefits', [...current, { id: Date.now().toString(), name, details }]);
-                                nameInput.value = '';
-                                detailsInput.value = '';
-                                nameInput.focus();
+                                handleAddCustomBenefit();
                               }
                             }}
                           />
                         </div>
                         <button
                           type="button"
-                          onClick={() => {
-                            const nameInput = document.getElementById('customBenefitNameInput') as HTMLInputElement;
-                            const detailsInput = document.getElementById('customBenefitDetailsInput') as HTMLInputElement;
-                            const name = nameInput?.value?.trim();
-                            if (!name) return;
-                            const details = detailsInput?.value?.trim() || '';
-                            const current = formData.customBenefits || [];
-                            updateField('customBenefits', [...current, { id: Date.now().toString(), name, details }]);
-                            nameInput.value = '';
-                            detailsInput.value = '';
-                            nameInput.focus();
-                          }}
-                          className="flex-shrink-0 flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-[#4880FF] hover:bg-[#3a6ce8] rounded-lg transition-colors shadow-sm"
+                          onClick={handleAddCustomBenefit}
+                          disabled={!customBenefitName.trim()}
+                          className="flex-shrink-0 flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-[#4880FF] hover:bg-[#3a6ce8] rounded-lg transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                          aria-label="Add custom benefit"
                         >
-                          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 5v14" /><path d="M5 12h14" /></svg>
+                          <Plus size={14} />
                           Add
                         </button>
                       </div>
@@ -839,8 +718,12 @@ export default function CompensationDetails({ formData, updateField, toggleArray
                       </div>
                       <Switch
                         id="tdsApplicable"
+                        // Stored as boolean; the RoleData type still declares
+                        // this as string (legacy) so consumers coerce with !!.
                         checked={!!formData.tdsApplicable}
-                        onCheckedChange={(checked) => updateField('tdsApplicable', checked)}
+                        onCheckedChange={(checked) =>
+                          updateField("tdsApplicable", !!checked)
+                        }
                         className="data-[state=unchecked]:bg-slate-200 data-[state=checked]:bg-[#4880FF]"
                       />
                     </div>
@@ -854,8 +737,17 @@ export default function CompensationDetails({ formData, updateField, toggleArray
                       </div>
                       <Switch
                         id="gstBillRequired"
-                        checked={formData.gstBillRequired === "yes" || formData.gstBillRequired === true}
-                        onCheckedChange={(checked) => updateField('gstBillRequired', checked ? "yes" : "no")}
+                        // Accept the legacy "yes"/"no" strings AND real booleans
+                        // so drafts saved under either format render correctly.
+                        // The onCheckedChange stores a boolean going forward;
+                        // the utils layer converts to whatever the BE expects.
+                        checked={
+                          formData.gstBillRequired === true ||
+                          formData.gstBillRequired === "yes"
+                        }
+                        onCheckedChange={(checked) =>
+                          updateField("gstBillRequired", !!checked)
+                        }
                         className="data-[state=unchecked]:bg-slate-200 data-[state=checked]:bg-[#4880FF]"
                       />
                     </div>
@@ -980,7 +872,7 @@ export default function CompensationDetails({ formData, updateField, toggleArray
                         <div className="flex items-center space-x-3 p-4 border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors">
                           <Checkbox
                             id="certificateProvided"
-                            checked={formData.certificateProvided}
+                            checked={!!formData.certificateProvided}
                             onCheckedChange={(checked) => updateField('certificateProvided', checked)}
                             className="data-[state=checked]:bg-blue-600"
                           />
@@ -992,7 +884,7 @@ export default function CompensationDetails({ formData, updateField, toggleArray
                         <div className="flex items-center space-x-3 p-4 border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors">
                           <Checkbox
                             id="collegeCredit"
-                            checked={formData.collegeCredit}
+                            checked={!!formData.collegeCredit}
                             onCheckedChange={(checked) => updateField('collegeCredit', checked)}
                             className="data-[state=checked]:bg-blue-600"
                           />
@@ -1111,7 +1003,7 @@ export default function CompensationDetails({ formData, updateField, toggleArray
                 <div className="flex items-center space-x-2 p-3 border rounded bg-slate-50">
                   <Checkbox
                     id="travelExpenses"
-                    checked={formData.travelExpenses}
+                    checked={!!formData.travelExpenses}
                     onCheckedChange={(checked) => updateField('travelExpenses', checked)}
                   />
                   <label htmlFor="travelExpenses" className="text-sm cursor-pointer font-medium">
@@ -1122,7 +1014,7 @@ export default function CompensationDetails({ formData, updateField, toggleArray
                 <div className="flex items-center space-x-2 p-3 border rounded bg-slate-50">
                   <Checkbox
                     id="insuranceProvided"
-                    checked={formData.insuranceProvided}
+                    checked={!!formData.insuranceProvided}
                     onCheckedChange={(checked) => updateField('insuranceProvided', checked)}
                   />
                   <label htmlFor="insuranceProvided" className="text-sm cursor-pointer font-medium">
