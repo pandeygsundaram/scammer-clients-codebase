@@ -5,6 +5,10 @@ import { useEffect, useCallback, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { apiClient } from "@/lib/api/client";
 import { RoleData } from "@/features/audition/components/CreateAudition/CreateAudition";
+import {
+  FITTING_FEE_UUID,
+  REHEARSAL_PAY_UUID,
+} from "@/features/audition/constants/paymentUuids";
 
 
 
@@ -93,7 +97,10 @@ export async function handleForm(
   formData.append("audition_script", payload.audition_script);
 
   formData.append("total_amount", payload.total_amount);
-  formData.append("address", "Address 1");
+  // Address must come from the payload (or the audition's shooting address);
+  // an empty string is safer than a hardcoded placeholder that would ship
+  // as literal data if the field was ever missed.
+  formData.append("address", payload.address ?? project?.address ?? "");
   formData.append("city", payload.city);
   formData.append("state", payload.state);
   formData.append("pincode", payload.pincode);
@@ -174,7 +181,7 @@ export function normalizeAuditionDetailToListItem(
         id: detail.project_setup?.movie?.id,
         title: detail.project_setup?.movie?.title,
       },
-      // detail API doesn’t provide created_at – keep old value if exists
+      // detail API doesn't provide created_at - keep old value if exists
     },
 
     payment: {
@@ -192,13 +199,69 @@ export function normalizeAuditionDetailToListItem(
 
     audition_end_date: detail.audition_end_date ?? null,
 
-    // These fields exist only in list API, not detail API → preserve previous values
+    // These fields exist only in list API, not detail API. Preserve previous values.
     no_of_application: undefined,
     shortlisted: undefined,
     created_at: undefined,
   };
 }
+
+/**
+ * Merge server-side "custom" skill list with items marked is_custom on the
+ * main skill list. BE occasionally splits them; we present a single list.
+ * Case-insensitive dedup preserves first occurrence.
+ */
+function mergeCustomSkills(
+  rawCustom: unknown,
+  skillList: any[] | undefined,
+): string[] {
+  const fromSkills =
+    skillList
+      ?.filter((s: any) => s?.is_custom)
+      .map((s: any) => String(s.name || s.id).trim())
+      .filter(Boolean) ?? [];
+
+  let fromCustom: string[] = [];
+  if (rawCustom) {
+    if (Array.isArray(rawCustom)) {
+      fromCustom = rawCustom.map((s: any) => String(s).trim()).filter(Boolean);
+    } else if (typeof rawCustom === "string") {
+      fromCustom = rawCustom
+        .split(",")
+        .map((s: string) => s.trim())
+        .filter(Boolean);
+    }
+  }
+
+  return Array.from(new Set([...fromCustom, ...fromSkills]));
+}
+
+/**
+ * Boolean coercion for BE flags that may arrive as boolean or as the strings
+ * "true" / "True" / "1". Anything else (undefined, null, "false", 0) is
+ * treated as false. Used for reverse-mapping payment flags.
+ */
+function toBoolFlag(value: unknown): boolean {
+  if (value === true) return true;
+  if (typeof value === "string") {
+    const v = value.trim().toLowerCase();
+    return v === "true" || v === "1";
+  }
+  return false;
+}
+
 export function normalizeAuditionResponse(apiData: any): RoleData {
+  const additionalCompensation = Array.isArray(
+    apiData.payment?.additional_compensation,
+  )
+    ? apiData.payment.additional_compensation
+    : [];
+
+  const hasCompensationEntry = (uuid: string, code: string): boolean =>
+    additionalCompensation.some(
+      (item: any) => item?.id === uuid || item?.code === code,
+    );
+
   return {
     id: apiData.id,
     roleFor: (apiData.type === "cast_actor" || apiData.type === "Cast / Actor") ? "Cast" : "Crew",
@@ -264,17 +327,11 @@ export function normalizeAuditionResponse(apiData: any): RoleData {
     characterArc: apiData.character?.character_arc ?? "",
     relationshipToProtagonist: apiData.character?.main_char_relation ?? "",
 
-    auditionFormat: (() => {
-      const formatMap: Record<string, string> = {
-        "In-Person Audition": "in_person",
-        "Virtual / Online (Zoom, etc.)": "virtual",
-        "Self Tape Submission": "self_tape",
-        "Hybrid (In-Person + Self-Tape)": "hybrid",
-        "Interview Only": "interview_only",
-        "Portfolio Review Only": "portfolio_only",
-      };
-      return formatMap[apiData.audition_format] || apiData.audition_format || "";
-    })(),
+    // Backend already returns the code (in_person / virtual / self_tape / hybrid /
+    // interview_only / portfolio_only); the form Select is driven by codes too.
+    // Passing the raw value through is correct; the previous label-to-code map
+    // never matched real inputs and silently fell through.
+    auditionFormat: apiData.audition_format ?? "",
     auditionLocation: apiData.audition_address ?? "",
     auditionCity: apiData.city_audition?.id ?? apiData.city_audition ?? apiData.audition_city?.id ?? apiData.audition_city ?? "",
     auditionState: apiData.state_audition?.id ?? apiData.state_audition ?? apiData.audition_state?.id ?? apiData.audition_state ?? "",
@@ -333,66 +390,36 @@ export function normalizeAuditionResponse(apiData: any): RoleData {
 
     languageFluency:
       apiData.skill_requirements?.language_skills?.filter((l: any) => !l.is_custom).map((l: any) => l.id) ?? [],
-    customLanguages: (() => {
-      const raw = apiData.skill_requirements?.custom_languages;
-      const fromSkills = apiData.skill_requirements?.language_skills?.filter((l: any) => l.is_custom).map((l: any) => String(l.name || l.id).trim()).filter(Boolean) ?? [];
-      let list: string[] = [];
-      if (raw) {
-        if (Array.isArray(raw)) list = raw.map((s: any) => String(s).trim()).filter(Boolean);
-        else if (typeof raw === "string") list = raw.split(",").map((s: string) => s.trim()).filter(Boolean);
-      }
-      return Array.from(new Set([...list, ...fromSkills]));
-    })(),
+    customLanguages: mergeCustomSkills(
+      apiData.skill_requirements?.custom_languages,
+      apiData.skill_requirements?.language_skills,
+    ),
     actingSkills:
       apiData.skill_requirements?.acting_skills?.filter((s: any) => !s.is_custom).map((s: any) => s.id) ?? [],
-    customActingSkills: (() => {
-      const raw = apiData.skill_requirements?.custom_acting_skills;
-      const fromSkills = apiData.skill_requirements?.acting_skills?.filter((s: any) => s.is_custom).map((s: any) => String(s.name || s.id).trim()).filter(Boolean) ?? [];
-      let list: string[] = [];
-      if (raw) {
-        if (Array.isArray(raw)) list = raw.map((s: any) => String(s).trim()).filter(Boolean);
-        else if (typeof raw === "string") list = raw.split(",").map((s: string) => s.trim()).filter(Boolean);
-      }
-      return Array.from(new Set([...list, ...fromSkills]));
-    })(),
+    customActingSkills: mergeCustomSkills(
+      apiData.skill_requirements?.custom_acting_skills,
+      apiData.skill_requirements?.acting_skills,
+    ),
     physicalSkills:
       apiData.skill_requirements?.physical_skills?.filter((s: any) => !s.is_custom).map((s: any) => s.id) ?? [],
-    customPhysicalSkills: (() => {
-      const raw = apiData.skill_requirements?.custom_physical_skills;
-      const fromSkills = apiData.skill_requirements?.physical_skills?.filter((s: any) => s.is_custom).map((s: any) => String(s.name || s.id).trim()).filter(Boolean) ?? [];
-      let list: string[] = [];
-      if (raw) {
-        if (Array.isArray(raw)) list = raw.map((s: any) => String(s).trim()).filter(Boolean);
-        else if (typeof raw === "string") list = raw.split(",").map((s: string) => s.trim()).filter(Boolean);
-      }
-      return Array.from(new Set([...list, ...fromSkills]));
-    })(),
+    customPhysicalSkills: mergeCustomSkills(
+      apiData.skill_requirements?.custom_physical_skills,
+      apiData.skill_requirements?.physical_skills,
+    ),
     musicalSkills:
       apiData.skill_requirements?.musical_skills?.filter((s: any) => !s.is_custom).map((s: any) => s.id) ?? [],
-    customMusicalSkills: (() => {
-      const raw = apiData.skill_requirements?.custom_musical_skills;
-      const fromSkills = apiData.skill_requirements?.musical_skills?.filter((s: any) => s.is_custom).map((s: any) => String(s.name || s.id).trim()).filter(Boolean) ?? [];
-      let list: string[] = [];
-      if (raw) {
-        if (Array.isArray(raw)) list = raw.map((s: any) => String(s).trim()).filter(Boolean);
-        else if (typeof raw === "string") list = raw.split(",").map((s: string) => s.trim()).filter(Boolean);
-      }
-      return Array.from(new Set([...list, ...fromSkills]));
-    })(),
+    customMusicalSkills: mergeCustomSkills(
+      apiData.skill_requirements?.custom_musical_skills,
+      apiData.skill_requirements?.musical_skills,
+    ),
     otherTalents: apiData.skill_requirements?.other_talents ?? "",
     otherSpecialTalents: apiData.skill_requirements?.other_talents ?? "",
     keySkills:
       apiData.skill_requirements?.key_skills?.filter((s: any) => !s.is_custom).map((s: any) => s.id) ?? [],
-    customKeySkills: (() => {
-      const raw = apiData.skill_requirements?.custom_key_skills;
-      const fromSkills = apiData.skill_requirements?.key_skills?.filter((s: any) => s.is_custom).map((s: any) => String(s.name || s.id).trim()).filter(Boolean) ?? [];
-      let list: string[] = [];
-      if (raw) {
-        if (Array.isArray(raw)) list = raw.map((s: any) => String(s).trim()).filter(Boolean);
-        else if (typeof raw === "string") list = raw.split(",").map((s: string) => s.trim()).filter(Boolean);
-      }
-      return Array.from(new Set([...list, ...fromSkills]));
-    })(),
+    customKeySkills: mergeCustomSkills(
+      apiData.skill_requirements?.custom_key_skills,
+      apiData.skill_requirements?.key_skills,
+    ),
 
     intimacyLevel: apiData.content_requirements?.intimacy_level?.id ?? "",
     nudityLevel: apiData.content_requirements?.nudity_level?.id ?? "",
@@ -414,12 +441,18 @@ export function normalizeAuditionResponse(apiData: any): RoleData {
           : apiData.payment?.payment_structure ?? "",
     paymentBasis: apiData.payment?.payment_basis?.id ?? apiData.payment?.payment_basis?.name ?? null,
     ratePer: apiData.payment?.payment_basis?.id ?? apiData.payment?.payment_basis?.name ?? null,
-    compensationType: apiData.payment?.payment_type?.id ?? apiData.payment?.payment_type?.name ?? "Paid",
+    // Fallback is empty string so the UI's default flows apply; the previous
+    // "Paid" fallback was a display label being fed into a UUID field.
+    compensationType: apiData.payment?.payment_type?.id ?? apiData.payment?.payment_type?.name ?? "",
     rateAmount: apiData.payment?.total_amount ?? "",
     rateNegotiable: apiData.payment?.rate_negotiable ?? false,
     advancePayment: apiData.payment?.advance_payment?.id ?? apiData.payment?.advance_payment?.name ?? "",
     balancePayment: apiData.payment?.balance_payment?.id ?? apiData.payment?.balance_payment?.name ?? "",
-    paymentSchedule: apiData.payment?.balance_payment?.id ?? apiData.payment?.balance_payment?.name ?? "",
+    // paymentSchedule is a distinct field; previously mirrored balance_payment.
+    paymentSchedule:
+      apiData.payment?.payment_schedule?.id ??
+      apiData.payment?.payment_schedule?.name ??
+      "",
     fullPaymentSchedule: apiData.payment?.full_payment_schedule?.id ?? apiData.payment?.full_payment_schedule?.name ?? "",
     overtimeRate: apiData.payment?.over_time_rate?.id ?? apiData.payment?.over_time_rate?.name ?? "",
     holidayRate: apiData.payment?.holiday_rate?.id ?? apiData.payment?.holiday_rate?.name ?? "",
@@ -444,7 +477,10 @@ export function normalizeAuditionResponse(apiData: any): RoleData {
     paymentNotes: apiData.payment?.payment_description ?? "",
     travelExpenses: apiData.payment?.out_station_travel_covered ?? false,
     perDiem: apiData.payment?.travel_allowances?.id ?? apiData.payment?.travel_allowances?.name ?? apiData.payment?.daily_allowances ?? null,
-    perDiemAmount: apiData.payment?.travel_allowances_amount ?? apiData.payment?.daily_allowances ?? "",
+    // perDiemAmount is a numeric amount; previously fell back to
+    // daily_allowances which is a relation UUID, planting a UUID in an
+    // amount field.
+    perDiemAmount: apiData.payment?.travel_allowances_amount ?? "",
     accommodation: apiData.payment?.accommodation?.id ?? apiData.payment?.accommodation?.name ?? "",
     meals: apiData.payment?.food_on_set?.id ?? apiData.payment?.food_on_set?.name ?? "",
     transportation: apiData.payment?.transport?.id ?? apiData.payment?.transport?.name ?? "",
@@ -452,16 +488,14 @@ export function normalizeAuditionResponse(apiData: any): RoleData {
     certificateProvided: apiData.payment?.certificate_provided ?? false,
     collegeCredit: apiData.payment?.college_credit_available ?? false,
 
-    fittingFee: Array.isArray(apiData.payment?.additional_compensation) &&
-      apiData.payment.additional_compensation.some((item: any) =>
-        item.id === "959c5224-ea2e-4e63-ac65-46e3081c830b" ||
-        item.code === "fitting_fee"
-      ) || apiData.payment?.fitting_fee === true || apiData.payment?.fitting_fee === "true",
-    rehearsalPay: Array.isArray(apiData.payment?.additional_compensation) &&
-      apiData.payment.additional_compensation.some((item: any) =>
-        item.id === "561c6e35-a590-4887-9c1d-64bfe89cf17a" ||
-        item.code === "rehearsal_day"
-      ) || apiData.payment?.rehearsal_pay === true || apiData.payment?.rehearsal_pay === "true",
+    // (A && B) || C precedence made explicit; string flags normalised via
+    // toBoolFlag so "true" / "True" / "1" all coerce correctly.
+    fittingFee:
+      hasCompensationEntry(FITTING_FEE_UUID, "fitting_fee") ||
+      toBoolFlag(apiData.payment?.fitting_fee),
+    rehearsalPay:
+      hasCompensationEntry(REHEARSAL_PAY_UUID, "rehearsal_day") ||
+      toBoolFlag(apiData.payment?.rehearsal_pay),
     deferredPayment: apiData.payment?.deferred_payment ?? false,
     profitParticipation: apiData.payment?.profit_participation ?? false,
 
@@ -515,6 +549,5 @@ export function normalizeAuditionResponse(apiData: any): RoleData {
       backgroundType: apiData.background_type ?? "",
       uploadPlatform: apiData.upload_platform ?? "",
     },
-  } as any;
+  } as RoleData;
 }
-
