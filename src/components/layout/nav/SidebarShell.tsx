@@ -219,6 +219,7 @@ export function SidebarShell({ menu, pages }: SidebarShellProps) {
                 alt="CineArtery Logo"
                 width={140}
                 height={40}
+                style={{ height: "auto" }}
                 priority
               />
             ) : (

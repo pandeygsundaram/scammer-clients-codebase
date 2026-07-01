@@ -186,10 +186,10 @@ export default function OfferLeeter({
 
   useEffect(() => {
     async function fetchData() {
-      const data1: any = await api.get("/hoarding/state-list/");
+      const data1: any = await api.get("/hoarding/states/?paginate=false");
       const data2: any = await api.get("/hoarding/city-list/");
-      setStateList(data1?.results);
-      setCityList(data2?.results);
+      setStateList(data1?.results || data1 || []);
+      setCityList(data2?.results || data2 || []);
     }
     fetchData();
   }, []);

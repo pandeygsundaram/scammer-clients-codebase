@@ -91,7 +91,7 @@ export function ElementCategoryModal({
         ) : (
           <>
             {/* ID field (Cast/Crew/Rental only) */}
-            {showElementNumber && mode === 'add' && target === 'element' && (
+            {showElementNumber && target === 'element' && (
               <div className="flex flex-col items-end gap-2 self-stretch">
                 <div className="flex w-full flex-col items-start">
                   <Label className="text-xs font-bold uppercase tracking-widest text-gray-500">{elementNumberLabel ?? 'ID'}</Label>
@@ -124,45 +124,48 @@ export function ElementCategoryModal({
               />
             </div>
 
-            {/* Color Palette */}
-            <div className="flex flex-col gap-2 self-stretch">
-              <Label className="text-xs font-bold uppercase tracking-widest text-gray-500">Color Palette</Label>
-              <div className="grid grid-cols-10 gap-2">
-                {CATEGORY_COLORS.map((color) => (
-                  <button
-                    key={color}
-                    type="button"
-                    onClick={() => onColorChange(color)}
-                    className="w-9 h-9 rounded-full flex items-center justify-center transition-transform hover:scale-110 shrink-0"
-                    style={{
-                      backgroundColor: color,
-                      outline: categoryColor === color ? `3px solid ${color}` : 'none',
-                      outlineOffset: '2px',
-                    }}
-                  >
-                    {categoryColor === color && <Check className="w-4 h-4 text-white" strokeWidth={3} />}
-                  </button>
-                ))}
-              </div>
-            </div>
+            {/* Color Palette & Icon Library — categories only */}
+            {target === 'category' && (
+              <>
+                <div className="flex flex-col gap-2 self-stretch">
+                  <Label className="text-xs font-bold uppercase tracking-widest text-gray-500">Color Palette</Label>
+                  <div className="grid grid-cols-10 gap-2">
+                    {CATEGORY_COLORS.map((color) => (
+                      <button
+                        key={color}
+                        type="button"
+                        onClick={() => onColorChange(color)}
+                        className="w-9 h-9 rounded-full flex items-center justify-center transition-transform hover:scale-110 shrink-0"
+                        style={{
+                          backgroundColor: color,
+                          outline: categoryColor === color ? `3px solid ${color}` : 'none',
+                          outlineOffset: '2px',
+                        }}
+                      >
+                        {categoryColor === color && <Check className="w-4 h-4 text-white" strokeWidth={3} />}
+                      </button>
+                    ))}
+                  </div>
+                </div>
 
-            {/* Icon Library */}
-            <div className="flex flex-col gap-2 self-stretch">
-              <Label className="text-xs font-bold uppercase tracking-widest text-gray-500">Icon Library</Label>
-              <div className="grid grid-cols-10 gap-1">
-                {Object.entries(CATEGORY_ICON_MAP).map(([name, Icon]) => (
-                  <button
-                    key={name}
-                    type="button"
-                    title={name}
-                    onClick={() => onIconChange?.(categoryIcon === name ? null : name)}
-                    className={`p-2 rounded hover:bg-gray-100 transition-colors ${categoryIcon === name ? 'ring-2 ring-offset-1 ring-blue-500 bg-blue-50' : ''}`}
-                  >
-                    <Icon size={18} style={{ color: categoryColor || '#4b5563' }} />
-                  </button>
-                ))}
-              </div>
-            </div>
+                <div className="flex flex-col gap-2 self-stretch">
+                  <Label className="text-xs font-bold uppercase tracking-widest text-gray-500">Icon Library</Label>
+                  <div className="grid grid-cols-10 gap-1">
+                    {Object.entries(CATEGORY_ICON_MAP).map(([name, Icon]) => (
+                      <button
+                        key={name}
+                        type="button"
+                        title={name}
+                        onClick={() => onIconChange?.(categoryIcon === name ? null : name)}
+                        className={`p-2 rounded hover:bg-gray-100 transition-colors ${categoryIcon === name ? 'ring-2 ring-offset-1 ring-blue-500 bg-blue-50' : ''}`}
+                      >
+                        <Icon size={18} style={{ color: categoryColor || '#4b5563' }} />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </>
+            )}
 
             {/* Buttons */}
             <div className="flex w-full pt-2 justify-center items-start gap-4">

@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Film, Save, Check, AlertCircle } from "lucide-react";
+import { Save, Check, AlertCircle } from "lucide-react";
 import { projectSetupService } from "@/features/audition/lib/api/audition";
 import { FilmTitleSection } from "./sections/FilmTitleSection";
 import { ProjectTypeSection } from "./sections/ProjectTypeSection";
@@ -12,18 +12,26 @@ import { DescriptionSection } from "./sections/DescriptionSection";
 import { IndustrySection } from "./sections/IndustrySection";
 import { LanguageSection } from "./sections/LanguageSection";
 import { FilmStatusSection } from "./sections/FilmStatusSection";
-import { unknown } from "zod";
-import { api } from "@/lib/api/client";
 import { useAuditionStore } from "@/store/useAuditionStore";
 import { resolveMovieId } from "@/hooks/useSelectedMovieId";
 import ContactDetails from "./sections/ContactDetails";
 import toast from "react-hot-toast";
+import { formatApiErrors } from "@/features/audition/lib/utils/audition";
+
+// Payload-side length caps for buildProjectSetupForm. Mirror the
+// input maxLength values (FilmTitleSection, ContactDetails,
+// DescriptionSection). Kept as constants so a limit change here is
+// a single-file edit that stays aligned with the UI.
+const PROJECT_NAME_MAX = 250;
+const PERSON_NAME_MAX = 250;
+const PROJECT_DESCRIPTION_MAX = 2000;
 
 function getPrefillDataFromMovie(data: any): Partial<ProjectData> {
   if (!data) return {};
 
   return {
     filmTitle:
+      data?.projectName ??
       data?.project_name ?? // backend response
       data?.title ??
       "", // redux prefill
@@ -35,7 +43,18 @@ function getPrefillDataFromMovie(data: any): Partial<ProjectData> {
     producerName: data.producer_name || "",
     language: data?.language || [],
     filmStatus: typeof data?.status === "string" ? data?.status : "",
-    posterImage: data?.image || null,
+    posterImage:
+      data?.image ||
+      data?.display_picture ||
+      data?.posterUrl ||
+      data?.display_image ||
+      data?.movie?.image ||
+      data?.movie?.display_picture ||
+      data?.movie?.posterUrl ||
+      data?.movie?.display_image ||
+      null,
+    customFilmIndustry: data?.custom_film_industry ? data.custom_film_industry.split(",").map((s: string) => s.trim()).filter(Boolean) : [],
+    customLanguage: data?.custom_language ? data.custom_language.split(",").map((s: string) => s.trim()).filter(Boolean) : [],
   };
 }
 
@@ -50,6 +69,8 @@ export interface ProjectData {
   filmStatus: string; // Store id string
   producerName: string;
   directorName: string;
+  customFilmIndustry?: string[];
+  customLanguage?: string[];
 }
 
 interface ProjectSetupProps {
@@ -105,7 +126,6 @@ export function ProjectSetup({ onProjectSaved, initialMovie }: ProjectSetupProps
     directorName: "",
   });
 
-  console.log("PROJECT_DATA", projectData);
   // Visible keys to count towards progress (adjust if you want to exclude/add fields)
   const visibleFieldKeys: (keyof ProjectData)[] = [
     "filmTitle",
@@ -197,8 +217,12 @@ export function ProjectSetup({ onProjectSaved, initialMovie }: ProjectSetupProps
         setLoadingState((prev) => ({ ...prev, genres: true }));
         setErrorState((prev) => ({ ...prev, genres: null }));
 
+        const typeParam = typeof projectData.projectType === "string"
+          ? projectData.projectType
+          : (projectData.projectType.code || (projectData.projectType as any).id);
+
         const res: any = await projectSetupService.loadGenres(
-          projectData.projectType.code,
+          typeParam,
           false,
         );
 
@@ -223,6 +247,10 @@ export function ProjectSetup({ onProjectSaved, initialMovie }: ProjectSetupProps
     loadGenres();
   }, [projectData.projectType]);
 
+  // Industries and languages come from a global master list, not a
+  // filtered-by-projectType list. Fetch once on mount instead of
+  // re-hitting the API every time the user changes projectType, which
+  // both wasted requests and caused the checkbox grid to flicker.
   useEffect(() => {
     const loadIndustries = async () => {
       try {
@@ -250,7 +278,9 @@ export function ProjectSetup({ onProjectSaved, initialMovie }: ProjectSetupProps
     };
 
     loadIndustries();
-  }, [projectData.projectType]);
+    // Empty deps: master list is not project-type-scoped.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // 5. Load languages
   useEffect(() => {
@@ -261,7 +291,6 @@ export function ProjectSetup({ onProjectSaved, initialMovie }: ProjectSetupProps
 
         const res: any = await projectSetupService.loadLanguages(false);
         const languages = res.data?.results || res.results || [];
-        console.log("Loaded languages:", languages);
         setApiData((prev: any) => ({
           ...prev,
           languages: languages,
@@ -280,20 +309,32 @@ export function ProjectSetup({ onProjectSaved, initialMovie }: ProjectSetupProps
     };
 
     loadLanguages();
-  }, [projectData.projectType]);
+    // Same reason as loadIndustries above.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+
+  const lastPrefilledMovieId = useRef<string | null>(null);
 
   // 6. Prefill form data from selectedMovie (Redux) on mount
   useEffect(() => {
-    console.log("Selected movie for prefill:", selectedMovie);
-    if (selectedMovie) {
+    if (selectedMovie && selectedMovie.id !== lastPrefilledMovieId.current) {
+      console.log("Selected movie for prefill:", selectedMovie);
       const prefillData = getPrefillDataFromMovie(selectedMovie);
       const newProjectData = {
         ...prefillData,
       };
       setProjectData((pre) => ({ ...pre, ...newProjectData }));
-      // setOriginalData((pre) => ({ ...pre, ...newProjectData }));
+      // Do NOT merge with the closed-over `projectData` here - the effect
+      // deps are [selectedMovie] so `projectData` is stale on any change
+      // after the first, and the merge would silently reintroduce the
+      // previous prefill's fields into 'originalData'. The unsaved-edits
+      // indicator was wrong for anyone who switched movies in the same
+      // session. Use the fresh prefill only.
+      setOriginalData(newProjectData as ProjectData);
       setCharacterCount(prefillData.projectDescription?.length || 0);
       setIsSaved(true);
+      lastPrefilledMovieId.current = selectedMovie.id;
     }
   }, [selectedMovie]);
 
@@ -358,11 +399,17 @@ export function ProjectSetup({ onProjectSaved, initialMovie }: ProjectSetupProps
       case "description":
         return !!projectData.projectDescription;
       case "industry":
-        return projectData.industry && projectData.industry.length > 0;
+        return !!(
+          (projectData.industry && projectData.industry.length > 0) ||
+          (projectData.customFilmIndustry && projectData.customFilmIndustry.length > 0)
+        );
       case "language":
-        return projectData.language && projectData.language.length > 0;
+        return !!(
+          (projectData.language && projectData.language.length > 0) ||
+          (projectData.customLanguage && projectData.customLanguage.length > 0)
+        );
       case "production":
-        return projectData.language && projectData.language.length > 0;
+        return !!(projectData.producerName && projectData.producerName.length > 0 && projectData.directorName && projectData.directorName.length > 0);
       default:
         return false;
     }
@@ -375,12 +422,17 @@ export function ProjectSetup({ onProjectSaved, initialMovie }: ProjectSetupProps
     if (!selectedMovie?.is_completed && validMovieId && validMovieId !== "undefined") {
       formData.append("movie", validMovieId);
     }
-    if (data.filmTitle) formData.append("project_name", data.filmTitle);
-    if (data.directorName) formData.append("director_name", data.directorName);
-    if (data.producerName) formData.append("producer_name", data.producerName);
-    if (data.projectType) formData.append("project_type", data.projectType.id); // Extract ID
-    if (data.projectDescription)
-      formData.append("description", data.projectDescription);
+    // Payload-side length cap. The input maxLength attributes already
+    // enforce 250 / 2000, but a programmatic prefill (draft hydration,
+    // paste-with-newlines that bypasses maxLength, or a URL prefill)
+    // can still ship a longer value. Clamp at the FormData boundary
+    // so the wire always matches the declared BE column widths.
+    if (data.filmTitle !== undefined) formData.append("project_name", (data.filmTitle ?? "").slice(0, PROJECT_NAME_MAX));
+    if (data.directorName !== undefined) formData.append("director_name", (data.directorName ?? "").slice(0, PERSON_NAME_MAX));
+    if (data.producerName !== undefined) formData.append("producer_name", (data.producerName ?? "").slice(0, PERSON_NAME_MAX));
+    if (data.projectType) formData.append("project_type", data.projectType.id);
+    if (data.projectDescription !== undefined)
+      formData.append("description", (data.projectDescription ?? "").slice(0, PROJECT_DESCRIPTION_MAX));
     if (data.filmStatus && typeof data.filmStatus === "string" && data.filmStatus !== "true" && data.filmStatus !== "false") {
       formData.append("status", data.filmStatus);
     }
@@ -402,6 +454,13 @@ export function ProjectSetup({ onProjectSaved, initialMovie }: ProjectSetupProps
       data.language.forEach((lang) => {
         if (lang?.id) formData.append("language", lang.id);
       });
+    }
+
+    if (data.customFilmIndustry && data.customFilmIndustry.length > 0) {
+      formData.append("custom_film_industry", data.customFilmIndustry.join(","));
+    }
+    if (data.customLanguage && data.customLanguage.length > 0) {
+      formData.append("custom_language", data.customLanguage.join(","));
     }
 
     if (data.posterImage && data.posterImage instanceof File) {
@@ -460,8 +519,9 @@ export function ProjectSetup({ onProjectSaved, initialMovie }: ProjectSetupProps
 
       selectMovie(response.data || response);
     } catch (error: any) {
-      const errorMessage =
-        error?.message || "Failed to save project. Please try again.";
+      // Parse Django REST Framework field-level errors if present
+      const drf = error?.response?.data || error?.data;
+      const errorMessage = formatApiErrors(drf) || error?.message || "Failed to save project. Please try again.";
       setErrorState((prev) => ({ ...prev, save: errorMessage }));
       console.error("Failed to save project:", error);
     } finally {
@@ -554,7 +614,6 @@ export function ProjectSetup({ onProjectSaved, initialMovie }: ProjectSetupProps
           isExpanded={isSectionExpanded("description")}
           onToggle={() => toggleSection("description")}
           isComplete={isSectionComplete("description")}
-          characterCount={characterCount}
           descriptionPlaceholder={
             "Provide a compelling synopsis of your film, including the main plot, themes, and unique selling points..."
           }
@@ -567,24 +626,26 @@ export function ProjectSetup({ onProjectSaved, initialMovie }: ProjectSetupProps
         <IndustrySection
           data={projectData}
           onToggleItem={toggleArrayItem}
+          onFieldChange={updateField}
           isExpanded={isSectionExpanded("industry")}
           onToggle={() => toggleSection("industry")}
           isComplete={isSectionComplete("industry")}
           isLoading={loadingState.industries}
           industries={apiData?.industries}
-          error={errorState.industries}
+          error={errorState.industries || undefined}
         />
 
         {/* Languages Section */}
         <LanguageSection
           data={projectData}
           onToggleItem={toggleArrayItem}
+          onFieldChange={updateField}
           isExpanded={isSectionExpanded("language")}
           onToggle={() => toggleSection("language")}
           isComplete={isSectionComplete("language")}
           isLoading={loadingState.languages}
           languages={apiData?.languages}
-          error={errorState.languages}
+          error={errorState.languages || undefined}
         />
 
         {/* Film/Project Status Section */}
@@ -625,8 +686,8 @@ export function ProjectSetup({ onProjectSaved, initialMovie }: ProjectSetupProps
           onClick={handleSaveProject}
           disabled={loadingState.saving || !hasChanges()}
           className={`h-12 px-8 text-[15px] font-medium shadow-lg transition-all ${isSaved && !hasChanges()
-              ? "bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/25"
-              : "bg-linear-to-r from-[#4880FF] to-[#4880FF] hover:from-[#3a66cc] hover:to-[#3a66cc] shadow-[#4880FF]/25"
+            ? "bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/25"
+            : "bg-linear-to-r from-[#4880FF] to-[#4880FF] hover:from-[#3a66cc] hover:to-[#3a66cc] shadow-[#4880FF]/25"
             }`}
         >
           {isSaved && !hasChanges() ? (

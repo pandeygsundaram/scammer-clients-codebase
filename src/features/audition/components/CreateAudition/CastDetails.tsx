@@ -1,16 +1,7 @@
 "use client";
 
-// import { Shield } from "lucide-react";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
   SelectContent,
@@ -18,41 +9,18 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { Separator } from "@/components/ui/separator";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   Users,
   Briefcase,
   FileText,
-  Video,
-  Calendar,
-  MapPin,
-  DollarSign,
   Shield,
   Info,
-  Plus,
-  Trash2,
-  Edit,
-  Copy,
-  Send,
-  Save,
-  Film,
   AlertCircle,
-  CheckCircle2,
-  Clock,
-  Camera,
-  Clapperboard,
   Star,
-  Award,
-  Heart,
   Zap,
-  CheckSquare,
-  Square,
+  X,
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import apiClient from "@/lib/api-client";
@@ -62,6 +30,8 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
+import { CustomTagInput } from "../Shared/CustomTagInput";
+import { DebouncedTextarea } from "@/components/ui/DebouncedForm";
 
 // Component: Cast Details
 export default function CastDetails({
@@ -80,6 +50,7 @@ export default function CastDetails({
       });
       return groupedContent;
     },
+    staleTime: 15 * 60 * 1000,
   });
 
   const { data: attr = {} } = useQuery({
@@ -92,6 +63,7 @@ export default function CastDetails({
       });
       return groupedAttr;
     },
+    staleTime: 15 * 60 * 1000,
   });
 
   const { data: skills = {} } = useQuery({
@@ -104,6 +76,7 @@ export default function CastDetails({
       });
       return groupedSkills;
     },
+    staleTime: 15 * 60 * 1000,
   });
 
   const { data: experience = {} } = useQuery({
@@ -116,6 +89,7 @@ export default function CastDetails({
       });
       return groupedExp;
     },
+    staleTime: 15 * 60 * 1000,
   });
 
   // Helper function to check if all items in a field are selected
@@ -215,7 +189,7 @@ export default function CastDetails({
           </AccordionTrigger>
 
           <AccordionContent className="p-4 pt-6">
-            {/* 🔽 YOUR EXISTING CODE – UNCHANGED 🔽 */}
+            {/* Existing content below - unchanged */}
             <div>
               <div className="p-4 bg-cyan-50 border-l-4 border-l-cyan-600 rounded mb-6">
                 <div className="flex gap-2">
@@ -243,16 +217,22 @@ export default function CastDetails({
                       <Input
                         placeholder="Min (ft)"
                         value={formData.heightMin}
-                        onChange={(e) =>
-                          updateField("heightMin", e.target.value)
-                        }
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          if (val === "" || /^[0-9]*\.?[0-9]*$/.test(val)) {
+                            updateField("heightMin", val);
+                          }
+                        }}
                       />
                       <Input
                         placeholder="Max (ft)"
                         value={formData.heightMax}
-                        onChange={(e) =>
-                          updateField("heightMax", e.target.value)
-                        }
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          if (val === "" || /^[0-9]*\.?[0-9]*$/.test(val)) {
+                            updateField("heightMax", val);
+                          }
+                        }}
                       />
                     </div>
                   </div>
@@ -269,6 +249,7 @@ export default function CastDetails({
                       onChange={(e) =>
                         updateField("weightRequirement", e.target.value)
                       }
+                      maxLength={250}
                       className="mt-2"
                     />
                   </div>
@@ -278,6 +259,7 @@ export default function CastDetails({
                 <div className="mb-4">
                   <div className="flex items-center justify-between mb-2">
                     <Label className="text-sm">Body Type / Build</Label>
+                    {/* 
                     <Button
                       variant="ghost"
                       size="sm"
@@ -300,6 +282,7 @@ export default function CastDetails({
                         </>
                       )}
                     </Button>
+                    */}
                   </div>
                   <div className="grid grid-cols-4 gap-2">
                     {(attr["Body Type"] || []).map((item) => {
@@ -334,6 +317,7 @@ export default function CastDetails({
                 <div className="mb-4">
                   <div className="flex items-center justify-between mb-2">
                     <Label className="text-sm">Skin Tone / Complexion</Label>
+                    {/* 
                     <Button
                       variant="ghost"
                       size="sm"
@@ -359,6 +343,7 @@ export default function CastDetails({
                         </>
                       )}
                     </Button>
+                    */}
                   </div>
                   <div className="grid text-xs grid-cols-5 gap-2">
                     {(attr["Skin Tone"] || []).map((item) => {
@@ -393,6 +378,7 @@ export default function CastDetails({
                 <div className="mb-4">
                   <div className="flex items-center justify-between mb-2">
                     <Label className="text-sm">Ethnicity / Look</Label>
+                    {/* 
                     <Button
                       variant="ghost"
                       size="sm"
@@ -421,6 +407,7 @@ export default function CastDetails({
                         </>
                       )}
                     </Button>
+                    */}
                   </div>
                   <div className="grid grid-cols-3 gap-2">
                     {(attr["Ethnicity / Origin"] || []).map((option) => {
@@ -504,6 +491,7 @@ export default function CastDetails({
                       onChange={(e) =>
                         updateField("distinctiveFeatures", e.target.value)
                       }
+                      maxLength={250}
                       className="mt-2"
                     />
                   </div>
@@ -542,21 +530,21 @@ export default function CastDetails({
                   {(formData.actingSkills?.length || 0) +
                     (formData.physicalSkills?.length || 0) >
                     0 && (
-                    <Badge
-                      variant="secondary"
-                      className="bg-[#9333EA]/10 text-[#9333EA] hover:bg-[#9333EA]/20 border-purple-200"
-                    >
-                      {(formData.actingSkills?.length || 0) +
-                        (formData.physicalSkills?.length || 0)}{" "}
-                      Skills
-                    </Badge>
-                  )}
+                      <Badge
+                        variant="secondary"
+                        className="bg-[#9333EA]/10 text-[#9333EA] hover:bg-[#9333EA]/20 border-purple-200"
+                      >
+                        {(formData.actingSkills?.length || 0) +
+                          (formData.physicalSkills?.length || 0)}{" "}
+                        Skills
+                      </Badge>
+                    )}
                 </div>
               </div>
             </AccordionTrigger>
 
             <AccordionContent className="p-4 pt-6">
-              {/* 🔽 YOUR EXISTING CONTENT – COMPLETELY UNCHANGED 🔽 */}
+              {/* Existing content below - unchanged */}
               <div>
                 <div className="p-4 bg-[#F5F6FA] border-l-4 border-l-[#9333EA] rounded mb-6">
                   <div className="flex gap-2">
@@ -578,6 +566,7 @@ export default function CastDetails({
                   {/* Language Fluency */}
                   <div className="flex items-center justify-between mb-2">
                     <Label className="text-sm">Language Fluency</Label>
+                    {/* 
                     <Button
                       variant="ghost"
                       size="sm"
@@ -610,36 +599,97 @@ export default function CastDetails({
                         </>
                       )}
                     </Button>
+                    */}
                   </div>
 
-                  <div className="grid grid-cols-4 gap-2">
-                    {(skills["Languages"] || []).map((lang) => {
-                      const isChecked = formData.languageFluency?.includes(
-                        lang.id,
-                      );
+                  {/* Custom languages tags display */}
+                  {/* Selected languages tags display (both standard and custom) */}
+                  {((formData.languageFluency || []).length > 0 || (formData.customLanguages || []).length > 0) && (
+                    <div className="flex flex-wrap gap-2 mb-3">
+                      {/* Standard checked languages */}
+                      {(formData.languageFluency || []).map((langId: string) => {
+                        const langObj = (skills["Languages"] || []).find((l: any) => l.id === langId);
+                        if (!langObj) return null;
+                        return (
+                          <div
+                            key={`std-lang-${langId}`}
+                            className="inline-flex items-center pl-3 pr-2 py-1.5 bg-blue-50 border border-blue-200 rounded-sm text-sm shadow-sm hover:border-blue-300 transition-colors"
+                          >
+                            <span className="font-medium text-blue-900">{langObj.name}</span>
+                            <span className="mx-2 w-px h-3 bg-blue-200" />
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.preventDefault();
+                                toggleArrayField("languageFluency", langId);
+                              }}
+                              className="p-0.5 text-blue-400 hover:text-red-600 hover:bg-red-50 rounded-full transition-colors"
+                            >
+                              <X className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        );
+                      })}
 
-                      return (
-                        <label
-                          key={lang.id}
-                          htmlFor={`lang-${lang.id}`}
-                          className={`
-          flex items-center text-xs space-x-2 p-2 border rounded 
-          cursor-pointer transition-colors
-          ${isChecked ? "bg-blue-50 border-blue-400" : "hover:bg-slate-50"}
-        `}
+                      {/* Custom languages */}
+                      {(formData.customLanguages || []).map((customLang: string, idx: number) => (
+                        <div
+                          key={`custom-lang-${idx}`}
+                          className="inline-flex items-center pl-3 pr-2 py-1.5 bg-blue-50 border border-blue-200 rounded-sm text-sm shadow-sm hover:border-blue-300 transition-colors"
                         >
-                          <Checkbox
-                            id={`lang-${lang.id}`}
-                            checked={isChecked}
-                            onCheckedChange={() =>
-                              toggleArrayField("languageFluency", lang.id)
-                            }
-                          />
+                          <span className="font-medium text-blue-900">{customLang}</span>
+                          <span className="mx-2 w-px h-3 bg-blue-200" />
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              const newArr = (formData.customLanguages || []).filter((s:string) => s !== customLang);
+                              updateField("customLanguages", newArr);
+                            }}
+                            className="p-0.5 text-blue-400 hover:text-red-600 hover:bg-red-50 rounded-full transition-colors"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
 
-                          <span>{lang.name}</span>
-                        </label>
-                      );
-                    })}
+                  <div className="border rounded-md p-3 bg-white">
+                    <div className="grid grid-cols-4 gap-2">
+                      {(skills["Languages"] || [])
+                        .filter((lang: any) => !lang.is_custom)
+                        .map((lang: any) => {
+                          const isChecked = formData.languageFluency?.includes(lang.id);
+                          return (
+                            <label
+                              key={lang.id}
+                              htmlFor={`lang-${lang.id}`}
+                              className={`
+                                flex items-center text-[13px] font-medium space-x-2 p-2 border rounded 
+                                cursor-pointer transition-colors
+                                ${isChecked ? "bg-blue-50 border-blue-400" : "hover:bg-slate-50"}
+                              `}
+                            >
+                              <Checkbox
+                                id={`lang-${lang.id}`}
+                                checked={isChecked}
+                                onCheckedChange={() => toggleArrayField("languageFluency", lang.id)}
+                              />
+                              <span>{lang.name}</span>
+                            </label>
+                          );
+                        })}
+                    </div>
+
+                    {/* "Add other" input */}
+                    <div className="mt-2">
+                      <CustomTagInput
+                        values={formData.customLanguages ?? []}
+                        onChange={(vals) => updateField("customLanguages", vals)}
+                        placeholder="Add other..."
+                      />
+                    </div>
                   </div>
                 </div>
 
@@ -649,6 +699,7 @@ export default function CastDetails({
                     <Label className="text-sm">
                       Acting Skills / Techniques
                     </Label>
+                    {/* 
                     <Button
                       variant="ghost"
                       size="sm"
@@ -682,36 +733,102 @@ export default function CastDetails({
                         </>
                       )}
                     </Button>
+                    */}
                   </div>
 
-                  <div className="grid grid-cols-3 gap-2">
-                    {(skills["Acting Skills/Techniques"] || []).map((skill) => {
-                      const isChecked = formData.actingSkills?.includes(
-                        skill.id,
-                      );
+                  {/* Custom acting skills tags display */}
+                  {/* Selected acting skills tags display (both standard and custom) */}
+                  {((formData.actingSkills || []).length > 0 || (formData.customActingSkills || []).length > 0) && (
+                    <div className="flex flex-wrap gap-2 mb-3">
+                      {/* Standard checked acting skills */}
+                      {(formData.actingSkills || []).map((skillId: string) => {
+                        const skillObj = (skills["Acting Skills/Techniques"] || []).find((s: any) => s.id === skillId);
+                        if (!skillObj) return null;
+                        return (
+                          <div
+                            key={`std-acting-${skillId}`}
+                            className="inline-flex items-center pl-3 pr-2 py-1.5 bg-blue-50 border border-blue-200 rounded-sm text-sm shadow-sm hover:border-blue-300 transition-colors"
+                          >
+                            <span className="font-medium text-blue-900">{skillObj.name}</span>
+                            <span className="mx-2 w-px h-3 bg-blue-200" />
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.preventDefault();
+                                toggleArrayField("actingSkills", skillId);
+                              }}
+                              className="p-0.5 text-blue-400 hover:text-red-600 hover:bg-red-50 rounded-full transition-colors"
+                            >
+                              <X className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        );
+                      })}
 
-                      return (
-                        <label
-                          key={skill.id}
-                          htmlFor={`acting-${skill.id}`}
-                          className={`
-          flex items-center text-xs space-x-2 p-2 border rounded 
-          cursor-pointer transition-colors
-          ${isChecked ? "bg-blue-50 border-blue-400" : "hover:bg-slate-50"}
-        `}
+                      {/* Custom acting skills */}
+                      {(formData.customActingSkills || []).map((customSkill: string, idx: number) => (
+                        <div
+                          key={`custom-acting-${idx}`}
+                          className="inline-flex items-center pl-3 pr-2 py-1.5 bg-blue-50 border border-blue-200 rounded-sm text-sm shadow-sm hover:border-blue-300 transition-colors"
                         >
-                          <Checkbox
-                            id={`acting-${skill.id}`}
-                            checked={isChecked}
-                            onCheckedChange={() =>
-                              toggleArrayField("actingSkills", skill.id)
-                            }
-                          />
+                          <span className="font-medium text-blue-900">{customSkill}</span>
+                          <span className="mx-2 w-px h-3 bg-blue-200" />
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              const newArr = (formData.customActingSkills || []).filter((s) => s !== customSkill);
+                              updateField("customActingSkills", newArr);
+                            }}
+                            className="p-0.5 text-blue-400 hover:text-red-600 hover:bg-red-50 rounded-full transition-colors"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
 
-                          <span>{skill.name}</span>
-                        </label>
-                      );
-                    })}
+                  <div className="border rounded-md p-3 bg-white">
+                    <div className="grid grid-cols-3 gap-2">
+                      {(skills["Acting Skills/Techniques"] || [])
+                        .filter((s: any) => !s.is_custom)
+                        .map((skill: any) => {
+                          const isChecked = formData.actingSkills?.includes(
+                            skill.id,
+                          );
+
+                          return (
+                            <label
+                              key={skill.id}
+                              htmlFor={`acting-${skill.id}`}
+                              className={`
+                                flex items-center text-xs space-x-2 p-2 border rounded 
+                                cursor-pointer transition-colors
+                                ${isChecked ? "bg-blue-50 border-blue-400" : "hover:bg-slate-50"}
+                              `}
+                            >
+                              <Checkbox
+                                id={`acting-${skill.id}`}
+                                checked={isChecked}
+                                onCheckedChange={() =>
+                                  toggleArrayField("actingSkills", skill.id)
+                                }
+                              />
+                              <span>{skill.name}</span>
+                            </label>
+                          );
+                        })}
+                    </div>
+
+                    {/* "Add other" input */}
+                    <div className="mt-2">
+                      <CustomTagInput
+                        values={formData.customActingSkills ?? []}
+                        onChange={(vals) => updateField("customActingSkills", vals)}
+                        placeholder="Add other..."
+                      />
+                    </div>
                   </div>
                 </div>
 
@@ -719,6 +836,7 @@ export default function CastDetails({
                 <div className="mb-4">
                   <div className="flex items-center justify-between mb-2">
                     <Label className="text-sm">Physical Skills</Label>
+                    {/* 
                     <Button
                       variant="ghost"
                       size="sm"
@@ -752,36 +870,102 @@ export default function CastDetails({
                         </>
                       )}
                     </Button>
+                    */}
                   </div>
 
-                  <div className="grid grid-cols-4 gap-2">
-                    {(skills["Physical Skills"] || []).map((skill) => {
-                      const isChecked = formData.physicalSkills?.includes(
-                        skill.id,
-                      );
+                  {/* Custom physical skills tags display */}
+                  {/* Selected physical skills tags display (both standard and custom) */}
+                  {((formData.physicalSkills || []).length > 0 || (formData.customPhysicalSkills || []).length > 0) && (
+                    <div className="flex flex-wrap gap-2 mb-3">
+                      {/* Standard checked physical skills */}
+                      {(formData.physicalSkills || []).map((skillId: string) => {
+                        const skillObj = (skills["Physical Skills"] || []).find((s: any) => s.id === skillId);
+                        if (!skillObj) return null;
+                        return (
+                          <div
+                            key={`std-physical-${skillId}`}
+                            className="inline-flex items-center pl-3 pr-2 py-1.5 bg-blue-50 border border-blue-200 rounded-sm text-sm shadow-sm hover:border-blue-300 transition-colors"
+                          >
+                            <span className="font-medium text-blue-900">{skillObj.name}</span>
+                            <span className="mx-2 w-px h-3 bg-blue-200" />
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.preventDefault();
+                                toggleArrayField("physicalSkills", skillId);
+                              }}
+                              className="p-0.5 text-blue-400 hover:text-red-600 hover:bg-red-50 rounded-full transition-colors"
+                            >
+                              <X className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        );
+                      })}
 
-                      return (
-                        <label
-                          key={skill.id}
-                          htmlFor={`physical-${skill.id}`}
-                          className={`
-          flex items-center text-xs space-x-2 p-2 border rounded 
-          cursor-pointer transition-colors
-          ${isChecked ? "bg-blue-50 border-blue-400" : "hover:bg-slate-50"}
-        `}
+                      {/* Custom physical skills */}
+                      {(formData.customPhysicalSkills || []).map((customSkill: string, idx: number) => (
+                        <div
+                          key={`custom-physical-${idx}`}
+                          className="inline-flex items-center pl-3 pr-2 py-1.5 bg-blue-50 border border-blue-200 rounded-sm text-sm shadow-sm hover:border-blue-300 transition-colors"
                         >
-                          <Checkbox
-                            id={`physical-${skill.id}`}
-                            checked={isChecked}
-                            onCheckedChange={() =>
-                              toggleArrayField("physicalSkills", skill.id)
-                            }
-                          />
+                          <span className="font-medium text-blue-900">{customSkill}</span>
+                          <span className="mx-2 w-px h-3 bg-blue-200" />
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              const newArr = (formData.customPhysicalSkills || []).filter((s) => s !== customSkill);
+                              updateField("customPhysicalSkills", newArr);
+                            }}
+                            className="p-0.5 text-blue-400 hover:text-red-600 hover:bg-red-50 rounded-full transition-colors"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
 
-                          <span>{skill.name}</span>
-                        </label>
-                      );
-                    })}
+                  <div className="border rounded-md p-3 bg-white">
+                    <div className="grid grid-cols-4 gap-2">
+                      {(skills["Physical Skills"] || [])
+                        .filter((s: any) => !s.is_custom)
+                        .map((skill: any) => {
+                          const isChecked = formData.physicalSkills?.includes(
+                            skill.id,
+                          );
+
+                          return (
+                            <label
+                              key={skill.id}
+                              htmlFor={`physical-${skill.id}`}
+                              className={`
+                                flex items-center text-xs space-x-2 p-2 border rounded 
+                                cursor-pointer transition-colors
+                                ${isChecked ? "bg-blue-50 border-blue-400" : "hover:bg-slate-50"}
+                              `}
+                            >
+                              <Checkbox
+                                id={`physical-${skill.id}`}
+                                checked={isChecked}
+                                onCheckedChange={() =>
+                                  toggleArrayField("physicalSkills", skill.id)
+                                }
+                              />
+                              <span>{skill.name}</span>
+                            </label>
+                          );
+                        })}
+                    </div>
+
+                    {/* "Add other" input */}
+                    <div className="mt-2">
+                      <CustomTagInput
+                        values={formData.customPhysicalSkills ?? []}
+                        onChange={(vals) => updateField("customPhysicalSkills", vals)}
+                        placeholder="Add other..."
+                      />
+                    </div>
                   </div>
                 </div>
 
@@ -789,6 +973,7 @@ export default function CastDetails({
                 <div className="mb-4">
                   <div className="flex items-center justify-between mb-2">
                     <Label className="text-sm">Music / Performance</Label>
+                    {/* 
                     <Button
                       variant="ghost"
                       size="sm"
@@ -822,36 +1007,102 @@ export default function CastDetails({
                         </>
                       )}
                     </Button>
+                    */}
                   </div>
 
-                  <div className="grid grid-cols-4 gap-2">
-                    {(skills["Music / Performance"] || []).map((skill) => {
-                      const isChecked = formData.musicalSkills?.includes(
-                        skill.id,
-                      );
+                  {/* Custom musical skills tags display */}
+                  {/* Selected musical skills tags display (both standard and custom) */}
+                  {((formData.musicalSkills || []).length > 0 || (formData.customMusicalSkills || []).length > 0) && (
+                    <div className="flex flex-wrap gap-2 mb-3">
+                      {/* Standard checked musical skills */}
+                      {(formData.musicalSkills || []).map((skillId: string) => {
+                        const skillObj = (skills["Music / Performance"] || []).find((s: any) => s.id === skillId);
+                        if (!skillObj) return null;
+                        return (
+                          <div
+                            key={`std-music-${skillId}`}
+                            className="inline-flex items-center pl-3 pr-2 py-1.5 bg-blue-50 border border-blue-200 rounded-sm text-sm shadow-sm hover:border-blue-300 transition-colors"
+                          >
+                            <span className="font-medium text-blue-900">{skillObj.name}</span>
+                            <span className="mx-2 w-px h-3 bg-blue-200" />
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.preventDefault();
+                                toggleArrayField("musicalSkills", skillId);
+                              }}
+                              className="p-0.5 text-blue-400 hover:text-red-600 hover:bg-red-50 rounded-full transition-colors"
+                            >
+                              <X className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        );
+                      })}
 
-                      return (
-                        <label
-                          key={skill.id}
-                          htmlFor={`music-${skill.id}`}
-                          className={`
-          flex items-center text-xs space-x-2 p-2 border rounded 
-          cursor-pointer transition-colors
-          ${isChecked ? "bg-blue-50 border-blue-400" : "hover:bg-slate-50"}
-        `}
+                      {/* Custom musical skills */}
+                      {(formData.customMusicalSkills || []).map((customSkill: string, idx: number) => (
+                        <div
+                          key={`custom-music-${idx}`}
+                          className="inline-flex items-center pl-3 pr-2 py-1.5 bg-blue-50 border border-blue-200 rounded-sm text-sm shadow-sm hover:border-blue-300 transition-colors"
                         >
-                          <Checkbox
-                            id={`music-${skill.id}`}
-                            checked={isChecked}
-                            onCheckedChange={() =>
-                              toggleArrayField("musicalSkills", skill.id)
-                            }
-                          />
+                          <span className="font-medium text-blue-900">{customSkill}</span>
+                          <span className="mx-2 w-px h-3 bg-blue-200" />
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              const newArr = (formData.customMusicalSkills || []).filter((s) => s !== customSkill);
+                              updateField("customMusicalSkills", newArr);
+                            }}
+                            className="p-0.5 text-blue-400 hover:text-red-600 hover:bg-red-50 rounded-full transition-colors"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
 
-                          <span>{skill.name}</span>
-                        </label>
-                      );
-                    })}
+                  <div className="border rounded-md p-3 bg-white">
+                    <div className="grid grid-cols-4 gap-2">
+                      {(skills["Music / Performance"] || [])
+                        .filter((s: any) => !s.is_custom)
+                        .map((skill: any) => {
+                          const isChecked = formData.musicalSkills?.includes(
+                            skill.id,
+                          );
+
+                          return (
+                            <label
+                              key={skill.id}
+                              htmlFor={`music-${skill.id}`}
+                              className={`
+                                flex items-center text-xs space-x-2 p-2 border rounded 
+                                cursor-pointer transition-colors
+                                ${isChecked ? "bg-blue-50 border-blue-400" : "hover:bg-slate-50"}
+                              `}
+                            >
+                              <Checkbox
+                                id={`music-${skill.id}`}
+                                checked={isChecked}
+                                onCheckedChange={() =>
+                                  toggleArrayField("musicalSkills", skill.id)
+                                }
+                              />
+                              <span>{skill.name}</span>
+                            </label>
+                          );
+                        })}
+                    </div>
+
+                    {/* "Add other" input */}
+                    <div className="mt-2">
+                      <CustomTagInput
+                        values={formData.customMusicalSkills ?? []}
+                        onChange={(vals) => updateField("customMusicalSkills", vals)}
+                        placeholder="Add other..."
+                      />
+                    </div>
                   </div>
                 </div>
 
@@ -860,13 +1111,13 @@ export default function CastDetails({
                   <Label htmlFor="otherTalents" className="text-sm">
                     Other Special Talents / Abilities
                   </Label>
-                  <Textarea
+                  <DebouncedTextarea
                     id="otherTalents"
                     placeholder="Any unique skills or talents that would be valuable for this role..."
                     rows={2}
                     value={formData.otherTalents}
-                    onChange={(e) =>
-                      updateField("otherTalents", e.target.value)
+                    onChange={(val) =>
+                      updateField("otherTalents", val)
                     }
                     className="mt-2"
                   />
@@ -928,10 +1179,8 @@ export default function CastDetails({
                 </div>
               </div>
             </div>
-            {/* 🔽 YOUR EXISTING CONTENT – COMPLETELY UNCHANGED 🔽 */}
+            {/* Existing content below - unchanged */}
             <div>
-              <h3 className="font-semibold mb-3">Experience & Training</h3>
-
               {/* Experience Level */}
               <div className="grid grid-cols-2 gap-4">
                 <div>
@@ -954,12 +1203,25 @@ export default function CastDetails({
                     </SelectContent>
                   </Select>
                 </div>
+
+                <div>
+                  <Label htmlFor="trainingRequired" className="text-sm">Training / Education</Label>
+                  <Input
+                    id="trainingRequired"
+                    placeholder="e.g., FTII, NSD, Drama school, or not required"
+                    value={formData.trainingRequired || ""}
+                    onChange={(e) => updateField('trainingRequired', e.target.value)}
+                    maxLength={250}
+                    className="mt-2"
+                  />
+                </div>
               </div>
 
               {/* Previous Work Type */}
               <div className="mt-4">
                 <div className="flex items-center justify-between mb-2">
                   <Label className="text-sm">Previous Work Type</Label>
+                  {/* 
                   <Button
                     variant="ghost"
                     size="sm"
@@ -992,6 +1254,7 @@ export default function CastDetails({
                       </>
                     )}
                   </Button>
+                  */}
                 </div>
                 <div className="grid grid-cols-4 gap-2">
                   {(experience["Previous Work Type"] || []).map((type) => {
@@ -1082,6 +1345,7 @@ export default function CastDetails({
                   onChange={(e) =>
                     updateField("unionAffiliation", e.target.value)
                   }
+                  maxLength={250}
                 />
               </div>
 
@@ -1096,6 +1360,7 @@ export default function CastDetails({
                   onChange={(e) =>
                     updateField("unionJurisdiction", e.target.value)
                   }
+                  maxLength={250}
                   className="mt-2"
                 />
               </div>
@@ -1108,11 +1373,10 @@ export default function CastDetails({
                 className={`
       flex items-center space-x-2 p-3 rounded border cursor-pointer
       transition-all duration-150 text-sm font-medium
-      ${
-        formData.unionWaiver
-          ? "bg-blue-50 border-blue-400"
-          : "border-slate-200 hover:bg-slate-50"
-      }
+      ${formData.unionWaiver
+                    ? "bg-blue-50 border-blue-400"
+                    : "border-slate-200 hover:bg-slate-50"
+                  }
     `}
               >
                 <Checkbox
@@ -1234,11 +1498,10 @@ export default function CastDetails({
                 className={`
       flex items-center space-x-2 p-3 border rounded cursor-pointer
       transition-all duration-150 text-sm font-medium
-      ${
-        formData.intimacyCoordinator
-          ? "bg-blue-50 border-blue-400"
-          : "border-slate-200 hover:bg-slate-50"
-      }
+      ${formData.intimacyCoordinator
+                    ? "bg-blue-50 border-blue-400"
+                    : "border-slate-200 hover:bg-slate-50"
+                  }
     `}
               >
                 <Checkbox
@@ -1257,11 +1520,10 @@ export default function CastDetails({
                 className={`
       flex items-center space-x-2 p-3 border rounded cursor-pointer
       transition-all duration-150 text-sm font-medium
-      ${
-        formData.specialEffects
-          ? "bg-blue-50 border-blue-400"
-          : "border-slate-200 hover:bg-slate-50"
-      }
+      ${formData.specialEffects
+                    ? "bg-blue-50 border-blue-400"
+                    : "border-slate-200 hover:bg-slate-50"
+                  }
     `}
               >
                 <Checkbox
@@ -1280,13 +1542,13 @@ export default function CastDetails({
               <Label htmlFor="sensitiveContent" className="text-sm">
                 Sensitive Content Warning
               </Label>
-              <Textarea
+              <DebouncedTextarea
                 id="sensitiveContent"
                 placeholder="Any triggering content, mature themes, or sensitive topics that talent should be aware of..."
                 rows={2}
                 value={formData.sensitiveContent}
-                onChange={(e) =>
-                  updateField("sensitiveContent", e.target.value)
+                onChange={(val) =>
+                  updateField("sensitiveContent", val)
                 }
                 className="mt-2"
               />

@@ -1,5 +1,6 @@
 "use client";
 
+import { useMemo } from "react";
 import {
   Card,
   CardContent,
@@ -11,34 +12,94 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
-import { Users, DollarSign, Trash2, Edit, Copy, Send, Zap } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Users, DollarSign, Trash2, Edit, Send, Zap } from "lucide-react";
+
+// Finding #87: hoisted from inside the .map to module scope so it is
+// allocated once, not once per role per render.
+const EXPERIENCE_LEVEL: Record<string, string> = {
+  entry_level: "Entry Level / Fresher",
+  "0_1_years": "0-1 Years",
+  "1_3_years": "1-3 Years",
+  "3_5_years": "3-5 Years",
+  "5_10_years": "5-10 Years",
+  "10_plus_years": "10+ Years",
+  expert_master_level: "Expert / Master Level",
+};
+
+// Finding #101: the scroll region's height used to be an inline
+// arbitrary utility; kept as a constant to signal it is a tuning knob.
+const ROLES_SCROLL_HEIGHT = "h-[500px]";
 
 export default function RolesSidebar({
   roles,
+  isLoading,
   onEdit,
   onDelete,
   onDuplicate,
   onPublish,
+  pagination,
+  onPageChange,
+  characterTypes = [],
+  isPublishing = false,
 }: any) {
+  // Finding #86: previously walked the entire character-type tree per
+  // role per render (O(roles x categories)). Now built once per
+  // characterTypes change into a flat id->name Map.
+  const categoryNameById = useMemo(() => {
+    const map = new Map<string, string>();
+    if (Array.isArray(characterTypes)) {
+      for (const parent of characterTypes) {
+        if (parent?.id) map.set(parent.id, parent.name);
+        if (Array.isArray(parent?.children)) {
+          for (const child of parent.children) {
+            if (child?.id) map.set(child.id, child.name);
+          }
+        }
+      }
+    }
+    return map;
+  }, [characterTypes]);
+
+  const getCategoryName = (categoryId: string): string => {
+    if (!categoryId || categoryId === "cast_actor") return "";
+    return categoryNameById.get(categoryId) || "";
+  };
+
   return (
-    <Card className="shadow-sm sticky top-[100px]">
-      <CardHeader className="border-b bg-slate-50">
-        <CardTitle className="flex items-center w-full justify-between text-lg">
-          <div>
-          <span className="flex items-center gap-2">
-            <Zap className="w-5 h-5 text-amber-500" />
-            Roles Queue
-          </span>
-                  <CardDescription>Review before publishing</CardDescription>
-</div>
+    <Card className="shadow-sm sticky top-6">
+      <CardHeader className="border-b bg-slate-50 text-center pb-4">
+        <CardTitle className="flex items-center justify-center gap-2 text-lg">
+          <Zap className="w-5 h-5 text-amber-500" />
+          Roles Queue
           {roles.length > 0 && (
-            <Badge className="bg-blue-600">{roles.length}</Badge>
+            <Badge className="bg-blue-600 text-white">
+              {roles.length}
+            </Badge>
           )}
         </CardTitle>
+        <CardDescription className="text-center mt-1">Review before publishing</CardDescription>
       </CardHeader>
 
       <CardContent className="p-4">
-        {roles.length === 0 ? (
+        {isLoading ? (
+          <div className="space-y-3">
+            {[1, 2, 3].map((i) => (
+              <Card key={`skeleton-${i}`} className="border border-slate-200">
+                <div className="p-3">
+                  <Skeleton className="h-4 w-1/4 mb-3" />
+                  <Skeleton className="h-6 w-3/4 mb-2" />
+                  <Skeleton className="h-3 w-1/2 mb-4" />
+                  <div className="flex gap-2 mt-4">
+                    <Skeleton className="h-8 w-32" />
+                    <Skeleton className="h-8 w-8" />
+                    <Skeleton className="h-8 w-8" />
+                  </div>
+                </div>
+              </Card>
+            ))}
+          </div>
+        ) : roles.length === 0 ? (
           <div className="text-center py-12">
             <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-slate-100 flex items-center justify-center">
               <Users className="w-8 h-8 text-slate-400" />
@@ -50,126 +111,134 @@ export default function RolesSidebar({
           </div>
         ) : (
           <>
-            <ScrollArea className="h-[500px]">
+            <ScrollArea className={ROLES_SCROLL_HEIGHT}>
               <div className="space-y-3">
-                {roles.map((role: any, index: number) => (
-                  <Card
-                    key={role.id}
-                    className="border-2 hover:border-blue-400 transition-colors"
-                  >
-                    <div className="p-3">
-                      <div className="flex items-start justify-between mb-2">
-                        <div className="flex-1">
-                          {/* ROLE HEADER */}
-                          <div className="flex items-center gap-2 mb-2">
-                            <span className="font-semibold text-black text-[13px] tabular-nums leading-none mt-[2px]">
-                              {index + 1}.
-                            </span>
+                {roles.map((role: any, index: number) => {
+                  const isCast = role.roleFor === "Cast" || role.type === "Cast / Actor" || role.type === "cast_actor";
+                  const isCrew = role.roleFor === "Crew" || role.type === "Crew / Technician" || role.type === "crew_technician";
+                  const roleLabel = isCast ? "Cast" : "Crew";
+                  const experienceLabel = role.yearsExperience
+                    ? EXPERIENCE_LEVEL[role.yearsExperience] || role.yearsExperience
+                    : "";
 
-                            <Badge
-                              variant="outline"
-                              className={`rounded-full text-[10px] font-bold uppercase tracking-widest px-2.5 py-0.5
-            ${
-              role.roleFor === "Cast"
-                ? "border-blue-400/50 bg-blue-50/50 text-blue-600"
-                : "border-slate-400/50 bg-slate-50 text-slate-700"
-            }`}
-                            >
-                              {role.roleFor}
-                            </Badge>
-                          </div>
-
-                          {/* TITLE */}
-                          <h4 className="font-bold">
-                            {role.roleFor === "Cast"
-                              ? role.characterName
-                              : role.position}
-                          </h4>
-
-                          {/* CAST DETAILS */}
-                          {role.roleFor === "Cast" && (
-                            <p className="text-xs text-muted-foreground mt-0.5">
-                              {role.role_category} • {role.gender} •{" "}
-                              {role.ageRangeMin}-{role.ageRangeMax} yrs
-                            </p>
-                          )}
-
-                          {/* CREW DETAILS */}
-                          {role.roleFor === "Crew" && (
-                            <p className="text-xs text-muted-foreground mt-0.5">
-                              {role.department} • {role.yearsExperience}
-                              {role.numberOfOpenings &&
-                                role.numberOfOpenings > 1 && (
+                  return (
+                    <Card key={role.id} className="border-2 hover:border-blue-400 transition-colors">
+                      <div className="p-3">
+                        <div className="flex items-start justify-between mb-2">
+                          <div className="flex-1">
+                            <div className="flex items-center gap-2 mb-1">
+                              <Badge
+                                variant={isCast ? "default" : "secondary"}
+                                className={isCast ? "bg-blue-600 text-white" : "bg-slate-600 text-white"}
+                              >
+                                {roleLabel}
+                              </Badge>
+                              <span className="text-xs font-mono text-muted-foreground">#{index + 1}</span>
+                            </div>
+                            <h4 className="font-bold">
+                              {role.title || (isCast ? role.characterName : (role.positionName || role.position))}
+                            </h4>
+                            {isCast && (
+                              <p className="text-xs text-muted-foreground mt-0.5">
+                                {[
+                                  getCategoryName(role.role_category),
+                                  role.gender_name,
+                                  (role.ageRangeMin || role.ageRangeMax)
+                                    ? `${role.ageRangeMin || "?"} - ${role.ageRangeMax || "?"} yrs`
+                                    : null,
+                                ]
+                                  .filter(Boolean)
+                                  .join(" • ")}
+                              </p>
+                            )}
+                            {isCrew && (
+                              <p className="text-xs text-muted-foreground mt-0.5">
+                                {[role.departmentName || role.department, experienceLabel]
+                                  .filter(Boolean)
+                                  .join(" • ")}
+                                {role.numberOfOpenings && role.numberOfOpenings > 1 && (
                                   <span className="ml-1 text-orange-600 font-semibold">
-                                    • {role.numberOfOpenings} Openings
+                                    {" • "}
+                                    {role.numberOfOpenings} Openings
                                   </span>
                                 )}
-                            </p>
-                          )}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+
+                        {role.rateAmount && (
+                          <div className="flex items-center gap-2 mb-2 p-2 bg-green-50 rounded text-xs">
+                            <DollarSign className="w-3 h-3 text-green-600" />
+                            <span className="font-semibold text-green-700">{role.rateAmount}</span>
+                            {role.rateNegotiable && <Badge variant="outline" className="text-xs h-5">Negotiable</Badge>}
+                          </div>
+                        )}
+
+                        <div className="flex gap-2">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => onEdit(role)}
+                            className="flex-1 h-8 text-xs"
+                          >
+                            <Edit className="w-3 h-3 mr-1" />
+                            Edit
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => onDelete(role.id)}
+                            className="h-8 text-destructive hover:text-destructive"
+                            aria-label="Delete role"
+                          >
+                            <Trash2 className="w-3 h-3" />
+                          </Button>
                         </div>
                       </div>
-
-                      {/* RATE */}
-                      {role.rateAmount && (
-                        <div className="flex items-center gap-2 mb-2 p-2 bg-green-50 rounded text-xs">
-                          <DollarSign className="w-3 h-3 text-green-600" />
-                          <span className="font-semibold text-green-700">
-                            {role.rateAmount}
-                          </span>
-
-                          {role.rateNegotiable && (
-                            <Badge variant="outline" className="text-xs h-5">
-                              Negotiable
-                            </Badge>
-                          )}
-                        </div>
-                      )}
-
-                      {/* ACTION BUTTONS */}
-                      <div className="flex gap-2">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => onEdit(role)}
-                          className="flex-1 h-8 text-xs"
-                        >
-                          <Edit className="w-3 h-3 mr-1" />
-                          Edit
-                        </Button>
-
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => onDuplicate(role)}
-                          className="h-8"
-                        >
-                          <Copy className="w-3 h-3" />
-                        </Button>
-
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => onDelete(role.id)}
-                          className="h-8 text-destructive hover:text-destructive"
-                        >
-                          <Trash2 className="w-3 h-3" />
-                        </Button>
-                      </div>
-                    </div>
-                  </Card>
-                ))}
+                    </Card>
+                  );
+                })}
               </div>
             </ScrollArea>
+
+            {pagination && pagination.totalPages > 1 && (
+              <div className="flex items-center justify-between py-2.5 border-t border-b mt-3 text-xs">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => onPageChange(pagination.page - 1)}
+                  disabled={!pagination.hasPrev}
+                  className="h-8 py-1 px-2.5 font-semibold text-slate-700 hover:bg-slate-50 transition"
+                >
+                  Prev
+                </Button>
+                <span className="font-semibold text-slate-500">
+                  Page {pagination.page} of {pagination.totalPages}
+                </span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => onPageChange(pagination.page + 1)}
+                  disabled={!pagination.hasNext}
+                  className="h-8 py-1 px-2.5 font-semibold text-slate-700 hover:bg-slate-50 transition"
+                >
+                  Next
+                </Button>
+              </div>
+            )}
 
             <Separator className="my-4" />
 
             <Button
               onClick={onPublish}
-              className="w-full h-12 bg-green-600 hover:bg-green-700 shadow-md"
-              disabled={roles.length === 0}
+              className="w-full h-12 bg-green-600 hover:bg-green-700 shadow-md text-white"
+              disabled={roles.length === 0 || isPublishing}
             >
               <Send className="w-5 h-5 mr-2" />
-              Publish All {roles.length} {roles.length === 1 ? "Role" : "Roles"}
+              {isPublishing
+                ? "Publishing..."
+                : `Publish All ${roles.length} ${roles.length === 1 ? "Role" : "Roles"}`}
             </Button>
           </>
         )}

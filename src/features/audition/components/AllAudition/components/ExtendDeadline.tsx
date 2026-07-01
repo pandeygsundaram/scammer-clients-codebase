@@ -8,71 +8,58 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useUpdateDeadlineMutation } from "@/features/audition/lib/api/queries";
-import { normalizeAuditionDetailToListItem } from "@/hooks/audition";
+import DatePicker from "@/components/ui/DatePicker";
+import { useQueryClient } from "@tanstack/react-query";
+import toast from "react-hot-toast";
 
 interface ExtendDeadlineProps {
   setDeadline: (val: boolean) => void;
-  setauditionsAll: any;
   auditionId?: string;
 }
 
 export default function ExtendDeadline({
   setDeadline,
-  setauditionsAll,
   auditionId,
 }: ExtendDeadlineProps) {
   const [date, setDate] = useState("");
   const { mutateAsync: updateDeadline, isPending: isLoading } = useUpdateDeadlineMutation();
+  const queryClient = useQueryClient();
 
   async function handleUpdate() {
     if (!date) return;
 
     try {
-      const data = await updateDeadline({ auditionId, date });
-      console.log("DATA", data);
-      function updateAuditionFromDetail(detail: any) {
-        const normalized = normalizeAuditionDetailToListItem(detail);
-        console.log("Hiii");
-
-        setauditionsAll((prev: any) =>
-          prev.map((item: any) =>
-            item.id === normalized.id
-              ? {
-                  ...item, // keep list-only fields
-                  ...normalized, // overwrite normalized fields
-                }
-              : item,
-          ),
-        );
-      }
-      updateAuditionFromDetail(data);
-
-      setDeadline(false); // close modal on success
+      await updateDeadline({ auditionId, date });
+      // The mutation itself only invalidates ["auditions"], but the
+      // list this dialog is opened from reads from ["all-auditions"].
+      // Invalidate here so the row re-fetches its new deadline.
+      queryClient.invalidateQueries({ queryKey: ["all-auditions"] });
+      setDeadline(false);
     } catch (error) {
-      console.error("❌ Deadline update failed", error);
+      console.error("Deadline update failed", error);
+      toast.error("Failed to update deadline.");
     }
   }
 
   return (
     <Dialog open onOpenChange={(open) => !open && setDeadline(false)}>
-      <DialogContent className="sm:max-w-md p-0 overflow-hidden">
+      <DialogContent className="sm:max-w-md p-0">
         {/* Header */}
         <div className="px-6 pt-5 pb-4 border-b border-slate-200">
           <DialogHeader>
             <DialogTitle className="text-lg font-semibold text-slate-900">
               Extend Deadline
             </DialogTitle>
-            <p className="text-sm text-slate-500 mt-1">
+            <p className="text-sm text-slate-500">
               Choose a new date to keep applications open longer.
             </p>
           </DialogHeader>
         </div>
 
         {/* Body */}
-        <div className="px-6 py-5 space-y-5">
+        <div className="px-6 py-2 space-y-5">
           <div className="space-y-2">
             <Label
               htmlFor="deadline"
@@ -81,13 +68,12 @@ export default function ExtendDeadline({
               New deadline
             </Label>
 
-            <Input
-              id="deadline"
-              type="date"
+            <DatePicker
               value={date}
-              min={new Date().toISOString().split("T")[0]}
-              onChange={(e) => setDate(e.target.value)}
-              className="h-10"
+              onChange={(val) => setDate(val)}
+              minDate={new Date().toISOString().split("T")[0]}
+              placeholder="Select date"
+              position="absolute"
             />
 
             <p className="text-xs text-slate-500">
@@ -111,7 +97,7 @@ export default function ExtendDeadline({
             disabled={!date || isLoading}
             className="bg-blue-600 hover:bg-blue-700 min-w-[140px]"
           >
-            {isLoading ? "Updating…" : "Update Deadline"}
+            {isLoading ? "Updating..." : "Update Deadline"}
           </Button>
         </div>
       </DialogContent>

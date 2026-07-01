@@ -1,9 +1,9 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useEffect } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+import { DebouncedInput, DebouncedTextarea } from "@/components/ui/DebouncedForm";
 import {
   Select,
   SelectContent,
@@ -16,54 +16,103 @@ import { FileText, Info } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import apiClient from "@/lib/api-client";
 import {
-  CHARACTER_TYPE_CHOICES,
-  DIALOGUE_AMOUNT_CHOICES,
-} from "./CreateAudition";
-import JuniorArtistsBasic from "./JuniorArtistsBasic";
-import {
   Accordion,
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
 
+// Finding #101: pull magic numbers out of the JSX so they read as intent
+// (max chars, char-count thresholds) instead of drifting constants.
+const NAME_MAX = 250;
+const SCENE_MAX = 150;
+const RELATION_MAX = 150;
+const DESC_MAX = 800;
+const DESC_MIN_GOOD = 300;
+const ARC_MAX = 400;
+const ARC_MIN_GOOD = 300;
+const AGE_MAX = 100;
+// Keys that must not survive into a numeric age input. onKeyDown was
+// only blocking '-' and 'e'; the review flagged '.', '+', 'E' bypasses.
+const BLOCKED_NUMERIC_KEYS = new Set(["-", "+", "e", "E", "."]);
+
+// Finding #70: clamp only when a value is present. Number("") is 0, so
+// clearing the field silently stored 0 (the minimum) - impossible to
+// leave age blank in the UI.
+function clampAge(raw: string): number | "" {
+  if (raw === "") return "";
+  const n = Math.floor(Number(raw));
+  if (!Number.isFinite(n)) return "";
+  return Math.min(AGE_MAX, Math.max(0, n));
+}
+
 export default function CastBasicInfo({
   formData,
   updateField,
   selectedParentId,
   setSelectedParentId,
-  toggleArrayField,
 }: any) {
-  // Queries
   const { data: characterTypes = [] } = useQuery({
-    queryKey: ["role-category"],
+    queryKey: ["role-category", "cast"],
     queryFn: async () => {
-      const { data } = await apiClient.get("/audition-projects/role-category/?paginate=False");
+      const { data } = await apiClient.get("/audition-projects/role-category/?paginate=False&role_type=cast");
       return data.results || [];
     },
+    staleTime: 15 * 60 * 1000,
+  });
+
+  const { data: genderCategories = [] } = useQuery({
+    queryKey: ["gender-categories"],
+    queryFn: async () => {
+      const { data } = await apiClient.get<any>(
+        "/audition-projects/gender-category/?paginate=False",
+      );
+      return data.results || data || [];
+    },
+    staleTime: 15 * 60 * 1000,
   });
 
   const selectedParentRole = characterTypes.find(
     (role: any) => role.id === selectedParentId,
   );
 
-  const JUNIOR_ARTIST_ROLE_CATEGORY_ID = "72bd52ae-5853-4337-ab5f-c65632a38106";
-
-  const isJuniorArtist =
-    formData.roleFor === "Cast" &&
-    formData.role_category === JUNIOR_ARTIST_ROLE_CATEGORY_ID;
-
   useEffect(() => {
-    if (isJuniorArtist) {
-      updateField("gender", "");
-      updateField("ageRangeMin", 0);
-      updateField("ageRangeMax", 0);
-      updateField("characterType", "");
-      updateField("dialogueType", "non_speaking");
-      updateField("relationshipToProtagonist", "");
-      updateField("characterArc", "");
+    if (!formData.role_category) {
+      setSelectedParentId("");
+      return;
     }
-  }, [formData.role_category, isJuniorArtist]);
+    if (formData.role_category && !selectedParentId && characterTypes.length > 0) {
+      const isParent = characterTypes.some((r: any) => r.id === formData.role_category);
+      if (isParent) {
+        setSelectedParentId(formData.role_category);
+      } else {
+        const parent = characterTypes.find((r: any) =>
+          r.children?.some((child: any) => child.id === formData.role_category)
+        );
+        if (parent) setSelectedParentId(parent.id);
+      }
+    }
+  }, [formData.role_category, characterTypes, selectedParentId, setSelectedParentId]);
+
+  const handleAgeKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (BLOCKED_NUMERIC_KEYS.has(e.key)) e.preventDefault();
+  };
+
+  const descLen = formData.characterDescription?.length || 0;
+  const arcLen = formData.characterArc?.length || 0;
+
+  const descCountClass =
+    descLen > DESC_MAX
+      ? "text-red-600"
+      : descLen < DESC_MIN_GOOD
+        ? "text-orange-600"
+        : "text-green-600";
+  const arcCountClass =
+    arcLen > ARC_MAX
+      ? "text-red-600"
+      : arcLen < ARC_MIN_GOOD
+        ? "text-orange-600"
+        : "text-green-600";
 
   return (
     <div className="space-y-6">
@@ -74,15 +123,15 @@ export default function CastBasicInfo({
           <div>
             <p className="font-semibold text-sm">Character Breakdown</p>
             <p className="text-xs text-muted-foreground mt-1">
-              Provide detailed information about the character to attract the
-              right talent
+              Provide detailed information about the character to attract the right talent
             </p>
           </div>
         </div>
       </div>
 
-      {/* Shared fields */}
+      {/* Main fields */}
       <div className="grid grid-cols-2 gap-4">
+        {/* Role Category */}
         <div>
           <Label className="font-semibold">
             Role Category <span className="text-red-500">*</span>
@@ -108,21 +157,22 @@ export default function CastBasicInfo({
           </Select>
         </div>
 
-        {!isJuniorArtist && (
-          <div>
-            <Label className="font-semibold">
-              Character Name / Role Title{" "}
-              <span className="text-red-500">*</span>
-            </Label>
-            <Input
-              className="mt-2"
-              placeholder="e.g., Sarah Mitchell, Lead Detective, Village Elder"
-              value={formData.characterName}
-              onChange={(e) => updateField("characterName", e.target.value)}
-            />
-          </div>
-        )}
+        {/* Character Name */}
+        <div>
+          <Label htmlFor="characterName" className="font-semibold">
+            Character Name / Role Title <span className="text-red-500">*</span>
+          </Label>
+          <DebouncedInput
+            id="characterName"
+            className="mt-2"
+            placeholder="e.g., Sarah Mitchell, Lead Detective, Village Elder"
+            value={formData.characterName || ""}
+            onChange={(val) => updateField("characterName", val)}
+            maxLength={NAME_MAX}
+          />
+        </div>
 
+        {/* Sub Role Category */}
         {selectedParentRole?.children?.length > 0 && (
           <div>
             <Label className="font-semibold">
@@ -146,233 +196,205 @@ export default function CastBasicInfo({
           </div>
         )}
 
-        {/* ACTOR ONLY */}
-        {!isJuniorArtist && (
-          <div>
-            <Label className="font-semibold">
-              Gender <span className="text-red-500">*</span>
-            </Label>
-            <Select
-              value={formData.gender}
-              onValueChange={(v) => updateField("gender", v)}
-            >
-              <SelectTrigger className="mt-2">
-                <SelectValue placeholder="Select gender" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="male">Male</SelectItem>
-                <SelectItem value="female">Female</SelectItem>
-                <SelectItem value="any">Any / Open to All</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-        )}
+        {/* Gender */}
+        <div>
+          <Label className="font-semibold">
+            Gender <span className="text-red-500">*</span>
+          </Label>
+          <Select
+            value={formData.gender}
+            onValueChange={(v) => updateField("gender", v)}
+          >
+            <SelectTrigger className="mt-2">
+              <SelectValue placeholder="Select gender" />
+            </SelectTrigger>
+            <SelectContent>
+              {genderCategories.map((gender: any) => (
+                <SelectItem key={gender.id} value={gender.id}>
+                  {gender.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
 
-        {/* ACTOR ONLY */}
-        {!isJuniorArtist && (
-          <div className="w-full">
-            <Label className="font-semibold flex flex-col items-start">
-              <p>Age Range (Playing Age)</p>
-              {/* <p className="text-xs text-muted-foreground">
-                  The age the actor appears on screen
-                </p> */}
-            </Label>
-            <div className="w-full grid grid-cols-2 gap-2 mt-2">
-              <Input
-                type="number"
-                placeholder="Min"
-                value={formData.ageRangeMin}
-                onChange={(e) => updateField("ageRangeMin", +e.target.value)}
-              />
-              <Input
-                type="number"
-                placeholder="Max"
-                value={formData.ageRangeMax}
-                onChange={(e) => updateField("ageRangeMax", +e.target.value)}
-              />
-            </div>
+        {/* Age Range */}
+        <div className="w-full">
+          <Label className="font-semibold">
+            Age Range (Playing Age) <span className="text-red-500">*</span>
+          </Label>
+          <div className="w-full grid grid-cols-2 gap-2 mt-2">
+            <Input
+              type="number"
+              min={0}
+              max={AGE_MAX}
+              step={1}
+              inputMode="numeric"
+              placeholder="Min"
+              value={formData.ageRangeMin ?? ""}
+              onKeyDown={handleAgeKeyDown}
+              onChange={(e) => updateField("ageRangeMin", clampAge(e.target.value))}
+              aria-label="Minimum age"
+            />
+            <Input
+              type="number"
+              min={0}
+              max={AGE_MAX}
+              step={1}
+              inputMode="numeric"
+              placeholder="Max"
+              value={formData.ageRangeMax ?? ""}
+              onKeyDown={handleAgeKeyDown}
+              onChange={(e) => updateField("ageRangeMax", clampAge(e.target.value))}
+              aria-label="Maximum age"
+            />
           </div>
-        )}
+        </div>
       </div>
-      <Separator />
-      <div>
-        <Label className="font-semibold">Character Description</Label>
 
+      <Separator />
+
+      {/* Character Description */}
+      <div>
+        <Label htmlFor="characterDescription" className="font-semibold">
+          Character Description <span className="text-red-500">*</span>
+        </Label>
         <div className="flex items-center justify-between mt-2">
           <p className="text-xs text-muted-foreground">
             Detailed descriptions attract the right talent
           </p>
-
-          <span
-            className={`text-xs font-medium ${
-              (formData.characterDescription?.length || 0) > 800
-                ? "text-red-600"
-                : (formData.characterDescription?.length || 0) < 300
-                  ? "text-orange-600"
-                  : "text-green-600"
-            }`}
-          >
-            {formData.characterDescription?.length || 0} / 800 characters
+          <span className={`text-xs font-medium ${descCountClass}`}>
+            {descLen} / {DESC_MAX} characters
           </span>
         </div>
-
-        <Textarea
+        <DebouncedTextarea
+          id="characterDescription"
           rows={10}
-          maxLength={800}
+          maxLength={DESC_MAX}
           value={formData.characterDescription}
           placeholder="Detailed character breakdown: Who are they? What's their story? What's their role in the plot? Include personality traits, background, motivations..."
-          onChange={(e) => updateField("characterDescription", e.target.value)}
+          onChange={(val) => updateField("characterDescription", val)}
           className="mt-2 w-full"
         />
       </div>
 
-      {!isJuniorArtist && (
-        <Accordion type="single" collapsible className="w-full mt-6 mb-1">
-          <AccordionItem
-            value="indepth"
-            className="border border-zinc-300 rounded-xl shadow-sm overflow-hidden bg-white transition-all"
-          >
-            <AccordionTrigger className="hover:no-underline px-5 py-4 bg-zinc-50/50 border-b border-zinc-200">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-teal-50 flex items-center justify-center">
-                  <FileText className="w-5 h-5 text-teal-600" />
-                </div>
-                <div className="text-left">
-                  <span className="text-base font-bold text-slate-900 block">
-                    In-depth Role (Character) Info
-                  </span>
-                  <p className="text-[11px] text-zinc-500 font-normal">
-                    Optional details about character arc, relationships, and type
-                  </p>
-                </div>
+      {/* In-depth Character Info */}
+      <Accordion type="single" collapsible className="w-full mt-6 mb-1">
+        <AccordionItem
+          value="indepth"
+          className="border border-zinc-300 rounded-xl shadow-sm overflow-hidden bg-white transition-all"
+        >
+          <AccordionTrigger className="hover:no-underline px-5 py-4 bg-zinc-50/50 border-b border-zinc-200">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-full bg-teal-50 flex items-center justify-center">
+                <FileText className="w-5 h-5 text-teal-600" />
               </div>
-            </AccordionTrigger>
+              <div className="text-left">
+                <span className="text-base font-bold text-slate-900 block">
+                  In-depth Role (Character) Info
+                </span>
+                <p className="text-[11px] text-zinc-500 font-normal">
+                  Optional details about character arc, relationships, and type
+                </p>
+              </div>
+            </div>
+          </AccordionTrigger>
 
-            <AccordionContent className="p-4 pt-6">
-              {/* 🔽 YOUR EXISTING CONTENT – COMPLETELY UNCHANGED 🔽 */}
-              <>
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <Label htmlFor="characterType" className="font-semibold">
-                      Character Type
-                    </Label>
-                    <Select
-                      value={formData.characterType}
-                      onValueChange={(v) => updateField("characterType", v)}
-                    >
-                      <SelectTrigger id="characterType" className="mt-2">
-                        <SelectValue placeholder="Select character type" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {Object.entries(CHARACTER_TYPE_CHOICES).map(
-                          ([key, label]) => (
-                            <SelectItem key={key} value={key}>
-                              {label}
-                            </SelectItem>
-                          ),
-                        )}
-                      </SelectContent>
-                    </Select>
-                  </div>
+          <AccordionContent className="p-5 pt-6 space-y-5">
+            <div className="grid grid-cols-2 gap-4">
+              {/* Character Type */}
+              <div>
+                <Label className="font-semibold">Character Type</Label>
+                <Select
+                  value={formData.characterType || ""}
+                  onValueChange={(v) => updateField("characterType", v)}
+                >
+                  <SelectTrigger className="mt-2">
+                    <SelectValue placeholder="Select character type" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="realistic">Realistic / Natural</SelectItem>
+                    <SelectItem value="comedic">Comedic</SelectItem>
+                    <SelectItem value="dramatic">Dramatic / Intense</SelectItem>
+                    <SelectItem value="action">Action / Physical</SelectItem>
+                    <SelectItem value="romantic">Romantic</SelectItem>
+                    <SelectItem value="villain">Villain / Antagonist</SelectItem>
+                    <SelectItem value="quirky">Quirky / Eccentric</SelectItem>
+                    <SelectItem value="historical">Historical / Period</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
 
-                  <div>
-                    <Label htmlFor="dialogueType" className="font-semibold">
-                      Dialogue Amount
-                    </Label>
-                    <Select
-                      value={formData.dialogueType}
-                      onValueChange={(v) => updateField("dialogueType", v)}
-                    >
-                      <SelectTrigger id="dialogueType" className="mt-2">
-                        <SelectValue placeholder="Select dialogue type" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {Object.entries(DIALOGUE_AMOUNT_CHOICES).map(
-                          ([key, label]) => (
-                            <SelectItem key={key} value={key}>
-                              {label}
-                            </SelectItem>
-                          ),
-                        )}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-                <div className="mt-4">
-                  <Label className="font-semibold">Scenes / Episodes</Label>
-                  <Input
-                    className="mt-2"
-                    placeholder="e.g., 5 scenes, All episodes, 2-3 days"
-                    value={formData.sceneCount}
-                    onChange={(e) => updateField("sceneCount", e.target.value)}
-                  />
-                </div>
-                <div className="mt-4">
-                  <Label className="font-semibold">
-                    Relationship to Main Character
-                  </Label>
-                  <Input
-                    className="mt-2"
-                    placeholder="e.g., Best friend, Mentor, Rival, Love interest, Sibling"
-                    value={formData.relationshipToProtagonist}
-                    onChange={(e) =>
-                      updateField("relationshipToProtagonist", e.target.value)
-                    }
-                  />
-                </div>
+              {/* Dialogue Amount */}
+              <div>
+                <Label className="font-semibold">Dialogue Amount</Label>
+                <Select
+                  value={formData.dialogueType || ""}
+                  onValueChange={(v) => updateField("dialogueType", v)}
+                >
+                  <SelectTrigger className="mt-2">
+                    <SelectValue placeholder="Select dialogue amount" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="heavy">Heavy Dialogue</SelectItem>
+                    <SelectItem value="moderate">Moderate Dialogue</SelectItem>
+                    <SelectItem value="light">Light Dialogue</SelectItem>
+                    <SelectItem value="minimal">Minimal / Few Lines</SelectItem>
+                    <SelectItem value="non_speaking">Non-Speaking Role</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
 
-                <div className="mt-4">
-                  <Label className="font-semibold">
-                    Character Arc / Journey
-                  </Label>
+              {/* Scenes */}
+              <div>
+                <Label htmlFor="sceneCount" className="font-semibold">Scenes</Label>
+                <DebouncedInput
+                  id="sceneCount"
+                  className="mt-2"
+                  placeholder="e.g., 5 Scenes"
+                  value={formData.sceneCount || ""}
+                  onChange={(val) => updateField("sceneCount", val)}
+                  maxLength={SCENE_MAX}
+                />
+              </div>
 
-                  <div className="flex items-center justify-between mt-2">
-                    <p className="text-xs text-muted-foreground">
-                      Describe how the character evolves through the story
-                    </p>
+              {/* Relation to Main Character */}
+              <div>
+                <Label htmlFor="relationshipToProtagonist" className="font-semibold">Relation to Main Character</Label>
+                <DebouncedInput
+                  id="relationshipToProtagonist"
+                  className="mt-2"
+                  placeholder="e.g., Father"
+                  value={formData.relationshipToProtagonist || ""}
+                  onChange={(val) => updateField("relationshipToProtagonist", val)}
+                  maxLength={RELATION_MAX}
+                />
+              </div>
+            </div>
 
-                    <span
-                      className={`text-xs font-medium ${
-                        (formData.characterArc?.length || 0) > 400
-                          ? "text-red-600"
-                          : (formData.characterArc?.length || 0) < 300
-                            ? "text-orange-600"
-                            : "text-green-600"
-                      }`}
-                    >
-                      {formData.characterArc?.length || 0} / 400 characters
-                    </span>
-                  </div>
-
-                  <Textarea
-                    rows={10}
-                    maxLength={400}
-                    className="mt-2 w-full"
-                    value={formData.characterArc}
-                    placeholder="How does this character change throughout the story? What transformation do they undergo?"
-                    onChange={(e) =>
-                      updateField("characterArc", e.target.value)
-                    }
-                  />
-                </div>
-              </>
-            </AccordionContent>
-          </AccordionItem>
-        </Accordion>
-      )}
-
-      {/* JUNIOR ARTIST ONLY */}
-      {isJuniorArtist && (
-        <>
-          <Separator />
-          <JuniorArtistsBasic
-            formData={formData}
-            updateField={updateField}
-            toggleArrayField={toggleArrayField}
-          />
-        </>
-      )}
+            <div>
+              <Label htmlFor="characterArc" className="font-semibold">Character Arc</Label>
+              <div className="flex items-center justify-between mt-2">
+                <p className="text-xs text-muted-foreground">
+                  Describe how the character evolves through the story
+                </p>
+                <span className={`text-xs font-medium ${arcCountClass}`}>
+                  {arcLen} / {ARC_MAX} characters
+                </span>
+              </div>
+              <DebouncedTextarea
+                id="characterArc"
+                rows={5}
+                maxLength={ARC_MAX}
+                className="mt-2 w-full"
+                value={formData.characterArc || ""}
+                placeholder="How does this character change throughout the story? What transformation do they undergo?"
+                onChange={(val) => updateField("characterArc", val)}
+              />
+            </div>
+          </AccordionContent>
+        </AccordionItem>
+      </Accordion>
     </div>
   );
 }
-
