@@ -427,6 +427,7 @@ export function StudioGridCard({
                     className="cursor-pointer gap-2 text-[12px]"
                     disabled={formattedStatus === "Booked"}
                     onClick={() => {
+                      onStatusChange(String(studio.id), "booked");
                       toast.success("Status updated", {
                         description: `"${studioName}" is now Booked`,
                       });
@@ -444,6 +445,7 @@ export function StudioGridCard({
                     className="cursor-pointer gap-2 text-[12px]"
                     disabled={formattedStatus === "Maintenance"}
                     onClick={() => {
+                      onStatusChange(String(studio.id), "maintenance");
                       toast.info("Status updated", {
                         description: `"${studioName}" is now under Maintenance`,
                       });
