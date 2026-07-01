@@ -16,6 +16,9 @@ import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { genId } from "../../config/addStudio";
+import { isBackendUuid } from "../../utils/addStudio";
+import { useState } from "react";
+import toast from "react-hot-toast";
 
 interface LayoutAndEquipmentProps {
   currentTab: string;
@@ -34,6 +37,7 @@ interface LayoutAndEquipmentProps {
   setEditingFieldMap: React.Dispatch<
     React.SetStateAction<Record<string, boolean>>
   >;
+  onDeleteLayout?: (layoutId: string) => Promise<void>;
 }
 
 export const LayoutAndEquipment = ({
@@ -51,17 +55,23 @@ export const LayoutAndEquipment = ({
   editingFieldMap,
   setEquipmentSections,
   setEditingFieldMap,
+  onDeleteLayout,
 }: LayoutAndEquipmentProps) => {
+  const [headerErrorSectionId, setHeaderErrorSectionId] = useState<string | null>(
+    null,
+  );
+
   const addEquipmentSection = () => {
     const sec: DynSection = {
       id: genId(),
-      title: "New Section",
-      subtitle: "Add a description",
+      title: "",
+      subtitle: "",
       fields: [],
       isCollapsed: false,
     };
     setEquipmentSections((prev) => [...prev, sec]);
     setEditingSectionHeader(sec.id);
+    setHeaderErrorSectionId(null);
   };
 
   const toggleCollapseSection = (id: string) =>
@@ -76,8 +86,40 @@ export const LayoutAndEquipment = ({
       prev.map((s) => (s.id === id ? { ...s, ...patch } : s)),
     );
 
-  const deleteEquipmentSection = (id: string) =>
+  const deleteEquipmentSection = async (id: string) => {
+    const section = equipmentSections.find((s) => s.id === id);
+    if (section && onDeleteLayout && isBackendUuid(section.id)) {
+      try {
+        await onDeleteLayout(section.id);
+        setEquipmentSections((prev) => prev.filter((s) => s.id !== id));
+        toast.success("Layout section deleted");
+      } catch {
+        toast.error("Failed to delete layout section");
+      }
+      return;
+    }
+
     setEquipmentSections((prev) => prev.filter((s) => s.id !== id));
+  };
+
+  const confirmSectionHeader = (section: DynSection) => {
+    if (!section.title.trim()) {
+      toast.error("Please enter a section title before saving");
+      setHeaderErrorSectionId(section.id);
+      return;
+    }
+    setHeaderErrorSectionId(null);
+    setEditingSectionHeader(null);
+  };
+
+  const toggleSectionHeaderEdit = (section: DynSection) => {
+    if (editingSectionHeader === section.id) {
+      confirmSectionHeader(section);
+      return;
+    }
+    setHeaderErrorSectionId(null);
+    setEditingSectionHeader(section.id);
+  };
 
   const toggleFieldEdit = (fieldId: string) =>
     setEditingFieldMap((prev) => ({ ...prev, [fieldId]: !prev[fieldId] }));
@@ -221,11 +263,18 @@ export const LayoutAndEquipment = ({
                       <div className="flex-1 space-y-1.5">
                         <Input
                           value={section.title}
-                          onChange={(e) =>
-                            updateSection(section.id, { title: e.target.value })
-                          }
+                          onChange={(e) => {
+                            updateSection(section.id, { title: e.target.value });
+                            if (headerErrorSectionId === section.id) {
+                              setHeaderErrorSectionId(null);
+                            }
+                          }}
                           placeholder="Section title"
-                          className="h-8 text-[13px] font-semibold focus-visible:ring-[#007FFF]"
+                          className={cn(
+                            "h-8 text-[13px] font-semibold focus-visible:ring-[#007FFF]",
+                            headerErrorSectionId === section.id &&
+                              "border-red-500 focus-visible:ring-red-500",
+                          )}
                         />
                         <Input
                           value={section.subtitle}
@@ -258,11 +307,7 @@ export const LayoutAndEquipment = ({
                       </Badge>
                       <button
                         type="button"
-                        onClick={() =>
-                          setEditingSectionHeader(
-                            isHeaderEditing ? null : section.id,
-                          )
-                        }
+                        onClick={() => toggleSectionHeaderEdit(section)}
                         className={cn(
                           "flex h-7 w-7 items-center justify-center rounded-md transition-colors",
                           isHeaderEditing

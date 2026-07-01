@@ -18,6 +18,12 @@ import {
   ServicePricing,
 } from "@/features/rental/studio/types/addStudio";
 import { Dispatch, SetStateAction } from "react";
+import {
+  formatMoneyAmount,
+  getDeliverableBundlePricing,
+  parseDiscountPercent,
+  parseMoneyAmount,
+} from "@/features/rental/studio/utils/deliverablePricing";
 
 interface DeliverablesAndAddOnsProps {
   svc: { key: string; label: string; description: string };
@@ -30,6 +36,8 @@ export const DeliverablesAndAddOnsMix = ({
   format,
   setServices,
 }: DeliverablesAndAddOnsProps) => {
+  const bundleDiscount = parseDiscountPercent(format.fullPackageDiscount);
+
   const addMixDeliverable = (serviceKey: string, formatId: string) => {
     setServices((prev) => ({
       ...prev,
@@ -116,13 +124,11 @@ export const DeliverablesAndAddOnsMix = ({
               <p className="text-[14px] font-semibold text-zinc-900">
                 Deliverables & Add-ons
               </p>
-              {format.fullPackageDiscount &&
-              Number(format.fullPackageDiscount) > 0 ? (
+              {bundleDiscount > 0 ? (
                 <span className="inline-flex items-center rounded-md bg-emerald-50 px-2 py-1 text-[10px] font-bold text-emerald-700 ring-1 ring-inset ring-emerald-600/20">
-                  {format.fullPackageDiscount}% BUNDLE SAVE
+                  {bundleDiscount}% BUNDLE SAVE
                 </span>
-              ) : format.fullPackagePrice &&
-                Number(format.fullPackagePrice) > 0 ? (
+              ) : parseMoneyAmount(format.fullPackagePrice) > 0 ? (
                 <span className="inline-flex items-center rounded-md bg-zinc-100 px-2 py-1 text-[10px] font-medium text-zinc-500 border border-zinc-200">
                   NO BUNDLE DISCOUNT
                 </span>
@@ -143,8 +149,7 @@ export const DeliverablesAndAddOnsMix = ({
         </Button>
       </div>
 
-      {format.fullPackageDiscount &&
-      Number(format.fullPackageDiscount) > 0 ? (
+      {bundleDiscount > 0 ? (
         <div className="mb-4 rounded-lg bg-emerald-50/50 border border-emerald-100 px-3 py-2.5 flex items-start gap-2.5">
           <div className="mt-0.5 h-4 w-4 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
             <Percent className="h-2.5 w-2.5" />
@@ -154,12 +159,12 @@ export const DeliverablesAndAddOnsMix = ({
               Bundle Discount Active
             </p>
             <p className="text-[11px] text-emerald-600 mt-0.5 leading-relaxed">
-              A {format.fullPackageDiscount}% discount from the Full Movie
-              Package is automatically applied to all add-on prices below.
+              A {bundleDiscount}% discount from the Full Movie Package is
+              automatically applied to all add-on prices below.
             </p>
           </div>
         </div>
-      ) : format.fullPackagePrice && Number(format.fullPackagePrice) > 0 ? (
+      ) : parseMoneyAmount(format.fullPackagePrice) > 0 ? (
         <div className="mb-4 rounded-lg bg-blue-50/50 border border-blue-100 px-3 py-2.5 flex items-start gap-2.5">
           <div className="mt-0.5 h-4 w-4 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center shrink-0">
             <Info className="h-2.5 w-2.5" />
@@ -185,7 +190,13 @@ export const DeliverablesAndAddOnsMix = ({
         </div>
       ) : (
         <div className="space-y-3">
-          {format.deliverables.map((del) => (
+          {format.deliverables.map((del) => {
+            const bundlePricing = getDeliverableBundlePricing(
+              del.price,
+              format.fullPackageDiscount,
+            );
+
+            return (
             <div
               key={del.id}
               className="rounded-xl border border-zinc-200 bg-white p-4"
@@ -284,35 +295,24 @@ export const DeliverablesAndAddOnsMix = ({
                     </p>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
-                    {format.fullPackageDiscount &&
-                    Number(format.fullPackageDiscount) > 0 ? (
+                    {bundleDiscount > 0 ? (
                       <div className="flex flex-col items-end gap-0.5">
                         <div className="flex items-center gap-1.5">
                           <span className="text-[12px] text-zinc-400 line-through">
-                            ₹{del.price || "0"}
+                            ₹{formatMoneyAmount(bundlePricing.original)}
                           </span>
                           <ArrowRight className="h-3 w-3 text-zinc-300" />
                           <span className="text-[13px] font-bold text-zinc-900">
-                            ₹
-                            {Math.round(
-                              Number(del.price || 0) *
-                                (1 -
-                                  Number(format.fullPackageDiscount || 0) /
-                                    100),
-                            ).toLocaleString()}
+                            ₹{formatMoneyAmount(bundlePricing.discounted)}
                           </span>
                         </div>
                         <span className="text-[10px] font-medium text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded-md border border-emerald-100">
-                          Save ₹
-                          {Math.round(
-                            Number(del.price || 0) *
-                              (Number(format.fullPackageDiscount || 0) / 100),
-                          ).toLocaleString()}
+                          Save ₹{formatMoneyAmount(bundlePricing.savings)}
                         </span>
                       </div>
                     ) : (
                       <span className="inline-flex items-center rounded-full bg-green-50 px-2 py-0.5 text-[11px] font-medium text-green-700 ring-1 ring-inset ring-green-600/20">
-                        ₹{del.price || "0"}
+                        ₹{formatMoneyAmount(del.price)}
                       </span>
                     )}
                     <Button
@@ -339,7 +339,8 @@ export const DeliverablesAndAddOnsMix = ({
                 </div>
               )}
             </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>

@@ -4,6 +4,7 @@ import { Check } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
+import { getDeliverableBundlePricing } from "@/features/rental/studio/utils/deliverablePricing";
 
 export type DeliverableMasteringItem = {
   key: string;
@@ -33,13 +34,15 @@ export function DeliverablesMasteringList({
 }: DeliverablesMasteringListProps) {
   if (deliverables.length === 0) return null;
 
+  const hasActiveDiscount = applyDiscount && discountPercent > 0;
+
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between px-1">
         <Label className="text-[11px] font-black uppercase tracking-widest text-zinc-900">
           Deliverables &amp; Mastering
         </Label>
-        {applyDiscount && discountPercent > 0 && (
+        {hasActiveDiscount && (
           <Badge
             variant="secondary"
             className="h-5 border-none bg-emerald-100 px-2 text-[10px] font-bold tracking-tight text-emerald-700 hover:bg-emerald-100"
@@ -53,10 +56,11 @@ export function DeliverablesMasteringList({
         {deliverables.map((item) => {
           const isSelected = selectedKeys.includes(item.key);
           const hasDescription = Boolean(item.description?.trim());
-          const originalPrice = item.price;
-          const discountedPrice = applyDiscount
-            ? Math.ceil(originalPrice * (1 - discountPercent / 100))
-            : originalPrice;
+          const { original, discounted } = getDeliverableBundlePricing(
+            item.price,
+            hasActiveDiscount ? discountPercent : 0,
+          );
+          const showDiscount = hasActiveDiscount && discounted < original;
 
           return (
             <button
@@ -111,20 +115,20 @@ export function DeliverablesMasteringList({
                 </div>
               </div>
 
-              {originalPrice > 0 && (
+              {original > 0 && (
                 <div className="shrink-0 pl-4 text-right">
-                  {applyDiscount ? (
+                  {showDiscount ? (
                     <div className="flex flex-col items-end leading-none">
                       <span className="mb-0.5 text-[10px] font-medium text-zinc-400 line-through">
-                        ₹{formatInr(originalPrice)}
+                        ₹{formatInr(original)}
                       </span>
                       <span className="text-sm font-black text-emerald-600">
-                        +₹{formatInr(discountedPrice)}
+                        +₹{formatInr(discounted)}
                       </span>
                     </div>
                   ) : (
                     <span className="text-sm font-bold text-zinc-900">
-                      +₹{formatInr(originalPrice)}
+                      +₹{formatInr(original)}
                     </span>
                   )}
                 </div>

@@ -63,6 +63,7 @@ import {
   parseMixBillingMode,
   resolveServiceDeliverables,
 } from "@/lib/rental/mixMastering";
+import { resolveBundleDiscountPercent } from "@/features/rental/studio/utils/deliverablePricing";
 
 interface SimplifiedBookingBudgetProps {
   serviceType: string;
@@ -96,9 +97,7 @@ interface SimplifiedBookingBudgetProps {
     }>
   >;
   fullSuiteMixType: string;
-  setFullSuiteMixType: React.Dispatch<
-    React.SetStateAction<"5.1" | "7.1" | "atmos">
-  >;
+  setFullSuiteMixType: React.Dispatch<React.SetStateAction<string>>;
   billingMode: string;
   setBillingMode: React.Dispatch<React.SetStateAction<string>>;
   quantity: number;
@@ -387,9 +386,12 @@ export const SimplifiedBookingBudget = ({
                   let discountPercent = 0;
                   if (financials.applyDiscount) {
                     if (financials.isFullSuite) {
-                      discountPercent = selectedServiceRate?.bundle_discount ? Number(selectedServiceRate.bundle_discount) : 50;
+                      discountPercent = resolveBundleDiscountPercent(
+                        selectedServiceRate?.bundle_discount,
+                        0,
+                      );
                     } else {
-                      let percent: number | undefined;
+                      let percent: unknown;
                       if (serviceType === "mix_mastering") {
                         const mixBilling = parseMixBillingMode(billingMode);
                         if (mixBilling?.variantCode) {
@@ -403,7 +405,7 @@ export const SimplifiedBookingBudget = ({
                       if (percent === undefined) {
                         percent = selectedServiceRate?.bundle_discount;
                       }
-                      discountPercent = percent ? Number(percent) : 30;
+                      discountPercent = resolveBundleDiscountPercent(percent, 0);
                     }
                   }
 
@@ -446,7 +448,7 @@ export const SimplifiedBookingBudget = ({
               const outputs =
                 details.pricing.service_outputs?.[serviceType] ??
                 details.pricing.outputs;
-              const mockDiscountPercent = financials.isFullSuite ? 50 : 30;
+              const mockDiscountPercent = 0;
               const descriptions: Record<string, string> = {
                 raw_mono_wav:
                   "Single WAV file (mono per character) - Session file",
@@ -570,7 +572,7 @@ export const SimplifiedBookingBudget = ({
                   id="tds"
                   checked={applyTDS}
                   onCheckedChange={setApplyTDS}
-                  className="scale-75 origin-left"
+                  className="scale-75 origin-left bg-[#CCCED4]"
                 />
               </div>
               {applyTDS && (

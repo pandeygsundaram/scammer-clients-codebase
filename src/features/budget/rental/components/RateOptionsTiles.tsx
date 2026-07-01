@@ -18,7 +18,11 @@ import { cn } from "@/lib/utils";
 import { DateRange } from "react-day-picker";
 import { SetStateAction, useMemo } from "react";
 import { countBookingDays, DEFAULT_REEL_DISCOUNT_TIERS, normalizeRateDiscounts } from "../utils";
-import { findServiceRate, getStudioDisplayServiceRates } from "@/lib/rental/serviceRates";
+import {
+  findServiceRate,
+  getStudioDisplayServiceRates,
+  isFullSuiteServiceType,
+} from "@/lib/rental/serviceRates";
 import {
   buildMixBillingMode,
   filterMixVariantDisplayRates,
@@ -31,17 +35,18 @@ import {
   resolveVariantName,
 } from "@/lib/rental/mixMastering";
 import {
+  getAvailableFullSuiteMixOptions,
   getDubbingSuiteHours,
   getDubbingSuitePrice,
   getDiColourSuitePrice,
-  getFullSuiteMixingRateRow,
+  getFullSuiteMixLabel,
   getFullSuiteMixMaxMinutes,
   getFullSuiteMixPrice,
   getOfflineEditingSuitePrice,
   getSongRecordingCount,
   getSongRecordingPrice,
   getSoundDesignSuitePrice,
-  type FullSuiteMixType,
+  isFullSuiteComponentActive,
 } from "@/lib/rental/fullSuiteBundle";
 
 type RateOptionsTilesProps = {
@@ -73,9 +78,7 @@ type RateOptionsTilesProps = {
     }>
   >;
   fullSuiteMixType: string;
-  setFullSuiteMixType: React.Dispatch<
-    React.SetStateAction<"5.1" | "7.1" | "atmos">
-  >;
+  setFullSuiteMixType: React.Dispatch<React.SetStateAction<string>>;
   billingMode: string;
   setBillingMode: React.Dispatch<React.SetStateAction<string>>;
   quantity: number;
@@ -159,27 +162,20 @@ export const RateOptionsTiles = ({
   );
 
   const fullSuiteMixOptions = useMemo(() => {
-    const all = [
-      { id: "5.1" as const, label: "5.1 Surround" },
-      { id: "7.1" as const, label: "7.1 Surround" },
-      { id: "atmos" as const, label: "Dolby Atmos" },
-    ];
+    if (!hasDynamicRates || !isFullSuiteServiceType(serviceType)) {
+      return [
+        { id: "5.1", label: "5.1 Surround" },
+        { id: "7.1", label: "7.1 Surround" },
+        { id: "atmos", label: "Dolby Atmos" },
+      ];
+    }
 
-    if (!hasDynamicRates || serviceType !== "full_suite") return all;
-
-    const mixingRow = getFullSuiteMixingRateRow(serviceRates);
-    if (!mixingRow?.variant?.length) return all;
-
-    const filtered = all.filter((type) => {
-      const variantCode = MIX_FORMAT_ID_TO_VARIANT_CODE[type.id];
-      return mixingRow.variant.some(
-        (entry: { variant?: { code?: string }; code?: string }) =>
-          resolveVariantCode(entry) === variantCode,
-      );
-    });
-
-    return filtered.length > 0 ? filtered : all;
+    return getAvailableFullSuiteMixOptions(serviceRates);
   }, [hasDynamicRates, serviceType, serviceRates]);
+
+  const selectedFullSuiteMix = fullSuiteMixOptions.find(
+    (option) => option.id === fullSuiteMixType,
+  );
 
   const getQuantityInputLabel = (unit: string) => {
     if (unit === "hour") return "Hours";
@@ -189,10 +185,15 @@ export const RateOptionsTiles = ({
     return "Qty";
   };
 
+  const formatRateUnit = (unit?: string, isFixed?: boolean) => {
+    if (isFixed || !unit) return "fixed";
+    return `/ ${unit}`;
+  };
+
   return (
     <div className="space-y-2">
       <Label className="text-xs font-bold text-zinc-900 uppercase tracking-widest flex items-baseline gap-1.5">
-        {serviceType === "full_suite" ? (
+        {isFullSuiteServiceType(serviceType) ? (
           "Configure Package"
         ) : (
           <>
@@ -207,61 +208,68 @@ export const RateOptionsTiles = ({
       </Label>
       <div className="grid grid-cols-1 gap-2">
         {/* DYNAMIC RATES LOGIC */}
-        {hasDynamicRates && serviceType === "full_suite" && (
+        {hasDynamicRates && isFullSuiteServiceType(serviceType) && (
           <div className="space-y-2">
             {isAudio ? (
               <>
-                <BundleOption
-                  label="Dubbing Suite"
-                  sub={`Complete Package (${getDubbingSuiteHours(serviceRates)} Hrs)`}
-                  price={getDubbingSuitePrice(serviceRates)}
-                  checked={bundleItems.dubbing}
-                  onCheckedChange={(c: boolean) =>
-                    setBundleItems((prev) => ({ ...prev, dubbing: c }))
-                  }
-                />
-                <BundleOption
-                  label="Song Recording"
-                  sub={`Album Package (${getSongRecordingCount(serviceRates)} Songs)`}
-                  price={getSongRecordingPrice(serviceRates)}
-                  checked={bundleItems.songs}
-                  onCheckedChange={(c: boolean) =>
-                    setBundleItems((prev) => ({ ...prev, songs: c }))
-                  }
-                />
-                <BundleOption
-                  label="Sound Design (SFX)"
-                  sub="Feature Length Package"
-                  price={getSoundDesignSuitePrice(serviceRates)}
-                  checked={bundleItems.sfx}
-                  onCheckedChange={(c: boolean) =>
-                    setBundleItems((prev) => ({ ...prev, sfx: c }))
-                  }
-                />
-                <BundleOption
-                  label="Mixing & Mastering"
-                  sub={
-                    (fullSuiteMixType === "5.1"
-                      ? "5.1 Surround"
-                      : fullSuiteMixType === "7.1"
-                        ? "7.1 Surround"
-                        : "Dolby Atmos") +
-                    (getFullSuiteMixMaxMinutes(
-                      serviceRates,
-                      fullSuiteMixType as FullSuiteMixType,
-                    )
-                      ? ` (Up to ${getFullSuiteMixMaxMinutes(serviceRates, fullSuiteMixType as FullSuiteMixType)} mins)`
-                      : " Package")
-                  }
-                  price={getFullSuiteMixPrice(
-                    serviceRates,
-                    fullSuiteMixType as FullSuiteMixType,
-                  )}
-                  checked={bundleItems.mixing}
-                  onCheckedChange={(c: boolean) =>
-                    setBundleItems((prev) => ({ ...prev, mixing: c }))
-                  }
-                />
+                {isFullSuiteComponentActive(serviceRates, "dubbing") && (
+                  <BundleOption
+                    label="Dubbing Suite"
+                    sub={
+                      getDubbingSuiteHours(serviceRates)
+                        ? `Complete Package (${getDubbingSuiteHours(serviceRates)} Hrs)`
+                        : "Complete Package"
+                    }
+                    price={getDubbingSuitePrice(serviceRates)}
+                    checked={bundleItems.dubbing}
+                    onCheckedChange={(c: boolean) =>
+                      setBundleItems((prev) => ({ ...prev, dubbing: c }))
+                    }
+                  />
+                )}
+                {isFullSuiteComponentActive(serviceRates, "songs") && (
+                  <BundleOption
+                    label="Song Recording"
+                    sub={
+                      getSongRecordingCount(serviceRates)
+                        ? `Album Package (${getSongRecordingCount(serviceRates)} Songs)`
+                        : "Album Package"
+                    }
+                    price={getSongRecordingPrice(serviceRates)}
+                    checked={bundleItems.songs}
+                    onCheckedChange={(c: boolean) =>
+                      setBundleItems((prev) => ({ ...prev, songs: c }))
+                    }
+                  />
+                )}
+                {isFullSuiteComponentActive(serviceRates, "sfx") && (
+                  <BundleOption
+                    label="Sound Design (SFX)"
+                    sub="Feature Length Package"
+                    price={getSoundDesignSuitePrice(serviceRates)}
+                    checked={bundleItems.sfx}
+                    onCheckedChange={(c: boolean) =>
+                      setBundleItems((prev) => ({ ...prev, sfx: c }))
+                    }
+                  />
+                )}
+                {isFullSuiteComponentActive(serviceRates, "mixing") && (
+                  <BundleOption
+                    label="Mixing & Mastering"
+                    sub={
+                      (selectedFullSuiteMix?.label ||
+                        getFullSuiteMixLabel(serviceRates, fullSuiteMixType)) +
+                      (getFullSuiteMixMaxMinutes(serviceRates, fullSuiteMixType)
+                        ? ` (Up to ${getFullSuiteMixMaxMinutes(serviceRates, fullSuiteMixType)} mins)`
+                        : " Package")
+                    }
+                    price={getFullSuiteMixPrice(serviceRates, fullSuiteMixType)}
+                    checked={bundleItems.mixing}
+                    onCheckedChange={(c: boolean) =>
+                      setBundleItems((prev) => ({ ...prev, mixing: c }))
+                    }
+                  />
+                )}
                 {bundleItems.mixing && fullSuiteMixOptions.length > 0 && (
                   <div className="pl-9 flex gap-2 mt-1 mb-2 flex-wrap">
                     {fullSuiteMixOptions.map((type) => (
@@ -283,24 +291,28 @@ export const RateOptionsTiles = ({
               </>
             ) : isPost ? (
               <>
-                <BundleOption
-                  label="Offline Editing"
-                  sub="Complete Feature Package"
-                  price={getOfflineEditingSuitePrice(serviceRates)}
-                  checked={bundleItems.editing}
-                  onCheckedChange={(c: boolean) =>
-                    setBundleItems((prev) => ({ ...prev, editing: c }))
-                  }
-                />
-                <BundleOption
-                  label="DI & Colour Grading"
-                  sub="Complete Feature Package"
-                  price={getDiColourSuitePrice(serviceRates)}
-                  checked={bundleItems.di}
-                  onCheckedChange={(c: boolean) =>
-                    setBundleItems((prev) => ({ ...prev, di: c }))
-                  }
-                />
+                {isFullSuiteComponentActive(serviceRates, "editing") && (
+                  <BundleOption
+                    label="Offline Editing"
+                    sub="Complete Feature Package"
+                    price={getOfflineEditingSuitePrice(serviceRates)}
+                    checked={bundleItems.editing}
+                    onCheckedChange={(c: boolean) =>
+                      setBundleItems((prev) => ({ ...prev, editing: c }))
+                    }
+                  />
+                )}
+                {isFullSuiteComponentActive(serviceRates, "di") && (
+                  <BundleOption
+                    label="DI & Colour Grading"
+                    sub="Complete Feature Package"
+                    price={getDiColourSuitePrice(serviceRates)}
+                    checked={bundleItems.di}
+                    onCheckedChange={(c: boolean) =>
+                      setBundleItems((prev) => ({ ...prev, di: c }))
+                    }
+                  />
+                )}
               </>
             ) : null}
           </div>
@@ -389,7 +401,7 @@ export const RateOptionsTiles = ({
                               id={billingId}
                               label={rate.rate_type?.name || rateCode}
                               price={price}
-                              unit={isFixed ? "fixed" : `/ ${unit}`}
+                              unit={formatRateUnit(unit, isFixed)}
                               selected={billingMode}
                               onSelect={setBillingMode}
                               showInput={isQuantifiable}
@@ -454,7 +466,7 @@ export const RateOptionsTiles = ({
         )}
 
         {hasDynamicRates &&
-          serviceType !== "full_suite" &&
+          !isFullSuiteServiceType(serviceType) &&
           !hasMixVariantRates &&
           (() => {
           // Deduplicate rates by rate_type?.code, preferring the one with discounts
@@ -502,7 +514,7 @@ export const RateOptionsTiles = ({
                   id={rateCode}
                   label={rateName}
                   price={price}
-                  unit={isFixed ? "fixed" : `/ ${unit}`}
+                  unit={formatRateUnit(unit, isFixed)}
                   selected={billingMode}
                   onSelect={setBillingMode}
                   showInput={isQuantifiable}
@@ -734,11 +746,11 @@ export const RateOptionsTiles = ({
         {!hasDynamicRates && (
           <>
             {/* Full Suite Logic */}
-            {isAudio && serviceType === "full_suite" && (
+            {isAudio && isFullSuiteServiceType(serviceType) && (
           <div className="space-y-2">
             <BundleOption
               label="Dubbing Suite"
-              sub="Complete Package (200 Hrs / 25 Days)"
+              sub="Complete Package"
               price={details.pricing.dubbing_movie_pkg}
               checked={bundleItems.dubbing}
               onCheckedChange={(c: boolean) =>
@@ -747,8 +759,8 @@ export const RateOptionsTiles = ({
             />
             <BundleOption
               label="Song Recording"
-              sub="Album Package (5 Songs)"
-              price={150000}
+              sub="Album Package"
+              price={0}
               checked={bundleItems.songs}
               onCheckedChange={(c: boolean) =>
                 setBundleItems((prev) => ({ ...prev, songs: c }))
@@ -756,7 +768,7 @@ export const RateOptionsTiles = ({
             />
             <BundleOption
               label="Sound Design (SFX)"
-              sub="Feature Length (Up to 150 mins)"
+              sub="Feature Length Package"
               price={details.pricing.sfx_movie}
               checked={bundleItems.sfx}
               onCheckedChange={(c: boolean) =>
@@ -770,7 +782,7 @@ export const RateOptionsTiles = ({
                   ? "5.1 Surround"
                   : fullSuiteMixType === "7.1"
                     ? "7.1 Surround"
-                    : "Dolby Atmos") + " (Up to 150 mins)"
+                    : "Dolby Atmos") + " Package"
               }
               price={
                 fullSuiteMixType === "5.1"
@@ -1362,11 +1374,11 @@ export const RateOptionsTiles = ({
         )}
 
         {/* Post Production Logic */}
-        {isPost && serviceType === "full_suite" && (
+        {isPost && isFullSuiteServiceType(serviceType) && (
           <div className="space-y-2">
             <BundleOption
               label="Offline Editing"
-              sub="Full Feature Edit (480 Hrs / 60 Days)"
+              sub="Full Feature Edit Package"
               price={details.pricing.edit_movie}
               checked={bundleItems.editing}
               onCheckedChange={(c: boolean) =>
@@ -1375,7 +1387,7 @@ export const RateOptionsTiles = ({
             />
             <BundleOption
               label="DI & Color Grading"
-              sub="Theatrical Grade (200 Hrs / 25 Days)"
+              sub="Theatrical Grade Package"
               price={details.pricing.di_movie}
               checked={bundleItems.di}
               onCheckedChange={(c: boolean) =>

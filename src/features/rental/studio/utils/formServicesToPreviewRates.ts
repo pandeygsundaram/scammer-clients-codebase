@@ -2,14 +2,18 @@ import {
   resolveMixFormatVariantCode,
   resolveVariantCode,
 } from "@/lib/rental/mixMastering";
+import { parseMoneyAmount } from "@/features/rental/studio/utils/deliverablePricing";
+import { normalizeFormServiceKey } from "@/lib/rental/serviceRates";
 import { serviceConfig } from "../config/addStudio";
 import {
   DeliverableItem,
   DynamicFieldConfig,
+  DynamicNestedVariant,
   DynamicSuiteSection,
   ServicePricing,
   StudioType,
 } from "../types/addStudio";
+import { resolveServiceByFormKey } from "./addStudio";
 
 const RATE_TYPE_BY_UNIT: Record<
   string,
@@ -18,7 +22,7 @@ const RATE_TYPE_BY_UNIT: Record<
   hour: { code: "hourly_rate", name: "Hourly Rate" },
   day: { code: "day_shift", name: "Day Shift" },
   minute: { code: "per_minute", name: "Per Minute" },
-  reel: { code: "per_reel", name: "Per Reel (<20MIN)" },
+  reel: { code: "per_reel", name: "Per Reel (MAX 20 MIN)" },
   movie: { code: "movie_pkg", name: "Full Movie Package", is_fixed: true },
 };
 
@@ -90,7 +94,7 @@ function buildStandardServiceRate(
   studioType: StudioType,
 ) {
   const rates = [];
-  const serviceCode = formKey;
+  const serviceCode = normalizeFormServiceKey(formKey) || formKey;
 
   if (service.rateType === "minute_reel") {
     const minuteRate = buildRateEntry(
@@ -178,7 +182,11 @@ function buildMixMasterServiceRate(
         pricing,
         full_movie_price: format.fullPackagePrice || undefined,
         full_movie_hour: format.fullPackageMaxDuration || undefined,
-        bundle_discount: format.fullPackageDiscount ? Number(format.fullPackageDiscount) : undefined,
+        bundle_discount:
+          format.fullPackageDiscount != null &&
+          String(format.fullPackageDiscount).trim() !== ""
+            ? Number(format.fullPackageDiscount)
+            : undefined,
         service_deliverable: buildDeliverables(format.deliverables),
       };
     })
@@ -203,22 +211,30 @@ function mergeMixVariants(existingVariants: any[], patchVariants: any[]) {
     );
     if (!patchVariant) return existingVariant;
 
-    const existingHasRatePricing =
-      Array.isArray(existingVariant.pricing) &&
-      existingVariant.pricing.some(
-        (entry: any) =>
-          entry?.price &&
-          !String(entry?.rate_type?.code || "").includes("movie"),
-      );
-
     return {
       ...existingVariant,
-      full_movie_price: existingHasRatePricing
-        ? existingVariant.full_movie_price
-        : patchVariant.full_movie_price || existingVariant.full_movie_price,
-      full_movie_hour: existingHasRatePricing
-        ? existingVariant.full_movie_hour
-        : patchVariant.full_movie_hour || existingVariant.full_movie_hour,
+      ...patchVariant,
+      variant: patchVariant.variant || existingVariant.variant,
+      allocated_value:
+        patchVariant.allocated_value ??
+        patchVariant.price ??
+        existingVariant.allocated_value,
+      price:
+        patchVariant.price ??
+        patchVariant.allocated_value ??
+        existingVariant.price,
+      full_movie_price:
+        patchVariant.full_movie_price ??
+        patchVariant.allocated_value ??
+        existingVariant.full_movie_price,
+      full_movie_hour:
+        patchVariant.full_movie_hour ?? existingVariant.full_movie_hour,
+      bundle_discount:
+        patchVariant.bundle_discount ?? existingVariant.bundle_discount,
+      meta_data: {
+        ...(existingVariant.meta_data || {}),
+        ...(patchVariant.meta_data || {}),
+      },
     };
   });
 
@@ -321,7 +337,14 @@ function resolveSuiteSectionServiceCode(
   if (/sound|sfx|design/.test(code) || /sound/.test(name)) return "sound_design";
   if (/mix|master/.test(code) || /mix|master/.test(name)) return "mix_mastering";
   if (/offline|edit/.test(code) || /offline|edit/.test(name)) return "editing";
-  if (/di|color|colour|grad/.test(code) || /di|color|colour|grad/.test(name)) {
+  if (
+    (/color|colour|colourist|grad/.test(code) || /color|colour|colourist|grad/.test(name)) &&
+    !/offline/.test(code) &&
+    !/offline/.test(name)
+  ) {
+    return "di_colourist";
+  }
+  if (/\bdi\b|di&|di_/.test(code) || /\bdi\b|di&/.test(name)) {
     return "di_colourist";
   }
   return null;
@@ -346,6 +369,98 @@ function suiteServiceLabel(
   );
 }
 
+function buildMetaDataFromFields(
+  fieldConfigs: DynamicFieldConfig[],
+  fields: Record<string, string>,
+): Record<string, string> {
+  const meta: Record<string, string> = {};
+  for (const config of fieldConfigs) {
+    const value = fields[config.name];
+    if (value != null && String(value).trim()) {
+      meta[config.label] = String(value);
+    }
+  }
+  return meta;
+}
+
+function buildPreviewNestedMixVariant(variant: DynamicNestedVariant) {
+  const allocatedAmount = parseMoneyAmount(variant.allocatedValue);
+  const maxDuration = getFieldMetaValue(
+    variant.fieldConfigs ?? [],
+    variant.fields ?? {},
+    /duration/,
+    /max/,
+  );
+  const metaData = buildMetaDataFromFields(
+    variant.fieldConfigs ?? [],
+    variant.fields ?? {},
+  );
+
+  if (allocatedAmount <= 0 && !maxDuration && Object.keys(metaData).length === 0) {
+    return null;
+  }
+
+  const allocated =
+    allocatedAmount > 0 ? String(allocatedAmount) : undefined;
+
+  return {
+    variant: {
+      id: variant.id,
+      code: resolveMixFormatVariantCode(variant),
+      name: variant.name,
+    },
+    allocated_value: allocated,
+    price: allocated,
+    full_movie_price: allocated,
+    full_movie_hour: maxDuration || undefined,
+    meta_data: metaData,
+  };
+}
+
+/** Mirror API `full_suite.rates[]` rows from dynamic suite sections (producer shape). */
+function buildFullSuiteRatesFromSections(
+  service: ServicePricing,
+): any[] {
+  const rows: any[] = [];
+
+  for (const section of service.suiteSections ?? []) {
+    if (!section.enabled || !section.rateTypeId) continue;
+
+    const allocatedAmount = parseMoneyAmount(section.allocatedValue);
+    const nestedVariants = (section.nestedVariants ?? [])
+      .filter((variant) => variant.enabled)
+      .map(buildPreviewNestedMixVariant)
+      .filter(Boolean);
+
+    const metaData = buildMetaDataFromFields(
+      section.fieldConfigs ?? [],
+      section.fields ?? {},
+    );
+
+    if (allocatedAmount <= 0 && nestedVariants.length === 0) {
+      continue;
+    }
+
+    const allocated =
+      allocatedAmount > 0 ? String(allocatedAmount) : undefined;
+
+    rows.push({
+      rate_type: {
+        id: section.rateTypeId,
+        code: section.code,
+        name: section.name,
+        is_fixed: true,
+      },
+      allocated_value: allocated,
+      price: allocated,
+      meta_data: metaData,
+      ...(nestedVariants.length > 0 ? { variant: nestedVariants } : {}),
+    });
+  }
+
+  return rows;
+}
+
 /** Build full-suite bundle line items from dynamic suiteSections. */
 function addFullSuiteRatesFromSuiteSections(
   rates: any[],
@@ -363,43 +478,17 @@ function addFullSuiteRatesFromSuiteSections(
     if (!serviceCode) continue;
 
     if (serviceCode === "mix_mastering") {
-      if (allServices.mix_mastering?.enabled) continue;
-
       const variants = (section.nestedVariants ?? [])
         .filter((variant) => variant.enabled)
-        .map((variant) => {
-          const allocated = String(variant.allocatedValue ?? "").trim();
-          const maxDuration = getFieldMetaValue(
-            variant.fieldConfigs,
-            variant.fields,
-            /duration/,
-            /max/,
-          );
-          return {
-            variant: {
-              code: resolveMixFormatVariantCode(variant),
-              name: variant.name,
-            },
-            full_movie_price: allocated || undefined,
-            full_movie_hour: maxDuration || undefined,
-          };
-        })
-        .filter(
-          (variant) =>
-            variant.full_movie_price ||
-            variant.full_movie_hour,
-        );
+        .map(buildPreviewNestedMixVariant)
+        .filter(Boolean);
 
       if (variants.length > 0) {
         upsertServiceRate(
           rates,
           "mix_mastering",
           suiteServiceLabel(studioType, "mix_mastering"),
-          {
-            variant: variants,
-            full_movie_price: variants[0]?.full_movie_price,
-            full_movie_hour: variants[0]?.full_movie_hour,
-          },
+          { variant: variants },
         );
       }
       continue;
@@ -410,21 +499,19 @@ function addFullSuiteRatesFromSuiteSections(
 
     let fullMovieHour: string | undefined;
     if (serviceCode === "voice_dialogue") {
-      fullMovieHour =
-        getFieldMetaValue(
-          section.fieldConfigs,
-          section.fields,
-          /hour/,
-          /included.?hour/,
-        ) || "120";
+      fullMovieHour = getFieldMetaValue(
+        section.fieldConfigs,
+        section.fields,
+        /hour/,
+        /included.?hour/,
+      );
     } else if (serviceCode === "song_recording") {
-      fullMovieHour =
-        getFieldMetaValue(
-          section.fieldConfigs,
-          section.fields,
-          /song/,
-          /number/,
-        ) || "5";
+      fullMovieHour = getFieldMetaValue(
+        section.fieldConfigs,
+        section.fields,
+        /song/,
+        /number/,
+      );
     } else if (serviceCode === "editing") {
       fullMovieHour = getFieldMetaValue(
         section.fieldConfigs,
@@ -434,15 +521,10 @@ function addFullSuiteRatesFromSuiteSections(
       );
     }
 
-    upsertServiceRate(
-      rates,
-      serviceCode,
-      suiteServiceLabel(studioType, serviceCode),
-      {
-        full_movie_price: allocated,
-        full_movie_hour: fullMovieHour,
-      },
-    );
+    upsertServiceRate(rates, serviceCode, suiteServiceLabel(studioType, serviceCode), {
+      full_movie_price: allocated,
+      full_movie_hour: fullMovieHour,
+    });
   }
 
   return true;
@@ -459,9 +541,10 @@ function addFullSuiteComponentRates(
 
   if (studioType === "Audio") {
     if (config.dubbing?.enabled && config.dubbing.price) {
+      const includedHours = String(config.dubbing.includedHours ?? "").trim();
       upsertServiceRate(rates, "voice_dialogue", "Voice & Dialogue", {
         full_movie_price: config.dubbing.price,
-        full_movie_hour: config.dubbing.includedHours || "120",
+        ...(includedHours ? { full_movie_hour: includedHours } : {}),
       });
     }
     if (config.soundDesign?.enabled && config.soundDesign.price) {
@@ -470,9 +553,10 @@ function addFullSuiteComponentRates(
       });
     }
     if (config.songRecording?.enabled && config.songRecording.price) {
+      const songCount = String(config.songRecording.songCount ?? "").trim();
       upsertServiceRate(rates, "song_recording", "Song Recording", {
         full_movie_price: config.songRecording.price,
-        full_movie_hour: config.songRecording.songCount || "5",
+        ...(songCount ? { full_movie_hour: songCount } : {}),
       });
     }
     if (config.mixMaster?.enabled && !allServices.mix_mastering?.enabled) {
@@ -517,44 +601,53 @@ export function formServicesToPreviewRates(
   studioType: StudioType,
 ): any[] {
   const rates: any[] = [];
+  const keysToProcess = new Set<string>(
+    serviceConfig[studioType].map((entry) => entry.key),
+  );
 
-  serviceConfig[studioType].forEach(({ key: formKey }) => {
-    const service = services[formKey];
-    if (!service?.enabled) return;
+  for (const [key, service] of Object.entries(services)) {
+    if (service?.enabled) {
+      keysToProcess.add(normalizeFormServiceKey(key) || key);
+    }
+  }
+
+  for (const formKey of keysToProcess) {
+    const service = resolveServiceByFormKey(services, formKey);
+    if (!service?.enabled) continue;
 
     if (service.rateType === "mix_master") {
       const mixRate = buildMixMasterServiceRate(service, studioType);
       if (mixRate) rates.push(mixRate);
-      return;
+      continue;
     }
 
     if (formKey === "full_suite" || formKey === "full_suite_video") {
       const deliverables = buildDeliverables(service.deliverables);
+      const suiteRates = buildFullSuiteRatesFromSections(service);
+
       rates.push({
         service: {
           code: formKey,
           name: serviceLabel(studioType, formKey),
         },
-        rates: [],
+        rates: suiteRates,
         full_movie_price: service.fullPackagePrice || undefined,
         full_movie_hour: service.fullPackageMaxDuration || undefined,
+        bundle_discount: service.fullPackageDiscount
+          ? Number(service.fullPackageDiscount)
+          : undefined,
         service_deliverable: deliverables,
       });
-      const usedSuiteSections = addFullSuiteRatesFromSuiteSections(
-        rates,
-        service,
-        studioType,
-        services,
-      );
-      if (!usedSuiteSections) {
+
+      if (suiteRates.length === 0) {
         addFullSuiteComponentRates(rates, service, studioType, services);
       }
-      return;
+      continue;
     }
 
     const standardRate = buildStandardServiceRate(formKey, service, studioType);
     if (standardRate) rates.push(standardRate);
-  });
+  }
 
   return rates;
 }

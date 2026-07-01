@@ -19,9 +19,12 @@ export function RateOption({
   bookingDayCount = 0,
   rateUnit,
 }: any) {
+  const numericPrice =
+    typeof price === "number" ? price : parseFloat(String(price ?? "0"));
+  if (!Number.isFinite(numericPrice) || numericPrice <= 0) return null;
+
   const isSelected = selected === id;
-  const displayPrice =
-    price !== undefined && price !== null ? price.toLocaleString() : "0";
+  const displayPrice = numericPrice.toLocaleString();
 
   const hoursPerDay = useMemo(() => {
     if (!isMultiDay || !quantity || !bookingDayCount) return 0;
@@ -47,7 +50,7 @@ export function RateOption({
   const nextTier = [...activeTiers].reverse().find((t) => effectiveQuantity < t.value); // The closest tier not yet reached
 
   const isBulk = !!appliedTier;
-  const rawTotal = (price || 0) * (effectiveQuantity || 0);
+  const rawTotal = numericPrice * (effectiveQuantity || 0);
   const discountPercent = appliedTier ? appliedTier.discount_percent : 0;
   const finalTotal = isBulk ? rawTotal * (1 - discountPercent / 100) : rawTotal;
 

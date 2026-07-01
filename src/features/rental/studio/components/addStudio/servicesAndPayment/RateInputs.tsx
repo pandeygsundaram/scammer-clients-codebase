@@ -6,7 +6,6 @@ import {
   getBillableRateTypes,
   getPricingFieldForRateUnit,
   getRateSuffix,
-  getRateTypeIdField,
   resolveRateTypeSubtitle,
   ServiceRateTypeRow,
 } from "../../../utils/serviceFields";
@@ -76,11 +75,6 @@ export const RateInputs = ({
               dayShiftDuration={pricing.dayShiftDuration}
               onRateChange={(value) => {
                 updateService(svc.key, "dayShiftRate", value);
-                updateService(
-                  svc.key,
-                  getRateTypeIdField("dayShiftRate"),
-                  rateType.id,
-                );
               }}
               onDurationChange={(value) =>
                 updateService(svc.key, "dayShiftDuration", value)
@@ -118,11 +112,6 @@ export const RateInputs = ({
                 value={value}
                 onChange={(e) => {
                   updateService(svc.key, pricingField, e.target.value);
-                  updateService(
-                    svc.key,
-                    getRateTypeIdField(pricingField),
-                    rateType.id,
-                  );
                 }}
                 className="h-11 text-[15px] pl-8 pr-12 rounded-lg border-zinc-200 focus-visible:ring-[#007FFF]"
               />

@@ -77,11 +77,50 @@ type Item = {
 
 type DataMap = Record<string, Item[]>;
 
+function listingLocation(item: any): string {
+  const city =
+    item.city?.name ??
+    (typeof item.city === "string" ? item.city : "") ??
+    item.rental_item?.city?.name;
+  const state =
+    item.state?.name ??
+    (typeof item.state === "string" ? item.state : "") ??
+    item.rental_item?.state?.name;
+  return [city, state].filter(Boolean).join(", ");
+}
+
+function listingTags(item: any): string[] {
+  const raw = item.tags ?? item.sub_types ?? item.services ?? [];
+  let entries: unknown[] = [];
+
+  if (typeof raw === "string") {
+    const trimmed = raw.trim();
+    if (trimmed.startsWith("[")) {
+      try {
+        const parsed = JSON.parse(trimmed);
+        entries = Array.isArray(parsed) ? parsed : [trimmed];
+      } catch {
+        entries = trimmed ? [trimmed] : [];
+      }
+    } else if (trimmed) {
+      entries = [trimmed];
+    }
+  } else if (Array.isArray(raw)) {
+    entries = raw;
+  }
+
+  return entries
+    .map((t) => (typeof t === "string" ? t : (t as { name?: string })?.name))
+    .filter(Boolean)
+    .slice(0, 5) as string[];
+}
+
 const transformData = (data: any[]): Item[] => {
   return data.map((item) => {
     const images = item.images?.map((img: any) => img.image) || [];
     const { categoryCode, type, subType, categoryName } =
       resolveListingCategory(item);
+    const minRate = item.min_rate != null ? Number(item.min_rate) : NaN;
 
     return {
       id: item.id,
@@ -95,25 +134,32 @@ const transformData = (data: any[]): Item[] => {
       description: item.description || "",
 
       // Location
-      location: item.city?.name || "",
+      location: listingLocation(item),
 
       // Images
       images: images,
       image: images[0] || "https://via.placeholder.com/400x300",
 
-      // UI fields (safe defaults)
-      rating: 4.5, // static or replace with API later
-      price: item.min_rate ? `${item.min_rate}` : "Contact",
-      unit: item.min_rate ? "/hour" : "",
+      // UI fields
+      rating: Number(item.rating ?? item.average_rating) || 0,
+      price:
+        Number.isFinite(minRate) && minRate > 0
+          ? `₹${minRate.toLocaleString("en-IN")}`
+          : "Contact",
+      unit: Number.isFinite(minRate) && minRate > 0 ? "/hr" : "",
 
-      tags: [],
+      tags: listingTags(item),
 
       // Optional
-      featured: false,
-      agencyLogo: "",
+      featured: Boolean(item.featured ?? item.is_promoted),
+      agencyLogo:
+        item.agency?.logo ||
+        item.agency?.image ||
+        item.agency_logo ||
+        "",
       category: categoryName,
       categoryCode,
-      agencyName: "",
+      agencyName: item.agency?.name || item.agency_name || "",
     };
   });
 };
@@ -1154,26 +1200,26 @@ export function MarketplaceView({ onProductSelect }: MarketplaceViewProps) {
                       </button>
                       {(category === "Equipment"
                         ? [
-                            { name: "Camera", Icon: Video },
-                            { name: "Lenses", Icon: Aperture },
-                            { name: "Lighting & Grip", Icon: Sun },
-                            { name: "Stabilizers & Movement", Icon: Move },
-                            { name: "Generator", Icon: Zap },
-                            { name: "Audio", Icon: Mic },
-                            { name: "Drones & Aerial", Icon: Wind },
-                          ]
+                          { name: "Camera", Icon: Video },
+                          { name: "Lenses", Icon: Aperture },
+                          { name: "Lighting & Grip", Icon: Sun },
+                          { name: "Stabilizers & Movement", Icon: Move },
+                          { name: "Generator", Icon: Zap },
+                          { name: "Audio", Icon: Mic },
+                          { name: "Drones & Aerial", Icon: Wind },
+                        ]
                         : category === "Production Vehicle"
                           ? [
-                              { name: "Vanity Vans & Caravans", Icon: Truck },
-                              { name: "SUV Cars", Icon: Car },
-                              { name: "Bus Travels", Icon: Car },
-                              { name: "Trucks", Icon: Truck },
-                              { name: "Heavy Support Vehicle", Icon: Building },
-                            ]
+                            { name: "Vanity Vans & Caravans", Icon: Truck },
+                            { name: "SUV Cars", Icon: Car },
+                            { name: "Bus Travels", Icon: Car },
+                            { name: "Trucks", Icon: Truck },
+                            { name: "Heavy Support Vehicle", Icon: Building },
+                          ]
                           : CATEGORY_SUBCATEGORIES[category]?.map((sub) => ({
-                              name: sub,
-                              Icon: SUBCATEGORY_ICONS[sub],
-                            }))
+                            name: sub,
+                            Icon: SUBCATEGORY_ICONS[sub],
+                          }))
                       )?.map((subObj) => {
                         const sub = subObj.name;
                         const Icon = subObj.Icon;
@@ -1279,12 +1325,12 @@ export function MarketplaceView({ onProductSelect }: MarketplaceViewProps) {
                     {sortOption === "default"
                       ? "Sort"
                       : {
-                          "name-asc": "Name A–Z",
-                          "name-desc": "Name Z–A",
-                          "price-low": "Price ↑",
-                          "price-high": "Price ↓",
-                          rating: "Top Rated",
-                        }[sortOption]}
+                        "name-asc": "Name A–Z",
+                        "name-desc": "Name Z–A",
+                        "price-low": "Price ↑",
+                        "price-high": "Price ↓",
+                        rating: "Top Rated",
+                      }[sortOption]}
                     <ChevronDown
                       className={cn(
                         "h-3.5 w-3.5 transition-transform",
@@ -1459,13 +1505,7 @@ export function MarketplaceView({ onProductSelect }: MarketplaceViewProps) {
                                 <div className="flex items-center gap-1.5 text-sm text-zinc-700 mb-1 truncate">
                                   <MapPin className="w-3.5 h-3.5 shrink-0" />
                                   <span className="truncate text-[12px]">
-                                    {item.location},{" "}
-                                    {{
-                                      Mumbai: "Maharashtra",
-                                      Bangalore: "Karnataka",
-                                      Chennai: "Tamil Nadu",
-                                      Hyderabad: "Telangana",
-                                    }[item.location as string] || "India"}
+                                    {item.location}
                                   </span>
                                 </div>
 
@@ -1485,52 +1525,55 @@ export function MarketplaceView({ onProductSelect }: MarketplaceViewProps) {
                                     <span className="text-xs font-medium text-zinc-600 truncate">
                                       {item.agencyName || "CineSpace Agency"}
                                     </span>
-                                    <span className="text-zinc-300 mx-0.5">
-                                      •
-                                    </span>
-                                    <div className="flex items-center gap-1 text-xs font-semibold text-zinc-900 shrink-0">
-                                      <Star className="w-3 h-3 fill-yellow-400 text-yellow-400" />
-                                      <span>{item.rating}</span>
-                                    </div>
+                                    {item.rating > 0 ? (
+                                      <>
+                                        <span className="text-zinc-300 mx-0.5">
+                                          •
+                                        </span>
+                                        <div className="flex items-center gap-1 text-xs font-semibold text-zinc-900 shrink-0">
+                                          <Star className="w-3 h-3 fill-yellow-400 text-yellow-400" />
+                                          <span>{item.rating}</span>
+                                        </div>
+                                      </>
+                                    ) : null}
                                   </div>
                                 </div>
 
                                 {/* Details Area: Tags/Specs for Equipment, Description for Locations */}
-                                <div className="min-h-[32px] mb-2 flex items-start">
-                                  {item.type === "Equipment" ? (
-                                    <p className="ml-7 text-zinc-800 font-medium line-clamp-2 leading-relaxed text-[12px] tracking-[0.2px]">
-                                      {(
-                                        item.tags || [
-                                          "Industry Standard",
-                                          "Professionally Maintained",
-                                          "Ready to Shoot",
-                                        ]
-                                      ).map(
-                                        (
-                                          tag: string,
-                                          idx: number,
-                                          arr: any[],
-                                        ) => (
-                                          <span key={idx}>
-                                            {tag}
-                                            {idx < arr.length - 1 && (
-                                              <span className="text-zinc-300 mx-2">
-                                                •
-                                              </span>
-                                            )}
-                                          </span>
-                                        ),
-                                      )}
-                                    </p>
-                                  ) : (
-                                    <p className="text-zinc-800 line-clamp-2 leading-relaxed text-[12px]">
-                                      {item.description ||
-                                        (item.subType?.includes("Studio")
-                                          ? "Professional studio space featuring acoustic treatment, lighting grids, and heavy-duty power drops. Ideal for large-scale film and commercial productions."
-                                          : "Premium production resource available for daily or weekly rentals. Fully equipped to meet industry standards.")}
-                                    </p>
-                                  )}
-                                </div>
+                                {(item.tags?.length ||
+                                  item.description?.trim()) ? (
+                                  <div className="min-h-[32px] mb-2 flex items-start">
+                                    {(item.type === "Equipment" ||
+                                      item.type === "Studio") &&
+                                    item.tags?.length ? (
+                                      <p
+                                        className={`${item.type === "Equipment" ? "ml-7 " : ""}text-zinc-800 font-medium line-clamp-2 leading-relaxed text-[12px] tracking-[0.2px]`}
+                                      >
+                                        {item.tags.map(
+                                          (
+                                            tag: string,
+                                            idx: number,
+                                            arr: any[],
+                                          ) => (
+                                            <span key={idx}>
+                                              {tag}
+                                              {idx < arr.length - 1 && (
+                                                <span className="text-zinc-300 mx-1 text-lg leading-0">
+                                                  •
+                                                </span>
+                                              )}
+                                            </span>
+                                          ),
+                                        )}
+                                      </p>
+                                    ) : item.description?.trim() ? (
+                                      <p className="text-zinc-800 line-clamp-2 leading-relaxed text-[12px]">
+                                        {item.description.trim()}
+                                      </p>
+                                    ) : null}
+                                  </div>
+                                ) : null}
+
 
                                 {/* Spacer to push footer down */}
                                 <div className="flex-1" />
@@ -1627,13 +1670,7 @@ export function MarketplaceView({ onProductSelect }: MarketplaceViewProps) {
                       <div className="flex items-center gap-1.5 text-sm text-zinc-700 mb-1 truncate">
                         <MapPin className="w-3.5 h-3.5 shrink-0" />
                         <span className="truncate text-[12px]">
-                          {item.location},{" "}
-                          {{
-                            Mumbai: "Maharashtra",
-                            Bangalore: "Karnataka",
-                            Chennai: "Tamil Nadu",
-                            Hyderabad: "Telangana",
-                          }[item.location as string] || "India"}
+                          {item.location}
                         </span>
                       </div>
 
@@ -1653,42 +1690,45 @@ export function MarketplaceView({ onProductSelect }: MarketplaceViewProps) {
                           <span className="text-xs font-medium text-zinc-600 truncate">
                             {item.agencyName || "CineSpace Agency"}
                           </span>
-                          <span className="text-zinc-300 mx-0.5">•</span>
-                          <div className="flex items-center gap-1 text-xs font-semibold text-zinc-900 shrink-0">
-                            <Star className="w-3 h-3 fill-yellow-400 text-yellow-400" />
-                            <span>{item.rating}</span>
-                          </div>
+                          {item.rating > 0 ? (
+                            <>
+                              <span className="text-zinc-300 mx-0.5">•</span>
+                              <div className="flex items-center gap-1 text-xs font-semibold text-zinc-900 shrink-0">
+                                <Star className="w-3 h-3 fill-yellow-400 text-yellow-400" />
+                                <span>{item.rating}</span>
+                              </div>
+                            </>
+                          ) : null}
                         </div>
                       </div>
 
-                      {/* Details Area: Tags/Specs for Equipment, Description for Locations */}
-                      <div className="min-h-[32px] mb-2 flex items-start">
-                        {item.type === "Equipment" ? (
-                          <p className="ml-7 text-zinc-800 font-medium line-clamp-2 leading-relaxed text-[12px] tracking-[0.2px]">
-                            {(
-                              item.tags || [
-                                "Industry Standard",
-                                "Professionally Maintained",
-                                "Ready to Shoot",
-                              ]
-                            ).map((tag: string, idx: number, arr: any[]) => (
-                              <span key={idx}>
-                                {tag}
-                                {idx < arr.length - 1 && (
-                                  <span className="text-zinc-300 mx-2">•</span>
-                                )}
-                              </span>
-                            ))}
-                          </p>
-                        ) : (
-                          <p className="text-zinc-800 line-clamp-2 leading-relaxed text-[12px]">
-                            {item.description ||
-                              (item.subType?.includes("Studio")
-                                ? "Professional studio space featuring acoustic treatment, lighting grids, and heavy-duty power drops. Ideal for large-scale film and commercial productions."
-                                : "Premium production resource available for daily or weekly rentals. Fully equipped to meet industry standards.")}
-                          </p>
-                        )}
-                      </div>
+                      {(item.tags?.length || item.description?.trim()) ? (
+                        <div className="min-h-[32px] mb-2 flex items-start">
+                          {(item.type === "Equipment" || item.type === "Studio") &&
+                          item.tags?.length ? (
+                            <p
+                              className={`${item.type === "Equipment" ? "ml-7 " : ""}text-zinc-800 font-medium line-clamp-2 leading-relaxed text-[12px] tracking-[0.2px]`}
+                            >
+                              {item.tags.map(
+                                (tag: string, idx: number, arr: any[]) => (
+                                  <span key={idx}>
+                                    {tag}
+                                    {idx < arr.length - 1 && (
+                                      <span className="text-zinc-300 mx-2">
+                                        •
+                                      </span>
+                                    )}
+                                  </span>
+                                ),
+                              )}
+                            </p>
+                          ) : item.description?.trim() ? (
+                            <p className="text-zinc-800 line-clamp-2 leading-relaxed text-[12px]">
+                              {item.description.trim()}
+                            </p>
+                          ) : null}
+                        </div>
+                      ) : null}
 
                       {/* Spacer to push footer down */}
                       <div className="flex-1" />

@@ -25,21 +25,23 @@ import { Switch } from "@/components/ui/switch";
 import { RateOptionsTiles } from "@/features/budget/rental/components/RateOptionsTiles";
 import { DeliverablesMasteringList } from "@/features/budget/rental/components/DeliverablesMasteringList";
 import { calculateCommercials } from "@/features/budget/rental/utils";
-import { findServiceRate, resolveDefaultBillingMode as resolveServiceBillingMode } from "@/lib/rental/serviceRates";
+import { resolveBundleDiscountPercent } from "@/features/rental/studio/utils/deliverablePricing";
+import { findServiceRate, resolveDefaultBillingMode as resolveServiceBillingMode, normalizeFormServiceKey } from "@/lib/rental/serviceRates";
+import { getServiceOptionsForFields, resolveServiceByFormKey } from "../../utils/addStudio";
+import { getAvailableFullSuiteMixOptions } from "@/lib/rental/fullSuiteBundle";
 import {
   buildMixBillingMode,
   filterMixVariantDisplayRates,
   findMixVariantEntry,
   getVariantRateEntries,
-  MIX_FORMAT_ID_TO_VARIANT_CODE,
   parseMixBillingMode,
   resolveServiceDeliverables,
-  resolveVariantCode,
 } from "@/lib/rental/mixMastering";
 
 type BookingFormViewProps = {
   services: Record<string, ServicePricing>;
   studioType: StudioType;
+  serviceFields?: unknown;
 };
 
 const SERVICE_ICONS: Record<string, typeof Mic2> = {
@@ -55,6 +57,7 @@ const SERVICE_ICONS: Record<string, typeof Mic2> = {
 export const BookingFormView = ({
   services,
   studioType,
+  serviceFields,
 }: BookingFormViewProps) => {
   const isAudio = studioType === "Audio";
   const isPost = studioType === "Video";
@@ -76,11 +79,21 @@ export const BookingFormView = ({
     [previewRates],
   );
 
-  const enabledServices = useMemo(
-    () =>
-      serviceConfig[studioType].filter((entry) => services[entry.key]?.enabled),
-    [services, studioType],
-  );
+  const enabledServices = useMemo(() => {
+    const fromApi = getServiceOptionsForFields(serviceFields, studioType)
+      .filter((item) => resolveServiceByFormKey(services, item.formKey)?.enabled)
+      .map((item) => ({
+        key: item.formKey,
+        label: item.label,
+        description: item.description,
+      }));
+
+    if (fromApi.length > 0) return fromApi;
+
+    return serviceConfig[studioType].filter(
+      (entry) => resolveServiceByFormKey(services, entry.key)?.enabled,
+    );
+  }, [serviceFields, services, studioType]);
 
   const [serviceType, setServiceType] = useState("");
   const [billingMode, setBillingMode] = useState("");
@@ -106,9 +119,7 @@ export const BookingFormView = ({
     comp: true,
     advanced: true,
   });
-  const [fullSuiteMixType, setFullSuiteMixType] = useState<
-    "5.1" | "7.1" | "atmos"
-  >("5.1");
+  const [fullSuiteMixType, setFullSuiteMixType] = useState<string>("5.1");
   const [applyTDS, setApplyTDS] = useState(false);
 
   const selectedServiceRate = useMemo(
@@ -329,29 +340,20 @@ export const BookingFormView = ({
     }
   }, [billingMode, serviceType, activeRate]);
 
-  const availableMixTypes = useMemo((): Array<"5.1" | "7.1" | "atmos"> => {
-    const mixingService = findServiceRate(previewRates, "mix_mastering");
-    if (!mixingService?.variant?.length) {
-      return ["5.1", "7.1", "atmos"];
-    }
-
-    return (["5.1", "7.1", "atmos"] as const).filter((mixType) => {
-      const variantCode = MIX_FORMAT_ID_TO_VARIANT_CODE[mixType];
-      return mixingService.variant.some(
-        (entry: { variant?: { code?: string }; code?: string }) =>
-          resolveVariantCode(entry) === variantCode,
-      );
-    });
-  }, [previewRates]);
+  const availableMixOptions = useMemo(
+    () => getAvailableFullSuiteMixOptions(previewRates),
+    [previewRates],
+  );
 
   useEffect(() => {
+    if (serviceType !== "full_suite") return;
     if (
-      availableMixTypes.length > 0 &&
-      !availableMixTypes.includes(fullSuiteMixType)
+      availableMixOptions.length > 0 &&
+      !availableMixOptions.some((option) => option.id === fullSuiteMixType)
     ) {
-      setFullSuiteMixType(availableMixTypes[0]);
+      setFullSuiteMixType(availableMixOptions[0].id);
     }
-  }, [availableMixTypes, fullSuiteMixType]);
+  }, [availableMixOptions, fullSuiteMixType, serviceType]);
 
   const deliverables = useMemo(
     () => resolveServiceDeliverables(selectedServiceRate, serviceType, billingMode),
@@ -458,9 +460,12 @@ export const BookingFormView = ({
       {deliverables.length > 0 && (() => {
         let discountPercent = 0;
         if (financials.isFullSuite) {
-          discountPercent = selectedServiceRate?.bundle_discount ? Number(selectedServiceRate.bundle_discount) : 50;
+          discountPercent = resolveBundleDiscountPercent(
+            selectedServiceRate?.bundle_discount,
+            0,
+          );
         } else {
-          let percent: number | undefined;
+          let percent: unknown;
           if (serviceType === "mix_mastering") {
             const mixBilling = parseMixBillingMode(billingMode);
             if (mixBilling?.variantCode) {
@@ -474,7 +479,7 @@ export const BookingFormView = ({
           if (percent === undefined) {
             percent = selectedServiceRate?.bundle_discount;
           }
-          discountPercent = percent ? Number(percent) : 30;
+          discountPercent = resolveBundleDiscountPercent(percent, 0);
         }
 
         return (
@@ -545,7 +550,7 @@ export const BookingFormView = ({
                   id="preview-tds"
                   checked={applyTDS}
                   onCheckedChange={setApplyTDS}
-                  className="scale-75 origin-left"
+                  className="scale-75 origin-left bg-[#CCCED4]"
                 />
                           </div>
               {applyTDS && (

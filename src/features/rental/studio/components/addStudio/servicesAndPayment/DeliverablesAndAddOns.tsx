@@ -12,6 +12,11 @@ import { DeliverableItem, ServicePricing } from "../../../types/addStudio";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
+import {
+  formatMoneyAmount,
+  getDeliverableBundlePricing,
+  parseDiscountPercent,
+} from "../../../utils/deliverablePricing";
 
 interface DeliverablesAndAddOnsProps {
   pricing: ServicePricing;
@@ -21,6 +26,11 @@ interface DeliverablesAndAddOnsProps {
     field: keyof DeliverableItem,
     value: string | boolean,
   ) => void;
+  updateService: (
+    key: string,
+    field: keyof ServicePricing,
+    value: unknown,
+  ) => void;
   svc: { key: string; label: string; description: string };
   deleteDeliverable: (serviceKey: string, id: string) => void;
   addDeliverable: (serviceKey: string) => void;
@@ -29,10 +39,13 @@ interface DeliverablesAndAddOnsProps {
 export const DeliverablesAndAddOns = ({
   pricing,
   updateDeliverable,
+  updateService,
   svc,
   addDeliverable,
   deleteDeliverable,
 }: DeliverablesAndAddOnsProps) => {
+  const bundleDiscount = parseDiscountPercent(pricing.fullPackageDiscount);
+
   return (
     <div className="rounded-xl border border-zinc-200 p-5 mt-4">
       <div className="flex items-center justify-between mb-4">
@@ -45,15 +58,9 @@ export const DeliverablesAndAddOns = ({
               <p className="text-[14px] font-semibold text-zinc-900">
                 Deliverables & Add-ons
               </p>
-              {pricing.fullPackageDiscount &&
-              Number(pricing.fullPackageDiscount) > 0 ? (
+              {bundleDiscount > 0 ? (
                 <span className="inline-flex items-center rounded-md bg-emerald-50 px-2 py-1 text-[10px] font-bold text-emerald-700 ring-1 ring-inset ring-emerald-600/20">
-                  {pricing.fullPackageDiscount}% BUNDLE SAVE
-                </span>
-              ) : pricing.fullPackagePrice &&
-                Number(pricing.fullPackagePrice) > 0 ? (
-                <span className="inline-flex items-center rounded-md bg-zinc-100 px-2 py-1 text-[10px] font-medium text-zinc-500 border border-zinc-200">
-                  NO BUNDLE DISCOUNT
+                  {bundleDiscount}% BUNDLE SAVE
                 </span>
               ) : null}
             </div>
@@ -72,38 +79,32 @@ export const DeliverablesAndAddOns = ({
         </Button>
       </div>
 
-      {pricing.fullPackageDiscount &&
-      Number(pricing.fullPackageDiscount) > 0 ? (
-        <div className="mb-4 rounded-lg bg-emerald-50/50 border border-emerald-100 px-3 py-2.5 flex items-start gap-2.5">
-          <div className="mt-0.5 h-4 w-4 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
-            <Percent className="h-2.5 w-2.5" />
-          </div>
-          <div>
-            <p className="text-[12px] font-medium text-emerald-800">
-              Bundle Discount Active
-            </p>
-            <p className="text-[11px] text-emerald-600 mt-0.5 leading-relaxed">
-              A {pricing.fullPackageDiscount}% discount from the Full Movie
-              Package is automatically applied to all add-on prices below.
-            </p>
-          </div>
+      <div className="mb-4 space-y-2">
+        <Label className="text-[11px] font-semibold text-zinc-500 uppercase tracking-wider pl-1">
+          Add-on Bundle Discount (%)
+        </Label>
+        <div className="relative max-w-[280px]">
+          <Input
+            placeholder="0"
+            value={pricing.fullPackageDiscount || ""}
+            onChange={(e) =>
+              updateService(svc.key, "fullPackageDiscount", e.target.value)
+            }
+            className="h-11 text-[14px] pr-9 rounded-lg border-zinc-200 focus-visible:ring-[#007FFF]"
+          />
+          <Percent className="absolute right-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
         </div>
-      ) : pricing.fullPackagePrice && Number(pricing.fullPackagePrice) > 0 ? (
-        <div className="mb-4 rounded-lg bg-blue-50/50 border border-blue-100 px-3 py-2.5 flex items-start gap-2.5">
-          <div className="mt-0.5 h-4 w-4 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center shrink-0">
-            <Info className="h-2.5 w-2.5" />
-          </div>
-          <div>
-            <p className="text-[12px] font-medium text-blue-800">
-              No Bundle Discount Applied
-            </p>
-            <p className="text-[11px] text-blue-600 mt-0.5 leading-relaxed">
-              Set a <strong>Bundle Discount %</strong> in the Full Movie Package
-              section above to automatically apply savings to these items.
-            </p>
-          </div>
-        </div>
-      ) : null}
+        {bundleDiscount > 0 ? (
+          <p className="text-[12px] text-zinc-400 flex items-center gap-1.5 pl-1">
+            <Info className="h-3.5 w-3.5 shrink-0" />
+            This {bundleDiscount}% discount will apply to all{" "}
+            <strong className="font-semibold text-zinc-500">
+              Deliverables & Add-ons
+            </strong>{" "}
+            when this package is selected.
+          </p>
+        ) : null}
+      </div>
 
       {pricing.deliverables.length === 0 ? (
         <div className="rounded-xl border-2 border-dashed border-zinc-100 py-8 text-center bg-zinc-50/30">
@@ -114,7 +115,13 @@ export const DeliverablesAndAddOns = ({
         </div>
       ) : (
         <div className="space-y-3">
-          {pricing.deliverables.map((del) => (
+          {pricing.deliverables.map((del) => {
+            const bundlePricing = getDeliverableBundlePricing(
+              del.price,
+              pricing.fullPackageDiscount,
+            );
+
+            return (
             <div
               key={del.id}
               className="rounded-xl border border-zinc-200 bg-white p-4"
@@ -210,35 +217,24 @@ export const DeliverablesAndAddOns = ({
                     </p>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
-                    {pricing.fullPackageDiscount &&
-                    Number(pricing.fullPackageDiscount) > 0 ? (
+                    {bundleDiscount > 0 ? (
                       <div className="flex flex-col items-end gap-0.5">
                         <div className="flex items-center gap-1.5">
                           <span className="text-[12px] text-zinc-400 line-through">
-                            ₹{del.price || "0"}
+                            ₹{formatMoneyAmount(bundlePricing.original)}
                           </span>
                           <ArrowRight className="h-3 w-3 text-zinc-300" />
                           <span className="text-[13px] font-bold text-zinc-900">
-                            ₹
-                            {Math.round(
-                              Number(del.price || 0) *
-                                (1 -
-                                  Number(pricing.fullPackageDiscount || 0) /
-                                    100),
-                            ).toLocaleString()}
+                            ₹{formatMoneyAmount(bundlePricing.discounted)}
                           </span>
                         </div>
                         <span className="text-[10px] font-medium text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded-md border border-emerald-100">
-                          Save ₹
-                          {Math.round(
-                            Number(del.price || 0) *
-                              (Number(pricing.fullPackageDiscount || 0) / 100),
-                          ).toLocaleString()}
+                          Save ₹{formatMoneyAmount(bundlePricing.savings)}
                         </span>
                       </div>
                     ) : (
                       <span className="inline-flex items-center rounded-full bg-green-50 px-2 py-0.5 text-[11px] font-medium text-green-700 ring-1 ring-inset ring-green-600/20">
-                        ₹{del.price || "0"}
+                        ₹{formatMoneyAmount(del.price)}
                       </span>
                     )}
                     <Button
@@ -265,7 +261,8 @@ export const DeliverablesAndAddOns = ({
                 </div>
               )}
             </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>

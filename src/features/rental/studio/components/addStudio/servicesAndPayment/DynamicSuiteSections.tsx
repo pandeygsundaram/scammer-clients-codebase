@@ -269,15 +269,18 @@ export const DynamicSuiteSections = ({
                     ),
                   )
                 }
-                className="data-[state=checked]:bg-[#007FFF]"
+                className="data-[state=checked]:bg-[#007FFF] bg-[#CCCED4]"
               />
             </div>
 
-            {section.enabled && !hasNestedVariants && (
-              <div className={cn(
-                "grid grid-cols-1 gap-4 animate-in fade-in slide-in-from-top-2",
-                gridColsMap[section.fieldConfigs.length + 1] || "md:grid-cols-2"
-              )}>
+            {!hasNestedVariants && (
+              <div
+                className={cn(
+                  "grid grid-cols-1 gap-4 animate-in fade-in slide-in-from-top-2",
+                  gridColsMap[section.fieldConfigs.length + 1] || "md:grid-cols-2",
+                  !section.enabled && "opacity-60 pointer-events-none",
+                )}
+              >
                 {section.fieldConfigs.map((config) => (
                   <DynamicFieldInput
                     key={config.name}
@@ -312,8 +315,13 @@ export const DynamicSuiteSections = ({
               </div>
             )}
 
-            {section.enabled && hasNestedVariants && (
-              <div className="space-y-4 animate-in fade-in slide-in-from-top-2">
+            {hasNestedVariants && (
+              <div
+                className={cn(
+                  "space-y-4 animate-in fade-in slide-in-from-top-2",
+                  !section.enabled && "opacity-60 pointer-events-none",
+                )}
+              >
                 <p className="text-[13px] font-medium text-zinc-700">
                   Supported Formats & Allocations
                 </p>

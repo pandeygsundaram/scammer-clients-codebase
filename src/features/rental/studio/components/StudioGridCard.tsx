@@ -54,25 +54,9 @@ function formatIndianNumber(value: number | string): string {
   return new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 }).format(num);
 }
 
-function formatStudioCode(studio: Record<string, unknown>): string {
-  const rentalItem = studio.rental_item as Record<string, unknown> | undefined;
-  const explicit =
-    (rentalItem?.code as string | undefined) ??
-    (studio.code as string | undefined);
-  if (explicit && explicit.length <= 12) {
-    return explicit.toUpperCase();
-  }
-  const id = String(rentalItem?.id ?? studio.id ?? "");
-  const compact = id.replace(/-/g, "").toUpperCase();
-  if (compact.length >= 3) {
-    return `STD-${compact.slice(-3)}`;
-  }
-  return id.slice(0, 8).toUpperCase();
-}
-
 function getCategoryBadge(category?: { code?: string; name?: string }) {
-  const code = (category?.code ?? "").toLowerCase();
-  const name = category?.name ?? "";
+  const code = (category?.code || "").toLowerCase();
+  const name = category?.name || "";
 
   if (code === "vfx_studio" || /vfx|cg/i.test(name)) {
     return {
@@ -156,10 +140,10 @@ export function StudioGridCard({
   const statusBadge = getStatusBadge(formattedStatus);
 
   const getHourlyPrice = () => {
-    const serviceRates = (studio.service_rates as unknown[]) ?? [];
+    const serviceRates = (studio.service_rates as unknown[]) || [];
     for (const item of serviceRates) {
       const rateRow = item as Record<string, unknown>;
-      const rates = (rateRow.rates as unknown[]) ?? [];
+      const rates = (rateRow.rates as unknown[]) || [];
       const hourlyRate = rates.find(
         (rate) =>
           (rate as { rate_type?: { unit?: string } })?.rate_type?.unit ===
@@ -178,10 +162,10 @@ export function StudioGridCard({
     return 0;
   };
 
-  const utilization = Number(studio.utilization ?? 0);
+  const utilization = Number(studio.utilization || 0);
   const hourlyPrice = getHourlyPrice();
-  const studioName = String(rentalItem?.name ?? "Studio");
-  const studioCode = formatStudioCode(studio);
+  const studioName = String(rentalItem?.name || "Studio");
+  const studioCode = String(rentalItem?.code || "");
   const cityName = (rentalItem?.city as { name?: string } | undefined)?.name;
   const stateName = (rentalItem?.state as { name?: string } | undefined)?.name;
   const locationLabel = [cityName, stateName].filter(Boolean).join(", ");
@@ -189,13 +173,13 @@ export function StudioGridCard({
     rentalItem?.images as { image?: string }[] | undefined
   )?.[0]?.image;
 
-  const monthlyRevenueRaw = String(studio.monthlyRevenue ?? "0").replace(
+  const monthlyRevenueRaw = String(studio.monthlyRevenue || "0").replace(
     /[₹,\s]/g,
     "",
   );
-  const totalBookings = Number(studio.totalBookings ?? 0);
+  const totalBookings = Number(studio.totalBookings || 0);
   const nextBooking = studio.nextBooking as string | null | undefined;
-  const capacity = Number(studio.capacity ?? rentalItem?.capacity ?? 20);
+  const capacity = Number(studio.capacity || rentalItem?.capacity || 20);
 
   return (
     <article

@@ -64,9 +64,7 @@ export function serializeLayoutPayload(
     section.subtitle?.trim() ||
     section.description?.trim() ||
     "";
-  if (description) {
-    payload.description = description;
-  }
+  payload.description = description;
 
   if (options.includeId && section.id) {
     payload.id = section.id;

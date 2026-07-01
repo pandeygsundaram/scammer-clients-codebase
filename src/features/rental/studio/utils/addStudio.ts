@@ -19,6 +19,7 @@ import {
   serializeLayoutFieldData,
   serializeLayoutPayload,
 } from "@/lib/rental/layouts";
+import { parseDiscountPercent } from "@/features/rental/studio/utils/deliverablePricing";
 import {
   normalizeFormServiceKey,
   resolveServiceRateCode,
@@ -41,6 +42,10 @@ import {
 import {
   buildMixFormatsFromVariants,
   buildSuiteSectionsFromField,
+  findRateEntryByUnit,
+  findServiceFieldByFormKey,
+  findServiceFieldRateTypeId,
+  getPlainServiceRateEntries,
   getServiceRenderMode,
   getServiceFieldResults,
   inferServiceRateModel,
@@ -57,7 +62,7 @@ export const buildServiceConfig = (type: StudioType) => {
   return init;
 };
 
-function createServicePricingEntry(
+export function createServicePricingEntry(
   formKey: string,
   studioType: StudioType,
   serviceId?: string,
@@ -259,7 +264,24 @@ export function buildServicesForStudioType(
   serviceFields: unknown,
 ): Record<string, ServicePricing> {
   const fromFields = buildServiceConfigFromFields(serviceFields, studioType);
-  if (Object.keys(fromFields).length > 0) return fromFields;
+  const merged: Record<string, ServicePricing> = {};
+
+  for (const svc of serviceConfig[studioType] ?? []) {
+    const field = findServiceFieldForKey(serviceFields, svc.key);
+    merged[svc.key] =
+      fromFields[svc.key] ??
+      createServicePricingEntry(svc.key, studioType, field?.id, field);
+  }
+
+  for (const [key, entry] of Object.entries(fromFields)) {
+    if (!merged[key]) {
+      merged[key] = entry;
+    }
+  }
+
+  if (Object.keys(merged).length > 0) {
+    return stampServiceIds(merged, serviceFields, studioType);
+  }
 
   if (serviceConfig[studioType]?.length) {
     return stampServiceIds(
@@ -272,12 +294,43 @@ export function buildServicesForStudioType(
   return {};
 }
 
+export function resolveServiceByFormKey(
+  services: Record<string, ServicePricing>,
+  formKey: string,
+): ServicePricing | undefined {
+  const direct = services[formKey];
+  if (direct) return direct;
+
+  const normalizedTarget = normalizeFormServiceKey(formKey) || formKey;
+  for (const [key, service] of Object.entries(services)) {
+    const normalizedKey = normalizeFormServiceKey(key) || key;
+    if (normalizedKey === normalizedTarget) return service;
+  }
+  return undefined;
+}
+
 export function getServiceOptionsForFields(
   serviceFields: unknown,
   studioType: StudioType,
 ) {
   const fromApi = mapServiceFieldsToDisplayItems(serviceFields);
-  if (fromApi.length > 0) return fromApi;
+  const merged = new Map(fromApi.map((item) => [item.formKey, item]));
+
+  for (const svc of serviceConfig[studioType] ?? []) {
+    if (merged.has(svc.key)) continue;
+    merged.set(svc.key, {
+      value: svc.label,
+      label: svc.label,
+      description: svc.description,
+      formKey: svc.key,
+      code: svc.key,
+      isFullOption: /full/i.test(svc.key),
+    });
+  }
+
+  if (merged.size > 0) {
+    return Array.from(merged.values());
+  }
 
   return (subtypeDetailConfig[studioType] ?? []).map((item) => ({
     value: item.value,
@@ -363,44 +416,7 @@ export function isBackendUuid(value?: string): value is string {
 export { isEmptyServiceRateShell, isPackageOnlyServiceRate } from "@/lib/rental/serviceRates";
 
 export function findServiceFieldForKey(serviceFields: any, formKey: string) {
-  return serviceFields?.data?.results?.find((item: any) =>
-    serviceFieldMatchesFormKey(item, formKey),
-  );
-}
-
-function serviceFieldMatchesFormKey(item: any, formKey: string): boolean {
-  const code = (item?.code || "").toLowerCase().trim();
-  if (normalizeFormServiceKey(code) === formKey) return true;
-
-  if (formKey === "mix_mastering") {
-    return code === "mix_mastering" || code === "mixing";
-  }
-  if (formKey === "voice_dialogue") {
-    return code === "voice_dialogue" || code === "dubbing";
-  }
-  if (formKey === "sound_design") {
-    return code === "sound_design" || code === "sfx";
-  }
-  if (formKey === "song_recording") {
-    return code === "song_recording" || /song/.test(code);
-  }
-  if (formKey === "di_colourist") {
-    if (code === "di_colourist" || code === "di") return true;
-    if (/color|colour|colourist|grading/.test(code)) return true;
-  }
-  if (formKey === "full_suite_video") {
-    return code === "full_suite_video" || code === "full_suite" || code === "vfx";
-  }
-  if (code === formKey) return true;
-
-  const name = (item?.name || "").toLowerCase();
-  if (formKey === "di_colourist" && /di|color|colour|colourist|grading/.test(name)) {
-    return true;
-  }
-  if (formKey === "editing" && /edit/.test(name)) return true;
-  if (formKey === "full_suite_video" && /full|suite|vfx/.test(name)) return true;
-
-  return false;
+  return findServiceFieldByFormKey(serviceFields, formKey);
 }
 
 export function stampServiceIds(
@@ -438,7 +454,9 @@ function mapDeliverablesFromApi(items: unknown): ServicePricing["deliverables"] 
     id: d.id || crypto.randomUUID(),
     heading: d.name || d.heading || "",
     description: d.description || "",
-    price: String(d.price || ""),
+    price: String(
+      d.price ?? d.allocated_value ?? d.amount ?? "",
+    ),
     isEditing: false,
   }));
 }
@@ -519,6 +537,9 @@ function hydrateMixFormatFromVariantEntry(
     perReelRate: perReelRateObj ? resolveRateEntryPrice(perReelRateObj) : "",
     fullPackageMaxDuration: moviePackage.fullPackageMaxDuration,
     fullPackagePrice: moviePackage.fullPackagePrice,
+    fullPackageDiscount: String(
+      variantEntry.bundle_discount ?? format.fullPackageDiscount ?? "",
+    ),
     volumeDiscountTiers,
     deliverables,
   };
@@ -580,7 +601,7 @@ function hydrateSuiteSectionsFromServiceRate(
   serviceRate: any,
 ): DynamicSuiteSection[] | undefined {
   if (!sections?.length) return sections;
-  const apiRates = serviceRate?.rates || [];
+  const apiRates = getPlainServiceRateEntries(serviceRate);
 
   return sections.map((section) => {
     const rateRow = apiRates.find(
@@ -630,11 +651,11 @@ function hydratePlainServiceFromRate(
   service: ServicePricing,
   serviceRate: any,
 ): ServicePricing {
-  const rates = serviceRate.rates || [];
-  const hourlyRateObj = rates.find((r: any) => r.rate_type?.unit === "hour");
-  const dayShiftRateObj = rates.find((r: any) => r.rate_type?.unit === "day");
-  const perMinuteRateObj = rates.find((r: any) => r.rate_type?.unit === "minute");
-  const perReelRateObj = rates.find((r: any) => r.rate_type?.unit === "reel");
+  const rates = getPlainServiceRateEntries(serviceRate);
+  const hourlyRateObj = findRateEntryByUnit(rates, "hour");
+  const dayShiftRateObj = findRateEntryByUnit(rates, "day");
+  const perMinuteRateObj = findRateEntryByUnit(rates, "minute");
+  const perReelRateObj = findRateEntryByUnit(rates, "reel");
 
   const isMinuteReel = service.rateType === "minute_reel";
   const discountRateObj = isMinuteReel ? perReelRateObj : dayShiftRateObj;
@@ -770,7 +791,7 @@ export function assignOrphanServiceRates(
       id: d.id || crypto.randomUUID(),
       heading: d.name || d.heading || "",
       description: d.description || "",
-      price: String(d.price || ""),
+      price: String(d.price ?? d.allocated_value ?? d.amount ?? ""),
       isEditing: false,
     }));
 
@@ -934,10 +955,25 @@ function appendBundleDiscount(
   pricingIndex: number,
   discount?: string,
 ) {
-  const value = String(discount ?? "").trim();
-  if (value) {
-    formData.append(`pricing[${pricingIndex}][bundle_discount]`, value);
-  }
+  const raw = String(discount ?? "").trim();
+  if (raw === "") return;
+  const value = String(parseDiscountPercent(raw));
+  formData.append(`pricing[${pricingIndex}][bundle_discount]`, value);
+}
+
+function appendVariantBundleDiscount(
+  formData: FormData,
+  pricingIndex: number,
+  variantIndex: number,
+  discount?: string,
+) {
+  const raw = String(discount ?? "").trim();
+  if (raw === "") return;
+  const value = String(parseDiscountPercent(raw));
+  formData.append(
+    `pricing[${pricingIndex}][variant][${variantIndex}][bundle_discount]`,
+    value,
+  );
 }
 
 export const buildFormData = (data: any, serviceFields: any, isEdit = false): FormData => {
@@ -993,10 +1029,8 @@ export const buildFormData = (data: any, serviceFields: any, isEdit = false): Fo
     const useSuiteSections =
       renderMode === "suite_sections" && (service.suiteSections?.length ?? 0) > 0;
 
-    const rateType = (type: string) =>
-      requiredService?.rate_type?.filter(
-        (rate: any) => rate?.unit === type,
-      )?.[0]?.id;
+    const rateType = (unit: string) =>
+      findServiceFieldRateTypeId(requiredService, unit);
 
     const serviceId = requiredService?.id || service.serviceId;
     if (!serviceId) {
@@ -1005,6 +1039,10 @@ export const buildFormData = (data: any, serviceFields: any, isEdit = false): Fo
       );
     } else {
       formData.append(`pricing[${pricingIndex}][service]`, serviceId);
+    }
+
+    if (isEdit && isBackendUuid(service.serviceRateId)) {
+      formData.append(`pricing[${pricingIndex}][id]`, service.serviceRateId);
     }
 
     if (service.rateType === "mix_master") {
@@ -1022,8 +1060,7 @@ export const buildFormData = (data: any, serviceFields: any, isEdit = false): Fo
         );
 
         const rateTypeId = (unit: string) =>
-          requiredService?.rate_type?.find((rate: any) => rate.unit === unit)
-            ?.id;
+          findServiceFieldRateTypeId(requiredService, unit);
 
         const rateTypes: Array<{
           rate_type?: string;
@@ -1111,6 +1148,13 @@ export const buildFormData = (data: any, serviceFields: any, isEdit = false): Fo
           );
         }
 
+        appendVariantBundleDiscount(
+          formData,
+          pricingIndex,
+          variantIndex,
+          format.fullPackageDiscount,
+        );
+
         format.deliverables?.forEach((deliverable: any, j: number) => {
           formData.append(
             `pricing[${pricingIndex}][variant][${variantIndex}][deliverables][${j}][name]`,
@@ -1129,7 +1173,6 @@ export const buildFormData = (data: any, serviceFields: any, isEdit = false): Fo
         variantIndex++;
       });
 
-      appendBundleDiscount(formData, pricingIndex, service.fullPackageDiscount);
       appendServiceDeliverables(
         formData,
         pricingIndex,
@@ -1141,6 +1184,7 @@ export const buildFormData = (data: any, serviceFields: any, isEdit = false): Fo
 
     if (useSuiteSections) {
       appendSuiteServicePricing(formData, pricingIndex, service);
+      appendBundleDiscount(formData, pricingIndex, service.fullPackageDiscount);
       appendServiceDeliverables(
         formData,
         pricingIndex,
@@ -1152,10 +1196,13 @@ export const buildFormData = (data: any, serviceFields: any, isEdit = false): Fo
 
     // Full movie package (plain / minute_reel services — not Full Suite)
     if (service.fullPackagePrice) {
-      formData.append(
-        `pricing[${pricingIndex}][full_movie_hour]`,
-        service.fullPackageMaxDuration || "120",
-      );
+      const fullMovieDuration = String(service.fullPackageMaxDuration ?? "").trim();
+      if (fullMovieDuration) {
+        formData.append(
+          `pricing[${pricingIndex}][full_movie_hour]`,
+          fullMovieDuration,
+        );
+      }
       formData.append(
         `pricing[${pricingIndex}][full_movie_price]`,
         service.fullPackagePrice,
@@ -1206,14 +1253,12 @@ export const buildFormData = (data: any, serviceFields: any, isEdit = false): Fo
     let rateTypeIndex = 0;
     rateTypes.forEach((rate: any) => {
       if (rate.rate_type) {
-        formData.append(
-          `pricing[${pricingIndex}][rate_types][${rateTypeIndex}][rate_type]`,
-          rate.rate_type,
-        );
-        formData.append(
-          `pricing[${pricingIndex}][rate_types][${rateTypeIndex}][price]`,
-          rate.price,
-        );
+        const basePath = `pricing[${pricingIndex}][rate_types][${rateTypeIndex}]`;
+        if (isEdit && isBackendUuid(rate.id)) {
+          formData.append(`${basePath}[id]`, rate.id);
+        }
+        formData.append(`${basePath}[rate_type]`, rate.rate_type);
+        formData.append(`${basePath}[price]`, rate.price);
         rateTypeIndex++;
       }
     });
