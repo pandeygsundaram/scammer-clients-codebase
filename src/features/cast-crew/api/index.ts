@@ -4,6 +4,10 @@ import { api } from "@/lib/api/client";
 type AuditionParams = {
   page?: number;
   viewMode: "productions" | "roles";
+  search?: string;
+  gender?: string;
+  age?: string;
+  ordering?: string;
 };
 
 type OfferListingParams = {
@@ -25,8 +29,17 @@ export const useGetAuditionsQuery = (params: AuditionParams) => {
         params.viewMode === "roles"
           ? "/audition-projects/audition-role-listing/"
           : "/audition-projects/audition-listing/";
-      const res = await api.getWithParams(url, { page: params.page || 1 });
-      return res;
+      const isUuid = (val: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val);
+
+      const queryParams: any = { page: params.page || 1 };
+      if (params.search) queryParams.search = params.search;
+      // Only send gender if it's a valid UUID (not a plain string like "male"/"female")
+      if (params.gender && params.gender !== "any" && isUuid(params.gender)) queryParams.gender = params.gender;
+      if (params.age && params.age !== "any") queryParams.age = params.age;
+      if (params.ordering) queryParams.ordering = params.ordering;
+
+      const res = await api.getWithParams(url, queryParams);
+      return res.data;
     },
   });
 };
@@ -41,7 +54,7 @@ export const useGetOfferListingsQuery = (params: any) => {
           ? "/audition-projects/audition-role-listing/"
           : "/audition-projects/audition-listing/";
       const res = await api.getWithParams(url, { page: params?.page || 1 });
-      return res;
+      return res.data;
     },
   });
 };

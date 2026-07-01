@@ -12,6 +12,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { DebouncedTextarea } from "@/components/ui/DebouncedForm";
 import {
   Select,
   SelectContent,
@@ -73,6 +74,7 @@ export default function CrewBasicInfo({
       const { data } = await apiClient.get("/department-list?paginate=false");
       return data.results || [];
     },
+    staleTime: 15 * 60 * 1000,
   });
 
   const { data: softwareMap = {} } = useQuery({
@@ -87,6 +89,7 @@ export default function CrewBasicInfo({
       });
       return map;
     },
+    staleTime: 15 * 60 * 1000,
   });
 
   const { data: equipmentCategories = [] } = useQuery({
@@ -95,6 +98,7 @@ export default function CrewBasicInfo({
       const { data } = await apiClient.get("/audition-projects/equipment-list/");
       return data || [];
     },
+    staleTime: 15 * 60 * 1000,
   });
 
   const OTHER_DEPARTMENT_ID = "1f6c20f5-06d0-43f5-9588-e7437aec8410";
@@ -222,7 +226,7 @@ export default function CrewBasicInfo({
 
           <div>
             <Label htmlFor="subDepartment" className="font-semibold">
-              Sub Department / Position <span className="text-red-500">*</span>
+            Position / Job Title <span className="text-red-500">*</span>
             </Label>
 
             <Select
@@ -308,9 +312,10 @@ export default function CrewBasicInfo({
             min="1"
             max="100"
             placeholder="e.g., 1, 5, 8"
-            value={formData.numberOfOpenings || 1}
+            value={formData.numberOfOpenings || ""}
+            onKeyDown={(e) => { if (e.key === "-" || e.key === "e") e.preventDefault(); }}
             onChange={(e) =>
-              updateField("numberOfOpenings", parseInt(e.target.value) || 1)
+              updateField("numberOfOpenings", Math.max(1, parseInt(e.target.value) || 1))
             }
             className="mt-2"
           />
@@ -343,13 +348,13 @@ export default function CrewBasicInfo({
             {formData.technicalRequirements?.length || 0} / 800 characters
           </span>
         </div>
-        <Textarea
+        <DebouncedTextarea
           id="technicalRequirements"
           placeholder="Detailed description of the role, day-to-day responsibilities, what they'll be working on, deliverables..."
           rows={10}
           maxLength={800}
           value={formData.technicalRequirements}
-          onChange={(e) => updateField("technicalRequirements", e.target.value)}
+          onChange={(val) => updateField("technicalRequirements", val)}
           className="mt-2 w-full"
         />
       </div>
@@ -383,6 +388,7 @@ export default function CrewBasicInfo({
               >
                 {softwareLookup[id] || id}
                 <button
+                  type="button"
                   onClick={() => toggleArrayField("softwareTools", id)}
                   className="hover:bg-zinc-100 rounded-full p-0.5"
                 >
@@ -398,6 +404,7 @@ export default function CrewBasicInfo({
               >
                 {software}
                 <button
+                  type="button"
                   onClick={() => toggleArrayField("otherSoftwares", software)}
                   className="hover:bg-zinc-100 rounded-full p-0.5"
                 >
@@ -413,6 +420,7 @@ export default function CrewBasicInfo({
           {SOFTWARE_TABS.map((tab) => (
             <button
               key={tab.key}
+              type="button"
               onClick={() => setActiveSoftTab(tab.key)}
               className={cn(
                 "relative pb-3 text-sm font-bold transition-all whitespace-nowrap",
@@ -478,15 +486,16 @@ export default function CrewBasicInfo({
           <Label className="text-[11px] font-bold text-zinc-500 uppercase tracking-wider">
             Add Other Software
           </Label>
-          <div className="flex gap-2">
+          <div className="flex items-center gap-2">
             <Input
               placeholder="Type software name and press Enter..."
               value={otherSoftInput}
               onChange={(e) => setOtherSoftInput(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && handleAddOtherSoftware()}
-              className="rounded-xl border-zinc-200 bg-white"
+              className="h-11 rounded-xl border-zinc-200 bg-white"
             />
             <Button
+              type="button"
               onClick={handleAddOtherSoftware}
               className="shrink-0 w-11 h-11 rounded-xl bg-[#4880FF] hover:bg-[#3b6ae0]"
             >
@@ -545,6 +554,7 @@ export default function CrewBasicInfo({
               >
                 {equipmentLookup[id] || id}
                 <button
+                  type="button"
                   onClick={() => toggleArrayField("equipmentTools", id)}
                   className="hover:bg-zinc-100 rounded-full p-0.5"
                 >
@@ -560,6 +570,7 @@ export default function CrewBasicInfo({
               >
                 {equip}
                 <button
+                  type="button"
                   onClick={() => toggleArrayField("otherEquipments", equip)}
                   className="hover:bg-zinc-100 rounded-full p-0.5"
                 >
@@ -575,6 +586,7 @@ export default function CrewBasicInfo({
           {equipmentCategories.map((cat: any) => (
             <button
               key={cat.id}
+              type="button"
               onClick={() => setActiveEquipTabId(cat.id)}
               className={cn(
                 "relative pb-3 text-sm font-bold transition-all whitespace-nowrap",
@@ -640,15 +652,16 @@ export default function CrewBasicInfo({
           <Label className="text-[11px] font-bold text-zinc-500 uppercase tracking-wider">
             Add Other Equipment Proficiency
           </Label>
-          <div className="flex gap-2">
+          <div className="flex items-center gap-2">
             <Input
               placeholder="Type equipment name and press Enter..."
               value={otherEquipInput}
               onChange={(e) => setOtherEquipInput(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && handleAddOtherEquipment()}
-              className="rounded-xl border-zinc-200 bg-white"
+              className="h-11 rounded-xl border-zinc-200 bg-white"
             />
             <Button
+              type="button"
               onClick={handleAddOtherEquipment}
               className="shrink-0 w-11 h-11 rounded-xl bg-[#4880FF] hover:bg-[#3b6ae0]"
             >
@@ -681,12 +694,12 @@ export default function CrewBasicInfo({
         <Label htmlFor="equipmentAccess" className="text-[13px] font-bold text-[#111827]">
           Equipment / Gear Requirements
         </Label>
-        <Textarea
+        <DebouncedTextarea
           id="equipmentAccess"
           placeholder="Must have own camera, lighting kit, laptop, etc. OR equipment will be provided"
           rows={3}
           value={formData.equipmentAccess}
-          onChange={(e) => updateField("equipmentAccess", e.target.value)}
+          onChange={(val) => updateField("equipmentAccess", val)}
           className="mt-2 rounded-xl border-zinc-200"
         />
       </div>

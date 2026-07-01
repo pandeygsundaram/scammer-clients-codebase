@@ -3,6 +3,7 @@
 import {
   CheckCircle,
   X,
+  ArrowLeft,
   Info,
   MapPin,
   Clock,
@@ -10,7 +11,6 @@ import {
   Video,
   Calendar,
   DollarSign,
-  UserPlus,
   Share2,
   Bookmark,
   ArrowRight,
@@ -28,25 +28,21 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { getLocation } from "@/hooks/cast-crew/hooks";
 import { ActionButton } from "@/components/ActionButton";
-import { ApplyJobDialog } from "./ApplyJobDialog";
-import { useEffect, useState } from "react";
-import { Dialog, DialogTrigger } from "@/components/ui/dialog";
-import { useCastCrewStore } from "@/store/useCastCrewStore";
+import { useEffect, useMemo } from "react";
 
 type SetViewMode = React.Dispatch<React.SetStateAction<boolean>>;
 
 type RoleDetailsDrawerProps = {
   setSelectedRole?: any;
+  onClose?: () => void;
   job?: any;
   role?: any;
   viewMode?: boolean;
+  isLoading?: boolean;
+  layoutMode?: "drawer" | "page";
 
   applicationStep?: any;
-  setApplicationStep?: any;
-  bgSelection?: any;
-  setBgSelection?: any;
 
-  handleBgApply?: () => void;
   handleShare?: () => void;
 
   setViewMode?: SetViewMode;
@@ -55,61 +51,214 @@ type RoleDetailsDrawerProps = {
 
 function RoleDetailsDrawer({
   setSelectedRole,
+  onClose,
   job,
   role,
   applicationStep,
-  setApplicationStep,
-  bgSelection,
-  setBgSelection,
   viewMode,
-  handleBgApply,
   handleShare,
-  isBackground = false,
+  isLoading = false,
   setViewMode,
+  layoutMode = "drawer",
+  // No caller currently passes isBackground; the six leftover branches
+  // below read it to swap in "background artist" placeholder copy. Kept
+  // as a no-op default so the compile is clean; drop the prop entirely
+  // when we remove the last background-artist branch.
+  isBackground = false,
 }: RoleDetailsDrawerProps) {
-  const [apply, setApply] = useState<boolean>(false);
   const character = role?.character || {};
   const physical = role?.physical_requirements || {};
   const contentReq = role?.content_requirements || {};
   const skills = role?.skill_requirements || {};
   const experienceReq = role?.experience_requirements || {};
   const payment = role?.payment || {};
-  const { profile } = useCastCrewStore();
 
-  console.log("ROLE IS:1", role);
+  // Prefer the canonical role_for field. The prior heuristic ORed three
+  // signals - department !== undefined (true even when null), type includes
+  // "crew", and role_for - which produced false positives for cast rows
+  // that carried a stray department key.
+  const isCrew = role?.role_for === "Crew";
+  const sk = "animate-pulse bg-zinc-200 rounded";
+  // Distinguish "still loading" from "resolved but empty". The old
+  // actualLoading = isLoading || !role kept the skeleton up forever on a
+  // 404 / empty result and rendered the "no role" fallback unreachable.
+  const showSkeleton = isLoading;
+  const isEmpty = !isLoading && !role;
+  const isPageLayout = layoutMode === "page";
+
+  const handleClose = () => {
+    if (onClose) {
+      onClose();
+      return;
+    }
+    setSelectedRole?.();
+    setViewMode?.((prev: boolean) => !prev);
+  };
+
+  // Only meaningful in drawer mode; the page layout is a full-page surface,
+  // not a modal, so we do not toggle body scroll or add aria-modal there.
+  useEffect(() => {
+    if (isPageLayout) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") handleClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", onKey);
+    };
+    // handleClose is defined per-render; the effect only needs to re-mount
+    // when layout mode changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isPageLayout]);
+
+  // Only render the audition-in-person map link when we actually have a
+  // location. Previously the anchor was hardcoded to a fixed Andheri West
+  // address regardless of the role's actual location.
+  const auditionLocationLabel = useMemo(() => getLocation(job) || "", [job]);
+  const auditionMapUrl = useMemo(() => {
+    if (!auditionLocationLabel) return "";
+    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+      auditionLocationLabel,
+    )}`;
+  }, [auditionLocationLabel]);
+
+  const auditionWindowLabel = useMemo(() => {
+    const start = role?.audition_start_time;
+    const end = role?.audition_end_time;
+    if (start && end) return `${start} - ${end}`;
+    if (start) return start;
+    if (end) return end;
+    return "";
+  }, [role?.audition_start_time, role?.audition_end_time]);
+
+  // Self-tape specs come from the raw API response on this surface. Only
+  // render the block when at least one value is present.
+  const selfTapeMaxLength: string = role?.max_length || "";
+  const selfTapeBackground: string = role?.background_type || "";
+  const selfTapeSlate: boolean = Boolean(role?.slate_required);
+  const hasSelfTapeSpecs =
+    !!selfTapeMaxLength || !!selfTapeBackground || selfTapeSlate;
 
   return (
-    <>
-      {role && (
-        <div className="fixed inset-y-0 right-0 z-50 w-[50vw] bg-white animate-in slide-in-from-right duration-300 flex flex-col border-l border-zinc-200">
-          {/* Drawer Header */}
-          <div className="shrink-0 h-16 px-6 border-b border-zinc-100 flex items-center justify-between bg-white/80 sticky top-0 z-10">
-            <div className="flex items-center gap-3">
-              <h3 className="text-lg font-bold text-zinc-900 tracking-tight">
-                Role Details
-              </h3>
-              <div className="h-4 w-px bg-zinc-200" />
-              {/* <span className="text-sm font-medium text-zinc-500">{role.type}</span> */}
-              <span className="text-sm font-medium text-zinc-500">
-                {role.role_category?.name || role.type}
-              </span>
-            </div>
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => {
-                setSelectedRole?.();
-                setViewMode?.((prev: boolean) => !prev);
-                // toggleRole(role.id);
-              }}
-              className="h-8 w-8 rounded-full text-zinc-400 hover:text-zinc-900 hover:bg-zinc-100 transition-colors"
+    <div
+      role={isPageLayout ? undefined : "dialog"}
+      aria-modal={isPageLayout ? undefined : true}
+      aria-labelledby="role-details-heading"
+      className={`flex h-full w-full flex-col overflow-x-hidden bg-white ${
+        isPageLayout ? "max-w-5xl mx-auto" : "border-l border-zinc-200"
+      }`}
+    >
+      {/* Drawer Header */}
+      <div className="shrink-0 h-16 border-b border-zinc-100 bg-white/80 sticky top-0 z-10 flex items-center">
+        <div className={`w-full ${isPageLayout ? "mx-5" : "max-w-3xl mx-auto px-6"} flex items-center justify-between`}>
+          <div className="flex items-center gap-3">
+            <h3
+              id="role-details-heading"
+              className="text-lg font-bold text-zinc-900 tracking-tight"
             >
-              <X className="w-5 h-5" />
-            </Button>
+              Role Details
+            </h3>
+            <div className="h-4 w-px bg-zinc-200" />
+            <span className="text-sm font-medium text-zinc-500">
+              {showSkeleton ? (
+                <span className={`${sk} h-4 w-24 inline-block`} />
+              ) : (
+                role?.role_category?.name || role?.type || ""
+              )}
+            </span>
           </div>
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={handleClose}
+            className="h-8 w-8 rounded-full text-zinc-400 hover:text-zinc-900 hover:bg-zinc-100 transition-colors"
+            aria-label={isPageLayout ? "Back to roles" : "Close role details"}
+          >
+            {isPageLayout ? (
+              <ArrowLeft className="w-5 h-5" />
+            ) : (
+              <X className="w-5 h-5" />
+            )}
+          </Button>
+        </div>
+      </div>
 
-          <div className="flex-1 overflow-y-auto bg-zinc-50 p-6 md:p-8 space-y-8">
-            {applicationStep === "success" ? (
+      {/* Body */}
+      <div className={`${isPageLayout ? "py-6" : "p-6 md:p-8"} flex-1 overflow-y-auto overflow-x-hidden bg-zinc-50`}>
+        <div className={`${isPageLayout ? "max-w-5xl" : "max-w-3xl"} mx-auto space-y-8`}>
+          {isEmpty ? (
+            <div className="flex flex-col items-center justify-center py-24 text-center">
+              <p className="text-sm font-semibold text-zinc-700">
+                Role details unavailable
+              </p>
+              <p className="mt-1 text-xs text-zinc-500">
+                We could not load this role. Please try again.
+              </p>
+            </div>
+          ) : showSkeleton ? (
+              /* ── Skeleton ── */
+              <div className="space-y-6">
+                {/* Character card skeleton */}
+                <div className="bg-white rounded-xl border border-zinc-200 shadow-sm overflow-hidden">
+                  <div className="bg-zinc-50/40 px-6 py-4 border-b border-zinc-100">
+                    <div className={`${sk} h-4 w-40`} />
+                  </div>
+                  <div className="p-6 md:p-8 grid grid-cols-1 md:grid-cols-12 gap-8">
+                    <div className="md:col-span-4 space-y-4">
+                      <div className={`${sk} h-3 w-16`} />
+                      <div className={`${sk} h-7 w-36`} />
+                      <div className={`${sk} h-3 w-12`} />
+                      <div className={`${sk} h-8 w-24`} />
+                    </div>
+                    <div className="md:col-span-8">
+                      <div className={`${sk} h-full min-h-[120px] w-full rounded-xl`} />
+                    </div>
+                  </div>
+                  <div className="px-6 pb-6 md:px-8 space-y-4">
+                    <div className={`${sk} h-3 w-32`} />
+                    {[100, 80, 90, 70].map((w, i) => (
+                      <div key={i} className="space-y-1">
+                        <div className={`${sk} h-2.5 w-24`} />
+                        <div className={`${sk} h-4`} style={{ width: `${w}%` }} />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Requirements skeleton */}
+                <div className="bg-white rounded-xl border border-zinc-200 shadow-sm overflow-hidden">
+                  <div className="px-6 py-5 border-b border-zinc-100 flex items-center gap-3">
+                    <div className={`${sk} h-8 w-8 rounded-full`} />
+                    <div className={`${sk} h-4 w-32`} />
+                  </div>
+                  <div className="p-6 grid grid-cols-2 md:grid-cols-4 gap-6">
+                    {Array.from({ length: 8 }).map((_, i) => (
+                      <div key={i} className="space-y-2">
+                        <div className={`${sk} h-2.5 w-16`} />
+                        <div className={`${sk} h-4 w-24`} />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Payment skeleton */}
+                <div className="bg-white rounded-xl border border-zinc-200 shadow-sm p-6 space-y-4">
+                  <div className={`${sk} h-4 w-32`} />
+                  {[60, 80, 50].map((w, i) => (
+                    <div key={i} className="flex justify-between">
+                      <div className={`${sk} h-3 w-24`} />
+                      <div className={`${sk} h-3`} style={{ width: `${w}px` }} />
+                    </div>
+                  ))}
+                </div>
+
+                {/* Apply button skeleton */}
+                <div className={`${sk} h-12 w-full rounded-full`} />
+              </div>
+            ) : applicationStep === "success" ? (
               <div className="h-full flex flex-col items-center justify-center text-center p-8">
                 <div className="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center">
                   <CheckCircle className="w-8 h-8" />
@@ -128,7 +277,7 @@ function RoleDetailsDrawer({
                   Close Details
                 </Button>
               </div>
-            ) : (
+            ) : role ? (
               <>
                 {/* Character Dossier */}
                 <section>
@@ -149,7 +298,7 @@ function RoleDetailsDrawer({
                               Role Name
                             </label>
                             <h2 className="text-2xl font-bold text-zinc-900 leading-tight">
-                              {role.subdepartment?.name || role.title}
+                              {role.title || role.role_category?.name || role.subdepartment?.name || role.type || "Untitled Role"}
                             </h2>
                           </div>
 
@@ -160,7 +309,7 @@ function RoleDetailsDrawer({
                             <div className="inline-flex items-center gap-2.5 px-3 py-2 bg-white border border-zinc-200 rounded-lg shadow-sm">
                               <div className="w-2 h-2 rounded-full bg-zinc-900" />
                               <span className="text-sm font-bold text-zinc-900">
-                                {role.gender || "Any"}
+                                {role.gender_role?.length > 0 ? role.gender_role.map((g: any) => g.name || g).join(", ") : "Any"}
                               </span>
                             </div>
                           </div>
@@ -271,13 +420,13 @@ function RoleDetailsDrawer({
                               variant="secondary"
                               className="bg-zinc-100 text-zinc-700"
                             >
-                              {role.openings.total} Total Openings
+                              {role.openings?.total || role.num_of_opening || 0} Total Openings
                             </Badge>
                           </div>
                           <div className="grid grid-cols-3 gap-4">
                             <div className="p-3 rounded-lg border border-zinc-100 bg-zinc-50/50 flex flex-col items-center justify-center text-center">
                               <span className="text-2xl font-bold text-zinc-900 block">
-                                {role.openings.male}
+                                {role.openings?.male || 0}
                               </span>
                               <span className="text-[10px] font-medium text-zinc-500 uppercase">
                                 Male
@@ -285,7 +434,7 @@ function RoleDetailsDrawer({
                             </div>
                             <div className="p-3 rounded-lg border border-zinc-100 bg-zinc-50/50 flex flex-col items-center justify-center text-center">
                               <span className="text-2xl font-bold text-zinc-900 block">
-                                {role.openings.female}
+                                {role.openings?.female || 0}
                               </span>
                               <span className="text-[10px] font-medium text-zinc-500 uppercase">
                                 Female
@@ -293,7 +442,7 @@ function RoleDetailsDrawer({
                             </div>
                             <div className="p-3 rounded-lg border border-zinc-100 bg-zinc-50/50 flex flex-col items-center justify-center text-center">
                               <span className="text-2xl font-bold text-zinc-900 block">
-                                {role.openings.child}
+                                {role.openings?.child || 0}
                               </span>
                               <span className="text-[10px] font-medium text-zinc-500 uppercase">
                                 Child
@@ -315,85 +464,140 @@ function RoleDetailsDrawer({
                   </div>
 
                   <div className="bg-white rounded-xl border border-zinc-200 shadow-sm divide-y divide-zinc-100">
-                    {/* 1. Physical Attributes */}
-                    <div className="p-8">
-                      <div className="flex items-center gap-3 mb-6 pb-4 border-b border-zinc-100">
-                        <div className="p-2 bg-zinc-100 rounded-full">
-                          <Users className="w-4 h-4 text-zinc-900" />
+                    {/* 1. Physical Attributes (Cast) / Technical Profile (Crew) */}
+                    {isCrew ? (
+                      <div className="p-8">
+                        <div className="flex items-center gap-3 mb-6 pb-4 border-b border-zinc-100">
+                          <div className="p-2 bg-zinc-100 rounded-full">
+                            <Briefcase className="w-4 h-4 text-zinc-900" />
+                          </div>
+                          <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-wide">
+                            Technical & Software Requirements
+                          </h3>
                         </div>
-                        <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-wide">
-                          Physical Profile
-                        </h3>
-                      </div>
-                      <div className="grid grid-cols-2 md:grid-cols-4 gap-y-8 gap-x-4">
-                        {[
-                          {
-                            label: "Height",
-                            val:
-                              physical.height_min && physical.height_max
-                                ? `${physical.height_min} - ${physical.height_max} ft`
-                                : "Any",
-                          },
-                          {
-                            label: "Build",
-                            val:
-                              physical.body_type?.length > 0
-                                ? physical.body_type
-                                    .map((b: any) => b.name)
-                                    .join(", ")
-                                : physical.weight_build_note || "Any",
-                          },
-                          {
-                            label: "Ethnicity",
-                            val:
-                              physical.ethnicity?.length > 0
-                                ? physical.ethnicity
-                                    .map((e: any) => e.name)
-                                    .join(", ")
-                                : "Any",
-                          },
-                          {
-                            label: "Skin Tone",
-                            val:
-                              physical.skin_tone?.length > 0
-                                ? physical.skin_tone
-                                    .map((s: any) => s.name)
-                                    .join(", ")
-                                : "Any",
-                          },
-                          {
-                            label: "Hair",
-                            val:
-                              physical.hair_type?.name ||
-                              physical.hair_color ||
-                              "Any",
-                          },
-                          {
-                            label: "Eyes",
-                            val: physical.eye_color || "Any",
-                          },
-                          {
-                            label: "Facial Hair",
-                            val:
-                              physical.hair_facial?.name ||
-                              "No specific requirement",
-                          },
-                          {
-                            label: "Distinctive",
-                            val: physical.distinctive_feature || "None",
-                          },
-                        ].map((item, i) => (
-                          <div key={i}>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-y-8 gap-x-6">
+                          <div>
                             <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block mb-1.5">
-                              {item.label}
+                              Software & Tools Proficiencies
                             </span>
-                            <span className="text-sm font-medium text-zinc-900">
-                              {item.val}
+                            <span className="text-sm font-medium text-zinc-900 block mt-1">
+                              {role.software_requirements?.length > 0
+                                ? role.software_requirements.map((s: any) => s.name || s).join(", ")
+                                : role.other_softwares || "No specific software tools required"}
                             </span>
                           </div>
-                        ))}
+                          <div>
+                            <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block mb-1.5">
+                              Required Equipment & Gear
+                            </span>
+                            <span className="text-sm font-medium text-zinc-900 block mt-1">
+                              {role.equipment_gear?.length > 0
+                                ? role.equipment_gear.map((e: any) => e.name || e).join(", ")
+                                : role.other_equipments || "No specific hardware tools required"}
+                            </span>
+                          </div>
+                          {role.software_gear_requirements && (
+                            <div className="md:col-span-2">
+                              <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block mb-1.5">
+                                Software Details & Notes
+                              </span>
+                              <span className="text-sm text-zinc-700 block bg-zinc-50 p-3 rounded-lg border border-zinc-100 mt-1">
+                                {role.software_gear_requirements}
+                              </span>
+                            </div>
+                          )}
+                          {role.equipment_gear_requirements && (
+                            <div className="md:col-span-2">
+                              <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block mb-1.5">
+                                Equipment Details & Notes
+                              </span>
+                              <span className="text-sm text-zinc-700 block bg-zinc-50 p-3 rounded-lg border border-zinc-100 mt-1">
+                                {role.equipment_gear_requirements}
+                              </span>
+                            </div>
+                          )}
+                        </div>
                       </div>
-                    </div>
+                    ) : (
+                      <div className="p-8">
+                        <div className="flex items-center gap-3 mb-6 pb-4 border-b border-zinc-100">
+                          <div className="p-2 bg-zinc-100 rounded-full">
+                            <Users className="w-4 h-4 text-zinc-900" />
+                          </div>
+                          <h3 className="text-sm font-bold text-zinc-900 uppercase tracking-wide">
+                            Physical Profile
+                          </h3>
+                        </div>
+                        <div className="grid grid-cols-2 md:grid-cols-4 gap-y-8 gap-x-4">
+                          {[
+                            {
+                              label: "Height",
+                              val:
+                                physical.height_min && physical.height_max
+                                  ? `${physical.height_min} - ${physical.height_max} ft`
+                                  : "Any",
+                            },
+                            {
+                              label: "Build",
+                              val:
+                                physical.body_type?.length > 0
+                                  ? physical.body_type
+                                    .map((b: any) => b?.name || b)
+                                    .join(", ")
+                                  : physical.weight_build_note || "Any",
+                            },
+                            {
+                              label: "Ethnicity",
+                              val:
+                                physical.ethnicity?.length > 0
+                                  ? physical.ethnicity
+                                    .map((e: any) => e?.name || e)
+                                    .join(", ")
+                                  : "Any",
+                            },
+                            {
+                              label: "Skin Tone",
+                              val:
+                                physical.skin_tone?.length > 0
+                                  ? physical.skin_tone
+                                    .map((s: any) => s?.name || s)
+                                    .join(", ")
+                                  : "Any",
+                            },
+                            {
+                              label: "Hair",
+                              val:
+                                physical.hair_type?.name ||
+                                physical.hair_color ||
+                                "Any",
+                            },
+                            {
+                              label: "Eyes",
+                              val: physical.eye_color || "Any",
+                            },
+                            {
+                              label: "Facial Hair",
+                              val:
+                                physical.hair_facial?.name ||
+                                "No specific requirement",
+                            },
+                            {
+                              label: "Distinctive",
+                              val: physical.distinctive_feature || "None",
+                            },
+                          ].map((item, i) => (
+                            <div key={i}>
+                              <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block mb-1.5">
+                                {item.label}
+                              </span>
+                              <span className="text-sm font-medium text-zinc-900">
+                                {item.val}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
 
                     {/* 2. Skills & Experience */}
                     <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-zinc-100">
@@ -414,8 +618,8 @@ function RoleDetailsDrawer({
                             <p className="text-sm font-medium text-zinc-900 leading-relaxed">
                               {skills.language_skills?.length
                                 ? skills.language_skills
-                                    .map((l: any) => l.name)
-                                    .join(", ")
+                                  .map((l: any) => l?.name || l)
+                                  .join(", ")
                                 : "No specific language requirement"}
                             </p>
                           </div>
@@ -429,7 +633,7 @@ function RoleDetailsDrawer({
                                 ...(skills.physical_skills || []),
                                 ...(skills.musical_skills || []),
                               ]
-                                .map((s: any) => s.name)
+                                .map((s: any) => s?.name || s)
                                 .join(", ") ||
                                 skills.other_talents ||
                                 "Not specified"}
@@ -448,8 +652,8 @@ function RoleDetailsDrawer({
                           </h3>
                         </div>
                         <div className="space-y-4">
-                          <div className="flex justify-between items-baseline border-b border-zinc-50 pb-2">
-                            <span className="text-xs font-medium text-zinc-500">
+                          <div className="border-b border-zinc-100 pb-3">
+                            <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block mb-1">
                               Experience Level
                             </span>
                             <span className="text-sm font-medium text-zinc-900">
@@ -458,23 +662,23 @@ function RoleDetailsDrawer({
                                 "Not specified"}
                             </span>
                           </div>
-                          <div className="flex justify-between items-baseline border-b border-zinc-50 pb-2">
-                            <span className="text-xs font-medium text-zinc-500">
+                          <div className="border-b border-zinc-100 pb-3">
+                            <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block mb-1">
                               Education
                             </span>
                             <span className="text-sm font-medium text-zinc-900">
                               {experienceReq.training || "Not specified"}
                             </span>
                           </div>
-                          <div className="flex justify-between items-baseline border-b border-zinc-50 pb-2">
-                            <span className="text-xs font-medium text-zinc-500">
+                          <div className="border-b border-zinc-100 pb-3">
+                            <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block mb-1">
                               Previous Work
                             </span>
                             <span className="text-sm font-medium text-zinc-900">
                               {experienceReq.work_type?.length
                                 ? experienceReq.work_type
-                                    .map((w: any) => w.name)
-                                    .join(", ")
+                                  .map((w: any) => w?.name || w)
+                                  .join(", ")
                                 : "Not specified"}
                             </span>
                           </div>
@@ -484,7 +688,7 @@ function RoleDetailsDrawer({
 
                     {/* 3. Logistics & Content */}
                     <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-zinc-100">
-                      {Object.keys(role.legal || {}).length !== 0 && (
+                      {(role.union_affiliation || role.union_jurisdiction || role.open_to_non_union_member !== undefined) && (
                         <div className="p-8">
                           <div className="flex items-center gap-3 mb-6">
                             <div className="p-2 bg-zinc-100 rounded-full">
@@ -500,7 +704,7 @@ function RoleDetailsDrawer({
                                 Affiliation
                               </span>
                               <span className="text-sm font-medium text-zinc-900">
-                                Non-Union
+                                {role.union_affiliation || "Non-Union"}
                               </span>
                             </div>
                             <div>
@@ -508,18 +712,18 @@ function RoleDetailsDrawer({
                                 Jurisdiction
                               </span>
                               <span className="text-sm font-medium text-zinc-900">
-                                Mumbai
+                                {role.union_jurisdiction || "Not specified"}
                               </span>
                             </div>
                           </div>
                           <div className="mt-4 flex items-center gap-2 text-xs font-medium text-zinc-600 bg-zinc-50 p-2 rounded border border-zinc-100 w-fit">
                             <CheckCircle className="w-3.5 h-3.5 text-zinc-400" />{" "}
-                            Open to Non-Union members
+                            {role.open_to_non_union_member ? "Open to Non-Union members" : "Union members only"}
                           </div>
                         </div>
                       )}
 
-                      {contentReq.length !== 0 && (
+                      {Object.keys(contentReq).length !== 0 && (
                         <div className="p-8 bg-zinc-50/30">
                           <div className="flex items-center gap-3 mb-6">
                             <div className="p-2 bg-rose-50 text-rose-600 rounded-full border border-rose-100">
@@ -551,153 +755,27 @@ function RoleDetailsDrawer({
                           </div>
                           {(contentReq.sensitive_content ||
                             contentReq.special_requirements) && (
-                            <div className="text-xs text-zinc-500 leading-relaxed border-t border-zinc-100 pt-3">
-                              <span className="font-bold text-zinc-700">
-                                Sensitive content:
-                              </span>{" "}
-                              {contentReq.sensitive_content ||
-                                contentReq.special_requirements}
-                            </div>
-                          )}
+                              <div className="text-xs text-zinc-500 leading-relaxed border-t border-zinc-100 pt-3">
+                                <span className="font-bold text-zinc-700">
+                                  Sensitive content:
+                                </span>{" "}
+                                {contentReq.sensitive_content ||
+                                  contentReq.special_requirements}
+                              </div>
+                            )}
                         </div>
                       )}
                     </div>
                   </div>
                 </section>
-                {/* Selection Workflow for Background, Audition for Regular */}
+                {/* Audition section. The former "background selection"
+                    branch that lived here (applicationStep === "selection")
+                    was unreachable - no caller ever set applicationStep
+                    to "selection" - so the entire counter-based bulk
+                    submit UI was dead code. Removed. */}
                 <section>
-                  {isBackground && applicationStep === "selection" ? (
-                    <div className="bg-white rounded-2xl border border-indigo-200 shadow-lg overflow-hidden animate-in slide-in-from-bottom duration-300">
-                      <div className="bg-indigo-50/50 px-6 py-4 border-b border-indigo-100 flex items-center justify-between">
-                        <h4 className="font-bold text-indigo-900 text-sm tracking-tight uppercase flex items-center gap-2">
-                          <UserPlus className="w-4 h-4 text-indigo-600" />{" "}
-                          Select Applicants
-                        </h4>
-                      </div>
-                      <div className="p-6">
-                        <p className="text-sm text-zinc-600 mb-6">
-                          Select the number of profiles you want to submit for
-                          this bulk casting call.
-                        </p>
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-                          <div className="space-y-3">
-                            <label className="text-xs font-bold text-zinc-900 uppercase">
-                              Male Artists
-                            </label>
-                            <div className="flex items-center gap-3">
-                              <Button
-                                variant="outline"
-                                size="icon"
-                                onClick={() =>
-                                  setBgSelection((p: any) => ({
-                                    ...p,
-                                    male: Math.max(0, p.male - 1),
-                                  }))
-                                }
-                              >
-                                -
-                              </Button>
-                              <span className="font-bold text-xl w-8 text-center">
-                                {bgSelection.male}
-                              </span>
-                              <Button
-                                variant="outline"
-                                size="icon"
-                                onClick={() =>
-                                  setBgSelection((p: any) => ({
-                                    ...p,
-                                    male: p.male + 1,
-                                  }))
-                                }
-                              >
-                                +
-                              </Button>
-                            </div>
-                          </div>
-                          <div className="space-y-3">
-                            <label className="text-xs font-bold text-zinc-900 uppercase">
-                              Female Artists
-                            </label>
-                            <div className="flex items-center gap-3">
-                              <Button
-                                variant="outline"
-                                size="icon"
-                                onClick={() =>
-                                  setBgSelection((p: any) => ({
-                                    ...p,
-                                    female: Math.max(0, p.female - 1),
-                                  }))
-                                }
-                              >
-                                -
-                              </Button>
-                              <span className="font-bold text-xl w-8 text-center">
-                                {bgSelection.female}
-                              </span>
-                              <Button
-                                variant="outline"
-                                size="icon"
-                                onClick={() =>
-                                  setBgSelection((p: any) => ({
-                                    ...p,
-                                    female: p.female + 1,
-                                  }))
-                                }
-                              >
-                                +
-                              </Button>
-                            </div>
-                          </div>
-                          <div className="space-y-3">
-                            <label className="text-xs font-bold text-zinc-900 uppercase">
-                              Child Artists
-                            </label>
-                            <div className="flex items-center gap-3">
-                              <Button
-                                variant="outline"
-                                size="icon"
-                                onClick={() =>
-                                  setBgSelection((p: any) => ({
-                                    ...p,
-                                    child: Math.max(0, p.child - 1),
-                                  }))
-                                }
-                              >
-                                -
-                              </Button>
-                              <span className="font-bold text-xl w-8 text-center">
-                                {bgSelection.child}
-                              </span>
-                              <Button
-                                variant="outline"
-                                size="icon"
-                                onClick={() =>
-                                  setBgSelection((p: any) => ({
-                                    ...p,
-                                    child: p.child + 1,
-                                  }))
-                                }
-                              >
-                                +
-                              </Button>
-                            </div>
-                          </div>
-                        </div>
-                        <Button
-                          className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold h-12"
-                          onClick={handleBgApply}
-                        >
-                          Submit Application for{" "}
-                          {bgSelection.male +
-                            bgSelection.female +
-                            bgSelection.child}{" "}
-                          Artists
-                        </Button>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="grid grid-cols-1 gap-6">
-                      {/* Audition */}
+                  <div className="grid grid-cols-1 gap-6">
+                    {/* Audition */}
                       <div className="bg-white rounded-xl border border-zinc-200 shadow-sm flex flex-col h-full">
                         {/* Header */}
                         <div className="px-5 py-4 border-b border-zinc-100 flex items-center justify-between bg-zinc-50/30">
@@ -770,70 +848,79 @@ function RoleDetailsDrawer({
                                     Address
                                   </span>
                                   <p className="text-sm font-semibold text-zinc-900 leading-snug">
-                                    {getLocation(job)}
-                                  </p>
-                                  <p className="text-xs text-zinc-500 mt-0.5">
-                                    {/* Andheri West, Mumbai */}
+                                    {auditionLocationLabel || "-"}
                                   </p>
                                 </div>
 
                                 <div className="flex flex-col gap-2">
-                                  <a
-                                    href="https://www.google.com/maps/search/?api=1&query=Laxmi+Industrial+Estate+Andheri+West+Mumbai"
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="inline-flex items-center text-[14px] font-bold text-blue-600 hover:text-blue-700 hover:underline gap-1"
-                                  >
-                                    View on Google Maps{" "}
-                                    <ArrowRight className="w-2.5 h-2.5" />
-                                  </a>
-                                  <div className="flex items-center gap-2 text-xs font-medium text-zinc-700">
-                                    <Clock className="w-3.5 h-3.5 text-zinc-400" />{" "}
-                                    10:00 AM - 5:00 PM
-                                  </div>
+                                  {auditionMapUrl && (
+                                    <a
+                                      href={auditionMapUrl}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="inline-flex items-center text-[14px] font-bold text-blue-600 hover:text-blue-700 hover:underline gap-1"
+                                    >
+                                      View on Google Maps{" "}
+                                      <ArrowRight className="w-2.5 h-2.5" />
+                                    </a>
+                                  )}
+                                  {auditionWindowLabel && (
+                                    <div className="flex items-center gap-2 text-xs font-medium text-zinc-700">
+                                      <Clock className="w-3.5 h-3.5 text-zinc-400" />{" "}
+                                      {auditionWindowLabel}
+                                    </div>
+                                  )}
                                 </div>
                               </div>
                             </div>
 
                             {/* Self-Tape */}
-                            <div className="space-y-4">
-                              <div className="flex items-center gap-2 mb-2">
-                                <div className="p-1.5 bg-zinc-100 rounded-md">
-                                  <Camera className="w-3.5 h-3.5 text-zinc-900" />
+                            {hasSelfTapeSpecs && (
+                              <div className="space-y-4">
+                                <div className="flex items-center gap-2 mb-2">
+                                  <div className="p-1.5 bg-zinc-100 rounded-md">
+                                    <Camera className="w-3.5 h-3.5 text-zinc-900" />
+                                  </div>
+                                  <h5 className="text-xs font-bold text-zinc-900 uppercase tracking-wide">
+                                    Self-Tape Specs
+                                  </h5>
                                 </div>
-                                <h5 className="text-xs font-bold text-zinc-900 uppercase tracking-wide">
-                                  Self-Tape Specs
-                                </h5>
-                              </div>
 
-                              <div className="grid grid-cols-2 gap-3">
-                                <div>
-                                  <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block mb-1">
-                                    Max Length
-                                  </span>
-                                  <span className="text-sm font-bold text-zinc-900">
-                                    3 Minutes
-                                  </span>
+                                <div className="grid grid-cols-2 gap-3">
+                                  {selfTapeMaxLength && (
+                                    <div>
+                                      <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block mb-1">
+                                        Max Length
+                                      </span>
+                                      <span className="text-sm font-bold text-zinc-900">
+                                        {selfTapeMaxLength}
+                                      </span>
+                                    </div>
+                                  )}
+                                  {selfTapeBackground && (
+                                    <div>
+                                      <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block mb-1">
+                                        Background
+                                      </span>
+                                      <span className="text-sm font-bold text-zinc-900">
+                                        {selfTapeBackground}
+                                      </span>
+                                    </div>
+                                  )}
                                 </div>
-                                <div>
-                                  <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block mb-1">
-                                    Background
-                                  </span>
-                                  <span className="text-sm font-bold text-zinc-900">
-                                    Neutral/Grey
-                                  </span>
-                                </div>
+                                {selfTapeSlate && (
+                                  <div className="bg-zinc-50 p-3 rounded-lg border border-zinc-100 mt-2 flex gap-2 items-start">
+                                    <Info className="w-3.5 h-3.5 text-zinc-400 shrink-0 mt-0.5" />
+                                    <p className="text-[12px] text-zinc-600 leading-snug">
+                                      <span className="font-bold text-zinc-900">
+                                        Slate Req:
+                                      </span>{" "}
+                                      Name, Role, Location at start of video.
+                                    </p>
+                                  </div>
+                                )}
                               </div>
-                              <div className="bg-zinc-50 p-3 rounded-lg border border-zinc-100 mt-2 flex gap-2 items-start">
-                                <Info className="w-3.5 h-3.5 text-zinc-400 shrink-0 mt-0.5" />
-                                <p className="text-[12px] text-zinc-600 leading-snug">
-                                  <span className="font-bold text-zinc-900">
-                                    Slate Req:
-                                  </span>{" "}
-                                  Name, Role, Location at start of video.
-                                </p>
-                              </div>
-                            </div>
+                            )}
                           </div>
 
                           {/* Footer Actions */}
@@ -851,13 +938,23 @@ function RoleDetailsDrawer({
                                 </div>
 
                                 <div className="flex items-center gap-3 w-full md:w-auto">
-                                  <Button
-                                    variant="outline"
-                                    className="flex-1 md:flex-none border-zinc-200 text-zinc-700 font-bold h-10 text-xs shadow-sm bg-white hover:bg-zinc-50"
-                                  >
-                                    <FileText className="w-3.5 h-3.5 mr-2 text-zinc-400" />{" "}
-                                    Script PDF
-                                  </Button>
+                                  {typeof role.script === "string" &&
+                                    /^https?:\/\//i.test(role.script) && (
+                                      <Button
+                                        onClick={() =>
+                                          window.open(
+                                            role.script,
+                                            "_blank",
+                                            "noopener,noreferrer",
+                                          )
+                                        }
+                                        variant="outline"
+                                        className="flex-1 md:flex-none border-zinc-200 text-zinc-700 font-bold h-10 text-xs shadow-sm bg-white hover:bg-zinc-50"
+                                      >
+                                        <FileText className="w-3.5 h-3.5 mr-2 text-zinc-400" />{" "}
+                                        Script PDF
+                                      </Button>
+                                    )}
                                   <Button className="flex-1 md:flex-none bg-emerald-50 text-emerald-700 font-bold h-10 text-xs shadow-sm hover:bg-emerald-100 px-6">
                                     Deadline: {role.audition_end_date}
                                   </Button>
@@ -867,8 +964,7 @@ function RoleDetailsDrawer({
                           )}
                         </div>
                       </div>
-                    </div>
-                  )}
+                  </div>
                 </section>
                 {/* Production Timeline (Same for both) */}
                 <section>
@@ -922,23 +1018,45 @@ function RoleDetailsDrawer({
                             </div>
                             <div>
                               <span className="text-sm font-bold text-zinc-900 block">
-                                {role.location_info || "Shooting Location"}
+                                {role.location_info || "Project Location"}
                               </span>
-                              <span className="text-xs text-zinc-500 block mb-1.5">
-                                {[role.shooting_city, role.shooting_country]
-                                  .filter(Boolean)
-                                  .join(", ") ||
-                                  "Location details to be shared"}
+                              <span className="text-xs text-zinc-500 block mb-1.5 leading-relaxed">
+                                {(() => {
+                                  const shootLoc = [
+                                    role.city_shooting?.name || role.shooting_city,
+                                    role.state_shooting?.name || role.shooting_state,
+                                    role.shooting_country
+                                  ].filter(Boolean).join(", ");
+
+                                  const isUuid = (val: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val);
+                                  const auditCity = role.city_audition?.name || (role.audition_city && !isUuid(role.audition_city) ? role.audition_city : "");
+                                  const auditLoc = [
+                                    auditCity,
+                                    role.audition_address
+                                  ].filter(Boolean).join(", ");
+
+                                  if (shootLoc && auditLoc) {
+                                    return (
+                                      <>
+                                        <span className="block"><strong>Shooting:</strong> {shootLoc}</span>
+                                        <span className="block mt-0.5"><strong>Audition:</strong> {auditLoc}</span>
+                                      </>
+                                    );
+                                  }
+                                  return shootLoc || auditLoc || "Location details to be shared";
+                                })()}
                               </span>
-                              <a
-                                href={role.shooting_address}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center text-[14px] font-bold text-blue-600 hover:text-blue-700 hover:underline gap-1"
-                              >
-                                View on Google Maps{" "}
-                                <ArrowRight className="w-2.5 h-2.5" />
-                              </a>
+                              {(role.audition_location_map_link || role.shooting_address) && (
+                                <a
+                                  href={role.audition_location_map_link || role.shooting_address}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center text-[14px] font-bold text-blue-600 hover:text-blue-700 hover:underline gap-1"
+                                >
+                                  View on Google Maps{" "}
+                                  <ArrowRight className="w-2.5 h-2.5" />
+                                </a>
+                              )}
                             </div>
                           </div>
                         </div>
@@ -957,10 +1075,12 @@ function RoleDetailsDrawer({
                               Call Sheet Schedule
                             </span>
                             <span className="text-sm font-bold text-zinc-900 block">
-                              Regular Call Sheet
+                              {role.has_report_to_location ? "Report to Location" : "Regular Call Sheet"}
                             </span>
                             <span className="text-xs text-zinc-500 block">
-                              07:00 AM to 06:00 PM
+                              {role.callsheet_start_time && role.callsheet_end_time
+                                ? `${role.callsheet_start_time} to ${role.callsheet_end_time}`
+                                : "Time TBD"}
                             </span>
                           </div>
                         </div>
@@ -973,10 +1093,10 @@ function RoleDetailsDrawer({
                               Estimated Wrap
                             </span>
                             <span className="text-sm font-bold text-zinc-900 block">
-                              January 15, 2026
+                              {role.estimated_wrap_day || "TBD"}
                             </span>
                             <span className="text-xs text-zinc-500 block">
-                              Includes buffer days
+                              {role.work_day_per_week ? `${role.work_day_per_week} days/week` : "Flexible schedule"}
                             </span>
                           </div>
                         </div>
@@ -1252,53 +1372,46 @@ function RoleDetailsDrawer({
                   </div>
                 </section>
               </>
-            )}
+            ) : null}
           </div>
-          {applicationStep !== "success" && !viewMode && (
-            <div className="shrink-0 p-4 border-t border-zinc-100/50 bg-white/80 backdrop-blur-sm shadow-sm z-10">
-              <div className="flex items-center gap-3">
-                {/* Save Button - Gentle outline */}
-                <div className="flex items-center w-[30%] justify-around gap-3">
-                  <ActionButton
-                    label="Save"
-                    icon={<Bookmark className="w-4 h-4 opacity-70" />}
-                  />
-
+        </div>
+        {applicationStep !== "success" && !viewMode && !isEmpty && (
+          <div className="shrink-0 p-4 border-t border-zinc-100/50 bg-white/80 backdrop-blur-sm shadow-sm z-10">
+            <div className="flex items-center gap-3">
+              <div className="flex items-center justify-around gap-3">
+                <ActionButton
+                  label="Save"
+                  icon={<Bookmark className="w-4 h-4 opacity-70" />}
+                />
+                {/* Share disabled - not functional yet.
+                    Re-enable once handleShare is wired end to end. */}
+                {false && handleShare && (
                   <ActionButton
                     label="Share"
                     icon={<Share2 className="w-4 h-4 opacity-70" />}
                     onClick={handleShare}
                   />
-                </div>
-
-                <Dialog>
-                  <DialogTrigger asChild>
-                    {/* {viewMode && ( */}
-                    <ActionButton
-                      variantType="primary"
-                      label={
-                        applicationStep === "selection"
-                          ? "Complete Application"
-                          : "Apply for Role"
-                      }
-                      onClick={
-                        () => setApply((pre) => !pre)
-                        // isBackground ? setApplicationStep("selection") : handleBgApply()
-                      }
-                      className="flex-1 px-8"
-                    />
-                    {/* )} */}
-                  </DialogTrigger>
-                  {/* {viewMode && ( */}
-                  <ApplyJobDialog profile={profile} role={role} job={job} />
-                  {/* )}{" "} */}
-                </Dialog>
+                )}
               </div>
+
+              {/* Apply button. The previous version wrapped this in a Radix
+                  <Dialog> with no <DialogContent>, so clicking Apply
+                  triggered an empty focus-trapped dialog. The apply state
+                  and ApplyJobDialog import went with it - re-add both when
+                  the apply flow is wired end to end. */}
+              <ActionButton
+                variantType="primary"
+                label={
+                  applicationStep === "selection"
+                    ? "Complete Application"
+                    : "Apply for Role"
+                }
+                className="flex-1 px-8"
+              />
             </div>
-          )}
-        </div>
-      )}
-    </>
+          </div>
+        )}
+      </div>
   );
 }
 

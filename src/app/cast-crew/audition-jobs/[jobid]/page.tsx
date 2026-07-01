@@ -20,7 +20,7 @@ function JobDetailsRoute() {
 
     const run = async () => {
       const res: any = await fetchJobDetails(jobId);
-      setJob(res);
+      setJob(res.data);
     };
 
     run();

@@ -44,7 +44,7 @@ export function TimePicker({ value, onChange }: any) {
     if (p === "PM" && hour24 !== 12) hour24 += 12;
     if (p === "AM" && hour24 === 12) hour24 = 0;
 
-    const formatted = `${hour24.toString().padStart(2, "0")}:${m}`;
+    const formatted = `${hour24.toString().padStart(2, "0")}:${m}:00`;
 
     onChange(formatted);
     setOpen(false);

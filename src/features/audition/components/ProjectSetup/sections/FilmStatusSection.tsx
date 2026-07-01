@@ -36,7 +36,7 @@ export function FilmStatusSection({
   return (
     <FormAccordionSection
       title="Project Status"
-      description={data.filmStatus}
+      description={data.filmStatus ? data.filmStatus.charAt(0).toUpperCase() + data.filmStatus.slice(1).replace(/_/g, ' ') : undefined}
       isExpanded={isExpanded}
       isComplete={isComplete}
       onToggle={onToggle}

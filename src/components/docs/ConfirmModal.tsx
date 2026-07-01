@@ -42,13 +42,13 @@ export function ConfirmModal({
         </button>
 
         <div className="px-6 pb-5 pt-6">
-          <h2 className="flex items-center gap-2.5 text-xl font-bold text-zinc-900">
+          <h2 className="flex items-center gap-2.5 text-lg font-semibold text-zinc-800">
             <span className="flex h-8 w-8 items-center justify-center rounded-full bg-red-50">
               <AlertTriangle className="h-5 w-5 text-red-500" />
             </span>
             {title}
           </h2>
-          <p className="mt-4 text-sm leading-relaxed text-zinc-600">{message}</p>
+          <p className="mt-3.5 text-sm leading-relaxed text-zinc-500">{message}</p>
         </div>
 
         <div className="flex items-center gap-3 border-t border-zinc-100 px-6 py-4">

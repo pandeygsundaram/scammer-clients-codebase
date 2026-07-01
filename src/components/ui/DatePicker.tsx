@@ -18,6 +18,7 @@ interface DatePickerProps {
   maxDate?: string;
   placeholder?: string;
   align?: "left" | "right" | "auto";
+  position?: "fixed" | "absolute";
 }
 
 const MONTHS = [
@@ -43,6 +44,7 @@ export default function DatePicker({
   maxDate,
   placeholder = "Select date",
   align = "auto",
+  position = "fixed",
 }: DatePickerProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [showMonthPicker, setShowMonthPicker] = useState(false);
@@ -148,26 +150,33 @@ export default function DatePicker({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -8, scale: 0.98 }}
             transition={{ duration: 0.18 }}
-            className="fixed z-[9999] bg-white rounded-xl shadow-2xl border border-slate-200 p-4 w-[340px]"
-            style={{ // JM - Handle position of calander
-              top: buttonRef.current
-                ? buttonRef.current.getBoundingClientRect().bottom + 8
-                : 0,
-              left: buttonRef.current
-                ? (() => {
-                    const rect = buttonRef.current.getBoundingClientRect();
-                    if (align === "right") {
-                      return rect.right - 340;
-                    }
-                    if (align === "auto" && typeof window !== "undefined") {
-                      if (rect.left + 340 > window.innerWidth) {
-                        return Math.max(8, rect.right - 340);
-                      }
-                    }
-                    return rect.left;
-                  })()
-                : 0,
-            }}
+            className={cn(
+              "z-[9999] bg-white rounded-xl shadow-2xl border border-slate-200 p-4 w-[340px]",
+              position === "absolute" ? "absolute top-full left-0 mt-2" : "fixed"
+            )}
+            style={
+              position === "absolute"
+                ? undefined
+                : {
+                    top: buttonRef.current
+                      ? buttonRef.current.getBoundingClientRect().bottom + 8
+                      : 0,
+                    left: buttonRef.current
+                      ? (() => {
+                          const rect = buttonRef.current.getBoundingClientRect();
+                          if (align === "right") {
+                            return rect.right - 340;
+                          }
+                          if (align === "auto" && typeof window !== "undefined") {
+                            if (rect.left + 340 > window.innerWidth) {
+                              return Math.max(8, rect.right - 340);
+                            }
+                          }
+                          return rect.left;
+                        })()
+                      : 0,
+                  }
+            }
           >
             {/* HEADER */}
             <div className="flex items-center justify-between mb-4">

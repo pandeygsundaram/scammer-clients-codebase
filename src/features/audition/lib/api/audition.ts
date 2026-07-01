@@ -162,6 +162,7 @@ export const projectSetupService = {
     });
   },
 
+
   // Save project setup
   saveProject: async (formData: FormData) => {
     return api.uploadFile("/audition-projects/project-setup/", formData);

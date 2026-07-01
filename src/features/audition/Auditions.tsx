@@ -2,7 +2,6 @@
 
 import { useSearchParams } from "next/navigation";
 import { useMemo } from "react";
-
 import { AuditionPipeline } from "./components/AuditionPipeline/AuditionPipeline";
 import TalentDatabase from "./components/TalentDB/TalentDatabase";
 import Collaboration from "./components/Collaboration/Collaboration";
