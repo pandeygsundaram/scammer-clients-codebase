@@ -465,6 +465,13 @@ export function useMessagesController({
   const [messages, setMessages] = useState<ChatMessage[]>([]);
 
   const chatSocketRef = useRef<WebSocket | null>(null);
+  const reconnectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const reconnectAttemptRef = useRef(0);
+  const isManualSocketCloseRef = useRef(false);
+  const connectingSocketPromiseRef = useRef<Promise<WebSocket | null> | null>(
+    null,
+  );
+  const activeRoomSlugRef = useRef<string | null>(null);
 
   const activeConversation =
     [...conversations, ...archivedConversations].find(
@@ -680,213 +687,330 @@ export function useMessagesController({
     setArchivedConversations((current) => current.map(markRead));
   };
 
+  const clearReconnectTimer = useCallback(() => {
+    if (reconnectTimerRef.current) {
+      clearTimeout(reconnectTimerRef.current);
+      reconnectTimerRef.current = null;
+    }
+  }, []);
+
+  const closeCurrentSocket = useCallback(() => {
+    isManualSocketCloseRef.current = true;
+    clearReconnectTimer();
+
+    const socket = chatSocketRef.current;
+
+    if (
+      socket &&
+      socket.readyState !== WebSocket.CLOSED &&
+      socket.readyState !== WebSocket.CLOSING
+    ) {
+      socket.close();
+    }
+
+    chatSocketRef.current = null;
+    connectingSocketPromiseRef.current = null;
+  }, [clearReconnectTimer]);
+
+  const connectChatSocket = useCallback(
+    async (roomSlug: string): Promise<WebSocket | null> => {
+      if (!roomSlug) return null;
+
+      const existingSocket = chatSocketRef.current;
+
+      if (existingSocket?.readyState === WebSocket.OPEN) {
+        return existingSocket;
+      }
+
+      if (
+        existingSocket?.readyState === WebSocket.CONNECTING &&
+        connectingSocketPromiseRef.current
+      ) {
+        return connectingSocketPromiseRef.current;
+      }
+
+      if (connectingSocketPromiseRef.current) {
+        return connectingSocketPromiseRef.current;
+      }
+
+      activeRoomSlugRef.current = roomSlug;
+      isManualSocketCloseRef.current = false;
+
+      const connectPromise = new Promise<WebSocket | null>(async (resolve) => {
+        try {
+          const { url, hasToken } = await buildChatWebSocketUrl(roomSlug);
+
+          if (activeRoomSlugRef.current !== roomSlug) {
+            resolve(null);
+            return;
+          }
+
+          if (!hasToken) {
+            console.warn("Chat websocket skipped: auth token missing.");
+            connectingSocketPromiseRef.current = null;
+            setChatWebSocketStatus("missing-token");
+            resolve(null);
+            return;
+          }
+
+          console.info("Chat websocket connecting:", {
+            roomSlug,
+            url: maskTokenFromUrl(url),
+          });
+
+          setChatWebSocketStatus("connecting");
+
+          const socket = new WebSocket(url);
+          chatSocketRef.current = socket;
+
+          socket.onopen = () => {
+            reconnectAttemptRef.current = 0;
+            connectingSocketPromiseRef.current = null;
+
+            console.info("Chat websocket opened:", {
+              roomSlug,
+              url: maskTokenFromUrl(url),
+            });
+
+            setChatWebSocketStatus("open");
+            resolve(socket);
+          };
+
+          socket.onmessage = (event) => {
+            try {
+              const payload = JSON.parse(event.data);
+
+              console.info("Chat websocket message received:", payload);
+
+              if (payload?.type === "message_edited") {
+                const editedMessageId = String(
+                  payload?.message_id || payload?.id || "",
+                );
+                const editedContent = String(
+                  payload?.message || payload?.content || "",
+                );
+
+                if (editedMessageId) {
+                  setMessages((current) =>
+                    updateMessageById(current, editedMessageId, (message) => ({
+                      ...message,
+                      content: editedContent || message.content,
+                      edited: Boolean(payload?.edited ?? true),
+                    })),
+                  );
+                }
+
+                return;
+              }
+
+              if (payload?.type === "history") {
+                const historyMessages = normalizeHistoryMessages(
+                  payload,
+                  currentUser,
+                );
+
+                console.info("Chat websocket history received:", {
+                  messageCount: historyMessages.length,
+                });
+
+                setMessages(historyMessages);
+                return;
+              }
+
+              const nextMessage = normalizeSocketMessage(payload, currentUser);
+
+              if (!nextMessage.content && !nextMessage.fileUrl) return;
+
+              setMessages((current) =>
+                reconcileIncomingMessage(current, nextMessage),
+              );
+
+              setConversations((current) =>
+                sortConversations(
+                  current.map((conversation) =>
+                    conversation.slug === roomSlug
+                      ? {
+                          ...conversation,
+                          last: {
+                            ...(conversation.last ?? {}),
+                            sender:
+                              typeof payload?.sender === "string"
+                                ? payload.sender
+                                : payload?.sender?.name ||
+                                  payload?.sender?.full_name ||
+                                  payload?.sender?.registered_name ||
+                                  conversation.last?.sender,
+                            content:
+                              payload?.content ||
+                              payload?.message ||
+                              nextMessage.content ||
+                              "",
+                            message:
+                              payload?.message ||
+                              payload?.content ||
+                              nextMessage.content ||
+                              "",
+                            file: payload?.file ?? null,
+                            image: payload?.image ?? null,
+                            audio: payload?.audio ?? null,
+                            message_type:
+                              payload?.message_type || nextMessage.type,
+                            created_at:
+                              payload?.created_at || new Date().toISOString(),
+                          } as ChatListItem["last"],
+                        }
+                      : conversation,
+                  ),
+                ),
+              );
+
+              setArchivedConversations((current) =>
+                sortConversations(
+                  current.map((conversation) =>
+                    conversation.slug === roomSlug
+                      ? {
+                          ...conversation,
+                          last: {
+                            ...(conversation.last ?? {}),
+                            sender:
+                              typeof payload?.sender === "string"
+                                ? payload.sender
+                                : payload?.sender?.name ||
+                                  payload?.sender?.full_name ||
+                                  payload?.sender?.registered_name ||
+                                  conversation.last?.sender,
+                            content:
+                              payload?.content ||
+                              payload?.message ||
+                              nextMessage.content ||
+                              "",
+                            message:
+                              payload?.message ||
+                              payload?.content ||
+                              nextMessage.content ||
+                              "",
+                            file: payload?.file ?? null,
+                            image: payload?.image ?? null,
+                            audio: payload?.audio ?? null,
+                            message_type:
+                              payload?.message_type || nextMessage.type,
+                            created_at:
+                              payload?.created_at || new Date().toISOString(),
+                          } as ChatListItem["last"],
+                        }
+                      : conversation,
+                  ),
+                ),
+              );
+            } catch {
+              console.info("Chat websocket raw message received:", event.data);
+            }
+          };
+
+          socket.onerror = (error) => {
+            console.error("Chat websocket error:", error);
+            setChatWebSocketStatus("error");
+          };
+
+          socket.onclose = (event) => {
+            connectingSocketPromiseRef.current = null;
+
+            console.info("Chat websocket closed:", {
+              roomSlug,
+              code: event.code,
+              reason: event.reason,
+              wasClean: event.wasClean,
+              manual: isManualSocketCloseRef.current,
+            });
+
+            if (
+              isManualSocketCloseRef.current ||
+              activeRoomSlugRef.current !== roomSlug
+            ) {
+              return;
+            }
+
+            setChatWebSocketStatus("closed");
+
+            reconnectAttemptRef.current += 1;
+
+            const reconnectDelay = Math.min(
+              1000 * reconnectAttemptRef.current,
+              5000,
+            );
+
+            clearReconnectTimer();
+
+            reconnectTimerRef.current = setTimeout(() => {
+              if (activeRoomSlugRef.current === roomSlug) {
+                void connectChatSocket(roomSlug);
+              }
+            }, reconnectDelay);
+
+            resolve(null);
+          };
+        } catch (error) {
+          console.error("Unable to connect chat websocket:", error);
+          connectingSocketPromiseRef.current = null;
+          setChatWebSocketStatus("error");
+          resolve(null);
+        }
+      });
+
+      connectingSocketPromiseRef.current = connectPromise;
+
+      return connectPromise;
+    },
+    [clearReconnectTimer, currentUser],
+  );
+
+  const getOpenChatSocket = useCallback(async () => {
+    const roomSlug = activeConversation?.slug;
+
+    if (!roomSlug) return null;
+
+    const socket = chatSocketRef.current;
+
+    if (socket?.readyState === WebSocket.OPEN) {
+      return socket;
+    }
+
+    console.warn("Chat websocket is not open. Reconnecting before send...", {
+      readyState: socket?.readyState,
+      roomSlug,
+    });
+
+    return connectChatSocket(roomSlug);
+  }, [activeConversation?.slug, connectChatSocket]);
+
   useEffect(() => {
     const roomSlug = activeConversation?.slug;
 
     setMessages([]);
 
     if (!roomSlug) {
+      closeCurrentSocket();
+      activeRoomSlugRef.current = null;
       setChatWebSocketStatus("idle");
       return;
     }
 
-    let socket: WebSocket | null = null;
-    let isCancelled = false;
-    let isManualCleanup = false;
+    activeRoomSlugRef.current = roomSlug;
+    reconnectAttemptRef.current = 0;
+    isManualSocketCloseRef.current = false;
 
-    const connectSocket = async () => {
-      const { url, hasToken } = await buildChatWebSocketUrl(roomSlug);
-
-      if (isCancelled) return;
-
-      if (!hasToken) {
-        console.warn("Chat websocket skipped: auth token missing.");
-        setChatWebSocketStatus("missing-token");
-        return;
-      }
-
-      console.info("Chat websocket connecting:", {
-        roomSlug,
-        url: maskTokenFromUrl(url),
-      });
-
-      setChatWebSocketStatus("connecting");
-
-      socket = new WebSocket(url);
-      chatSocketRef.current = socket;
-
-      socket.onopen = () => {
-        console.info("Chat websocket handshake/open completed:", {
-          roomSlug,
-          url: maskTokenFromUrl(url),
-        });
-
-        setChatWebSocketStatus("open");
-      };
-
-      socket.onmessage = (event) => {
-        try {
-          const payload = JSON.parse(event.data);
-
-          console.info("Chat websocket message received:", payload);
-
-          if (payload?.type === "message_edited") {
-            const editedMessageId = String(payload?.message_id || payload?.id || "");
-            const editedContent = String(payload?.message || payload?.content || "");
-
-            if (editedMessageId) {
-              setMessages((current) =>
-                updateMessageById(current, editedMessageId, (message) => ({
-                  ...message,
-                  content: editedContent || message.content,
-                  edited: Boolean(payload?.edited ?? true),
-                })),
-              );
-            }
-
-            return;
-          }
-
-          if (payload?.type === "history") {
-            const historyMessages = normalizeHistoryMessages(
-              payload,
-              currentUser,
-            );
-
-            console.info("Chat websocket history received:", {
-              messageCount: historyMessages.length,
-            });
-
-            setMessages(historyMessages);
-            return;
-          }
-
-          const nextMessage = normalizeSocketMessage(payload, currentUser);
-
-          if (!nextMessage.content && !nextMessage.fileUrl) return;
-
-          setMessages((current) =>
-            reconcileIncomingMessage(current, nextMessage),
-          );
-
-          setConversations((current) =>
-            sortConversations(
-              current.map((conversation) =>
-                conversation.id === activeConversation.id
-                  ? {
-                      ...conversation,
-                      last: {
-                        ...(conversation.last ?? {}),
-                        sender:
-                          typeof payload?.sender === "string"
-                            ? payload.sender
-                            : payload?.sender?.name ||
-                              payload?.sender?.full_name ||
-                              payload?.sender?.registered_name ||
-                              conversation.last?.sender,
-                        content:
-                          payload?.content ||
-                          payload?.message ||
-                          nextMessage.content ||
-                          "",
-                        message:
-                          payload?.message ||
-                          payload?.content ||
-                          nextMessage.content ||
-                          "",
-                        file: payload?.file ?? null,
-                        image: payload?.image ?? null,
-                        audio: payload?.audio ?? null,
-                        message_type: payload?.message_type || nextMessage.type,
-                        created_at:
-                          payload?.created_at || new Date().toISOString(),
-                      } as ChatListItem["last"],
-                    }
-                  : conversation,
-              ),
-            ),
-          );
-
-          setArchivedConversations((current) =>
-            sortConversations(
-              current.map((conversation) =>
-                conversation.id === activeConversation.id
-                  ? {
-                      ...conversation,
-                      last: {
-                        ...(conversation.last ?? {}),
-                        sender:
-                          typeof payload?.sender === "string"
-                            ? payload.sender
-                            : payload?.sender?.name ||
-                              payload?.sender?.full_name ||
-                              payload?.sender?.registered_name ||
-                              conversation.last?.sender,
-                        content:
-                          payload?.content ||
-                          payload?.message ||
-                          nextMessage.content ||
-                          "",
-                        message:
-                          payload?.message ||
-                          payload?.content ||
-                          nextMessage.content ||
-                          "",
-                        file: payload?.file ?? null,
-                        image: payload?.image ?? null,
-                        audio: payload?.audio ?? null,
-                        message_type: payload?.message_type || nextMessage.type,
-                        created_at:
-                          payload?.created_at || new Date().toISOString(),
-                      } as ChatListItem["last"],
-                    }
-                  : conversation,
-              ),
-            ),
-          );
-        } catch {
-          console.info("Chat websocket raw message received:", event.data);
-        }
-      };
-
-      socket.onerror = (error) => {
-        console.error("Chat websocket error:", error);
-        setChatWebSocketStatus("error");
-      };
-
-      socket.onclose = (event) => {
-        console.info("Chat websocket closed:", {
-          code: event.code,
-          reason: event.reason,
-          wasClean: event.wasClean,
-        });
-
-        if (!isManualCleanup) {
-          setChatWebSocketStatus("closed");
-        }
-      };
-    };
-
-    void connectSocket();
+    void connectChatSocket(roomSlug);
 
     return () => {
-      isCancelled = true;
-      isManualCleanup = true;
-
       console.info("Chat websocket cleanup:", roomSlug);
-
-      socket?.close();
-      chatSocketRef.current = null;
+      closeCurrentSocket();
     };
-}, [
-  activeConversation?.id,
-  activeConversation?.slug,
-  currentUser?.id,
-  currentUser?.registeredName,
-  currentUser?.displayName,
-  currentUser?.email,
-  currentUser?.mobile,
-]);
+  }, [
+    activeConversation?.id,
+    activeConversation?.slug,
+    closeCurrentSocket,
+    connectChatSocket,
+  ]);
 
   const sendMessage = async (
     content: string,
@@ -899,13 +1023,10 @@ export function useMessagesController({
     if (!trimmedContent) return null;
 
     try {
-      const socket = chatSocketRef.current;
+      const socket = await getOpenChatSocket();
 
       if (!socket || socket.readyState !== WebSocket.OPEN) {
-        console.warn("Chat websocket is not open. Message not sent.", {
-          readyState: socket?.readyState,
-        });
-
+        console.warn("Chat websocket reconnect failed. Message not sent.");
         return null;
       }
 
@@ -936,13 +1057,10 @@ export function useMessagesController({
     if (!activeConversation?.slug || activeConversation.is_blocked) return null;
 
     try {
-      const socket = chatSocketRef.current;
+      const socket = await getOpenChatSocket();
 
       if (!socket || socket.readyState !== WebSocket.OPEN) {
-        console.warn("Chat websocket is not open. Media message not sent.", {
-          readyState: socket?.readyState,
-        });
-
+        console.warn("Chat websocket reconnect failed. Media message not sent.");
         return null;
       }
 
@@ -989,13 +1107,10 @@ socket.send(
     if (!messageId || !trimmedContent) return false;
 
     try {
-      const socket = chatSocketRef.current;
+      const socket = await getOpenChatSocket();
 
       if (!socket || socket.readyState !== WebSocket.OPEN) {
-        console.warn("Chat websocket is not open. Message edit not sent.", {
-          readyState: socket?.readyState,
-        });
-
+        console.warn("Chat websocket reconnect failed. Message edit not sent.");
         return false;
       }
 
