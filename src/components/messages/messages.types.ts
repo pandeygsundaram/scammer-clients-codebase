@@ -5,7 +5,7 @@ export type MessageModule = "agency" | "rental" | "cast" | "crew";
 export type ConversationType = "Personal" | "Group" | "Broadcast";
 
 export type ConversationFilter =
-"all" 
+  | "all"
   | "unread"
   | "groups"
   | "broadcasts"
@@ -16,10 +16,20 @@ export type MessageSender = "me" | "other" | "system";
 export type MessageType =
   | "text"
   | "image"
+  | "audio"
+  | "file"
   | "document"
   | "booking"
   | "invoice"
   | "system";
+
+export type MessageMenuAction =
+  | "reply"
+  | "copy"
+  | "forward"
+  | "pin"
+  | "star"
+  | "edit";
 
 export interface MessageUser {
   id: string;
@@ -29,16 +39,28 @@ export interface MessageUser {
   isOnline?: boolean;
 }
 
+export interface ChatMessageReplyPreview {
+  id: string;
+  content: string;
+  senderName?: string;
+}
+
 export interface ChatMessage {
   id: string;
   sender: MessageSender;
-  type: MediaMessageType;
+  type: "text" | MediaMessageType;
   content: string;
   createdAt: string;
+  rawCreatedAt?: string;
   senderName?: string;
   fileName?: string;
   fileUrl?: string;
   status?: "sent" | "delivered" | "read";
+  isPinned?: boolean;
+  isStarred?: boolean;
+  edited?: boolean;
+  forwarded?: boolean;
+  replyTo?: ChatMessageReplyPreview;
 }
 
 // export interface Conversation {
@@ -59,4 +81,3 @@ export interface ChatMessage {
 //   participants: MessageUser[];
 //   messages: ChatMessage[];
 // }
-

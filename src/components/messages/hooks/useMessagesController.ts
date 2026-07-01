@@ -1,8 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { messagesAPI } from "@/lib/api/messages";
-import { producerPlansAPI } from "@/lib/api/produderPlan";
 
 import type {
   ChatListData,
@@ -13,17 +12,22 @@ import type {
   MediaMessageType,
 } from "@/lib/api/messages";
 
-import type { ChatMessage, ConversationFilter } from "../messages.types";
+import type {
+  ChatMessage,
+  ConversationFilter,
+  MessageMenuAction,
+} from "../messages.types";
+import { getAuthToken } from "@/lib/api/auth-utils";
+import { getUserAccount } from "@/lib/api/services/accountService";
+import type { UserAccountData } from "@/types/userAccount";
 
 type CurrentUserProfile = {
   id: string;
-  username: string;
-  name: string | null;
+  registeredName: string;
+  displayName: string | null;
   email: string | null;
-  first_name: string;
-  last_name: string;
+  mobile: string | null;
 };
-
 export type ConversationMenuAction =
   | "info"
   | "add-member"
@@ -41,6 +45,18 @@ export type ConversationMenuAction =
 
 export type RoomMemberMenuAction = "remove" | "make_admin" | "remove_admin";
 
+export type ChatWebSocketStatus =
+  | "idle"
+  | "missing-token"
+  | "connecting"
+  | "open"
+  | "closed"
+  | "error";
+
+export type SendMessageOptions = {
+  replyToMessageId?: string;
+};
+
 type UnknownObject = Record<string, any>;
 
 const FILTER_API_VALUES: Partial<Record<ConversationFilter, string>> = {
@@ -50,26 +66,65 @@ const FILTER_API_VALUES: Partial<Record<ConversationFilter, string>> = {
   starred: "starred",
 };
 
+function getChatWebSocketBaseUrl() {
+  return (
+    process.env.NEXT_PUBLIC_CHAT_WS_BASE_URL ||
+    "wss://django-backend-to6oqnny4a-el.a.run.app/ws/chat"
+  ).replace(/\/$/, "");
+}
+
+async function buildChatWebSocketUrl(roomSlug: string) {
+  const baseUrl = getChatWebSocketBaseUrl();
+  const token = await getAuthToken();
+
+  const url = new URL(`${baseUrl}/${encodeURIComponent(roomSlug)}/`);
+
+  if (token) {
+    url.searchParams.set("token", token);
+  }
+
+  return {
+    url: url.toString(),
+    hasToken: Boolean(token),
+  };
+}
+
+function maskTokenFromUrl(url: string) {
+  return url.replace(/token=[^&]+/g, "token=***");
+}
+
 function normalizeCurrentUser(
-  response: UnknownObject,
+  response: UserAccountData | UnknownObject,
 ): CurrentUserProfile | null {
-  const root = response?.data?.data ?? response?.data ?? response;
-  const profile =
-    root?.user ?? root?.profile ?? root?.account ?? root?.results?.[0] ?? root;
-  const user = profile?.user ?? profile?.account ?? profile;
-  const id = user?.id ?? user?.user_id ?? user?.uuid ?? user?.pk ?? "";
-  const username =
-    user?.username ?? user?.phone ?? user?.mobile_number ?? user?.mobile ?? "";
+  const root =
+    (response as UnknownObject)?.data?.data ??
+    (response as UnknownObject)?.data ??
+    response;
+
+  const account = root as UserAccountData;
+  const user = account.user as
+    | (NonNullable<UserAccountData["user"]> & { id?: string })
+    | null
+    | undefined;
+
+  const id = user?.id ?? "";
 
   if (!id) return null;
 
+  const registeredName = String(account.registered_name || "").trim();
+  const displayName =
+    registeredName ||
+    account.brand_name ||
+    account.screen_name ||
+    user?.full_name ||
+    null;
+
   return {
     id: String(id),
-    username: String(username),
-    name: user?.name ?? user?.full_name ?? null,
-    email: user?.email ?? null,
-    first_name: user?.first_name ?? "",
-    last_name: user?.last_name ?? "",
+    registeredName,
+    displayName: displayName ? String(displayName) : null,
+    email: user?.email ?? account.contact_person_email ?? null,
+    mobile: user?.mobile ?? account.contact_person_phone ?? null,
   };
 }
 
@@ -80,10 +135,260 @@ function formatCurrentTime() {
   }).format(new Date());
 }
 
+function formatMessageDateTime(value?: string | null) {
+  if (!value) return formatCurrentTime();
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return formatCurrentTime();
+  }
+
+  return new Intl.DateTimeFormat("en-IN", {
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(date);
+}
+
+function isEmptySenderValue(value: unknown) {
+  const sender = String(value ?? "")
+    .trim()
+    .toLowerCase();
+
+  return (
+    !sender || sender === "none" || sender === "null" || sender === "undefined"
+  );
+}
+
+function getCurrentUserPossibleNames(currentUser?: CurrentUserProfile | null) {
+  return [
+    currentUser?.id,
+    currentUser?.registeredName,
+    currentUser?.displayName,
+    currentUser?.email,
+    currentUser?.mobile,
+  ]
+    .filter(Boolean)
+    .map((value) => String(value).trim().toLowerCase());
+}
+
+function isSameAsCurrentUserSender(
+  senderValue: unknown,
+  currentUser?: CurrentUserProfile | null,
+) {
+  const sender = String(senderValue ?? "")
+    .trim()
+    .toLowerCase();
+
+  if (isEmptySenderValue(sender)) return false;
+
+  return getCurrentUserPossibleNames(currentUser).includes(sender);
+}
+function normalizeUploadedMediaMessageType(
+  value: unknown,
+  fallback: MediaMessageType,
+): MediaMessageType {
+  const messageType = String(value || fallback).toLowerCase();
+
+  if (messageType === "image" || messageType === "audio") {
+    return messageType;
+  }
+
+  return "file";
+}
+
+function normalizeReplyPreview(replyTo: any): ChatMessage["replyTo"] {
+  if (!replyTo) return undefined;
+
+  if (typeof replyTo === "string" || typeof replyTo === "number") {
+    return {
+      id: String(replyTo),
+      content: "Replied message",
+    };
+  }
+
+  const replyId = replyTo?.id ?? replyTo?.message_id;
+
+  if (!replyId) return undefined;
+
+  const replyContent =
+    replyTo?.content ||
+    replyTo?.message ||
+    replyTo?.text ||
+    replyTo?.file_name ||
+    replyTo?.filename ||
+    "Message";
+
+  const replySender =
+    typeof replyTo?.sender === "string"
+      ? replyTo.sender
+      : replyTo?.sender?.registered_name ||
+        replyTo?.sender?.name ||
+        replyTo?.sender?.full_name ||
+        replyTo?.sender?.username ||
+        replyTo?.senderName ||
+        undefined;
+
+  return {
+    id: String(replyId),
+    content: String(replyContent),
+    senderName: replySender ? String(replySender) : undefined,
+  };
+}
+
+function getMessageCopyText(message: ChatMessage) {
+  return message.content || message.fileUrl || "";
+}
+function normalizeSocketMessage(
+  message: any,
+  currentUser?: CurrentUserProfile | null,
+): ChatMessage {
+  const messageType = String(message?.message_type || "text").toLowerCase();
+
+  const type =
+    messageType === "image"
+      ? "image"
+      : messageType === "audio"
+        ? "audio"
+        : messageType === "file" || messageType === "document"
+          ? "file"
+          : "text";
+
+  const rawContent = message?.content || message?.message || message?.text || "";
+
+  const fileUrl =
+    message?.file_url ||
+    message?.file ||
+    message?.image ||
+    message?.audio ||
+    (type !== "text" ? rawContent : "");
+
+  const content = type === "text" ? rawContent : message?.caption || "";
+
+  const senderId =
+    message?.sender?.id ??
+    message?.sender_id ??
+    message?.user?.id ??
+    message?.user_id ??
+    "";
+
+  const senderDisplayName =
+    typeof message?.sender === "string"
+      ? message.sender
+      : (message?.sender?.registered_name ??
+        message?.sender?.name ??
+        message?.sender?.full_name ??
+        message?.sender?.username ??
+        message?.user?.registered_name ??
+        message?.user?.name ??
+        message?.user?.username ??
+        "");
+
+  const isSystemMessage =
+    messageType === "system" ||
+    String(senderDisplayName).trim().toLowerCase() === "system" ||
+    String(senderId).trim().toLowerCase() === "system";
+
+  const currentRegisteredName = String(currentUser?.registeredName || "")
+    .trim()
+    .toLowerCase();
+
+  const incomingSenderName = String(senderDisplayName || "")
+    .trim()
+    .toLowerCase();
+
+  const isMine =
+    !isSystemMessage &&
+    Boolean(currentUser) &&
+    (String(senderId || "") === currentUser?.id ||
+      (Boolean(currentRegisteredName) &&
+        incomingSenderName === currentRegisteredName) ||
+      isSameAsCurrentUserSender(senderDisplayName, currentUser));
+
+  const rawCreatedAt =
+    message?.created_at || message?.createdAt || message?.timestamp || null;
+
+  return {
+    id: String(
+      message?.id ||
+        message?.message_id ||
+        `${isSystemMessage ? "system" : "socket"}-${Date.now()}-${Math.random()}`,
+    ),
+    sender: isSystemMessage ? "system" : isMine ? "me" : "other",
+    type,
+    content: String(content || ""),
+    createdAt: rawCreatedAt
+      ? formatMessageDateTime(rawCreatedAt)
+      : formatCurrentTime(),
+    rawCreatedAt: rawCreatedAt ? String(rawCreatedAt) : undefined,
+    senderName:
+      isMine || isSystemMessage || isEmptySenderValue(senderDisplayName)
+        ? undefined
+        : String(senderDisplayName),
+    fileName: message?.file_name || message?.filename || "Attachment",
+    fileUrl: fileUrl ? String(fileUrl) : undefined,
+    status: isMine ? "delivered" : undefined,
+    isPinned: Boolean(
+      message?.is_pinned ?? message?.pinned ?? message?.pin ?? false,
+    ),
+    isStarred: Boolean(
+      message?.is_starred ?? message?.starred ?? message?.star ?? false,
+    ),
+    edited: Boolean(message?.edited ?? message?.is_edited ?? false),
+    forwarded: Boolean(message?.forwarded ?? message?.is_forwarded ?? false),
+    replyTo: normalizeReplyPreview(message?.reply_to ?? message?.replyTo),
+  };
+}
+
+function normalizeHistoryMessages(
+  payload: any,
+  currentUser?: CurrentUserProfile | null,
+): ChatMessage[] {
+  if (payload?.type !== "history" || !Array.isArray(payload.messages)) {
+    return [];
+  }
+
+  return [...payload.messages]
+    .sort((a: any, b: any) => {
+      const aTime = new Date(a?.created_at || 0).getTime();
+      const bTime = new Date(b?.created_at || 0).getTime();
+
+      return aTime - bTime;
+    })
+    .map((message: any) => normalizeSocketMessage(message, currentUser));
+}
+
+function reconcileIncomingMessage(
+  currentMessages: ChatMessage[],
+  incomingMessage: ChatMessage,
+) {
+  const existingMessageIndex = currentMessages.findIndex(
+    (message) => message.id === incomingMessage.id,
+  );
+
+  if (existingMessageIndex !== -1) {
+    return currentMessages.map((message, index) =>
+      index === existingMessageIndex ? incomingMessage : message,
+    );
+  }
+
+  return [...currentMessages, incomingMessage];
+}
+
+function updateMessageById(
+  messages: ChatMessage[],
+  messageId: string,
+  updater: (message: ChatMessage) => ChatMessage,
+) {
+  return messages.map((message) =>
+    message.id === messageId ? updater(message) : message,
+  );
+}
+
 function isConversationArchived(conversation: ChatListItem) {
   return Boolean(
     conversation.chat_state?.is_archived ??
-    conversation.chat_state?.is_achrived,
+      conversation.chat_state?.is_achrived,
   );
 }
 
@@ -104,7 +409,6 @@ function sortConversations(list: ChatListItem[]) {
 function getOtherParticipantId(
   conversation: ChatListItem,
   currentUserId?: string,
-  currentUsername?: string,
 ) {
   const participants = Array.isArray(conversation.participants)
     ? conversation.participants
@@ -112,9 +416,8 @@ function getOtherParticipantId(
 
   const otherParticipant = participants.find((participant: any) => {
     const id = String(participant?.id ?? "");
-    const username = String(participant?.username ?? "");
 
-    return id !== currentUserId && username !== currentUsername;
+    return id && id !== currentUserId;
   });
 
   return otherParticipant?.id ? String(otherParticipant.id) : "";
@@ -157,6 +460,12 @@ export function useMessagesController({
   ]);
   const [searchValue, setSearchValue] = useState("");
 
+  const [chatWebSocketStatus, setChatWebSocketStatus] =
+    useState<ChatWebSocketStatus>("idle");
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+
+  const chatSocketRef = useRef<WebSocket | null>(null);
+
   const activeConversation =
     [...conversations, ...archivedConversations].find(
       (conversation) => conversation.id === activeConversationId,
@@ -174,8 +483,8 @@ export function useMessagesController({
     setIsCurrentUserLoading(true);
 
     try {
-      const response = await producerPlansAPI.getUserProfile();
-      setCurrentUser(normalizeCurrentUser(response as UnknownObject));
+      const response = await getUserAccount();
+      setCurrentUser(normalizeCurrentUser(response as UserAccountData));
     } catch (error) {
       console.error("Unable to load current user:", error);
       setCurrentUser(null);
@@ -336,13 +645,6 @@ export function useMessagesController({
     void loadCurrentUser();
   }, [loadCurrentUser]);
 
-  // useEffect(() => {
-  //   if (isCurrentUserLoading) return;
-
-  //   void loadChatList();
-  //   void loadArchivedChatList(searchValue);
-  // }, [isCurrentUserLoading, loadChatList, loadArchivedChatList, searchValue]);
-
   useEffect(() => {
     if (isCurrentUserLoading) return;
 
@@ -362,6 +664,8 @@ export function useMessagesController({
 
   useEffect(() => {
     setActiveConversationId(null);
+    setMessages([]);
+    setChatWebSocketStatus("idle");
   }, [movie]);
 
   const selectConversation = (conversationId: number) => {
@@ -376,42 +680,251 @@ export function useMessagesController({
     setArchivedConversations((current) => current.map(markRead));
   };
 
-  const sendMessage = async (content: string): Promise<ChatMessage | null> => {
-    if (!activeConversation?.slug || activeConversation.is_blocked) return null;
+  useEffect(() => {
+    const roomSlug = activeConversation?.slug;
 
-    try {
-      await messagesAPI.sendMessage(activeConversation.slug, content);
+    setMessages([]);
 
-      const message: ChatMessage = {
-        id: `temporary-${Date.now()}`,
-        sender: "me",
-        type: "text",
-        content,
-        createdAt: formatCurrentTime(),
-        status: "sent",
+    if (!roomSlug) {
+      setChatWebSocketStatus("idle");
+      return;
+    }
+
+    let socket: WebSocket | null = null;
+    let isCancelled = false;
+    let isManualCleanup = false;
+
+    const connectSocket = async () => {
+      const { url, hasToken } = await buildChatWebSocketUrl(roomSlug);
+
+      if (isCancelled) return;
+
+      if (!hasToken) {
+        console.warn("Chat websocket skipped: auth token missing.");
+        setChatWebSocketStatus("missing-token");
+        return;
+      }
+
+      console.info("Chat websocket connecting:", {
+        roomSlug,
+        url: maskTokenFromUrl(url),
+      });
+
+      setChatWebSocketStatus("connecting");
+
+      socket = new WebSocket(url);
+      chatSocketRef.current = socket;
+
+      socket.onopen = () => {
+        console.info("Chat websocket handshake/open completed:", {
+          roomSlug,
+          url: maskTokenFromUrl(url),
+        });
+
+        setChatWebSocketStatus("open");
       };
 
-      setConversations((current) =>
-        sortConversations(
-          current.map((conversation) =>
-            conversation.id === activeConversation.id
-              ? {
-                  ...conversation,
-                  last: {
-                    ...(conversation.last ?? {}),
-                    content,
-                    message_type: "text",
-                    created_at: new Date().toISOString(),
-                  } as ChatListItem["last"],
-                }
-              : conversation,
-          ),
-        ),
+      socket.onmessage = (event) => {
+        try {
+          const payload = JSON.parse(event.data);
+
+          console.info("Chat websocket message received:", payload);
+
+          if (payload?.type === "message_edited") {
+            const editedMessageId = String(payload?.message_id || payload?.id || "");
+            const editedContent = String(payload?.message || payload?.content || "");
+
+            if (editedMessageId) {
+              setMessages((current) =>
+                updateMessageById(current, editedMessageId, (message) => ({
+                  ...message,
+                  content: editedContent || message.content,
+                  edited: Boolean(payload?.edited ?? true),
+                })),
+              );
+            }
+
+            return;
+          }
+
+          if (payload?.type === "history") {
+            const historyMessages = normalizeHistoryMessages(
+              payload,
+              currentUser,
+            );
+
+            console.info("Chat websocket history received:", {
+              messageCount: historyMessages.length,
+            });
+
+            setMessages(historyMessages);
+            return;
+          }
+
+          const nextMessage = normalizeSocketMessage(payload, currentUser);
+
+          if (!nextMessage.content && !nextMessage.fileUrl) return;
+
+          setMessages((current) =>
+            reconcileIncomingMessage(current, nextMessage),
+          );
+
+          setConversations((current) =>
+            sortConversations(
+              current.map((conversation) =>
+                conversation.id === activeConversation.id
+                  ? {
+                      ...conversation,
+                      last: {
+                        ...(conversation.last ?? {}),
+                        sender:
+                          typeof payload?.sender === "string"
+                            ? payload.sender
+                            : payload?.sender?.name ||
+                              payload?.sender?.full_name ||
+                              payload?.sender?.registered_name ||
+                              conversation.last?.sender,
+                        content:
+                          payload?.content ||
+                          payload?.message ||
+                          nextMessage.content ||
+                          "",
+                        message:
+                          payload?.message ||
+                          payload?.content ||
+                          nextMessage.content ||
+                          "",
+                        file: payload?.file ?? null,
+                        image: payload?.image ?? null,
+                        audio: payload?.audio ?? null,
+                        message_type: payload?.message_type || nextMessage.type,
+                        created_at:
+                          payload?.created_at || new Date().toISOString(),
+                      } as ChatListItem["last"],
+                    }
+                  : conversation,
+              ),
+            ),
+          );
+
+          setArchivedConversations((current) =>
+            sortConversations(
+              current.map((conversation) =>
+                conversation.id === activeConversation.id
+                  ? {
+                      ...conversation,
+                      last: {
+                        ...(conversation.last ?? {}),
+                        sender:
+                          typeof payload?.sender === "string"
+                            ? payload.sender
+                            : payload?.sender?.name ||
+                              payload?.sender?.full_name ||
+                              payload?.sender?.registered_name ||
+                              conversation.last?.sender,
+                        content:
+                          payload?.content ||
+                          payload?.message ||
+                          nextMessage.content ||
+                          "",
+                        message:
+                          payload?.message ||
+                          payload?.content ||
+                          nextMessage.content ||
+                          "",
+                        file: payload?.file ?? null,
+                        image: payload?.image ?? null,
+                        audio: payload?.audio ?? null,
+                        message_type: payload?.message_type || nextMessage.type,
+                        created_at:
+                          payload?.created_at || new Date().toISOString(),
+                      } as ChatListItem["last"],
+                    }
+                  : conversation,
+              ),
+            ),
+          );
+        } catch {
+          console.info("Chat websocket raw message received:", event.data);
+        }
+      };
+
+      socket.onerror = (error) => {
+        console.error("Chat websocket error:", error);
+        setChatWebSocketStatus("error");
+      };
+
+      socket.onclose = (event) => {
+        console.info("Chat websocket closed:", {
+          code: event.code,
+          reason: event.reason,
+          wasClean: event.wasClean,
+        });
+
+        if (!isManualCleanup) {
+          setChatWebSocketStatus("closed");
+        }
+      };
+    };
+
+    void connectSocket();
+
+    return () => {
+      isCancelled = true;
+      isManualCleanup = true;
+
+      console.info("Chat websocket cleanup:", roomSlug);
+
+      socket?.close();
+      chatSocketRef.current = null;
+    };
+}, [
+  activeConversation?.id,
+  activeConversation?.slug,
+  currentUser?.id,
+  currentUser?.registeredName,
+  currentUser?.displayName,
+  currentUser?.email,
+  currentUser?.mobile,
+]);
+
+  const sendMessage = async (
+    content: string,
+    options: SendMessageOptions = {},
+  ): Promise<ChatMessage | null> => {
+    if (!activeConversation?.slug || activeConversation.is_blocked) return null;
+
+    const trimmedContent = content.trim();
+
+    if (!trimmedContent) return null;
+
+    try {
+      const socket = chatSocketRef.current;
+
+      if (!socket || socket.readyState !== WebSocket.OPEN) {
+        console.warn("Chat websocket is not open. Message not sent.", {
+          readyState: socket?.readyState,
+        });
+
+        return null;
+      }
+
+      socket.send(
+        JSON.stringify({
+          action: "send",
+          message: trimmedContent,
+          message_type: "text",
+          is_saved: false,
+          is_amount: false,
+          ...(options.replyToMessageId
+            ? { reply_to: options.replyToMessageId }
+            : {}),
+        }),
       );
 
-      return message;
+      return null;
     } catch (error) {
-      console.error("Unable to send message:", error);
+      console.error("Unable to send websocket message:", error);
       return null;
     }
   };
@@ -423,58 +936,202 @@ export function useMessagesController({
     if (!activeConversation?.slug || activeConversation.is_blocked) return null;
 
     try {
+      const socket = chatSocketRef.current;
+
+      if (!socket || socket.readyState !== WebSocket.OPEN) {
+        console.warn("Chat websocket is not open. Media message not sent.", {
+          readyState: socket?.readyState,
+        });
+
+        return null;
+      }
+
       const uploadResponse = await messagesAPI.uploadMedia({
         roomSlug: activeConversation.slug,
         messageType,
         file,
       });
+const uploadedMedia = uploadResponse?.data ?? uploadResponse;
+const fileUrl = uploadedMedia?.file;
+const uploadedMessageType = normalizeUploadedMediaMessageType(
+  uploadedMedia?.message_type,
+  messageType,
+);
 
-      const fileUrl = uploadResponse?.data?.file;
+if (!fileUrl) {
+  throw new Error("Media upload response does not contain file URL.");
+}
 
-      if (!fileUrl) {
-        throw new Error("Media upload response does not contain file URL.");
-      }
-
-      await messagesAPI.sendMediaMessage({
-        roomSlug: activeConversation.slug,
-        fileUrl,
-        messageType,
-      });
-
-      const message: ChatMessage = {
-        id: `temporary-media-${Date.now()}`,
-        sender: "me",
-        type: messageType,
-        content: fileUrl,
-        createdAt: formatCurrentTime(),
-        status: "sent",
-      };
-
-      setConversations((current) =>
-        sortConversations(
-          current.map((conversation) =>
-            conversation.id === activeConversation.id
-              ? {
-                  ...conversation,
-                  last: {
-                    ...(conversation.last ?? {}),
-                    content: file.name,
-                    file: messageType === "file" ? fileUrl : null,
-                    image: messageType === "image" ? fileUrl : null,
-                    audio: messageType === "audio" ? fileUrl : null,
-                    message_type: messageType,
-                    created_at: new Date().toISOString(),
-                  } as ChatListItem["last"],
-                }
-              : conversation,
-          ),
-        ),
-      );
-
-      return message;
+socket.send(
+  JSON.stringify({
+    action: "send",
+    message: fileUrl,
+    message_type: uploadedMessageType,
+    is_saved: false,
+    is_amount: false,
+  }),
+);
+      return null;
     } catch (error) {
       console.error("Unable to send media message:", error);
       return null;
+    }
+  };
+
+  const editMessage = async (
+    messageId: string,
+    content: string,
+  ): Promise<boolean> => {
+    if (!activeConversation?.slug || activeConversation.is_blocked) return false;
+
+    const trimmedContent = content.trim();
+
+    if (!messageId || !trimmedContent) return false;
+
+    try {
+      const socket = chatSocketRef.current;
+
+      if (!socket || socket.readyState !== WebSocket.OPEN) {
+        console.warn("Chat websocket is not open. Message edit not sent.", {
+          readyState: socket?.readyState,
+        });
+
+        return false;
+      }
+
+      setMessages((current) =>
+        updateMessageById(current, messageId, (message) => ({
+          ...message,
+          content: trimmedContent,
+          edited: true,
+        })),
+      );
+
+      socket.send(
+        JSON.stringify({
+          action: "edit",
+          message_id: messageId,
+          message: trimmedContent,
+          message_type: "text",
+          is_saved: false,
+          is_amount: false,
+        }),
+      );
+
+      return true;
+    } catch (error) {
+      console.error("Unable to edit websocket message:", error);
+      return false;
+    }
+  };
+
+  const toggleMessagePin = async (message: ChatMessage): Promise<void> => {
+    if (!activeConversation?.slug || activeConversation.is_blocked) return;
+
+    const nextIsPinned = !message.isPinned;
+
+    setMessages((current) =>
+      updateMessageById(current, message.id, (item) => ({
+        ...item,
+        isPinned: nextIsPinned,
+      })),
+    );
+
+    try {
+      const socket = chatSocketRef.current;
+
+      if (!socket || socket.readyState !== WebSocket.OPEN) {
+        throw new Error("Chat websocket is not open. Message pin not sent.");
+      }
+
+      socket.send(
+        JSON.stringify({
+          action: "pin",
+          message_id: message.id,
+          pin: nextIsPinned,
+        }),
+      );
+    } catch (error) {
+      console.error("Unable to pin websocket message:", error);
+      setMessages((current) =>
+        updateMessageById(current, message.id, (item) => ({
+          ...item,
+          isPinned: Boolean(message.isPinned),
+        })),
+      );
+    }
+  };
+
+  const toggleMessageStar = async (message: ChatMessage): Promise<void> => {
+    if (!activeConversation?.slug || activeConversation.is_blocked) return;
+
+    const nextIsStarred = !message.isStarred;
+
+    setMessages((current) =>
+      updateMessageById(current, message.id, (item) => ({
+        ...item,
+        isStarred: nextIsStarred,
+      })),
+    );
+
+    try {
+      const socket = chatSocketRef.current;
+
+      if (!socket || socket.readyState !== WebSocket.OPEN) {
+        throw new Error("Chat websocket is not open. Message star not sent.");
+      }
+
+      socket.send(
+        JSON.stringify({
+          action: "star",
+          message_id: message.id,
+          star: nextIsStarred,
+        }),
+      );
+    } catch (error) {
+      console.error("Unable to star websocket message:", error);
+      setMessages((current) =>
+        updateMessageById(current, message.id, (item) => ({
+          ...item,
+          isStarred: Boolean(message.isStarred),
+        })),
+      );
+    }
+  };
+
+  const forwardMessage = async (
+    targetRoomSlug: string,
+    message: ChatMessage,
+  ): Promise<boolean> => {
+    if (!targetRoomSlug || activeConversation?.is_blocked) return false;
+
+    const content = message.type === "text" ? getMessageCopyText(message) : "";
+
+    try {
+      await messagesAPI.sendMessage(targetRoomSlug, content, {
+        message_type: message.type,
+        file_url: message.type !== "text" ? message.fileUrl : undefined,
+      });
+
+      return true;
+    } catch (error) {
+      console.error("Unable to forward message:", error);
+      return false;
+    }
+  };
+
+  const handleMessageMenuAction = async (
+    action: MessageMenuAction,
+    message: ChatMessage,
+  ): Promise<void> => {
+    if (action === "pin") {
+      await toggleMessagePin(message);
+      return;
+    }
+
+    if (action === "star") {
+      await toggleMessageStar(message);
+      return;
     }
   };
 
@@ -585,7 +1242,6 @@ export function useMessagesController({
       const targetUserId = getOtherParticipantId(
         conversation,
         currentUser?.id,
-        currentUser?.username,
       );
 
       if (!targetUserId) {
@@ -855,6 +1511,8 @@ export function useMessagesController({
     activeFilters,
     searchValue,
     currentUser,
+    chatWebSocketStatus,
+    messages,
     isLoading: isChatListLoading || isCurrentUserLoading,
     setSearchValue,
     handleFilterChange,
@@ -863,6 +1521,9 @@ export function useMessagesController({
 
     sendMessage,
     sendMediaMessage,
+    editMessage,
+    forwardMessage,
+    handleMessageMenuAction,
     handleConversationMenuAction,
     handleRoomMemberAction,
     handleConversationCreated,

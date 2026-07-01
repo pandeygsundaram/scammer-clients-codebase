@@ -7,14 +7,17 @@ import {
   Mic,
   Plus,
   SendHorizontal,
+  X,
 } from "lucide-react";
 import {
+  useEffect,
   useRef,
   useState,
   type ChangeEvent,
   type ElementType,
   type KeyboardEvent,
 } from "react";
+import type { ChatMessage } from "./messages.types";
 
 type MediaMessageType = "image" | "audio" | "file";
 type AttachmentType = MediaMessageType | "camera";
@@ -26,6 +29,9 @@ type MessageComposerProps = {
     messageType: MediaMessageType,
   ) => Promise<boolean>;
   isSending?: boolean;
+  mode?: "normal" | "reply" | "edit";
+  contextMessage?: ChatMessage | null;
+  onCancelContext?: () => void;
 };
 
 const ATTACHMENT_OPTIONS: {
@@ -60,10 +66,22 @@ const ATTACHMENT_OPTIONS: {
   },
 ];
 
+function getMessagePreview(message?: ChatMessage | null) {
+  if (!message) return "";
+  if (message.content) return message.content;
+  if (message.type === "image") return "Image";
+  if (message.type === "audio") return "Audio";
+  if (message.type === "file") return message.fileName || "Document";
+  return "Message";
+}
+
 export function MessageComposer({
   onSendMessage,
   onSendMedia,
   isSending = false,
+  mode = "normal",
+  contextMessage = null,
+  onCancelContext,
 }: MessageComposerProps) {
   const [message, setMessage] = useState("");
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -96,6 +114,23 @@ export function MessageComposer({
     textarea.style.boxShadow = "none";
     textarea.style.border = "none";
   };
+
+  useEffect(() => {
+    if (mode === "edit" && contextMessage) {
+      setMessage(contextMessage.content || "");
+      window.requestAnimationFrame(() => {
+        textareaRef.current?.focus();
+        resetTextareaHeight();
+      });
+      return;
+    }
+
+    if (mode === "reply" && contextMessage) {
+      window.requestAnimationFrame(() => {
+        textareaRef.current?.focus();
+      });
+    }
+  }, [contextMessage?.id, mode]);
 
   const handleMessageChange = (
     event: ChangeEvent<HTMLTextAreaElement>,
@@ -134,6 +169,7 @@ export function MessageComposer({
 
     if (wasSent) {
       setMessage("");
+      onCancelContext?.();
 
       window.requestAnimationFrame(() => {
         resetTextareaHeight();
@@ -267,14 +303,40 @@ export function MessageComposer({
   };
 
   const canSend = message.trim().length > 0 && !isSending;
+  const isEditMode = mode === "edit" && Boolean(contextMessage);
+  const isReplyMode = mode === "reply" && Boolean(contextMessage);
 
   return (
     <div className="shrink-0 border-t border-[#F1F5F9] bg-white px-2.5 py-2 md:border-t-0 md:px-4 md:py-3">
+      {(isEditMode || isReplyMode) && contextMessage && (
+        <div className="mb-2 flex items-start gap-2 rounded-[12px] border border-[#E5E7EB] bg-[#F8FAFC] px-3 py-2">
+          <div className="min-w-0 flex-1 border-l-4 border-[#007FFF] pl-2">
+            <p className="text-[12px] font-semibold text-[#007FFF]">
+              {isEditMode
+                ? "Edit message"
+                : `Reply to ${contextMessage.sender === "me" ? "yourself" : contextMessage.senderName || "message"}`}
+            </p>
+            <p className="line-clamp-2 text-[12px] text-[#54656F]">
+              {getMessagePreview(contextMessage)}
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={onCancelContext}
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[#64748B] transition hover:bg-white hover:text-[#111827]"
+            aria-label="Cancel message context"
+          >
+            <X size={16} />
+          </button>
+        </div>
+      )}
+
       <div className="relative flex min-h-[44px] items-end rounded-[22px] border border-[#E5E7EB] bg-white px-2 py-1.5 shadow-[0px_1px_2px_0px_#0000000D] focus-within:border-[#E5E7EB] focus-within:ring-0">
         <button
           type="button"
           onClick={() => setIsMenuOpen((current) => !current)}
-          disabled={isSending}
+          disabled={isSending || isEditMode}
           className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#111827] transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
           aria-label="Add attachment"
         >
@@ -318,14 +380,14 @@ export function MessageComposer({
           onKeyDown={handleKeyDown}
           disabled={isSending}
           rows={1}
-          placeholder="Type message..."
+          placeholder={isEditMode ? "Edit message..." : "Type message..."}
           style={{
             height: "32px",
             outline: "none",
             boxShadow: "none",
             border: "none",
           }}
-          className="max-h-[68px] min-h-8 flex-1 resize-none appearance-none bg-transparent px-2 py-1 text-[13px] leading-5 text-[#111827] placeholder:text-[#8A9099] disabled:cursor-not-allowed overflow-hidden focus:border-0 focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0"
+          className="max-h-[68px] min-h-8 flex-1 resize-none appearance-none overflow-hidden bg-transparent px-2 py-1 text-[13px] leading-5 text-[#111827] placeholder:text-[#8A9099] disabled:cursor-not-allowed focus:border-0 focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0"
         />
 
         <button

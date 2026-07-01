@@ -694,7 +694,7 @@ export function ConversationInfoPanel({
       </button>
 
       <div className="min-h-0 flex-1 overflow-y-auto ">
-        <div className="border-b flex flex-col gap-[4px] border-[#E5E7EB] bg-gradient-to-b from-[#F7FBFF] to-white px-6 pb-6 pt-6 text-center">
+        <div className="border-b flex flex-col gap-[8px] border-[#E5E7EB] bg-gradient-to-b from-[#F7FBFF] to-white px-6 pb-6 pt-6 text-center">
           <div className="relative mx-auto h-[68px] w-[68px] md:h-[74px] md:w-[74px]">
             {avatarImage ? (
               <img

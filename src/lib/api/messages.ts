@@ -79,18 +79,23 @@ export interface ChatParticipant {
   user_type?: string;
 }
 
-export interface ChatLastMessage {
-  id: number;
-  sender: ChatParticipant;
-  content: string | null;
-  file: string | null;
-  image: string | null;
-  audio: string | null;
-  offer: unknown | null;
-  message_type: string;
-  counter_offer: unknown | null;
-  created_at: string;
-}
+export type ChatLastMessage = {
+  id?: string | number;
+  content?: string | null;
+  message?: string | null;
+  message_type?: string | null;
+  created_at?: string | null;
+  sender?:
+    | string
+    | {
+        id?: string;
+        username?: string | null;
+        first_name?: string | null;
+        last_name?: string | null;
+        name?: string | null;
+      }
+    | null;
+};
 
 export interface ChatListItem {
   id: number;
