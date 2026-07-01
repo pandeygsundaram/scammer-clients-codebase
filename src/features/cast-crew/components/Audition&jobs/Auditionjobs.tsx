@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Alljobs from "./Alljobs";
 import MyApplications from "./MyApplications/MyApplications";
@@ -26,29 +26,37 @@ export default function Auditionjobs() {
     { id: "applications", label: "My Applications" },
   ];
 
-  const handleTotalCountChange = ({
-    totalRoles,
-    totalProjects,
-    count,
-    mode,
-  }: {
-    totalRoles?: number;
-    totalProjects?: number;
-    count?: number;
-    mode: "productions" | "roles";
-  }) => {
-    if (typeof totalRoles === "number") {
-      setRoleCount(totalRoles);
-    } else if (mode === "roles" && typeof count === "number") {
-      setRoleCount(count);
-    }
+  // Finding #1: this was redeclared per render. Alljobs uses it in a
+  // useEffect dep list, so every parent render fired the child's
+  // effect and thrashed setRoleCount / setProductionCount here, which
+  // re-rendered the parent again. useCallback with no deps stabilises
+  // it - the setters from useState are already stable.
+  const handleTotalCountChange = useCallback(
+    ({
+      totalRoles,
+      totalProjects,
+      count,
+      mode,
+    }: {
+      totalRoles?: number;
+      totalProjects?: number;
+      count?: number;
+      mode: "productions" | "roles";
+    }) => {
+      if (typeof totalRoles === "number") {
+        setRoleCount(totalRoles);
+      } else if (mode === "roles" && typeof count === "number") {
+        setRoleCount(count);
+      }
 
-    if (typeof totalProjects === "number") {
-      setProductionCount(totalProjects);
-    } else if (mode === "productions" && typeof count === "number") {
-      setProductionCount(count);
-    }
-  };
+      if (typeof totalProjects === "number") {
+        setProductionCount(totalProjects);
+      } else if (mode === "productions" && typeof count === "number") {
+        setProductionCount(count);
+      }
+    },
+    [],
+  );
 
   return (
     <div className="w-full space-y-6 font-sans text-zinc-900">
