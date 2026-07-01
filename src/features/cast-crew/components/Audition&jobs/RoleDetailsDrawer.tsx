@@ -11,7 +11,6 @@ import {
   Video,
   Calendar,
   DollarSign,
-  UserPlus,
   Share2,
   Bookmark,
   ArrowRight,
@@ -29,10 +28,7 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { getLocation } from "@/hooks/cast-crew/hooks";
 import { ActionButton } from "@/components/ActionButton";
-import { ApplyJobDialog } from "./ApplyJobDialog";
-import { useEffect, useState } from "react";
-import { Dialog, DialogTrigger } from "@/components/ui/dialog";
-import { useCastCrewStore } from "@/store/useCastCrewStore";
+import { useEffect, useMemo } from "react";
 
 type SetViewMode = React.Dispatch<React.SetStateAction<boolean>>;
 
@@ -46,11 +42,7 @@ type RoleDetailsDrawerProps = {
   layoutMode?: "drawer" | "page";
 
   applicationStep?: any;
-  setApplicationStep?: any;
-  bgSelection?: any;
-  setBgSelection?: any;
 
-  handleBgApply?: () => void;
   handleShare?: () => void;
 
   setViewMode?: SetViewMode;
@@ -63,33 +55,32 @@ function RoleDetailsDrawer({
   job,
   role,
   applicationStep,
-  setApplicationStep,
-  bgSelection,
-  setBgSelection,
   viewMode,
-  handleBgApply,
   handleShare,
-  isBackground = false,
   isLoading = false,
   setViewMode,
   layoutMode = "drawer",
 }: RoleDetailsDrawerProps) {
-  const [apply, setApply] = useState<boolean>(false);
   const character = role?.character || {};
   const physical = role?.physical_requirements || {};
   const contentReq = role?.content_requirements || {};
   const skills = role?.skill_requirements || {};
   const experienceReq = role?.experience_requirements || {};
   const payment = role?.payment || {};
-  const { profile } = useCastCrewStore();
 
-  const isCrew =
-    role?.department !== undefined ||
-    role?.type?.toLowerCase()?.includes("crew") ||
-    role?.role_for === "Crew";
+  // Prefer the canonical role_for field. The prior heuristic ORed three
+  // signals - department !== undefined (true even when null), type includes
+  // "crew", and role_for - which produced false positives for cast rows
+  // that carried a stray department key.
+  const isCrew = role?.role_for === "Crew";
   const sk = "animate-pulse bg-zinc-200 rounded";
-  const actualLoading = isLoading || !role;
+  // Distinguish "still loading" from "resolved but empty". The old
+  // actualLoading = isLoading || !role kept the skeleton up forever on a
+  // 404 / empty result and rendered the "no role" fallback unreachable.
+  const showSkeleton = isLoading;
+  const isEmpty = !isLoading && !role;
   const isPageLayout = layoutMode === "page";
+
   const handleClose = () => {
     if (onClose) {
       onClose();
@@ -99,48 +90,110 @@ function RoleDetailsDrawer({
     setViewMode?.((prev: boolean) => !prev);
   };
 
-  return (
-    <>
-      <div
-        className={`flex h-full w-full flex-col overflow-x-hidden bg-white ${isPageLayout ? "max-w-5xl mx-auto" : "border-l border-zinc-200"
-          }`}
-      >
-        {/* Drawer Header */}
-        <div className="shrink-0 h-16 border-b border-zinc-100 bg-white/80 sticky top-0 z-10 flex items-center">
-          <div className={`w-full ${isPageLayout ? "mx-5" : "max-w-3xl mx-auto px-6"} flex items-center justify-between`}>
-            <div className="flex items-center gap-3">
-              <h3 className="text-lg font-bold text-zinc-900 tracking-tight">
-                Role Details
-              </h3>
-              <div className="h-4 w-px bg-zinc-200" />
-              <span className="text-sm font-medium text-zinc-500">
-                {actualLoading ? (
-                  <span className={`${sk} h-4 w-24 inline-block`} />
-                ) : (
-                  role?.role_category?.name || role?.type || ""
-                )}
-              </span>
-            </div>
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={handleClose}
-              className="h-8 w-8 rounded-full text-zinc-400 hover:text-zinc-900 hover:bg-zinc-100 transition-colors"
-              aria-label={isPageLayout ? "Back to roles" : "Close role details"}
-            >
-              {isPageLayout ? (
-                <ArrowLeft className="w-5 h-5" />
-              ) : (
-                <X className="w-5 h-5" />
-              )}
-            </Button>
-          </div>
-        </div>
+  // Only meaningful in drawer mode; the page layout is a full-page surface,
+  // not a modal, so we do not toggle body scroll or add aria-modal there.
+  useEffect(() => {
+    if (isPageLayout) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") handleClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", onKey);
+    };
+    // handleClose is defined per-render; the effect only needs to re-mount
+    // when layout mode changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isPageLayout]);
 
-        {/* Body */}
-        <div className={`${isPageLayout ? "py-6" : "p-6 md:p-8"} flex-1 overflow-y-auto overflow-x-hidden bg-zinc-50 `}>
-          <div className={`${isPageLayout ? 'max-w-5xl' : 'max-w-3xl'} mx-auto space-y-8`}>
-            {actualLoading ? (
+  // Only render the audition-in-person map link when we actually have a
+  // location. Previously the anchor was hardcoded to a fixed Andheri West
+  // address regardless of the role's actual location.
+  const auditionLocationLabel = useMemo(() => getLocation(job) || "", [job]);
+  const auditionMapUrl = useMemo(() => {
+    if (!auditionLocationLabel) return "";
+    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+      auditionLocationLabel,
+    )}`;
+  }, [auditionLocationLabel]);
+
+  const auditionWindowLabel = useMemo(() => {
+    const start = role?.audition_start_time;
+    const end = role?.audition_end_time;
+    if (start && end) return `${start} - ${end}`;
+    if (start) return start;
+    if (end) return end;
+    return "";
+  }, [role?.audition_start_time, role?.audition_end_time]);
+
+  // Self-tape specs come from the raw API response on this surface. Only
+  // render the block when at least one value is present.
+  const selfTapeMaxLength: string = role?.max_length || "";
+  const selfTapeBackground: string = role?.background_type || "";
+  const selfTapeSlate: boolean = Boolean(role?.slate_required);
+  const hasSelfTapeSpecs =
+    !!selfTapeMaxLength || !!selfTapeBackground || selfTapeSlate;
+
+  return (
+    <div
+      role={isPageLayout ? undefined : "dialog"}
+      aria-modal={isPageLayout ? undefined : true}
+      aria-labelledby="role-details-heading"
+      className={`flex h-full w-full flex-col overflow-x-hidden bg-white ${
+        isPageLayout ? "max-w-5xl mx-auto" : "border-l border-zinc-200"
+      }`}
+    >
+      {/* Drawer Header */}
+      <div className="shrink-0 h-16 border-b border-zinc-100 bg-white/80 sticky top-0 z-10 flex items-center">
+        <div className={`w-full ${isPageLayout ? "mx-5" : "max-w-3xl mx-auto px-6"} flex items-center justify-between`}>
+          <div className="flex items-center gap-3">
+            <h3
+              id="role-details-heading"
+              className="text-lg font-bold text-zinc-900 tracking-tight"
+            >
+              Role Details
+            </h3>
+            <div className="h-4 w-px bg-zinc-200" />
+            <span className="text-sm font-medium text-zinc-500">
+              {showSkeleton ? (
+                <span className={`${sk} h-4 w-24 inline-block`} />
+              ) : (
+                role?.role_category?.name || role?.type || ""
+              )}
+            </span>
+          </div>
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={handleClose}
+            className="h-8 w-8 rounded-full text-zinc-400 hover:text-zinc-900 hover:bg-zinc-100 transition-colors"
+            aria-label={isPageLayout ? "Back to roles" : "Close role details"}
+          >
+            {isPageLayout ? (
+              <ArrowLeft className="w-5 h-5" />
+            ) : (
+              <X className="w-5 h-5" />
+            )}
+          </Button>
+        </div>
+      </div>
+
+      {/* Body */}
+      <div className={`${isPageLayout ? "py-6" : "p-6 md:p-8"} flex-1 overflow-y-auto overflow-x-hidden bg-zinc-50`}>
+        <div className={`${isPageLayout ? "max-w-5xl" : "max-w-3xl"} mx-auto space-y-8`}>
+          {isEmpty ? (
+            <div className="flex flex-col items-center justify-center py-24 text-center">
+              <p className="text-sm font-semibold text-zinc-700">
+                Role details unavailable
+              </p>
+              <p className="mt-1 text-xs text-zinc-500">
+                We could not load this role. Please try again.
+              </p>
+            </div>
+          ) : showSkeleton ? (
               /* ── Skeleton ── */
               <div className="space-y-6">
                 {/* Character card skeleton */}
@@ -443,7 +496,7 @@ function RoleDetailsDrawer({
                               <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block mb-1.5">
                                 Software Details & Notes
                               </span>
-                              <span className="text-sm text-zinc-750 block bg-zinc-50 p-3 rounded-lg border border-zinc-100 mt-1">
+                              <span className="text-sm text-zinc-700 block bg-zinc-50 p-3 rounded-lg border border-zinc-100 mt-1">
                                 {role.software_gear_requirements}
                               </span>
                             </div>
@@ -453,7 +506,7 @@ function RoleDetailsDrawer({
                               <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block mb-1.5">
                                 Equipment Details & Notes
                               </span>
-                              <span className="text-sm text-zinc-755 block bg-zinc-50 p-3 rounded-lg border border-zinc-100 mt-1">
+                              <span className="text-sm text-zinc-700 block bg-zinc-50 p-3 rounded-lg border border-zinc-100 mt-1">
                                 {role.equipment_gear_requirements}
                               </span>
                             </div>
@@ -710,140 +763,14 @@ function RoleDetailsDrawer({
                     </div>
                   </div>
                 </section>
-                {/* Selection Workflow for Background, Audition for Regular */}
+                {/* Audition section. The former "background selection"
+                    branch that lived here (applicationStep === "selection")
+                    was unreachable - no caller ever set applicationStep
+                    to "selection" - so the entire counter-based bulk
+                    submit UI was dead code. Removed. */}
                 <section>
-                  {isBackground && applicationStep === "selection" ? (
-                    <div className="bg-white rounded-2xl border border-indigo-200 shadow-lg overflow-hidden animate-in slide-in-from-bottom duration-300">
-                      <div className="bg-indigo-50/50 px-6 py-4 border-b border-indigo-100 flex items-center justify-between">
-                        <h4 className="font-bold text-indigo-900 text-sm tracking-tight uppercase flex items-center gap-2">
-                          <UserPlus className="w-4 h-4 text-indigo-600" />{" "}
-                          Select Applicants
-                        </h4>
-                      </div>
-                      <div className="p-6">
-                        <p className="text-sm text-zinc-600 mb-6">
-                          Select the number of profiles you want to submit for
-                          this bulk casting call.
-                        </p>
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-                          <div className="space-y-3">
-                            <label className="text-xs font-bold text-zinc-900 uppercase">
-                              Male Artists
-                            </label>
-                            <div className="flex items-center gap-3">
-                              <Button
-                                variant="outline"
-                                size="icon"
-                                onClick={() =>
-                                  setBgSelection((p: any) => ({
-                                    ...p,
-                                    male: Math.max(0, p.male - 1),
-                                  }))
-                                }
-                              >
-                                -
-                              </Button>
-                              <span className="font-bold text-xl w-8 text-center">
-                                {bgSelection.male}
-                              </span>
-                              <Button
-                                variant="outline"
-                                size="icon"
-                                onClick={() =>
-                                  setBgSelection((p: any) => ({
-                                    ...p,
-                                    male: p.male + 1,
-                                  }))
-                                }
-                              >
-                                +
-                              </Button>
-                            </div>
-                          </div>
-                          <div className="space-y-3">
-                            <label className="text-xs font-bold text-zinc-900 uppercase">
-                              Female Artists
-                            </label>
-                            <div className="flex items-center gap-3">
-                              <Button
-                                variant="outline"
-                                size="icon"
-                                onClick={() =>
-                                  setBgSelection((p: any) => ({
-                                    ...p,
-                                    female: Math.max(0, p.female - 1),
-                                  }))
-                                }
-                              >
-                                -
-                              </Button>
-                              <span className="font-bold text-xl w-8 text-center">
-                                {bgSelection.female}
-                              </span>
-                              <Button
-                                variant="outline"
-                                size="icon"
-                                onClick={() =>
-                                  setBgSelection((p: any) => ({
-                                    ...p,
-                                    female: p.female + 1,
-                                  }))
-                                }
-                              >
-                                +
-                              </Button>
-                            </div>
-                          </div>
-                          <div className="space-y-3">
-                            <label className="text-xs font-bold text-zinc-900 uppercase">
-                              Child Artists
-                            </label>
-                            <div className="flex items-center gap-3">
-                              <Button
-                                variant="outline"
-                                size="icon"
-                                onClick={() =>
-                                  setBgSelection((p: any) => ({
-                                    ...p,
-                                    child: Math.max(0, p.child - 1),
-                                  }))
-                                }
-                              >
-                                -
-                              </Button>
-                              <span className="font-bold text-xl w-8 text-center">
-                                {bgSelection.child}
-                              </span>
-                              <Button
-                                variant="outline"
-                                size="icon"
-                                onClick={() =>
-                                  setBgSelection((p: any) => ({
-                                    ...p,
-                                    child: p.child + 1,
-                                  }))
-                                }
-                              >
-                                +
-                              </Button>
-                            </div>
-                          </div>
-                        </div>
-                        <Button
-                          className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold h-12"
-                          onClick={handleBgApply}
-                        >
-                          Submit Application for{" "}
-                          {bgSelection.male +
-                            bgSelection.female +
-                            bgSelection.child}{" "}
-                          Artists
-                        </Button>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="grid grid-cols-1 gap-6">
-                      {/* Audition */}
+                  <div className="grid grid-cols-1 gap-6">
+                    {/* Audition */}
                       <div className="bg-white rounded-xl border border-zinc-200 shadow-sm flex flex-col h-full">
                         {/* Header */}
                         <div className="px-5 py-4 border-b border-zinc-100 flex items-center justify-between bg-zinc-50/30">
@@ -916,70 +843,79 @@ function RoleDetailsDrawer({
                                     Address
                                   </span>
                                   <p className="text-sm font-semibold text-zinc-900 leading-snug">
-                                    {getLocation(job)}
-                                  </p>
-                                  <p className="text-xs text-zinc-500 mt-0.5">
-                                    {/* Andheri West, Mumbai */}
+                                    {auditionLocationLabel || "-"}
                                   </p>
                                 </div>
 
                                 <div className="flex flex-col gap-2">
-                                  <a
-                                    href="https://www.google.com/maps/search/?api=1&query=Laxmi+Industrial+Estate+Andheri+West+Mumbai"
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="inline-flex items-center text-[14px] font-bold text-blue-600 hover:text-blue-700 hover:underline gap-1"
-                                  >
-                                    View on Google Maps{" "}
-                                    <ArrowRight className="w-2.5 h-2.5" />
-                                  </a>
-                                  <div className="flex items-center gap-2 text-xs font-medium text-zinc-700">
-                                    <Clock className="w-3.5 h-3.5 text-zinc-400" />{" "}
-                                    10:00 AM - 5:00 PM
-                                  </div>
+                                  {auditionMapUrl && (
+                                    <a
+                                      href={auditionMapUrl}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="inline-flex items-center text-[14px] font-bold text-blue-600 hover:text-blue-700 hover:underline gap-1"
+                                    >
+                                      View on Google Maps{" "}
+                                      <ArrowRight className="w-2.5 h-2.5" />
+                                    </a>
+                                  )}
+                                  {auditionWindowLabel && (
+                                    <div className="flex items-center gap-2 text-xs font-medium text-zinc-700">
+                                      <Clock className="w-3.5 h-3.5 text-zinc-400" />{" "}
+                                      {auditionWindowLabel}
+                                    </div>
+                                  )}
                                 </div>
                               </div>
                             </div>
 
                             {/* Self-Tape */}
-                            <div className="space-y-4">
-                              <div className="flex items-center gap-2 mb-2">
-                                <div className="p-1.5 bg-zinc-100 rounded-md">
-                                  <Camera className="w-3.5 h-3.5 text-zinc-900" />
+                            {hasSelfTapeSpecs && (
+                              <div className="space-y-4">
+                                <div className="flex items-center gap-2 mb-2">
+                                  <div className="p-1.5 bg-zinc-100 rounded-md">
+                                    <Camera className="w-3.5 h-3.5 text-zinc-900" />
+                                  </div>
+                                  <h5 className="text-xs font-bold text-zinc-900 uppercase tracking-wide">
+                                    Self-Tape Specs
+                                  </h5>
                                 </div>
-                                <h5 className="text-xs font-bold text-zinc-900 uppercase tracking-wide">
-                                  Self-Tape Specs
-                                </h5>
-                              </div>
 
-                              <div className="grid grid-cols-2 gap-3">
-                                <div>
-                                  <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block mb-1">
-                                    Max Length
-                                  </span>
-                                  <span className="text-sm font-bold text-zinc-900">
-                                    3 Minutes
-                                  </span>
+                                <div className="grid grid-cols-2 gap-3">
+                                  {selfTapeMaxLength && (
+                                    <div>
+                                      <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block mb-1">
+                                        Max Length
+                                      </span>
+                                      <span className="text-sm font-bold text-zinc-900">
+                                        {selfTapeMaxLength}
+                                      </span>
+                                    </div>
+                                  )}
+                                  {selfTapeBackground && (
+                                    <div>
+                                      <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block mb-1">
+                                        Background
+                                      </span>
+                                      <span className="text-sm font-bold text-zinc-900">
+                                        {selfTapeBackground}
+                                      </span>
+                                    </div>
+                                  )}
                                 </div>
-                                <div>
-                                  <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block mb-1">
-                                    Background
-                                  </span>
-                                  <span className="text-sm font-bold text-zinc-900">
-                                    Neutral/Grey
-                                  </span>
-                                </div>
+                                {selfTapeSlate && (
+                                  <div className="bg-zinc-50 p-3 rounded-lg border border-zinc-100 mt-2 flex gap-2 items-start">
+                                    <Info className="w-3.5 h-3.5 text-zinc-400 shrink-0 mt-0.5" />
+                                    <p className="text-[12px] text-zinc-600 leading-snug">
+                                      <span className="font-bold text-zinc-900">
+                                        Slate Req:
+                                      </span>{" "}
+                                      Name, Role, Location at start of video.
+                                    </p>
+                                  </div>
+                                )}
                               </div>
-                              <div className="bg-zinc-50 p-3 rounded-lg border border-zinc-100 mt-2 flex gap-2 items-start">
-                                <Info className="w-3.5 h-3.5 text-zinc-400 shrink-0 mt-0.5" />
-                                <p className="text-[12px] text-zinc-600 leading-snug">
-                                  <span className="font-bold text-zinc-900">
-                                    Slate Req:
-                                  </span>{" "}
-                                  Name, Role, Location at start of video.
-                                </p>
-                              </div>
-                            </div>
+                            )}
                           </div>
 
                           {/* Footer Actions */}
@@ -997,16 +933,23 @@ function RoleDetailsDrawer({
                                 </div>
 
                                 <div className="flex items-center gap-3 w-full md:w-auto">
-                                  {role.script &&
-                                    <Button
-                                      onClick={() => window.open(role.script)}
-                                      variant="outline"
-                                      className="flex-1  md:flex-none border-zinc-200 text-zinc-700 font-bold h-10 text-xs shadow-sm bg-white hover:bg-zinc-50"
-                                    >
-                                      <FileText className="w-3.5 cursor-none h-3.5 mr-2 text-zinc-400" />{" "}
-                                      Script PDF
-                                    </Button>
-                                  }
+                                  {typeof role.script === "string" &&
+                                    /^https?:\/\//i.test(role.script) && (
+                                      <Button
+                                        onClick={() =>
+                                          window.open(
+                                            role.script,
+                                            "_blank",
+                                            "noopener,noreferrer",
+                                          )
+                                        }
+                                        variant="outline"
+                                        className="flex-1 md:flex-none border-zinc-200 text-zinc-700 font-bold h-10 text-xs shadow-sm bg-white hover:bg-zinc-50"
+                                      >
+                                        <FileText className="w-3.5 h-3.5 mr-2 text-zinc-400" />{" "}
+                                        Script PDF
+                                      </Button>
+                                    )}
                                   <Button className="flex-1 md:flex-none bg-emerald-50 text-emerald-700 font-bold h-10 text-xs shadow-sm hover:bg-emerald-100 px-6">
                                     Deadline: {role.audition_end_date}
                                   </Button>
@@ -1016,8 +959,7 @@ function RoleDetailsDrawer({
                           )}
                         </div>
                       </div>
-                    </div>
-                  )}
+                  </div>
                 </section>
                 {/* Production Timeline (Same for both) */}
                 <section>
@@ -1428,7 +1370,7 @@ function RoleDetailsDrawer({
             ) : null}
           </div>
         </div>
-        {applicationStep !== "success" && !viewMode && (
+        {applicationStep !== "success" && !viewMode && !isEmpty && (
           <div className="shrink-0 p-4 border-t border-zinc-100/50 bg-white/80 backdrop-blur-sm shadow-sm z-10">
             <div className="flex items-center gap-3">
               <div className="flex items-center justify-around gap-3">
@@ -1436,36 +1378,35 @@ function RoleDetailsDrawer({
                   label="Save"
                   icon={<Bookmark className="w-4 h-4 opacity-70" />}
                 />
-                {/* Share disabled — not functional yet
+                {/* Share disabled - not functional yet.
+                    Re-enable once handleShare is wired end to end. */}
+                {false && handleShare && (
                   <ActionButton
                     label="Share"
                     icon={<Share2 className="w-4 h-4 opacity-70" />}
                     onClick={handleShare}
                   />
-                  */}
+                )}
               </div>
 
-              <Dialog>
-                <DialogTrigger asChild>
-                  <ActionButton
-                    variantType="primary"
-                    label={
-                      applicationStep === "selection"
-                        ? "Complete Application"
-                        : "Apply for Role"
-                    }
-                    onClick={() => setApply((pre) => !pre)}
-                    className="flex-1 px-8"
-                  />
-                </DialogTrigger>
-                {/* {viewMode && ( */}
-                {/* )}{" "} */}
-              </Dialog>
+              {/* Apply button. The previous version wrapped this in a Radix
+                  <Dialog> with no <DialogContent>, so clicking Apply
+                  triggered an empty focus-trapped dialog. The apply state
+                  and ApplyJobDialog import went with it - re-add both when
+                  the apply flow is wired end to end. */}
+              <ActionButton
+                variantType="primary"
+                label={
+                  applicationStep === "selection"
+                    ? "Complete Application"
+                    : "Apply for Role"
+                }
+                className="flex-1 px-8"
+              />
             </div>
           </div>
         )}
       </div>
-    </>
   );
 }
 
