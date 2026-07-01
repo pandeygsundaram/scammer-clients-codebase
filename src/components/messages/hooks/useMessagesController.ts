@@ -66,11 +66,26 @@ const FILTER_API_VALUES: Partial<Record<ConversationFilter, string>> = {
   starred: "starred",
 };
 
+const MAX_CHAT_RECONNECT_ATTEMPTS = 5;
+const EDIT_ACK_TIMEOUT_MS = 8000;
+
 function getChatWebSocketBaseUrl() {
-  return (
-    process.env.NEXT_PUBLIC_CHAT_WS_BASE_URL ||
-    "wss://django-backend-to6oqnny4a-el.a.run.app/ws/chat"
-  ).replace(/\/$/, "");
+  const configuredBaseUrl = process.env.NEXT_PUBLIC_CHAT_WS_BASE_URL?.trim()
+  || "wss://django-backend-to6oqnny4a-el.a.run.app/ws/chat"
+
+  if (configuredBaseUrl) {
+    return configuredBaseUrl.replace(/\/$/, "");
+  }
+
+  if (typeof window === "undefined") {
+    throw new Error(
+      "NEXT_PUBLIC_CHAT_WS_BASE_URL is required when WebSocket base URL cannot be derived from window.location.",
+    );
+  }
+
+  const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+
+  return `${protocol}//${window.location.host}/ws/chat`;
 }
 
 async function buildChatWebSocketUrl(roomSlug: string) {
@@ -467,6 +482,9 @@ export function useMessagesController({
   const chatSocketRef = useRef<WebSocket | null>(null);
   const reconnectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const reconnectAttemptRef = useRef(0);
+  const editRollbackTimersRef = useRef<
+    Map<string, ReturnType<typeof setTimeout>>
+  >(new Map());
   const isManualSocketCloseRef = useRef(false);
   const connectingSocketPromiseRef = useRef<Promise<WebSocket | null> | null>(
     null,
@@ -694,6 +712,20 @@ export function useMessagesController({
     }
   }, []);
 
+  const clearEditRollbackTimers = useCallback(() => {
+    editRollbackTimersRef.current.forEach((timer) => clearTimeout(timer));
+    editRollbackTimersRef.current.clear();
+  }, []);
+
+  const clearEditRollbackTimer = useCallback((messageId: string) => {
+    const timer = editRollbackTimersRef.current.get(messageId);
+
+    if (!timer) return;
+
+    clearTimeout(timer);
+    editRollbackTimersRef.current.delete(messageId);
+  }, []);
+
   const closeCurrentSocket = useCallback(() => {
     isManualSocketCloseRef.current = true;
     clearReconnectTimer();
@@ -791,6 +823,8 @@ export function useMessagesController({
                 );
 
                 if (editedMessageId) {
+                  clearEditRollbackTimer(editedMessageId);
+
                   setMessages((current) =>
                     updateMessageById(current, editedMessageId, (message) => ({
                       ...message,
@@ -934,6 +968,16 @@ export function useMessagesController({
 
             reconnectAttemptRef.current += 1;
 
+            if (reconnectAttemptRef.current > MAX_CHAT_RECONNECT_ATTEMPTS) {
+              console.warn("Chat websocket reconnect stopped after max attempts.", {
+                roomSlug,
+                attempts: reconnectAttemptRef.current - 1,
+              });
+              setChatWebSocketStatus("error");
+              resolve(null);
+              return;
+            }
+
             const reconnectDelay = Math.min(
               1000 * reconnectAttemptRef.current,
               5000,
@@ -961,8 +1005,32 @@ export function useMessagesController({
 
       return connectPromise;
     },
-    [clearReconnectTimer, currentUser],
+    [clearEditRollbackTimer, clearReconnectTimer, currentUser],
   );
+
+  const retryChatWebSocket = useCallback(() => {
+    const roomSlug = activeRoomSlugRef.current ?? activeConversation?.slug;
+
+    if (!roomSlug) return;
+
+    clearReconnectTimer();
+    reconnectAttemptRef.current = 0;
+    isManualSocketCloseRef.current = false;
+
+    const socket = chatSocketRef.current;
+
+    if (
+      socket &&
+      socket.readyState !== WebSocket.CLOSED &&
+      socket.readyState !== WebSocket.CLOSING
+    ) {
+      socket.close();
+    }
+
+    chatSocketRef.current = null;
+    connectingSocketPromiseRef.current = null;
+    void connectChatSocket(roomSlug);
+  }, [activeConversation?.slug, clearReconnectTimer, connectChatSocket]);
 
   const getOpenChatSocket = useCallback(async () => {
     const roomSlug = activeConversation?.slug;
@@ -1012,89 +1080,105 @@ export function useMessagesController({
     connectChatSocket,
   ]);
 
+  useEffect(() => {
+    return () => {
+      clearEditRollbackTimers();
+    };
+  }, [clearEditRollbackTimers]);
+
   const sendMessage = async (
-    content: string,
-    options: SendMessageOptions = {},
-  ): Promise<ChatMessage | null> => {
-    if (!activeConversation?.slug || activeConversation.is_blocked) return null;
+  content: string,
+  options: SendMessageOptions = {},
+): Promise<boolean> => {
+  if (!activeConversation?.slug || activeConversation.is_blocked) return false;
 
-    const trimmedContent = content.trim();
+  const trimmedContent = content.trim();
 
-    if (!trimmedContent) return null;
+  if (!trimmedContent) return false;
 
-    try {
-      const socket = await getOpenChatSocket();
+  try {
+    const socket = await getOpenChatSocket();
 
-      if (!socket || socket.readyState !== WebSocket.OPEN) {
-        console.warn("Chat websocket reconnect failed. Message not sent.");
-        return null;
-      }
-
-      socket.send(
-        JSON.stringify({
-          action: "send",
-          message: trimmedContent,
-          message_type: "text",
-          is_saved: false,
-          is_amount: false,
-          ...(options.replyToMessageId
-            ? { reply_to: options.replyToMessageId }
-            : {}),
-        }),
-      );
-
-      return null;
-    } catch (error) {
-      console.error("Unable to send websocket message:", error);
-      return null;
+    if (!socket || socket.readyState !== WebSocket.OPEN) {
+      console.warn("Chat websocket reconnect failed. Message not sent.");
+      return false;
     }
-  };
+
+    socket.send(
+      JSON.stringify({
+        action: "send",
+        message: trimmedContent,
+        message_type: "text",
+        is_saved: false,
+        is_amount: false,
+        ...(options.replyToMessageId
+          ? { reply_to: options.replyToMessageId }
+          : {}),
+      }),
+    );
+
+    return true;
+  } catch (error) {
+    console.error("Unable to send websocket message:", error);
+    return false;
+  }
+};
 
   const sendMediaMessage = async (
-    file: File,
-    messageType: MediaMessageType,
-  ): Promise<ChatMessage | null> => {
-    if (!activeConversation?.slug || activeConversation.is_blocked) return null;
+  file: File,
+  messageType: MediaMessageType,
+): Promise<boolean> => {
+  if (!activeConversation?.slug || activeConversation.is_blocked) return false;
 
-    try {
-      const socket = await getOpenChatSocket();
+  try {
+    const socket = await getOpenChatSocket();
 
-      if (!socket || socket.readyState !== WebSocket.OPEN) {
-        console.warn("Chat websocket reconnect failed. Media message not sent.");
-        return null;
-      }
-
-      const uploadResponse = await messagesAPI.uploadMedia({
-        roomSlug: activeConversation.slug,
-        messageType,
-        file,
-      });
-const uploadedMedia = uploadResponse?.data ?? uploadResponse;
-const fileUrl = uploadedMedia?.file;
-const uploadedMessageType = normalizeUploadedMediaMessageType(
-  uploadedMedia?.message_type,
-  messageType,
-);
-
-if (!fileUrl) {
-  throw new Error("Media upload response does not contain file URL.");
-}
-
-socket.send(
-  JSON.stringify({
-    action: "send",
-    message: fileUrl,
-    message_type: uploadedMessageType,
-    is_saved: false,
-    is_amount: false,
-  }),
-);
-      return null;
-    } catch (error) {
-      console.error("Unable to send media message:", error);
-      return null;
+    if (!socket || socket.readyState !== WebSocket.OPEN) {
+      console.warn("Chat websocket reconnect failed. Media message not sent.");
+      return false;
     }
-  };
+
+    const uploadResponse = await messagesAPI.uploadMedia({
+      roomSlug: activeConversation.slug,
+      messageType,
+      file,
+    });
+
+    const uploadedMedia = uploadResponse?.data ?? uploadResponse;
+    const fileUrl = uploadedMedia?.file;
+    const uploadedMessageType = normalizeUploadedMediaMessageType(
+      uploadedMedia?.message_type,
+      messageType,
+    );
+
+    if (!fileUrl) {
+      throw new Error("Media upload response does not contain file URL.");
+    }
+
+    if (socket.readyState !== WebSocket.OPEN) {
+      console.warn(
+        "Chat websocket closed after media upload. Media message not sent.",
+      );
+      return false;
+    }
+
+    socket.send(
+      JSON.stringify({
+        action: "send",
+        message: "",
+        file_url: fileUrl,
+        message_type: uploadedMessageType,
+        is_saved: false,
+        is_amount: false,
+      }),
+    );
+
+    return true;
+  } catch (error) {
+    console.error("Unable to send media message:", error);
+    return false;
+  }
+};
 
   const editMessage = async (
     messageId: string,
@@ -1106,6 +1190,10 @@ socket.send(
 
     if (!messageId || !trimmedContent) return false;
 
+    const previousMessage = messages.find((message) => message.id === messageId);
+
+    if (!previousMessage) return false;
+
     try {
       const socket = await getOpenChatSocket();
 
@@ -1114,6 +1202,8 @@ socket.send(
         return false;
       }
 
+      clearEditRollbackTimer(messageId);
+
       setMessages((current) =>
         updateMessageById(current, messageId, (message) => ({
           ...message,
@@ -1121,6 +1211,16 @@ socket.send(
           edited: true,
         })),
       );
+
+      const rollbackTimer = setTimeout(() => {
+        editRollbackTimersRef.current.delete(messageId);
+
+        setMessages((current) =>
+          updateMessageById(current, messageId, () => previousMessage),
+        );
+      }, EDIT_ACK_TIMEOUT_MS);
+
+      editRollbackTimersRef.current.set(messageId, rollbackTimer);
 
       socket.send(
         JSON.stringify({
@@ -1136,6 +1236,10 @@ socket.send(
       return true;
     } catch (error) {
       console.error("Unable to edit websocket message:", error);
+      clearEditRollbackTimer(messageId);
+      setMessages((current) =>
+        updateMessageById(current, messageId, () => previousMessage),
+      );
       return false;
     }
   };
@@ -1627,6 +1731,7 @@ socket.send(
     searchValue,
     currentUser,
     chatWebSocketStatus,
+    retryChatWebSocket,
     messages,
     isLoading: isChatListLoading || isCurrentUserLoading,
     setSearchValue,

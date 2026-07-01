@@ -46,6 +46,7 @@ export function MessagesView({ movieIdFromUrl }: MessagesViewProps) {
     activeFilters,
     searchValue,
     chatWebSocketStatus,
+    retryChatWebSocket,
     messages,
     isLoading,
     setSearchValue,
@@ -169,6 +170,7 @@ export function MessagesView({ movieIdFromUrl }: MessagesViewProps) {
             messages={messages}
             conversationsForForward={[...conversations, ...archivedConversations]}
             chatWebSocketStatus={chatWebSocketStatus}
+            onRetryConnection={retryChatWebSocket}
             className={isMobileChatOpen ? "flex" : "hidden md:flex"}
             showBackButton
             onBack={() => {

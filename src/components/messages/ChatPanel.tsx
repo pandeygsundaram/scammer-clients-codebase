@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { X } from "lucide-react";
 import { ChatHeader } from "./ChatHeader";
 import { MessageComposer } from "./MessageComposer";
@@ -39,7 +39,7 @@ type ChatPanelProps = {
   onSendMessage: (
     content: string,
     options?: SendMessageOptions,
-  ) => Promise<ChatMessage | null>;
+  ) => Promise<boolean>;
   onEditMessage: (
     messageId: string,
     content: string,
@@ -55,17 +55,23 @@ type ChatPanelProps = {
   onSendMedia: (
     file: File,
     messageType: MediaMessageType,
-  ) => Promise<ChatMessage | null>;
+  ) => Promise<boolean>;
+  onRetryConnection?: () => void;
   movies?: MessageMovie[];
   selectedMovieId?: string | null;
   canSelectMovie?: boolean;
 };
 
-function getWebSocketStatusClass(status: ChatWebSocketStatus) {
-  if (status === "open") {
-    return "border-emerald-100 bg-emerald-50 text-emerald-700";
-  }
+const shouldShowWebSocketDebugStatus = process.env.NODE_ENV === "development";
 
+function getChatConnectionStatusLabel(status: ChatWebSocketStatus) {
+  if (status === "connecting") return "Reconnecting...";
+  if (status === "missing-token") return "Please sign in again.";
+  if (status === "error" || status === "closed") return "Connection lost.";
+  return "";
+}
+
+function getChatConnectionStatusClass(status: ChatWebSocketStatus) {
   if (status === "connecting") {
     return "border-amber-100 bg-amber-50 text-amber-700";
   }
@@ -75,6 +81,10 @@ function getWebSocketStatusClass(status: ChatWebSocketStatus) {
   }
 
   return "border-slate-100 bg-slate-50 text-slate-600";
+}
+
+function canRetryChatConnection(status: ChatWebSocketStatus) {
+  return status === "error" || status === "closed" || status === "missing-token";
 }
 
 function getMessagePreview(message?: ChatMessage | null) {
@@ -103,6 +113,7 @@ export function ChatPanel({
   onEditMessage,
   onMessageAction,
   onForwardMessage,
+  onRetryConnection,
   movies = [],
   selectedMovieId = null,
   canSelectMovie = false,
@@ -115,6 +126,7 @@ export function ChatPanel({
     useState<ChatMessage | null>(null);
   const [forwardSearch, setForwardSearch] = useState("");
   const [isForwarding, setIsForwarding] = useState(false);
+  const [sendErrorMessage, setSendErrorMessage] = useState<string | null>(null);
 
   const isBlocked = Boolean(conversation.is_blocked);
 
@@ -131,27 +143,72 @@ export function ChatPanel({
     });
   }, [conversation.id, conversationsForForward, forwardSearch]);
 
+  useEffect(() => {
+    if (!sendErrorMessage) return;
+
+    const timer = window.setTimeout(() => {
+      setSendErrorMessage(null);
+    }, 3500);
+
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [sendErrorMessage]);
+
+  const chatConnectionStatusLabel = getChatConnectionStatusLabel(
+    chatWebSocketStatus,
+  );
+
+  const shouldShowChatConnectionStatus =
+    shouldShowWebSocketDebugStatus ||
+    chatWebSocketStatus === "connecting" ||
+    chatWebSocketStatus === "error" ||
+    chatWebSocketStatus === "closed" ||
+    chatWebSocketStatus === "missing-token";
+
   const clearMessageContext = () => {
     setReplyingToMessage(null);
     setEditingMessage(null);
   };
 
   const handleSendMessage = async (content: string) => {
-    if (isSending || isBlocked) return false;
+    if (isSending) return false;
+
+    if (isBlocked) {
+      setSendErrorMessage("You cannot send messages in this conversation.");
+      return false;
+    }
 
     setIsSending(true);
+    setSendErrorMessage(null);
 
     try {
       if (editingMessage) {
-        return await onEditMessage(editingMessage.id, content);
+        const wasEdited = await onEditMessage(editingMessage.id, content);
+
+        if (!wasEdited) {
+          setSendErrorMessage("Message could not be edited. Please try again.");
+        }
+
+        return wasEdited;
       }
 
-      await onSendMessage(content, {
+      const wasSent = await onSendMessage(content, {
         replyToMessageId: replyingToMessage?.id,
       });
-      return true;
+
+      if (!wasSent) {
+        setSendErrorMessage(
+          chatWebSocketStatus === "missing-token"
+            ? "Your session expired. Please sign in again."
+            : "Message was not sent. Please check your connection and try again.",
+        );
+      }
+
+      return wasSent;
     } catch (error) {
       console.error("Unable to send message:", error);
+      setSendErrorMessage("Message was not sent. Please try again.");
       return false;
     } finally {
       setIsSending(false);
@@ -159,13 +216,32 @@ export function ChatPanel({
   };
 
   const handleSendMedia = async (file: File, messageType: MediaMessageType) => {
-    if (isSending || isBlocked) return false;
+    if (isSending) return false;
+
+    if (isBlocked) {
+      setSendErrorMessage("You cannot send media in this conversation.");
+      return false;
+    }
 
     setIsSending(true);
+    setSendErrorMessage(null);
 
     try {
-      const sentMessage = await onSendMedia(file, messageType);
-      return Boolean(sentMessage);
+      const wasSent = await onSendMedia(file, messageType);
+
+      if (!wasSent) {
+        setSendErrorMessage(
+          chatWebSocketStatus === "missing-token"
+            ? "Your session expired. Please sign in again."
+            : "Media was not sent. Please check your connection and try again.",
+        );
+      }
+
+      return wasSent;
+    } catch (error) {
+      console.error("Unable to send media:", error);
+      setSendErrorMessage("Media was not sent. Please try again.");
+      return false;
     } finally {
       setIsSending(false);
     }
@@ -253,13 +329,29 @@ export function ChatPanel({
           canSelectMovie={canSelectMovie}
         />
 
-        <div
-          className={`border-b px-4 py-1 text-[11px] font-medium ${getWebSocketStatusClass(
-            chatWebSocketStatus,
-          )}`}
-        >
-          WebSocket: {chatWebSocketStatus}
-        </div>
+        {shouldShowChatConnectionStatus && (
+          <div
+            className={`flex items-center justify-between gap-3 border-b px-4 py-1 text-[11px] font-medium ${getChatConnectionStatusClass(
+              chatWebSocketStatus,
+            )}`}
+          >
+            <span>
+              {shouldShowWebSocketDebugStatus
+                ? `WebSocket: ${chatWebSocketStatus}`
+                : chatConnectionStatusLabel}
+            </span>
+
+            {canRetryChatConnection(chatWebSocketStatus) && onRetryConnection && (
+              <button
+                type="button"
+                onClick={onRetryConnection}
+                className="rounded-full border border-current px-2 py-0.5 text-[11px] font-semibold"
+              >
+                Retry
+              </button>
+            )}
+          </div>
+        )}
 
         <div className="flex min-h-0 flex-1 overflow-hidden">
           <div className="flex h-full min-w-0 flex-1 flex-col">
@@ -279,14 +371,22 @@ export function ChatPanel({
                 </button>
               </div>
             ) : (
-              <MessageComposer
-                onSendMessage={handleSendMessage}
-                onSendMedia={handleSendMedia}
-                isSending={isSending}
-                mode={composerMode}
-                contextMessage={editingMessage ?? replyingToMessage}
-                onCancelContext={clearMessageContext}
-              />
+              <>
+                {sendErrorMessage && (
+                  <div className="mx-3 mb-2 rounded-[10px] border border-red-100 bg-red-50 px-3 py-2 text-[12px] font-medium text-red-700 md:mx-4">
+                    {sendErrorMessage}
+                  </div>
+                )}
+
+                <MessageComposer
+                  onSendMessage={handleSendMessage}
+                  onSendMedia={handleSendMedia}
+                  isSending={isSending}
+                  mode={composerMode}
+                  contextMessage={editingMessage ?? replyingToMessage}
+                  onCancelContext={clearMessageContext}
+                />
+              </>
             )}
           </div>
 

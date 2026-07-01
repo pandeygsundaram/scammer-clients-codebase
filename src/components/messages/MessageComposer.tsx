@@ -138,6 +138,18 @@ export function MessageComposer({
   };
 
   useEffect(() => {
+    return () => {
+      cameraStream?.getTracks().forEach((track) => {
+        track.stop();
+      });
+
+      if (videoRef.current?.srcObject === cameraStream) {
+        videoRef.current.srcObject = null;
+      }
+    };
+  }, [cameraStream]);
+
+  useEffect(() => {
     if (mode === "edit" && contextMessage) {
       setMessage(contextMessage.content || "");
       window.requestAnimationFrame(() => {
