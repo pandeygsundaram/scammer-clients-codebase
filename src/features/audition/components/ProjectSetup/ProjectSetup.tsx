@@ -239,6 +239,10 @@ export function ProjectSetup({ onProjectSaved, initialMovie }: ProjectSetupProps
     loadGenres();
   }, [projectData.projectType]);
 
+  // Industries and languages come from a global master list, not a
+  // filtered-by-projectType list. Fetch once on mount instead of
+  // re-hitting the API every time the user changes projectType, which
+  // both wasted requests and caused the checkbox grid to flicker.
   useEffect(() => {
     const loadIndustries = async () => {
       try {
@@ -266,7 +270,9 @@ export function ProjectSetup({ onProjectSaved, initialMovie }: ProjectSetupProps
     };
 
     loadIndustries();
-  }, [projectData.projectType]);
+    // Empty deps: master list is not project-type-scoped.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // 5. Load languages
   useEffect(() => {
@@ -295,7 +301,9 @@ export function ProjectSetup({ onProjectSaved, initialMovie }: ProjectSetupProps
     };
 
     loadLanguages();
-  }, [projectData.projectType]);
+    // Same reason as loadIndustries above.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
 
   const lastPrefilledMovieId = useRef<string | null>(null);
@@ -309,7 +317,13 @@ export function ProjectSetup({ onProjectSaved, initialMovie }: ProjectSetupProps
         ...prefillData,
       };
       setProjectData((pre) => ({ ...pre, ...newProjectData }));
-      setOriginalData({ ...projectData, ...newProjectData } as ProjectData);
+      // Do NOT merge with the closed-over `projectData` here - the effect
+      // deps are [selectedMovie] so `projectData` is stale on any change
+      // after the first, and the merge would silently reintroduce the
+      // previous prefill's fields into 'originalData'. The unsaved-edits
+      // indicator was wrong for anyone who switched movies in the same
+      // session. Use the fresh prefill only.
+      setOriginalData(newProjectData as ProjectData);
       setCharacterCount(prefillData.projectDescription?.length || 0);
       setIsSaved(true);
       lastPrefilledMovieId.current = selectedMovie.id;
