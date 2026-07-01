@@ -407,25 +407,35 @@ const [searchQuery, setSearchQuery] = useState('');
     try {
       setAssigningCast(true);
       await assignCasts(assigningCastRowId, assignments);
-      if (tagAllMentionsChecked && screenplayId) {
+    } catch (err) {
+      console.error('Assign cast failed', err);
+      setAssigningCast(false);
+      setAssigningCastRowId(null);
+      return;
+    }
+
+    // Assignment succeeded — close modal and notify regardless of tagging outcome
+    setCastOpen(false);
+    setAssigningCast(false);
+    setSelected({});
+    setAssigningCastRowId(null);
+    router.refresh();
+
+    if (tagAllMentionsChecked && screenplayId) {
+      try {
         await Promise.all(
           assignments
             .filter(a => a.characterName)
             .map(a => tagAllMentions(screenplayId, a.characterName, a.castId))
         );
+        setToast({ visible: true, message: 'Cast assigned successfully', type: 'success' });
+      } catch {
+        setToast({ visible: true, message: 'Cast assigned, but tagging failed — retry from the tagger view.', type: 'error' });
       }
-      setCastOpen(false);
-      setAssigningCast(false);
-      setSelected({});
-      setAssigningCastRowId(null);
+    } else {
       setToast({ visible: true, message: 'Cast assigned successfully', type: 'success' });
-      setTimeout(() => setToast({ visible: false, message: '', type: 'success' }), 3000);
-      router.refresh();
-    } catch (err) {
-      console.error('Assign cast failed', err);
-      setAssigningCast(false);
-      setAssigningCastRowId(null);
     }
+    setTimeout(() => setToast({ visible: false, message: '', type: 'success' }), 3000);
   };
 
   const handleOmitConfirm = async () => {
@@ -951,7 +961,7 @@ const [searchQuery, setSearchQuery] = useState('');
                             onBlur={() => setTooltip({ visible: false, text: '', x: 0, y: 0 })}
                             tabIndex={0}
                             role="button"
-                          >{el.cast_id}</div>
+                          >{el.element_number ?? actorName ?? el.cast_id}</div>
                           );
                         })
                       ) : (
