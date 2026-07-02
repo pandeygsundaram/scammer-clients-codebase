@@ -80,9 +80,7 @@ export function ConversationItem({
   const isMuted = Boolean(conversation.chat_state?.is_muted);
   const isBlocked = Boolean(conversation.is_blocked);
   const isArchived = Boolean(
-    conversation.chat_state?.is_archived ??
-      (conversation.chat_state as { is_achrived?: boolean } | undefined)
-        ?.is_achrived,
+    conversation.chat_state?.is_archived 
   );
   const hasUnread = Number(conversation.unread_count ?? 0) > 0;
   const participantCount = getParticipantCount(conversation);

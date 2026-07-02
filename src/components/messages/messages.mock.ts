@@ -156,37 +156,73 @@ export function formatMessageTime(value?: string): string {
 }
 export function getLastMessagePreview(
   last: ChatLastMessage | null,
-  chat_type: "Group" | "Broadcast" | "Personal"
+  chat_type: "Group" | "Broadcast" | "Personal",
 ): string {
   if (!last) {
     return "No messages yet";
   }
 
+  const senderName =
+    typeof last.sender === "string"
+      ? last.sender
+      : last.sender?.first_name ||
+        last.sender?.username ||
+        last.sender?.name ||
+        "";
+
   if (last.content?.trim()) {
-    if(chat_type === "Personal")
-      return last.content.trim()
-    return (last.sender?.first_name || last.sender.username).concat(":",last.content.trim());
+    if (chat_type === "Personal") {
+      return last.content.trim();
+    }
+
+    return senderName
+      ? `${senderName}: ${last.content.trim()}`
+      : last.content.trim();
   }
 
   switch (last.message_type) {
     case "image":
-      return "Image";
+      return chat_type === "Personal"
+        ? "Image"
+        : senderName
+          ? `${senderName}: Image`
+          : "Image";
 
     case "audio":
-      return "Audio message";
+      return chat_type === "Personal"
+        ? "Audio message"
+        : senderName
+          ? `${senderName}: Audio message`
+          : "Audio message";
 
     case "file":
     case "document":
-      return "Document";
+      return chat_type === "Personal"
+        ? "Document"
+        : senderName
+          ? `${senderName}: Document`
+          : "Document";
 
     case "offer":
-      return "Offer shared";
+      return chat_type === "Personal"
+        ? "Offer shared"
+        : senderName
+          ? `${senderName}: Offer shared`
+          : "Offer shared";
 
     case "counter_offer":
-      return "Counter offer shared";
+      return chat_type === "Personal"
+        ? "Counter offer shared"
+        : senderName
+          ? `${senderName}: Counter offer shared`
+          : "Counter offer shared";
 
     default:
-      return "New message";
+      return chat_type === "Personal"
+        ? "New message"
+        : senderName
+          ? `${senderName}: New message`
+          : "New message";
   }
 }
 

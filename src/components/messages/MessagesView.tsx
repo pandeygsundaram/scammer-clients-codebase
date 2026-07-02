@@ -25,7 +25,7 @@ export function MessagesView({ movieIdFromUrl }: MessagesViewProps) {
 
   const { permissions } = useMessagePermissions(accountData?.user_type);
 
-const { movies, setMovies, clearMovies } = useSelectedMovieStore();
+  const { movies, setMovies, clearMovies } = useSelectedMovieStore();
 
   const normalizedUserType = String(accountData?.user_type || "").toLowerCase();
   const isProducer = normalizedUserType === "producer";
@@ -35,7 +35,7 @@ const { movies, setMovies, clearMovies } = useSelectedMovieStore();
     [movieIdFromUrl],
   );
 
-  const activeMovieId = normalizedMovieIdFromUrl ;
+  const activeMovieId = normalizedMovieIdFromUrl;
 
   const {
     conversations,
@@ -45,6 +45,9 @@ const { movies, setMovies, clearMovies } = useSelectedMovieStore();
     activeConversationId,
     activeFilters,
     searchValue,
+    chatWebSocketStatus,
+    retryChatWebSocket,
+    messages,
     isLoading,
     setSearchValue,
     handleFilterChange,
@@ -54,6 +57,9 @@ const { movies, setMovies, clearMovies } = useSelectedMovieStore();
     handleMemberAdded,
     sendMessage,
     sendMediaMessage,
+    editMessage,
+    forwardMessage,
+    handleMessageMenuAction,
     handleConversationMenuAction,
     handleRoomMemberAction,
     handleConversationCreated,
@@ -63,11 +69,9 @@ const { movies, setMovies, clearMovies } = useSelectedMovieStore();
     movie: activeMovieId,
   });
 
-  // The chat-list API's `user_data` block sometimes comes back null or with
-  // empty fields. Fall back to the logged-in account profile so the sidebar
-  // shows the user's real name, image, and user_type instead of placeholders.
   const profileData = useMemo(() => {
     const cd = chatHistory?.user_data;
+
     return {
       id: cd?.id || "",
       name:
@@ -83,30 +87,28 @@ const { movies, setMovies, clearMovies } = useSelectedMovieStore();
     };
   }, [chatHistory?.user_data, accountData]);
 
+  useEffect(() => {
+    if (!isProducer) {
+      clearMovies();
+      return;
+    }
 
+    let isMounted = true;
 
-useEffect(() => {
-  if (!isProducer) {
-    clearMovies();
-    return;
-  }
+    const loadMovies = async () => {
+      const movieList = await messagesAPI.getMovies();
 
-  let isMounted = true;
+      if (!isMounted) return;
 
-  const loadMovies = async () => {
-    const movieList = await messagesAPI.getMovies();
+      setMovies(movieList);
+    };
 
-    if (!isMounted) return;
+    void loadMovies();
 
-    setMovies(movieList);
-  };
-
-  void loadMovies();
-
-  return () => {
-    isMounted = false;
-  };
-}, [isProducer, setMovies, clearMovies]);
+    return () => {
+      isMounted = false;
+    };
+  }, [isProducer, setMovies, clearMovies]);
 
   const handleConversationSelect = (conversationId: number) => {
     selectConversation(conversationId);
@@ -165,6 +167,10 @@ useEffect(() => {
         {activeConversation ? (
           <ChatPanel
             conversation={activeConversation}
+            messages={messages}
+            conversationsForForward={[...conversations, ...archivedConversations]}
+            chatWebSocketStatus={chatWebSocketStatus}
+            onRetryConnection={retryChatWebSocket}
             className={isMobileChatOpen ? "flex" : "hidden md:flex"}
             showBackButton
             onBack={() => {
@@ -177,9 +183,12 @@ useEffect(() => {
             onRoomMemberAction={handleRoomMemberAction}
             onSendMessage={sendMessage}
             onSendMedia={sendMediaMessage}
+            onEditMessage={editMessage}
+            onMessageAction={handleMessageMenuAction}
+            onForwardMessage={forwardMessage}
             movies={movies}
             selectedMovieId={activeMovieId}
-            canSelectMovie={isProducer}
+            canSelectMovie={isProducer && activeMovieId == null}
           />
         ) : isLoading || isAccountLoading ? (
           <section className="hidden min-w-0 flex-1 items-center justify-center bg-[#F8FAFC] md:flex">
