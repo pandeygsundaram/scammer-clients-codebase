@@ -40,6 +40,8 @@ export const UI_CATEGORY_TO_API: Record<string, RentalListingCategory> = {
 /** API category code → UI tab / grouping label */
 export const API_CODE_TO_UI_TYPE: Record<string, string> = {
   studio: "Studio",
+  audio_studio: "Studio",
+  video_studio: "Studio",
   equipment: "Equipment",
   vehicle: "Production Vehicle",
   locations: "Location",
@@ -62,9 +64,26 @@ export function resolveListingCategory(item: {
   const categoryName = typeof raw === "string" ? raw : (raw?.name ?? "");
   const nameLower = categoryName.toLowerCase();
 
+  // Equipment listings from the API often arrive with descriptive category
+  // names (e.g. "Cinema Camera", "LED Light") instead of the canonical code "equipment".
+  // We check for known equipment keywords to correctly group these items under "Equipment".
+  const EQUIPMENT_KEYWORDS = [
+    "camera",
+    "lens",
+    "light",
+    "drone",
+    "generator",
+    "audio",
+    "stabilizer",
+  ];
+  const isEquipmentName = EQUIPMENT_KEYWORDS.some((kw) =>
+    nameLower.includes(kw),
+  );
+
   const type =
     API_CODE_TO_UI_TYPE[categoryCode] ||
     (nameLower.includes("studio") ? "Studio" : "") ||
+    (isEquipmentName ? "Equipment" : "") ||
     (nameLower.includes("equipment") ? "Equipment" : "") ||
     (nameLower.includes("vehicle") ? "Production Vehicle" : "") ||
     (nameLower.includes("location") ? "Location" : "") ||
@@ -73,7 +92,19 @@ export function resolveListingCategory(item: {
     categoryName.split(" ").slice(-1)[0] ||
     "Studio";
 
-  const subType = categoryName.split(" ")[0] || "General";
+  // For equipment items, derive the subType from the matched keyword
+  // (e.g. "Cinema Camera" → "Camera") rather than just the first word.
+  let subType: string;
+  if (type === "Equipment" && isEquipmentName) {
+    const matchedKeyword = EQUIPMENT_KEYWORDS.find((kw) =>
+      nameLower.includes(kw),
+    );
+    subType = matchedKeyword
+      ? matchedKeyword.charAt(0).toUpperCase() + matchedKeyword.slice(1)
+      : categoryName.split(" ")[0] || "General";
+  } else {
+    subType = categoryName.split(" ")[0] || "General";
+  }
 
   return {
     categoryCode,

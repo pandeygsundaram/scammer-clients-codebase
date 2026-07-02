@@ -6,6 +6,9 @@ export type BuildEquipmentFormDataInput = {
   serviceFieldsData: Record<string, unknown> | null | undefined;
   photos: EquipmentPhoto[];
   customGroupItems: Record<string, string[]>;
+  customBrandMode?: boolean;
+  customModelMode?: boolean;
+  customSpecs?: Record<string, boolean>;
 };
 
 const CONDITION_TO_API: Record<string, string> = {
@@ -64,39 +67,73 @@ export function buildEquipmentFormData({
   serviceFieldsData,
   photos,
   customGroupItems,
+  customBrandMode,
+  customModelMode,
+  customSpecs,
 }: BuildEquipmentFormDataInput): FormData {
   const formData = new FormData();
   const brands = (fieldsData?.brands as any[]) || [];
 
   appendIf(formData, "rental_item[category]", form.subcategoryId || form.categoryId);
 
-  const brand = findBrand(brands, form.brand);
-  const model = brand ? findModel(brand, form.model) : null;
+  const isCustomBrand = !!customBrandMode;
+  const isCustomModel = !!customModelMode || isCustomBrand;
 
-  if (!brand?.id) {
-    throw new Error("Please select a valid brand from the list.");
-  }
-  if (!model?.id) {
-    throw new Error("Please select a valid model from the list.");
-  }
+  if (isCustomBrand) {
+    formData.append("brand", "");
+    formData.append("model", "");
+  } else {
+    const brand = findBrand(brands, form.brand);
+    if (!brand?.id) {
+      throw new Error("Please select a valid brand from the list.");
+    }
+    formData.append("brand", brand.id);
 
-  formData.append("brand", brand.id);
-  formData.append("model", model.id);
+    if (isCustomModel) {
+      formData.append("model", "");
+    } else {
+      const model = findModel(brand, form.model);
+      if (!model?.id) {
+        throw new Error("Please select a valid model from the list.");
+      }
+      formData.append("model", model.id);
+    }
+  }
 
   let specIndex = 0;
   const specifications = (fieldsData?.specifications as any[]) || [];
+  const specCustomFlags = customSpecs || {};
+
   for (const spec of specifications) {
     const selectedValue = form.specifications?.[spec.code];
     if (!selectedValue) continue;
 
-    const option = (spec.options || []).find(
-      (opt: any) => opt.value === selectedValue || opt.id === selectedValue,
+    const isPredefined = (spec.options || []).some(
+      (opt: any) => opt.value === selectedValue && opt.value !== "Custom" && opt.value !== "custom"
     );
-    if (!option?.id) continue;
+    const isCustomSpec = specCustomFlags[spec.code] || (selectedValue !== "" && !isPredefined);
 
-    formData.append(`equipment_specification[${specIndex}][spec_type]`, spec.id);
-    formData.append(`equipment_specification[${specIndex}][option]`, option.id);
-    specIndex += 1;
+    if (isCustomSpec) {
+      const customOption = (spec.options || []).find(
+        (opt: any) => opt.value === "Custom" || opt.value === "custom"
+      );
+      if (!customOption?.id) continue;
+
+      formData.append(`equipment_specification[${specIndex}][spec_type]`, spec.id);
+      formData.append(`equipment_specification[${specIndex}][option]`, customOption.id);
+      formData.append(`equipment_specification[${specIndex}][custom_value]`, selectedValue);
+      formData.append(`equipment_specification[${specIndex}][is_custom]`, "True");
+      specIndex += 1;
+    } else {
+      const option = (spec.options || []).find(
+        (opt: any) => opt.value === selectedValue || opt.id === selectedValue,
+      );
+      if (!option?.id) continue;
+
+      formData.append(`equipment_specification[${specIndex}][spec_type]`, spec.id);
+      formData.append(`equipment_specification[${specIndex}][option]`, option.id);
+      specIndex += 1;
+    }
   }
 
   let kitGroupIndex = 0;
@@ -122,8 +159,8 @@ export function buildEquipmentFormData({
     entries.forEach((entry, itemIndex) => {
       if (entry.itemId) {
         formData.append(`kit_group[${kitGroupIndex}][items][${itemIndex}][item]`, entry.itemId);
-      }
-      if (entry.customName) {
+      } else if (entry.customName) {
+        formData.append(`kit_group[${kitGroupIndex}][items][${itemIndex}][item]`, "");
         formData.append(
           `kit_group[${kitGroupIndex}][items][${itemIndex}][custom_name]`,
           entry.customName,

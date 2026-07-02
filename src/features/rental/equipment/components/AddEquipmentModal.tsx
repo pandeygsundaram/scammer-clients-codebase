@@ -44,7 +44,7 @@ const initialFormState: EquipmentForm = {
   categoryId: "",
   subcategoryId: "",
   subSubcategoryId: "",
-  condition: "Excellent",
+  condition: "",
   ratePerDay: "",
   weeklyRate: "",
   purchasePrice: "",
@@ -117,6 +117,20 @@ const categoryDisplayLabels: Record<string, string> = {
   audio: "Audio",
   stabilizer_movement: "Stabilizers & Movement",
 };
+
+const equipmentConditionOptions: { value: EquipmentCondition; label: string }[] = [
+  { value: "new", label: "New" },
+  { value: "excellent", label: "Excellent" },
+  { value: "good", label: "Good" },
+  { value: "fair", label: "Fair" },
+  { value: "rental_grade", label: "Rental Grade" },
+];
+
+const handlerOwnerOptions = [
+  { value: "first_owner", label: "1st Owner(DOP Owned)" },
+  { value: "rental_house", label: "Rental House" },
+  { value: "freelancer", label: "Freelancer" },
+];
 
 /** Even field count → rows of 2; odd count → rows of 2 then a final row of 3 */
 function chunkFormFieldRows<T>(fields: T[]): T[][] {
@@ -384,6 +398,9 @@ export const AddEquipmentModal = ({ open, onClose, onSave, isSaving = false }: A
       serviceFieldsData,
       photos,
       customGroupItems,
+      customBrandMode,
+      customModelMode,
+      customSpecs,
     });
   };
 
@@ -1702,9 +1719,11 @@ export const AddEquipmentModal = ({ open, onClose, onSave, isSaving = false }: A
                                 <SelectValue placeholder="Select condition" />
                               </SelectTrigger>
                               <SelectContent className="z-[200]">
-                                <SelectItem value="Excellent" className="text-[13px]">Excellent</SelectItem>
-                                <SelectItem value="Good" className="text-[13px]">Good</SelectItem>
-                                <SelectItem value="Fair" className="text-[13px]">Fair</SelectItem>
+                                {equipmentConditionOptions.map(({ value, label }) => (
+                                  <SelectItem key={value} value={value} className="text-[13px]">
+                                    {label}
+                                  </SelectItem>
+                                ))}
                               </SelectContent>
                             </Select>
                           </div>,
@@ -1732,8 +1751,11 @@ export const AddEquipmentModal = ({ open, onClose, onSave, isSaving = false }: A
                                 <SelectValue placeholder="Select handler/owner" />
                               </SelectTrigger>
                               <SelectContent className="z-[200]">
-                                <SelectItem value="Agency Storekeeper" className="text-[13px]">Agency Storekeeper</SelectItem>
-                                <SelectItem value="Lead Technician" className="text-[13px]">Lead Technician</SelectItem>
+                                {handlerOwnerOptions.map(({ value, label }) => (
+                                  <SelectItem key={value} value={value} className="text-[13px]">
+                                    {label}
+                                  </SelectItem>
+                                ))}
                               </SelectContent>
                             </Select>
                           </div>,

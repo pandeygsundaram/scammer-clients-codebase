@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { InventoryHeaderCard } from "@/features/rental/studio/components/InventoryHeaderCard";
 import { AddEquipmentModal } from "./AddEquipmentModal";
 import { EquipmentGuideModal } from "./EquipmentGuideModal";
+import { EquipmentListingSection } from "./EquipmentListingSection";
 import { EquipmentSavePayload } from "../types";
 import { buildEquipmentFormData } from "../utils/buildEquipmentFormData";
 import { useCreateEquipment } from "../api/queries";
@@ -75,6 +76,9 @@ export const EquipmentsView = () => {
           </Button>
         </div>
       </InventoryHeaderCard>
+
+      {/* Equipment Listing with Filters, Search, Sort, Grid/List Toggle */}
+      <EquipmentListingSection />
 
       <AddEquipmentModal
         open={addModalOpen}

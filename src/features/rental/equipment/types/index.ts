@@ -6,7 +6,7 @@ export interface EquipmentCategory {
   children?: EquipmentCategory[];
 }
 
-export type EquipmentCondition = "Excellent" | "Good" | "Fair";
+export type EquipmentCondition = string;
 
 export interface FreeInclusion {
   name: string;
@@ -86,4 +86,71 @@ export type EquipmentSavePayload = {
   serviceFieldsData: Record<string, unknown> | null | undefined;
   photos: EquipmentPhoto[];
   customGroupItems: Record<string, string[]>;
+  customBrandMode?: boolean;
+  customModelMode?: boolean;
+  customSpecs?: Record<string, boolean>;
 };
+
+/* ── Equipment Listing API Types ────────────────────────────── */
+
+export interface EquipmentImage {
+  id: string;
+  image: string;
+}
+
+export interface EquipmentMainCategory {
+  id: string;
+  name: string;
+  code: string;
+  description: string | null;
+}
+
+export interface EquipmentSubCategory {
+  id: string;
+  name: string;
+  code: string;
+  description: string | null;
+}
+
+export interface EquipmentRentalItem {
+  id: string;
+  name: string;
+  main_category: EquipmentMainCategory;
+  category: EquipmentSubCategory;
+  description: string | null;
+  images: EquipmentImage[];
+}
+
+export interface EquipmentDetail {
+  id: string;
+  rental_item: EquipmentRentalItem;
+  name: string;
+  brand: string | null;
+  model: string | null;
+  owner: string;
+  serial_number: string | null;
+  focal_length: string | null;
+  focal_rotation: string | null;
+  images: EquipmentImage[];
+  chassis_number: string | null;
+  total_km_run: string | null;
+}
+
+export interface EquipmentListResponse {
+  status_code: number;
+  status: boolean;
+  message: string;
+  data: {
+    links: {
+      next: string;
+      previous: string;
+    };
+    page: {
+      previous: number | null;
+      next: number | null;
+    };
+    count: number;
+    total_count: number;
+    results: EquipmentDetail[];
+  };
+}
