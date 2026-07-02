@@ -71,7 +71,7 @@ const EDIT_ACK_TIMEOUT_MS = 8000;
 
 function getChatWebSocketBaseUrl() {
   const configuredBaseUrl = process.env.NEXT_PUBLIC_CHAT_WS_BASE_URL?.trim()
-  || "wss://django-backend-to6oqnny4a-el.a.run.app/ws/chat"
+
 
   if (configuredBaseUrl) {
     return configuredBaseUrl.replace(/\/$/, "");
