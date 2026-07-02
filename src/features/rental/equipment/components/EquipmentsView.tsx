@@ -6,18 +6,47 @@ import { Button } from "@/components/ui/button";
 import { InventoryHeaderCard } from "@/features/rental/studio/components/InventoryHeaderCard";
 import { AddEquipmentModal } from "./AddEquipmentModal";
 import { EquipmentGuideModal } from "./EquipmentGuideModal";
-import { EquipmentForm } from "../types";
+import { EquipmentSavePayload } from "../types";
+import { buildEquipmentFormData } from "../utils/buildEquipmentFormData";
+import { useCreateEquipment } from "../api/queries";
 import { toast } from "react-hot-toast";
+import axios from "axios";
+
+function getErrorMessage(error: unknown): string {
+  if (error instanceof Error) return error.message;
+  if (axios.isAxiosError(error)) {
+    const data = error.response?.data as Record<string, unknown> | string | undefined;
+    if (typeof data === "string" && data.trim()) return data;
+    if (data && typeof data === "object") {
+      for (const value of Object.values(data)) {
+        if (Array.isArray(value) && value[0]) return String(value[0]);
+        if (typeof value === "string" && value.trim()) return value;
+      }
+    }
+  }
+  return "Failed to save equipment. Please try again.";
+}
 
 export const EquipmentsView = () => {
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [guideModalOpen, setGuideModalOpen] = useState(false);
+  const createEquipment = useCreateEquipment();
 
-  const handleSaveEquipment = (data: EquipmentForm) => {
-    // For now, this is a mock save handler.
-    // It will show a success toast and output details to console.
-    console.log("Equipment saved successfully:", data);
-    toast.success(`Equipment "${data.name || data.model}" added successfully!`);
+  const handleSaveEquipment = async (payload: EquipmentSavePayload) => {
+    try {
+      const formData = buildEquipmentFormData(payload);
+      await createEquipment.mutateAsync(formData);
+
+      const label =
+        payload.form.name ||
+        [payload.form.brand, payload.form.model].filter(Boolean).join(" ") ||
+        "Equipment";
+
+      toast.success(`${label} added successfully!`);
+      setAddModalOpen(false);
+    } catch (error) {
+      toast.error(getErrorMessage(error));
+    }
   };
 
   return (
@@ -47,14 +76,13 @@ export const EquipmentsView = () => {
         </div>
       </InventoryHeaderCard>
 
-      {/* Add Equipment Modal */}
       <AddEquipmentModal
         open={addModalOpen}
         onClose={() => setAddModalOpen(false)}
         onSave={handleSaveEquipment}
+        isSaving={createEquipment.isPending}
       />
 
-      {/* Equipment Guide Modal */}
       <EquipmentGuideModal
         open={guideModalOpen}
         onClose={() => setGuideModalOpen(false)}

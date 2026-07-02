@@ -88,16 +88,16 @@ function AllFieldsSection({
     value: string;
     accent?: boolean;
   }[] = [
-    { icon: Tag, label: "Name", value: form.name },
-    { icon: Shield, label: "Brand", value: form.brand },
-    { icon: Box, label: "Model", value: form.model },
-    { icon: Hash, label: "Serial No.", value: form.serialNo },
+    { icon: Tag, label: "Name", value: form.name, accent: !!form.name },
+    { icon: Shield, label: "Brand", value: form.brand, accent: !!form.brand },
+    { icon: Box, label: "Model", value: form.model, accent: !!form.model },
+    { icon: Hash, label: "Serial No.", value: form.serialNo, accent: !!form.serialNo },
     { icon: Layers, label: "Category", value: categoryLabel, accent: !!categoryLabel },
     { icon: CircleDot, label: "Subcategory", value: subcategoryLabel, accent: !!subcategoryLabel },
     { icon: Star, label: "Condition", value: form.condition, accent: !!form.condition },
-    { icon: IndianRupee, label: "Daily Rate", value: form.ratePerDay ? `₹${form.ratePerDay}` : "" },
-    { icon: Calendar, label: "Weekly Rate", value: form.weeklyRate ? `₹${form.weeklyRate}` : "" },
-    { icon: Tag, label: "Purchase", value: form.purchasePrice ? `₹${form.purchasePrice}` : "" },
+    { icon: IndianRupee, label: "Daily Rate", value: form.ratePerDay ? `₹${form.ratePerDay}` : "", accent: !!form.ratePerDay },
+    { icon: Calendar, label: "Weekly Rate", value: form.weeklyRate ? `₹${form.weeklyRate}` : "", accent: !!form.weeklyRate },
+    { icon: Tag, label: "Purchase", value: form.purchasePrice ? `₹${form.purchasePrice}` : "", accent: !!form.purchasePrice },
   ];
 
   return (

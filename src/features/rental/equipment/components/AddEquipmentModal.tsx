@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { 
-  X, Check, Camera, Disc, Sun, Send, Zap, Mic, Move, 
+import {
+  X, Check, Camera, Disc, Sun, Send, Zap, Mic, Move,
   Layers, CheckSquare, Plus, Trash, Info, FileText, Cpu, Package, Star, Wrench, IndianRupee,
   Upload, Percent, Trash2, HelpCircle, AlertCircle, Image as ImageIcon, Users
 } from "lucide-react";
@@ -11,7 +11,12 @@ import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import Modal from "@/components/ui/Modal";
 import { useRentalCategories, useEquipmentFields, useRentalServiceFields } from "@/features/rental/studio/api/queries";
-import { EquipmentCategory, EquipmentForm, EquipmentCondition } from "../types";
+import {
+  EquipmentCategory,
+  EquipmentForm,
+  EquipmentCondition,
+  EquipmentSavePayload,
+} from "../types";
 import { cn } from "@/lib/utils";
 import { toast } from "react-hot-toast";
 import {
@@ -27,7 +32,8 @@ import DatePicker from "@/components/ui/DatePicker";
 interface AddEquipmentModalProps {
   open: boolean;
   onClose: () => void;
-  onSave: (data: EquipmentForm) => void;
+  onSave: (payload: EquipmentSavePayload) => void | Promise<void>;
+  isSaving?: boolean;
 }
 
 const initialFormState: EquipmentForm = {
@@ -126,7 +132,7 @@ function chunkFormFieldRows<T>(fields: T[]): T[][] {
   return [...pairRows, fields.slice(count - 3)];
 }
 
-export const AddEquipmentModal = ({ open, onClose, onSave }: AddEquipmentModalProps) => {
+export const AddEquipmentModal = ({ open, onClose, onSave, isSaving = false }: AddEquipmentModalProps) => {
   const { data: categoriesData, isLoading: isCategoriesLoading } = useRentalCategories("equipment");
   const rawCategories: EquipmentCategory[] = categoriesData?.data?.results || [];
 
@@ -141,13 +147,22 @@ export const AddEquipmentModal = ({ open, onClose, onSave }: AddEquipmentModalPr
   const [activeBottomTab, setActiveBottomTab] = useState<string>("specs");
   const [previewMode, setPreviewMode] = useState<"card" | "list">("card");
   const [form, setForm] = useState<EquipmentForm>(initialFormState);
-  
+
   // Brand handling
   const [customBrandMode, setCustomBrandMode] = useState(false);
   const [customBrandInput, setCustomBrandInput] = useState("");
 
+  // Model handling
+  const [customModelMode, setCustomModelMode] = useState(false);
+  const [customModelInput, setCustomModelInput] = useState("");
+
+  // Dynamic specifications custom inputs tracking
+  const [customSpecs, setCustomSpecs] = useState<Record<string, boolean>>({});
+
   // Inclusions input toggles
-  const [customInclusion, setCustomInclusion] = useState("");
+  const [customInclusionName, setCustomInclusionName] = useState("");
+  const [customInclusionImage, setCustomInclusionImage] = useState<File | null>(null);
+  const [customInclusionImageUrl, setCustomInclusionImageUrl] = useState("");
   const [inclusionsInputOpen, setInclusionsInputOpen] = useState(false);
 
   // Kit list text entry helper states
@@ -300,7 +315,7 @@ export const AddEquipmentModal = ({ open, onClose, onSave }: AddEquipmentModalPr
     if (tabId) {
       setActiveBottomTab(tabId);
     }
-    
+
     const container = scrollContainerRef.current;
     if (container) {
       const target = container.querySelector(`#${targetId}`) as HTMLElement | null;
@@ -314,27 +329,62 @@ export const AddEquipmentModal = ({ open, onClose, onSave }: AddEquipmentModalPr
     setForm((prev) => ({ ...prev, [field]: value }));
   };
 
+  const handleInclusionImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setCustomInclusionImage(file);
+      setCustomInclusionImageUrl(URL.createObjectURL(file));
+    }
+  };
+
+  const handleCancelInclusion = () => {
+    setCustomInclusionName("");
+    setCustomInclusionImage(null);
+    setCustomInclusionImageUrl("");
+    setInclusionsInputOpen(false);
+  };
+
   const handleAddInclusion = () => {
-    if (customInclusion.trim()) {
+    if (customInclusionName.trim()) {
       setForm((prev) => ({
         ...prev,
-        freeInclusions: [...prev.freeInclusions, customInclusion.trim()],
+        freeInclusions: [
+          ...prev.freeInclusions,
+          {
+            name: customInclusionName.trim(),
+            image: customInclusionImage,
+            imageUrl: customInclusionImageUrl,
+          },
+        ],
       }));
-      setCustomInclusion("");
+      setCustomInclusionName("");
+      setCustomInclusionImage(null);
+      setCustomInclusionImageUrl("");
       setInclusionsInputOpen(false);
     }
   };
 
   const handleRemoveInclusion = (index: number) => {
-    setForm((prev) => ({
-      ...prev,
-      freeInclusions: prev.freeInclusions.filter((_, i) => i !== index),
-    }));
+    setForm((prev) => {
+      const removed = prev.freeInclusions[index];
+      if (removed && typeof removed !== "string" && removed.imageUrl) {
+        URL.revokeObjectURL(removed.imageUrl);
+      }
+      return {
+        ...prev,
+        freeInclusions: prev.freeInclusions.filter((_, i) => i !== index),
+      };
+    });
   };
 
-  const handleSave = () => {
-    onSave(form);
-    onClose();
+  const handleSave = async () => {
+    await onSave({
+      form,
+      fieldsData,
+      serviceFieldsData,
+      photos,
+      customGroupItems,
+    });
   };
 
   if (!open) return null;
@@ -347,7 +397,7 @@ export const AddEquipmentModal = ({ open, onClose, onSave }: AddEquipmentModalPr
   return (
     <Modal onClose={onClose}>
       <div className="relative z-10 w-full max-w-[1300px] bg-[#f8f9fa] shadow-2xl flex flex-col animate-in zoom-in-95 fade-in duration-200 rounded-2xl h-[90vh]">
-        
+
         {/* ─── Header ─── */}
         <div className="shrink-0 border-b border-zinc-200 bg-white px-6 py-4 flex items-center justify-between rounded-t-2xl">
           <div className="flex items-center gap-3">
@@ -363,7 +413,7 @@ export const AddEquipmentModal = ({ open, onClose, onSave }: AddEquipmentModalPr
               </p>
             </div>
           </div>
-          
+
           <div className="flex items-center gap-3">
             {/* Completion ring */}
             <div className="flex items-center gap-2">
@@ -396,17 +446,17 @@ export const AddEquipmentModal = ({ open, onClose, onSave }: AddEquipmentModalPr
               type="button"
               size="sm"
               className="h-8 text-[12px] bg-[#007FFF] hover:bg-[#0066CC] text-white rounded-lg px-4"
-              disabled={!checklist.category}
+              disabled={!checklist.category || isSaving}
               onClick={handleSave}
             >
-              Save Equipment
+              {isSaving ? "Saving..." : "Save Equipment"}
             </Button>
           </div>
         </div>
 
         {/* ─── Content Body ─── */}
         <div className="flex-1 flex overflow-hidden rounded-b-2xl">
-          
+
           {/* ─── Left Sidebar ─── */}
           <div className="w-[160px] shrink-0 border-r border-zinc-100 bg-white py-5 px-3 flex flex-col justify-between overflow-y-auto">
             <div>
@@ -460,8 +510,8 @@ export const AddEquipmentModal = ({ open, onClose, onSave }: AddEquipmentModalPr
                       <div
                         className={cn(
                           "h-4 w-4 rounded-full flex items-center justify-center border",
-                          isDone 
-                            ? "bg-emerald-500 border-transparent text-white" 
+                          isDone
+                            ? "bg-emerald-500 border-transparent text-white"
                             : "border-zinc-300 bg-white"
                         )}
                       >
@@ -483,7 +533,7 @@ export const AddEquipmentModal = ({ open, onClose, onSave }: AddEquipmentModalPr
           </div>
 
           {/* ─── Middle Form ─── */}
-          <div 
+          <div
             ref={scrollContainerRef}
             className="flex-1 overflow-y-auto p-6 min-w-0 space-y-5 scroll-smooth bg-white"
             style={{ overscrollBehavior: "contain" }}
@@ -530,8 +580,8 @@ export const AddEquipmentModal = ({ open, onClose, onSave }: AddEquipmentModalPr
                           }}
                           className={cn(
                             "relative px-3 py-3 rounded-xl border flex items-center gap-2.5 cursor-pointer transition-all duration-200 select-none min-h-[46px]",
-                            isSelected 
-                              ? "bg-sky-50 border-[#007FFF]" 
+                            isSelected
+                              ? "bg-sky-50 border-[#007FFF]"
                               : "bg-white border-zinc-200/80 hover:border-zinc-300"
                           )}
                         >
@@ -542,7 +592,7 @@ export const AddEquipmentModal = ({ open, onClose, onSave }: AddEquipmentModalPr
                           )}>
                             {displayLabel}
                           </span>
-                          
+
                           {isSelected && (
                             <div className="absolute -top-1.5 -right-1.5 h-[18px] w-[18px] rounded-full bg-[#007FFF] border-2 border-white flex items-center justify-center text-white shadow-sm">
                               <Check className="h-2.5 w-2.5 stroke-[3]" />
@@ -562,7 +612,7 @@ export const AddEquipmentModal = ({ open, onClose, onSave }: AddEquipmentModalPr
                   <div className="flex flex-wrap gap-2">
                     {selectedCategory.children.map((subcat) => {
                       const isSelected = form.subcategoryId === subcat.id;
-                      
+
                       let cleanLabel = subcat.name;
                       // if (subcat.code === "mirrorless") cleanLabel = "Mirrorless";
                       // if (subcat.code === "cinema_lens") cleanLabel = "Cinema";
@@ -583,8 +633,8 @@ export const AddEquipmentModal = ({ open, onClose, onSave }: AddEquipmentModalPr
                           className={cn(
                             "px-6 py-2 text-[13px] font-semibold rounded-lg border transition-all duration-150",
                             isSelected
-                            ? "bg-sky-50 border-[#007FFF]" 
-                            : "bg-white text-zinc-500 border-zinc-200 hover:bg-zinc-50 hover:text-zinc-600"
+                              ? "bg-sky-50 border-[#007FFF]"
+                              : "bg-white text-zinc-500 border-zinc-200 hover:bg-zinc-50 hover:text-zinc-600"
                           )}
                         >
                           {cleanLabel}
@@ -645,6 +695,8 @@ export const AddEquipmentModal = ({ open, onClose, onSave }: AddEquipmentModalPr
                             key={b.id}
                             type="button"
                             onClick={() => {
+                              setCustomBrandMode(false);
+                              setCustomBrandInput("");
                               handleInputChange("brand", b.name);
                               const models = b.models || [];
                               if (models.length > 0) {
@@ -652,6 +704,8 @@ export const AddEquipmentModal = ({ open, onClose, onSave }: AddEquipmentModalPr
                               } else {
                                 handleInputChange("model", "");
                               }
+                              setCustomModelMode(false);
+                              setCustomModelInput("");
                             }}
                             className={cn(
                               "px-4 py-1.5 text-[13px] font-semibold rounded-lg border transition-all duration-150",
@@ -664,105 +718,159 @@ export const AddEquipmentModal = ({ open, onClose, onSave }: AddEquipmentModalPr
                           </button>
                         );
                       })}
-                      <button
-                        type="button"
-                        onClick={() => setCustomBrandMode((p) => !p)}
-                        className={cn(
-                          "px-4 py-1.5 text-[13px] font-semibold rounded-lg border border-dashed transition-all duration-150",
-                          customBrandMode
-                            ? "bg-[#007FFF]/5 text-[#007FFF] border-[#007FFF]"
-                            : "bg-white text-[#007FFF] border-[#007FFF]/40 hover:border-[#007FFF]"
-                        )}
-                      >
-                        + Custom
-                      </button>
+                      {customBrandMode ? (
+                        <div className="px-3 py-1 text-[13px] font-semibold rounded-lg border transition-all duration-150 flex items-center gap-1.5 border-[#007FFF] bg-sky-50 text-[#007FFF] shadow-sm ring-1 ring-sky-200/60">
+                          <Plus className="h-3 w-3 shrink-0 text-[#007FFF]" />
+                          <input
+                            autoFocus
+                            type="text"
+                            placeholder="e.g. RED"
+                            value={customBrandInput}
+                            onChange={(e) => {
+                              setCustomBrandInput(e.target.value);
+                              handleInputChange("brand", e.target.value);
+                            }}
+                            className="h-6 w-[80px] border-none bg-transparent p-0 text-[13px] font-semibold text-[#007FFF] placeholder:text-sky-350 focus:outline-none focus:ring-0 shadow-none"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setCustomBrandMode(false);
+                              setCustomBrandInput("");
+                              handleInputChange("brand", "");
+                              handleInputChange("model", "");
+                              setCustomModelMode(false);
+                              setCustomModelInput("");
+                            }}
+                            className="h-4 w-4 p-0 flex items-center justify-center text-[#007FFF]/60 hover:text-[#007FFF]"
+                          >
+                            <X className="h-3 w-3" />
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCustomBrandMode(true);
+                            handleInputChange("brand", "");
+                            handleInputChange("model", "");
+                            setCustomModelMode(false);
+                            setCustomModelInput("");
+                          }}
+                          className="px-4 py-1.5 text-[13px] font-semibold rounded-lg border border-dashed bg-white text-[#007FFF] border-[#007FFF]/40 hover:border-[#007FFF] transition-all duration-150"
+                        >
+                          + Custom
+                        </button>
+                      )}
                     </div>
 
-                    {customBrandMode && (
-                      <div className="max-w-[300px] mt-2 animate-in slide-in-from-top-1 duration-150">
-                        <Input
-                          placeholder="Type custom brand name..."
-                          value={customBrandInput}
-                          onChange={(e) => {
-                            setCustomBrandInput(e.target.value);
-                            handleInputChange("brand", e.target.value);
-                          }}
-                          className="h-9 text-[13px] border-zinc-200"
-                        />
+                    {/* Brand Info Alert box */}
+                    {form.brand && (
+                      (() => {
+                        const brandObj = visibleBrands.find((b: any) => b.name === form.brand || b.id === form.brand);
+                        // const desc = brandObj?.description || brandDescriptions[form.brand];
+                        const desc = brandObj?.description;
+                        if (!desc) return null;
+                        return (
+                          <div className="p-3 bg-sky-50/60 rounded-xl border border-sky-100 flex items-start gap-2.5 animate-in fade-in duration-150">
+                            <Info className="h-4 w-4 text-[#007FFF] shrink-0 mt-0.5" />
+                            <div>
+                              <p className="text-[12px] font-bold text-[#007FFF]">{brandObj?.name || form.brand}</p>
+                              <p className="text-[11.5px] text-zinc-500 mt-0.5 leading-relaxed">{desc}</p>
+                            </div>
+                          </div>
+                        );
+                      })()
+                    )}
+
+                    {/* Model / Series pills */}
+                    {(form.brand || customBrandMode) && (
+                      (() => {
+                        const brandObj = visibleBrands.find((b: any) => b.name === form.brand || b.id === form.brand);
+                        const modelsList = brandObj?.models || [];
+                        return (
+                          <div className="space-y-2">
+                            <span className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider">Model / Series <span className="text-red-500">*</span></span>
+                            <div className="flex flex-wrap gap-2">
+                              {modelsList.map((m: any) => {
+                                const isSelected = form.model === m.name || form.model === m.id;
+                                return (
+                                  <button
+                                    key={m.id}
+                                    type="button"
+                                    onClick={() => {
+                                      setCustomModelMode(false);
+                                      setCustomModelInput("");
+                                      handleInputChange("model", m.name);
+                                    }}
+                                    className={cn(
+                                      "px-4 py-1.5 text-[13px] font-semibold rounded-lg border transition-all duration-150",
+                                      isSelected
+                                        ? "bg-sky-50 border-[#007FFF] text-[#007FFF]"
+                                        : "bg-white text-zinc-500 border-zinc-200 hover:bg-zinc-50 hover:text-zinc-600"
+                                    )}
+                                  >
+                                    {m.name}
+                                  </button>
+                                );
+                              })}
+
+                              {customModelMode ? (
+                                <div className="px-3 py-1 text-[13px] font-semibold rounded-lg border transition-all duration-150 flex items-center gap-1.5 border-[#007FFF] bg-sky-50 text-[#007FFF] shadow-sm ring-1 ring-sky-200/60">
+                                  <Plus className="h-3 w-3 shrink-0 text-[#007FFF]" />
+                                  <input
+                                    autoFocus
+                                    type="text"
+                                    placeholder="e.g. Alexa Mini LF"
+                                    value={customModelInput}
+                                    onChange={(e) => {
+                                      setCustomModelInput(e.target.value);
+                                      handleInputChange("model", e.target.value);
+                                    }}
+                                    className="h-6 w-[120px] border-none bg-transparent p-0 text-[13px] font-semibold text-[#007FFF] placeholder:text-sky-300 focus:outline-none focus:ring-0 shadow-none"
+                                  />
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setCustomModelMode(false);
+                                      setCustomModelInput("");
+                                      handleInputChange("model", "");
+                                    }}
+                                    className="h-4 w-4 p-0 flex items-center justify-center text-[#007FFF]/60 hover:text-[#007FFF]"
+                                  >
+                                    <X className="h-3 w-3" />
+                                  </button>
+                                </div>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setCustomModelMode(true);
+                                    handleInputChange("model", "");
+                                  }}
+                                  className="px-4 py-1.5 text-[13px] font-semibold rounded-lg border border-dashed bg-white text-[#007FFF] border-[#007FFF]/40 hover:border-[#007FFF] transition-all duration-150"
+                                >
+                                  + Custom
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })()
+                    )}
+
+                    {/* Camera Name check summary */}
+                    {form.brand && form.model && (
+                      <div className="p-3.5 bg-sky-50/20 rounded-xl border border-sky-100 flex items-center gap-2.5 animate-in fade-in duration-150 w-full">
+                        <Check className="h-4 w-4 text-[#007FFF]" />
+                        <span className="text-[13px] text-zinc-650">
+                          Camera: <strong className="text-zinc-800 font-semibold">{form.brand.toUpperCase()} {form.model.toUpperCase()}</strong>
+                        </span>
                       </div>
                     )}
+
+                    {/* Input fields removed as per request */}
                   </div>
-
-                  {/* Brand Info Alert box */}
-                  {form.brand && (
-                    (() => {
-                      const brandObj = visibleBrands.find((b: any) => b.name === form.brand || b.id === form.brand);
-                      // const desc = brandObj?.description || brandDescriptions[form.brand];
-                      const desc = brandObj?.description;
-                      if (!desc) return null;
-                      return (
-                        <div className="p-3 bg-sky-50/60 rounded-xl border border-sky-100 flex items-start gap-2.5 animate-in fade-in duration-150">
-                          <Info className="h-4 w-4 text-[#007FFF] shrink-0 mt-0.5" />
-                          <div>
-                            <p className="text-[12px] font-bold text-[#007FFF]">{brandObj?.name || form.brand}</p>
-                            <p className="text-[11.5px] text-zinc-500 mt-0.5 leading-relaxed">{desc}</p>
-                          </div>
-                        </div>
-                      );
-                    })()
-                  )}
-
-                  {/* Model / Series pills */}
-                  {form.brand && (
-                    (() => {
-                      const brandObj = visibleBrands.find((b: any) => b.name === form.brand || b.id === form.brand);
-                      const modelsList = brandObj?.models || [];
-                      if (modelsList.length === 0) return null;
-                      return (
-                        <div className="space-y-2">
-                          <span className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider">Model / Series <span className="text-red-500">*</span></span>
-                          <div className="flex flex-wrap gap-2">
-                            {modelsList.map((m: any) => {
-                              const isSelected = form.model === m.name || form.model === m.id;
-                              return (
-                                <button
-                                  key={m.id}
-                                  type="button"
-                                  onClick={() => handleInputChange("model", m.name)}
-                                  className={cn(
-                                    "px-4 py-1.5 text-[13px] font-semibold rounded-lg border transition-all duration-150",
-                                    isSelected
-                                      ? "bg-sky-50 border-[#007FFF] text-[#007FFF]"
-                                      : "bg-white text-zinc-500 border-zinc-200 hover:bg-zinc-50 hover:text-zinc-600"
-                                  )}
-                                >
-                                  {m.name}
-                                </button>
-                              );
-                            })}
-                            <button
-                              type="button"
-                              className="px-4 py-1.5 text-[13px] font-semibold rounded-lg border border-dashed bg-white text-[#007FFF] border-[#007FFF]/40 hover:border-[#007FFF]"
-                            >
-                              + Custom
-                            </button>
-                          </div>
-                        </div>
-                      );
-                    })()
-                  )}
-
-                  {/* Camera Name check summary */}
-                  {form.brand && form.model && (
-                    <div className="p-3.5 bg-sky-50/20 rounded-xl border border-sky-100 flex items-center gap-2.5 animate-in fade-in duration-150 w-full">
-                      <Check className="h-4 w-4 text-[#007FFF]" />
-                      <span className="text-[13px] text-zinc-650">
-                        Camera: <strong className="text-zinc-800 font-semibold">{form.brand.toUpperCase()} {form.model.toUpperCase()}</strong>
-                      </span>
-                    </div>
-                  )}
-
-                  {/* Input fields removed as per request */}
                 </div>
 
                 <Separator className="my-4 bg-zinc-200" />
@@ -819,25 +927,36 @@ export const AddEquipmentModal = ({ open, onClose, onSave }: AddEquipmentModalPr
                         <div className="grid grid-cols-2 gap-x-5 gap-y-4">
                           {fieldsData.specifications.map((spec: any) => {
                             const val = form.specifications?.[spec.code] || "";
+                            
+                            // Check if value is custom (not predefined, ignoring Custom itself)
+                            const isPredefined = spec.options?.some((opt: any) => opt.value === val && opt.value !== "Custom" && opt.value !== "custom");
+                            const isCustomActive = customSpecs[spec.code] || (val !== "" && val !== undefined && !isPredefined);
+
                             return (
                               <div key={spec.id} className="space-y-1.5">
                                 <label className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider">{spec.name}</label>
                                 <Select
-                                  value={val}
+                                  value={isCustomActive ? "Custom" : val}
                                   onValueChange={(value) => {
+                                    const isCustomSelected = value === "Custom" || value === "custom";
+                                    setCustomSpecs((prev) => ({
+                                      ...prev,
+                                      [spec.code]: isCustomSelected,
+                                    }));
+
                                     setForm((prev) => ({
                                       ...prev,
                                       // Legacy compatibility mappings
-                                      ...(spec.code === "sensor_type" && { sensorSize: value }),
-                                      ...(spec.code === "recording_format" && { videoFormat: value }),
-                                      ...(spec.code === "max_resolution" && { maxResolution: value }),
-                                      ...(spec.code === "auto_focus" && { autofocus: value }),
-                                      ...(spec.code === "image_stabilization" && { stabilization: value }),
-                                      ...(spec.code === "color_profile" && { colorProfile: value }),
-                                      ...(spec.code === "lens_mount" && { lensMount: value }),
+                                      ...(spec.code === "sensor_type" && { sensorSize: isCustomSelected ? "" : value }),
+                                      ...(spec.code === "recording_format" && { videoFormat: isCustomSelected ? "" : value }),
+                                      ...(spec.code === "max_resolution" && { maxResolution: isCustomSelected ? "" : value }),
+                                      ...(spec.code === "auto_focus" && { autofocus: isCustomSelected ? "" : value }),
+                                      ...(spec.code === "image_stabilization" && { stabilization: isCustomSelected ? "" : value }),
+                                      ...(spec.code === "color_profile" && { colorProfile: isCustomSelected ? "" : value }),
+                                      ...(spec.code === "lens_mount" && { lensMount: isCustomSelected ? "" : value }),
                                       specifications: {
                                         ...prev.specifications,
-                                        [spec.code]: value,
+                                        [spec.code]: isCustomSelected ? "" : value,
                                       },
                                     }));
                                   }}
@@ -853,6 +972,53 @@ export const AddEquipmentModal = ({ open, onClose, onSave }: AddEquipmentModalPr
                                     ))}
                                   </SelectContent>
                                 </Select>
+
+                                {isCustomActive && (
+                                  <div className="pl-3 border-l-2 border-sky-100 mt-2 animate-in slide-in-from-top-1 duration-150 relative">
+                                    <div className="relative flex items-center">
+                                      <Input
+                                        placeholder={`Enter custom ${spec.name.toLowerCase()}...`}
+                                        value={val === "Custom" || val === "custom" ? "" : val}
+                                        onChange={(e) => {
+                                          const typedVal = e.target.value;
+                                          setForm((prev) => ({
+                                            ...prev,
+                                            // Legacy compatibility mappings
+                                            ...(spec.code === "sensor_type" && { sensorSize: typedVal }),
+                                            ...(spec.code === "recording_format" && { videoFormat: typedVal }),
+                                            ...(spec.code === "max_resolution" && { maxResolution: typedVal }),
+                                            ...(spec.code === "auto_focus" && { autofocus: typedVal }),
+                                            ...(spec.code === "image_stabilization" && { stabilization: typedVal }),
+                                            ...(spec.code === "color_profile" && { colorProfile: typedVal }),
+                                            ...(spec.code === "lens_mount" && { lensMount: typedVal }),
+                                            specifications: {
+                                              ...prev.specifications,
+                                              [spec.code]: typedVal,
+                                            },
+                                          }));
+                                        }}
+                                        className="h-9 pr-8 text-[13px] border-zinc-200 bg-white focus:ring-[#007FFF]"
+                                      />
+                                      {(val !== "" && val !== "Custom" && val !== "custom") && (
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            setForm((prev) => ({
+                                              ...prev,
+                                              specifications: {
+                                                ...prev.specifications,
+                                                [spec.code]: "",
+                                              },
+                                            }));
+                                          }}
+                                          className="absolute right-2.5 text-zinc-400 hover:text-zinc-650"
+                                        >
+                                          <X className="h-3.5 w-3.5" />
+                                        </button>
+                                      )}
+                                    </div>
+                                  </div>
+                                )}
                               </div>
                             );
                           })}
@@ -934,8 +1100,8 @@ export const AddEquipmentModal = ({ open, onClose, onSave }: AddEquipmentModalPr
                           {/* Predefined Categories */}
                           {(fieldsData?.kit || []).map((group: any) => {
                             const groupCustomInput = kitInputs[group.id] || "";
-                            
-                            const selectedPredefined = group.items?.filter((item: any) => 
+
+                            const selectedPredefined = group.items?.filter((item: any) =>
                               form.kitIds?.includes(item.id)
                             ) || [];
                             const selectedCustom = customGroupItems[group.id] || [];
@@ -1300,11 +1466,11 @@ export const AddEquipmentModal = ({ open, onClose, onSave }: AddEquipmentModalPr
                       </div>
 
                       {/* Section 2: Free Inclusions */}
-                      <div className="flex flex-col items-start px-4 pt-4 pb-0 gap-[10px] w-full border border-zinc-100 rounded-2xl bg-white">
+                      <div className="flex flex-col items-start p-4 gap-[10px] w-full border border-zinc-100 rounded-2xl bg-white">
                         {/* Header */}
                         <div className="flex flex-row items-center gap-3 w-full">
-                          <div className="flex items-center justify-center w-8 h-8 px-2 rounded-[10px] bg-[rgba(0,188,125,0.1)] shrink-0">
-                            <Star className="h-4 w-4 text-[#009966]" strokeWidth={1.33} />
+                          <div className="flex items-center justify-center w-8 h-8 px-2 rounded-[10px] bg-[#DFF2FE] shrink-0">
+                            <Star className="h-4 w-4 text-[#0084D1]" strokeWidth={1.33} />
                           </div>
                           <div className="flex flex-col items-start">
                             <h3 className="text-[16px] font-semibold leading-6 text-[#18181B]">Free Inclusions</h3>
@@ -1314,46 +1480,191 @@ export const AddEquipmentModal = ({ open, onClose, onSave }: AddEquipmentModalPr
 
                         <div className="w-full h-px bg-black/10" />
 
-                        <button
-                          type="button"
-                          onClick={() => setInclusionsInputOpen(!inclusionsInputOpen)}
-                          className="box-border w-full h-9 flex items-center justify-center gap-1.5 bg-white border border-dashed border-[#74D4FF] rounded-md text-[13px] font-medium leading-5 text-[#0084D1] hover:bg-[#FAFAFA] transition-colors"
-                        >
-                          <Plus className="h-3.5 w-3.5 text-[#0084D1]" strokeWidth={1.17} />
-                          Add Free Item
-                        </button>
+                        {/* Add Free Item Trigger Button (Hidden when form is open) */}
+                        {!inclusionsInputOpen ? (
+                          <button
+                            type="button"
+                            onClick={() => setInclusionsInputOpen(true)}
+                            className="box-border w-full h-9 flex items-center justify-center gap-1.5 bg-white border border-dashed border-[#74D4FF] rounded-md text-[13px] font-medium leading-5 text-[#0084D1] hover:bg-[#DFF2FE55] transition-colors"
+                          >
+                            <Plus className="h-3.5 w-3.5 text-[#0084D1]" strokeWidth={1.17} />
+                            Add Free Item
+                          </button>
+                        ) : (
+                          /* Add Free Inclusion Form (Shown when form is open) */
+                          <div className="relative w-full flex flex-col gap-[20px] p-5 border border-[#0084D1] rounded-md bg-[#FAFAFA4D] animate-in slide-in-from-top-2 duration-200">
+                            {/* Close Icon in the upper right */}
+                            <button
+                              type="button"
+                              onClick={handleCancelInclusion}
+                              className="absolute top-4 right-4 text-zinc-400 hover:text-zinc-600 transition-colors"
+                            >
+                              <X className="h-4 w-4" />
+                            </button>
 
-                        {inclusionsInputOpen && (
-                          <div className="flex gap-2 p-3 w-full bg-[#FAFAFA4D] border border-zinc-150/60 rounded-md animate-in slide-in-from-top-1 duration-150">
-                            <Input
-                              placeholder="e.g. Lens Cleaning Kit, Hard Case, Rain Cover"
-                              value={customInclusion}
-                              onChange={(e) => setCustomInclusion(e.target.value)}
-                              onKeyDown={(e) => e.key === "Enter" && handleAddInclusion()}
-                              className="h-9 text-[13px] border-zinc-200"
-                            />
-                            <Button type="button" onClick={handleAddInclusion} className="h-9 text-[12px] bg-[#0084D1] hover:bg-[#006BB3] text-white shrink-0 px-4">
-                              Add
-                            </Button>
+                            {/* Header: Circle with Plus & Title */}
+                            <div className="flex flex-row items-center gap-2.5 w-full">
+                              <div className="flex items-center justify-center w-7 h-7 bg-[#0084D1] rounded-full text-white shrink-0">
+                                <Plus className="h-4 w-4 text-white" strokeWidth={3} />
+                              </div>
+                              <h4 className="text-[15px] font-bold text-[#18181B]">Add Free Inclusion</h4>
+                            </div>
+
+                            {/* ITEM NAME Input */}
+                            <div className="w-full flex flex-col gap-1.5">
+                              <label className="text-[10px] font-bold text-[#71717B] uppercase tracking-wider flex items-center">
+                                Item Name <span className="text-red-500 ml-0.5">*</span>
+                              </label>
+                              <Input
+                                placeholder="e.g. Extra Battery, Lens Cap, Memory Card Case"
+                                value={customInclusionName}
+                                onChange={(e) => setCustomInclusionName(e.target.value)}
+                                onKeyDown={(e) => e.key === "Enter" && handleAddInclusion()}
+                                className="h-10 rounded-[10px] border-zinc-250 focus-visible:ring-[#0084D1] text-[13px] font-normal leading-5 text-[#18181B] bg-white w-full px-4"
+                              />
+                            </div>
+
+                            {/* ITEM IMAGE Input */}
+                            <div className="w-full flex flex-col gap-1.5">
+                              <label className="text-[10px] font-bold text-[#71717B] uppercase tracking-wider">
+                                Item Image
+                              </label>
+
+                              <input
+                                id="inclusion-image-upload"
+                                type="file"
+                                accept="image/*"
+                                onChange={handleInclusionImageChange}
+                                className="hidden"
+                              />
+
+                              {!customInclusionImageUrl ? (
+                                <div className="flex flex-col items-start">
+                                  <button
+                                    type="button"
+                                    onClick={() => document.getElementById("inclusion-image-upload")?.click()}
+                                    className="border border-dashed border-[#0084D1] bg-white rounded-[8px] py-2 px-4 flex items-center justify-center gap-2 text-[13px] font-semibold text-[#0084D1] hover:bg-sky-50/20 transition-all select-none cursor-pointer"
+                                  >
+                                    <ImageIcon className="h-4 w-4 text-[#0084D1]" />
+                                    Upload Image
+                                  </button>
+                                  <span className="text-[11px] text-[#9F9FA9] mt-1.5">
+                                    Click to select an image from your computer
+                                  </span>
+                                </div>
+                              ) : (
+                                <div className="flex flex-col items-start gap-3 w-full">
+                                  {/* The rectangular thumbnail with overlay close button */}
+                                  <div className="relative w-[140px] h-[90px] rounded-lg overflow-hidden border border-zinc-200 bg-zinc-50 shadow-sm">
+                                    <img
+                                      src={customInclusionImageUrl}
+                                      alt="Inclusion Preview"
+                                      className="w-full h-full object-cover"
+                                    />
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setCustomInclusionImage(null);
+                                        setCustomInclusionImageUrl("");
+                                      }}
+                                      className="absolute top-1.5 right-1.5 h-5 w-5 rounded-full bg-red-500 hover:bg-red-600 flex items-center justify-center text-white transition-colors shadow shadow-red-500/20 cursor-pointer"
+                                    >
+                                      <X className="h-3 w-3 text-white" strokeWidth={3.5} />
+                                    </button>
+                                  </div>
+
+                                  {/* Change Image button */}
+                                  <button
+                                    type="button"
+                                    onClick={() => document.getElementById("inclusion-image-upload")?.click()}
+                                    className="border border-dashed border-[#0084D1] bg-white rounded-[8px] py-2 px-4 flex items-center justify-center gap-2 text-[13px] font-semibold text-[#0084D1] hover:bg-sky-50/20 transition-all select-none cursor-pointer"
+                                  >
+                                    <ImageIcon className="h-4 w-4 text-[#0084D1]" />
+                                    Change Image
+                                  </button>
+
+                                  <span className="text-[11px] text-[#9F9FA9]">
+                                    Click to select an image from your computer
+                                  </span>
+                                </div>
+                              )}
+                            </div>
+
+                            {/* Cancel & Add Item Action Buttons */}
+                            <div className="flex flex-row gap-3 mt-2 w-full">
+                              <button
+                                type="button"
+                                onClick={handleCancelInclusion}
+                                className="flex-1 h-10 rounded-[10px] border border-[#E4E4E7] bg-white text-[14px] font-bold text-[#18181B] hover:bg-zinc-50 transition-colors"
+                              >
+                                Cancel
+                              </button>
+                              <button
+                                type="button"
+                                disabled={!customInclusionName.trim()}
+                                onClick={handleAddInclusion}
+                                className={cn(
+                                  "flex-1 h-10 rounded-[10px] bg-[#0084D1] text-white text-[14px] font-bold hover:bg-[#006BB3] transition-colors flex items-center justify-center gap-1.5",
+                                  !customInclusionName.trim() ? "opacity-50 cursor-not-allowed" : ""
+                                )}
+                              >
+                                <Plus className="h-4 w-4 text-white" strokeWidth={3} />
+                                Add Item
+                              </button>
+                            </div>
                           </div>
                         )}
 
+                        {/* Added Items (Grid of Cards or Empty State) */}
                         {form.freeInclusions.length > 0 ? (
-                          <div className="grid grid-cols-2 gap-3 w-full pb-4">
-                            {form.freeInclusions.map((inc, index) => (
-                              <div key={index} className="flex items-center justify-between p-3.5 bg-white border border-[#E4E4E7] rounded-md shadow-[0px_1px_3px_rgba(0,0,0,0.05)]">
-                                <div className="flex items-center gap-2 min-w-0">
-                                  <div className="h-2 w-2 rounded-full bg-[#009966] shrink-0" />
-                                  <span className="text-[13px] font-medium text-[#52525C] truncate">{inc}</span>
+                          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 w-full">
+                            {form.freeInclusions.map((inc, index) => {
+                              const name = typeof inc === "string" ? inc : inc.name;
+                              const imageUrl = typeof inc === "string" ? undefined : (inc.imageUrl || (inc.image ? URL.createObjectURL(inc.image) : undefined));
+
+                              return (
+                                <div key={index} className="relative group/inc border border-[#E4E4E7] rounded-xl overflow-hidden bg-white hover:shadow-sm transition-all duration-200 flex flex-col w-full h-[180px]">
+                                  {/* Delete/Trash overlay button */}
+                                  <button
+                                    type="button"
+                                    onClick={() => handleRemoveInclusion(index)}
+                                    className="absolute top-2 right-2 h-7 w-7 rounded-full bg-white/95 shadow border border-zinc-200/50 flex items-center justify-center text-zinc-500 hover:text-red-500 hover:bg-red-50 transition-all opacity-100 sm:opacity-0 sm:group-hover/inc:opacity-100 z-10"
+                                    title="Remove inclusion"
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                  </button>
+
+                                  {/* Image container */}
+                                  <div className="w-full h-[110px] bg-zinc-50 border-b border-zinc-100 shrink-0 flex items-center justify-center overflow-hidden">
+                                    {imageUrl ? (
+                                      <img
+                                        src={imageUrl}
+                                        alt={name}
+                                        className="w-full h-full object-cover"
+                                      />
+                                    ) : (
+                                      <ImageIcon className="h-6 w-6 text-zinc-350" />
+                                    )}
+                                  </div>
+
+                                  {/* Info Content */}
+                                  <div className="p-3 flex flex-col justify-between flex-1 min-w-0">
+                                    <span className="text-[13px] font-bold text-zinc-800 truncate block w-full">
+                                      {name}
+                                    </span>
+
+                                    {/* Star & Free indicator */}
+                                    <div className="flex items-center gap-1 text-[11px] font-semibold text-[#009966]">
+                                      <Star className="h-3 w-3 fill-[#00BC7D] text-[#00BC7D]" />
+                                      <span>Free</span>
+                                    </div>
+                                  </div>
                                 </div>
-                                <button type="button" onClick={() => handleRemoveInclusion(index)} className="text-[#9F9FA9] hover:text-red-500 p-1 hover:bg-red-50 rounded-full transition-colors ml-2 shrink-0">
-                                  <Trash2 className="h-3.5 w-3.5" />
-                                </button>
-                              </div>
-                            ))}
+                              );
+                            })}
                           </div>
                         ) : (
-                          <div className="box-border w-full h-[134.5px] flex flex-col items-center justify-center gap-1 bg-[rgba(250,250,250,0.3)] border border-dashed border-[#E4E4E7] rounded-md mb-4">
+                          <div className="box-border w-full h-[135px] flex flex-col items-center justify-center gap-1 bg-[rgba(250,250,250,0.3)] border border-dashed border-[#E4E4E7] rounded-md">
                             <div className="flex items-center justify-center w-10 h-10 px-3 bg-[#DFF2FE] rounded-md">
                               <Star className="h-4 w-4 text-[#0084D1]" strokeWidth={1.33} />
                             </div>
@@ -1466,7 +1777,7 @@ export const AddEquipmentModal = ({ open, onClose, onSave }: AddEquipmentModalPr
 
                           <div key="lastServiceDate" className="space-y-1.5">
                             <label className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider">Last Service Date</label>
-                            <div className="[&>div]:space-y-0 [&_button]:mt-0 [&_button]:h-10 [&_button]:rounded-lg [&_button]:bg-white [&_button]:border [&_button]:border-zinc-200 [&_button]:text-[13px] [&_button]:shadow-none [&_button]:hover:border-zinc-300">
+                            <div className="[&>div]:space-y-0 [&>div>button]:mt-0 [&>div>button]:h-10 [&>div>button]:rounded-lg [&>div>button]:bg-white [&>div>button]:border [&>div>button]:border-zinc-200 [&>div>button]:text-[13px] [&>div>button]:shadow-none [&>div>button]:hover:border-zinc-300">
                               <DatePicker
                                 value={form.lastServiceDate || ""}
                                 onChange={(value) => handleInputChange("lastServiceDate", value)}
@@ -1493,7 +1804,7 @@ export const AddEquipmentModal = ({ open, onClose, onSave }: AddEquipmentModalPr
                           value={form.serviceHistoryNotes || ""}
                           onChange={(e) => handleInputChange("serviceHistoryNotes", e.target.value)}
                           rows={4}
-                          className="w-full p-3.5 rounded-xl border border-zinc-200 bg-white text-[13px] text-zinc-700 outline-none focus:border-[#007FFF] transition-colors"
+                          className="w-full p-3.5 rounded-xl border border-zinc-200 bg-[#F3F3F5] text-[13px] text-zinc-700 outline-none focus:border-[#007FFF] transition-colors"
                         />
                       </div>
                     </div>
@@ -1502,7 +1813,7 @@ export const AddEquipmentModal = ({ open, onClose, onSave }: AddEquipmentModalPr
                   {/* ── Pricing tab ── */}
                   {activeBottomTab === "pricing" && (
                     <div className="space-y-5">
-                      
+
                       {/* Section 1: Pricing & Charges */}
                       <div className="p-5 border border-zinc-100 rounded-2xl bg-white space-y-5">
                         <div className="flex items-start gap-3">
@@ -1661,8 +1972,8 @@ export const AddEquipmentModal = ({ open, onClose, onSave }: AddEquipmentModalPr
                                               onClick={() => handleInputChange("dailyRateShift", shift)}
                                               className={cn(
                                                 "h-8 rounded-lg border px-2.5 text-[12px] font-medium transition-all",
-                                                isSelected 
-                                                  ? "border-blue-400 bg-blue-50 text-blue-700 shadow-sm ring-1 ring-blue-200/60" 
+                                                isSelected
+                                                  ? "border-blue-400 bg-blue-50 text-blue-700 shadow-sm ring-1 ring-blue-200/60"
                                                   : "border-zinc-200 text-zinc-500 hover:border-zinc-300 hover:bg-zinc-50"
                                               )}
                                             >
@@ -1670,7 +1981,7 @@ export const AddEquipmentModal = ({ open, onClose, onSave }: AddEquipmentModalPr
                                             </button>
                                           );
                                         })}
-                                        
+
                                         {form.dailyRateShift === "" || (!["8hrs", "12hrs", "24hrs"].includes(form.dailyRateShift || "") && form.dailyRateShift !== undefined) ? (
                                           <div className="h-8 rounded-lg border px-2.5 text-[12px] font-medium transition-all flex items-center gap-1.5 border-blue-400 bg-blue-50 text-blue-700 shadow-sm ring-1 ring-blue-200/60">
                                             <Plus className="h-3 w-3 shrink-0" />
@@ -1742,8 +2053,8 @@ export const AddEquipmentModal = ({ open, onClose, onSave }: AddEquipmentModalPr
                                               onClick={() => handleInputChange("moviePackageDays", days)}
                                               className={cn(
                                                 "h-8 rounded-lg border px-2.5 text-[12px] font-medium transition-all",
-                                                isSelected 
-                                                  ? "border-blue-400 bg-blue-50 text-blue-700 shadow-sm ring-1 ring-blue-200/60" 
+                                                isSelected
+                                                  ? "border-blue-400 bg-blue-50 text-blue-700 shadow-sm ring-1 ring-blue-200/60"
                                                   : "border-zinc-200 text-zinc-500 hover:border-zinc-300 hover:bg-zinc-50"
                                               )}
                                             >
@@ -1816,8 +2127,8 @@ export const AddEquipmentModal = ({ open, onClose, onSave }: AddEquipmentModalPr
                         {/* Operator charges container card */}
                         <div className={cn(
                           "p-4 border rounded-2xl space-y-4 transition-all duration-200",
-                          form.operatorChargesIncluded 
-                            ? "border-emerald-150 bg-white" 
+                          form.operatorChargesIncluded
+                            ? "border-emerald-150 bg-white"
                             : "border-orange-200 bg-white"
                         )}>
                           <div className="flex items-center justify-between">
@@ -1833,7 +2144,7 @@ export const AddEquipmentModal = ({ open, onClose, onSave }: AddEquipmentModalPr
                                 <p className="text-[11.5px] text-zinc-400">Select whether operator costs are bundled into your pricing</p>
                               </div>
                             </div>
-                            
+
                             <div className="flex bg-zinc-100 p-0.5 rounded-lg border border-zinc-200 w-24 shrink-0">
                               <button
                                 type="button"
@@ -1986,9 +2297,9 @@ export const AddEquipmentModal = ({ open, onClose, onSave }: AddEquipmentModalPr
                                   className="w-20 h-8 text-[12.5px] border-zinc-200 text-center bg-white"
                                 />
                                 <span className="text-[12px] text-zinc-500 font-semibold shrink-0">days</span>
-                                
+
                                 <span className="text-[12px] text-zinc-400 font-bold shrink-0 mx-2">➔</span>
-                                
+
                                 <span className="text-[11.5px] font-bold text-zinc-400 uppercase tracking-wider shrink-0 w-8">GET</span>
                                 <Input
                                   type="number"

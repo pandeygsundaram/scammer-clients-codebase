@@ -8,6 +8,12 @@ export interface EquipmentCategory {
 
 export type EquipmentCondition = "Excellent" | "Good" | "Fair";
 
+export interface FreeInclusion {
+  name: string;
+  image?: File | null;
+  imageUrl?: string;
+}
+
 export interface EquipmentForm {
   // General Info
   name: string;
@@ -35,7 +41,7 @@ export interface EquipmentForm {
   stabilization: string;
   colorProfile: string;
   lensMount: string;
-
+ 
   // Dynamic values from backend API
   specifications?: Record<string, string>; // Dynamic specifications mapping (code -> value)
   featureIds?: string[]; // Selected feature options IDs list
@@ -43,7 +49,7 @@ export interface EquipmentForm {
   
   // Custom specs and kit
   kitList: string[];
-  freeInclusions: string[];
+  freeInclusions: FreeInclusion[];
   policies: string[];
 
   // Condition & Usage History
@@ -66,3 +72,18 @@ export interface EquipmentForm {
   volumeDiscounts?: { id: string; days: string; discount: string }[];
   images?: { id: string; name: string; url: string; file?: File }[];
 }
+
+export type EquipmentPhoto = {
+  id: string;
+  name: string;
+  url: string;
+  file?: File;
+};
+
+export type EquipmentSavePayload = {
+  form: EquipmentForm;
+  fieldsData: Record<string, unknown> | null | undefined;
+  serviceFieldsData: Record<string, unknown> | null | undefined;
+  photos: EquipmentPhoto[];
+  customGroupItems: Record<string, string[]>;
+};
