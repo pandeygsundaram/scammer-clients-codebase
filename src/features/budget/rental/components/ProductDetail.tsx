@@ -250,6 +250,7 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
   const [isBookingOpen, setIsBookingOpen] = useState(false);
   const [bookingSuccess, setBookingSuccess] = useState(false);
   const [discountAmount, setDiscountAmount] = useState(0);
+  const [operatorShift, setOperatorShift] = useState("regular");
 
   const isAudio = product.subType === "Recording" || product.subType === "Audio";
   const isDI = product.subType === "DI/Color" || product.subType === "DI";
@@ -302,6 +303,7 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
         applyTDS,
         discountAmount,
         productDetails,
+        operatorShift,
       ),
     [
       serviceType,
@@ -318,6 +320,7 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
       discountAmount,
       fullSuiteMixType,
       productDetails,
+      operatorShift,
     ],
   );
 
@@ -781,12 +784,109 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
                       )}
                     </div>
                   </div>
+
+                  {/* Complete Kit List */}
+                  {(() => {
+                    const isEquipment = !!assetsDetails?.equipment_pricing?.length;
+                    const apiKitGroups = productDetails?.details?.assets_details?.kit_groups || [];
+                    const hasKitGroups = apiKitGroups.length > 0;
+                    
+                    if (!isEquipment && !hasKitGroups) return null;
+                    
+                    const MOCK_KIT_GROUPS = [
+                      {
+                        id: "support-rigs",
+                        group_name: "Support & Rigs",
+                        items: [
+                          { id: "sr-1", item_name: "Shoulder Rig & Rails System" },
+                          { id: "sr-2", item_name: "Camera Cages / Rigs" },
+                          { id: "sr-3", item_name: "Hand Grip & Shoulder Pad" },
+                          { id: "sr-4", item_name: "Low Base" },
+                          { id: "sr-5", item_name: "Shatle Bag" },
+                        ],
+                      },
+                      {
+                        id: "power-media",
+                        group_name: "Power & Media",
+                        items: [
+                          { id: "pm-1", item_name: "4x V-Mount Batteries (150Wh)" },
+                          { id: "pm-2", item_name: "Fast Quad Charger" },
+                          { id: "pm-3", item_name: "3x 1TB Codex Drives" },
+                          { id: "pm-4", item_name: "Card Reader" },
+                        ],
+                      },
+                      {
+                        id: "optical-accessories",
+                        group_name: "Optical Accessories",
+                        items: [
+                          { id: "oa-1", item_name: "Matte Box (Clip-on/Rod Mount)" },
+                          { id: "oa-2", item_name: "Filters: ND .3/.6/.9/1.2" },
+                          { id: "oa-3", item_name: "Ultra PLND & Polarizer" },
+                          { id: "oa-4", item_name: "Mist & Diffusion Filters" },
+                        ],
+                      },
+                      {
+                        id: "focus-control",
+                        group_name: "Focus & Control",
+                        items: [
+                          { id: "fc-1", item_name: "Follow Focus (Manual/Wired)" },
+                          { id: "fc-2", item_name: "Wireless Hand Unit (Optional)" },
+                          { id: "fc-3", item_name: "Cine Tape (Optional)" },
+                        ],
+                      },
+                      {
+                        id: "monitoring-signal",
+                        group_name: "Monitoring & Signal",
+                        items: [
+                          { id: "ms-1", item_name: "Video Transmitter (Teradek/Hollyland)" },
+                          { id: "ms-2", item_name: "Pilot Mic / On-camera Audio" },
+                          { id: "ms-3", item_name: "SmallHD Monitor" },
+                        ],
+                      },
+                      {
+                        id: "grip-cases",
+                        group_name: "Grip & Cases",
+                        items: [
+                          { id: "gc-1", item_name: "Big Stand & Mini Stand" },
+                          { id: "gc-2", item_name: "Rolling Travel Cases" },
+                          { id: "gc-3", item_name: "Custom Foam Inserts" },
+                        ],
+                      },
+                    ];
+
+                    const kitGroupsToRender = hasKitGroups ? apiKitGroups : MOCK_KIT_GROUPS;
+
+                    return (
+                      <div className="bg-white rounded-[24px] p-6 border border-zinc-150/70 shadow-sm flex flex-col gap-4">
+                        <h3 className="text-[16px] font-bold text-zinc-900 leading-tight">
+                          Complete Kit List
+                        </h3>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-6">
+                          {kitGroupsToRender.map((group: any) => (
+                            <div key={group.id} className="space-y-2">
+                              <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block">
+                                {group.group_name || group.name}
+                              </span>
+                              <ul className="space-y-1.5">
+                                {(group.items || []).map((item: any) => (
+                                  <li key={item.id} className="text-zinc-600 text-sm font-medium flex items-start gap-2">
+                                    <span className="h-1.5 w-1.5 rounded-full bg-zinc-300 mt-2 shrink-0" />
+                                    <span>{item.item_name || item.name}</span>
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })()}
                 </div>
               </div>
             </div>
 
             {/* 2. Simplified Booking Widget */}
-            <SimplifiedBookingBudget
+             <SimplifiedBookingBudget
               serviceType={serviceType}
               isAudio={isAudio}
               isVFX={isVFX}
@@ -819,6 +919,8 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
               setApplyTDS={setApplyTDS}
               product={product}
               setIsBookingOpen={setIsBookingOpen}
+              operatorShift={operatorShift}
+              setOperatorShift={setOperatorShift}
             />
 
             {/* 4. Portfolio / Works Block (Hidden for Rich Details as we have specialized list) - TODO */}

@@ -1,16 +1,33 @@
 "use client";
 
+import { useState } from "react";
 import Image from "next/image";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
-import { Eye, Pencil, Camera } from "lucide-react";
+import { Eye, Pencil, Camera, MoreHorizontal, Trash2 } from "lucide-react";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import type { EquipmentDetail } from "../types";
 import {
   categoryBadgeConfig,
@@ -22,9 +39,13 @@ import {
 interface EquipmentListRowProps {
   equipment: EquipmentDetail;
   index?: number;
+  onDelete?: (id: string) => void;
+  onEdit?: (equipment: EquipmentDetail) => void;
 }
 
-export function EquipmentListRow({ equipment, index = 0 }: EquipmentListRowProps) {
+export function EquipmentListRow({ equipment, index = 0, onDelete, onEdit }: EquipmentListRowProps) {
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+
   const mainCategoryCode = equipment.rental_item?.main_category?.code?.toLowerCase() ?? "";
   const subCategoryName = equipment.rental_item?.category?.name ?? "";
   const mainCategoryName = equipment.rental_item?.main_category?.name ?? "";
@@ -157,6 +178,7 @@ export function EquipmentListRow({ equipment, index = 0 }: EquipmentListRowProps
                   variant="ghost"
                   size="sm"
                   className="h-7 w-7 p-0 text-zinc-400 hover:text-zinc-600"
+                  onClick={() => onEdit?.(equipment)}
                 >
                   <Pencil className="h-3.5 w-3.5" />
                 </Button>
@@ -165,9 +187,64 @@ export function EquipmentListRow({ equipment, index = 0 }: EquipmentListRowProps
                 Edit
               </TooltipContent>
             </Tooltip>
+
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-7 w-7 p-0 text-zinc-400 hover:text-zinc-600"
+                >
+                  <MoreHorizontal className="h-3.5 w-3.5" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-36">
+                <DropdownMenuItem className="text-[12px] cursor-pointer">Duplicate</DropdownMenuItem>
+                <DropdownMenuItem
+                  className="text-[12px] text-red-600 focus:text-red-600 gap-1.5 cursor-pointer"
+                  onClick={() => setDeleteDialogOpen(true)}
+                >
+                  <Trash2 className="h-3.5 w-3.5 text-red-500" />
+                  Delete
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </div>
       </CardContent>
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <AlertDialogContent className="max-w-[400px]">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-[16px]">
+              Delete "{displayName}"?
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-[13px]">
+              This will permanently remove{" "}
+              <span className="font-medium text-zinc-700">
+                {displayName}
+              </span>{" "}
+              from your inventory, including all associated details. This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="text-[12px] h-8">
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              className="text-[12px] h-8 bg-red-600 hover:bg-red-700 text-white"
+              onClick={() => {
+                if (onDelete) {
+                  onDelete(equipment.id);
+                }
+              }}
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Card>
   );
 }

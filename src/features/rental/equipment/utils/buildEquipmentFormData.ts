@@ -9,6 +9,7 @@ export type BuildEquipmentFormDataInput = {
   customBrandMode?: boolean;
   customModelMode?: boolean;
   customSpecs?: Record<string, boolean>;
+  editingEquipment?: any;
 };
 
 const CONDITION_TO_API: Record<string, string> = {
@@ -70,6 +71,7 @@ export function buildEquipmentFormData({
   customBrandMode,
   customModelMode,
   customSpecs,
+  editingEquipment,
 }: BuildEquipmentFormDataInput): FormData {
   const formData = new FormData();
   const brands = (fieldsData?.brands as any[]) || [];
@@ -113,12 +115,19 @@ export function buildEquipmentFormData({
     );
     const isCustomSpec = specCustomFlags[spec.code] || (selectedValue !== "" && !isPredefined);
 
+    const existingSpec = (editingEquipment?.equipment_specification || []).find(
+      (es: any) => es.spec_type === spec.id || es.spec_type?.id === spec.id || es.spec_type?.code === spec.code
+    );
+
     if (isCustomSpec) {
       const customOption = (spec.options || []).find(
         (opt: any) => opt.value === "Custom" || opt.value === "custom"
       );
       if (!customOption?.id) continue;
 
+      if (existingSpec?.id) {
+        formData.append(`equipment_specification[${specIndex}][id]`, existingSpec.id);
+      }
       formData.append(`equipment_specification[${specIndex}][spec_type]`, spec.id);
       formData.append(`equipment_specification[${specIndex}][option]`, customOption.id);
       formData.append(`equipment_specification[${specIndex}][custom_value]`, selectedValue);
@@ -130,6 +139,9 @@ export function buildEquipmentFormData({
       );
       if (!option?.id) continue;
 
+      if (existingSpec?.id) {
+        formData.append(`equipment_specification[${specIndex}][id]`, existingSpec.id);
+      }
       formData.append(`equipment_specification[${specIndex}][spec_type]`, spec.id);
       formData.append(`equipment_specification[${specIndex}][option]`, option.id);
       specIndex += 1;
@@ -218,12 +230,19 @@ export function buildEquipmentFormData({
   const rateTypes = commercialRates?.rate_type || [];
 
   let pricingIndex = 0;
+  const originalPricing = editingEquipment?.equipment_pricing || [];
+
   for (const rateType of rateTypes) {
     const code = rateType.code as string;
     const isDaily = code === "daily_rental" || code === "daily_rate";
     const isMovie = code === "movie_package";
+    const isOther = !isDaily && !isMovie;
 
     if (isDaily && form.ratePerDay) {
+      const existing = originalPricing.find((p: any) => p.rate_type === rateType.id || p.rate_type?.id === rateType.id || p.rate_type?.code === "daily_rental" || p.rate_type?.code === "daily_rate");
+      if (existing?.id) {
+        formData.append(`pricing[${pricingIndex}][id]`, existing.id);
+      }
       formData.append(`pricing[${pricingIndex}][rate_type]`, rateType.id);
       formData.append(`pricing[${pricingIndex}][duration]`, parseShiftHours(form.dailyRateShift));
       formData.append(`pricing[${pricingIndex}][price]`, form.ratePerDay);
@@ -231,9 +250,24 @@ export function buildEquipmentFormData({
     }
 
     if (isMovie && form.moviePackageRate) {
+      const existing = originalPricing.find((p: any) => p.rate_type === rateType.id || p.rate_type?.id === rateType.id || p.rate_type?.code === "movie_package");
+      if (existing?.id) {
+        formData.append(`pricing[${pricingIndex}][id]`, existing.id);
+      }
       formData.append(`pricing[${pricingIndex}][rate_type]`, rateType.id);
       formData.append(`pricing[${pricingIndex}][duration]`, parsePackageDays(form.moviePackageDays));
       formData.append(`pricing[${pricingIndex}][price]`, form.moviePackageRate);
+      pricingIndex += 1;
+    }
+
+    if (isOther && form.purchasePrice) {
+      const existing = originalPricing.find((p: any) => p.rate_type === rateType.id || p.rate_type?.id === rateType.id || (p.rate_type?.code !== "daily_rental" && p.rate_type?.code !== "daily_rate" && p.rate_type?.code !== "movie_package"));
+      if (existing?.id) {
+        formData.append(`pricing[${pricingIndex}][id]`, existing.id);
+      }
+      formData.append(`pricing[${pricingIndex}][rate_type]`, rateType.id);
+      formData.append(`pricing[${pricingIndex}][duration]`, "1");
+      formData.append(`pricing[${pricingIndex}][price]`, form.purchasePrice);
       pricingIndex += 1;
     }
   }
@@ -241,18 +275,29 @@ export function buildEquipmentFormData({
   const operatorCount = form.operatorChargesIncluded ? form.operatorCount : form.noOfOperators;
   appendIf(formData, "num_of_operator", operatorCount);
   formData.append("is_operator_charge_included", String(!!form.operatorChargesIncluded));
+  if (form.ratePerOperator) {
+    formData.append("rate_per_hour", form.ratePerOperator);
+  }
 
   (form.volumeDiscounts || []).forEach((tier, index) => {
     if (!tier.days || !tier.discount) return;
+    const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(tier.id || "");
+    if (tier.id && isUUID) {
+      formData.append(`discount[${index}][id]`, tier.id);
+    }
     formData.append(`discount[${index}][discount_percent]`, tier.discount);
     formData.append(`discount[${index}][value]`, tier.days);
   });
 
   let imageIndex = 0;
+  let existingImageIndex = 0;
   for (const photo of photos) {
     if (photo.file) {
       formData.append(`images[${imageIndex}]`, photo.file);
       imageIndex += 1;
+    } else if (photo.id) {
+      formData.append(`existing_images[${existingImageIndex}]`, photo.id);
+      existingImageIndex += 1;
     }
   }
 

@@ -832,6 +832,15 @@ const CATEGORY_LABELS: Record<string, string> = {
   Costume: "Costume",
 };
 
+const GROUP_TO_CATEGORY_TAB: Record<string, string> = {
+  "Studios & Sound Stages": "Studio",
+  "Professional Film Equipment": "Equipment",
+  "Production & Specialty Vehicles": "Production Vehicle",
+  "Locations & Shooting Venues": "Location",
+  "Props & Production Design": "Props",
+  "Costumes & Wardrobe Services": "Costume",
+};
+
 export function MarketplaceView({ onProductSelect }: MarketplaceViewProps) {
   const [category, setCategory] = useState("All");
   const [activeSubCategory, setActiveSubCategory] = useState("All");
@@ -839,6 +848,10 @@ export function MarketplaceView({ onProductSelect }: MarketplaceViewProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [listings, setListings] = useState<Item[]>([]);
   const [totalCount, setTotalCount] = useState<number | null>(null);
+
+  const [allCategoriesData, setAllCategoriesData] = useState<Record<string, any[]>>({});
+  const [allCategoriesCount, setAllCategoriesCount] = useState<Record<string, number>>({});
+  const [loadingAllCategories, setLoadingAllCategories] = useState(false);
   // Infinite-scroll pagination state. `page` is the last loaded page;
   // `hasMore` reflects whether the DRF envelope still has a `next` URL.
   // `loadingRef` guards against the observer firing again while a fetch
@@ -847,6 +860,7 @@ export function MarketplaceView({ onProductSelect }: MarketplaceViewProps) {
   const [hasMore, setHasMore] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
   const loadingRef = useRef(false);
+  const activeCategoryFetchRef = useRef<string | null>(null);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
   const [sortOption, setSortOption] = useState<
     "default" | "name-asc" | "name-desc" | "price-low" | "price-high" | "rating"
@@ -913,12 +927,19 @@ export function MarketplaceView({ onProductSelect }: MarketplaceViewProps) {
 
   // Reload when the selected category changes.
   useEffect(() => {
+    if (category === "All") {
+      setListings([]);
+      setPage(1);
+      setHasMore(false);
+      setTotalCount(null);
+      return;
+    }
     setListings([]);
     setPage(1);
     setHasMore(true);
     setTotalCount(null);
     loadPage(1);
-  }, [loadPage]);
+  }, [category, loadPage]);
 
   // Infinite scroll. When the sentinel at the bottom of the listings
   // becomes visible (within 200px of viewport edge), fetch the next
@@ -939,6 +960,54 @@ export function MarketplaceView({ onProductSelect }: MarketplaceViewProps) {
     observer.observe(el);
     return () => observer.disconnect();
   }, [page, hasMore, loadPage]);
+
+  // Load categorized data in parallel when on the "All" tab
+  useEffect(() => {
+    if (category !== "All") {
+      activeCategoryFetchRef.current = null;
+      return;
+    }
+
+    if (activeCategoryFetchRef.current === "All") return;
+    activeCategoryFetchRef.current = "All";
+
+    const categoriesToFetch = [
+      { key: "studio", label: "Studios & Sound Stages" },
+      { key: "equipment", label: "Professional Film Equipment" },
+      { key: "vehicle", label: "Production & Specialty Vehicles" },
+      { key: "locations", label: "Locations & Shooting Venues" },
+      { key: "props", label: "Props & Production Design" },
+      { key: "costumes", label: "Costumes & Wardrobe Services" },
+    ];
+
+    setLoadingAllCategories(true);
+
+    Promise.all(
+      categoriesToFetch.map(async (cat) => {
+        try {
+          const response = await getAssetsListingProducer({ page: 1, category: cat.key as any });
+          const { results, count } = parseRentalListingResponse(response);
+          return {
+            label: cat.label,
+            items: transformData(results) || [],
+            count: count || results?.length || 0,
+          };
+        } catch {
+          return { label: cat.label, items: [], count: 0 };
+        }
+      })
+    ).then((resList) => {
+      const newData: Record<string, any[]> = {};
+      const newCounts: Record<string, number> = {};
+      resList.forEach((r) => {
+        newData[r.label] = r.items;
+        newCounts[r.label] = r.count;
+      });
+      setAllCategoriesData(newData);
+      setAllCategoriesCount(newCounts);
+      setLoadingAllCategories(false);
+    });
+  }, [category]);
 
   const currentFilters =
     activeSubCategory !== "All"
@@ -1013,46 +1082,39 @@ export function MarketplaceView({ onProductSelect }: MarketplaceViewProps) {
 
   const hasClientSideFilters =
     searchQuery.trim() !== "" || activeSubCategory !== "All";
-  const displayCount = hasClientSideFilters
-    ? sortedFiltered.length
-    : (totalCount ?? sortedFiltered.length);
+
+  const filteredAllCategoriesCount = React.useMemo(() => {
+    if (category !== "All") return 0;
+    let sum = 0;
+    const q = searchQuery.toLowerCase().trim();
+    Object.entries(allCategoriesData).forEach(([groupName, items]) => {
+      const filteredItems = items.filter(item => {
+        if (!q) return true;
+        return (
+          item.title?.toLowerCase().includes(q) ||
+          item.brand?.toLowerCase().includes(q) ||
+          item.model?.toLowerCase().includes(q) ||
+          item.description?.toLowerCase().includes(q)
+        );
+      });
+      sum += q ? filteredItems.length : (allCategoriesCount[groupName] || items.length);
+    });
+    return sum;
+  }, [category, searchQuery, allCategoriesData, allCategoriesCount]);
+
+  const displayCount = category === "All"
+    ? filteredAllCategoriesCount
+    : hasClientSideFilters
+      ? sortedFiltered.length
+      : (totalCount ?? sortedFiltered.length);
 
   // Group listings logic
   const groupedListings = React.useMemo(() => {
-    // Sub-category grouping is only used on the "All" tab for now.
-    // Specific category tabs render a flat grid until sub-category API lands.
     if (category !== "All") {
       return null;
     }
-
-    return {
-      "Studios & Sound Stages": filtered.filter((l) => l.type === "Studio"),
-      "Professional Film Equipment": filtered.filter(
-        (l) => l.type === "Equipment",
-      ),
-      "Production & Specialty Vehicles": filtered.filter(
-        (l) => l.type === "Production Vehicle",
-      ),
-      "Locations & Shooting Venues": filtered.filter(
-        (l) => l.type === "Location",
-      ),
-      "Stabilization & Movement Systems": filtered.filter((l) =>
-        [
-          "Shoulder Rig",
-          "Gimbal",
-          "Steadicam",
-          "Slider",
-          "Dolly",
-          "Crane",
-          "Vehicle Mount",
-        ].includes(l.subType),
-      ),
-      "Props & Production Design": filtered.filter((l) => l.type === "Props"),
-      "Costumes & Wardrobe Services": filtered.filter(
-        (l) => l.type === "Costume",
-      ),
-    };
-  }, [category, filtered]);
+    return allCategoriesData;
+  }, [category, allCategoriesData]);
 
   const handleCategoryChange = (val: string) => {
     setCategory(val);
@@ -1407,7 +1469,12 @@ export function MarketplaceView({ onProductSelect }: MarketplaceViewProps) {
 
           {/* Content Area */}
           <div className="px-6 py-6 min-w-0 overflow-x-hidden">
-            {groupedListings ? (
+            {loadingAllCategories ? (
+              <div className="flex flex-col items-center justify-center py-20 gap-4">
+                <div className="w-8 h-8 rounded-full border-4 border-zinc-200 border-t-[#4880FF] animate-spin" />
+                <span className="text-sm font-semibold text-zinc-500">Loading categorized listings...</span>
+              </div>
+            ) : groupedListings ? (
               <div className="space-y-8">
                 {Object.entries(groupedListings).map(([groupName, items]) => {
                   if (
@@ -1415,7 +1482,21 @@ export function MarketplaceView({ onProductSelect }: MarketplaceViewProps) {
                     activeSubCategory !== groupName
                   )
                     return null;
-                  if (items.length === 0) return null;
+
+                  const q = searchQuery.toLowerCase().trim();
+                  const filteredItems = items.filter((item) => {
+                    if (!q) return true;
+                    return (
+                      item.title?.toLowerCase().includes(q) ||
+                      item.brand?.toLowerCase().includes(q) ||
+                      item.model?.toLowerCase().includes(q) ||
+                      item.description?.toLowerCase().includes(q)
+                    );
+                  });
+
+                  if (filteredItems.length === 0) return null;
+
+                  const sectionCount = q ? filteredItems.length : (allCategoriesCount[groupName] || items.length);
 
                   return (
                     <div
@@ -1429,17 +1510,20 @@ export function MarketplaceView({ onProductSelect }: MarketplaceViewProps) {
                               {groupName}
                             </span>
                             <span className="px-2 py-1 rounded bg-zinc-100 text-[10px] font-black text-zinc-500 uppercase tracking-widest leading-none">
-                              {items.length} Listings
+                              {sectionCount} {sectionCount === 1 ? "Listing" : "Listings"}
                             </span>
                           </div>
-                          {items?.length > 4 && (
+                          {sectionCount > 0 && (
                             <button
                               className="group/all flex items-center gap-2 text-[11px] font-bold text-zinc-400 hover:text-zinc-900 transition-colors uppercase tracking-widest"
-                              onClick={() => toggleGroup(groupName)}
+                              onClick={() => {
+                                const tabId = GROUP_TO_CATEGORY_TAB[groupName];
+                                if (tabId) {
+                                  handleCategoryChange(tabId);
+                                }
+                              }}
                             >
-                              {expandedGroups[groupName]
-                                ? "Show less"
-                                : "Explore all"}
+                              Explore all
                               <ArrowRight className="w-4 h-4 transition-transform group-hover/all:translate-x-1" />
                             </button>
                           )}
@@ -1451,8 +1535,8 @@ export function MarketplaceView({ onProductSelect }: MarketplaceViewProps) {
                       {viewMode === "list" ? (
                         <div className="flex w-full min-w-0 max-w-full flex-col gap-3">
                           {(expandedGroups[groupName]
-                            ? items
-                            : items.slice(0, 4)
+                            ? filteredItems
+                            : filteredItems.slice(0, 4)
                           ).map((item: Item) => (
                             <MarketplaceListCard
                               key={item.id}
@@ -1464,8 +1548,8 @@ export function MarketplaceView({ onProductSelect }: MarketplaceViewProps) {
                       ) : (
                         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-6 gap-y-10">
                           {(expandedGroups[groupName]
-                            ? items
-                            : items.slice(0, 4)
+                            ? filteredItems
+                            : filteredItems.slice(0, 4)
                           ).map((item: Item) => (
                             <div
                               key={item.id}

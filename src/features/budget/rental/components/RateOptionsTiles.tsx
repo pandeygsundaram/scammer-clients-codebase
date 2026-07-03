@@ -93,6 +93,8 @@ type RateOptionsTilesProps = {
   setTimeSlot: React.Dispatch<SetStateAction<{ start: string; end: string }>>;
   isPost: boolean;
   productDetails?: any;
+  operatorShift?: string;
+  setOperatorShift?: React.Dispatch<React.SetStateAction<string>>;
 };
 
 export const RateOptionsTiles = ({
@@ -117,6 +119,8 @@ export const RateOptionsTiles = ({
   setTimeSlot,
   isPost,
   productDetails,
+  operatorShift = "regular",
+  setOperatorShift,
 }: RateOptionsTilesProps) => {
   const assetsDetails = productDetails?.details?.assets_details;
   const serviceRates = useMemo(
@@ -469,7 +473,13 @@ export const RateOptionsTiles = ({
           !isFullSuiteServiceType(serviceType) &&
           !hasMixVariantRates &&
           (() => {
-          // Deduplicate rates by rate_type?.code, preferring the one with discounts
+            const isOperatorIncluded = assetsDetails?.is_operator_charge_included !== false;
+            const numOperators = assetsDetails?.num_of_operator ?? 2;
+            const operatorRate = parseFloat(assetsDetails?.rate_per_hour || "5000");
+            const callSheets = billingMode === "daily_rental" ? quantity : 1;
+            const operatorCost = callSheets * numOperators * operatorRate;
+
+            // Deduplicate rates by rate_type?.code, preferring the one with discounts
           const uniqueRatesMap = new Map();
           selectedServiceRate?.rates?.forEach((rate: any) => {
             const code = rate.rate_type?.code;
@@ -737,6 +747,103 @@ export const RateOptionsTiles = ({
                   setQuantity={setQuantity}
                   inputLabel="Bulk Hours"
                 />
+              )}
+
+              {/* Dynamic Rate Plan Green Indicator Pill */}
+              {/* {serviceType === "equipment_rental" && isOperatorIncluded && (
+                <div className="mt-2 bg-emerald-50/70 border border-emerald-100 text-emerald-800 px-4 py-2.5 rounded-xl flex items-center justify-center text-center text-xs font-bold gap-1.5 shadow-sm">
+                  <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+                  <span>Includes {numOperators} Operators ({billingMode === "movie_pkg" ? "Movie Package" : "Day Rental 24hrs"}) as per Equipment</span>
+                </div>
+              )} */}
+
+              {/* Operator Charges Card */}
+              {serviceType === "equipment_rental" && (
+                <div className={cn(
+                  "p-4 border rounded-2xl space-y-4 bg-white mt-4 shadow-sm",
+                  isOperatorIncluded ? "border-emerald-150" : "border-blue-150"
+                )}>
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <span className="text-[13.5px] font-black text-zinc-800">
+                        Operator Charges ({numOperators} persons)
+                      </span>
+                      <span className={cn(
+                        "text-[10px] font-bold px-2 py-0.5 rounded-full border",
+                        isOperatorIncluded 
+                          ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                          : "bg-orange-50 text-orange-700 border-orange-200"
+                      )}>
+                        {isOperatorIncluded ? "Included" : "Excluded"}
+                      </span>
+                    </div>
+                    
+                    {!isOperatorIncluded && (
+                      <div className="text-right">
+                        <span className="text-xs font-black text-zinc-800">₹{operatorRate.toLocaleString()}</span>
+                        <span className="text-[10px] text-zinc-400 font-semibold block mt-0.5">
+                          per person /Call sheet
+                        </span>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Shift Selector Buttons */}
+                  <div className="grid grid-cols-4 gap-2">
+                    {[
+                      { id: "regular", label: "Regular", time: "07AM - 06PM" },
+                      { id: "afternoon", label: "Afternoon", time: "02PM - 10PM" },
+                      { id: "night", label: "Night", time: "07PM - 02AM" },
+                      { id: "early_morning", label: "Early Morning", time: "04AM - 10AM" }
+                    ].map((shift) => {
+                      const isSelected = operatorShift === shift.id;
+                      return (
+                        <button
+                          key={shift.id}
+                          type="button"
+                          onClick={() => setOperatorShift?.(shift.id)}
+                          className={cn(
+                            "h-[52px] rounded-xl border flex flex-col items-center justify-center p-1 transition-all duration-200 cursor-pointer text-center",
+                            isSelected
+                              ? "border-blue-500 bg-blue-50/60 shadow-sm text-blue-700 font-bold"
+                              : "border-zinc-200 bg-white text-zinc-500 hover:border-zinc-300 hover:bg-zinc-50"
+                          )}
+                        >
+                          <span className="text-[10px] font-black uppercase tracking-wide">
+                            {shift.label}
+                          </span>
+                          <span className={cn(
+                            "text-[8px] font-semibold block mt-0.5 uppercase tracking-tight",
+                            isSelected ? "text-blue-500/80" : "text-zinc-400"
+                          )}>
+                            {shift.time}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="h-px bg-zinc-100" />
+
+                  {/* Footer Summary of Card */}
+                  <div className="flex items-center justify-between pt-0.5">
+                    {isOperatorIncluded ? (
+                      <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-150/70 px-3 py-1.5 rounded-full flex items-center gap-1.5 shadow-sm">
+                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                        Includes {numOperators} Operators Single Call Sheet
+                      </span>
+                    ) : (
+                      <>
+                        <span className="text-[10px] font-bold text-orange-700 bg-orange-50 border border-orange-150 px-3 py-1.5 rounded-full shadow-sm">
+                          {callSheets} Call Sheet{callSheets > 1 ? "s" : ""} × {numOperators} persons
+                        </span>
+                        <span className="text-lg font-black text-zinc-900 tracking-tight leading-none">
+                          ₹{operatorCost.toLocaleString()}
+                        </span>
+                      </>
+                    )}
+                  </div>
+                </div>
               )}
             </>
           );

@@ -16,9 +16,12 @@ import {
   EquipmentForm,
   EquipmentCondition,
   EquipmentSavePayload,
+  EquipmentDetail,
+  EquipmentPhoto,
 } from "../types";
 import { cn } from "@/lib/utils";
 import { toast } from "react-hot-toast";
+import { useEquipmentDetails } from "../api/queries";
 import {
   Select,
   SelectContent,
@@ -34,6 +37,7 @@ interface AddEquipmentModalProps {
   onClose: () => void;
   onSave: (payload: EquipmentSavePayload) => void | Promise<void>;
   isSaving?: boolean;
+  editingEquipment?: EquipmentDetail | null;
 }
 
 const initialFormState: EquipmentForm = {
@@ -146,7 +150,13 @@ function chunkFormFieldRows<T>(fields: T[]): T[][] {
   return [...pairRows, fields.slice(count - 3)];
 }
 
-export const AddEquipmentModal = ({ open, onClose, onSave, isSaving = false }: AddEquipmentModalProps) => {
+export const AddEquipmentModal = ({
+  open,
+  onClose,
+  onSave,
+  isSaving = false,
+  editingEquipment = null,
+}: AddEquipmentModalProps) => {
   const { data: categoriesData, isLoading: isCategoriesLoading } = useRentalCategories("equipment");
   const rawCategories: EquipmentCategory[] = categoriesData?.data?.results || [];
 
@@ -161,6 +171,269 @@ export const AddEquipmentModal = ({ open, onClose, onSave, isSaving = false }: A
   const [activeBottomTab, setActiveBottomTab] = useState<string>("specs");
   const [previewMode, setPreviewMode] = useState<"card" | "list">("card");
   const [form, setForm] = useState<EquipmentForm>(initialFormState);
+
+  const { data: fieldsData, isLoading: isFieldsLoading } = useEquipmentFields(form.subcategoryId);
+  const { data: detailsResponse, isLoading: isDetailsLoading, isFetching: isDetailsFetching } = useEquipmentDetails(open && editingEquipment ? editingEquipment.id : null);
+  const detailsData = detailsResponse?.data;
+  const showLoader = open && editingEquipment && (isDetailsLoading || isDetailsFetching);
+
+  const lastOpenedRef = useRef<{ open: boolean; id: string | null }>({ open: false, id: null });
+  const detailsLoadedRef = useRef<string | null>(null);
+
+  // Sync detailsLoadedRef on open changes
+  useEffect(() => {
+    if (!open) {
+      detailsLoadedRef.current = null;
+    }
+  }, [open]);
+
+  // Initialize/reset form state on open
+  useEffect(() => {
+    if (!open) {
+      lastOpenedRef.current = { open: false, id: null };
+      return;
+    }
+
+    const editingId = editingEquipment?.id || null;
+    const wasOpen = lastOpenedRef.current.open;
+    const prevId = lastOpenedRef.current.id;
+
+    // Check if we need to initialize
+    const needsInitialization = !wasOpen || prevId !== editingId;
+
+    if (needsInitialization) {
+      lastOpenedRef.current = { open: true, id: editingId };
+      if (!editingEquipment) {
+        // Reset form for "Add" mode
+        setForm(initialFormState);
+        setPhotos([]);
+        setCustomBrandMode(false);
+        setCustomModelMode(false);
+        setCustomSpecs({});
+        setCustomGroupItems({});
+      } else {
+        // In "Edit" mode, pre-populate thinned data first
+        setForm({
+          name: editingEquipment.name || "",
+          brand: editingEquipment.brand || "",
+          model: editingEquipment.model || "",
+          serialNo: editingEquipment.serial_number || "",
+          categoryId: editingEquipment.rental_item?.main_category?.id || "",
+          subcategoryId: editingEquipment.rental_item?.category?.id || "",
+          subSubcategoryId: "",
+          condition: "excellent",
+          ratePerDay: "",
+          weeklyRate: "",
+          purchasePrice: "",
+          sensorSize: "",
+          videoFormat: "",
+          maxResolution: "",
+          maxFrameRate: "",
+          autofocus: "",
+          stabilization: "",
+          colorProfile: "",
+          lensMount: "",
+          specifications: {},
+          featureIds: [],
+          kitIds: [],
+          kitList: [],
+          freeInclusions: [],
+          policies: [],
+          handlerOwner: editingEquipment.owner || "",
+          sensorChange: "",
+          purchaseMonthYear: "",
+          totalRunningHours: "",
+          lastServiceDate: "",
+          serviceHistoryNotes: "",
+          dailyRateShift: "12hrs",
+          moviePackageRate: "",
+          moviePackageDays: "30 days",
+          operatorChargesIncluded: false,
+          operatorCount: "",
+          noOfOperators: "",
+          ratePerOperator: "",
+          totalOperatorAmount: "",
+          volumeDiscounts: [],
+        });
+        const imgs = editingEquipment.images?.length
+          ? editingEquipment.images
+          : editingEquipment.rental_item?.images ?? [];
+        setPhotos(
+          imgs.map((img) => ({
+            id: img.id || crypto.randomUUID(),
+            name: "uploaded_photo",
+            url: img.image,
+          }))
+        );
+      }
+    }
+  }, [open, editingEquipment]);
+
+  // Load detailed data from API when editing
+  useEffect(() => {
+    if (!open || !editingEquipment || !detailsData || !fieldsData) {
+      return;
+    }
+
+    const editingId = editingEquipment.id;
+    if (detailsLoadedRef.current === editingId) {
+      return;
+    }
+
+    detailsLoadedRef.current = editingId;
+
+    // Detailed data loaded from API! Map to form elements
+    const dailyRate = detailsData.equipment_pricing?.find((p: any) => p.rate_type?.code === "daily_rental");
+    const movieRate = detailsData.equipment_pricing?.find((p: any) => p.rate_type?.code === "movie_package");
+
+    const parseAPIDateToMonthYear = (dateStr?: string | null): string => {
+      if (!dateStr) return "";
+      const match = dateStr.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      return match ? `${match[2]}/${match[1]}` : dateStr;
+    };
+
+    const mapConditionValue = (val?: string | null): string => {
+      if (!val) return "excellent";
+      const lower = val.toLowerCase();
+      if (lower === "new") return "new";
+      if (lower === "excellent") return "excellent";
+      if (lower === "good") return "good";
+      if (lower === "fair") return "fair";
+      if (lower === "rental_grade") return "rental_grade";
+      return "excellent";
+    };
+
+    const API_TO_MAJOR_CHANGE: Record<string, string> = {
+      "no change": "Factory Calibrated",
+      replaced: "Replaced",
+    };
+
+    const specificationsMap: Record<string, string> = {};
+    const customSpecsFlags: Record<string, boolean> = {};
+    (detailsData.equipment_specification || []).forEach((spec: any) => {
+      const code = spec.spec_type?.code;
+      if (code) {
+        if (spec.is_custom) {
+          specificationsMap[code] = spec.custom_value || "";
+          customSpecsFlags[code] = true;
+        } else {
+          specificationsMap[code] = spec.option?.value || spec.option?.id || "";
+        }
+      }
+    });
+    setCustomSpecs(customSpecsFlags);
+
+    const kitIdsList: string[] = [];
+    const customGroupItemsMap: Record<string, string[]> = {};
+    const kitListArray: string[] = [];
+    (detailsData.kit_groups || []).forEach((savedGroup: any) => {
+      const predefinedGroup = (fieldsData?.kit || []).find(
+        (g: any) => g.name.toLowerCase() === savedGroup.group_name?.toLowerCase()
+      );
+      const groupIdKey = predefinedGroup ? predefinedGroup.id : savedGroup.id;
+
+      (savedGroup.items || []).forEach((item: any) => {
+        const predItem = predefinedGroup?.items?.find(
+          (pi: any) => pi.name.toLowerCase() === item.item_name?.toLowerCase()
+        );
+
+        if (predItem) {
+          if (!kitIdsList.includes(predItem.id)) {
+            kitIdsList.push(predItem.id);
+          }
+        } else if (item.item_name) {
+          kitListArray.push(item.item_name);
+          customGroupItemsMap[groupIdKey] = [
+            ...(customGroupItemsMap[groupIdKey] || []),
+            item.item_name,
+          ];
+        }
+      });
+    });
+    setCustomGroupItems(customGroupItemsMap);
+
+    const featureIdsList: string[] = [];
+    (detailsData.features || []).forEach((feat: any) => {
+      if (feat.id) {
+        featureIdsList.push(feat.id);
+      }
+    });
+
+    const uniqueDiscountsMap = new Map<string, any>();
+    (detailsData.duration_discount || []).forEach((d: any) => {
+      const key = `${d.value}_${d.discount_percent}`;
+      if (!uniqueDiscountsMap.has(key)) {
+        uniqueDiscountsMap.set(key, d);
+      }
+    });
+    const uniqueDiscounts = Array.from(uniqueDiscountsMap.values());
+
+    const otherRate = detailsData.equipment_pricing?.find(
+      (p: any) => p.rate_type?.code !== "daily_rental" && p.rate_type?.code !== "movie_package"
+    );
+
+    setForm({
+      name: detailsData.rental_item?.name || "",
+      brand: detailsData.brand?.name || detailsData.brand?.id || "",
+      model: detailsData.model?.name || detailsData.model?.id || "",
+      serialNo: detailsData.serial_number || "",
+      categoryId: detailsData.rental_item?.main_category?.id || "",
+      subcategoryId: detailsData.rental_item?.category?.id || "",
+      subSubcategoryId: "",
+      condition: mapConditionValue(detailsData.condition),
+      ratePerDay: dailyRate ? Math.round(parseFloat(dailyRate.price)).toString() : "",
+      weeklyRate: dailyRate ? Math.round(parseFloat(dailyRate.price) * 3.5).toString() : "",
+      purchasePrice: otherRate ? Math.round(parseFloat(otherRate.price)).toString() : "",
+      sensorSize: "",
+      videoFormat: "",
+      maxResolution: "",
+      maxFrameRate: "",
+      autofocus: "",
+      stabilization: "",
+      colorProfile: "",
+      lensMount: "",
+      specifications: specificationsMap,
+      featureIds: featureIdsList,
+      kitIds: kitIdsList,
+      kitList: kitListArray,
+      freeInclusions: (detailsData.included_items || []).map((item: any) => ({
+        name: item.name,
+        imageUrl: item.image,
+      })),
+      policies: detailsData.rental_item?.policies || [],
+      handlerOwner: detailsData.owner || "",
+      sensorChange: API_TO_MAJOR_CHANGE[detailsData.major_change] || "",
+      purchaseMonthYear: parseAPIDateToMonthYear(detailsData.purchase_date),
+      totalRunningHours: detailsData.running_hours ? detailsData.running_hours.toString() : "",
+      lastServiceDate: detailsData.last_service_date || "",
+      serviceHistoryNotes: detailsData.note || "",
+      dailyRateShift: dailyRate ? `${dailyRate.duration}hrs` : "12hrs",
+      moviePackageRate: movieRate ? Math.round(parseFloat(movieRate.price)).toString() : "",
+      moviePackageDays: movieRate ? `${movieRate.duration} days` : "30 days",
+      operatorChargesIncluded: !!detailsData.is_operator_charge_included,
+      operatorCount: detailsData.num_of_operator ? detailsData.num_of_operator.toString() : "",
+      noOfOperators: detailsData.num_of_operator ? detailsData.num_of_operator.toString() : "",
+      ratePerOperator: detailsData.rate_per_hour ? Math.round(parseFloat(detailsData.rate_per_hour)).toString() : "",
+      totalOperatorAmount: "",
+      volumeDiscounts: uniqueDiscounts.map((d: any) => ({
+        id: d.id,
+        days: d.value?.toString() || "",
+        discount: d.discount_percent?.toString() || "",
+      })),
+    });
+
+    setCustomBrandMode(!!detailsData.custom_brand);
+    setCustomModelMode(!!detailsData.custom_model);
+
+    const imgs = detailsData.rental_item?.images || [];
+    setPhotos(
+      imgs.map((img: any) => ({
+        id: img.id || crypto.randomUUID(),
+        name: "uploaded_photo",
+        url: img.image,
+      }))
+    );
+  }, [open, detailsData, fieldsData, editingEquipment]);
 
   // Brand handling
   const [customBrandMode, setCustomBrandMode] = useState(false);
@@ -187,7 +460,7 @@ export const AddEquipmentModal = ({ open, onClose, onSave, isSaving = false }: A
   const [customGroupItems, setCustomGroupItems] = useState<Record<string, string[]>>({});
 
   // Photo gallery state
-  const [photos, setPhotos] = useState<{ id: string; name: string; url: string; file: File }[]>([]);
+  const [photos, setPhotos] = useState<EquipmentPhoto[]>([]);
 
   const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
@@ -267,8 +540,7 @@ export const AddEquipmentModal = ({ open, onClose, onSave, isSaving = false }: A
   const selectedSubcategory = selectedCategory?.children?.find((sc) => sc.id === form.subcategoryId);
   const subcategoryCode = selectedSubcategory?.code || "";
 
-  // Fetch dynamic fields based on active subcategory ID
-  const { data: fieldsData, isLoading: isFieldsLoading } = useEquipmentFields(form.subcategoryId);
+
 
   // Fetch dynamic pricing service fields
   const { data: serviceFieldsData, isLoading: isServiceFieldsLoading } = useRentalServiceFields(subcategoryCode);
@@ -340,7 +612,13 @@ export const AddEquipmentModal = ({ open, onClose, onSave, isSaving = false }: A
   };
 
   const handleInputChange = (field: keyof EquipmentForm, value: any) => {
-    setForm((prev) => ({ ...prev, [field]: value }));
+    setForm((prev) => {
+      const next = { ...prev, [field]: value };
+      if (field === "brand" || field === "model") {
+        next.name = [next.brand, next.model].filter(Boolean).join(" ");
+      }
+      return next;
+    });
   };
 
   const handleInclusionImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -401,6 +679,7 @@ export const AddEquipmentModal = ({ open, onClose, onSave, isSaving = false }: A
       customBrandMode,
       customModelMode,
       customSpecs,
+      editingEquipment: detailsData,
     });
   };
 
@@ -681,10 +960,12 @@ export const AddEquipmentModal = ({ open, onClose, onSave, isSaving = false }: A
                   • WAITING FOR SELECTION •
                 </span>
               </div>
-            ) : isFieldsLoading ? (
+            ) : showLoader || isFieldsLoading ? (
               <div className="p-8 bg-white flex flex-col items-center justify-center py-20 gap-3">
                 <div className="h-6 w-6 border-2 border-[#007FFF] border-t-transparent animate-spin rounded-full" />
-                <span className="text-[12px] font-medium text-zinc-400">Loading dynamic configurations...</span>
+                <span className="text-[12px] font-medium text-zinc-400">
+                  {showLoader ? "Loading equipment details..." : "Loading dynamic configurations..."}
+                </span>
               </div>
             ) : (
               <div className="space-y-5">
@@ -944,7 +1225,7 @@ export const AddEquipmentModal = ({ open, onClose, onSave, isSaving = false }: A
                         <div className="grid grid-cols-2 gap-x-5 gap-y-4">
                           {fieldsData.specifications.map((spec: any) => {
                             const val = form.specifications?.[spec.code] || "";
-                            
+
                             // Check if value is custom (not predefined, ignoring Custom itself)
                             const isPredefined = spec.options?.some((opt: any) => opt.value === val && opt.value !== "Custom" && opt.value !== "custom");
                             const isCustomActive = customSpecs[spec.code] || (val !== "" && val !== undefined && !isPredefined);
@@ -2136,6 +2417,8 @@ export const AddEquipmentModal = ({ open, onClose, onSave, isSaving = false }: A
                                     <input
                                       type="number"
                                       placeholder="0"
+                                      value={form.purchasePrice || ""}
+                                      onChange={(e) => handleInputChange("purchasePrice", e.target.value)}
                                       className="pl-6 pr-12 w-full h-10 text-[13px] border border-zinc-200 rounded-lg bg-white placeholder-zinc-300 focus:border-[#007FFF] outline-none"
                                     />
                                     <span className="absolute right-3 top-3 text-[11px] font-semibold text-zinc-400">/ {rateType.unit || "day"}</span>

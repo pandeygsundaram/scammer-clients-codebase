@@ -114,6 +114,7 @@ interface SimplifiedBookingBudgetProps {
   addOnlineConform: boolean;
   setAddOnlineConform: React.Dispatch<React.SetStateAction<boolean>>;
   financials: {
+    operatorCost: number;
     baseCost: number;
     labCost: number;
     additionalCost: number;
@@ -128,12 +129,14 @@ interface SimplifiedBookingBudgetProps {
     isFullSuite: boolean;
     discountAmount: number;
   };
-  outputFormats: string[];
-  setOutputFormats: React.Dispatch<React.SetStateAction<string[]>>;
   applyTDS: boolean;
   setApplyTDS: React.Dispatch<React.SetStateAction<boolean>>;
   product: any;
   setIsBookingOpen: React.Dispatch<React.SetStateAction<boolean>>;
+  outputFormats: string[];
+  setOutputFormats: React.Dispatch<React.SetStateAction<string[]>>;
+  operatorShift?: string;
+  setOperatorShift?: Dispatch<SetStateAction<string>>;
 }
 
 export const SimplifiedBookingBudget = ({
@@ -169,6 +172,8 @@ export const SimplifiedBookingBudget = ({
   setApplyTDS,
   product,
   setIsBookingOpen,
+  operatorShift,
+  setOperatorShift,
 }: SimplifiedBookingBudgetProps) => {
   const { data: budgetData, isLoading } = useBudgetDetails();
   const { data: productDetails } = useAssetDetails(product?.id);
@@ -210,7 +215,7 @@ export const SimplifiedBookingBudget = ({
 
         <div className="space-y-6">
           {/* A. Service Selector (Upfront) */}
-          {displayServiceRates.length > 0 ? (
+          {displayServiceRates.length > 0 && displayServiceRates[0].service?.code !== "equipment_rental" && (
             <div className="space-y-2">
               <Label className="text-xs font-bold text-zinc-900 uppercase tracking-widest">
                 Select Service
@@ -259,47 +264,51 @@ export const SimplifiedBookingBudget = ({
                 })}
               </div>
             </div>
-          ) : isAudio ? (
-            <div className="space-y-2">
-              <Label className="text-xs font-bold text-zinc-900 uppercase tracking-widest">
-                Select Post-Prod Service
-              </Label>
-              <div className="grid grid-cols-3 gap-2">
-                {[
-                  { id: "editing", label: "Offline", icon: Monitor },
-                  { id: "di", label: "DI & Colour Grading", icon: Tv },
-                  { id: "full_suite", label: "Full Suite", icon: Layers },
-                ].map((s) => (
-                  <div
-                    key={s.id}
-                    onClick={() => setServiceType(s.id)}
-                    className={cn(
-                      "flex flex-col items-center justify-center gap-2 p-2 rounded-xl border-2 cursor-pointer transition-all hover:bg-zinc-50",
-                      serviceType === s.id
-                        ? "border-black bg-zinc-50 text-black"
-                        : "border-transparent bg-zinc-100 text-zinc-500 hover:border-zinc-200",
-                    )}
-                  >
-                    <s.icon
+          )}
+
+          {displayServiceRates.length === 0 && (
+            isAudio ? (
+              <div className="space-y-2">
+                <Label className="text-xs font-bold text-zinc-900 uppercase tracking-widest">
+                  Select Post-Prod Service
+                </Label>
+                <div className="grid grid-cols-3 gap-2">
+                  {[
+                    { id: "editing", label: "Offline", icon: Monitor },
+                    { id: "di", label: "DI & Colour Grading", icon: Tv },
+                    { id: "full_suite", label: "Full Suite", icon: Layers },
+                  ].map((s) => (
+                    <div
+                      key={s.id}
+                      onClick={() => setServiceType(s.id)}
                       className={cn(
-                        "h-4 w-4",
-                        serviceType === s.id ? "text-black" : "text-zinc-400",
+                        "flex flex-col items-center justify-center gap-2 p-2 rounded-xl border-2 cursor-pointer transition-all hover:bg-zinc-50",
+                        serviceType === s.id
+                          ? "border-black bg-zinc-50 text-black"
+                          : "border-transparent bg-zinc-100 text-zinc-500 hover:border-zinc-200",
                       )}
-                    />
-                    <span className="text-[9px] font-bold uppercase text-center leading-tight">
-                      {s.label}
-                    </span>
-                  </div>
-                ))}
+                    >
+                      <s.icon
+                        className={cn(
+                          "h-4 w-4",
+                          serviceType === s.id ? "text-black" : "text-zinc-400",
+                        )}
+                      />
+                      <span className="text-[9px] font-bold uppercase text-center leading-tight">
+                        {s.label}
+                      </span>
+                    </div>
+                  ))}
+                </div>
               </div>
-            </div>
-          ) : (
-            // Simple Info for Non-Audio
-            <div className="p-3 bg-zinc-50 rounded-xl border border-zinc-100 text-center">
-              <span className="text-sm font-medium text-zinc-600">
-                Standard Shift Booking
-              </span>
-            </div>
+            ) : !assetsDetails?.equipment_pricing?.length ? (
+              // Simple Info for Non-Audio
+              <div className="p-3 bg-zinc-50 rounded-xl border border-zinc-100 text-center">
+                <span className="text-sm font-medium text-zinc-600">
+                  Standard Shift Booking
+                </span>
+              </div>
+            ) : null
           )}
 
           {/* B. Rate Options (Upfront Tiles) */}
@@ -325,6 +334,8 @@ export const SimplifiedBookingBudget = ({
             setTimeSlot={setTimeSlot}
             isPost={isPost}
             productDetails={productDetails}
+            operatorShift={operatorShift}
+            setOperatorShift={setOperatorShift}
           />
 
           {/* Special Add-ons for DI Studio */}
@@ -526,6 +537,14 @@ export const SimplifiedBookingBudget = ({
                   ₹{financials.baseCost.toLocaleString()}
                 </span>
               </div>
+              {financials.operatorCost > 0 && (
+                <div className="flex justify-between text-sm items-center">
+                  <span className="text-zinc-500 font-medium">Operator Charges</span>
+                  <span className="font-bold text-zinc-900">
+                    ₹{financials.operatorCost.toLocaleString()}
+                  </span>
+                </div>
+              )}
               {financials.labCost > 0 && (
                 <div className="flex justify-between text-sm items-center">
                   <span className="text-zinc-500 font-medium">Lab Charges</span>

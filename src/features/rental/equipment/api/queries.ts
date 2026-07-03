@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createEquipment, getEquipmentList } from "./index";
+import { createEquipment, getEquipmentList, deleteEquipment, updateEquipment, getEquipmentDetails } from "./index";
 
 export const EQUIPMENT_LIST_KEY = ["equipment-list"];
 
@@ -18,5 +18,38 @@ export const useCreateEquipment = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: EQUIPMENT_LIST_KEY });
     },
+  });
+};
+
+export const useDeleteEquipment = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id: string) => deleteEquipment(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: EQUIPMENT_LIST_KEY });
+    },
+  });
+};
+
+export const useUpdateEquipment = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ id, body }: { id: string; body: FormData }) => updateEquipment(body, id),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: EQUIPMENT_LIST_KEY });
+      queryClient.invalidateQueries({ queryKey: ["equipment-details", variables.id] });
+    },
+  });
+};
+
+export const useEquipmentDetails = (id: string | null) => {
+  return useQuery({
+    queryKey: ["equipment-details", id],
+    queryFn: () => getEquipmentDetails(id!),
+    enabled: !!id,
+    staleTime: 0,
+    gcTime: 0,
   });
 };

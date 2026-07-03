@@ -14,6 +14,7 @@ import {
   IndianRupee,
   BarChart3,
   Camera,
+  Trash2,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -21,6 +22,16 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import type { EquipmentDetail } from "../types";
 import {
   categoryBadgeConfig,
@@ -32,9 +43,13 @@ import {
 interface EquipmentGridCardProps {
   equipment: EquipmentDetail;
   index?: number;
+  onDelete?: (id: string) => void;
+  onEdit?: (equipment: EquipmentDetail) => void;
 }
 
-export function EquipmentGridCard({ equipment, index = 0 }: EquipmentGridCardProps) {
+export function EquipmentGridCard({ equipment, index = 0, onDelete, onEdit }: EquipmentGridCardProps) {
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+
   const mainCategoryCode = equipment.rental_item?.main_category?.code?.toLowerCase() ?? "";
   const subCategoryName = equipment.rental_item?.category?.name ?? "";
   const mainCategoryName = equipment.rental_item?.main_category?.name ?? "";
@@ -58,7 +73,6 @@ export function EquipmentGridCard({ equipment, index = 0 }: EquipmentGridCardPro
 
   // Condition placeholder (not in API yet)
   const condition = equipment.owner === "Rental House" ? "Excellent" : "Good";
-  const condColor = conditionColors[condition] ?? "text-zinc-500";
 
   return (
     <Card className="rounded-xl border-zinc-200/80 overflow-hidden hover:shadow-md transition-all duration-200 group">
@@ -212,6 +226,7 @@ export function EquipmentGridCard({ equipment, index = 0 }: EquipmentGridCardPro
               variant="outline"
               size="sm"
               className="flex-1 h-8 text-[11px] gap-1.5 border-zinc-200/80 text-zinc-600 hover:bg-zinc-50 rounded-lg"
+              onClick={() => onEdit?.(equipment)}
             >
               <Pencil className="h-3 w-3" />
               Edit
@@ -227,13 +242,52 @@ export function EquipmentGridCard({ equipment, index = 0 }: EquipmentGridCardPro
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-36">
-                <DropdownMenuItem className="text-[12px]">Duplicate</DropdownMenuItem>
-                <DropdownMenuItem className="text-[12px] text-red-600">Delete</DropdownMenuItem>
+                <DropdownMenuItem className="text-[12px] cursor-pointer">Duplicate</DropdownMenuItem>
+                <DropdownMenuItem
+                  className="text-[12px] text-red-600 focus:text-red-600 gap-1.5 cursor-pointer"
+                  onClick={() => setDeleteDialogOpen(true)}
+                >
+                  <Trash2 className="h-3.5 w-3.5 text-red-500" />
+                  Delete
+                </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
         </div>
       </CardContent>
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <AlertDialogContent className="max-w-[400px]">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-[16px]">
+              Delete "{displayName}"?
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-[13px]">
+              This will permanently remove{" "}
+              <span className="font-medium text-zinc-700">
+                {displayName}
+              </span>{" "}
+              from your inventory, including all associated details. This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="text-[12px] h-8">
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              className="text-[12px] h-8 bg-red-600 hover:bg-red-700 text-white"
+              onClick={() => {
+                if (onDelete) {
+                  onDelete(equipment.id);
+                }
+              }}
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Card>
   );
 }

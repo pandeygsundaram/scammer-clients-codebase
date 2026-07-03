@@ -7,9 +7,9 @@ import { InventoryHeaderCard } from "@/features/rental/studio/components/Invento
 import { AddEquipmentModal } from "./AddEquipmentModal";
 import { EquipmentGuideModal } from "./EquipmentGuideModal";
 import { EquipmentListingSection } from "./EquipmentListingSection";
-import { EquipmentSavePayload } from "../types";
+import { EquipmentSavePayload, EquipmentDetail } from "../types";
 import { buildEquipmentFormData } from "../utils/buildEquipmentFormData";
-import { useCreateEquipment } from "../api/queries";
+import { useCreateEquipment, useUpdateEquipment } from "../api/queries";
 import { toast } from "react-hot-toast";
 import axios from "axios";
 
@@ -31,23 +31,38 @@ function getErrorMessage(error: unknown): string {
 export const EquipmentsView = () => {
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [guideModalOpen, setGuideModalOpen] = useState(false);
+  const [editingEquipment, setEditingEquipment] = useState<EquipmentDetail | null>(null);
+
   const createEquipment = useCreateEquipment();
+  const updateEquipment = useUpdateEquipment();
 
   const handleSaveEquipment = async (payload: EquipmentSavePayload) => {
     try {
       const formData = buildEquipmentFormData(payload);
-      await createEquipment.mutateAsync(formData);
 
       const label =
         payload.form.name ||
         [payload.form.brand, payload.form.model].filter(Boolean).join(" ") ||
         "Equipment";
 
-      toast.success(`${label} added successfully!`);
+      if (editingEquipment) {
+        await updateEquipment.mutateAsync({ id: editingEquipment.id, body: formData });
+        toast.success(`${label} updated successfully!`);
+      } else {
+        await createEquipment.mutateAsync(formData);
+        toast.success(`${label} added successfully!`);
+      }
+
       setAddModalOpen(false);
+      setEditingEquipment(null);
     } catch (error) {
       toast.error(getErrorMessage(error));
     }
+  };
+
+  const handleEditEquipment = (equipment: EquipmentDetail) => {
+    setEditingEquipment(equipment);
+    setAddModalOpen(true);
   };
 
   return (
@@ -69,7 +84,10 @@ export const EquipmentsView = () => {
           <Button
             size="sm"
             className="gap-1.5 h-8 bg-[#007FFF] hover:bg-[#0066CC] text-white rounded-lg px-4"
-            onClick={() => setAddModalOpen(true)}
+            onClick={() => {
+              setEditingEquipment(null);
+              setAddModalOpen(true);
+            }}
           >
             <Plus className="h-3.5 w-3.5" />
             Add Equipment
@@ -78,13 +96,17 @@ export const EquipmentsView = () => {
       </InventoryHeaderCard>
 
       {/* Equipment Listing with Filters, Search, Sort, Grid/List Toggle */}
-      <EquipmentListingSection />
+      <EquipmentListingSection onEdit={handleEditEquipment} />
 
       <AddEquipmentModal
         open={addModalOpen}
-        onClose={() => setAddModalOpen(false)}
+        onClose={() => {
+          setAddModalOpen(false);
+          setEditingEquipment(null);
+        }}
         onSave={handleSaveEquipment}
-        isSaving={createEquipment.isPending}
+        isSaving={createEquipment.isPending || updateEquipment.isPending}
+        editingEquipment={editingEquipment}
       />
 
       <EquipmentGuideModal

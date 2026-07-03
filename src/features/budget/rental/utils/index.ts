@@ -460,7 +460,19 @@ export const calculateCommercials = (
       additionalCost += 20000;
     }
 
-    const totalBeforeDiscount = baseCost + labCost + additionalCost;
+    let operatorCost = 0;
+    const isEquipment = !!assetsDetails?.equipment_pricing?.length;
+    if (isEquipment) {
+      const isOperatorIncluded = assetsDetails?.is_operator_charge_included !== false;
+      if (!isOperatorIncluded) {
+        const numOperators = assetsDetails?.num_of_operator ?? 2;
+        const operatorRate = parseFloat(assetsDetails?.rate_per_hour || "5000");
+        const callSheets = billingMode === "daily_rental" ? quantity : 1;
+        operatorCost = callSheets * numOperators * operatorRate;
+      }
+    }
+
+    const totalBeforeDiscount = baseCost + labCost + additionalCost + operatorCost;
     const platformFee = Math.ceil(totalBeforeDiscount * 0.03); // 3% Platform Fee
     const subTotal = Math.max(
       0,
@@ -476,6 +488,7 @@ export const calculateCommercials = (
       baseCost,
       labCost,
       additionalCost,
+      operatorCost,
       platformFee,
       subTotal,
       gst,

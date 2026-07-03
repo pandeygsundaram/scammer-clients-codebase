@@ -23,7 +23,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
-import { useEquipmentList } from "../api/queries";
+import { useEquipmentList, useDeleteEquipment } from "../api/queries";
+import { toast } from "react-hot-toast";
 import type { EquipmentDetail } from "../types";
 import { EquipmentGridCard } from "./EquipmentGridCard";
 import { EquipmentListRow } from "./EquipmentListRow";
@@ -34,13 +35,27 @@ import {
   type EquipmentSortKey,
 } from "../config";
 
-export const EquipmentListingSection = () => {
+interface EquipmentListingSectionProps {
+  onEdit?: (equipment: EquipmentDetail) => void;
+}
+
+export const EquipmentListingSection = ({ onEdit }: EquipmentListingSectionProps) => {
   const [activeTab, setActiveTab] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [sortBy, setSortBy] = useState<EquipmentSortKey>("name");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
 
   const { data, isLoading } = useEquipmentList();
+  const deleteMutation = useDeleteEquipment();
+
+  const handleDelete = async (id: string) => {
+    try {
+      await deleteMutation.mutateAsync(id);
+      toast.success("Equipment deleted successfully!");
+    } catch (error: any) {
+      toast.error(error?.message || "Failed to delete equipment. Please try again.");
+    }
+  };
 
   const allEquipment: EquipmentDetail[] = useMemo(
     () => data?.data?.results ?? [],
@@ -288,14 +303,14 @@ export const EquipmentListingSection = () => {
         /* Grid View */
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6 justify-items-center [&>*]:w-full [&>*]:max-w-[300px]">
           {filteredEquipment.map((eq, i) => (
-            <EquipmentGridCard key={eq.id} equipment={eq} index={i} />
+            <EquipmentGridCard key={eq.id} equipment={eq} index={i} onDelete={handleDelete} onEdit={onEdit} />
           ))}
         </div>
       ) : (
         /* List View */
         <div className="space-y-2">
           {filteredEquipment.map((eq, i) => (
-            <EquipmentListRow key={eq.id} equipment={eq} index={i} />
+            <EquipmentListRow key={eq.id} equipment={eq} index={i} onDelete={handleDelete} onEdit={onEdit} />
           ))}
         </div>
       )}

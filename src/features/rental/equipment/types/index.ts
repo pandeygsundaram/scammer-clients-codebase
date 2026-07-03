@@ -89,6 +89,7 @@ export type EquipmentSavePayload = {
   customBrandMode?: boolean;
   customModelMode?: boolean;
   customSpecs?: Record<string, boolean>;
+  editingEquipment?: any;
 };
 
 /* ── Equipment Listing API Types ────────────────────────────── */
