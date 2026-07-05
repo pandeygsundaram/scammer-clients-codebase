@@ -75,6 +75,8 @@ export function resolveListingCategory(item: {
     "generator",
     "audio",
     "stabilizer",
+    "dslr",
+    "mirrorless",
   ];
   const isEquipmentName = EQUIPMENT_KEYWORDS.some((kw) =>
     nameLower.includes(kw),
@@ -99,9 +101,13 @@ export function resolveListingCategory(item: {
     const matchedKeyword = EQUIPMENT_KEYWORDS.find((kw) =>
       nameLower.includes(kw),
     );
-    subType = matchedKeyword
-      ? matchedKeyword.charAt(0).toUpperCase() + matchedKeyword.slice(1)
-      : categoryName.split(" ")[0] || "General";
+    if (matchedKeyword === "dslr" || matchedKeyword === "mirrorless") {
+      subType = "Camera";
+    } else {
+      subType = matchedKeyword
+        ? matchedKeyword.charAt(0).toUpperCase() + matchedKeyword.slice(1)
+        : categoryName.split(" ")[0] || "General";
+    }
   } else {
     subType = categoryName.split(" ")[0] || "General";
   }
@@ -293,6 +299,7 @@ export const calculateCommercials = (
   applyTDS: boolean,
   discountAmount: number,
   productDetails?: any,
+  operatorShift?: string | string[],
 ) => {
   let baseCost = 0;
   let labCost = 0;
@@ -467,8 +474,14 @@ export const calculateCommercials = (
       if (!isOperatorIncluded) {
         const numOperators = assetsDetails?.num_of_operator ?? 2;
         const operatorRate = parseFloat(assetsDetails?.rate_per_hour || "5000");
-        const callSheets = billingMode === "daily_rental" ? quantity : 1;
-        operatorCost = callSheets * numOperators * operatorRate;
+        const selectedShifts = Array.isArray(operatorShift)
+          ? operatorShift
+          : (operatorShift ? [operatorShift] : []);
+        const shiftsCount = selectedShifts.length;
+        const movieRate = assetsDetails?.equipment_pricing?.find((p: any) => p.rate_type === "Movie Package");
+        const movieDays = movieRate ? Number(movieRate.duration) : 30;
+        const callSheets = billingMode === "movie_pkg" ? movieDays : quantity;
+        operatorCost = callSheets * numOperators * operatorRate * shiftsCount;
       }
     }
 
@@ -521,6 +534,7 @@ export const calculateCommercials = (
       baseCost: 0,
       labCost: 0,
       additionalCost: 0,
+      operatorCost: 0,
       platformFee,
       subTotal,
       gst,
@@ -673,6 +687,7 @@ export const calculateCommercials = (
     baseCost,
     labCost,
     additionalCost,
+    operatorCost: 0,
     platformFee,
     subTotal,
     gst,

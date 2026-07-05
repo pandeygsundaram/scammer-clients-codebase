@@ -200,6 +200,11 @@ export function buildEquipmentFormData({
   form.freeInclusions.forEach((inc, index) => {
     const name = typeof inc === "string" ? (inc as string) : inc.name;
     if (!name.trim()) return;
+
+    if (typeof inc !== "string" && inc.id) {
+      formData.append(`included_item[${index}][id]`, inc.id);
+    }
+
     formData.append(`included_item[${index}][name]`, name.trim());
     formData.append(`included_item[${index}][description]`, name.trim());
     
@@ -287,6 +292,19 @@ export function buildEquipmentFormData({
     }
     formData.append(`discount[${index}][discount_percent]`, tier.discount);
     formData.append(`discount[${index}][value]`, tier.days);
+  });
+
+  if (form.gstSlab !== undefined && form.gstSlab !== null) {
+    formData.append("rental_item[campaign_tax]", form.gstSlab);
+  }
+
+  (form.policies || []).forEach((p: any, index: number) => {
+    const title = typeof p === "string" ? p : p.heading || p.title || "";
+    const description = typeof p === "string" ? "" : p.details || p.description || "";
+    if (title.trim()) {
+      formData.append(`policy[${index}][title]`, title.trim());
+      formData.append(`policy[${index}][description]`, description.trim());
+    }
   });
 
   let imageIndex = 0;

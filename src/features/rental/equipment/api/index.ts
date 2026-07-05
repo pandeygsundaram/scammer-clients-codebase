@@ -95,3 +95,48 @@ export const getEquipmentDetails = async (id: string) => {
 
   return res.data;
 };
+
+export const deleteIncludedItem = async (equipmentId: string, itemId: string) => {
+  const token = await getAuthToken();
+
+  const res = await axios.delete(
+    `${process.env.NEXT_PUBLIC_DJANGO_BASE_URL}/api/rental/equipment-details/${equipmentId}/rental-item/${itemId}/`,
+    {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    },
+  );
+
+  return res.data;
+};
+
+export const deleteKitItem = async (equipmentId: string, itemId: string) => {
+  const token = await getAuthToken();
+
+  const res = await axios.delete(
+    `${process.env.NEXT_PUBLIC_DJANGO_BASE_URL}/api/rental/equipment-details/${equipmentId}/kit-item/${itemId}/`,
+    {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    },
+  );
+
+  return res.data;
+};
+
+export const deleteKitGroup = async (equipmentId: string, groupId: string) => {
+  const token = await getAuthToken();
+
+  const res = await axios.delete(
+    `${process.env.NEXT_PUBLIC_DJANGO_BASE_URL}/api/rental/equipment-details/${equipmentId}/kit-group/${groupId}/`,
+    {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    },
+  );
+
+  return res.data;
+};

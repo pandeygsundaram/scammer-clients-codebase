@@ -1033,11 +1033,6 @@ export function MarketplaceView({ onProductSelect }: MarketplaceViewProps) {
   };
 
   const filtered = listings.filter((l) => {
-    // Server already filters when a category tab is selected.
-    const matchesCategory =
-      category === "All" || l.type === category;
-
-    if (!matchesCategory) return false;
     // Apply search filter
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();

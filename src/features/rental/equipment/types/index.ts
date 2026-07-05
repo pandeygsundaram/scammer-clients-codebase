@@ -9,6 +9,7 @@ export interface EquipmentCategory {
 export type EquipmentCondition = string;
 
 export interface FreeInclusion {
+  id?: string;
   name: string;
   image?: File | null;
   imageUrl?: string;
@@ -50,7 +51,8 @@ export interface EquipmentForm {
   // Custom specs and kit
   kitList: string[];
   freeInclusions: FreeInclusion[];
-  policies: string[];
+  policies: any[];
+  gstSlab?: string | null;
 
   // Condition & Usage History
   handlerOwner?: string;

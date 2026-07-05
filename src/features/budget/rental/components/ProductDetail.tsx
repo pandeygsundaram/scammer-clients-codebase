@@ -27,6 +27,7 @@ import {
   Share2,
   Heart,
   Plus,
+  Image as ImageIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -92,6 +93,27 @@ interface ProductDetailProps {
 
 // Mock Detail Data Generator - India Context
 
+const InclusionImage = ({ src, alt }: { src?: string; alt: string }) => {
+  const [error, setError] = useState(false);
+
+  if (!src || error) {
+    return (
+      <div className="w-full h-full bg-zinc-50 border border-zinc-200/60 rounded-xl flex items-center justify-center shadow-sm">
+        <ImageIcon className="h-10 w-10 text-zinc-300 stroke-[1.5]" />
+      </div>
+    );
+  }
+
+  return (
+    <img
+      src={src}
+      alt={alt}
+      className="w-full h-full object-cover rounded-xl border border-zinc-200/60 shadow-sm"
+      onError={() => setError(true)}
+    />
+  );
+};
+
 export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetailProps) {
   const details: PricingData = useMemo(
     () => getDetails(product.type, product.subType),
@@ -116,6 +138,23 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
   const [outputFormats, setOutputFormats] = useState<string[]>([]);
 
   const assetsDetails = productDetails?.details?.assets_details;
+
+  const uniqueIncludedItems = useMemo(() => {
+    const items = assetsDetails?.included_items;
+    if (!items || !Array.isArray(items)) return [];
+
+    const seen = new Map<string, any>();
+    for (const item of items) {
+      if (!item?.name) continue;
+      const key = item.name.toLowerCase().trim();
+      const existing = seen.get(key);
+      if (!existing || (!existing.image && item.image)) {
+        seen.set(key, item);
+      }
+    }
+    return Array.from(seen.values());
+  }, [assetsDetails?.included_items]);
+
   const studioLocationLabel = useMemo(() => {
     const city = productDetails?.details?.city?.name;
     const state = productDetails?.details?.state?.name;
@@ -250,7 +289,7 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
   const [isBookingOpen, setIsBookingOpen] = useState(false);
   const [bookingSuccess, setBookingSuccess] = useState(false);
   const [discountAmount, setDiscountAmount] = useState(0);
-  const [operatorShift, setOperatorShift] = useState("regular");
+  const [operatorShift, setOperatorShift] = useState<string[]>(["regular"]);
 
   const isAudio = product.subType === "Recording" || product.subType === "Audio";
   const isDI = product.subType === "DI/Color" || product.subType === "DI";
@@ -577,6 +616,33 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
                 </div>
               </div>
 
+            {/* Free Inclusions Card */}
+            {uniqueIncludedItems.length > 0 && (
+              <div className="bg-white rounded-[24px] p-6 border border-zinc-200 shadow-sm flex flex-col gap-4">
+                <h3 className="text-[16px] font-bold text-zinc-900 leading-tight">
+                  Free Inclusions
+                </h3>
+                <div className="flex gap-4 overflow-x-auto pb-3 scrollbar-thin">
+                  {uniqueIncludedItems.map((item: any) => (
+                    <div
+                      key={item.id}
+                      className="flex flex-col gap-2 w-[110px] shrink-0"
+                    >
+                      <div className="w-[110px] h-[90px] relative shrink-0">
+                        <InclusionImage src={item.image} alt={item.name} />
+                      </div>
+                      <span
+                        className="text-xs font-semibold text-zinc-800 truncate"
+                        title={item.name}
+                      >
+                        {item.name}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
               {/* B. Studio Header Info (Compact Version) & About & Recent Work Grid */}
               <div className="grid grid-cols-1 md:grid-cols-7 gap-4">
                 {/* Left Column: Header & About (Span 4) */}
@@ -785,102 +851,7 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
                     </div>
                   </div>
 
-                  {/* Complete Kit List */}
-                  {(() => {
-                    const isEquipment = !!assetsDetails?.equipment_pricing?.length;
-                    const apiKitGroups = productDetails?.details?.assets_details?.kit_groups || [];
-                    const hasKitGroups = apiKitGroups.length > 0;
-                    
-                    if (!isEquipment && !hasKitGroups) return null;
-                    
-                    const MOCK_KIT_GROUPS = [
-                      {
-                        id: "support-rigs",
-                        group_name: "Support & Rigs",
-                        items: [
-                          { id: "sr-1", item_name: "Shoulder Rig & Rails System" },
-                          { id: "sr-2", item_name: "Camera Cages / Rigs" },
-                          { id: "sr-3", item_name: "Hand Grip & Shoulder Pad" },
-                          { id: "sr-4", item_name: "Low Base" },
-                          { id: "sr-5", item_name: "Shatle Bag" },
-                        ],
-                      },
-                      {
-                        id: "power-media",
-                        group_name: "Power & Media",
-                        items: [
-                          { id: "pm-1", item_name: "4x V-Mount Batteries (150Wh)" },
-                          { id: "pm-2", item_name: "Fast Quad Charger" },
-                          { id: "pm-3", item_name: "3x 1TB Codex Drives" },
-                          { id: "pm-4", item_name: "Card Reader" },
-                        ],
-                      },
-                      {
-                        id: "optical-accessories",
-                        group_name: "Optical Accessories",
-                        items: [
-                          { id: "oa-1", item_name: "Matte Box (Clip-on/Rod Mount)" },
-                          { id: "oa-2", item_name: "Filters: ND .3/.6/.9/1.2" },
-                          { id: "oa-3", item_name: "Ultra PLND & Polarizer" },
-                          { id: "oa-4", item_name: "Mist & Diffusion Filters" },
-                        ],
-                      },
-                      {
-                        id: "focus-control",
-                        group_name: "Focus & Control",
-                        items: [
-                          { id: "fc-1", item_name: "Follow Focus (Manual/Wired)" },
-                          { id: "fc-2", item_name: "Wireless Hand Unit (Optional)" },
-                          { id: "fc-3", item_name: "Cine Tape (Optional)" },
-                        ],
-                      },
-                      {
-                        id: "monitoring-signal",
-                        group_name: "Monitoring & Signal",
-                        items: [
-                          { id: "ms-1", item_name: "Video Transmitter (Teradek/Hollyland)" },
-                          { id: "ms-2", item_name: "Pilot Mic / On-camera Audio" },
-                          { id: "ms-3", item_name: "SmallHD Monitor" },
-                        ],
-                      },
-                      {
-                        id: "grip-cases",
-                        group_name: "Grip & Cases",
-                        items: [
-                          { id: "gc-1", item_name: "Big Stand & Mini Stand" },
-                          { id: "gc-2", item_name: "Rolling Travel Cases" },
-                          { id: "gc-3", item_name: "Custom Foam Inserts" },
-                        ],
-                      },
-                    ];
 
-                    const kitGroupsToRender = hasKitGroups ? apiKitGroups : MOCK_KIT_GROUPS;
-
-                    return (
-                      <div className="bg-white rounded-[24px] p-6 border border-zinc-150/70 shadow-sm flex flex-col gap-4">
-                        <h3 className="text-[16px] font-bold text-zinc-900 leading-tight">
-                          Complete Kit List
-                        </h3>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-6">
-                          {kitGroupsToRender.map((group: any) => (
-                            <div key={group.id} className="space-y-2">
-                              <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block">
-                                {group.group_name || group.name}
-                              </span>
-                              <ul className="space-y-1.5">
-                                {(group.items || []).map((item: any) => (
-                                  <li key={item.id} className="text-zinc-600 text-sm font-medium flex items-start gap-2">
-                                    <span className="h-1.5 w-1.5 rounded-full bg-zinc-300 mt-2 shrink-0" />
-                                    <span>{item.item_name || item.name}</span>
-                                  </li>
-                                ))}
-                              </ul>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    );
-                  })()}
                 </div>
               </div>
             </div>
@@ -922,6 +893,40 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
               operatorShift={operatorShift}
               setOperatorShift={setOperatorShift}
             />
+
+            {/* Complete Kit List (Full Width) */}
+            {(() => {
+              const isEquipment = !!assetsDetails?.equipment_pricing?.length;
+              const apiKitGroups = productDetails?.details?.assets_details?.kit_groups || [];
+              const hasKitGroups = apiKitGroups.length > 0;
+              
+              if (!isEquipment || !hasKitGroups) return null;
+
+              return (
+                <div className="lg:col-span-2 bg-white rounded-[24px] p-6 border border-zinc-150/70 shadow-sm flex flex-col gap-4">
+                  <h3 className="text-[16px] font-bold text-zinc-900 leading-tight">
+                    Complete Kit List
+                  </h3>
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-12 gap-y-6">
+                    {apiKitGroups.map((group: any) => (
+                      <div key={group.id} className="space-y-2">
+                        <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block">
+                          {group.group_name || group.name}
+                        </span>
+                        <ul className="space-y-1.5">
+                          {(group.items || []).map((item: any) => (
+                            <li key={item.id} className="text-zinc-600 text-sm font-medium flex items-start gap-2">
+                              <span className="h-1.5 w-1.5 rounded-full bg-zinc-300 mt-2 shrink-0" />
+                              <span>{item.item_name || item.name}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              );
+            })()}
 
             {/* 4. Portfolio / Works Block (Hidden for Rich Details as we have specialized list) - TODO */}
             {/* {!showRichDetails && (

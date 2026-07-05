@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createEquipment, getEquipmentList, deleteEquipment, updateEquipment, getEquipmentDetails } from "./index";
+import { createEquipment, getEquipmentList, deleteEquipment, updateEquipment, getEquipmentDetails, deleteIncludedItem, deleteKitItem, deleteKitGroup } from "./index";
 
 export const EQUIPMENT_LIST_KEY = ["equipment-list"];
 
@@ -51,5 +51,26 @@ export const useEquipmentDetails = (id: string | null) => {
     enabled: !!id,
     staleTime: 0,
     gcTime: 0,
+  });
+};
+
+export const useDeleteIncludedItem = () => {
+  return useMutation({
+    mutationFn: ({ equipmentId, itemId }: { equipmentId: string; itemId: string }) =>
+      deleteIncludedItem(equipmentId, itemId),
+  });
+};
+
+export const useDeleteKitItem = () => {
+  return useMutation({
+    mutationFn: ({ equipmentId, itemId }: { equipmentId: string; itemId: string }) =>
+      deleteKitItem(equipmentId, itemId),
+  });
+};
+
+export const useDeleteKitGroup = () => {
+  return useMutation({
+    mutationFn: ({ equipmentId, groupId }: { equipmentId: string; groupId: string }) =>
+      deleteKitGroup(equipmentId, groupId),
   });
 };

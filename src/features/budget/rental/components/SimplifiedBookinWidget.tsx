@@ -135,8 +135,8 @@ interface SimplifiedBookingBudgetProps {
   setIsBookingOpen: React.Dispatch<React.SetStateAction<boolean>>;
   outputFormats: string[];
   setOutputFormats: React.Dispatch<React.SetStateAction<string[]>>;
-  operatorShift?: string;
-  setOperatorShift?: Dispatch<SetStateAction<string>>;
+  operatorShift?: string[];
+  setOperatorShift?: Dispatch<SetStateAction<string[]>>;
 }
 
 export const SimplifiedBookingBudget = ({

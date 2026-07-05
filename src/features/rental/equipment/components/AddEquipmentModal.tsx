@@ -2,12 +2,13 @@
 
 import { useState, useEffect, useRef } from "react";
 import {
-  X, Check, Camera, Disc, Sun, Send, Zap, Mic, Move,
+  X, Check, Camera, Disc, Sun, Send, Zap, Mic, Move, Pencil,
   Layers, CheckSquare, Plus, Trash, Info, FileText, Cpu, Package, Star, Wrench, IndianRupee,
   Upload, Percent, Trash2, HelpCircle, AlertCircle, Image as ImageIcon, Users
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Separator } from "@/components/ui/separator";
 import Modal from "@/components/ui/Modal";
 import { useRentalCategories, useEquipmentFields, useRentalServiceFields } from "@/features/rental/studio/api/queries";
@@ -21,7 +22,7 @@ import {
 } from "../types";
 import { cn } from "@/lib/utils";
 import { toast } from "react-hot-toast";
-import { useEquipmentDetails } from "../api/queries";
+import { useEquipmentDetails, useDeleteIncludedItem, useDeleteKitItem, useDeleteKitGroup } from "../api/queries";
 import {
   Select,
   SelectContent,
@@ -81,6 +82,7 @@ const initialFormState: EquipmentForm = {
   ratePerOperator: "",
   totalOperatorAmount: "",
   volumeDiscounts: [],
+  gstSlab: null,
 };
 
 const brandDescriptions: Record<string, string> = {
@@ -176,6 +178,13 @@ export const AddEquipmentModal = ({
   const { data: detailsResponse, isLoading: isDetailsLoading, isFetching: isDetailsFetching } = useEquipmentDetails(open && editingEquipment ? editingEquipment.id : null);
   const detailsData = detailsResponse?.data;
   const showLoader = open && editingEquipment && (isDetailsLoading || isDetailsFetching);
+  const deleteInclusionMutation = useDeleteIncludedItem();
+  const deleteKitItemMutation = useDeleteKitItem();
+  const deleteKitGroupMutation = useDeleteKitGroup();
+
+  // Maps predefined item ID -> backend saved kit-item ID, and group name -> backend saved kit-group ID
+  const backendKitItemIdsRef = useRef<Record<string, string>>({});
+  const backendKitGroupIdsRef = useRef<Record<string, string>>({});
 
   const lastOpenedRef = useRef<{ open: boolean; id: string | null }>({ open: false, id: null });
   const detailsLoadedRef = useRef<string | null>(null);
@@ -184,6 +193,8 @@ export const AddEquipmentModal = ({
   useEffect(() => {
     if (!open) {
       detailsLoadedRef.current = null;
+      backendKitItemIdsRef.current = {};
+      backendKitGroupIdsRef.current = {};
     }
   }, [open]);
 
@@ -254,6 +265,7 @@ export const AddEquipmentModal = ({
           ratePerOperator: "",
           totalOperatorAmount: "",
           volumeDiscounts: [],
+          gstSlab: null,
         });
         const imgs = editingEquipment.images?.length
           ? editingEquipment.images
@@ -326,11 +338,18 @@ export const AddEquipmentModal = ({
     const kitIdsList: string[] = [];
     const customGroupItemsMap: Record<string, string[]> = {};
     const kitListArray: string[] = [];
+    const backendKitItemMap: Record<string, string> = {};
+    const backendKitGroupMap: Record<string, string> = {};
     (detailsData.kit_groups || []).forEach((savedGroup: any) => {
       const predefinedGroup = (fieldsData?.kit || []).find(
         (g: any) => g.name.toLowerCase() === savedGroup.group_name?.toLowerCase()
       );
       const groupIdKey = predefinedGroup ? predefinedGroup.id : savedGroup.id;
+
+      // Store backend group ID for deletion
+      if (savedGroup.id) {
+        backendKitGroupMap[groupIdKey] = savedGroup.id;
+      }
 
       (savedGroup.items || []).forEach((item: any) => {
         const predItem = predefinedGroup?.items?.find(
@@ -341,15 +360,25 @@ export const AddEquipmentModal = ({
           if (!kitIdsList.includes(predItem.id)) {
             kitIdsList.push(predItem.id);
           }
+          // Map predefined item ID -> backend saved kit-item ID
+          if (item.id) {
+            backendKitItemMap[predItem.id] = item.id;
+          }
         } else if (item.item_name) {
           kitListArray.push(item.item_name);
           customGroupItemsMap[groupIdKey] = [
             ...(customGroupItemsMap[groupIdKey] || []),
             item.item_name,
           ];
+          // Map custom item name -> backend saved kit-item ID
+          if (item.id) {
+            backendKitItemMap[item.item_name] = item.id;
+          }
         }
       });
     });
+    backendKitItemIdsRef.current = backendKitItemMap;
+    backendKitGroupIdsRef.current = backendKitGroupMap;
     setCustomGroupItems(customGroupItemsMap);
 
     const featureIdsList: string[] = [];
@@ -397,10 +426,17 @@ export const AddEquipmentModal = ({
       kitIds: kitIdsList,
       kitList: kitListArray,
       freeInclusions: (detailsData.included_items || []).map((item: any) => ({
+        id: item.id,
         name: item.name,
         imageUrl: item.image,
       })),
-      policies: detailsData.rental_item?.policies || [],
+      policies: (detailsData.rental_item?.policies || []).map((p: any) => ({
+        id: p.id || Math.random().toString(),
+        heading: p.title || p.heading || "",
+        details: p.description || p.details || "",
+        isEditing: false,
+      })),
+      gstSlab: detailsData.rental_item?.campaign_tax ? String(detailsData.rental_item.campaign_tax) : null,
       handlerOwner: detailsData.owner || "",
       sensorChange: API_TO_MAJOR_CHANGE[detailsData.major_change] || "",
       purchaseMonthYear: parseAPIDateToMonthYear(detailsData.purchase_date),
@@ -517,7 +553,31 @@ export const AddEquipmentModal = ({
     }
   };
 
-  const handleRemoveKitItem = (groupId: string, itemName: string, isPredefined: boolean, itemId?: string) => {
+  const handleRemoveKitItem = async (groupId: string, itemName: string, isPredefined: boolean, itemId?: string) => {
+    const equipmentId = detailsData?.id;
+
+    // Determine backend kit-item ID for API deletion
+    const lookupKey = isPredefined && itemId ? itemId : itemName;
+    const backendItemId = backendKitItemIdsRef.current[lookupKey];
+
+    if (backendItemId && equipmentId) {
+      try {
+        await toast.promise(
+          deleteKitItemMutation.mutateAsync({ equipmentId, itemId: backendItemId }),
+          {
+            loading: "Removing kit item...",
+            success: "Kit item removed!",
+            error: "Failed to remove kit item.",
+          }
+        );
+        // Clean up the ref
+        delete backendKitItemIdsRef.current[lookupKey];
+      } catch (err) {
+        console.error("Failed to delete kit item from backend:", err);
+        return;
+      }
+    }
+
     if (isPredefined && itemId) {
       setForm((prev) => ({
         ...prev,
@@ -587,13 +647,11 @@ export const AddEquipmentModal = ({
   const sections = [
     { id: "category", label: "Category", icon: Layers, targetId: "section-category" },
     { id: "details", label: "Camera Body", icon: Camera, targetId: "section-details" },
-    { id: "specs", label: "Sensor & Recording", icon: Camera, targetId: "section-tabs", tab: "specs" },
-    { id: "monitoring", label: "Monitoring & I/O", icon: Camera, targetId: "section-tabs", tab: "specs" },
+    { id: "specs", label: "Specifications", icon: Camera, targetId: "section-tabs", tab: "specs" },
     { id: "kit", label: "Kit List", icon: CheckSquare, targetId: "section-tabs", tab: "kit" },
     { id: "inclusions", label: "Free Inclusions", icon: CheckSquare, targetId: "section-tabs", tab: "inclusions" },
     { id: "condition", label: "Condition", icon: CheckSquare, targetId: "section-tabs", tab: "condition" },
     { id: "pricing", label: "Rental Pricing", icon: CheckSquare, targetId: "section-tabs", tab: "pricing" },
-    { id: "policies", label: "Policies", icon: CheckSquare, targetId: "section-tabs", tab: "pricing" },
   ];
 
   const scrollToSection = (secId: string, targetId: string, tabId?: string) => {
@@ -656,11 +714,30 @@ export const AddEquipmentModal = ({
     }
   };
 
-  const handleRemoveInclusion = (index: number) => {
+  const handleRemoveInclusion = async (index: number) => {
+    const removed = form.freeInclusions[index];
+
+    if (removed && typeof removed !== "string" && removed.id && detailsData?.id) {
+      try {
+        const deletePromise = deleteInclusionMutation.mutateAsync({
+          equipmentId: detailsData.id,
+          itemId: removed.id,
+        });
+        await toast.promise(deletePromise, {
+          loading: "Removing inclusion...",
+          success: "Inclusion removed successfully!",
+          error: "Failed to remove inclusion.",
+        });
+      } catch (err) {
+        console.error("Failed to delete inclusion item from backend:", err);
+        return;
+      }
+    }
+
     setForm((prev) => {
-      const removed = prev.freeInclusions[index];
-      if (removed && typeof removed !== "string" && removed.imageUrl) {
-        URL.revokeObjectURL(removed.imageUrl);
+      const r = prev.freeInclusions[index];
+      if (r && typeof r !== "string" && r.imageUrl) {
+        URL.revokeObjectURL(r.imageUrl);
       }
       return {
         ...prev,
@@ -867,11 +944,33 @@ export const AddEquipmentModal = ({
                         <div
                           key={cat.id}
                           onClick={() => {
+                            let defaultData: any = {};
+                            if (!editingEquipment) {
+                              const stored = localStorage.getItem("equipment_category_defaults");
+                              if (stored) {
+                                try {
+                                  const storedMap = JSON.parse(stored);
+                                  const defaults = storedMap[cat.code];
+                                  if (defaults) {
+                                    defaultData = {
+                                      gstSlab: defaults.gstSlab,
+                                      policies: defaults.policies || [],
+                                      noOfOperators: defaults.roles?.length ? String(defaults.roles.length) : "",
+                                      ratePerOperator: defaults.roles?.[0]?.rate || "",
+                                      operatorChargesIncluded: false,
+                                    };
+                                  }
+                                } catch (e) {
+                                  console.error("Failed to parse category defaults:", e);
+                                }
+                              }
+                            }
                             setForm((prev) => ({
                               ...prev,
                               categoryId: cat.id,
                               subcategoryId: "",
                               subSubcategoryId: "",
+                              ...defaultData,
                             }));
                           }}
                           className={cn(
@@ -1818,7 +1917,7 @@ export const AddEquipmentModal = ({
                                 value={customInclusionName}
                                 onChange={(e) => setCustomInclusionName(e.target.value)}
                                 onKeyDown={(e) => e.key === "Enter" && handleAddInclusion()}
-                                className="h-10 rounded-[10px] border-zinc-250 focus-visible:ring-[#0084D1] text-[13px] font-normal leading-5 text-[#18181B] bg-white w-full px-4"
+                                className="h-10 rounded-[10px] border-zinc-200 focus-visible:ring-[#0084D1] text-[13px] font-normal leading-5 text-[#18181B] bg-white w-full px-4"
                               />
                             </div>
 
@@ -1941,7 +2040,7 @@ export const AddEquipmentModal = ({
                                         className="w-full h-full object-cover"
                                       />
                                     ) : (
-                                      <ImageIcon className="h-6 w-6 text-zinc-350" />
+                                      <ImageIcon className="h-6 w-6 text-zinc-300" />
                                     )}
                                   </div>
 
@@ -2153,7 +2252,7 @@ export const AddEquipmentModal = ({
                                       <span className="text-[11px] text-zinc-400">Per day charge</span>
                                     </div>
                                     <div className="relative">
-                                      <span className="absolute left-3 top-3 text-[13px] font-bold text-zinc-450">₹</span>
+                                      <span className="absolute left-3 top-3 text-[13px] font-bold text-zinc-400">₹</span>
                                       <input
                                         type="number"
                                         placeholder="0"
@@ -2253,7 +2352,7 @@ export const AddEquipmentModal = ({
                                       <span className="text-[11px] text-zinc-400">Per day charge</span>
                                     </div>
                                     <div className="relative">
-                                      <span className="absolute left-3 top-3 text-[13px] font-bold text-zinc-450">₹</span>
+                                      <span className="absolute left-3 top-3 text-[13px] font-bold text-zinc-400">₹</span>
                                       <input
                                         type="number"
                                         placeholder="0"
@@ -2413,7 +2512,7 @@ export const AddEquipmentModal = ({
                                     <span className="text-[11px] text-zinc-400">Fixed rate configuration</span>
                                   </div>
                                   <div className="relative">
-                                    <span className="absolute left-3 top-3 text-[13px] font-bold text-zinc-450">₹</span>
+                                    <span className="absolute left-3 top-3 text-[13px] font-bold text-zinc-400">₹</span>
                                     <input
                                       type="number"
                                       placeholder="0"
@@ -2458,7 +2557,7 @@ export const AddEquipmentModal = ({
                                   "flex-1 py-1 text-[11px] font-bold rounded-md transition-all",
                                   form.operatorChargesIncluded
                                     ? "bg-emerald-500 text-white shadow"
-                                    : "text-zinc-450 hover:text-zinc-600"
+                                    : "text-zinc-400 hover:text-zinc-600"
                                 )}
                               >
                                 Yes
@@ -2633,7 +2732,7 @@ export const AddEquipmentModal = ({
                             ))}
                           </div>
                         ) : (
-                          <div className="text-center py-6 border border-dashed border-zinc-200 rounded-xl text-[12.5px] text-zinc-450">
+                          <div className="text-center py-6 border border-dashed border-zinc-200 rounded-xl text-[12.5px] text-zinc-400">
                             No volume discount tiers set.
                           </div>
                         )}
@@ -2641,6 +2740,7 @@ export const AddEquipmentModal = ({
 
                     </div>
                   )}
+
                 </div>
               </div>
             )}
