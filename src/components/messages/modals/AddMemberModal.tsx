@@ -266,17 +266,38 @@ export function AddMemberModal({
     setError("");
 
     try {
-      for (const user of selectedUsers) {
-        await messagesAPI.addRoomMember(conversation.slug, user.id);
-        await onMemberAdded?.(user, conversation);
+      const addResults = await Promise.allSettled(
+        selectedUsers.map(async (user) => {
+          await messagesAPI.addRoomMember(conversation.slug, user.id);
+          return user;
+        }),
+      );
+
+      const addedUsers = addResults
+        .filter(
+          (result): result is PromiseFulfilledResult<MessageUser> =>
+            result.status === "fulfilled",
+        )
+        .map((result) => result.value);
+
+      if (addedUsers.length > 0) {
+        await Promise.allSettled(
+          addedUsers.map((user) => onMemberAdded?.(user, conversation)),
+        );
+
+        onClose();
+        return;
       }
 
-      onClose();
-    } catch (submitError: any) {
-      console.error("Unable to add members:", submitError);
+      const firstError = addResults.find(
+        (result): result is PromiseRejectedResult =>
+          result.status === "rejected",
+      )?.reason;
+
+      console.error("Unable to add members:", firstError);
       setError(
-        submitError?.response?.data?.message ||
-          submitError?.message ||
+        firstError?.response?.data?.message ||
+          firstError?.message ||
           "Unable to add members. Please try again.",
       );
     } finally {

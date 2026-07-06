@@ -154,6 +154,7 @@ export function MessageComposer({
     null,
   );
   const [isPreviewSending, setIsPreviewSending] = useState(false);
+  const [attachmentError, setAttachmentError] = useState<string | null>(null);
 
   const [isCameraOpen, setIsCameraOpen] = useState(false);
   const [cameraStream, setCameraStream] = useState<MediaStream | null>(null);
@@ -198,9 +199,12 @@ export function MessageComposer({
 
     setPendingAttachments([]);
     setActiveAttachmentId(null);
+    setAttachmentError(null);
   };
 
   const removePendingAttachment = (attachmentId: string) => {
+    setAttachmentError(null);
+
     setPendingAttachments((current) => {
       const removedItem = current.find((item) => item.id === attachmentId);
       removedItem && URL.revokeObjectURL(removedItem.previewUrl);
@@ -384,6 +388,7 @@ export function MessageComposer({
         });
         const attachment = createPendingAttachment(file, "camera");
 
+        setAttachmentError(null);
         setPendingAttachments([attachment]);
         setActiveAttachmentId(attachment.id);
         closeCamera();
@@ -419,6 +424,7 @@ export function MessageComposer({
       createPendingAttachment(file, selectedMediaType),
     );
 
+    setAttachmentError(null);
     setPendingAttachments((current) => [...current, ...attachments]);
     setActiveAttachmentId((current) => current ?? attachments[0]?.id ?? null);
     event.target.value = "";
@@ -430,20 +436,25 @@ export function MessageComposer({
     }
 
     setIsPreviewSending(true);
+    setAttachmentError(null);
+
+    const attachmentsToSend = [...pendingAttachments];
 
     try {
-      for (const attachment of pendingAttachments) {
+      for (const attachment of attachmentsToSend) {
         const wasSent = await onSendMedia(
           attachment.file,
           attachment.messageType,
         );
 
         if (!wasSent) {
+          setActiveAttachmentId(attachment.id);
+          setAttachmentError("Unable to send 1 attachment. Please retry.");
           return;
         }
-      }
 
-      clearPendingAttachments();
+        removePendingAttachment(attachment.id);
+      }
     } finally {
       setIsPreviewSending(false);
     }
@@ -658,6 +669,15 @@ export function MessageComposer({
             </div>
 
             <div className="shrink-0 border-t border-[#E5E7EB] bg-white px-3 py-3 md:px-5">
+              {attachmentError && (
+                <div
+                  role="alert"
+                  className="mx-auto mb-2 max-w-[820px] rounded-[8px] border border-red-200 bg-red-50 px-3 py-2 text-[12px] font-medium text-red-700"
+                >
+                  {attachmentError}
+                </div>
+              )}
+
               <div className="mx-auto flex max-w-[820px] items-center gap-3">
                 <div className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto pb-1">
                   {pendingAttachments.map((attachment) => {

@@ -621,6 +621,7 @@ export function ConversationInfoPanel({
     useState<ContactDetailsResponseData | null>(null);
   const [isDetailsLoading, setIsDetailsLoading] = useState(false);
   const [isUpdatingRoom, setIsUpdatingRoom] = useState(false);
+  const [roomUpdateError, setRoomUpdateError] = useState("");
 
   const [isEditingName, setIsEditingName] = useState(false);
   const [draftName, setDraftName] = useState("");
@@ -866,7 +867,7 @@ export function ConversationInfoPanel({
     addParticipantIds?: string[];
     removeParticipantIds?: string[];
   }) => {
-    if (!conversation.slug || !canManageRoom) return;
+    if (!conversation.slug || !canManageRoom) return false;
 
     const formData = new FormData();
 
@@ -893,6 +894,7 @@ export function ConversationInfoPanel({
     });
 
     setIsUpdatingRoom(true);
+    setRoomUpdateError("");
 
     try {
       const response = await apiClient.patch(
@@ -912,8 +914,13 @@ export function ConversationInfoPanel({
       } else {
         await loadConversationInfo();
       }
+
+      setRoomUpdateError("");
+      return true;
     } catch (error) {
       console.error("Unable to update chat room:", error);
+      setRoomUpdateError("Unable to save changes. Please try again.");
+      return false;
     } finally {
       setIsUpdatingRoom(false);
     }
@@ -928,11 +935,13 @@ export function ConversationInfoPanel({
       return;
     }
 
-    await updateGroupOrBroadcast({
+    const wasUpdated = await updateGroupOrBroadcast({
       groupName: nextName,
     });
 
-    setIsEditingName(false);
+    if (wasUpdated) {
+      setIsEditingName(false);
+    }
   };
 
   const handleGroupImageChange = async (
@@ -966,12 +975,14 @@ export function ConversationInfoPanel({
   const handleConfirmRemoveParticipant = async () => {
     if (!participantToRemove) return;
 
-    await updateGroupOrBroadcast({
+    const wasUpdated = await updateGroupOrBroadcast({
       removeParticipantIds: [participantToRemove.userId],
     });
 
-    setParticipantToRemove(null);
-    setOpenMemberMenuId(null);
+    if (wasUpdated) {
+      setParticipantToRemove(null);
+      setOpenMemberMenuId(null);
+    }
   };
 
   const handleMemberAdminAction = async (
@@ -1067,7 +1078,7 @@ export function ConversationInfoPanel({
   }, [handleMessageSearch, isMessageSearchOpen, messageSearchValue]);
 
   return (
-    <div className="fixed  flex h-full min-h-0 w-full shrink-0 flex-col overflow-hidden bg-white relative inset-auto md:z-auto md:h-full md:w-[420px] md:border-l md:border-[#E5E7EB]">
+    <div className="fixed inset-0 z-50 flex h-full min-h-0 w-full shrink-0 flex-col overflow-hidden bg-white md:relative md:inset-auto md:z-auto md:h-full md:w-[420px] md:border-l md:border-[#E5E7EB]">
       <button
         type="button"
         onClick={onClose}
@@ -1096,10 +1107,6 @@ export function ConversationInfoPanel({
                   getInitials(title)
                 )}
               </div>
-            )}
-
-            {isPersonal && (
-              <span className="absolute bottom-[5px] right-[5px] h-[13px] w-[13px] rounded-full border-2 border-white bg-[#00BC7D]" />
             )}
 
             {canManageRoom && (
@@ -1205,6 +1212,15 @@ export function ConversationInfoPanel({
 
           {isDetailsLoading && (
             <p className=" text-[11px] text-[#71717A]">Loading details...</p>
+          )}
+
+          {roomUpdateError && (
+            <p
+              role="alert"
+              className="mx-auto max-w-[300px] rounded-[8px] border border-red-200 bg-red-50 px-3 py-2 text-[12px] font-medium text-red-700"
+            >
+              {roomUpdateError}
+            </p>
           )}
 
           {!isDetailsLoading &&
