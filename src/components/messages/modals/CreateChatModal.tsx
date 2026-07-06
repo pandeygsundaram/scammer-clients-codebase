@@ -534,8 +534,8 @@ export function CreateChatModal({
                           <p className="truncate text-[13px] font-bold leading-[16px] text-[#18181B]">
                             {getDisplayName(user)}
                           </p>
-                          {userType && (
-                            <span className="shrink-0 rounded-[2px] bg-[#EEF2FF] px-1 py-[2px] text-[10px] font-bold leading-[5px] text-[#4F46E5]">
+                                               {userType && ( userType == "CREW" || userType == "CAST") &&(
+                            <span className={`shrink-0 rounded-[2px]  px-1 py-[2px] text-[10px] font-semibold leading-[10px] ${userType === "CREW" ? "text-[#0173EB] bg-[#CBE8FC]" : "text-[#4648D4] bg-[#ECECFA]"} `}>
                               {userType}
                             </span>
                           )}

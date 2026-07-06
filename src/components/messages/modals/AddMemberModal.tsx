@@ -93,6 +93,7 @@ export function AddMemberModal({
   onMemberAdded,
 }: AddMemberModalProps) {
   const [users, setUsers] = useState<MessageUser[]>([]);
+  const [totalCount, setTotalCount] = useState(0);
   const [page, setPage] = useState(1);
   const [searchValue, setSearchValue] = useState("");
   const [activeFilter, setActiveFilter] = useState<UserTypeFilter>("");
@@ -136,6 +137,9 @@ export function AddMemberModal({
 
         if (requestId !== requestIdRef.current) return;
 
+        const apiTotalCount = data.total_count ?? 0;
+        setTotalCount(apiTotalCount);
+
         setUsers((current) => {
           const nextUsers = append
             ? mergeUsers(current, data.results)
@@ -145,7 +149,7 @@ export function AddMemberModal({
             Boolean(data.links?.next) ||
               (data.page?.next !== null &&
                 data.page?.next !== undefined) ||
-              nextUsers.length < data.total_count,
+              nextUsers.length < apiTotalCount,
           );
 
           return nextUsers;
@@ -154,7 +158,10 @@ export function AddMemberModal({
         setPage(nextPage);
       } catch (loadError) {
         console.error("Unable to load users:", loadError);
-        if (!append) setUsers([]);
+        if (!append) {
+          setUsers([]);
+          setTotalCount(0);
+        }
         setError("Unable to load users.");
       } finally {
         if (requestId === requestIdRef.current) {
@@ -183,6 +190,7 @@ export function AddMemberModal({
 
     requestIdRef.current += 1;
     setUsers([]);
+    setTotalCount(0);
     setPage(1);
     setSearchValue("");
     setActiveFilter("");
@@ -273,7 +281,7 @@ export function AddMemberModal({
             <UserPlus size={22} className="shrink-0 text-[#111827]" />
             <div className="min-w-0">
               <h2 className="truncate font-inter text-[22px] font-semibold leading-none text-[#111827]">
-                Add member
+                Add New Member
               </h2>
               <p className="mt-1 truncate text-[12px] text-[#71717A]">
                 {conversation.display_name || conversation.group_name}
@@ -292,7 +300,12 @@ export function AddMemberModal({
           </button>
         </header>
 
-        <div className="flex min-h-0 flex-1 flex-col px-5 pt-4 pb-5">
+        <div className="flex min-h-0 flex-1 flex-col px-4 pt-4 pb-2">
+          <div className="flex items-center gap-1 text-[11px] font-bold uppercase tracking-[0.08em] text-[#52525C]">
+            <span className="text-[#007FFF]">{totalCount}</span>
+            <span>CONTACTS</span>
+          </div>
+
           <div className="relative">
             <Search
               size={15}
@@ -346,7 +359,7 @@ export function AddMemberModal({
                 No users found.
               </div>
             ) : (
-              <div className="space-y-1">
+              <div className="space-y-2">
                 {visibleUsers.map((user) => {
                   const selected = selectedUserId === user.id;
                   const avatar = getAvatar(user);
@@ -358,7 +371,7 @@ export function AddMemberModal({
                       type="button"
                       onClick={() => setSelectedUserId(user.id)}
                       disabled={isSubmitting}
-                      className={`flex h-[47px] w-full items-center gap-2 rounded-[10px] border bg-white px-3 py-2 text-left transition disabled:cursor-not-allowed disabled:opacity-60 ${
+                      className={`flex w-full items-center gap-2 rounded-[10px] border bg-white px-4 py-2 text-left transition disabled:cursor-not-allowed disabled:opacity-60 ${
                         selected
                           ? "border-[#2F6FED] bg-[#F8FBFF]"
                           : "border-[#F4F4F5] hover:border-[#D9DEE6] hover:bg-[#FAFBFC]"
@@ -378,16 +391,23 @@ export function AddMemberModal({
 
                       <div className="min-w-0 flex-1">
                         <div className="flex min-w-0 items-center gap-1.5">
-                          <p className="truncate text-[13px] font-bold leading-[16px] text-[#18181B]">
+                          <p className="truncate text-[14px] font-semibold leading-[16px] text-[#18181B]">
                             {getDisplayName(user)}
                           </p>
-                          {userType && (
-                            <span className="shrink-0 rounded-[2px] bg-[#EEF2FF] px-1 py-[2px] text-[10px] font-bold leading-[10px] text-[#4F46E5]">
-                              {userType}
-                            </span>
-                          )}
+                          {userType &&
+                            (userType === "CREW" || userType === "CAST") && (
+                              <span
+                                className={`shrink-0 rounded-[2px] px-1 py-[2px] text-[10px] font-semibold leading-[10px] ${
+                                  userType === "CREW"
+                                    ? "bg-[#CBE8FC] text-[#0173EB]"
+                                    : "bg-[#ECECFA] text-[#4648D4]"
+                                }`}
+                              >
+                                {userType}
+                              </span>
+                            )}
                         </div>
-                        <p className="truncate text-[11px] leading-[16px] text-[#52525C]">
+                        <p className="truncate text-[12px] font-medium leading-[16px] text-[#52525C]">
                           {getUserMeta(user)}
                         </p>
                       </div>
@@ -413,7 +433,7 @@ export function AddMemberModal({
           </div>
         </div>
 
-        <footer className="grid shrink-0 grid-cols-[156px_1fr] gap-4 bg-white px-3 pb-3">
+        <footer className="grid shrink-0 grid-cols-[156px_1fr] gap-4 bg-white px-4 pb-2">
           <button
             type="button"
             onClick={onClose}

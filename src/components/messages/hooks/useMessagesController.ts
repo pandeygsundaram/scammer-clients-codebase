@@ -88,24 +88,16 @@ function getChatWebSocketBaseUrl() {
   return `${protocol}//${window.location.host}/ws/chat`;
 }
 
-async function buildChatWebSocketUrl(roomSlug: string) {
+async function buildChatWebSocketConnection(roomSlug: string) {
   const baseUrl = getChatWebSocketBaseUrl();
   const token = await getAuthToken();
-
   const url = new URL(`${baseUrl}/${encodeURIComponent(roomSlug)}/`);
-
-  if (token) {
-    url.searchParams.set("token", token);
-  }
 
   return {
     url: url.toString(),
+    protocols: token ? [`Bearer.${token}`] : [],
     hasToken: Boolean(token),
   };
-}
-
-function maskTokenFromUrl(url: string) {
-  return url.replace(/token=[^&]+/g, "token=***");
 }
 
 function normalizeCurrentUser(
@@ -769,7 +761,8 @@ export function useMessagesController({
 
       const connectPromise = new Promise<WebSocket | null>(async (resolve) => {
         try {
-          const { url, hasToken } = await buildChatWebSocketUrl(roomSlug);
+          const { url, protocols, hasToken } =
+            await buildChatWebSocketConnection(roomSlug);
 
           if (activeRoomSlugRef.current !== roomSlug) {
             resolve(null);
@@ -788,7 +781,7 @@ export function useMessagesController({
 
           setChatWebSocketStatus("connecting");
 
-          const socket = new WebSocket(url);
+          const socket = new WebSocket(url, protocols);
           chatSocketRef.current = socket;
 
           socket.onopen = () => {

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  ArrowLeft,
   Ban,
   Bell,
   Building2,
@@ -11,8 +12,10 @@ import {
   Check,
   Crown,
   Edit3,
+  ExternalLink,
   FileText,
   ImageIcon,
+  Link2,
   List,
   Loader2,
   LogOut,
@@ -81,14 +84,16 @@ type SharedMedia = {
   files?: unknown[];
   docs?: unknown[];
   documents?: unknown[];
+  links?: unknown[];
 };
 
 type SharedAttachment = {
   id: string;
-  type: "image" | "file";
+  type: "image" | "file" | "link";
   url: string;
   name: string;
   extension: string;
+  createdAt?: string;
 };
 
 type ContactDetails = {
@@ -218,12 +223,86 @@ function getFileExtension(value: string) {
   return extension ? extension.toUpperCase() : "FILE";
 }
 
+function getAttachmentCreatedAt(item: unknown) {
+  if (typeof item === "string") return "";
+
+  const record = asRecord(item);
+
+  return readString(record, ["created_at", "createdAt", "timestamp", "date"]);
+}
+
+function getLinkLabel(item: unknown, fallback = "Link") {
+  if (typeof item === "string") {
+    try {
+      return new URL(item).hostname.replace(/^www\./, "");
+    } catch {
+      return item;
+    }
+  }
+
+  const record = asRecord(item);
+  const label = readString(record, ["title", "name", "label", "description"]);
+
+  if (label) return label;
+
+  const url = getMediaUrl(item);
+
+  if (url) {
+    try {
+      return new URL(url).hostname.replace(/^www\./, "");
+    } catch {
+      return url;
+    }
+  }
+
+  return fallback;
+}
+
+function formatMediaMonth(value?: string) {
+  if (!value) return "Earlier";
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) return "Earlier";
+
+  const now = new Date();
+  const isThisMonth =
+    date.getMonth() === now.getMonth() &&
+    date.getFullYear() === now.getFullYear();
+
+  if (isThisMonth) return "This month";
+
+  return new Intl.DateTimeFormat("en-IN", {
+    month: "long",
+    year: date.getFullYear() === now.getFullYear() ? undefined : "numeric",
+  }).format(date);
+}
+
+function groupAttachmentsByMonth(attachments: SharedAttachment[]) {
+  return attachments.reduce(
+    (groups, attachment) => {
+      const label = formatMediaMonth(attachment.createdAt);
+
+      if (!groups[label]) {
+        groups[label] = [];
+      }
+
+      groups[label].push(attachment);
+
+      return groups;
+    },
+    {} as Record<string, SharedAttachment[]>,
+  );
+}
+
 function buildSharedAttachments({
   images,
   files,
+  links,
 }: {
   images: unknown[];
   files: unknown[];
+  links: unknown[];
 }): SharedAttachment[] {
   const imageItems = images
     .map((item, index) => {
@@ -238,6 +317,7 @@ function buildSharedAttachments({
         url,
         name,
         extension: getFileExtension(name || url),
+        createdAt: getAttachmentCreatedAt(item),
       };
     })
     .filter(Boolean) as SharedAttachment[];
@@ -255,11 +335,28 @@ function buildSharedAttachments({
         url,
         name,
         extension: getFileExtension(name || url),
+        createdAt: getAttachmentCreatedAt(item),
       };
     })
     .filter(Boolean) as SharedAttachment[];
 
-  return [...imageItems, ...fileItems];
+  const linkItems = links
+    .map((item, index) => {
+      const url = getMediaUrl(item);
+      if (!url) return null;
+
+      return {
+        id: `link-${url}-${index}`,
+        type: "link" as const,
+        url,
+        name: getLinkLabel(item, `Link ${index + 1}`),
+        extension: "LINK",
+        createdAt: getAttachmentCreatedAt(item),
+      };
+    })
+    .filter(Boolean) as SharedAttachment[];
+
+  return [...imageItems, ...fileItems, ...linkItems];
 }
 
 function getParticipantName(participant: ParticipantLike) {
@@ -372,10 +469,19 @@ export function ConversationInfoPanel({
   const [draftName, setDraftName] = useState("");
 
   const [memberSearch, setMemberSearch] = useState("");
+  const [isMembersPanelOpen, setIsMembersPanelOpen] = useState(false);
 
   const [isShowingMemberChanges, setIsShowingMemberChanges] = useState(false);
-  const [isMediaExpanded, setIsMediaExpanded] = useState(false);
+  const [isMediaPanelOpen, setIsMediaPanelOpen] = useState(false);
+  const [activeMediaTab, setActiveMediaTab] = useState<
+    "media" | "docs" | "links"
+  >("media");
+  const [isFullMediaOpen, setIsFullMediaOpen] = useState(false);
   const [openMemberMenuId, setOpenMemberMenuId] = useState<string | null>(null);
+  const [participantToRemove, setParticipantToRemove] = useState<{
+    userId: string;
+    name: string;
+  } | null>(null);
 
   const memberMenuRef = useRef<HTMLDivElement | null>(null);
   const imageInputRef = useRef<HTMLInputElement | null>(null);
@@ -405,6 +511,8 @@ export function ConversationInfoPanel({
       ? (conversation.participants as ParticipantLike[])
       : [];
   }, [conversation.participants, roomGroup?.participants]);
+
+  const visibleParticipants = useMemo(() => participants.slice(0, 7), [participants]);
 
   const filteredParticipants = useMemo(() => {
     const search = memberSearch.trim().toLowerCase();
@@ -448,16 +556,41 @@ export function ConversationInfoPanel({
     ...(Array.isArray(sharedMedia?.documents) ? sharedMedia.documents : []),
   ];
 
+  const mediaLinks = Array.isArray(sharedMedia?.links) ? sharedMedia.links : [];
+
   const sharedAttachments = buildSharedAttachments({
     images: mediaImages,
     files: mediaFiles,
+    links: mediaLinks,
   });
 
-  const visibleAttachments = isMediaExpanded
-    ? sharedAttachments
-    : sharedAttachments.slice(0, 4);
+  const mediaAttachments = sharedAttachments.filter(
+    (attachment) => attachment.type === "image",
+  );
 
-  const hasMoreAttachments = sharedAttachments.length > 4;
+  const documentAttachments = sharedAttachments.filter(
+    (attachment) => attachment.type === "file",
+  );
+
+  const linkAttachments = sharedAttachments.filter(
+    (attachment) => attachment.type === "link",
+  );
+
+  const visibleAttachments = sharedAttachments.slice(0, 4);
+
+  const activeTabAttachments =
+    activeMediaTab === "media"
+      ? mediaAttachments
+      : activeMediaTab === "docs"
+        ? documentAttachments
+        : linkAttachments;
+
+  const panelAttachments =
+    activeMediaTab === "media"
+      ? activeTabAttachments.slice(0, 20)
+      : activeTabAttachments;
+
+  const groupedActiveAttachments = groupAttachmentsByMonth(panelAttachments);
 
   const mediaCount =
     sharedAttachments.length ||
@@ -652,19 +785,28 @@ export function ConversationInfoPanel({
     event.target.value = "";
   };
 
-  const handleRemoveParticipant = async (userId: string) => {
-    const shouldRemove = window.confirm(
-      isBroadcast
-        ? "Remove this user from broadcast?"
-        : "Remove this user from group?",
-    );
+  const handleRequestRemoveParticipant = (userId: string, name: string) => {
+    setParticipantToRemove({
+      userId,
+      name: name || (isBroadcast ? "this recipient" : "this member"),
+    });
+    setOpenMemberMenuId(null);
+  };
 
-    if (!shouldRemove) return;
+  const handleCancelRemoveParticipant = () => {
+    if (isUpdatingRoom) return;
+
+    setParticipantToRemove(null);
+  };
+
+  const handleConfirmRemoveParticipant = async () => {
+    if (!participantToRemove) return;
 
     await updateGroupOrBroadcast({
-      removeParticipantIds: [userId],
+      removeParticipantIds: [participantToRemove.userId],
     });
 
+    setParticipantToRemove(null);
     setOpenMemberMenuId(null);
   };
 
@@ -903,11 +1045,7 @@ export function ConversationInfoPanel({
         <div className="border-b border-[#E5E7EB] px-5 py-4">
           <button
             type="button"
-            onClick={() => {
-              if (hasMoreAttachments) {
-                setIsMediaExpanded((current) => !current);
-              }
-            }}
+            onClick={() => setIsMediaPanelOpen(true)}
             className="flex w-full items-center justify-between text-left"
           >
             <span className="flex items-center gap-3 text-[16px] font-medium text-[#0A0A0A]">
@@ -915,31 +1053,17 @@ export function ConversationInfoPanel({
               Media, links and docs
             </span>
 
-            <span className="flex items-center gap-1 text-[16px] font-medium text-[#00000099]">
+            <span className="text-[16px] font-medium text-[#00000099]">
               {mediaCount}
-              {hasMoreAttachments &&
-                (isMediaExpanded ? (
-                  <ChevronUp size={16} />
-                ) : (
-                  <ChevronDown size={16} />
-                ))}
             </span>
           </button>
 
-          <div
-            className={`mt-4 grid grid-cols-4 gap-2 ${
-              isMediaExpanded
-                ? "max-h-[284px] overflow-y-auto pr-1"
-                : "overflow-hidden"
-            }`}
-          >
+          <div className="mt-4 grid grid-cols-4 gap-2">
             {visibleAttachments.map((attachment) => (
               <button
                 key={attachment.id}
                 type="button"
-                onClick={() =>
-                  window.open(attachment.url, "_blank", "noopener,noreferrer")
-                }
+                onClick={() => setIsMediaPanelOpen(true)}
                 className="group relative aspect-square overflow-hidden rounded-[8px] bg-[#F4F4F5] text-left transition hover:opacity-90"
                 title={attachment.name}
               >
@@ -949,12 +1073,16 @@ export function ConversationInfoPanel({
                     alt={attachment.name || "Shared media"}
                     className="h-full w-full object-cover"
                   />
-                ) : (
+                ) : attachment.type === "file" ? (
                   <div className="flex h-full w-full flex-col items-center justify-center gap-1 border border-[#E5E7EB] bg-[#FAFAFA] px-1 text-center">
                     <FileText size={22} className="text-[#52525C]" />
                     <span className="max-w-full truncate text-[9px] font-semibold uppercase text-[#71717A]">
                       {attachment.extension}
                     </span>
+                  </div>
+                ) : (
+                  <div className="flex h-full w-full flex-col items-center justify-center gap-1 border border-[#E5E7EB] bg-[#FAFAFA] px-1 text-center">
+                    <Link2 size={22} className="text-[#52525C]" />
                     <span className="line-clamp-2 max-w-full break-all text-[9px] font-medium leading-[11px] text-[#18181B]">
                       {attachment.name}
                     </span>
@@ -971,36 +1099,27 @@ export function ConversationInfoPanel({
                 />
               ))}
           </div>
-
-          {hasMoreAttachments && (
-            <button
-              type="button"
-              onClick={() => setIsMediaExpanded((current) => !current)}
-              className="mt-3 text-[12px] font-semibold text-[#007FFF]"
-            >
-              {isMediaExpanded
-                ? "Show less"
-                : `View all ${sharedAttachments.length}`}
-            </button>
-          )}
         </div>
 
 {isGroupOrBroadcast && (
           <div className="border-b border-[#E5E7EB] px-5 py-4">
             <div className="mb-3 flex items-center justify-between gap-3">
               <p className="text-[11px] font-semibold uppercase tracking-wide text-[#0F83FF]">
-                {participants.length} Members
+                {participants.length} {isBroadcast ? "Recipients" : "Members"}
               </p>
 
-              <div className="flex h-8 w-[150px] items-center gap-1.5 rounded-[8px] border border-[#E5E7EB] bg-[#F8FAFC] px-2">
-                <Search size={13} className="shrink-0 text-[#71717A]" />
-                <input
-                  value={memberSearch}
-                  onChange={(event) => setMemberSearch(event.target.value)}
-                  placeholder="Search Member..."
-                  className="min-w-0 flex-1 bg-transparent text-[11px] text-[#18181B] outline-none placeholder:text-[#A1A1AA]"
-                />
-              </div>
+              {participants.length > 7 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMemberSearch("");
+                    setIsMembersPanelOpen(true);
+                  }}
+                  className="text-[12px] font-semibold text-[#0F83FF] transition hover:text-[#006FD6]"
+                >
+                  View all ({participants.length - 7} more)
+                </button>
+              )}
             </div>
 
             {canManageRoom && (
@@ -1031,7 +1150,7 @@ export function ConversationInfoPanel({
             )}
 
             <div className="space-y-2">
-              {filteredParticipants.map((participant) => {
+              {visibleParticipants.map((participant) => {
                 const memberId = getParticipantId(participant);
                 const memberName = getParticipantName(participant);
                 const role = getParticipantRole(participant);
@@ -1123,7 +1242,7 @@ export function ConversationInfoPanel({
 
                         <button
                           type="button"
-                          onClick={() => void handleRemoveParticipant(memberId)}
+                          onClick={() => handleRequestRemoveParticipant(memberId, memberName)}
                           className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-[12px] font-medium text-[#DC2626] hover:bg-[#FEF2F2]"
                         >
                           <UserMinus size={15} />
@@ -1137,52 +1256,29 @@ export function ConversationInfoPanel({
                 );
               })}
             </div>
-            {filteredParticipants.length === 0 && (
+
+            {participants.length === 0 && (
               <p className="rounded-[10px] bg-[#F8FAFC] px-3 py-4 text-center text-[12px] text-[#71717A]">
                 No members found.
               </p>
             )}
 
-            {/* {pastParticipants.length > 0 && (
-              <div className="pt-4">
-                <button
-                  type="button"
-                  onClick={() =>
-                    setIsShowingMemberChanges((current) => !current)
-                  }
-                  className="flex w-full items-center gap-3 rounded-[10px] px-1 py-2.5 text-left text-[13px] font-medium text-[#18181B] transition hover:bg-[#F8FAFC]"
-                >
-                  <List size={17} className="text-[#52525C]" />
-                  View member changes
-                </button>
-
-                {isShowingMemberChanges && (
-                  <div className="pt-2 space-y-2 rounded-[12px] bg-[#F8FAFC] p-3">
-                    {pastParticipants.map((participant) => (
-                      <div
-                        key={participant.id}
-                        className="text-[11px] leading-4 text-[#52525C]"
-                      >
-                        <span className="font-semibold text-[#18181B]">
-                          {participant.user_name}
-                        </span>{" "}
-                        {participant.reason}
-                        {participant.removed_by_name
-                          ? ` by ${participant.removed_by_name}`
-                          : ""}
-                        {participant.created_at
-                          ? ` • ${formatCreatedAt(participant.created_at)}`
-                          : ""}
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )} */}
+            {participants.length > 7 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMemberSearch("");
+                  setIsMembersPanelOpen(true);
+                }}
+                className="mt-3 flex w-full items-center justify-center rounded-[10px] px-3 py-2.5 text-[13px] font-semibold text-[#0F83FF] transition hover:bg-[#F8FAFC]"
+              >
+                View all ({participants.length - 7} more)
+              </button>
+            )}
           </div>
         )}
         <div className="border-b border-[#E5E7EB] px-5 py-2 ">
-          <div className="">
+          
             <button
               type="button"
               onClick={() => void handleAction("mute")}
@@ -1239,7 +1335,7 @@ export function ConversationInfoPanel({
               />
               Pin messages
             </button>
-          </div>
+          
         </div>
 
         
@@ -1300,6 +1396,442 @@ export function ConversationInfoPanel({
         </div>
         
       </div>
+
+      {isMembersPanelOpen && (
+        <div className="fixed inset-0 z-[95] flex items-start justify-center bg-black/35 px-3 py-4 md:items-center md:px-6">
+          <div className="flex h-[min(760px,calc(100vh-32px))] w-full max-w-[480px] flex-col overflow-hidden rounded-[18px] bg-white shadow-[0px_24px_70px_rgba(15,23,42,0.28)]">
+            <div className="flex h-[58px] shrink-0 items-center gap-3 border-b border-[#E5E7EB] px-4">
+              <button
+                type="button"
+                onClick={() => setIsMembersPanelOpen(false)}
+                className="flex h-9 w-9 items-center justify-center rounded-full text-[#18181B] transition hover:bg-[#F4F4F5]"
+                aria-label="Close members"
+              >
+                <X size={22} />
+              </button>
+
+              <div className="min-w-0 flex-1">
+                <h3 className="truncate text-[17px] font-semibold text-[#18181B]">
+                  {isBroadcast ? "Broadcast recipients" : "Group members"}
+                </h3>
+                <p className="text-[12px] text-[#71717A]">
+                  {participants.length} {isBroadcast ? "recipients" : "members"}
+                </p>
+              </div>
+            </div>
+
+            <div className="shrink-0 border-b border-[#E5E7EB] px-4 py-3">
+              <div className="flex h-10 items-center gap-2 rounded-[999px] bg-[#F4F4F5] px-3">
+                <Search size={16} className="shrink-0 text-[#71717A]" />
+                <input
+                  value={memberSearch}
+                  onChange={(event) => setMemberSearch(event.target.value)}
+                  placeholder="Search members"
+                  className="min-w-0 flex-1 bg-transparent text-[13px] text-[#18181B] outline-none placeholder:text-[#A1A1AA]"
+                  autoFocus
+                />
+              </div>
+            </div>
+
+            <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
+              {canManageRoom && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsMembersPanelOpen(false);
+                    void handleAction("add-member");
+                  }}
+                  className="mb-3 flex w-full items-center gap-3 rounded-[12px] px-2 py-2.5 text-left transition hover:bg-[#F8FAFC]"
+                >
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#F3E8FF] text-[#7008E7]">
+                    <UserPlus size={18} />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[13px] font-semibold text-[#18181B]">
+                      Add member
+                    </span>
+                    <span className="block text-[11px] text-[#71717A]">
+                      Search for new talents
+                    </span>
+                  </span>
+                </button>
+              )}
+
+              <div className="space-y-1">
+                {filteredParticipants.map((participant) => {
+                  const memberId = getParticipantId(participant);
+                  const memberName = getParticipantName(participant);
+                  const role = getParticipantRole(participant);
+                  const isAdmin = Boolean(
+                    participant.is_admin || participant.is_group_admin,
+                  );
+
+                  return (
+                    <div
+                      key={memberId}
+                      className="relative flex items-center gap-3 rounded-[12px] px-2 py-2.5 transition hover:bg-[#F8FAFC]"
+                    >
+                      {participant.image ? (
+                        <img
+                          src={participant.image}
+                          alt={memberName}
+                          className="h-11 w-11 shrink-0 rounded-full object-cover"
+                        />
+                      ) : (
+                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#F4F4F5] text-[12px] font-semibold text-[#52525C]">
+                          {getInitials(memberName)}
+                        </div>
+                      )}
+
+                      <div className="min-w-0 flex-1">
+                        <div className="flex min-w-0 items-center gap-2">
+                          <p className="truncate text-[14px] font-semibold text-[#18181B]">
+                            {memberName}
+                          </p>
+
+                          {isAdmin && (
+                            <span
+                              className={`shrink-0 rounded-[4px] px-1.5 py-0.5 text-[10px] font-bold uppercase ${
+                                isBroadcast
+                                  ? "bg-[#FFF7ED] text-[#EA580C]"
+                                  : "bg-[#F0FDF4] text-[#16A34A]"
+                              }`}
+                            >
+                              {isBroadcast ? "Broadcast Admin" : "Group Admin"}
+                            </span>
+                          )}
+                        </div>
+
+                        <p className="truncate text-[12px] text-[#71717A]">
+                          {role || participant.username || participant.user_name || "Member"}
+                        </p>
+                      </div>
+
+                      {canManageRoom && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setOpenMemberMenuId((current) =>
+                              current === memberId ? null : memberId,
+                            )
+                          }
+                          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#52525C] transition hover:bg-[#F4F4F5] hover:text-[#18181B]"
+                        >
+                          <MoreVertical size={17} />
+                        </button>
+                      )}
+
+                      {openMemberMenuId === memberId && canManageRoom && (
+                        <div
+                          ref={memberMenuRef}
+                          className="absolute right-2 top-12 z-50 w-[205px] overflow-hidden rounded-[14px] border border-[#E5E7EB] bg-white py-2 shadow-[0px_12px_28px_rgba(15,23,42,0.16)]"
+                        >
+                          <button
+                            type="button"
+                            onClick={() =>
+                              void handleMemberAdminAction(
+                                memberId,
+                                isAdmin ? "remove_admin" : "make_admin",
+                              )
+                            }
+                            className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-[12px] font-medium text-[#52525C] hover:bg-[#F8FAFC]"
+                          >
+                            <UserRoundCog size={15} className="text-[#52525C]" />
+                            {isAdmin ? "Remove Admin" : "Make Admin"}
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => handleRequestRemoveParticipant(memberId, memberName)}
+                            className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-[12px] font-medium text-[#DC2626] hover:bg-[#FEF2F2]"
+                          >
+                            <UserMinus size={15} />
+                            {isBroadcast
+                              ? "Remove from Broadcast"
+                              : "Remove from Group"}
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              {filteredParticipants.length === 0 && (
+                <p className="rounded-[10px] bg-[#F8FAFC] px-3 py-4 text-center text-[12px] text-[#71717A]">
+                  No members found.
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {isMediaPanelOpen && (
+        <div className="absolute inset-0 z-30 flex flex-col bg-white">
+          <div className="flex h-[56px] shrink-0 items-center gap-3 border-b border-[#E5E7EB] px-4">
+            <button
+              type="button"
+              onClick={() => setIsMediaPanelOpen(false)}
+              className="flex h-9 w-9 items-center justify-center rounded-full text-[#18181B] transition hover:bg-[#F4F4F5]"
+              aria-label="Back"
+            >
+              <ArrowLeft size={22} />
+            </button>
+
+            <h3 className="text-[17px] font-semibold text-[#18181B]">
+              Media, links and docs
+            </h3>
+          </div>
+
+          <div className="grid h-[52px] shrink-0 grid-cols-3 border-b border-[#E5E7EB]">
+            {[
+              { key: "media", label: "Media", count: mediaAttachments.length },
+              { key: "docs", label: "Docs", count: documentAttachments.length },
+              { key: "links", label: "Links", count: linkAttachments.length },
+            ].map((tab) => (
+              <button
+                key={tab.key}
+                type="button"
+                onClick={() =>
+                  setActiveMediaTab(tab.key as "media" | "docs" | "links")
+                }
+                className={`relative text-[14px] font-medium transition ${
+                  activeMediaTab === tab.key
+                    ? "text-[#007FFF]"
+                    : "text-[#71717A] hover:text-[#18181B]"
+                }`}
+              >
+                {tab.label}
+                {tab.count > 0 ? ` ${tab.count}` : ""}
+
+                {activeMediaTab === tab.key && (
+                  <span className="absolute bottom-0 left-0 h-[2px] w-full rounded-full bg-[#007FFF]" />
+                )}
+              </button>
+            ))}
+          </div>
+
+          <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+            {panelAttachments.length > 0 ? (
+              <div className="space-y-6">
+                {Object.entries(groupedActiveAttachments).map(
+                  ([monthLabel, attachments]) => (
+                    <div key={monthLabel}>
+                      <p className="mb-3 text-[12px] font-semibold uppercase tracking-wide text-[#52525C]">
+                        {monthLabel}
+                      </p>
+
+                      {activeMediaTab === "media" ? (
+                        <div className="grid grid-cols-3 gap-2">
+                          {attachments.map((attachment) => (
+                            <button
+                              key={attachment.id}
+                              type="button"
+                              onClick={() =>
+                                window.open(
+                                  attachment.url,
+                                  "_blank",
+                                  "noopener,noreferrer",
+                                )
+                              }
+                              className="aspect-square overflow-hidden rounded-[8px] bg-[#F4F4F5] transition hover:opacity-90"
+                            >
+                              <img
+                                src={attachment.url}
+                                alt={attachment.name || "Shared media"}
+                                className="h-full w-full object-cover"
+                              />
+                            </button>
+                          ))}
+                        </div>
+                      ) : (
+                        <div className="space-y-2">
+                          {attachments.map((attachment) => (
+                            <button
+                              key={attachment.id}
+                              type="button"
+                              onClick={() =>
+                                window.open(
+                                  attachment.url,
+                                  "_blank",
+                                  "noopener,noreferrer",
+                                )
+                              }
+                              className="flex w-full items-center gap-3 rounded-[12px] border border-[#E5E7EB] bg-white px-3 py-3 text-left transition hover:bg-[#F8FAFC]"
+                            >
+                              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-[#F4F4F5] text-[#52525C]">
+                                {attachment.type === "link" ? (
+                                  <Link2 size={18} />
+                                ) : (
+                                  <FileText size={18} />
+                                )}
+                              </span>
+
+                              <span className="min-w-0 flex-1">
+                                <span className="block truncate text-[13px] font-semibold text-[#18181B]">
+                                  {attachment.name}
+                                </span>
+                                <span className="block truncate text-[11px] text-[#71717A]">
+                                  {attachment.url}
+                                </span>
+                              </span>
+
+                              <ExternalLink
+                                size={15}
+                                className="shrink-0 text-[#71717A]"
+                              />
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  ),
+                )}
+              </div>
+            ) : (
+              <div className="flex h-full items-center justify-center text-center">
+                <p className="text-[13px] text-[#71717A]">
+                  No {activeMediaTab === "media"
+                    ? "media"
+                    : activeMediaTab === "docs"
+                      ? "documents"
+                      : "links"} found.
+                </p>
+              </div>
+            )}
+          </div>
+
+          {activeMediaTab === "media" && mediaAttachments.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setIsFullMediaOpen(true)}
+              className="flex h-[52px] shrink-0 items-center justify-center gap-2 border-t border-[#E5E7EB] bg-white text-[14px] font-semibold text-[#007FFF] transition hover:bg-[#F8FAFC]"
+            >
+              <ImageIcon size={17} />
+              View all media from this chat
+            </button>
+          )}
+        </div>
+      )}
+
+      {participantToRemove && (
+        <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/35 px-4">
+          <div className="w-full max-w-[390px] rounded-[10px] bg-white p-5 shadow-[0_18px_45px_rgba(15,23,42,0.22)]">
+            <div className="flex items-start gap-4">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#FFF1F2] text-[#FF4D5E]">
+                <Trash2 size={18} />
+              </span>
+
+              <div className="min-w-0 flex-1">
+                <div className="flex items-start justify-between gap-3">
+                  <h3 className="text-[18px] font-semibold leading-[24px] text-[#111827]">
+                    {isBroadcast ? "Remove recipient" : "Remove member"}
+                  </h3>
+
+                  <button
+                    type="button"
+                    onClick={handleCancelRemoveParticipant}
+                    disabled={isUpdatingRoom}
+                    className="-mr-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[#6B7280] transition hover:bg-[#F3F4F6] hover:text-[#111827] disabled:cursor-not-allowed disabled:opacity-60"
+                    aria-label="Close remove member dialog"
+                  >
+                    <X size={16} />
+                  </button>
+                </div>
+
+                <p className="mt-1 text-[13px] leading-[19px] text-[#6B7280]">
+                  Are you sure you want to remove
+                  <span className="font-semibold text-[#374151]">
+                    {` ${participantToRemove.name} `}
+                  </span>
+                  from this {isBroadcast ? "broadcast" : "group"}?
+                  {isBroadcast
+                    ? " They will stop receiving future broadcast messages."
+                    : " They will no longer be able to send or receive messages in this group."}
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-7 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={handleCancelRemoveParticipant}
+                disabled={isUpdatingRoom}
+                className="rounded-[10px] border border-[#E5E7EB] bg-white px-4 py-2 text-[13px] font-medium text-[#111827] shadow-sm transition hover:bg-[#F9FAFB] disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                Cancel
+              </button>
+
+              <button
+                type="button"
+                onClick={() => void handleConfirmRemoveParticipant()}
+                disabled={isUpdatingRoom}
+                className="inline-flex items-center gap-2 rounded-[10px] bg-[#FF8A98] px-4 py-2 text-[13px] font-semibold text-white shadow-sm transition hover:bg-[#FF6F80] disabled:cursor-not-allowed disabled:opacity-70"
+              >
+                {isUpdatingRoom ? (
+                  <Loader2 size={15} className="animate-spin" />
+                ) : (
+                  <Trash2 size={15} />
+                )}
+                {isUpdatingRoom
+                  ? "Removing..."
+                  : isBroadcast
+                    ? "Remove Recipient"
+                    : "Remove Member"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {isFullMediaOpen && (
+        <div className="fixed inset-0 z-[100] flex flex-col bg-white">
+          <div className="flex h-[58px] shrink-0 items-center gap-3 border-b border-[#E5E7EB] px-4">
+            <button
+              type="button"
+              onClick={() => setIsFullMediaOpen(false)}
+              className="flex h-9 w-9 items-center justify-center rounded-full text-[#18181B] transition hover:bg-[#F4F4F5]"
+              aria-label="Close media"
+            >
+              <X size={22} />
+            </button>
+
+            <h3 className="text-[17px] font-semibold text-[#18181B]">
+              All media
+            </h3>
+
+            <span className="ml-auto text-[13px] font-medium text-[#71717A]">
+              {mediaAttachments.length}
+            </span>
+          </div>
+
+          <div className="min-h-0 flex-1 overflow-y-auto p-4">
+            <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6">
+              {mediaAttachments.map((attachment) => (
+                <button
+                  key={attachment.id}
+                  type="button"
+                  onClick={() =>
+                    window.open(
+                      attachment.url,
+                      "_blank",
+                      "noopener,noreferrer",
+                    )
+                  }
+                  className="aspect-square overflow-hidden rounded-[10px] bg-[#F4F4F5] transition hover:opacity-90"
+                >
+                  <img
+                    src={attachment.url}
+                    alt={attachment.name || "Shared media"}
+                    className="h-full w-full object-cover"
+                  />
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
