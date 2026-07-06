@@ -1021,8 +1021,6 @@ export function ConversationInfoPanel({
           },
         );
 
-        console.log("Message search response:", response);
-        console.log("Message search data:", response?.data);
 
         const data = unwrapApiResponse<{
           count?: number;
@@ -2210,8 +2208,7 @@ export function ConversationInfoPanel({
                       key={result.id}
                       type="button"
                       onClick={() => {
-                        console.log("Clicked message search result:", result);
-                      }}
+                        }}
                       className="flex w-full gap-3 px-6 py-3 text-left transition hover:bg-[#F5F6F6]"
                     >
                       <div className="flex h-8 w-8 shrink-0 items-center justify-center text-[#111B21]">
