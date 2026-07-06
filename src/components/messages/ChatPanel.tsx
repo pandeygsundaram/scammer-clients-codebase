@@ -26,6 +26,7 @@ type ChatPanelProps = {
   showBackButton?: boolean;
   onBack?: () => void;
   isInfoPanelOpen?: boolean;
+   infoPanelRefreshKey?: number;
   onCloseInfoPanel?: () => void;
   onMenuAction?: (
     action: ConversationMenuAction,
@@ -105,6 +106,7 @@ export function ChatPanel({
   showBackButton = false,
   onBack,
   isInfoPanelOpen = false,
+   infoPanelRefreshKey = 0,
   onCloseInfoPanel,
   onMenuAction,
   onRoomMemberAction,
@@ -396,6 +398,7 @@ export function ChatPanel({
               onClose={onCloseInfoPanel}
               onMenuAction={onMenuAction}
               onRoomMemberAction={onRoomMemberAction}
+                refreshKey={infoPanelRefreshKey}
             />
           )}
         </div>
