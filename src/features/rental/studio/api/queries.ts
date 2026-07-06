@@ -11,6 +11,7 @@ import {
   getCities,
   addStudio,
   deleteStudio,
+  deleteRentalLayout,
   getServicesField,
   updateStudio,
   getViewBookings,
@@ -69,6 +70,23 @@ export const useDeleteStudio = () => {
   return useMutation({
     mutationFn: (id: string) => deleteStudio(id),
 
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["studios-agency"] });
+    },
+  });
+};
+
+export const useDeleteRentalLayout = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      rentalDetailsId,
+      layoutId,
+    }: {
+      rentalDetailsId: string;
+      layoutId: string;
+    }) => deleteRentalLayout(rentalDetailsId, layoutId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["studios-agency"] });
     },

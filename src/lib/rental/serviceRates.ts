@@ -95,6 +95,9 @@ export function normalizeFormServiceKey(code?: string): string | undefined {
     mix_mastering: "mix_mastering",
     di: "di_colourist",
     di_colourist: "di_colourist",
+    di_colorist: "di_colourist",
+    di_color: "di_colourist",
+    colorist: "di_colourist",
     vfx: "full_suite_video",
     full_suite_video: "full_suite_video",
     full_suite: "full_suite",
@@ -102,6 +105,17 @@ export function normalizeFormServiceKey(code?: string): string | undefined {
     song_recording: "song_recording",
   };
   return map[normalized] || normalized;
+}
+
+/** Whether a service key represents a full-suite bundle (audio, video, or VFX). */
+export function isFullSuiteServiceType(code?: string): boolean {
+  if (!code) return false;
+  const normalized = (normalizeFormServiceKey(code) || code).toLowerCase();
+  return (
+    normalized === "full_suite" ||
+    normalized === "full_suite_video" ||
+    normalized === "fullpipeline"
+  );
 }
 
 export function isEmptyServiceRateShell(serviceRate: any): boolean {
@@ -126,7 +140,14 @@ export function isPackageOnlyServiceRate(serviceRate: any): boolean {
 /** Resolve a service code when the API returns service: null on service_rates. */
 export function resolveServiceRateCode(serviceRate: any): string | undefined {
   if (serviceRate?.service?.code) {
-    return normalizeFormServiceKey(serviceRate.service.code);
+    const normalized = normalizeFormServiceKey(serviceRate.service.code);
+
+    // Mis-assigned package-only rows are sometimes saved under the editing service id.
+    if (normalized === "editing" && isPackageOnlyServiceRate(serviceRate)) {
+      return "di_colourist";
+    }
+
+    return normalized;
   }
 
   if (serviceRate?.variant?.length > 0) {
@@ -308,14 +329,20 @@ export function findServiceRate(
 /** Map studio subtype labels (from rental_item.services) to form service keys. */
 export function studioServiceLabelToFormKey(label: string): string | undefined {
   const lower = label.toLowerCase().trim();
-  if (/edit/.test(lower)) return "editing";
-  if (/di|colourist|color|colour|grading/.test(lower)) return "di_colourist";
+  if (/di|colourist|colorist|color grading|colour grading/.test(lower)) {
+    return "di_colourist";
+  }
+  if (/^editing$|\bediting\b|offline edit/.test(lower)) return "editing";
   if (/full.*suite|full suite studio/.test(lower)) return "full_suite_video";
   if (/voice|dialogue|dubbing/.test(lower)) return "voice_dialogue";
   if (/sound design|sfx/.test(lower)) return "sound_design";
   if (/mix|master/.test(lower)) return "mix_mastering";
   if (/full suite/.test(lower)) return "full_suite";
   return normalizeFormServiceKey(lower.replace(/\s+/g, "_"));
+}
+
+export function isVideoStudioAssets(assetsDetails: any): boolean {
+  return assetsDetails?.rental_item?.category?.code === "video_studio";
 }
 
 export function getEnabledStudioServiceLabels(assetsDetails: any): string[] {

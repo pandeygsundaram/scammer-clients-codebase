@@ -1,5 +1,11 @@
 import { cn } from "@/lib/utils";
 
+function parsePositivePrice(price: unknown): number {
+  const parsed =
+    typeof price === "number" ? price : parseFloat(String(price ?? "0"));
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+}
+
 export function BundleOption({
   label,
   sub,
@@ -7,6 +13,9 @@ export function BundleOption({
   checked,
   onCheckedChange,
 }: any) {
+  const numericPrice = parsePositivePrice(price);
+  if (numericPrice <= 0) return null;
+
   return (
     <div
       className={cn(
@@ -34,7 +43,7 @@ export function BundleOption({
           </span>
         </div>
         <span className="text-lg font-bold text-zinc-900 whitespace-nowrap">
-          ₹{price?.toLocaleString()}
+          ₹{numericPrice.toLocaleString()}
         </span>
       </div>
     </div>

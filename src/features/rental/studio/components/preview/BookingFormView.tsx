@@ -23,22 +23,25 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { RateOptionsTiles } from "@/features/budget/rental/components/RateOptionsTiles";
+import { DeliverablesMasteringList } from "@/features/budget/rental/components/DeliverablesMasteringList";
 import { calculateCommercials } from "@/features/budget/rental/utils";
-import { findServiceRate, resolveDefaultBillingMode as resolveServiceBillingMode } from "@/lib/rental/serviceRates";
+import { resolveBundleDiscountPercent } from "@/features/rental/studio/utils/deliverablePricing";
+import { findServiceRate, resolveDefaultBillingMode as resolveServiceBillingMode, normalizeFormServiceKey } from "@/lib/rental/serviceRates";
+import { getServiceOptionsForFields, resolveServiceByFormKey } from "../../utils/addStudio";
+import { getAvailableFullSuiteMixOptions } from "@/lib/rental/fullSuiteBundle";
 import {
   buildMixBillingMode,
   filterMixVariantDisplayRates,
   findMixVariantEntry,
   getVariantRateEntries,
-  MIX_FORMAT_ID_TO_VARIANT_CODE,
   parseMixBillingMode,
   resolveServiceDeliverables,
-  resolveVariantCode,
 } from "@/lib/rental/mixMastering";
 
 type BookingFormViewProps = {
   services: Record<string, ServicePricing>;
   studioType: StudioType;
+  serviceFields?: unknown;
 };
 
 const SERVICE_ICONS: Record<string, typeof Mic2> = {
@@ -54,6 +57,7 @@ const SERVICE_ICONS: Record<string, typeof Mic2> = {
 export const BookingFormView = ({
   services,
   studioType,
+  serviceFields,
 }: BookingFormViewProps) => {
   const isAudio = studioType === "Audio";
   const isPost = studioType === "Video";
@@ -75,11 +79,21 @@ export const BookingFormView = ({
     [previewRates],
   );
 
-  const enabledServices = useMemo(
-    () =>
-      serviceConfig[studioType].filter((entry) => services[entry.key]?.enabled),
-    [services, studioType],
-  );
+  const enabledServices = useMemo(() => {
+    const fromApi = getServiceOptionsForFields(serviceFields, studioType)
+      .filter((item) => resolveServiceByFormKey(services, item.formKey)?.enabled)
+      .map((item) => ({
+        key: item.formKey,
+        label: item.label,
+        description: item.description,
+      }));
+
+    if (fromApi.length > 0) return fromApi;
+
+    return serviceConfig[studioType].filter(
+      (entry) => resolveServiceByFormKey(services, entry.key)?.enabled,
+    );
+  }, [serviceFields, services, studioType]);
 
   const [serviceType, setServiceType] = useState("");
   const [billingMode, setBillingMode] = useState("");
@@ -105,9 +119,7 @@ export const BookingFormView = ({
     comp: true,
     advanced: true,
   });
-  const [fullSuiteMixType, setFullSuiteMixType] = useState<
-    "5.1" | "7.1" | "atmos"
-  >("5.1");
+  const [fullSuiteMixType, setFullSuiteMixType] = useState<string>("5.1");
   const [applyTDS, setApplyTDS] = useState(false);
 
   const selectedServiceRate = useMemo(
@@ -328,33 +340,24 @@ export const BookingFormView = ({
     }
   }, [billingMode, serviceType, activeRate]);
 
-  const availableMixTypes = useMemo((): Array<"5.1" | "7.1" | "atmos"> => {
-    const mixingService = findServiceRate(previewRates, "mix_mastering");
-    if (!mixingService?.variant?.length) {
-      return ["5.1", "7.1", "atmos"];
-    }
-
-    return (["5.1", "7.1", "atmos"] as const).filter((mixType) => {
-      const variantCode = MIX_FORMAT_ID_TO_VARIANT_CODE[mixType];
-      return mixingService.variant.some(
-        (entry: { variant?: { code?: string }; code?: string }) =>
-          resolveVariantCode(entry) === variantCode,
-      );
-    });
-  }, [previewRates]);
+  const availableMixOptions = useMemo(
+    () => getAvailableFullSuiteMixOptions(previewRates),
+    [previewRates],
+  );
 
   useEffect(() => {
+    if (serviceType !== "full_suite") return;
     if (
-      availableMixTypes.length > 0 &&
-      !availableMixTypes.includes(fullSuiteMixType)
+      availableMixOptions.length > 0 &&
+      !availableMixOptions.some((option) => option.id === fullSuiteMixType)
     ) {
-      setFullSuiteMixType(availableMixTypes[0]);
+      setFullSuiteMixType(availableMixOptions[0].id);
     }
-  }, [availableMixTypes, fullSuiteMixType]);
+  }, [availableMixOptions, fullSuiteMixType, serviceType]);
 
   const deliverables = useMemo(
-    () => resolveServiceDeliverables(selectedServiceRate, serviceType),
-    [selectedServiceRate, serviceType],
+    () => resolveServiceDeliverables(selectedServiceRate, serviceType, billingMode),
+    [selectedServiceRate, serviceType, billingMode],
   );
 
   if (enabledServices.length === 0) {
@@ -454,92 +457,52 @@ export const BookingFormView = ({
         />
       )}
 
-      {deliverables.length > 0 && (
-        <div className="space-y-2">
-          <div className="flex justify-between items-center">
-            <Label className="text-[10px] text-zinc-900 uppercase tracking-[0.12em] font-semibold">
-              Deliverables &amp; Mastering
-            </Label>
-            {financials.applyDiscount && (
-              <Badge
-                variant="secondary"
-                className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100 text-[9px] border-none px-1.5 h-4 font-bold"
-              >
-                {financials.isFullSuite ? "50%" : "30%"} BUNDLE SAVE
-              </Badge>
-            )}
-          </div>
-          <div className="space-y-1.5">
-            {deliverables.map((deliv: any) => {
-              const key = deliv.id || deliv.name;
-              const isSelected = outputFormats.includes(key);
-              const originalPrice = parseFloat(deliv.price || "0");
-              const discountedPrice = financials.applyDiscount
-                ? Math.ceil(
-                    originalPrice * (financials.isFullSuite ? 0.5 : 0.7),
-                  )
-                : originalPrice;
-
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => {
-                    if (isSelected) {
-                      setOutputFormats(outputFormats.filter((item) => item !== key));
-                    } else {
-                      setOutputFormats([...outputFormats, key]);
-                    }
-                  }}
-                  className={cn(
-                    "w-full flex items-center gap-2.5 rounded-lg border px-3 py-2 text-left transition-all",
-                    isSelected
-                      ? "border-zinc-900 bg-white shadow-sm"
-                      : "border-zinc-100 bg-zinc-50/50 hover:border-zinc-200",
-                  )}
-                >
-                  <div
-                    className={cn(
-                      "h-4 w-4 rounded-full border-2 shrink-0 flex items-center justify-center",
-                      isSelected
-                        ? "border-zinc-900 bg-zinc-900"
-                        : "border-zinc-300",
-                    )}
-                  >
-                    {isSelected && (
-                      <Check className="h-2.5 w-2.5 text-white" strokeWidth={3} />
-                    )}
-                  </div>
-                      <div className="flex-1 min-w-0">
-                    <p className="text-[10px] font-semibold text-zinc-800 uppercase tracking-wide truncate">
-                      {deliv.name}
-                        </p>
-                    {deliv.description && (
-                        <p className="text-[9px] text-zinc-400 truncate">
-                        {deliv.description}
-                      </p>
-                    )}
-                  </div>
-                  {originalPrice > 0 && (
-                    <span className="text-[12px] font-semibold text-zinc-700 shrink-0">
-                      {financials.applyDiscount && isSelected ? (
-                        <>
-                          <span className="text-[10px] text-zinc-400 line-through mr-1">
-                            +₹{originalPrice.toLocaleString()}
-                          </span>
-                          +₹{discountedPrice.toLocaleString()}
-                        </>
-                      ) : (
-                        <>+₹{originalPrice.toLocaleString()}</>
-                      )}
-                      </span>
-                    )}
-                </button>
+      {deliverables.length > 0 && (() => {
+        let discountPercent = 0;
+        if (financials.isFullSuite) {
+          discountPercent = resolveBundleDiscountPercent(
+            selectedServiceRate?.bundle_discount,
+            0,
+          );
+        } else {
+          let percent: unknown;
+          if (serviceType === "mix_mastering") {
+            const mixBilling = parseMixBillingMode(billingMode);
+            if (mixBilling?.variantCode) {
+              const variantEntry = findMixVariantEntry(
+                selectedServiceRate,
+                mixBilling.variantCode,
               );
-            })}
-                  </div>
-                </div>
-              )}
+              percent = variantEntry?.bundle_discount;
+            }
+          }
+          if (percent === undefined) {
+            percent = selectedServiceRate?.bundle_discount;
+          }
+          discountPercent = resolveBundleDiscountPercent(percent, 0);
+        }
+
+        return (
+          <DeliverablesMasteringList
+            deliverables={deliverables.map((deliv: { id?: string; name: string; description?: string; price?: string }) => ({
+              key: deliv.id || deliv.name,
+              name: deliv.name,
+              description: deliv.description,
+              price: parseFloat(deliv.price || "0"),
+            }))}
+            selectedKeys={outputFormats}
+            onToggle={(key) => {
+              if (outputFormats.includes(key)) {
+                setOutputFormats(outputFormats.filter((item) => item !== key));
+              } else {
+                setOutputFormats([...outputFormats, key]);
+              }
+            }}
+            applyDiscount={financials.applyDiscount}
+            discountPercent={discountPercent}
+          />
+        );
+      })()}
 
       {serviceType && (
         <>
@@ -587,7 +550,7 @@ export const BookingFormView = ({
                   id="preview-tds"
                   checked={applyTDS}
                   onCheckedChange={setApplyTDS}
-                  className="scale-75 origin-left"
+                  className="scale-75 origin-left bg-[#CCCED4]"
                 />
                           </div>
               {applyTDS && (

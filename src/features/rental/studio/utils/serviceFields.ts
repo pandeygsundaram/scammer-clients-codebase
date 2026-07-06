@@ -63,11 +63,75 @@ export function findServiceFieldByFormKey(
   serviceFields: unknown,
   formKey: string,
 ): ServiceFieldRow | undefined {
-  return getServiceFieldResults(serviceFields).find((field) => {
+  const results = getServiceFieldResults(serviceFields);
+  if (results.length === 0) return undefined;
+
+  const normalizedTarget = normalizeFormServiceKey(formKey) || formKey;
+
+  const exact = results.find((field) => {
     const code = (field.code || "").toLowerCase().trim();
-    const normalized = normalizeFormServiceKey(code) || code;
-    return normalized === formKey || code === formKey;
+    return (normalizeFormServiceKey(code) || code) === normalizedTarget;
   });
+  if (exact) return exact;
+
+  return results.find((field) =>
+    serviceFieldMatchesFormKey(field, normalizedTarget),
+  );
+}
+
+function serviceFieldMatchesFormKey(
+  item: ServiceFieldRow,
+  formKey: string,
+): boolean {
+  const code = (item.code || "").toLowerCase().trim();
+  const name = (item.name || "").toLowerCase().trim();
+
+  if (normalizeFormServiceKey(code) === formKey) return true;
+
+  if (formKey === "editing") {
+    if (code === "editing") return true;
+    return name === "editing" || /offline edit/.test(name);
+  }
+
+  if (formKey === "mix_mastering") {
+    return code === "mix_mastering" || code === "mixing";
+  }
+  if (formKey === "voice_dialogue") {
+    return code === "voice_dialogue" || code === "dubbing";
+  }
+  if (formKey === "sound_design") {
+    return code === "sound_design" || code === "sfx";
+  }
+  if (formKey === "song_recording") {
+    return code === "song_recording" || /song/.test(code);
+  }
+  if (formKey === "di_colourist") {
+    if (code === "editing") return false;
+    if (
+      code === "di_colourist" ||
+      code === "di_colorist" ||
+      code === "di"
+    ) {
+      return true;
+    }
+    if (/color|colour|colourist|grading/.test(code)) return true;
+    if (name === "editing") return false;
+    return (
+      /\bdi\b|di color|di &|colourist|color grading|colour grading/.test(
+        name,
+      )
+    );
+  }
+  if (formKey === "full_suite_video") {
+    return (
+      code === "full_suite_video" ||
+      code === "full_suite" ||
+      code === "vfx" ||
+      /full|suite|vfx/.test(name)
+    );
+  }
+
+  return code === formKey;
 }
 
 export function getServiceRateTypes(
@@ -165,7 +229,7 @@ export function inferServiceRateModel(
   const mode = getServiceRenderMode(field);
   if (mode === "service_variants") return "mix_master";
   if (mode === "suite_sections") return "standard";
-  const units = (field?.rate_type ?? []).map((rate) => rate.unit);
+  const units = (field?.rate_type ?? []).map((rate) => normalizeRateUnit(rate.unit) || rate.unit);
   if (units.includes("minute") && units.includes("reel")) return "minute_reel";
   return "standard";
 }
@@ -207,10 +271,55 @@ const RATE_FIELD_ID: Record<RatePricingField, keyof ServicePricing> = {
   perReelRate: "perReelRateId",
 };
 
+export function normalizeRateUnit(unit?: string): string | undefined {
+  if (!unit) return undefined;
+  const lower = unit.toLowerCase().trim();
+  if (lower === "min") return "minute";
+  if (lower === "hr") return "hour";
+  return lower;
+}
+
+export function getPlainServiceRateEntries(serviceRate: any): any[] {
+  if (!serviceRate) return [];
+  return serviceRate.rates ?? serviceRate.rate_types ?? [];
+}
+
+export function findRateEntryByUnit(
+  rates: any[],
+  unit: string,
+): any | undefined {
+  const target = normalizeRateUnit(unit);
+  if (!target) return undefined;
+
+  return rates.find((entry) => {
+    const rateType =
+      typeof entry?.rate_type === "object" ? entry.rate_type : undefined;
+    const entryUnit = normalizeRateUnit(rateType?.unit);
+    if (entryUnit === target) return true;
+
+    const code = (rateType?.code || "").toLowerCase();
+    if (target === "minute" && /per_minute|minute/.test(code)) return true;
+    if (target === "reel" && /per_reel|reel/.test(code)) return true;
+    if (target === "hour" && /hourly|hour/.test(code)) return true;
+    if (target === "day" && /day/.test(code)) return true;
+    return false;
+  });
+}
+
+export function findServiceFieldRateTypeId(
+  field: ServiceFieldRow | undefined,
+  unit: string,
+): string | undefined {
+  const target = normalizeRateUnit(unit);
+  return field?.rate_type?.find(
+    (rate) => normalizeRateUnit(rate.unit) === target,
+  )?.id;
+}
+
 export function getPricingFieldForRateUnit(
   unit: string,
 ): RatePricingField | null {
-  return RATE_UNIT_FIELD[unit] ?? null;
+  return RATE_UNIT_FIELD[normalizeRateUnit(unit) || unit] ?? null;
 }
 
 export function getRateSuffix(field: RatePricingField): string {
@@ -232,6 +341,37 @@ export function getBillableRateTypes(
       rate.unit !== "bundle" &&
       rate.is_fixed !== true,
   );
+}
+
+const RATE_TYPE_SUBTITLE_BY_UNIT: Record<string, string> = {
+  hour: "Rate per hour of studio time",
+  minute: "Rate per minute of footage",
+  reel: "Rate per reel (Max 20 min)",
+  day: "Per day charge",
+};
+
+/** Subtitle under rate card title — API description first, then unit fallback. */
+export function resolveRateTypeSubtitle(rate: ServiceRateTypeRow): string {
+  const fromApi = rate.description?.trim();
+  if (fromApi) return fromApi;
+
+  const unit = (rate.unit || "").toLowerCase();
+  if (RATE_TYPE_SUBTITLE_BY_UNIT[unit]) {
+    return RATE_TYPE_SUBTITLE_BY_UNIT[unit];
+  }
+
+  const code = (rate.code || "").toLowerCase();
+  if (/per_minute|minute/.test(code)) {
+    return RATE_TYPE_SUBTITLE_BY_UNIT.minute;
+  }
+  if (/per_reel|reel/.test(code)) {
+    return RATE_TYPE_SUBTITLE_BY_UNIT.reel;
+  }
+  if (/hourly|hour/.test(code)) {
+    return RATE_TYPE_SUBTITLE_BY_UNIT.hour;
+  }
+
+  return "";
 }
 
 export function buildMixFormatsFromVariants(
@@ -325,15 +465,20 @@ export function ensureServicePricingStructure(
   pricing: ServicePricing,
   field: ServiceFieldRow | undefined,
 ): ServicePricing {
-  if (!field) return pricing;
+  const withRateType =
+    field && !pricing.rateType
+      ? { ...pricing, rateType: inferServiceRateModel(field) }
+      : pricing;
+
+  if (!field) return withRateType;
   const mode = getServiceRenderMode(field);
 
   if (
     mode === "service_variants" &&
-    (!pricing.mixFormats || pricing.mixFormats.length === 0)
+    (!withRateType.mixFormats || withRateType.mixFormats.length === 0)
   ) {
     return {
-      ...pricing,
+      ...withRateType,
       mixFormats: buildMixFormatsFromVariants(field),
       rateType: "mix_master",
     };
@@ -341,7 +486,7 @@ export function ensureServicePricingStructure(
 
   if (mode === "suite_sections") {
     const freshSections = buildSuiteSectionsFromField(field);
-    const existing = pricing.suiteSections ?? [];
+    const existing = withRateType.suiteSections ?? [];
     const needsFieldConfigs = existing.some(
       (section) =>
         (section.fieldConfigs?.length ?? 0) === 0 &&
@@ -350,7 +495,7 @@ export function ensureServicePricingStructure(
 
     if (existing.length === 0 || needsFieldConfigs) {
       return {
-        ...pricing,
+        ...withRateType,
         suiteSections: freshSections.map((section) => {
           const prev = existing.find(
             (item) =>
@@ -362,7 +507,7 @@ export function ensureServicePricingStructure(
     }
   }
 
-  return pricing;
+  return withRateType;
 }
 
 function isFullServiceOption(code: string, name: string): boolean {

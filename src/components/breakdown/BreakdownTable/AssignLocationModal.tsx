@@ -21,8 +21,8 @@ export type AssignLocationModalProps = {
   open: boolean;
   onClose: () => void;
   locations: Location[];
-  selectedLocation: string | null;
-  onSelectLocation: (id: string | null) => void;
+  selectedLocations: string[];
+  onToggleLocation: (id: string) => void;
   locationSearch: string;
   onSearchChange: (value: string) => void;
   showAddInline: boolean;
@@ -69,8 +69,8 @@ export default function AssignLocationModal({
   open,
   onClose,
   locations,
-  selectedLocation,
-  onSelectLocation,
+  selectedLocations,
+  onToggleLocation,
   locationSearch,
   onSearchChange,
   showAddInline,
@@ -152,16 +152,19 @@ export default function AssignLocationModal({
 
   const handleSaveEdit = async () => {
     if (!editingLocationId || !editName.trim()) return;
-    await onUpdateLocation(editingLocationId, {
-      name: editName.trim(),
-      address: editAddress || undefined,
-      city: editCity || undefined,
-      state: editState || undefined,
-      pincode: editPincode || undefined,
-      google_map_url: editUrl || undefined,
-      icon: editIcon || undefined,
-    });
-    resetEdit();
+    try {
+      await onUpdateLocation(editingLocationId, {
+        name: editName.trim(),
+        address: editAddress || undefined,
+        city: editCity || undefined,
+        state: editState || undefined,
+        pincode: editPincode || undefined,
+        google_map_url: editUrl || undefined,
+        icon: editIcon || undefined,
+      });
+    } finally {
+      resetEdit();
+    }
   };
 
   const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -178,7 +181,6 @@ export default function AssignLocationModal({
     return () => document.removeEventListener('mousedown', handler);
   }, []);
 
-  const selectedLoc = locations.find(l => l.id === selectedLocation) ?? null;
 
   if (!open) return null;
 
@@ -226,12 +228,12 @@ export default function AssignLocationModal({
                     </div>
                   ) : (
                     filtered.map(loc => {
-                      const isSelected = selectedLocation === loc.id;
+                      const isSelected = selectedLocations.includes(loc.id);
                       const subtitle = [loc.city, loc.state].filter(Boolean).join(', ');
                       return (
                         <div
                           key={loc.id}
-                          onClick={() => { onSelectLocation(isSelected ? null : loc.id); setDropdownOpen(false); onSearchChange(''); }}
+                          onClick={() => { const selecting = !selectedLocations.includes(loc.id); onToggleLocation(loc.id); if (selecting) onSearchChange(''); }}
                           className={`flex items-center gap-3 px-4 py-3 cursor-pointer transition-colors hover:bg-gray-50 ${isSelected ? 'bg-blue-50/50' : ''}`}
                         >
                           <div className="w-8 h-8 rounded-xl bg-gray-100 flex items-center justify-center shrink-0">
@@ -271,57 +273,66 @@ export default function AssignLocationModal({
           </div>
         </div>
 
-        {/* Body — shows only the selected location */}
+        {/* Body — shows all selected locations */}
         <div className="px-8 pb-4 overflow-y-auto flex-1">
-          {selectedLoc && !showAddInline && (
-            <div className="flex items-center gap-3 px-3 py-3 rounded-xl bg-gray-50 border border-gray-100">
-              <div className="w-9 h-9 rounded-xl bg-gray-100 flex items-center justify-center shrink-0">
-                <Building2 className="w-4 h-4 text-gray-500" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-bold text-gray-900 uppercase truncate">{selectedLoc.name}</p>
-                {[selectedLoc.city, selectedLoc.state].filter(Boolean).length > 0 && (
-                  <p className="text-[10px] text-gray-400 uppercase tracking-wide mt-0.5">
-                    {[selectedLoc.city, selectedLoc.state].filter(Boolean).join(', ')}
-                  </p>
-                )}
-              </div>
-              <span className="text-[10px] font-bold text-blue-600 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-full shrink-0">SELECTED</span>
-              <CheckCircle2 className="w-5 h-5 text-blue-500 shrink-0" />
-              <button
-                type="button"
-                onClick={() => beginEdit(selectedLoc)}
-                className="p-1 rounded-lg text-gray-300 hover:bg-blue-50 hover:text-blue-500 transition-colors shrink-0"
-              >
-                <Pencil className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  onDeleteLocation(selectedLoc.id);
-                  onSelectLocation(null);
-                }}
-                disabled={deletingLocationId === selectedLoc.id}
-                className="p-1 rounded-lg text-red-300 hover:bg-red-50 hover:text-red-500 transition-colors shrink-0 disabled:opacity-50"
-              >
-                <Trash2 className="w-4 h-4" />
-              </button>
-            </div>
-          )}
+          {!showAddInline && selectedLocations.length > 0 && (
+            <div className="space-y-2">
+              {locations.filter(l => selectedLocations.includes(l.id)).map(loc => (
+                <div key={loc.id}>
+                  <div className="flex items-center gap-3 px-3 py-3 rounded-xl bg-gray-50 border border-gray-100">
+                    <div className="w-9 h-9 rounded-xl bg-gray-100 flex items-center justify-center shrink-0">
+                      <Building2 className="w-4 h-4 text-gray-500" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-bold text-gray-900 uppercase truncate">{loc.name}</p>
+                      {[loc.city, loc.state].filter(Boolean).length > 0 && (
+                        <p className="text-[10px] text-gray-400 uppercase tracking-wide mt-0.5">
+                          {[loc.city, loc.state].filter(Boolean).join(', ')}
+                        </p>
+                      )}
+                    </div>
+                    <span className="text-[10px] font-bold text-blue-600 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-full shrink-0">SELECTED</span>
+                    <button
+                      type="button"
+                      onClick={() => beginEdit(loc)}
+                      className="p-1 rounded-lg text-gray-300 hover:bg-blue-50 hover:text-blue-500 transition-colors shrink-0"
+                    >
+                      <Pencil className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onToggleLocation(loc.id)}
+                      className="p-1 rounded-lg text-gray-300 hover:bg-red-50 hover:text-red-500 transition-colors shrink-0"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => { if (editingLocationId === loc.id) resetEdit(); onDeleteLocation(loc.id); }}
+                      disabled={deletingLocationId === loc.id}
+                      className="p-1 rounded-lg text-red-300 hover:bg-red-50 hover:text-red-500 transition-colors shrink-0 disabled:opacity-50"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
 
-          {/* Edit selected location inline */}
-          {selectedLoc && editingLocationId === selectedLoc.id && (
-            <div className="mt-2 px-3 py-3 bg-gray-50 border border-gray-200 rounded-xl space-y-2">
-              <input value={editName} onChange={e => setEditName(e.target.value)} placeholder="Location name" className="w-full border-b border-gray-200 py-1 text-sm font-bold uppercase text-gray-900 outline-none bg-transparent" />
-              <div className="grid grid-cols-2 gap-2">
-                <input value={editCity} onChange={e => setEditCity(e.target.value)} placeholder="City" className="w-full border-b border-gray-200 py-1 text-xs outline-none bg-transparent" />
-                <input value={editState} onChange={e => setEditState(e.target.value)} placeholder="State" className="w-full border-b border-gray-200 py-1 text-xs outline-none bg-transparent" />
-              </div>
-              <input value={editAddress} onChange={e => setEditAddress(e.target.value)} placeholder="Address" className="w-full border-b border-gray-200 py-1 text-xs outline-none bg-transparent" />
-              <div className="flex gap-2 pt-1">
-                <button type="button" onClick={handleSaveEdit} disabled={!editName.trim() || savingLocationId === selectedLoc.id} className="flex-1 py-2 bg-blue-500 text-white rounded-lg text-xs font-semibold hover:bg-blue-600 disabled:opacity-50">Save</button>
-                <button type="button" onClick={resetEdit} className="flex-1 py-2 border border-gray-200 rounded-lg text-xs text-gray-600 hover:bg-gray-50">Cancel</button>
-              </div>
+                  {/* Edit inline */}
+                  {editingLocationId === loc.id && (
+                    <div className="mt-1 px-3 py-3 bg-gray-50 border border-gray-200 rounded-xl space-y-2">
+                      <input value={editName} onChange={e => setEditName(e.target.value)} placeholder="Location name" className="w-full border-b border-gray-200 py-1 text-sm font-bold uppercase text-gray-900 outline-none bg-transparent" />
+                      <div className="grid grid-cols-2 gap-2">
+                        <input value={editCity} onChange={e => setEditCity(e.target.value)} placeholder="City" className="w-full border-b border-gray-200 py-1 text-xs outline-none bg-transparent" />
+                        <input value={editState} onChange={e => setEditState(e.target.value)} placeholder="State" className="w-full border-b border-gray-200 py-1 text-xs outline-none bg-transparent" />
+                      </div>
+                      <input value={editAddress} onChange={e => setEditAddress(e.target.value)} placeholder="Address" className="w-full border-b border-gray-200 py-1 text-xs outline-none bg-transparent" />
+                      <div className="flex gap-2 pt-1">
+                        <button type="button" onClick={handleSaveEdit} disabled={!editName.trim() || savingLocationId === loc.id} className="flex-1 py-2 bg-blue-500 text-white rounded-lg text-xs font-semibold hover:bg-blue-600 disabled:opacity-50">Save</button>
+                        <button type="button" onClick={resetEdit} className="flex-1 py-2 border border-gray-200 rounded-lg text-xs text-gray-600 hover:bg-gray-50">Cancel</button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ))}
             </div>
           )}
 
@@ -382,7 +393,7 @@ export default function AssignLocationModal({
               className="flex-1 py-3 border border-gray-200 rounded-full text-sm font-bold uppercase tracking-wider text-gray-600 hover:bg-gray-50 transition-colors">
               Cancel
             </button>
-            <Button variant="brand" className="flex-1 py-3 text-sm font-bold uppercase tracking-wider rounded-full" disabled={!selectedLocation || assigning} onClick={onApply}>
+            <Button variant="brand" className="flex-1 py-3 text-sm font-bold uppercase tracking-wider rounded-full" disabled={selectedLocations.length === 0 || assigning} onClick={onApply}>
               {assigning ? 'Applying...' : 'Save Location'}
             </Button>
           </div>

@@ -28,6 +28,7 @@ type LivePreviewPanelProps = {
   previewMode: "listing" | "booking";
   setPreviewMode: (previewMode: "listing" | "booking") => void;
   services: Record<string, ServicePricing>;
+  serviceFields?: unknown;
 };
 
 export const LivePreviewPanel = ({
@@ -47,6 +48,7 @@ export const LivePreviewPanel = ({
   photos,
   services,
   location,
+  serviceFields,
 }: LivePreviewPanelProps) => {
   return (
     <>
@@ -123,7 +125,11 @@ export const LivePreviewPanel = ({
             />
           )}
           {previewMode === "booking" && (
-            <BookingFormView services={services} studioType={studioType} />
+            <BookingFormView
+              services={services}
+              studioType={studioType}
+              serviceFields={serviceFields}
+            />
           )}
         </div>
       </div>
