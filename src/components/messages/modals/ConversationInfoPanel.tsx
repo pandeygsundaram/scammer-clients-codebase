@@ -390,6 +390,55 @@ function getParticipantRole(participant: ParticipantLike) {
   );
 }
 
+function getPastParticipantId(participant: RoomPastParticipant, index: number) {
+  const record = asRecord(participant);
+
+  return readString(record, ["id", "user_id"]) || `past-member-${index}`;
+}
+
+function getPastParticipantName(participant: RoomPastParticipant) {
+  const record = asRecord(participant);
+
+  return (
+    readString(record, [
+      "user_name",
+      "name",
+      "first_name",
+      "username",
+      "display_name",
+    ]) || "Unknown member"
+  );
+}
+
+function getPastParticipantRole(participant: RoomPastParticipant) {
+  const record = asRecord(participant);
+
+  return readString(record, [
+    "department",
+    "sub_department",
+    "role",
+    "user_type",
+    "reason",
+  ]);
+}
+
+function getPastParticipantImage(participant: RoomPastParticipant) {
+  const record = asRecord(participant);
+
+  return readString(record, ["image", "profile_image", "avatar"]);
+}
+
+function formatMemberChangeReason(participant: RoomPastParticipant) {
+  const record = asRecord(participant);
+  const reason = readString(record, ["reason"]);
+
+  if (!reason) return "Updated";
+
+  return reason
+    .replace(/[_-]+/g, " ")
+    .replace(/\b\w/g, (letter) => letter.toUpperCase());
+}
+
 function formatCreatedAt(value?: string) {
   if (!value) return "";
 
@@ -1279,6 +1328,20 @@ export function ConversationInfoPanel({
             )}
           </div>
         )}
+
+        {isGroupOrBroadcast && (
+          <div className="border-b border-[#E5E7EB] px-5 py-2">
+            <button
+              type="button"
+              onClick={() => setIsShowingMemberChanges(true)}
+              className="flex w-full items-center gap-3 rounded-[10px] px-1 py-2.5 text-left text-[16px] font-[400] text-[#18181B] transition hover:bg-[#F8FAFC]"
+            >
+              <List size={18} className="text-[#71717A]" />
+              View member changes
+            </button>
+          </div>
+        )}
+
         <div className="border-b border-[#E5E7EB] px-5 py-2 ">
           
             <button
@@ -1398,6 +1461,80 @@ export function ConversationInfoPanel({
         </div>
         
       </div>
+
+      {isShowingMemberChanges && (
+        <div className="absolute inset-0 z-40 flex flex-col bg-white">
+          <div className="flex h-[64px] shrink-0 items-center gap-3 px-4">
+            <button
+              type="button"
+              onClick={() => setIsShowingMemberChanges(false)}
+              className="flex h-10 w-10 items-center justify-center rounded-full text-[#18181B] transition hover:bg-[#F4F4F5]"
+              aria-label="Back to conversation info"
+            >
+              <ArrowLeft size={17} />
+            </button>
+
+            <h3 className="text-[20px] font-normal leading-[20px] text-[#0A0A0A]">
+              Member changes
+            </h3>
+          </div>
+
+          <div className="min-h-0 flex-1 overflow-y-auto px-5 ">
+            <p className="mb-2 text-[14px] leading-[20px] text-[#00000099]">
+              See updates from the start date like who has left or been removed.
+            </p>
+
+            {pastParticipants.length > 0 ? (
+              <div className="space-y-2">
+                {pastParticipants.map((participant, index) => {
+                  const memberId = getPastParticipantId(participant, index);
+                  const memberName = getPastParticipantName(participant);
+                  const memberRole = getPastParticipantRole(participant);
+                  const memberImage = getPastParticipantImage(participant);
+                  const changeReason = formatMemberChangeReason(participant);
+
+                  return (
+                    <div
+                      key={memberId}
+                      className="flex items-center gap-3 rounded-[12px] border border-[#F4F4F5] bg-white px-3 py-2.5 shadow-[0px_1px_4px_rgba(15,23,42,0.04)]"
+                    >
+                      {memberImage ? (
+                        <img
+                          src={memberImage}
+                          alt={memberName}
+                          className="h-9 w-9 shrink-0 rounded-full object-cover"
+                        />
+                      ) : (
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#F4F4F5] text-[11px] font-semibold text-[#52525C]">
+                          {getInitials(memberName)}
+                        </div>
+                      )}
+
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-[13px] font-bold leading-[16px] text-[#18181B]">
+                          {memberName}
+                        </p>
+                        <p className="truncate text-[12px] leading-[17px] text-[#71717A]">
+                          {memberRole || "Member"}
+                        </p>
+                      </div>
+
+                      <span className="inline-flex shrink-0 items-center gap-2 rounded-[8px] px-2 py-1 text-[16px] font-medium text-[#FF001F]">
+                        <CircleMinus size={18} />
+                        {changeReason}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="rounded-[12px] bg-[#F8FAFC] px-4 py-6 text-center text-[13px] text-[#71717A]">
+                No member changes found.
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {isMembersPanelOpen && (
         <div className="fixed inset-0 z-[95] flex items-start justify-center bg-black/35 px-3 py-4 md:items-center md:px-6">
