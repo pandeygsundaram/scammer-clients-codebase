@@ -36,6 +36,7 @@ export function DetailsDrawer({ open, onClose, details, mediaType }: DetailsDraw
       <Sheet open={open} onOpenChange={onClose}>
         <SheetContent className="w-full sm:max-w-[960px] p-0 gap-0 flex flex-col overflow-hidden [&>[data-radix-collection-item]]:hidden [&>button]:!hidden">
           <DetailsDrawerHeader
+          mediaType={mediaType}
             newspaper={details}
             newspaperDetails={state.newspaperDetails}
             onClose={onClose}
