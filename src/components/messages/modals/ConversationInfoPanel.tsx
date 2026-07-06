@@ -111,6 +111,28 @@ type ContactDetailsResponseData = {
   shared_media?: SharedMedia;
 };
 
+type MessageSearchSender = {
+  id?: string;
+  name?: string;
+  first_name?: string;
+  last_name?: string;
+  username?: string;
+};
+
+type MessageSearchResult = {
+  id: number | string;
+  sender?: MessageSearchSender | null;
+  content?: string | null;
+  file?: string | null;
+  image?: string | null;
+  audio?: string | null;
+  message_type?: string | null;
+  created_at?: string | null;
+  room_slug?: string;
+  chat_type?: string;
+  display_name?: string;
+};
+
 type RoomDetailsGroup = NonNullable<RoomDetailsResponse["group"]> & {
   group_image?: string | null;
   movie_id?: string;
@@ -501,6 +523,90 @@ function getBadgeClass(conversation: ChatListItem) {
   return "bg-[#007FFF14] text-[#007FFF] border border-[#007FFF33] mt-1";
 }
 
+function formatSearchResultTime(value?: string | null) {
+  if (!value) return "";
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) return "";
+
+  return new Intl.DateTimeFormat("en-IN", {
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(date);
+}
+
+function formatSearchResultDay(value?: string | null) {
+  if (!value) return "";
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) return "";
+
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const messageDay = new Date(
+    date.getFullYear(),
+    date.getMonth(),
+    date.getDate(),
+  );
+
+  const diffDays = Math.round(
+    (today.getTime() - messageDay.getTime()) / (1000 * 60 * 60 * 24),
+  );
+
+  if (diffDays === 0) return "";
+  if (diffDays === 1) return "Yesterday";
+
+  if (diffDays > 1 && diffDays < 7) {
+    return new Intl.DateTimeFormat("en-IN", {
+      weekday: "long",
+    }).format(date);
+  }
+
+  return new Intl.DateTimeFormat("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: date.getFullYear() === now.getFullYear() ? undefined : "numeric",
+  }).format(date);
+}
+
+function getMessageSearchPreview(result: MessageSearchResult) {
+  const content = result.content?.trim();
+
+  if (content) return content;
+
+  if (result.image) return "Photo";
+  if (result.audio) return "Audio";
+  if (result.file) return "Document";
+
+  return result.message_type || "Message";
+}
+
+function highlightSearchText(text: string, search: string) {
+  const query = search.trim();
+
+  if (!query) return text;
+
+  const escapedQuery = query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const parts = text.split(new RegExp(`(${escapedQuery})`, "gi"));
+
+  return parts.map((part, index) => {
+    if (part.toLowerCase() === query.toLowerCase()) {
+      return (
+        <mark
+          key={`${part}-${index}`}
+          className="bg-transparent font-semibold text-[#00A884]"
+        >
+          {part}
+        </mark>
+      );
+    }
+
+    return <span key={`${part}-${index}`}>{part}</span>;
+  });
+}
+
 export function ConversationInfoPanel({
   conversation,
   onClose,
@@ -534,9 +640,16 @@ export function ConversationInfoPanel({
     name: string;
   } | null>(null);
 
-  const memberMenuRef = useRef<HTMLDivElement | null>(null);
+    const memberMenuRef = useRef<HTMLDivElement | null>(null);
   const imageInputRef = useRef<HTMLInputElement | null>(null);
-
+  const [isMessageSearchOpen, setIsMessageSearchOpen] = useState(false);
+  const [messageSearchValue, setMessageSearchValue] = useState("");
+  const [messageSearchResults, setMessageSearchResults] = useState<
+    MessageSearchResult[]
+  >([]);
+  const [messageSearchCount, setMessageSearchCount] = useState(0);
+  const [isMessageSearchLoading, setIsMessageSearchLoading] = useState(false);
+  const [messageSearchError, setMessageSearchError] = useState("");
   const rawConversation = asRecord(conversation);
 
   const isPersonal = conversation.chat_type === "Personal";
@@ -875,6 +988,86 @@ export function ConversationInfoPanel({
     await loadConversationInfo();
   };
 
+  const handleCloseMessageSearch = useCallback(() => {
+    setIsMessageSearchOpen(false);
+    setMessageSearchValue("");
+    setMessageSearchResults([]);
+    setMessageSearchCount(0);
+    setMessageSearchError("");
+  }, []);
+
+  const handleMessageSearch = useCallback(
+    async (searchValue: string) => {
+      const search = searchValue.trim();
+
+      if (!search || !conversation.slug) {
+        setMessageSearchResults([]);
+        setMessageSearchCount(0);
+        setMessageSearchError("");
+        return;
+      }
+
+      setIsMessageSearchLoading(true);
+      setMessageSearchError("");
+
+      try {
+        const response = await apiClient.get(
+          "/api/chat-rooms/message-search/",
+          {
+            params: {
+              search,
+              room: conversation.slug,
+            },
+          },
+        );
+
+        console.log("Message search response:", response);
+        console.log("Message search data:", response?.data);
+
+        const data = unwrapApiResponse<{
+          count?: number;
+          total_count?: number;
+          results?: MessageSearchResult[];
+        }>(response);
+
+        const results = Array.isArray(data?.results) ? data.results : [];
+
+        setMessageSearchResults(results);
+        setMessageSearchCount(data?.total_count ?? data?.count ?? results.length);
+      } catch (error) {
+        console.error("Unable to search messages:", error);
+        setMessageSearchResults([]);
+        setMessageSearchCount(0);
+        setMessageSearchError("Unable to search messages. Please try again.");
+      } finally {
+        setIsMessageSearchLoading(false);
+      }
+    },
+    [conversation.slug],
+  );
+
+  useEffect(() => {
+    if (!isMessageSearchOpen) return;
+
+    const search = messageSearchValue.trim();
+
+    if (!search) {
+      setMessageSearchResults([]);
+      setMessageSearchCount(0);
+      setMessageSearchError("");
+      setIsMessageSearchLoading(false);
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      void handleMessageSearch(search);
+    }, 350);
+
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [handleMessageSearch, isMessageSearchOpen, messageSearchValue]);
+
   return (
     <div className="fixed  flex h-full min-h-0 w-full shrink-0 flex-col overflow-hidden bg-white relative inset-auto md:z-auto md:h-full md:w-[420px] md:border-l md:border-[#E5E7EB]">
       <button
@@ -1041,7 +1234,13 @@ export function ConversationInfoPanel({
 
             <button
               type="button"
-              onClick={() => void handleAction("search")}
+              onClick={() => {
+                setMessageSearchValue("");
+                setMessageSearchResults([]);
+                setMessageSearchCount(0);
+                setMessageSearchError("");
+                setIsMessageSearchOpen(true);
+              }}
               className="flex flex-col items-center gap-1 text-[#18181B]"
             >
               <span className="flex h-12 w-[60px] items-center justify-center rounded-full bg-[#C2BDB826] transition hover:bg-[#E5E7EB]">
@@ -1920,6 +2119,121 @@ export function ConversationInfoPanel({
                     : "Remove Member"}
               </button>
             </div>
+          </div>
+        </div>
+      )}
+      {isMessageSearchOpen && (
+        <div className="absolute inset-0 z-[90] flex min-h-0 flex-col bg-white text-[#111B21]">
+          <div className="flex h-[56px] shrink-0 items-center gap-3 px-3">
+            <button
+              type="button"
+              onClick={handleCloseMessageSearch}
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[#111B21] transition hover:bg-[#F4F4F5]"
+              aria-label="Close search messages"
+            >
+              <X size={22} />
+            </button>
+
+            <h3 className="min-w-0 flex-1 truncate text-[16px] font-medium text-[#111B21]">
+              Search messages
+            </h3>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-3 px-4 pb-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center text-[#111B21]">
+              <Search size={22} />
+            </div>
+
+            <div className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-full bg-[#F4F4F5] px-4">
+              <Search size={18} className="shrink-0 text-[#667781]" />
+
+              <input
+                value={messageSearchValue}
+                onChange={(event) => setMessageSearchValue(event.target.value)}
+                placeholder="Search"
+                className="min-w-0 flex-1 bg-transparent text-[14px] text-[#111B21] outline-none placeholder:text-[#667781]"
+                autoFocus
+              />
+
+              {messageSearchValue.trim() && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMessageSearchValue("");
+                    setMessageSearchResults([]);
+                    setMessageSearchCount(0);
+                    setMessageSearchError("");
+                  }}
+                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[#111B21] transition hover:bg-[#E5E7EB]"
+                  aria-label="Clear message search"
+                >
+                  <X size={20} />
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="min-h-0 flex-1 overflow-y-auto bg-white">
+            {!messageSearchValue.trim() ? (
+              <div className="flex items-start gap-3 px-6 pt-8 text-[#54656F]">
+                <Search size={20} className="mt-0.5 shrink-0 text-[#111B21]" />
+                <p className="text-[14px] leading-[20px]">
+                  Search for messages with {title}
+                </p>
+              </div>
+            ) : isMessageSearchLoading ? (
+              <div className="flex items-center justify-center py-10 text-[#54656F]">
+                <Loader2 size={22} className="animate-spin" />
+              </div>
+            ) : messageSearchError ? (
+              <div className="px-6 py-8 text-center text-[14px] leading-[20px] text-[#DC2626]">
+                {messageSearchError}
+              </div>
+            ) : messageSearchResults.length === 0 ? (
+              <div className="px-6 py-8 text-center text-[14px] leading-[20px] text-[#54656F]">
+                No messages found for “{messageSearchValue.trim()}”.
+              </div>
+            ) : (
+              <div className="pb-4">
+                <div className="px-6 pb-2 pt-1 text-[12px] text-[#667781]">
+                  {messageSearchCount} result
+                  {messageSearchCount === 1 ? "" : "s"}
+                </div>
+
+                {messageSearchResults.map((result) => {
+                  const preview = getMessageSearchPreview(result);
+                  const dayLabel = formatSearchResultDay(result.created_at);
+                  const timeLabel = formatSearchResultTime(result.created_at);
+
+                  return (
+                    <button
+                      key={result.id}
+                      type="button"
+                      onClick={() => {
+                        console.log("Clicked message search result:", result);
+                      }}
+                      className="flex w-full gap-3 px-6 py-3 text-left transition hover:bg-[#F5F6F6]"
+                    >
+                      <div className="flex h-8 w-8 shrink-0 items-center justify-center text-[#111B21]">
+                        <Search size={19} />
+                      </div>
+
+                      <div className="min-w-0 flex-1">
+                        <div className="mb-1 flex items-center gap-2 text-[12px] leading-[16px] text-[#54656F]">
+                          {dayLabel && <span>{dayLabel}</span>}
+                          {dayLabel && timeLabel && <span>•</span>}
+                          {timeLabel && <span>{timeLabel}</span>}
+                        </div>
+
+                        <p className="line-clamp-2 break-words text-[14px] leading-[20px] text-[#3B4A54]">
+                          {highlightSearchText(preview, messageSearchValue)}
+                        </p>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
         </div>
       )}

@@ -1122,34 +1122,39 @@ export function useMessagesController({
       file,
     });
 
-    const uploadedMedia = uploadResponse?.data ?? uploadResponse;
-    const fileUrl = uploadedMedia?.file;
-    const uploadedMessageType = normalizeUploadedMediaMessageType(
-      uploadedMedia?.message_type,
-      messageType,
-    );
+const uploadedMedia = uploadResponse?.data ?? uploadResponse;
+const uploadedMessageId = uploadedMedia?.id;
+const fileUrl =  uploadedMedia?.file;
+const uploadedMessageType = normalizeUploadedMediaMessageType(
+  uploadedMedia?.message_type,
+  messageType,
+);
 
-    if (!fileUrl) {
-      throw new Error("Media upload response does not contain file URL.");
-    }
+if (!fileUrl) {
+  throw new Error("Media upload response does not contain file URL.");
+}
 
-    if (socket.readyState !== WebSocket.OPEN) {
-      console.warn(
-        "Chat websocket closed after media upload. Media message not sent.",
-      );
-      return false;
-    }
+if (!uploadedMessageId) {
+  throw new Error("Media upload response does not contain message id.");
+}
 
-    socket.send(
-      JSON.stringify({
-        action: "send",
-        message: "",
-        file_url: fileUrl,
-        message_type: uploadedMessageType,
-        is_saved: false,
-        is_amount: false,
-      }),
-    );
+if (socket.readyState !== WebSocket.OPEN) {
+  console.warn(
+    "Chat websocket closed after media upload. Media message not sent.",
+  );
+  return false;
+}
+
+socket.send(
+  JSON.stringify({
+    action: "send",
+    message_type: uploadedMessageType,
+    file_url: fileUrl,
+    is_saved: true,
+    is_amount: false,
+    id: uploadedMessageId,
+  }),
+);
 
     return true;
   } catch (error) {
