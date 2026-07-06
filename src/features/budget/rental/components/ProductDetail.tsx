@@ -58,6 +58,7 @@ import {
   useAddToBudget,
   useAssetDetails,
   useBudgetDetails,
+  useCommonConfig,
 } from "../api/queries";
 import { BookingDialog } from "./BookingDialog";
 import { audioSpecsGrid, getDetails } from "../config";
@@ -121,6 +122,13 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
   );
   const { data: productDetails } = useAssetDetails(product?.id);
   const { data: budgetData, isLoading } = useBudgetDetails();
+
+  // Fetch category config (policies, addons, GST) for this product's category
+  const mainCategoryId = useMemo(
+    () => productDetails?.details?.assets_details?.rental_item?.main_category?.id,
+    [productDetails],
+  );
+  const { data: commonConfig } = useCommonConfig(mainCategoryId);
 
   // State
   const [serviceType, setServiceType] = useState("dubbing"); // dubbing, sfx, mixing, full_suite
@@ -892,6 +900,7 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
               setIsBookingOpen={setIsBookingOpen}
               operatorShift={operatorShift}
               setOperatorShift={setOperatorShift}
+              commonConfig={commonConfig}
             />
 
             {/* Complete Kit List (Full Width) */}
@@ -1002,18 +1011,23 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
                 </div>
                 <div className="h-px bg-zinc-200 mb-4"></div>
                 <div className="flex flex-col gap-2.5">
-                  {productDetails?.details?.assets_details?.rental_item?.policies?.map(
-                    (item: any, i: number) => (
+                  {(() => {
+                    // Prefer policies from commonConfig (category defaults), fallback to rental_item policies
+                    const configPolicies: any[] = commonConfig?.policy || [];
+                    const itemPolicies: any[] = productDetails?.details?.assets_details?.rental_item?.policies || [];
+                    const allPolicies = configPolicies.length > 0 ? configPolicies : itemPolicies;
+                    if (allPolicies.length === 0) return null;
+                    return allPolicies.map((item: any, i: number) => (
                       <div key={i} className="text-sm">
                         <span className="font-bold text-zinc-900">
-                          {item.title}:{" "}
+                          {item.title || item.heading}:{" "}
                         </span>
                         <span className="text-zinc-600">
-                          {item.description}
+                          {item.description || item.details}
                         </span>
                       </div>
-                    ),
-                  )}
+                    ));
+                  })()}
                 </div>
               </div>
             </div>

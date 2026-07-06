@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createEquipment, getEquipmentList, deleteEquipment, updateEquipment, getEquipmentDetails, deleteIncludedItem, deleteKitItem, deleteKitGroup } from "./index";
+import { createEquipment, getEquipmentList, deleteEquipment, updateEquipment, getEquipmentDetails, deleteIncludedItem, deleteKitItem, deleteKitGroup, saveCategoryConfig, SaveCategoryConfigPayload } from "./index";
 
 export const EQUIPMENT_LIST_KEY = ["equipment-list"];
 
@@ -72,5 +72,11 @@ export const useDeleteKitGroup = () => {
   return useMutation({
     mutationFn: ({ equipmentId, groupId }: { equipmentId: string; groupId: string }) =>
       deleteKitGroup(equipmentId, groupId),
+  });
+};
+
+export const useSaveCategoryConfig = () => {
+  return useMutation({
+    mutationFn: (payload: SaveCategoryConfigPayload) => saveCategoryConfig(payload),
   });
 };

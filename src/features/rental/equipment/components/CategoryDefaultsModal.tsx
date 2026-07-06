@@ -26,6 +26,8 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "react-hot-toast";
+import { useRentalCategories } from "@/features/rental/studio/api/queries";
+import { useSaveCategoryConfig } from "../api/queries";
 
 interface PersonnelItem {
   id: string;
@@ -111,24 +113,26 @@ export const CategoryDefaultsModal = ({ open, onClose }: CategoryDefaultsModalPr
   const [activeCategory, setActiveCategory] = useState("camera");
   const [defaultsMap, setDefaultsMap] = useState<Record<string, CategoryDefaults>>({});
 
+  // Fetch real categories to get real UUIDs for API calls
+  const { data: categoriesData } = useRentalCategories("equipment");
+  const rawCategories: any[] = categoriesData?.data?.results || [];
+  const saveCategoryConfigMutation = useSaveCategoryConfig();
+
   // Personnel Form State
   const [roleName, setRoleName] = useState("");
   const [rate, setRate] = useState("");
   const [rateType, setRateType] = useState("Per day");
   const [notes, setNotes] = useState("");
 
-  // Load defaults on mount
+  // Reset form state when modal opens
   useEffect(() => {
-    if (open) {
-      const stored = localStorage.getItem("equipment_category_defaults");
-      if (stored) {
-        try {
-          setDefaultsMap(JSON.parse(stored));
-        } catch (e) {
-          console.error("Failed to parse defaults map:", e);
-        }
-      }
-    }
+    if (!open) return;
+    // State is reset per open; category data comes from the API
+    setDefaultsMap({});
+    setRoleName("");
+    setRate("");
+    setRateType("Per day");
+    setNotes("");
   }, [open]);
 
   if (!open) return null;
@@ -229,11 +233,55 @@ export const CategoryDefaultsModal = ({ open, onClose }: CategoryDefaultsModalPr
     }));
   };
 
-  // Save Config
-  const handleSave = () => {
-    localStorage.setItem("equipment_category_defaults", JSON.stringify(defaultsMap));
-    toast.success("Category defaults saved successfully!");
-    onClose();
+  // Save Config — POSTs active category to backend
+  const handleSave = async () => {
+    // Find real category UUID by matching the static category code/name
+    const activeCatMeta = CATEGORIES.find((c) => c.id === activeCategory);
+    const realCat = rawCategories.find(
+      (c: any) =>
+        c.code?.toLowerCase() === activeCategory ||
+        c.name?.toLowerCase() === activeCatMeta?.label?.toLowerCase()
+    );
+
+    if (!realCat?.id) {
+      toast.error("Could not find category ID. Please try again.");
+      return;
+    }
+
+    const defaults = defaultsMap[activeCategory] || { roles: [], gstSlab: null, policies: [] };
+
+    const addons = defaults.roles.map((r) => ({
+      name: r.roleName,
+      description: r.notes || "",
+      price: r.rate || "0",
+      per_day: r.rateType.toLowerCase().includes("day"),
+    }));
+
+    const policies = defaults.policies
+      .filter((p) => p.heading.trim())
+      .map((p) => ({
+        title: p.heading,
+        description: p.details || "",
+      }));
+
+    try {
+      await toast.promise(
+        saveCategoryConfigMutation.mutateAsync({
+          categoryId: realCat.id,
+          campaign_tax: defaults.gstSlab || "",
+          addons,
+          policies,
+        }),
+        {
+          loading: `Saving ${activeCatMeta?.label} defaults...`,
+          success: `${activeCatMeta?.label} defaults saved!`,
+          error: "Failed to save. Please try again.",
+        }
+      );
+      onClose();
+    } catch (err) {
+      console.error("Save category defaults error:", err);
+    }
   };
 
   const selectedCategoryObj = CATEGORIES.find((c) => c.id === activeCategory);
@@ -272,14 +320,17 @@ export const CategoryDefaultsModal = ({ open, onClose }: CategoryDefaultsModalPr
               variant="outline"
               className="border-zinc-200 text-zinc-700 font-bold h-9 rounded-lg px-4 text-xs bg-white hover:bg-zinc-50"
               onClick={onClose}
+              disabled={saveCategoryConfigMutation.isPending}
             >
               Cancel
             </Button>
             <Button
-              className="bg-[#007FFF] hover:bg-[#0066CC] text-white font-bold h-9 rounded-lg px-4 gap-1.5 shadow-sm text-xs"
+              className="bg-[#007FFF] hover:bg-[#0066CC] text-white font-bold h-9 rounded-lg px-4 gap-1.5 shadow-sm text-xs disabled:opacity-70"
               onClick={handleSave}
+              disabled={saveCategoryConfigMutation.isPending}
             >
-              <Save className="h-3.5 w-3.5" /> Save
+              <Save className="h-3.5 w-3.5" />
+              {saveCategoryConfigMutation.isPending ? "Saving..." : "Save"}
             </Button>
           </div>
         </header>

@@ -137,6 +137,7 @@ interface SimplifiedBookingBudgetProps {
   setOutputFormats: React.Dispatch<React.SetStateAction<string[]>>;
   operatorShift?: string[];
   setOperatorShift?: Dispatch<SetStateAction<string[]>>;
+  commonConfig?: any;
 }
 
 export const SimplifiedBookingBudget = ({
@@ -174,6 +175,7 @@ export const SimplifiedBookingBudget = ({
   setIsBookingOpen,
   operatorShift,
   setOperatorShift,
+  commonConfig,
 }: SimplifiedBookingBudgetProps) => {
   const { data: budgetData, isLoading } = useBudgetDetails();
   const { data: productDetails } = useAssetDetails(product?.id);
@@ -525,6 +527,42 @@ export const SimplifiedBookingBudget = ({
               );
             })()}
 
+          {/* Dynamic Add-ons from Category Config */}
+          {commonConfig?.addon?.length > 0 && (
+            <div className="space-y-3 mb-2">
+              <Label className="text-[11px] font-bold text-zinc-900 uppercase tracking-widest block">
+                Add-ons &amp; Personnel
+              </Label>
+              <div className="flex flex-col gap-2">
+                {commonConfig.addon.map((addon: any, i: number) => (
+                  <div
+                    key={i}
+                    className="flex items-center justify-between p-3 rounded-xl border border-zinc-100 bg-zinc-50"
+                  >
+                    <div className="flex flex-col gap-0.5">
+                      <span className="text-sm font-semibold text-zinc-800">
+                        {addon.name}
+                      </span>
+                      {addon.description && (
+                        <span className="text-[11px] text-zinc-400 font-medium">
+                          {addon.description}
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-right shrink-0 pl-4">
+                      <span className="text-sm font-bold text-zinc-900">
+                        +₹{parseFloat(addon.price || "0").toLocaleString()}
+                      </span>
+                      <span className="block text-[10px] text-zinc-400 font-medium">
+                        {addon.per_day ? "/ day" : "fixed"}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* C. Price Breakdown */}
           <div className="bg-zinc-50 border border-zinc-200 rounded-xl p-4 mb-4 mt-6">
             <Label className="text-[11px] font-bold text-zinc-900 uppercase tracking-widest mb-3 block">
@@ -572,7 +610,9 @@ export const SimplifiedBookingBudget = ({
                 </div>
               )}
               <div className="flex justify-between text-sm items-center pt-2 border-t border-zinc-200/60 mt-1.5">
-                <span className="text-zinc-500 font-medium">GST (18%)</span>
+                <span className="text-zinc-500 font-medium">
+                  GST ({commonConfig?.campaign_tax ?? 18}%)
+                </span>
                 <span className="font-bold text-zinc-900">
                   ₹{financials.gst.toLocaleString()}
                 </span>

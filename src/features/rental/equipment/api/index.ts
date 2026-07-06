@@ -2,6 +2,57 @@ import axios from "axios";
 import { getAuthToken } from "@/lib/api/auth-utils";
 import type { EquipmentListResponse } from "../types";
 
+export interface CategoryConfigAddon {
+  name: string;
+  description: string;
+  price: string;
+  per_day: boolean;
+}
+
+export interface CategoryConfigPolicy {
+  title: string;
+  description: string;
+}
+
+export interface SaveCategoryConfigPayload {
+  categoryId: string;
+  campaign_tax: string;
+  addons: CategoryConfigAddon[];
+  policies: CategoryConfigPolicy[];
+}
+
+export const saveCategoryConfig = async (payload: SaveCategoryConfigPayload) => {
+  const token = await getAuthToken();
+
+  const formData = new FormData();
+  formData.append("category", payload.categoryId);
+  if (payload.campaign_tax) {
+    formData.append("campaign_tax", payload.campaign_tax);
+  }
+  payload.addons.forEach((addon, i) => {
+    formData.append(`addon[${i}][name]`, addon.name);
+    formData.append(`addon[${i}][description]`, addon.description);
+    formData.append(`addon[${i}][price]`, addon.price);
+    formData.append(`addon[${i}][per_day]`, String(addon.per_day));
+  });
+  payload.policies.forEach((policy, i) => {
+    formData.append(`policy[${i}][title]`, policy.title);
+    formData.append(`policy[${i}][description]`, policy.description);
+  });
+
+  const res = await axios.post(
+    `${process.env.NEXT_PUBLIC_DJANGO_BASE_URL}/api/rental/common-config/`,
+    formData,
+    {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    },
+  );
+
+  return res.data;
+};
+
 export const createEquipment = async (body: FormData) => {
   const token = await getAuthToken();
 
