@@ -1,9 +1,11 @@
 "use client";
 
 import {
+  Check,
   CheckCircle2,
   LoaderCircle,
   Search,
+  Trash2,
   UserPlus,
   X,
 } from "lucide-react";
@@ -100,7 +102,7 @@ export function AddMemberModal({
   const [hasNextPage, setHasNextPage] = useState(false);
   const [isInitialLoading, setIsInitialLoading] = useState(false);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
-  const [selectedUserId, setSelectedUserId] = useState("");
+  const [selectedUserIds, setSelectedUserIds] = useState<string[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
 
@@ -119,6 +121,13 @@ export function AddMemberModal({
   const visibleUsers = useMemo(() => {
     return users.filter((user) => !existingParticipantIds.has(String(user.id)));
   }, [existingParticipantIds, users]);
+
+  const selectedUsers = useMemo(() => {
+    const selectedIds = new Set(selectedUserIds);
+    return visibleUsers.filter((user) => selectedIds.has(String(user.id)));
+  }, [selectedUserIds, visibleUsers]);
+
+  const selectedCount = selectedUsers.length;
 
   const loadUsers = useCallback(
     async (nextPage: number, append: boolean) => {
@@ -195,7 +204,7 @@ export function AddMemberModal({
     setSearchValue("");
     setActiveFilter("");
     setHasNextPage(false);
-    setSelectedUserId("");
+    setSelectedUserIds([]);
     setIsSubmitting(false);
     setError("");
   }, [isOpen]);
@@ -236,24 +245,39 @@ export function AddMemberModal({
     return () => observer.disconnect();
   }, [hasNextPage, isLoadingMore, loadUsers, page]);
 
-  const selectedUser = visibleUsers.find((user) => user.id === selectedUserId);
+  const toggleSelectedUser = (userId: string) => {
+    if (isSubmitting) return;
+
+    setSelectedUserIds((current) => {
+      if (current.includes(userId)) {
+        return current.filter((id) => id !== userId);
+      }
+
+      return [...current, userId];
+    });
+  };
 
   const handleSubmit = async () => {
-    if (!conversation?.slug || !selectedUser || isSubmitting) return;
+    if (!conversation?.slug || selectedUsers.length === 0 || isSubmitting) {
+      return;
+    }
 
     setIsSubmitting(true);
     setError("");
 
     try {
-      await messagesAPI.addRoomMember(conversation.slug, selectedUser.id);
-      await onMemberAdded?.(selectedUser, conversation);
+      for (const user of selectedUsers) {
+        await messagesAPI.addRoomMember(conversation.slug, user.id);
+        await onMemberAdded?.(user, conversation);
+      }
+
       onClose();
     } catch (submitError: any) {
-      console.error("Unable to add member:", submitError);
+      console.error("Unable to add members:", submitError);
       setError(
         submitError?.response?.data?.message ||
           submitError?.message ||
-          "Unable to add member. Please try again.",
+          "Unable to add members. Please try again.",
       );
     } finally {
       setIsSubmitting(false);
@@ -281,7 +305,7 @@ export function AddMemberModal({
             <UserPlus size={22} className="shrink-0 text-[#111827]" />
             <div className="min-w-0">
               <h2 className="truncate font-inter text-[22px] font-semibold leading-none text-[#111827]">
-                Add New Member
+                Add New Members
               </h2>
               <p className="mt-1 truncate text-[12px] text-[#71717A]">
                 {conversation.display_name || conversation.group_name}
@@ -301,12 +325,25 @@ export function AddMemberModal({
         </header>
 
         <div className="flex min-h-0 flex-1 flex-col px-4 pt-4 pb-2">
-          <div className="flex items-center gap-1 text-[11px] font-bold uppercase tracking-[0.08em] text-[#52525C]">
-            <span className="text-[#007FFF]">{totalCount}</span>
-            <span>CONTACTS</span>
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-1 text-[11px] font-bold uppercase tracking-[0.08em] text-[#52525C]">
+              <span className="text-[#007FFF]">{totalCount}</span>
+              <span>CONTACTS</span>
+            </div>
+
+            {selectedCount > 0 && (
+              <button
+                type="button"
+                onClick={() => setSelectedUserIds([])}
+                disabled={isSubmitting}
+                className="text-[12px] font-semibold text-[#2563EB] hover:text-[#1D4ED8] disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                Clear {selectedCount} selected
+              </button>
+            )}
           </div>
 
-          <div className="relative">
+          <div className="relative mt-3">
             <Search
               size={15}
               className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[#52525C]"
@@ -332,7 +369,8 @@ export function AddMemberModal({
                 key={filter.value || "all"}
                 type="button"
                 onClick={() => setActiveFilter(filter.value)}
-                className={`whitespace-nowrap rounded-[10px] border px-2.5 py-1 text-[12px] font-medium transition ${
+                disabled={isSubmitting}
+                className={`whitespace-nowrap rounded-[10px] border px-2.5 py-1 text-[12px] font-medium transition disabled:cursor-not-allowed disabled:opacity-60 ${
                   activeFilter === filter.value
                     ? "border-transparent bg-[#3F3F47] text-white"
                     : "border-[#E4E4E7] bg-white text-[#52525C] hover:bg-[#F7F8FA]"
@@ -361,7 +399,7 @@ export function AddMemberModal({
             ) : (
               <div className="space-y-2">
                 {visibleUsers.map((user) => {
-                  const selected = selectedUserId === user.id;
+                  const selected = selectedUserIds.includes(String(user.id));
                   const avatar = getAvatar(user);
                   const userType = getUserType(user);
 
@@ -369,7 +407,7 @@ export function AddMemberModal({
                     <button
                       key={user.id}
                       type="button"
-                      onClick={() => setSelectedUserId(user.id)}
+                      onClick={() => toggleSelectedUser(String(user.id))}
                       disabled={isSubmitting}
                       className={`flex w-full items-center gap-2 rounded-[10px] border bg-white px-4 py-2 text-left transition disabled:cursor-not-allowed disabled:opacity-60 ${
                         selected
@@ -411,14 +449,40 @@ export function AddMemberModal({
                           {getUserMeta(user)}
                         </p>
                       </div>
+{selected ? (
+  <div className="flex shrink-0 items-center gap-3">
+    <span className="rounded-[6px] bg-[#F0FDF4] px-2 py-[2px] text-[10px] font-bold uppercase leading-none tracking-[0.04em] text-[#16A34A]">
+      Selected
+    </span>
 
-                      {selected && (
-                        <CheckCircle2
-                          size={17}
-                          strokeWidth={2}
-                          className="shrink-0 text-[#2E72D2]"
-                        />
-                      )}
+    <span
+      className="flex h-[17px] w-[17px] p-[1px] shrink-0 items-center justify-center rounded-full border-2 border-[#2563EB] text-[#2E72D2]"
+      aria-hidden="true"
+    >
+      <Check size={13} strokeWidth={3} />
+    </span>
+
+    <button
+      type="button"
+      onClick={(event) => {
+        event.stopPropagation();
+        toggleSelectedUser(String(user.id));
+      }}
+      disabled={isSubmitting}
+      className="flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-md text-[#FF3131] hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
+      aria-label={`Remove ${getDisplayName(user)} from selected members`}
+    >
+      <Trash2 size={17} strokeWidth={2.2} />
+    </button>
+  </div>
+) : (
+  <span
+    className="flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border border-[#D4D4D8] bg-white text-transparent"
+    aria-hidden="true"
+  >
+    <Check size={14} strokeWidth={3} />
+  </span>
+)}
                     </button>
                   );
                 })}
@@ -438,7 +502,7 @@ export function AddMemberModal({
             type="button"
             onClick={onClose}
             disabled={isSubmitting}
-            className="h-10 rounded-[12px] border border-[#E5E7EB] bg-white text-[16px] font-semibold text-[#4B5563] hover:bg-[#F8F9FB]"
+            className="h-10 rounded-[12px] border border-[#E5E7EB] bg-white text-[16px] font-semibold text-[#4B5563] hover:bg-[#F8F9FB] disabled:cursor-not-allowed disabled:opacity-60"
           >
             Cancel
           </button>
@@ -446,13 +510,15 @@ export function AddMemberModal({
           <button
             type="button"
             onClick={() => void handleSubmit()}
-            disabled={!selectedUser || isSubmitting}
+            disabled={selectedCount === 0 || isSubmitting}
             className="flex h-10 items-center justify-center rounded-[12px] bg-[#2563EB] text-[16px] font-semibold text-white shadow-[0_3px_8px_rgba(47,111,237,0.25)] hover:bg-[#285FD0] disabled:cursor-not-allowed disabled:bg-[#AFC5F4]"
           >
             {isSubmitting ? (
               <LoaderCircle size={15} className="animate-spin" />
+            ) : selectedCount > 0 ? (
+              `Add ${selectedCount} member${selectedCount > 1 ? "s" : ""}`
             ) : (
-              "Add member"
+              "Add members"
             )}
           </button>
         </footer>

@@ -20,6 +20,7 @@ type MessagesViewProps = {
 export function MessagesView({ movieIdFromUrl }: MessagesViewProps) {
   const [isInfoPanelOpen, setIsInfoPanelOpen] = useState(false);
   const [isMobileChatOpen, setIsMobileChatOpen] = useState(false);
+  const [infoPanelRefreshKey, setInfoPanelRefreshKey] = useState(0);
 
   const { data: accountData, isLoading: isAccountLoading } = useUserAccount();
 
@@ -132,7 +133,20 @@ export function MessagesView({ movieIdFromUrl }: MessagesViewProps) {
 
     await handleConversationMenuAction(action, conversation);
   };
+const handleAddMemberComplete = async (
+  user: Parameters<typeof handleMemberAdded>[0],
+  conversation: Parameters<typeof handleMemberAdded>[1],
+) => {
+  await handleMemberAdded(user, conversation);
+  setInfoPanelRefreshKey((current) => current + 1);
+};
 
+const handleRoomMemberActionComplete: typeof handleRoomMemberAction = async (
+  params,
+) => {
+  await handleRoomMemberAction(params);
+  setInfoPanelRefreshKey((current) => current + 1);
+};
   return (
     <>
       <div className="flex h-[calc(100vh-68px)] w-full overflow-hidden bg-white md:h-[calc(100vh-110px)] md:rounded-2xl md:border md:border-slate-200 md:shadow-sm">
@@ -179,6 +193,7 @@ export function MessagesView({ movieIdFromUrl }: MessagesViewProps) {
             }}
             isInfoPanelOpen={isInfoPanelOpen}
             onCloseInfoPanel={() => setIsInfoPanelOpen(false)}
+            infoPanelRefreshKey={infoPanelRefreshKey}
             onMenuAction={handleChatMenuAction}
             onRoomMemberAction={handleRoomMemberAction}
             onSendMessage={sendMessage}
@@ -205,7 +220,8 @@ export function MessagesView({ movieIdFromUrl }: MessagesViewProps) {
         isOpen={Boolean(addMemberConversation)}
         conversation={addMemberConversation}
         onClose={closeAddMemberModal}
-        onMemberAdded={handleMemberAdded}
+       
+        onMemberAdded={handleAddMemberComplete}
       />
     </>
   );

@@ -56,6 +56,7 @@ import type {
 type ConversationInfoPanelProps = {
   conversation: ChatListItem;
   onClose?: () => void;
+   refreshKey?: number;
   onMenuAction?: (
     action: ConversationMenuAction,
     conversation: ChatListItem,
@@ -455,6 +456,7 @@ export function ConversationInfoPanel({
   conversation,
   onClose,
   onMenuAction,
+    refreshKey = 0,
   onRoomMemberAction,
 }: ConversationInfoPanelProps) {
   const [roomDetails, setRoomDetails] = useState<RoomDetailsResponse | null>(
@@ -661,7 +663,7 @@ export function ConversationInfoPanel({
     } finally {
       setIsDetailsLoading(false);
     }
-  }, [conversation.slug, isGroupOrBroadcast, isPersonal]);
+   }, [conversation.slug, isGroupOrBroadcast, isPersonal, refreshKey]);
 
   useEffect(() => {
     void loadConversationInfo();
