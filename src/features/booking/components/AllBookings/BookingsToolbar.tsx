@@ -188,7 +188,7 @@ export function BookingsToolbar({
               <button
                 key={chip.key}
                 onClick={() => onStatusFilter(chip.key)}
-                className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm font-medium transition-colors ${
+                className={`inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors ${
                   active
                     ? "border-blue-200 bg-blue-50 text-blue-600"
                     : "border-transparent text-gray-600 hover:bg-gray-50"
@@ -197,7 +197,7 @@ export function BookingsToolbar({
                 {chip.dot && <span className={`h-2 w-2 rounded-full ${chip.dot}`} />}
                 {chip.label}
                 <span
-                  className={`rounded-full px-1.5 text-xs font-semibold ${
+                  className={`inline-flex min-w-[20px] justify-center rounded-md px-1.5 text-xs font-semibold ${
                     active ? "bg-blue-100 text-blue-600" : "bg-gray-100 text-gray-500"
                   }`}
                 >
