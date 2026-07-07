@@ -167,7 +167,9 @@ export function mapBaseFromBackend(
     union_membership: {
       primary_membership: api.union?.primary_membership ?? "",
       membership_number: api.union?.membership_number ?? "",
-      status: api.union?.status ?? "active",
+      // Status is one of active/pending/expired. Lowercase so the Select
+      // matches whether the API sends the raw key or the display label.
+      status: (api.union?.status ?? "active").toString().toLowerCase(),
       role: api.union?.role ?? "",
       agent_details: api.union?.agent_details ?? "",
     },

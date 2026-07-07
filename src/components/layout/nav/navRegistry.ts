@@ -51,6 +51,7 @@ export type Capability =
   | "budget"
   | "schedule"
   | "audition"
+  | "booking"
   | "media"
   | "calendar"
   | "contacts"
@@ -113,6 +114,7 @@ function producerNav(ctx: NavContext): CategoryNav {
     ctx.pathname.startsWith("/audition") ||
     ctx.pathname.startsWith("/budget") ||
     ctx.pathname.startsWith("/schedule") ||
+    ctx.pathname.startsWith("/booking") ||
     ctx.pathname.startsWith("/censor/") ||
     ctx.pathname.startsWith("/messages/");
 
@@ -142,8 +144,8 @@ function producerNav(ctx: NavContext): CategoryNav {
       { icon: "/icons/budget.svg", label: "Budget", href: "/budget", capability: "budget" },
       { icon: "/icons/schedule.svg", label: "Schedule", href: "/schedule", capability: "schedule" },
       { icon: "/icons/audition.svg", label: "Audition", href: "/audition", capability: "audition" },
-      // TODO: wire real hrefs once the routes exist.
-      { icon: ClipboardList, label: "Booking & Call Sheet", href: "#" },
+      { icon: ClipboardList, label: "Booking & Call Sheet", href: "/booking", capability: "booking" },
+      // TODO: wire real href once the route exists.
       { icon: Receipt, label: "Payment & Invoice", href: "#" },
     ];
 
@@ -185,6 +187,7 @@ function castCrewNav(_ctx: NavContext): CategoryNav {
       { icon: House, label: "Overview", href: "/cast-crew", capability: "dashboard" },
       { icon: Folder, label: "Workspace", href: "/cast-crew/workspace", capability: "workspace" },
       { icon: Briefcase, label: "Audition & Jobs", href: "/cast-crew/audition-jobs", capability: "audition-jobs" },
+      { icon: ShoppingCart, label: "Jobs", href: "/jobs" },
       // { icon: MessageSquare, label: "Messages", href: "/cast-crew/messages", capability: "messages" },
       { icon: Calendar, label: "Smart Calendar", href: "/cast-crew/smart-calendar", capability: "smart-calendar" },
     ],
@@ -255,6 +258,7 @@ function rentalNav(_ctx: NavContext): CategoryNav {
 /** Pick the category whose nav applies to the current route. */
 export function categoryForPath(pathname: string): NavCategory {
   if (pathname.startsWith("/cast-crew")) return "cast-crew";
+  if (pathname.startsWith("/jobs")) return "cast-crew"; // non-producer bookings view
   if (pathname.startsWith("/marketing")) return "marketing";
   if (pathname.startsWith("/rental")) return "rental";
   return "producer";
@@ -323,6 +327,7 @@ export const PRODUCER_CAPABILITIES: Capability[] = [
   "budget",
   "schedule",
   "audition",
+  "booking",
   "media",
   "messages",
   "calendar",

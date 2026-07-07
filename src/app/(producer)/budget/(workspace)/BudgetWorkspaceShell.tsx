@@ -31,7 +31,10 @@ export function BudgetWorkspaceShell({
   return (
     <main className="flex-1 flex min-h-0">
       <BudgetSidebar />
-      <div className="flex-1 min-h-0 flex flex-col">
+      {/* min-w-0 is required so wide children (e.g. the Talent DB grid) can
+          shrink to the available width instead of stretching this flex item
+          past the viewport. */}
+      <div className="flex-1 min-w-0 min-h-0 flex flex-col">
         {children}
       </div>
     </main>

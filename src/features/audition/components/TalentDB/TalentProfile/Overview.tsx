@@ -25,6 +25,28 @@ const EXPERIENCE_LEVEL = {
   expert_master_level: "Expert / Master Level",
 } as const;
 
+// Union membership status palette (model choices: active/pending/expired).
+const UNION_STATUS_STYLES: Record<
+  string,
+  { label: string; dot: string; badge: string }
+> = {
+  active: {
+    label: "Active",
+    dot: "bg-green-500",
+    badge: "border-green-200 text-green-700 bg-green-50",
+  },
+  pending: {
+    label: "Pending",
+    dot: "bg-amber-500",
+    badge: "border-amber-200 text-amber-700 bg-amber-50",
+  },
+  expired: {
+    label: "Expired",
+    dot: "bg-red-500",
+    badge: "border-red-200 text-red-700 bg-red-50",
+  },
+};
+
 export default function Overview({ userData }: any) {
   const hasValue = (v: any) => {
     if (v === null || v === undefined) return false;
@@ -380,17 +402,13 @@ export default function Overview({ userData }: any) {
                   {unions?.length > 0 && (
                     <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-2 border-t border-slate-100">
                       {unions.map((u: any) => {
-                        // Active when status is null/undefined, true, "true",
-                        // 1 or "1"; anything else renders the inactive (red)
-                        // chip.
-                        const s = u?.status;
-                        const isActive =
-                          s === null ||
-                          s === undefined ||
-                          s === true ||
-                          s === "true" ||
-                          s === 1 ||
-                          s === "1";
+                        // Union membership status is one of active/pending/
+                        // expired. The Talent DB API sends the display label
+                        // ("Active"), profile settings the raw key ("active");
+                        // normalize case and default to active (model default).
+                        const key = String(u?.status ?? "").trim().toLowerCase();
+                        const st =
+                          UNION_STATUS_STYLES[key] ?? UNION_STATUS_STYLES.active;
                         return (
                           <Fragment key={u.id}>
                             {/* Membership ID */}
@@ -408,20 +426,11 @@ export default function Overview({ userData }: any) {
                               <span className="text-xs text-slate-500 block mb-1">
                                 Membership Status
                               </span>
-                              <Badge
-                                variant="outline"
-                                className={
-                                  isActive
-                                    ? "border-green-200 text-green-700 bg-green-50"
-                                    : "border-red-200 text-red-700 bg-red-50"
-                                }
-                              >
+                              <Badge variant="outline" className={st.badge}>
                                 <div
-                                  className={`w-1.5 h-1.5 rounded-full mr-1.5 ${
-                                    isActive ? "bg-green-500" : "bg-red-500"
-                                  }`}
+                                  className={`w-1.5 h-1.5 rounded-full mr-1.5 ${st.dot}`}
                                 />
-                                {isActive ? "Active" : "Inactive"}
+                                {st.label}
                               </Badge>
                             </div>
 

@@ -722,8 +722,7 @@ export default function TalentDatabase({
       </Sheet>
 
       <div className="flex flex-col flex-1">
-          {/* Sticky Header and Filters Container */}
-          <div className="sticky top-0 z-40 bg-white/95 backdrop-blur-sm pt-4 pb-4 px-6 space-y-4 border-b border-zinc-200">
+          <div className="sticky top-0 z-20 bg-white/95 backdrop-blur-sm pt-4 pb-4 px-6 space-y-4 border-b border-zinc-200">
             <TalentHeader />
 
             <TalentFilters

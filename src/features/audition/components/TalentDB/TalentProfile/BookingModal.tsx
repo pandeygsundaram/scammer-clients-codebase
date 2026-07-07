@@ -24,6 +24,10 @@ import {
   Timer,
   Check,
   ChevronDown,
+  ChevronUp,
+  Pencil,
+  Trash2,
+  PlusCircle,
   Sun,
   CloudSun,
   Moon,
@@ -36,9 +40,22 @@ import { toast } from "sonner";
 import Image from "next/image";
 import { DateRange } from "react-day-picker";
 import { Calendar } from "@/components/ui/calendar";
-import { cartAPI } from "@/lib/api/cart";
 import { loadRazorpay } from "@/lib/scripts/razorPay";
 import { useAuditionStore } from "@/store/useAuditionStore";
+import AddLocationDialog, { type LocationDraft } from "@/components/schedule/stripboard/AddLocationDialog";
+
+/** A shoot location - either an existing one (has `id`) or a newly added one. */
+type BookingLocation = {
+  id?: string;
+  name: string;
+  area?: string;
+  city?: string;
+  state?: string;
+  pincode?: string;
+  link?: string;
+};
+
+const EMPTY_LOCATION_DRAFT: LocationDraft = { name: "", area: "", city: "", state: "", pincode: "", link: "" };
 
 type Step = "selection" | "payment" | "verify" | "success";
 
@@ -51,21 +68,82 @@ interface BookingModalProps {
 }
 
 const SHIFTS = [
-  { id: "regular", label: "Regular", time: "07AM – 06PM", hours: "11 hrs" },
-  { id: "afternoon", label: "Afternoon", time: "02PM – 10PM", hours: "8 hrs" },
-  { id: "night", label: "Night", time: "07PM – 02AM", hours: "7 hrs" },
-  { id: "early_morning", label: "Early Morning", time: "04AM – 10AM", hours: "6 hrs" },
+  { id: "regular", label: "Regular", time: "07AM - 06PM", hours: "11 hrs", from_time: "07:00", to_time: "18:00" },
+  { id: "afternoon", label: "Afternoon", time: "02PM - 10PM", hours: "8 hrs", from_time: "14:00", to_time: "22:00" },
+  { id: "night", label: "Night", time: "07PM - 02AM", hours: "7 hrs", from_time: "19:00", to_time: "02:00" },
+  { id: "early_morning", label: "Early Morning", time: "04AM - 10AM", hours: "6 hrs", from_time: "04:00", to_time: "10:00" },
 ];
 
-const getShiftIcon = (id: string) => {
+const getShiftColor = (id: string) => {
   switch (id) {
-    case "regular": return Sun;
-    case "afternoon": return CloudSun;
-    case "night": return Moon;
-    case "early_morning": return Sunrise;
-    default: return Sun;
+    case "regular": return "text-amber-500";
+    case "afternoon": return "text-orange-400";
+    case "night": return "text-indigo-500";
+    case "early_morning": return "text-teal-500";
+    case "custom": return "text-zinc-400";
+    default: return "text-zinc-400";
   }
 };
+
+/** A selectable call sheet - either fetched from BE (`existing`, has `id`) or a
+ *  user-created custom one (`is_custom`, sent as a new call sheet). */
+type CallSheetOption = {
+  id?: string;
+  existing?: boolean;
+  is_custom?: boolean;
+  label: string;
+  time: string;
+  from_time: string;
+  to_time: string;
+  hours?: string;
+};
+
+// "07:00" -> "07AM", "18:00" -> "06PM", "10:10" -> "10:10AM".
+const fmtTime = (t?: string) => {
+  if (!t) return "";
+  const [hStr, mStr] = t.split(":");
+  const h = Number(hStr);
+  const m = Number(mStr || 0);
+  if (Number.isNaN(h)) return t;
+  const ampm = h >= 12 ? "PM" : "AM";
+  const hh = ((h + 11) % 12) + 1;
+  return `${String(hh).padStart(2, "0")}${m ? ":" + String(m).padStart(2, "0") : ""}${ampm}`;
+};
+
+// "07:00" -> "07:00 AM", "20:00" -> "08:00 PM".
+const fmtTimeFull = (t?: string) => {
+  if (!t) return "";
+  const [hStr, mStr] = t.split(":");
+  const h = Number(hStr);
+  const m = Number(mStr || 0);
+  if (Number.isNaN(h)) return t;
+  const ampm = h >= 12 ? "PM" : "AM";
+  const hh = ((h + 11) % 12) + 1;
+  return `${String(hh).padStart(2, "0")}:${String(m).padStart(2, "0")} ${ampm}`;
+};
+
+const optionKeywords = (opt: CallSheetOption) => `${opt.id ?? ""} ${opt.label ?? ""}`.toLowerCase();
+
+const iconForOption = (opt: CallSheetOption) => {
+  if (opt.is_custom) return Pencil;
+  const k = optionKeywords(opt);
+  if (k.includes("afternoon")) return CloudSun;
+  if (k.includes("night")) return Moon;
+  if (k.includes("early") || k.includes("morning")) return Sunrise;
+  return Sun;
+};
+
+const colorForOption = (opt: CallSheetOption) => {
+  if (opt.is_custom) return "text-zinc-400";
+  const k = optionKeywords(opt);
+  if (k.includes("afternoon")) return "text-orange-400";
+  if (k.includes("night")) return "text-indigo-500";
+  if (k.includes("early") || k.includes("morning")) return "text-teal-500";
+  if (k.includes("regular") || k.includes("day")) return "text-amber-500";
+  return "text-amber-500";
+};
+
+const optionKey = (opt: CallSheetOption) => opt.id ?? opt.label;
 
 export default function BookingModal({
   isOpen,
@@ -79,14 +157,35 @@ export default function BookingModal({
     from: new Date(),
     to: addDays(new Date(), 3),
   });
-  const [selectedShift, setSelectedShift] = useState(SHIFTS[0]);
+  // Call sheets: fetched from BE (/api/call-sheet/); fall back to presets.
+  const [callSheetOptions, setCallSheetOptions] = useState<CallSheetOption[]>(SHIFTS);
+  const [selectedShift, setSelectedShift] = useState<CallSheetOption>(SHIFTS[0]);
   const [isShiftModalOpen, setIsShiftModalOpen] = useState(false);
+  // Custom call sheet editor (shown inline when "Custom" is picked).
+  const [customEditing, setCustomEditing] = useState(false);
+  const [customName, setCustomName] = useState("");
+  const [customStart, setCustomStart] = useState("");
+  const [customEnd, setCustomEnd] = useState("");
   const [paymentMethod, setPaymentMethod] = useState<"online" | "studio">("online");
   const [otp, setOtp] = useState(["", "", "", "", "", ""]);
   const [isLoading, setIsLoading] = useState(false);
   const [transactionId, setTransactionId] = useState<string | null>(null);
-  const [blockedDates, setBlockedDates] = useState<string[]>([]);
+  const [orderId, setOrderId] = useState<string | null>(null);
+  // Full booking response (POST /api/ad-order/booking/) used to fill the
+  // post-payment success / thank-you screen.
+  const [bookingResult, setBookingResult] = useState<any>(null);
+  // date (yyyy-MM-dd) -> availability status_code ("booked" | "tentative" | "unavailable" | ...)
+  const [dateStatuses, setDateStatuses] = useState<Record<string, string>>({});
   const [fetchedEndDate, setFetchedEndDate] = useState<Date | null>(null);
+  // Month count for the monthly booking mode (1 month = 30 days).
+  const [monthCount, setMonthCount] = useState(1);
+  // Shoot location: fetched existing options + the current selection.
+  const [locations, setLocations] = useState<BookingLocation[]>([]);
+  const [selectedLocation, setSelectedLocation] = useState<BookingLocation | null>(null);
+  const [isLocationModalOpen, setIsLocationModalOpen] = useState(false);
+  const [draftLocation, setDraftLocation] = useState<BookingLocation | null>(null); // in-picker selection
+  const [isAddLocationOpen, setIsAddLocationOpen] = useState(false);
+  const [locationDraft, setLocationDraft] = useState<LocationDraft>(EMPTY_LOCATION_DRAFT);
 
   const { selectedMovie } = useAuditionStore();
 
@@ -102,16 +201,19 @@ export default function BookingModal({
         const endStr = format(endDate, "yyyy-MM-dd");
         const res: any = await apiClient.get(`/api/stripboard/user-list/?user=${userId}&start_date=${startStr}&end_date=${endStr}`);
 
-        if (res?.data && Array.isArray(res.data)) {
-          const newBlocked: string[] = [];
-          res.data.forEach((item: any) => {
-            if (item?.non_availability) {
-              Object.keys(item.non_availability).forEach(date => {
-                newBlocked.push(date);
+        const rows = res?.data ?? res;
+        if (Array.isArray(rows)) {
+          const statuses: Record<string, string> = {};
+          rows.forEach((item: any) => {
+            const na = item?.non_availability;
+            if (na && typeof na === "object") {
+              Object.entries(na).forEach(([date, info]: [string, any]) => {
+                // status_code: "booked" | "tentative" | "unavailable" | ...
+                statuses[date] = (info?.events?.[0]?.status_code || "booked").toLowerCase();
               });
             }
           });
-          setBlockedDates(prev => Array.from(new Set([...prev, ...newBlocked])));
+          setDateStatuses((prev) => ({ ...prev, ...statuses }));
         }
       } catch (err) {
         console.error("Failed to fetch availability:", err);
@@ -131,6 +233,117 @@ export default function BookingModal({
     }
   }, [isOpen, dateRange?.to, fetchedEndDate, userData]);
 
+  // Load the project's call sheets so the selector shows real options and we can
+  // send the selected sheet's id in `call_sheets`.
+  useEffect(() => {
+    if (!isOpen) return;
+    let mounted = true;
+    (async () => {
+      try {
+        const res: any = await apiClient.get("/api/call-sheet/");
+        const raw = res?.data?.results ?? res?.results ?? res?.data ?? res;
+        const list = Array.isArray(raw) ? raw : [];
+        if (!mounted || list.length === 0) return;
+        const opts: CallSheetOption[] = list.map((cs: any) => ({
+          id: cs.id,
+          existing: true,
+          is_custom: !!cs.is_custom,
+          label: cs.name || cs.code || "Call Sheet",
+          from_time: cs.from_time || "",
+          to_time: cs.to_time || "",
+          time: `${fmtTime(cs.from_time)} - ${fmtTime(cs.to_time)}`,
+        }));
+        setCallSheetOptions(opts);
+        // Default the selection to the first real call sheet (unless the user
+        // already picked a custom one).
+        setSelectedShift((prev) => (prev.is_custom ? prev : opts[0]));
+      } catch (err) {
+        console.error("Failed to fetch call sheets:", err);
+      }
+    })();
+    return () => {
+      mounted = false;
+    };
+  }, [isOpen]);
+
+  // Load existing shoot locations so the producer can pick one (or add new).
+  useEffect(() => {
+    if (!isOpen) return;
+    let mounted = true;
+    (async () => {
+      try {
+        const res: any = await apiClient.get("/api/breakdown/locations/");
+        const raw = res?.data?.results ?? res?.results ?? res?.data ?? res;
+        const list = Array.isArray(raw) ? raw : [];
+        if (!mounted) return;
+        setLocations(
+          list.map((l: any) => ({
+            id: l.id,
+            name: l.name || l.set_name || "Location",
+            area: l.address ?? "",
+            city: l.city ?? "",
+            state: l.state ?? "",
+            pincode: l.pincode ?? "",
+            link: l.google_map_url ?? "",
+          }))
+        );
+      } catch (err) {
+        console.error("Failed to fetch locations:", err);
+      }
+    })();
+    return () => {
+      mounted = false;
+    };
+  }, [isOpen]);
+
+  const locationSubtitle = (l: BookingLocation) =>
+    [l.city, l.state].filter(Boolean).join(", ").toUpperCase();
+
+  const openLocationPicker = () => {
+    setDraftLocation(selectedLocation);
+    setIsLocationModalOpen(true);
+  };
+
+  const saveLocationSelection = () => {
+    setSelectedLocation(draftLocation);
+    setIsLocationModalOpen(false);
+  };
+
+  const handleAddLocation = () => {
+    if (!locationDraft.name.trim()) return;
+    const created: BookingLocation = {
+      name: locationDraft.name.trim(),
+      area: locationDraft.area.trim(),
+      city: locationDraft.city.trim(),
+      state: locationDraft.state.trim(),
+      pincode: locationDraft.pincode.trim(),
+      link: locationDraft.link.trim(),
+    };
+    setLocations((prev) => [created, ...prev]);
+    setDraftLocation(created);
+    setLocationDraft(EMPTY_LOCATION_DRAFT);
+    setIsAddLocationOpen(false);
+  };
+
+  // Reset the modal each time it opens, and prefill the calendar based on the
+  // booking type so a previous selection never carries over.
+  useEffect(() => {
+    if (!isOpen) return;
+    setStep("selection");
+    setSelectedLocation(null);
+    setMonthCount(1);
+    setOtp(["", "", "", "", "", ""]);
+    setCustomEditing(false);
+    if (bookingType === "monthly") {
+      setDateRange({ from: startOfToday(), to: addDays(startOfToday(), 29) });
+    } else if (bookingType === "project") {
+      setDateRange(undefined);
+    } else {
+      setDateRange({ from: startOfToday(), to: addDays(startOfToday(), 3) });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, bookingType]);
+
   const duration = useMemo(() => {
     if (!dateRange?.from || !dateRange?.to) return 0;
     return differenceInDays(dateRange.to, dateRange.from) + 1;
@@ -138,7 +351,8 @@ export default function BookingModal({
 
   const pricing = useMemo(() => {
     const rate = rateData?.rate || rateData?.total || 0;
-    const baseAmount = bookingType === "daily" ? rate * duration : rate;
+    const baseAmount =
+      bookingType === "daily" ? rate * duration : bookingType === "monthly" ? rate * monthCount : rate;
     const gst = baseAmount * 0.18;
     const total = baseAmount + gst;
     const advance = total * 0.3;
@@ -149,66 +363,298 @@ export default function BookingModal({
       advance: advance,
       platformFee: 10,
     };
-  }, [rateData, duration, bookingType]);
+  }, [rateData, duration, bookingType, monthCount]);
+
+  // --- Calendar availability (from /api/stripboard/user-list) ---
+  const dfmt = (d: Date) => format(d, "yyyy-MM-dd");
+  const isBookedOrUnavailable = (d: Date) => {
+    const s = dateStatuses[dfmt(d)];
+    return s === "booked" || s === "unavailable" || s === "on_leave";
+  };
+  const calendarDisabled = (date: Date) =>
+    isBefore(date, startOfToday()) || date < new Date("1900-01-01") || isBookedOrUnavailable(date);
+  const calendarModifiers = {
+    booked: (d: Date) => dateStatuses[dfmt(d)] === "booked",
+    tentative: (d: Date) => dateStatuses[dfmt(d)] === "tentative",
+    onleave: (d: Date) => ["unavailable", "on_leave"].includes(dateStatuses[dfmt(d)]),
+  };
+  const calendarModifiersClassNames = {
+    booked: "!text-red-400 line-through",
+    tentative: "!text-orange-600",
+    onleave: "!text-zinc-400 line-through",
+  };
+
+  const renderLegend = () => (
+    <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 pt-2 text-[11px] font-normal tracking-wide text-zinc-700">
+      <span className="flex items-center gap-2">
+        <span className="w-3.5 h-3.5 rounded-full border-2 border-zinc-200" /> Available
+      </span>
+      <span className="flex items-center gap-2">
+        <span className="w-3.5 h-3.5 rounded-full bg-blue-500" /> Selected
+      </span>
+      <span className="flex items-center gap-2">
+        <span className="w-3.5 h-3.5 rounded-full border-2 border-red-300 flex items-center justify-center relative overflow-hidden">
+          <span className="absolute w-[200%] h-[1.5px] bg-red-300 rotate-45" />
+        </span>{" "}
+        Booked
+      </span>
+      <span className="flex items-center gap-2">
+        <span className="w-3.5 h-3.5 rounded-full bg-orange-500" /> Tentative
+      </span>
+      <span className="flex items-center gap-2">
+        <span className="w-3.5 h-3.5 rounded-full bg-zinc-400" /> On Leave
+      </span>
+    </div>
+  );
+
+  // Monthly mode: 1 month = 30 days; the stepper drives the end date off `from`.
+  const setMonths = (n: number) => {
+    const clamped = Math.max(1, Math.min(12, n));
+    setMonthCount(clamped);
+    setDateRange((prev) => {
+      const from = prev?.from ?? startOfToday();
+      return { from, to: addDays(from, clamped * 30 - 1) };
+    });
+  };
+
+  // Big duration indicator next to the call-sheet chip: Days (daily) or a Month
+  // stepper (monthly). Project skips date selection entirely.
+  const renderDurationDisplay = () =>
+    bookingType === "monthly" ? (
+      <div className="flex items-center gap-2 ml-1">
+        <span className="text-[28px] font-semibold text-zinc-900 leading-none">{monthCount}</span>
+        <div className="flex flex-col">
+          <button type="button" onClick={() => setMonths(monthCount + 1)} className="p-0.5 text-zinc-400 hover:text-zinc-700">
+            <ChevronUp className="w-3.5 h-3.5" />
+          </button>
+          <button type="button" onClick={() => setMonths(monthCount - 1)} className="p-0.5 text-zinc-400 hover:text-zinc-700">
+            <ChevronDown className="w-3.5 h-3.5" />
+          </button>
+        </div>
+        <div className="leading-tight">
+          <div className="text-[13px] font-semibold text-zinc-700">Month</div>
+          <div className="text-[10px] font-medium text-zinc-400">Tot {monthCount * 30} Days</div>
+        </div>
+      </div>
+    ) : (
+      <div className="flex items-baseline ml-1">
+        <span className="text-[28px] font-semibold text-zinc-900 leading-none">{duration}</span>
+        <span className="text-[12px] font-semibold text-zinc-400 ml-1 tracking-tight">Days</span>
+      </div>
+    );
+
+  // Left panel on the payment step: schedule/session summary (image spec).
+  // Booking-type-aware labels shared by the summary / session / verify / success
+  // panels so nothing is hardcoded per step.
+  const serviceLabel =
+    bookingType === "project" ? "Complete Project" : bookingType === "monthly" ? "Monthly Hire" : "Daily Hire";
+  // Project duration = the configured value on the rate/service (no hardcoded
+  // fallback); empty when nothing is configured.
+  const configuredProjectDays =
+    rateData?.working_days ?? rateData?.duration ?? rateData?.total_days ?? rateData?.days ?? null;
+  const durationText =
+    bookingType === "project"
+      ? configuredProjectDays != null
+        ? `${configuredProjectDays} Working days`
+        : ""
+      : bookingType === "monthly"
+      ? `${monthCount * 30} Working days`
+      : `${duration} Working days`;
+  const rateLabel =
+    bookingType === "monthly"
+      ? `Rate (${monthCount} ${monthCount === 1 ? "month" : "months"})`
+      : bookingType === "project"
+      ? "Project Rate"
+      : `Rate (${duration} days)`;
+
+  // Post-payment summary, sourced from the booking response with fallbacks.
+  const successSummary = (() => {
+    const b = bookingResult;
+    const item = b?.items?.[0];
+    const det = item?.detail?.details;
+    const cs = det?.call_sheet_snapshot?.[0];
+    const fromD = det?.from_date ? new Date(det.from_date) : dateRange?.from ?? null;
+    const toD = det?.to_date ? new Date(det.to_date) : dateRange?.to ?? null;
+    return {
+      ref: b?.order_number ?? orderId ?? "-",
+      status: (b?.order_status ?? "Confirmed") as string,
+      name: det?.user_details?.screen_name ?? userData?.user?.full_name ?? userData?.screen_name ?? "",
+      fromDate: fromD as Date | null,
+      toDate: toD as Date | null,
+      durationText: det?.duration != null ? `${det.duration} Production Days` : durationText,
+      callSheetLabel: cs?.name ?? selectedShift.label,
+      callSheetFrom: cs?.from_time ?? selectedShift.from_time,
+      callSheetTo: cs?.to_time ?? selectedShift.to_time,
+      total: b?.total_amount != null ? Number(b.total_amount) : pricing.total,
+      paymentMethod: (b?.payment_method ?? (paymentMethod === "online" ? "Online" : "Offline")) as string,
+      paymentStatus: (b?.payment_status ?? "") as string,
+    };
+  })();
+
+  const renderSessionDetails = () => {
+    const showSchedule = bookingType !== "project";
+    const card = "bg-zinc-50/60 rounded-2xl p-4 flex items-start gap-4";
+    const iconWrap = "w-10 h-10 rounded-full bg-white border border-zinc-100 flex items-center justify-center shrink-0";
+    const cap = "text-[10px] font-semibold text-zinc-400 uppercase tracking-widest mb-1";
+
+    return (
+      <div className="space-y-4">
+        <div>
+          <div className="text-[10px] font-semibold text-zinc-400 uppercase tracking-widest mb-1">Schedule Summary</div>
+          <h3 className="text-lg font-bold text-zinc-900">Session Details</h3>
+        </div>
+        <div className="space-y-3">
+          <div className={card}>
+            <div className={iconWrap}>
+              <CalendarIcon className="w-5 h-5 text-zinc-400" />
+            </div>
+            <div>
+              <div className={cap}>Selected Service</div>
+              <div className="text-[15px] font-semibold text-zinc-900">{serviceLabel}</div>
+            </div>
+          </div>
+
+          {showSchedule && (
+            <>
+              <div className={card}>
+                <div className={iconWrap}>
+                  <CalendarIcon className="w-5 h-5 text-zinc-400" />
+                </div>
+                <div>
+                  <div className={cap}>Selected Dates</div>
+                  <div className="text-[15px] font-semibold text-zinc-900">
+                    {dateRange?.from ? format(dateRange.from, "MMMM do, yyyy") : ""}
+                    {dateRange?.to ? ` - ${format(dateRange.to, "MMMM do, yyyy")}` : ""}
+                  </div>
+                </div>
+              </div>
+
+              <div className={card}>
+                <div className={iconWrap}>
+                  <Clock className="w-5 h-5 text-zinc-400" />
+                </div>
+                <div>
+                  <div className={cap}>Time Slot</div>
+                  <div className="text-[15px] font-semibold text-zinc-900">
+                    {fmtTimeFull(selectedShift.from_time)} - {fmtTimeFull(selectedShift.to_time)}{" "}
+                    <span className="text-zinc-400 font-medium">({selectedShift.label} Call Sheet)</span>
+                  </div>
+                </div>
+              </div>
+
+            </>
+          )}
+
+          {selectedLocation && (
+            <div className={card}>
+              <div className={iconWrap}>
+                <MapPin className="w-5 h-5 text-zinc-400" />
+              </div>
+              <div>
+                <div className={cap}>Location</div>
+                <div className="text-[15px] font-semibold text-zinc-900">{selectedLocation.name}</div>
+                {locationSubtitle(selectedLocation) && (
+                  <div className="text-[12px] font-medium text-zinc-400">{locationSubtitle(selectedLocation)}</div>
+                )}
+              </div>
+            </div>
+          )}
+
+          <div className="bg-blue-50/40 rounded-2xl p-4 flex items-start gap-4 border border-blue-100">
+            <div className="w-10 h-10 rounded-full bg-white border border-blue-100 flex items-center justify-center shrink-0">
+              <Timer className="w-5 h-5 text-[#4880FF]" />
+            </div>
+            <div>
+              <div className="text-[10px] font-semibold text-[#4880FF] uppercase tracking-widest mb-1">Total Duration</div>
+              <div className="text-[15px] font-semibold text-[#4880FF]">{durationText}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  };
 
   const handleConfirmSelection = () => {
     setStep("payment");
+  };
+
+  const applyCustomCallSheet = () => {
+    if (!customName.trim() || !customStart || !customEnd) return;
+    setSelectedShift({
+      is_custom: true,
+      existing: false,
+      label: customName.trim(),
+      time: `${fmtTime(customStart)} - ${fmtTime(customEnd)}`,
+      from_time: customStart,
+      to_time: customEnd,
+    });
+    setCustomEditing(false);
   };
 
 
   const handleInitiatePayment = async () => {
     setIsLoading(true);
     try {
-      let paymentInitRes: any;
-
-      if (paymentMethod === "online") {
-        toast.loading("Preparing your booking...");
-        // 1. Add to cart first
-        const cartRes = await cartAPI.addCastCrew({
-          user_account: userData?.user_account_id || userData?.id,
-          billing_rate: rateData?.id,
-          from_date: format(dateRange?.from || new Date(), "yyyy-MM-dd"),
-          to_date: format(dateRange?.to || new Date(), "yyyy-MM-dd")
-        });
-
-        if (!cartRes?.cart_item_id) {
-          throw new Error("Failed to add to cart for processing");
-        }
-
-        // 2. Initiate cart payment
-        toast.loading("Initiating payment...", { id: "payment" });
-        paymentInitRes = await apiClient.post("/api/ad-order/cart-payment/", {
-          purpose: "order_payment",
-          cart_item_ids: [cartRes.cart_item_id]
-        });
-        toast.dismiss("payment");
-        toast.dismiss();
-      } else {
-        // Studio flow (Direct booking payment)
-        const payload = {
-          purpose: "platform_fee",
-          booking_data: {
-            movie_id: selectedMovie?.id, // Should be dynamic from project context if available
-            payment_method: "studio",
-            items: [
-              {
-                cast_crew_items: [
-                  {
-                    user_account: userData?.user_account_id || userData?.id,
-                    billing_rate: rateData?.id,
-                    duration: bookingType === "monthly" ? 1 : duration,
-                    ...(bookingType === "daily" && {
-                      from_date: format(dateRange?.from || new Date(), "yyyy-MM-dd"),
-                      to_date: format(dateRange?.to || new Date(), "yyyy-MM-dd"),
-                    }),
-                  },
-                ],
-              },
-            ],
-          },
-        };
-        paymentInitRes = await apiClient.post("/api/ad-order/create-payment/", payload);
-      }
+      // Step 1: create payment. purpose "order_payment" charges the full amount
+      // online (3-step flow); "platform_fee" charges only the platform fee and
+      // settles the balance with the provider, closed later via OTP (4-step).
+      toast.loading("Initiating payment...", { id: "payment" });
+      const purpose = paymentMethod === "online" ? "order_payment" : "platform_fee";
+      const payload = {
+        purpose,
+        booking_data: {
+          movie: (selectedMovie as any)?.movie?.id || selectedMovie?.id,
+          payment_method: paymentMethod === "online" ? "online" : "offline",
+          items: [
+            {
+              cast_crew_items: [
+                {
+                  user_account: userData?.user_account_id || userData?.id,
+                  billing_rate: rateData?.id,
+                  duration: bookingType === "monthly" ? monthCount : duration,
+                  // Existing BE call sheet -> send its id in `call_sheets`.
+                  // A user-created custom one -> send in `new_callsheets`.
+                  ...(selectedShift.existing && selectedShift.id
+                    ? { call_sheets: [selectedShift.id] }
+                    : {
+                        new_callsheets: [
+                          {
+                            name: selectedShift.label,
+                            from_time: selectedShift.from_time,
+                            to_time: selectedShift.to_time,
+                          },
+                        ],
+                      }),
+                  ...(bookingType === "daily" && {
+                    from_date: format(dateRange?.from || new Date(), "yyyy-MM-dd"),
+                    to_date: format(dateRange?.to || new Date(), "yyyy-MM-dd"),
+                  }),
+                  // Shoot location: existing -> `location` (PK); newly added
+                  // (no id) -> `new_location` object.
+                  ...(selectedLocation
+                    ? selectedLocation.id
+                      ? { location: selectedLocation.id }
+                      : {
+                          new_location: {
+                            name: selectedLocation.name,
+                            address: selectedLocation.area,
+                            city: selectedLocation.city,
+                            state: selectedLocation.state,
+                            pincode: selectedLocation.pincode,
+                            google_map_url: selectedLocation.link,
+                            set_name: selectedLocation.name,
+                          },
+                        }
+                    : {}),
+                },
+              ],
+            },
+          ],
+        },
+      };
+      const paymentInitRes: any = await apiClient.post("/api/ad-order/create-payment/", payload);
+      toast.dismiss("payment");
+      toast.dismiss();
 
       const orderData = paymentInitRes?.data || paymentInitRes;
       if (!orderData || (!paymentInitRes?.status && paymentInitRes?.status !== undefined)) {
@@ -248,22 +694,23 @@ export default function BookingModal({
 
             setTransactionId(transactionId);
 
-            if (paymentMethod === "online") {
-              toast.loading("Confirming booking...");
-              const bookingRes: any = await apiClient.post("/api/ad-order/order/", {
-                transaction_id: transactionId,
-                movie: selectedMovie?.movie?.id || selectedMovie?.id // Matches the payload movie id
-              });
-              toast.dismiss();
+            // Step 3: complete the payment / create the booking.
+            toast.loading("Confirming booking...");
+            const bookingRes: any = await apiClient.post("/api/ad-order/booking/", {
+              transaction: transactionId,
+            });
+            toast.dismiss();
+            const created = bookingRes?.data?.data ?? bookingRes?.data ?? bookingRes;
+            setBookingResult(created);
+            setOrderId(created?.id ?? created?.order_number ?? null);
 
-              if (bookingRes?.status || bookingRes?.transaction_id || bookingRes?.id || typeof bookingRes === 'object') {
-                toast.success("Booking completed successfully!");
-                setStep("success");
-              } else {
-                throw new Error(bookingRes?.message || "Failed to create booking");
-              }
+            if (paymentMethod === "online") {
+              // Online: 3-step flow ends here.
+              toast.success("Booking completed successfully!");
+              setStep("success");
             } else {
-              setStep("verify"); // Show OTP screen for studio flow
+              // Offline/cash: continue to Step 4 (OTP) on the verify screen.
+              setStep("verify");
             }
           } catch (err: any) {
             toast.dismiss();
@@ -293,16 +740,13 @@ export default function BookingModal({
   const handleVerifyOtp = async () => {
     setIsLoading(true);
     try {
-      const bookingRes: any = await apiClient.post("/api/ad-order/order/", {
-        transaction_id: transactionId,
-        movie: selectedMovie?.movie?.id || selectedMovie?.id
+      // Step 4 (offline/cash): verify the OTP to confirm and close the booking.
+      await apiClient.post("/api/ad-order/booking/verify-otp/", {
+        order: orderId,
+        otp: otp.join(""),
       });
-      if (bookingRes?.status || bookingRes?.transaction_id || bookingRes?.id || typeof bookingRes === 'object') {
-        toast.success("Booking completed successfully!");
-        setStep("success");
-      } else {
-        throw new Error(bookingRes?.message || "Failed to create booking");
-      }
+      toast.success("Booking completed successfully!");
+      setStep("success");
     } catch (error: any) {
       toast.error(error.message || "Verification failed");
     } finally {
@@ -363,13 +807,13 @@ export default function BookingModal({
                       {userData?.user_type?.toUpperCase() === "CAST" ? "CAST" : "CREW"}
                     </Badge>
                     <Badge className="bg-[#E0F2FE] text-[#0369A1] hover:bg-[#E0F2FE] border-none text-[9px] font-semibold px-1.5 py-0.5 rounded-md">
-                      {userData?.user?.department?.name || userData?.acting_type || "Acting"}
+                      {userData?.user?.department?.name || userData?.acting_type}
                     </Badge>
 
                   </div>
                   <div className="flex items-center gap-1 text-[10px] text-zinc-400 font-medium">
                     <MapPin className="w-2.5 h-2.5" />
-                    {userData?.city || userData?.location || "Chennai, Tamil Nadu"}
+                    {userData?.city || userData?.location}
                   </div>
                 </div>
               </div>
@@ -377,17 +821,26 @@ export default function BookingModal({
               {/* Date Selection */}
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
-                  <div>
-                    <h3 className="text-base font-semibold text-zinc-900">Select Dates</h3>
-                    <p className="text-[11px] text-zinc-400 font-medium">Choose your booking window</p>
-                  </div>
+                  <button
+                    onClick={openLocationPicker}
+                    className="flex items-center gap-3 px-3 py-1.5 bg-white transition-all group"
+                  >
+                    <MapPin className="w-4 h-4 text-[#4880FF]" />
+                    <div className="text-left">
+                      <div className="text-[7px] font-semibold text-zinc-400 uppercase tracking-widest leading-none mb-0.5">Location</div>
+                      <div className="text-[12px] font-semibold text-zinc-900 flex items-center gap-1.5">
+                        {selectedLocation?.name || "Assign Location"}
+                        <ChevronDown className="w-2.5 h-2.5 text-zinc-300 ml-0.5" />
+                      </div>
+                    </div>
+                  </button>
                   <div className="flex items-center gap-3">
                     <button
                       onClick={() => setIsShiftModalOpen(true)}
                       className="flex items-center gap-3 px-3 py-1.5 bg-white  transition-all group"
                     >
                       {(() => {
-                        const Icon = getShiftIcon(selectedShift.id);
+                        const Icon = iconForOption(selectedShift);
                         return <Icon className="w-4 h-4 text-orange-500" />;
                       })()}
                       <div className="text-left">
@@ -398,10 +851,7 @@ export default function BookingModal({
                         </div>
                       </div>
                     </button>
-                    <div className="flex items-baseline ml-1">
-                      <span className="text-[28px] font-semibold text-zinc-900 leading-none">{duration}</span>
-                      <span className="text-[12px] font-semibold text-zinc-400 ml-1 tracking-tight">Days</span>
-                    </div>
+                    {renderDurationDisplay()}
                   </div>
                 </div>
 
@@ -415,9 +865,9 @@ export default function BookingModal({
                     onSelect={setDateRange}
                     numberOfMonths={2}
                     className="p-0"
-                    disabled={(date) =>
-                      isBefore(date, startOfToday()) || date < new Date("1900-01-01") || blockedDates.includes(format(date, "yyyy-MM-dd"))
-                    }
+                    disabled={calendarDisabled}
+                    modifiers={calendarModifiers}
+                    modifiersClassNames={calendarModifiersClassNames}
                     classNames={{
                       root: "w-full pt-8 relative",
                       months: "flex flex-col md:flex-row gap-6 justify-center",
@@ -435,24 +885,15 @@ export default function BookingModal({
                       today: "bg-zinc-100",
                       outside: "text-zinc-300 opacity-50",
                       disabled: "text-zinc-300 opacity-50 line-through",
+                      // Selected range -> blue, matching the legend's "Selected".
+                      day_button:
+                        "data-[range-start=true]:!bg-blue-500 data-[range-start=true]:!text-white data-[range-end=true]:!bg-blue-500 data-[range-end=true]:!text-white data-[range-middle=true]:!bg-blue-100 data-[range-middle=true]:!text-blue-700 data-[selected-single=true]:!bg-blue-500 data-[selected-single=true]:!text-white",
                     }}
                   />
                 </div>
 
                 {/* Legend */}
-                <div className="flex items-center gap-8 text-[11px] font-normal text-zinc-700 tracking-wide  justify-center pt-2">
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-3.5 h-3.5 rounded-full border-2 border-zinc-200" /> Available
-                  </div>
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-3.5 h-3.5 rounded-full bg-orange-500" /> Selected
-                  </div>
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-3.5 h-3.5 rounded-full border-2 border-zinc-200 flex items-center justify-center relative overflow-hidden">
-                      <div className="absolute w-[200%] h-[1.5px] bg-zinc-200 rotate-[45deg]" />
-                    </div> Booked
-                  </div>
-                </div>
+                {renderLegend()}
 
                 <p className="text-center text-[11px] text-zinc-500 font-light">
                   *Dates are subject to studio confirmation
@@ -492,15 +933,17 @@ export default function BookingModal({
                       <div className="text-[9px] font-semibold text-zinc-400 uppercase tracking-widest mb-1">Call Sheet</div>
                       <div className="text-[13px] font-semibold text-zinc-900">{selectedShift.label}</div>
                     </div>
-                    <Button
-                      variant="secondary"
-                      size="sm"
+                    <button
+                      type="button"
                       onClick={() => setIsShiftModalOpen(true)}
-                      className="h-8 bg-zinc-50 text-zinc-400 text-[10px] font-semibold rounded-full hover:bg-zinc-100 px-4"
+                      className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-orange-50 text-orange-600 text-[12px] font-semibold hover:bg-orange-100 transition-colors"
                     >
-                      <Clock className="w-3.5 h-3.5 mr-1.5" />
-                      Select shift
-                    </Button>
+                      {(() => {
+                        const Icon = iconForOption(selectedShift);
+                        return <Icon className="w-3.5 h-3.5" />;
+                      })()}
+                      {selectedShift.time}
+                    </button>
                   </div>
 
                   <div className="h-px bg-zinc-100 border-dashed border-t" />
@@ -508,7 +951,7 @@ export default function BookingModal({
                   {/* Cost Breakdown */}
                   <div className="space-y-3">
                     <div className="flex justify-between items-center">
-                      <span className="text-[12px] font-medium text-zinc-400">Rate ({duration} days)</span>
+                      <span className="text-[12px] font-medium text-zinc-400">{rateLabel}</span>
                       <span className="text-[14px] font-semibold text-zinc-900">₹{pricing.base.toLocaleString("en-IN")}</span>
                     </div>
                     <div className="flex justify-between items-center">
@@ -582,98 +1025,18 @@ export default function BookingModal({
                       {userData?.user_type?.toUpperCase() === "CAST" ? "CAST" : "CREW"}
                     </Badge>
                     <Badge className="bg-[#E0F2FE] text-[#0369A1] hover:bg-[#E0F2FE] border-none text-[9px] font-semibold px-1.5 py-0.5 rounded-md">
-                      {userData?.user?.department?.name || userData?.acting_type || "Acting"}
+                      {userData?.user?.department?.name || userData?.acting_type}
                     </Badge>
                   </div>
                   <div className="flex items-center gap-1 text-[10px] text-zinc-400 font-medium">
                     <MapPin className="w-2.5 h-2.5" />
-                    {userData?.city || userData?.location || "Chennai, Tamil Nadu"}
+                    {userData?.city || userData?.location}
                   </div>
                 </div>
               </div>
 
-              {/* Date Selection */}
-              <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h3 className="text-base font-semibold text-zinc-900">Select Dates</h3>
-                    <p className="text-[11px] text-zinc-400 font-medium">Choose your booking window</p>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <button
-                      onClick={() => setIsShiftModalOpen(true)}
-                      className="flex items-center gap-3 px-3 py-1.5 bg-white transition-all group"
-                    >
-                      {(() => {
-                        const Icon = getShiftIcon(selectedShift.id);
-                        return <Icon className="w-4 h-4 text-orange-500" />;
-                      })()}
-                      <div className="text-left">
-                        <div className="text-[7px] font-semibold text-zinc-400 uppercase tracking-widest leading-none mb-0.5">Call Sheet</div>
-                        <div className="text-[12px] font-semibold text-zinc-900 flex items-center gap-1.5">
-                          {selectedShift.label} <span className="text-zinc-400 font-medium tracking-tight">{selectedShift.time}</span>
-                          <ChevronDown className="w-2.5 h-2.5 text-zinc-300 ml-0.5" />
-                        </div>
-                      </div>
-                    </button>
-                    <div className="flex items-baseline ml-1">
-                      <span className="text-[28px] font-semibold text-zinc-900 leading-none">{duration}</span>
-                      <span className="text-[12px] font-semibold text-zinc-400 ml-1 tracking-tight">Days</span>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="rounded-[28px] p-4 flex justify-center items-center relative overflow-hidden">
-                  <Calendar
-                    mode="range"
-                    defaultMonth={dateRange?.from}
-                    selected={dateRange}
-                    onSelect={setDateRange}
-                    numberOfMonths={2}
-                    className="p-0"
-                    disabled={(date) =>
-                      isBefore(date, startOfToday()) || date < new Date("1900-01-01") || blockedDates.includes(format(date, "yyyy-MM-dd"))
-                    }
-                    classNames={{
-                      root: "w-full pt-8 relative",
-                      months: "flex flex-col md:flex-row gap-6 justify-center",
-                      month: "space-y-4 flex-1",
-                      month_caption: "flex justify-center pt-1 relative items-center mb-3 px-8",
-                      caption_label: "text-[13px] font-semibold text-zinc-900",
-                      nav: "absolute top-0 inset-x-0 flex items-center justify-between h-7 z-10",
-                      button_previous: "h-7 w-7 bg-white border border-zinc-100 rounded-full flex items-center justify-center hover:bg-zinc-50 transition-colors shadow-sm",
-                      button_next: "h-7 w-7 bg-white border border-zinc-100 rounded-full flex items-center justify-center hover:bg-zinc-50 transition-colors shadow-sm",
-                      table: "w-full border-collapse space-y-1",
-                      weekdays: "flex mb-1.5 justify-between px-1",
-                      weekday: "text-zinc-400 rounded-md w-8 font-semibold text-[10px] uppercase tracking-widest text-center",
-                      week: "flex w-full mt-1 justify-between px-1",
-                      day: "h-8 w-8 p-0 font-semibold text-zinc-900 aria-selected:opacity-100 hover:bg-zinc-100 rounded-full transition-colors",
-                      today: "bg-zinc-100",
-                      outside: "text-zinc-300 opacity-50",
-                      disabled: "text-zinc-300 opacity-50 line-through",
-                    }}
-                  />
-                </div>
-
-                {/* Legend */}
-                <div className="flex items-center gap-8 text-[11px] font-normal text-zinc-700 tracking-wide justify-center pt-2">
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-3.5 h-3.5 rounded-full border-2 border-zinc-200" /> Available
-                  </div>
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-3.5 h-3.5 rounded-full bg-orange-500" /> Selected
-                  </div>
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-3.5 h-3.5 rounded-full border-2 border-zinc-200 flex items-center justify-center relative overflow-hidden">
-                      <div className="absolute w-[200%] h-[1.5px] bg-zinc-200 rotate-[45deg]" />
-                    </div> Booked
-                  </div>
-                </div>
-
-                <p className="text-center text-[11px] text-zinc-500 font-light">
-                  *Dates are subject to studio confirmation
-                </p>
-              </div>
+              {/* Session details (replaces the calendar on the payment step) */}
+              {renderSessionDetails()}
             </div>
 
 
@@ -764,7 +1127,7 @@ export default function BookingModal({
                         <div className="mt-4 bg-blue-50 rounded-lg p-2.5 border border-blue-100 flex gap-3">
                           <Info className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
                           <p className="text-[12px] text-blue-900/90 font-normal ">
-                            You'll receive a <span className="text-blue-600 font-mdeium">booking OTP</span> immediately after paying the ₹10 fee. Show this OTP at the studio to verify and start your session.
+                            You&apos;ll receive a <span className="text-blue-600 font-mdeium">booking OTP</span> immediately after paying the ₹10 fee. Show this OTP at the studio to verify and start your session.
                           </p>
                         </div>
                       </div>
@@ -800,7 +1163,7 @@ export default function BookingModal({
                 <div>
                   <h2 className="text-base font-semibold text-zinc-900 leading-tight">{userData?.user?.full_name || userData?.screen_name}</h2>
                   <div className="flex items-center gap-1.5 text-[11px] text-zinc-500 font-medium">
-                    {userData?.user?.department?.name || userData?.acting_type || "Acting"} • {userData?.city || userData?.location || "Chennai"}
+                    {userData?.user?.department?.name || userData?.acting_type} • {userData?.city || userData?.location}
                   </div>
                 </div>
               </div>
@@ -817,7 +1180,7 @@ export default function BookingModal({
                     </div>
                     <div>
                       <div className="text-[10px] font-semibold text-zinc-400 uppercase tracking-widest mb-1">Selected Service</div>
-                      <div className="text-[14px] font-semibold text-zinc-900">Voice & Dialogue</div>
+                      <div className="text-[14px] font-semibold text-zinc-900">{serviceLabel}</div>
                     </div>
                   </div>
 
@@ -849,7 +1212,7 @@ export default function BookingModal({
                     </div>
                     <div>
                       <div className="text-[10px] font-semibold text-[#4D80FF] uppercase tracking-widest mb-1">Total Duration</div>
-                      <div className="text-[14px] font-semibold text-[#4D80FF]">{duration} Total Days</div>
+                      <div className="text-[14px] font-semibold text-[#4D80FF]">{durationText}</div>
                     </div>
                   </div>
                 </div>
@@ -887,7 +1250,7 @@ export default function BookingModal({
                   </div>
 
                   <p className="text-[13px] text-zinc-500 font-medium mb-8">
-                    Didn't receive the code? <button className="text-blue-600 font-bold hover:underline">Resend OTP</button>
+                    Didn&apos;t receive the code? <button className="text-blue-600 font-bold hover:underline">Resend OTP</button>
                   </p>
 
                   <div className="bg-zinc-50 rounded-xl p-3.5 flex items-center justify-between border border-zinc-100">
@@ -931,12 +1294,12 @@ export default function BookingModal({
               </div>
               <div className="flex items-center mr-[50px] gap-2">
                 <Button variant="outline" size="icon" className="h-10 w-10 rounded-full border-zinc-200"><Share2 className="w-4 h-4 text-zinc-500" /></Button>
-                <Button 
+                <Button
                   onClick={() => {
                     onClose();
                     window.location.href = "/audition?tab=projectsetup";
                   }}
-                  className="h-10 bg-zinc-900 text-white rounded-full font-semibold px-5 text-xs gap-1.5"
+                  className="h-10 bg-[#4880FF] hover:bg-[#3D70EF] text-white rounded-xl font-semibold px-5 text-xs gap-1.5"
                 >
                   RETURN TO PROJECT SETUP
                   <LayoutDashboard className="w-3.5 h-3.5" />
@@ -958,7 +1321,7 @@ export default function BookingModal({
                         <div className="text-[9px] font-semibold text-zinc-400 uppercase tracking-widest mb-0.5">Cast • Artist</div>
                         <h3 className="text-lg font-semibold text-zinc-900 mb-0.5">{userData?.user?.full_name || userData?.screen_name}</h3>
                         <div className="flex items-center gap-2 text-[12px] text-zinc-500 font-medium">
-                          <span>{userData?.city || userData?.location || "Chennai"}</span>
+                          <span>{userData?.city || userData?.location}</span>
                           <span className="w-1 h-1 bg-zinc-300 rounded-full" />
                           <span className="flex items-center gap-1">
                             <Star className="w-3 h-3 text-amber-400 fill-amber-400" />
@@ -969,8 +1332,8 @@ export default function BookingModal({
                     </div>
                     <div className="text-right">
                       <div className="text-[9px] font-semibold text-zinc-400 uppercase tracking-widest mb-0.5">Booking Ref</div>
-                      <div className="text-xs font-semibold text-zinc-900 bg-zinc-100 px-2 py-0.5 rounded-md mb-1.5 tracking-wider">BKVYQRQ9S1K</div>
-                      <Badge className="bg-emerald-50 text-emerald-600 border-emerald-100 text-[9px] font-semibold px-3 py-1 rounded-full">CONFIRMED</Badge>
+                      <div className="text-xs font-semibold text-zinc-900 bg-zinc-100 px-2 py-0.5 rounded-md mb-1.5 tracking-wider">{successSummary.ref}</div>
+                      <Badge className="bg-emerald-50 text-emerald-600 border-emerald-100 text-[9px] font-semibold px-3 py-1 rounded-full uppercase">{successSummary.status}</Badge>
                     </div>
                   </div>
 
@@ -986,8 +1349,8 @@ export default function BookingModal({
                       </div>
                       <div>
                         <div className="text-[10px] font-semibold text-zinc-400 uppercase tracking-widest mb-1">Check-in</div>
-                        <div className="text-[14px] font-semibold text-zinc-900">{format(dateRange?.from!, "MMM dd, yyyy")}</div>
-                        <div className="text-[11px] text-zinc-500 font-medium mt-0.5">Starts at 10:00</div>
+                        <div className="text-[14px] font-semibold text-zinc-900">{successSummary.fromDate ? format(successSummary.fromDate, "MMM dd, yyyy") : "-"}</div>
+                        <div className="text-[11px] text-zinc-500 font-medium mt-0.5">Starts at {fmtTimeFull(successSummary.callSheetFrom)}</div>
                       </div>
                     </div>
 
@@ -997,8 +1360,8 @@ export default function BookingModal({
                       </div>
                       <div>
                         <div className="text-[10px] font-semibold text-zinc-400 uppercase tracking-widest mb-1">Check-out</div>
-                        <div className="text-[14px] font-semibold text-zinc-900">{format(dateRange?.to!, "MMM dd, yyyy")}</div>
-                        <div className="text-[11px] text-zinc-500 font-medium mt-0.5">Ends at 18:00</div>
+                        <div className="text-[14px] font-semibold text-zinc-900">{successSummary.toDate ? format(successSummary.toDate, "MMM dd, yyyy") : "-"}</div>
+                        <div className="text-[11px] text-zinc-500 font-medium mt-0.5">Ends at {fmtTimeFull(successSummary.callSheetTo)}</div>
                       </div>
                     </div>
 
@@ -1008,7 +1371,7 @@ export default function BookingModal({
                       </div>
                       <div>
                         <div className="text-[10px] font-semibold text-zinc-400 uppercase tracking-widest mb-1">Duration</div>
-                        <div className="text-[14px] font-semibold text-zinc-900">{duration} Production Days</div>
+                        <div className="text-[14px] font-semibold text-zinc-900">{successSummary.durationText}</div>
                         <div className="text-[11px] text-zinc-500 font-medium mt-0.5">1 Billing Cycle</div>
                       </div>
                     </div>
@@ -1016,13 +1379,13 @@ export default function BookingModal({
                     <div className="flex gap-4 pl-4">
                       <div className="w-10 h-10 rounded-xl bg-zinc-50 flex items-center justify-center flex-shrink-0">
                         {(() => {
-                          const Icon = getShiftIcon(selectedShift.id);
+                          const Icon = iconForOption(selectedShift);
                           return <Icon className="w-4 h-4 text-zinc-400" />;
                         })()}
                       </div>
                       <div>
                         <div className="text-[10px] font-semibold text-zinc-400 uppercase tracking-widest mb-1">Call Sheet</div>
-                        <div className="text-[14px] font-semibold text-zinc-900">{selectedShift.label} <span className="text-zinc-500 font-medium text-[11px] ml-1">{selectedShift.time}</span></div>
+                        <div className="text-[14px] font-semibold text-zinc-900">{successSummary.callSheetLabel} <span className="text-zinc-500 font-medium text-[11px] ml-1">{fmtTimeFull(successSummary.callSheetFrom)} - {fmtTimeFull(successSummary.callSheetTo)}</span></div>
                       </div>
                     </div>
                   </div>
@@ -1035,13 +1398,13 @@ export default function BookingModal({
                       </div>
                       <div>
                         <div className="text-[10px] font-semibold text-zinc-400 uppercase tracking-widest mb-1">Payment Method</div>
-                        <div className="text-[14px] font-semibold text-zinc-900">{paymentMethod === "online" ? "Paid Full Online" : "Pay at Studio (Cash)"}</div>
+                        <div className="text-[14px] font-semibold text-zinc-900">{successSummary.paymentMethod === "Online" ? "Paid Full Online" : "Pay at Studio (Cash)"}</div>
                         <div className="text-[11px] text-emerald-600 font-semibold uppercase tracking-widest mt-0.5">Advance platform fee paid</div>
                       </div>
                     </div>
                     <div className="text-right">
                       <div className="text-[10px] font-semibold text-zinc-400 uppercase tracking-widest mb-1">Net Payable</div>
-                      <div className="text-[24px] font-semibold text-zinc-900 leading-none mb-1">₹{pricing.total.toLocaleString("en-IN")}</div>
+                      <div className="text-[24px] font-semibold text-zinc-900 leading-none mb-1">₹{successSummary.total.toLocaleString("en-IN")}</div>
                       <div className="text-[10px] text-emerald-600 font-semibold uppercase tracking-widest">Balance at Studio</div>
                     </div>
                   </div>
@@ -1066,12 +1429,12 @@ export default function BookingModal({
                     <div className="absolute left-[11px] top-2 bottom-2 w-0.5 bg-zinc-50" />
 
                     {[
-                      { label: "Booking Created", sub: "REF #BKQI1UZA", active: true },
-                      { label: "Payment Mode", sub: "PAY AT STUDIO", active: true },
+                      { label: "Booking Created", sub: successSummary.ref, active: true },
+                      { label: "Payment Mode", sub: successSummary.paymentMethod, active: true },
                       { label: "Notification Via", sub: "EMAIL, APP, MESSAGE", active: true },
-                      { label: "Status", sub: "CONFIRMED", active: true },
-                      { label: "Last Activity", sub: "09:43PM", active: true },
-                      { label: "Session Time", sub: "APR 09 • 10:00", active: true },
+                      { label: "Status", sub: successSummary.status.toUpperCase(), active: true },
+                      { label: "Payment Status", sub: (successSummary.paymentStatus || "-").toUpperCase(), active: true },
+                      { label: "Session Time", sub: successSummary.fromDate ? format(successSummary.fromDate, "MMM dd") : "-", active: true },
                     ].map((item, i) => (
                       <div key={i} className="flex gap-4 relative">
                         <div className={cn(
@@ -1104,69 +1467,267 @@ export default function BookingModal({
         {/* SHIFT SELECTION MODAL (OVERLAY) */}
         {isShiftModalOpen && (
           <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-sm">
-            <div className="w-[400px] bg-white rounded-3xl shadow-2xl p-6 transform animate-in fade-in zoom-in duration-300">
-              <div className="flex items-center gap-3 mb-4">
-                <div className="w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center">
-                  <Clock className="w-5 h-5 text-blue-600" />
-                </div>
-                <div>
-                  <h4 className="text-lg font-semibold text-zinc-900">Select Call Sheet</h4>
-                  <p className="text-[12px] text-zinc-500 font-medium">Choose your shift timing for the booking</p>
-                </div>
+            <div className="w-[420px] max-h-[90vh] overflow-y-auto bg-white rounded-2xl shadow-2xl p-5 transform animate-in fade-in zoom-in duration-300">
+              {/* Header */}
+              <div className="flex items-center gap-2 mb-4">
+                <Clock className="w-4 h-4 text-[#4880FF]" />
+                <h4 className="text-[13px] font-bold uppercase tracking-[0.12em] text-zinc-700">
+                  Select Production Call Sheet
+                </h4>
               </div>
 
-              <div className="space-y-3 mb-8">
-                {SHIFTS.map((shift) => (
-                  <button
-                    key={shift.id}
-                    onClick={() => setSelectedShift(shift)}
-                    className={cn(
-                      "w-full p-3 rounded-2xl border-2 flex items-center cursor-pointer border-zinc-200 justify-between transition-all",
-                      selectedShift.id === shift.id
-                        ? "bg-white border-[#4D80FF] shadow-[0_4px_15px_rgba(77,128,255,0.08)]"
-                        : "bg-zinc-50/50 hover:border-zinc-400 "
-                    )}
-                  >
-                    <div className="flex items-center gap-4">
-                      <div className={cn(
-                        "w-10 h-10 rounded-full flex items-center justify-center text-xl transition-colors",
-                        selectedShift.id === shift.id ? "bg-blue-50" : "bg-white shadow-sm"
-                      )}>
-                        {(() => {
-                          const Icon = getShiftIcon(shift.id);
-                          return (
-                            <Icon className={cn(
-                              "w-5 h-5",
-                              selectedShift.id === shift.id ? "text-blue-600" : "text-zinc-400"
-                            )} />
-                          );
-                        })()}
-                      </div>
-                      <div className="text-left">
-                        <div className="text-[15px] font-semibold text-zinc-900 leading-tight mb-0.5">{shift.label}</div>
-                        <div className="text-[12px] font-medium text-zinc-400">{shift.time}</div>
-                      </div>
-                    </div>
-                    <div className="text-right">
-                      <div className="px-2 py-0.5 bg-white border border-zinc-100 rounded-full text-[9px] font-semibold text-zinc-400 uppercase tracking-widest">{shift.hours}</div>
-                      {selectedShift.id === shift.id && (
-                        <div className="w-5 h-5 rounded-full bg-blue-600 flex items-center justify-center ml-auto mt-1.5 shadow-lg shadow-blue-200">
-                          <Check className="w-3 text-white" />
-                        </div>
+              {/* Call sheets (from BE) + Custom */}
+              <div className="space-y-2">
+                {callSheetOptions.map((opt) => {
+                  const selected = !customEditing && !selectedShift.is_custom && optionKey(selectedShift) === optionKey(opt);
+                  const Icon = iconForOption(opt);
+                  return (
+                    <button
+                      key={optionKey(opt)}
+                      onClick={() => {
+                        setSelectedShift(opt);
+                        setCustomEditing(false);
+                      }}
+                      className={cn(
+                        "w-full p-3 rounded-xl border flex items-center justify-between cursor-pointer transition-all",
+                        selected
+                          ? "bg-white border-[#4880FF] shadow-[0_2px_10px_rgba(72,128,255,0.10)]"
+                          : "bg-white border-zinc-100 hover:border-zinc-300"
                       )}
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-full bg-zinc-50 flex items-center justify-center">
+                          <Icon className={cn("w-5 h-5", colorForOption(opt))} />
+                        </div>
+                        <div className="text-left">
+                          <div className="text-[15px] font-semibold text-zinc-900 leading-tight">{opt.label}</div>
+                          <div className="text-[12px] font-medium text-zinc-400">{opt.time}</div>
+                        </div>
+                      </div>
+                      {selected && <CheckCircle2 className="w-5 h-5 text-[#4880FF]" strokeWidth={2} />}
+                    </button>
+                  );
+                })}
+
+                {/* Custom */}
+                <button
+                  onClick={() => setCustomEditing(true)}
+                  className={cn(
+                    "w-full p-3 rounded-xl border flex items-center justify-between cursor-pointer transition-all",
+                    customEditing || selectedShift.is_custom
+                      ? "bg-white border-[#4880FF] shadow-[0_2px_10px_rgba(72,128,255,0.10)]"
+                      : "bg-white border-zinc-100 hover:border-zinc-300"
+                  )}
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-full bg-zinc-50 flex items-center justify-center">
+                      <Pencil className={cn("w-5 h-5", getShiftColor("custom"))} />
                     </div>
-                  </button>
-                ))}
+                    <div className="text-left">
+                      <div className="text-[15px] font-semibold text-zinc-900 leading-tight">Custom</div>
+                      <div className="text-[12px] font-medium text-zinc-400">
+                        {selectedShift.is_custom && !customEditing ? selectedShift.time : "Pick any time"}
+                      </div>
+                    </div>
+                  </div>
+                  {selectedShift.is_custom && !customEditing && (
+                    <CheckCircle2 className="w-5 h-5 text-[#4880FF]" strokeWidth={2} />
+                  )}
+                </button>
               </div>
 
-              <Button
-                onClick={() => setIsShiftModalOpen(false)}
-                className="w-full h-12 rounded-2xl bg-[#4D80FF] hover:bg-[#3D70EF] text-white font-semibold text-[15px] shadow-md"
-              >
-                Confirm Shift
-              </Button>
+              {/* Custom call sheet editor */}
+              {customEditing && (
+                <div className="mt-3 rounded-xl border border-zinc-200 bg-white p-4">
+                  <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-zinc-400 mb-2">
+                    Custom Call Sheet
+                  </div>
+                  <input
+                    value={customName}
+                    onChange={(e) => setCustomName(e.target.value)}
+                    placeholder="Name (e.g. Split Call Sheet)"
+                    className="w-full h-10 rounded-lg border border-zinc-200 px-3 text-sm text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-[#4880FF]"
+                  />
+                  <div className="mt-3 grid grid-cols-2 gap-3">
+                    <div>
+                      <div className="text-[11px] font-semibold uppercase tracking-wide text-zinc-400 mb-1">Start</div>
+                      <input
+                        type="time"
+                        value={customStart}
+                        onChange={(e) => setCustomStart(e.target.value)}
+                        className="w-full h-10 rounded-lg border border-zinc-200 px-3 text-sm text-zinc-900 focus:outline-none focus:border-[#4880FF]"
+                      />
+                    </div>
+                    <div>
+                      <div className="text-[11px] font-semibold uppercase tracking-wide text-zinc-400 mb-1">End</div>
+                      <input
+                        type="time"
+                        value={customEnd}
+                        onChange={(e) => setCustomEnd(e.target.value)}
+                        className="w-full h-10 rounded-lg border border-zinc-200 px-3 text-sm text-zinc-900 focus:outline-none focus:border-[#4880FF]"
+                      />
+                    </div>
+                  </div>
+                  <div className="mt-3 flex gap-2">
+                    <Button
+                      variant="outline"
+                      onClick={() => setCustomEditing(false)}
+                      className="h-10 rounded-lg border-zinc-200 text-zinc-600 font-semibold px-5"
+                    >
+                      Back
+                    </Button>
+                    <Button
+                      onClick={applyCustomCallSheet}
+                      disabled={!customName.trim() || !customStart || !customEnd}
+                      className="flex-1 h-10 rounded-lg bg-[#4880FF] hover:bg-[#3D70EF] text-white font-semibold disabled:opacity-50"
+                    >
+                      Add
+                    </Button>
+                  </div>
+                </div>
+              )}
+
+              <p className="mt-4 text-center text-[11px] italic text-zinc-400">
+                * Call sheet timings apply to the entire roster.
+              </p>
+
+              {!customEditing && (
+                <Button
+                  onClick={() => setIsShiftModalOpen(false)}
+                  className="w-full h-11 mt-3 rounded-xl bg-[#4880FF] hover:bg-[#3D70EF] text-white font-semibold text-[15px] shadow-md"
+                >
+                  Confirm
+                </Button>
+              )}
             </div>
           </div>
+        )}
+
+        {/* Assign Location picker - hidden while the add-new form is open so we
+            never stack a modal over a modal (and the add form is never hidden
+            behind this list). */}
+        {isLocationModalOpen && !isAddLocationOpen && (
+          <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-sm">
+            <div className="w-[560px] max-h-[85vh] flex flex-col bg-white rounded-2xl shadow-2xl overflow-hidden">
+              {/* Header - stays visible */}
+              <div className="shrink-0 px-6 pt-6 pb-4 border-b border-zinc-100">
+                <div className="flex items-center gap-2 mb-4">
+                  <MapPin className="w-5 h-5 text-zinc-900" />
+                  <h2 className="text-xl font-bold text-zinc-900">Assign Location</h2>
+                </div>
+
+                <label className="text-[11px] font-bold uppercase tracking-[0.12em] text-zinc-400">
+                  Shoot Location
+                </label>
+                <div className="mt-1 flex items-center gap-2 border-b-2 border-[#4880FF] pb-1.5">
+                  <input
+                    readOnly
+                    value={draftLocation?.name ?? ""}
+                    placeholder="Assign Location..."
+                    className="flex-1 text-[15px] italic text-zinc-500 bg-transparent outline-none placeholder:text-zinc-300"
+                  />
+                  <MapPin className="w-4 h-4 text-[#4880FF]" />
+                </div>
+              </div>
+
+              {/* Scrollable list - only this overflows */}
+              <div className="flex-1 min-h-0 overflow-y-auto px-6 py-4">
+                <div className="rounded-xl border border-zinc-100 divide-y divide-zinc-50">
+                {locations.length === 0 ? (
+                  <div className="p-4 text-center text-sm text-zinc-400">No saved locations yet.</div>
+                ) : (
+                  locations.map((loc, i) => {
+                    const isSelected = draftLocation
+                      ? loc.id
+                        ? draftLocation.id === loc.id
+                        : !draftLocation.id && draftLocation.name === loc.name
+                      : false;
+                    return (
+                      <div key={loc.id ?? `new-${i}`} className="flex items-center justify-between p-3">
+                        <button
+                          onClick={() => setDraftLocation(loc)}
+                          className="flex items-center gap-3 flex-1 text-left"
+                        >
+                          <MapPin className="w-5 h-5 text-[#4880FF] shrink-0" />
+                          <div className="min-w-0">
+                            <div className="text-[15px] font-bold text-zinc-900 truncate">{loc.name}</div>
+                            {locationSubtitle(loc) && (
+                              <div className="text-[11px] font-semibold text-zinc-400 uppercase tracking-wide truncate">
+                                {locationSubtitle(loc)}
+                              </div>
+                            )}
+                          </div>
+                        </button>
+                        <div className="flex items-center gap-2.5 shrink-0">
+                          {isSelected ? (
+                            <>
+                              <span className="rounded bg-green-50 px-2 py-0.5 text-[10px] font-bold uppercase text-green-600">
+                                Selected
+                              </span>
+                              <CheckCircle2 className="w-5 h-5 text-[#4880FF]" />
+                            </>
+                          ) : (
+                            <button
+                              onClick={() => setDraftLocation(loc)}
+                              className="w-5 h-5 rounded-full border-2 border-zinc-200 hover:border-[#4880FF]"
+                            />
+                          )}
+                          <button
+                            onClick={() => {
+                              setLocations((prev) => prev.filter((_, j) => j !== i));
+                              if (isSelected) setDraftLocation(null);
+                            }}
+                            className="text-zinc-300 hover:text-red-500"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+                </div>
+              </div>
+
+              {/* Footer - stays visible */}
+              <div className="shrink-0 px-6 pt-4 pb-6 border-t border-zinc-100">
+                <button
+                  onClick={() => {
+                    setLocationDraft(EMPTY_LOCATION_DRAFT);
+                    setIsAddLocationOpen(true);
+                  }}
+                  className="flex items-center justify-center gap-2 w-full py-2.5 mb-3 rounded-xl border border-dashed border-[#4880FF]/40 text-[12px] font-bold uppercase tracking-wide text-[#4880FF] hover:bg-blue-50/50"
+                >
+                  <PlusCircle className="w-4 h-4" /> Add New Location
+                </button>
+                <div className="flex gap-3">
+                  <Button
+                    variant="outline"
+                    onClick={() => setIsLocationModalOpen(false)}
+                    className="flex-1 h-11 rounded-xl border-zinc-200 text-zinc-600 font-semibold"
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    onClick={saveLocationSelection}
+                    className="flex-1 h-11 rounded-xl bg-[#4880FF] hover:bg-[#3D70EF] text-white font-semibold"
+                  >
+                    Save Changes
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Add New Location form (reused stripboard dialog) */}
+        {isAddLocationOpen && (
+          <AddLocationDialog
+            draft={locationDraft}
+            onDraftChange={setLocationDraft}
+            onClose={() => setIsAddLocationOpen(false)}
+            onSave={handleAddLocation}
+          />
         )}
       </div>
     </div>

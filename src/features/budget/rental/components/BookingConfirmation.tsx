@@ -207,12 +207,12 @@ export function BookingConfirmation({
                     {/* Left Column */}
                     <div className="space-y-6 sm:pr-10">
                       <div className="group">
-                        <p className="text-[10px] text-zinc-400 font-extrabold uppercase tracking-[0.15em] mb-2.5 flex items-center gap-2">
+                        <div className="text-[10px] text-zinc-400 font-extrabold uppercase tracking-[0.15em] mb-2.5 flex items-center gap-2">
                           <div className="h-4 w-4 rounded bg-zinc-50 flex items-center justify-center border border-zinc-100 group-hover:bg-zinc-100 transition-colors">
                             <CalendarDays className="h-2.5 w-2.5 text-zinc-500" />
                           </div>
                           Check-in
-                        </p>
+                        </div>
                         <div className="pl-6">
                           <p className="text-[13px] text-zinc-900 font-bold leading-none mb-1">
                             {dateRange?.from
@@ -226,12 +226,12 @@ export function BookingConfirmation({
                       </div>
 
                       <div className="group">
-                        <p className="text-[10px] text-zinc-400 font-extrabold uppercase tracking-[0.15em] mb-2.5 flex items-center gap-2">
+                        <div className="text-[10px] text-zinc-400 font-extrabold uppercase tracking-[0.15em] mb-2.5 flex items-center gap-2">
                           <div className="h-4 w-4 rounded bg-zinc-50 flex items-center justify-center border border-zinc-100 group-hover:bg-zinc-100 transition-colors">
                             <Clock className="h-2.5 w-2.5 text-zinc-500" />
                           </div>
                           Duration
-                        </p>
+                        </div>
                         <div className="pl-6">
                           <p className="text-[13px] text-zinc-900 font-bold leading-none mb-1">
                             {dayCount} Production Days
@@ -265,12 +265,12 @@ export function BookingConfirmation({
                       </div>
 
                       <div className="group">
-                        <p className="text-[10px] text-zinc-400 font-extrabold uppercase tracking-[0.15em] mb-2.5 flex items-center gap-2">
+                        <div className="text-[10px] text-zinc-400 font-extrabold uppercase tracking-[0.15em] mb-2.5 flex items-center gap-2">
                           <div className="h-4 w-4 rounded bg-zinc-50 flex items-center justify-center border border-zinc-100 group-hover:bg-zinc-100 transition-colors">
                             <Calculator className="h-2.5 w-2.5 text-zinc-500" />
                           </div>
                           Rate Mode
-                        </p>
+                        </div>
                         <div className="pl-6">
                           <p className="text-[13px] text-zinc-900 font-bold leading-none mb-1 uppercase tracking-tight">
                             {billingMode.replace("_", " ")} Mode
