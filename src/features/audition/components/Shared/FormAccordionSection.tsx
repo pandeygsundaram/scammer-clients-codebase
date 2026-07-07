@@ -38,25 +38,14 @@ export function FormAccordionSection({
               {title}
             </span>
 
-            {isComplete && !isExpanded && (
+            {isComplete ? (
               <Badge
                 variant="outline"
                 className="bg-emerald-50 text-emerald-700 border-emerald-300 text-[11px] font-medium px-2 py-0.5"
               >
                 Complete
               </Badge>
-            )}
-
-            {isExpanded && (
-              <Badge
-                variant="outline"
-                className="bg-blue-50 text-blue-700 border-blue-300 text-[11px] font-medium px-2 py-0.5"
-              >
-                Active
-              </Badge>
-            )}
-
-            {!isComplete && !isExpanded && (
+            ) : (
               <Badge
                 variant="outline"
                 className="bg-red-50 text-red-700 border-red-300 text-[11px] font-medium px-2 py-0.5"

@@ -6,7 +6,7 @@ import apiClient from "@/lib/api-client";
 
 export interface CartItem {
   id: string | number;
-  item_type?: 'print' | 'broadcast' | 'billboard' | 'socialmedia' | 'seo';
+  item_type?: 'print' | 'broadcast' | 'billboard' | 'socialmedia' | 'seo' | 'cast_crew';
 
   // Print fields
   newspaper_id?: string | number;
@@ -87,6 +87,15 @@ export interface CartItem {
   from_date?: string;
   to_date?: string;
   category_name?: string;
+
+  // Unified display fields (populated for every item type so the cart card
+  // can render generically regardless of category).
+  channel?: string;          // Cast / Crew / Equipment / Newspaper / ...
+  package_name?: string;     // Daily Hire / Monthly / Complete Movie / ad format
+  display_name?: string;
+  display_image?: string | null;
+  display_subtitle?: string;
+  tax_percentage?: number;
 
   [key: string]: any;
 }
@@ -241,6 +250,60 @@ function resolveGst(rawTax: any, subtotal: number): number {
   return Math.round(rawTax);
 }
 
+// Map a billing_rate.billing_type to the customer-facing package name shown on
+// the cart card (per the Order Summary design).
+function packageNameFromBilling(billingType?: string): string {
+  switch ((billingType || '').toLowerCase()) {
+    case 'per_day':
+    case 'daily':
+      return 'Daily Hire';
+    case 'per_month':
+    case 'monthly':
+      return 'Monthly';
+    case 'per_project':
+    case 'project':
+      return 'Complete Movie';
+    default:
+      return '';
+  }
+}
+
+// Normalise a raw API category name into the channel label used for grouping
+// and the per-card badge (Cast / Crew / Equipment / Newspaper / ...).
+function channelLabel(rawName?: string): string {
+  const n = (rawName || '').toLowerCase();
+  if (n.includes('print') || n.includes('news')) return 'Newspaper';
+  if (n.includes('broadcast') || n.includes('radio')) return 'Broadcast';
+  if (n.includes('equipment') || n.includes('rental')) return 'Equipment';
+  if (n.includes('crew')) return 'Crew';
+  if (n.includes('cast')) return 'Cast';
+  return rawName || 'Other';
+}
+
+// Safety net: guarantee every normalised item carries the unified display
+// fields the cart card reads, filling from whichever type-specific fields exist.
+function enrichDisplayFields(item: CartItem): CartItem {
+  const channel =
+    item.channel || item.talent_type || channelLabel(item.category_name);
+  return {
+    ...item,
+    channel,
+    category_name: item.category_name || channel,
+    display_name:
+      item.display_name ||
+      item.talent_name ||
+      item.newspaper_name ||
+      item.radio_name ||
+      item.billboard_name ||
+      item.socialmedia_ad_name ||
+      item.seo_service_name ||
+      'Item',
+    display_image: item.display_image ?? item.talent_image ?? null,
+    package_name:
+      item.package_name || item.billing_rate_display || item.format_display || '',
+  };
+}
+
 // ─── Unified normalizer ───────────────────────────────────────────────────────
 //
 // Detects all five item types from the single cart GET endpoint:
@@ -306,21 +369,33 @@ function normalizeAllCartItems(data: any): CartSummary {
       if (isCastCrew) {
         const talent = itemData.user_account || {};
         const rate   = itemData.billing_rate || {};
-        
+        const name   = talent.user?.full_name || talent.screen_name || 'Talent';
+        const image  = talent.image || talent.user?.image || null;
+        const location = talent.city || talent.location || '';
+        const channel  = talent.user_type_display || channelLabel(categoryName) || 'Cast';
+        const packageName =
+          packageNameFromBilling(rate.billing_type) || rate.billing_type_display || '';
+
         return {
           id,
           item_type: 'cast_crew',
           talent_id: talent.id || '',
-          talent_name: talent.user?.full_name || talent.screen_name || 'Talent',
-          talent_image: talent.image || talent.user?.image || null,
-          talent_location: talent.city || talent.location || '',
+          talent_name: name,
+          talent_image: image,
+          talent_location: location,
           talent_type: talent.user_type_display || talent.user_type || '',
           billing_rate_id: rate.id || '',
           billing_rate_type: rate.billing_type || rate.type || '',
           billing_rate_display: rate.billing_type_display || '',
           from_date: itemData.from_date || '',
           to_date: itemData.to_date || '',
-          category_name: categoryName,
+          category_name: channelLabel(categoryName),
+          channel,
+          package_name: packageName,
+          display_name: name,
+          display_image: image,
+          display_subtitle: location,
+          tax_percentage: raw.tax_percentage ?? 0,
           subtotal,
           gst,
           total,
@@ -431,6 +506,14 @@ function normalizeAllCartItems(data: any): CartSummary {
       const mediaData = itemData.media || {};
       const fmt = itemData.ad_format || {};
       const pos = itemData.ad_position || {};
+      // Print items carry a list of booking_dates ({ id, date }); derive the
+      // start/end so the card can show the booked window like every other item.
+      const bookingDates: string[] = Array.isArray(itemData.booking_dates)
+        ? itemData.booking_dates.map((d: any) => (d?.date || d)).filter(Boolean)
+        : [];
+      const dayOnly = (d?: string) => (d ? String(d).split('T')[0] : '');
+      const printImage =
+        itemData.image || fmt.ad_format_image?.[0]?.image || null;
       return {
         id,
         item_type:        'print',
@@ -445,26 +528,46 @@ function normalizeAllCartItems(data: any): CartSummary {
         ad_position:      pos.id || '',
         selected_days:     itemData.ad_day || [],
         ad_days:           itemData.ad_day || [],
+        booking_dates:     bookingDates,
         insertions:        itemData.insertions || 1,
         base_price:       fmt.price || 0,
+        from_date:        dayOnly(bookingDates[0]),
+        to_date:          dayOnly(bookingDates[bookingDates.length - 1]),
+        category_name:    'Newspaper',
+        channel:          'Newspaper',
+        package_name:     fmt.name || '',
+        display_name:     mediaData.name || 'Newspaper',
+        display_image:    printImage,
+        display_subtitle: [fmt.name, pos.name].filter(Boolean).join(' • '),
+        tax_percentage:   raw.tax_percentage ?? 0,
         subtotal,
         gst,
         total,
       };
     })
-    .filter((item): item is CartItem => item !== null);
+    .filter((item): item is CartItem => item !== null)
+    .map(enrichDisplayFields);
 
   const subtotal = data?.data?.sub_total   ?? data?.data?.grand_total ?? items.reduce((s, i) => s + (i.subtotal || 0), 0);
   const gst      = data?.data?.total_tax   ?? items.reduce((s, i) => s + (i.gst     || 0), 0);
   const total    = data?.data?.grand_total ?? items.reduce((s, i) => s + (i.total   || 0), 0);
 
-  const cart_values = data?.data?.cart_values ? {
-    location: data.data.cart_values.location,
-    from_date: data.data.cart_values.from_date,
-    to_date: data.data.cart_values.to_date,
-    latitude: data.data.cart_values.latitude,
-    longitude: data.data.cart_values.longitude,
-    call_sheet: data.data.cart_values.call_sheet
+  // Backend returns `call_sheets` (array of CallsheetSchema) and `location` as
+  // an object (LocationCartSchema). Normalise to the flat shape the cart UI reads.
+  const cvRaw = data?.data?.cart_values;
+  const cvCallSheet =
+    cvRaw?.call_sheet ||
+    (Array.isArray(cvRaw?.call_sheets) ? cvRaw.call_sheets[0] : undefined);
+  const cart_values = cvRaw ? {
+    location:
+      cvRaw.location && typeof cvRaw.location === "object"
+        ? cvRaw.location.name || cvRaw.location.id
+        : cvRaw.location,
+    from_date: cvRaw.from_date,
+    to_date: cvRaw.to_date,
+    latitude: cvRaw.latitude,
+    longitude: cvRaw.longitude,
+    call_sheet: cvCallSheet,
   } : undefined;
 
   return {
@@ -720,12 +823,43 @@ export const cartAPI = {
     }
   },
 
-  async updateCartValues(values: Partial<CartSummary['cart_values']>): Promise<boolean> {
+  /**
+   * Update the cart-level values (location / dates / call sheets).
+   *
+   * Backend: PATCH /api/cart/cart-update/ -> ProducerCartUpdateSerializer.
+   * The serializer expects `call_sheet` as a LIST OF CallSheet PKs (many=True),
+   * `custom_call_sheet` as a list of {name, from_time, to_time}, `location` as a
+   * Location PK, and `new_location` as an object. (The old
+   * `/producer/cart/update-cart-values/` path does not exist - DRF routed it to
+   * the cart-item detail view and 500'd on the invalid UUID.)
+   */
+  async updateCartValues(values: {
+    location?: string;
+    new_location?: Record<string, any>;
+    from_date?: string;
+    to_date?: string;
+    call_sheet?: string[];
+    custom_call_sheet?: Array<{ name: string; from_time: string; to_time: string }>;
+  }): Promise<boolean> {
     try {
-      await apiClient.patch('/api/cart/producer/cart/update-cart-values/', values);
+      await apiClient.patch('/api/cart/cart-update/', values);
       return true;
     } catch (error) {
       console.error('❌ Error updating cart values:', error);
+      return false;
+    }
+  },
+
+  /**
+   * Apply the cart-level location + call sheets onto every cast/crew and rental
+   * line item. Backend: POST /api/cart/apply-changes/ -> ProducerCartApplyService.
+   */
+  async applyCartChanges(): Promise<boolean> {
+    try {
+      await apiClient.post('/api/cart/apply-changes/', {});
+      return true;
+    } catch (error) {
+      console.error('❌ Error applying cart changes:', error);
       return false;
     }
   }

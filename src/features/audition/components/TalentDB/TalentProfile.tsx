@@ -47,7 +47,7 @@ import {
 } from "@/features/audition/lib/api/queries";
 import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
-import OfferLeeter from "./OfferLeeter";
+import OfferLetter from "./OfferLetter";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   Dialog,
@@ -769,8 +769,8 @@ export default function TalentProfile({
         </div>
       </div>
 
-        {OfferLeeter && (
-          <OfferLeeter
+        {OfferLetter && (
+          <OfferLetter
             isContactOpen={isContactOpen}
             setIsContactOpen={setIsContactOpen}
             selectedTalent={userData}

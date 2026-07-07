@@ -73,7 +73,7 @@ interface SendOfferPayload {
   responded_by: string;
 }
 
-export default function OfferLeeter({
+export default function OfferLetter({
   selectedTalent,
   isContactOpen,
   setIsContactOpen,
@@ -188,8 +188,14 @@ export default function OfferLeeter({
     async function fetchData() {
       const data1: any = await api.get("/hoarding/states/?paginate=false");
       const data2: any = await api.get("/hoarding/city-list/");
-      setStateList(data1?.results || data1 || []);
-      setCityList(data2?.results || data2 || []);
+      // Normalize to an array regardless of the response shape (raw array,
+      // { results: [] }, { data: [] }, or an axios response) so `.map` is safe.
+      const toArray = (r: any): any[] => {
+        const v = r?.results ?? r?.data ?? r;
+        return Array.isArray(v) ? v : [];
+      };
+      setStateList(toArray(data1));
+      setCityList(toArray(data2));
     }
     fetchData();
   }, []);

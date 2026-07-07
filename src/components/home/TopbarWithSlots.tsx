@@ -21,6 +21,7 @@ interface Props {
 const MIGRATED_PREFIXES = [
   "/movies",
   "/audition",
+  "/booking",
   "/breakdown",
   "/budget",
   "/schedule",
@@ -34,6 +35,7 @@ const MIGRATED_PREFIXES = [
   "/pricing",
   "/cart",
   "/messages",
+  "/jobs",
 ];
 
 // Script sub-routes migrated to the shared chrome. The media sub-routes

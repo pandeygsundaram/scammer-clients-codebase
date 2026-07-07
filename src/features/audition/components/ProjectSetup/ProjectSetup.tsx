@@ -60,7 +60,9 @@ function getPrefillDataFromMovie(data: any): Partial<ProjectData> {
 
 export interface ProjectData {
   filmTitle: string;
-  posterImage: null | File;
+  // string → API-provided URL (see the initializer + FilmTitleSection);
+  // File → a freshly uploaded image; null → none.
+  posterImage: string | null | File;
   projectType: { id: string; code: string; name: string } | null; // Store full object
   genre: Array<{ id: string; code: string; name: string }>; // Store full objects
   projectDescription: string;
@@ -409,7 +411,10 @@ export function ProjectSetup({ onProjectSaved, initialMovie }: ProjectSetupProps
           (projectData.customLanguage && projectData.customLanguage.length > 0)
         );
       case "production":
-        return !!(projectData.producerName && projectData.producerName.length > 0 && projectData.directorName && projectData.directorName.length > 0);
+        return (
+          !!projectData.producerName?.trim() &&
+          !!projectData.directorName?.trim()
+        );
       default:
         return false;
     }

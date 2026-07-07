@@ -3,6 +3,7 @@ import { Sidebar } from "@/components/layout/nav/Sidebar";
 import SidebarLayoutWrapper from "@/components/layout/sidebars/SidebarLayoutWrapper";
 import { Toaster } from "react-hot-toast";
 import { TopbarWithSlots } from "@/components/home/TopbarWithSlots";
+import { BookingChatDock } from "@/components/booking/BookingChatDock";
 
 interface ProducerLayoutProps {
   children: ReactNode;
@@ -19,6 +20,8 @@ export default function ProducerLayout({ children }: ProducerLayoutProps) {
         <TopbarWithSlots />
         {children}
       </div>
+      {/* Booking chat windows - mounted once so "Message" works on any route. */}
+      <BookingChatDock />
       <Toaster position="top-right" />
     </SidebarLayoutWrapper>
   );
