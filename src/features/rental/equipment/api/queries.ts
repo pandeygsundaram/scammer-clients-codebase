@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createEquipment, getEquipmentList, deleteEquipment, updateEquipment, getEquipmentDetails, deleteIncludedItem, deleteKitItem, deleteKitGroup, saveCategoryConfig, SaveCategoryConfigPayload } from "./index";
+import { createEquipment, getEquipmentList, deleteEquipment, updateEquipment, getEquipmentDetails, deleteIncludedItem, deleteKitItem, deleteKitGroup, saveCategoryConfig, SaveCategoryConfigPayload, getCategoryConfigs, deleteCategoryAddon, deleteCategoryPolicy } from "./index";
 
 export const EQUIPMENT_LIST_KEY = ["equipment-list"];
 
@@ -78,5 +78,29 @@ export const useDeleteKitGroup = () => {
 export const useSaveCategoryConfig = () => {
   return useMutation({
     mutationFn: (payload: SaveCategoryConfigPayload) => saveCategoryConfig(payload),
+  });
+};
+
+export const useCategoryConfigs = (enabled = true) => {
+  return useQuery({
+    queryKey: ["category-configs"],
+    queryFn: getCategoryConfigs,
+    enabled,
+    staleTime: 0,
+    gcTime: 0,
+  });
+};
+
+export const useDeleteCategoryAddon = () => {
+  return useMutation({
+    mutationFn: ({ configId, addonId }: { configId: string; addonId: string }) =>
+      deleteCategoryAddon(configId, addonId),
+  });
+};
+
+export const useDeleteCategoryPolicy = () => {
+  return useMutation({
+    mutationFn: ({ configId, policyId }: { configId: string; policyId: string }) =>
+      deleteCategoryPolicy(configId, policyId),
   });
 };

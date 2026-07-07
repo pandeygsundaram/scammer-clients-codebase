@@ -102,20 +102,3 @@ export const getAgencyPortfolio = async (agencyId: string) => {
 
   return res.data;
 };
-
-export const getCommonConfig = async (categoryId?: string) => {
-  const token = await getAuthToken();
-
-  const res = await axios.get(
-    `${process.env.NEXT_PUBLIC_DJANGO_BASE_URL}/api/rental/common-config/`,
-    {
-      params: categoryId ? { category: categoryId } : undefined,
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
-      },
-    },
-  );
-
-  return res.data;
-};

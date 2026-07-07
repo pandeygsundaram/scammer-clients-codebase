@@ -322,7 +322,19 @@ export const AddEquipmentModal = ({
 
     const specificationsMap: Record<string, string> = {};
     const customSpecsFlags: Record<string, boolean> = {};
-    (detailsData.equipment_specification || []).forEach((spec: any) => {
+    const apiSpecs = detailsData.equipment_specification || [];
+    const flatApiSpecs: any[] = [];
+    if (Array.isArray(apiSpecs)) {
+      apiSpecs.forEach((group: any) => {
+        const items = group.items || [];
+        if (Array.isArray(items)) {
+          flatApiSpecs.push(...items);
+        } else {
+          flatApiSpecs.push(group);
+        }
+      });
+    }
+    flatApiSpecs.forEach((spec: any) => {
       const code = spec.spec_type?.code;
       if (code) {
         if (spec.is_custom) {
@@ -1321,14 +1333,10 @@ export const AddEquipmentModal = ({
                       <Separator className="my-3 bg-zinc-200" />
 
                       {fieldsData?.specifications && fieldsData.specifications.length > 0 ? (
-                        <div className="grid grid-cols-2 gap-x-5 gap-y-4">
-                          {fieldsData.specifications.map((spec: any) => {
-                            const val = form.specifications?.[spec.code] || "";
+                        (() => {
+                          const isGrouped = Array.isArray(fieldsData.specifications[0]?.items);
 
-                            // Check if value is custom (not predefined, ignoring Custom itself)
-                            const isPredefined = spec.options?.some((opt: any) => opt.value === val && opt.value !== "Custom" && opt.value !== "custom");
-                            const isCustomActive = customSpecs[spec.code] || (val !== "" && val !== undefined && !isPredefined);
-
+                          const renderSpecInput = (spec: any, val: string, isCustomActive: boolean) => {
                             return (
                               <div key={spec.id} className="space-y-1.5">
                                 <label className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider">{spec.name}</label>
@@ -1418,13 +1426,60 @@ export const AddEquipmentModal = ({
                                 )}
                               </div>
                             );
-                          })}
-                        </div>
+                          };
+
+                          if (isGrouped) {
+                            return (
+                              <div className="space-y-6">
+                                {fieldsData.specifications.map((group: any) => {
+                                  const groupName = group.name || "Specifications";
+                                  const groupItems = group.items || [];
+                                  if (groupItems.length === 0) return null;
+
+                                  return (
+                                    <div key={group.id || groupName} className="space-y-3">
+                                      <h4 className="text-[12px] font-bold text-zinc-800 uppercase tracking-wider">
+                                        {groupName}
+                                      </h4>
+                                      <div className="grid grid-cols-2 gap-x-5 gap-y-4">
+                                        {groupItems.map((item: any) => {
+                                          const spec = item.spec_type ? {
+                                            ...item.spec_type,
+                                            options: item.spec_type.options || item.options
+                                          } : item;
+
+                                          const val = form.specifications?.[spec.code] || "";
+                                          const isPredefined = spec.options?.some((opt: any) => opt.value === val && opt.value !== "Custom" && opt.value !== "custom");
+                                          const isCustomActive = customSpecs[spec.code] || (val !== "" && val !== undefined && !isPredefined);
+
+                                          return renderSpecInput(spec, val, isCustomActive);
+                                        })}
+                                      </div>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            );
+                          } else {
+                            return (
+                              <div className="grid grid-cols-2 gap-x-5 gap-y-4">
+                                {fieldsData.specifications.map((spec: any) => {
+                                  const val = form.specifications?.[spec.code] || "";
+                                  const isPredefined = spec.options?.some((opt: any) => opt.value === val && opt.value !== "Custom" && opt.value !== "custom");
+                                  const isCustomActive = customSpecs[spec.code] || (val !== "" && val !== undefined && !isPredefined);
+
+                                  return renderSpecInput(spec, val, isCustomActive);
+                                })}
+                              </div>
+                            );
+                          }
+                        })()
                       ) : (
                         <div className="text-center py-10 text-[13px] text-zinc-400">
                           No specifications defined for this category.
                         </div>
                       )}
+
 
                       {/* Render features if present */}
                       {/* {fieldsData?.features && fieldsData.features.length > 0 && (

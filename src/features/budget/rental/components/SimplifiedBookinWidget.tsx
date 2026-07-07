@@ -1,6 +1,12 @@
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import {
   Calculator,
   CalendarDays,
   Check,
@@ -111,8 +117,8 @@ interface SimplifiedBookingBudgetProps {
   timeSlot: { start: string; end: string };
   setTimeSlot: React.Dispatch<SetStateAction<{ start: string; end: string }>>;
   isPost: boolean;
-  addOnlineConform: boolean;
-  setAddOnlineConform: React.Dispatch<React.SetStateAction<boolean>>;
+  addOnlineConform: any;
+  setAddOnlineConform: React.Dispatch<React.SetStateAction<any>>;
   financials: {
     operatorCost: number;
     baseCost: number;
@@ -121,6 +127,7 @@ interface SimplifiedBookingBudgetProps {
     platformFee: number;
     subTotal: number;
     gst: number;
+    gstPercent?: number;
     grossTotal: number;
     tds: number;
     netPayable: number;
@@ -137,7 +144,6 @@ interface SimplifiedBookingBudgetProps {
   setOutputFormats: React.Dispatch<React.SetStateAction<string[]>>;
   operatorShift?: string[];
   setOperatorShift?: Dispatch<SetStateAction<string[]>>;
-  commonConfig?: any;
 }
 
 export const SimplifiedBookingBudget = ({
@@ -175,7 +181,6 @@ export const SimplifiedBookingBudget = ({
   setIsBookingOpen,
   operatorShift,
   setOperatorShift,
-  commonConfig,
 }: SimplifiedBookingBudgetProps) => {
   const { data: budgetData, isLoading } = useBudgetDetails();
   const { data: productDetails } = useAssetDetails(product?.id);
@@ -340,41 +345,81 @@ export const SimplifiedBookingBudget = ({
             setOperatorShift={setOperatorShift}
           />
 
-          {/* Special Add-ons for DI Studio */}
-          {isDI && (
+          {/* Dynamic Add-ons from API */}
+          {assetsDetails?.add_on && assetsDetails.add_on.length > 0 && (
             <div className="space-y-4 mb-4">
               <div className="flex justify-between items-center px-1">
                 <Label className="text-xs font-bold text-zinc-500 uppercase tracking-wider">
                   Additional Services
                 </Label>
               </div>
-              <div
-                onClick={() => setAddOnlineConform(!addOnlineConform)}
-                className={cn(
-                  "flex items-center justify-between p-3 rounded-xl border transition-all cursor-pointer group",
-                  addOnlineConform
-                    ? "bg-zinc-50 border-zinc-200"
-                    : "bg-white border-transparent hover:bg-zinc-50",
-                )}
-              >
-                <div className="flex items-center gap-3">
-                  <div
-                    className={cn(
-                      "h-5 w-5 shrink-0 rounded border flex items-center justify-center transition-colors",
-                      addOnlineConform
-                        ? "bg-zinc-900 border-zinc-900 text-white"
-                        : "border-zinc-200 bg-white group-hover:border-zinc-300",
-                    )}
-                  >
-                    {addOnlineConform && <Check className="h-3.5 w-3.5" />}
-                  </div>
-                  <span className="text-sm text-zinc-600 font-normal capitalize">
-                    Online Conform
-                  </span>
-                </div>
-                <div className="text-sm font-bold text-zinc-900">
-                  +₹{(20000).toLocaleString()}
-                </div>
+              <div className="space-y-2">
+                {assetsDetails.add_on.map((addon: any) => {
+                  const isSelected = Array.isArray(addOnlineConform) && addOnlineConform.includes(addon.id);
+                  const price = parseFloat(addon.price || "0");
+                  
+                  const handleToggle = () => {
+                    if (Array.isArray(addOnlineConform)) {
+                      if (isSelected) {
+                        setAddOnlineConform(addOnlineConform.filter((id: string) => id !== addon.id));
+                      } else {
+                        setAddOnlineConform([...addOnlineConform, addon.id]);
+                      }
+                    } else {
+                      setAddOnlineConform([addon.id]);
+                    }
+                  };
+
+                   return (
+                    <TooltipProvider key={addon.id}>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <div
+                            onClick={handleToggle}
+                            className={cn(
+                              "flex items-center justify-between p-3 rounded-xl border transition-all cursor-pointer group min-w-0",
+                              isSelected
+                                ? "bg-zinc-50 border-zinc-200"
+                                : "bg-white border-transparent hover:bg-zinc-50",
+                            )}
+                          >
+                            <div className="flex items-center gap-3 min-w-0 flex-1">
+                              <div
+                                className={cn(
+                                  "h-5 w-5 shrink-0 rounded border flex items-center justify-center transition-colors",
+                                  isSelected
+                                    ? "bg-zinc-900 border-zinc-900 text-white"
+                                    : "border-zinc-200 bg-white group-hover:border-zinc-300",
+                                )}
+                              >
+                                {isSelected && <Check className="h-3.5 w-3.5" />}
+                              </div>
+                              <div className="flex flex-col min-w-0 flex-1">
+                                <span className="text-sm text-zinc-800 font-semibold capitalize leading-tight truncate max-w-[160px] xs:max-w-[200px] sm:max-w-[240px] block">
+                                  {addon.name}
+                                </span>
+                                {addon.description && (
+                                  <span className="text-[11px] text-zinc-400 font-medium leading-none mt-1 truncate max-w-[160px] xs:max-w-[200px] sm:max-w-[240px] block">
+                                    {addon.description}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                            <div className="text-sm font-bold text-zinc-900 shrink-0 ml-2">
+                              +₹{price.toLocaleString()}{addon.per_day ? " / day" : ""}
+                            </div>
+                          </div>
+                        </TooltipTrigger>
+                        <TooltipContent side="top" align="center" className="max-w-[280px] bg-zinc-900 text-white p-3 rounded-lg border border-zinc-800 shadow-xl z-50">
+                          <div className="font-bold text-xs text-white mb-1 capitalize">{addon.name}</div>
+                          {addon.description && (
+                            <div className="text-[11px] text-zinc-300 leading-normal font-medium">{addon.description}</div>
+                          )}
+                        </TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
+                  );
+                })}
               </div>
             </div>
           )}
@@ -527,42 +572,6 @@ export const SimplifiedBookingBudget = ({
               );
             })()}
 
-          {/* Dynamic Add-ons from Category Config */}
-          {commonConfig?.addon?.length > 0 && (
-            <div className="space-y-3 mb-2">
-              <Label className="text-[11px] font-bold text-zinc-900 uppercase tracking-widest block">
-                Add-ons &amp; Personnel
-              </Label>
-              <div className="flex flex-col gap-2">
-                {commonConfig.addon.map((addon: any, i: number) => (
-                  <div
-                    key={i}
-                    className="flex items-center justify-between p-3 rounded-xl border border-zinc-100 bg-zinc-50"
-                  >
-                    <div className="flex flex-col gap-0.5">
-                      <span className="text-sm font-semibold text-zinc-800">
-                        {addon.name}
-                      </span>
-                      {addon.description && (
-                        <span className="text-[11px] text-zinc-400 font-medium">
-                          {addon.description}
-                        </span>
-                      )}
-                    </div>
-                    <div className="text-right shrink-0 pl-4">
-                      <span className="text-sm font-bold text-zinc-900">
-                        +₹{parseFloat(addon.price || "0").toLocaleString()}
-                      </span>
-                      <span className="block text-[10px] text-zinc-400 font-medium">
-                        {addon.per_day ? "/ day" : "fixed"}
-                      </span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
           {/* C. Price Breakdown */}
           <div className="bg-zinc-50 border border-zinc-200 rounded-xl p-4 mb-4 mt-6">
             <Label className="text-[11px] font-bold text-zinc-900 uppercase tracking-widest mb-3 block">
@@ -610,15 +619,14 @@ export const SimplifiedBookingBudget = ({
                 </div>
               )}
               <div className="flex justify-between text-sm items-center pt-2 border-t border-zinc-200/60 mt-1.5">
-                <span className="text-zinc-500 font-medium">
-                  GST ({commonConfig?.campaign_tax ?? 18}%)
-                </span>
+                <span className="text-zinc-500 font-medium">GST ({financials.gstPercent ?? 18}%)</span>
                 <span className="font-bold text-zinc-900">
                   ₹{financials.gst.toLocaleString()}
                 </span>
               </div>
             </div>
 
+            {/* 
             <div className="flex items-center justify-between pt-2 mt-2 border-t border-zinc-200/60">
               <div className="flex items-center gap-2">
                 <Label
@@ -640,6 +648,7 @@ export const SimplifiedBookingBudget = ({
                 </span>
               )}
             </div>
+            */}
           </div>
 
           {/* D. Total Cost Summary */}
@@ -977,7 +986,7 @@ export const SimplifiedBookingBudget = ({
                         {product.title}
                       </span>
                       . No middlemen. All communications are confidential. GST
-                      (18%) &amp; TDS (if applicable) will be detailed in the
+                      (if applicable) will be detailed in the
                       studio&apos;s quote. Platform fee of 3% applies on confirmed
                       bookings.
                     </div>

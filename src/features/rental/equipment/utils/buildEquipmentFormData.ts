@@ -103,8 +103,45 @@ export function buildEquipmentFormData({
   }
 
   let specIndex = 0;
-  const specifications = (fieldsData?.specifications as any[]) || [];
+  const rawSpecifications = (fieldsData?.specifications as any[]) || [];
+  const specifications: any[] = [];
+  if (Array.isArray(rawSpecifications)) {
+    rawSpecifications.forEach((group: any) => {
+      const items = group.items || [];
+      if (Array.isArray(items)) {
+        items.forEach((item: any) => {
+          const specObj = item.spec_type ? {
+            ...item.spec_type,
+            options: item.spec_type.options || item.options
+          } : item;
+          specifications.push(specObj);
+        });
+      } else {
+        const specObj = group.spec_type ? {
+          ...group.spec_type,
+          options: group.spec_type.options || group.options
+        } : group;
+        specifications.push(specObj);
+      }
+    });
+  }
+
   const specCustomFlags = customSpecs || {};
+
+  const rawExisting = editingEquipment?.equipment_specification || [];
+  const flatExisting: any[] = [];
+  if (Array.isArray(rawExisting)) {
+    rawExisting.forEach((group: any) => {
+      const items = group.items || [];
+      if (Array.isArray(items)) {
+        items.forEach((item: any) => {
+          flatExisting.push(item);
+        });
+      } else {
+        flatExisting.push(group);
+      }
+    });
+  }
 
   for (const spec of specifications) {
     const selectedValue = form.specifications?.[spec.code];
@@ -115,8 +152,12 @@ export function buildEquipmentFormData({
     );
     const isCustomSpec = specCustomFlags[spec.code] || (selectedValue !== "" && !isPredefined);
 
-    const existingSpec = (editingEquipment?.equipment_specification || []).find(
-      (es: any) => es.spec_type === spec.id || es.spec_type?.id === spec.id || es.spec_type?.code === spec.code
+    const existingSpec = flatExisting.find(
+      (es: any) => {
+        const esSpecId = es.spec_type?.id || es.spec_type;
+        const esSpecCode = es.spec_type?.code || es.code;
+        return esSpecId === spec.id || esSpecCode === spec.code;
+      }
     );
 
     if (isCustomSpec) {

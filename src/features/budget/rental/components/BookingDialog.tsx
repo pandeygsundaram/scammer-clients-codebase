@@ -515,7 +515,7 @@ export const BookingDialog = ({
                     </div>
                     <div className="flex justify-between items-center">
                       <span className="text-zinc-500 text-[13px] font-medium">
-                        GST (18%)
+                        GST ({financials.gstPercent ?? 18}%)
                       </span>
                       <span className="text-[14px] font-bold text-zinc-900">
                         ₹{financials.gst.toLocaleString()}

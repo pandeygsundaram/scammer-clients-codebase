@@ -27,7 +27,7 @@ import {
 import { useEffect, useState } from "react";
 import { toast } from "react-hot-toast";
 import { useRentalCategories } from "@/features/rental/studio/api/queries";
-import { useSaveCategoryConfig } from "../api/queries";
+import { useSaveCategoryConfig, useCategoryConfigs, useDeleteCategoryAddon, useDeleteCategoryPolicy } from "../api/queries";
 
 interface PersonnelItem {
   id: string;
@@ -45,6 +45,7 @@ interface DefaultPolicyItem {
 }
 
 interface CategoryDefaults {
+  configId?: string;
   roles: PersonnelItem[];
   gstSlab: string | null;
   policies: DefaultPolicyItem[];
@@ -117,6 +118,11 @@ export const CategoryDefaultsModal = ({ open, onClose }: CategoryDefaultsModalPr
   const { data: categoriesData } = useRentalCategories("equipment");
   const rawCategories: any[] = categoriesData?.data?.results || [];
   const saveCategoryConfigMutation = useSaveCategoryConfig();
+  const deleteCategoryAddonMutation = useDeleteCategoryAddon();
+  const deleteCategoryPolicyMutation = useDeleteCategoryPolicy();
+
+  // Fetch category configurations on open to fill the existing data
+  const { data: configsData } = useCategoryConfigs(open);
 
   // Personnel Form State
   const [roleName, setRoleName] = useState("");
@@ -124,11 +130,79 @@ export const CategoryDefaultsModal = ({ open, onClose }: CategoryDefaultsModalPr
   const [rateType, setRateType] = useState("Per day");
   const [notes, setNotes] = useState("");
 
-  // Reset form state when modal opens
+  // Map configsData to defaultsMap when loaded or opened
+  useEffect(() => {
+    if (!open || !configsData || !rawCategories.length) return;
+
+    const list = configsData.data?.results || configsData.data || configsData || [];
+    if (!Array.isArray(list)) return;
+
+    const newDefaultsMap: Record<string, CategoryDefaults> = {};
+
+    list.forEach((config: any) => {
+      // Find category ID/code from config
+      const configCatId = typeof config.category === "object" ? config.category?.id : config.category;
+      if (!configCatId) return;
+
+      // Find which static category code corresponds to configCatId
+      const matchingCategory = rawCategories.find((c: any) => c.id === configCatId);
+      if (!matchingCategory) return;
+
+      const staticCatId = matchingCategory.code?.toLowerCase();
+      if (!staticCatId) return;
+
+      // Map addons (supporting default_addons, addons, addon)
+      const rawAddons = config.default_addons || config.addon || config.addons || [];
+      const roles: PersonnelItem[] = rawAddons.map((addon: any) => {
+        // Clean price string, e.g. "1000.00" -> "1000"
+        let cleanPrice = "0";
+        if (addon.price !== undefined && addon.price !== null) {
+          const parsed = parseFloat(addon.price);
+          if (!isNaN(parsed)) {
+            cleanPrice = parsed.toString();
+          }
+        }
+        return {
+          id: addon.id || Math.random().toString(),
+          roleName: addon.name || "",
+          rate: cleanPrice,
+          rateType: addon.per_day ? "Per day" : "Fixed",
+          notes: addon.description || "",
+        };
+      });
+
+      // Map policies (supporting default_policy, policies, policy)
+      const rawPolicies = config.default_policy || config.policy || config.policies || [];
+      const policies: DefaultPolicyItem[] = rawPolicies.map((p: any) => ({
+        id: p.id || Math.random().toString(),
+        heading: p.title || p.heading || "",
+        details: p.description || p.details || "",
+        isEditing: false,
+      }));
+
+      // Clean campaign_tax, e.g. "5.00" -> "5"
+      let cleanTax = "18";
+      if (config.campaign_tax !== undefined && config.campaign_tax !== null) {
+        const parsed = parseFloat(config.campaign_tax);
+        if (!isNaN(parsed)) {
+          cleanTax = parsed.toString();
+        }
+      }
+
+      newDefaultsMap[staticCatId] = {
+        configId: config.id,
+        roles,
+        gstSlab: cleanTax,
+        policies,
+      };
+    });
+
+    setDefaultsMap(newDefaultsMap);
+  }, [open, configsData, rawCategories]);
+
+  // Reset form inputs when modal opens
   useEffect(() => {
     if (!open) return;
-    // State is reset per open; category data comes from the API
-    setDefaultsMap({});
     setRoleName("");
     setRate("");
     setRateType("Per day");
@@ -176,7 +250,26 @@ export const CategoryDefaultsModal = ({ open, onClose }: CategoryDefaultsModalPr
     setNotes("");
   };
 
-  const handleDeleteRole = (id: string) => {
+  const handleDeleteRole = async (id: string) => {
+    if (id.length === 36 && currentDefaults.configId) {
+      try {
+        await toast.promise(
+          deleteCategoryAddonMutation.mutateAsync({
+            configId: currentDefaults.configId,
+            addonId: id,
+          }),
+          {
+            loading: "Removing addon...",
+            success: "Addon removed successfully!",
+            error: "Failed to remove addon. Please try again.",
+          }
+        );
+      } catch (err) {
+        console.error("Delete category addon error:", err);
+        return;
+      }
+    }
+
     updateActiveDefaults((prev) => ({
       ...prev,
       roles: prev.roles.filter((r) => r.id !== id),
@@ -212,7 +305,26 @@ export const CategoryDefaultsModal = ({ open, onClose }: CategoryDefaultsModalPr
     }));
   };
 
-  const handleDeletePolicy = (id: string) => {
+  const handleDeletePolicy = async (id: string) => {
+    if (id.length === 36 && currentDefaults.configId) {
+      try {
+        await toast.promise(
+          deleteCategoryPolicyMutation.mutateAsync({
+            configId: currentDefaults.configId,
+            policyId: id,
+          }),
+          {
+            loading: "Removing policy...",
+            success: "Policy removed successfully!",
+            error: "Failed to remove policy. Please try again.",
+          }
+        );
+      } catch (err) {
+        console.error("Delete category policy error:", err);
+        return;
+      }
+    }
+
     updateActiveDefaults((prev) => ({
       ...prev,
       policies: prev.policies.filter((p) => p.id !== id),

@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { addToBudget, getAssetsDetails, getAgencyPortfolio, getCommonConfig } from ".";
+import { addToBudget, getAssetsDetails, getAgencyPortfolio } from ".";
 import { useBudgetStore } from "@/store/useBudgetStore";
 import { useSelectedMovieId } from "@/hooks/useSelectedMovieId";
 
@@ -69,14 +69,6 @@ export const useAgencyPortfolio = (agencyId: string) => {
     queryKey: ["agency-portfolio", agencyId],
     queryFn: () => getAgencyPortfolio(agencyId),
     enabled: !!agencyId,
-    select: (res) => res?.data || res,
-  });
-};
-
-export const useCommonConfig = (categoryId?: string) => {
-  return useQuery({
-    queryKey: ["common-config", categoryId ?? "all"],
-    queryFn: () => getCommonConfig(categoryId),
     select: (res) => res?.data || res,
   });
 };

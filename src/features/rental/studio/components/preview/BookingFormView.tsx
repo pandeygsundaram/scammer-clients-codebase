@@ -155,6 +155,7 @@ export const BookingFormView = ({
         platformFee: 0,
         subTotal: 0,
         gst: 0,
+        gstPercent: 18,
         grossTotal: 0,
         tds: 0,
         netPayable: 0,
@@ -533,11 +534,12 @@ export const BookingFormView = ({
                 </div>
               )}
             <div className="flex justify-between text-[11px] items-center pt-1.5 border-t border-zinc-200/60">
-              <span className="text-zinc-500 font-medium">GST (18%)</span>
+              <span className="text-zinc-500 font-medium">GST ({financials.gstPercent ?? 18}%)</span>
               <span className="font-bold text-zinc-900">
                 ₹{financials.gst.toLocaleString()}
-                      </span>
-                  </div>
+              </span>
+            </div>
+            {/* 
             <div className="flex items-center justify-between pt-1 border-t border-zinc-200/60">
               <div className="flex items-center gap-1.5">
                 <Label
@@ -559,6 +561,7 @@ export const BookingFormView = ({
                             </span>
                 )}
             </div>
+            */}
           </div>
 
           <div className="bg-zinc-50 border border-zinc-200 rounded-xl px-3 py-2.5">

@@ -191,3 +191,51 @@ export const deleteKitGroup = async (equipmentId: string, groupId: string) => {
 
   return res.data;
 };
+
+export const getCategoryConfigs = async () => {
+  const token = await getAuthToken();
+
+  const res = await axios.get(
+    `${process.env.NEXT_PUBLIC_DJANGO_BASE_URL}/api/rental/common-config/`,
+    {
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+    },
+  );
+
+  return res.data;
+};
+
+export const deleteCategoryAddon = async (configId: string, addonId: string) => {
+  const token = await getAuthToken();
+
+  const res = await axios.delete(
+    `${process.env.NEXT_PUBLIC_DJANGO_BASE_URL}/api/rental/common-config/${configId}/remove-addon/`,
+    {
+      data: { id: addonId },
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    },
+  );
+
+  return res.data;
+};
+
+export const deleteCategoryPolicy = async (configId: string, policyId: string) => {
+  const token = await getAuthToken();
+
+  const res = await axios.delete(
+    `${process.env.NEXT_PUBLIC_DJANGO_BASE_URL}/api/rental/common-config/${configId}/remove-policy/`,
+    {
+      data: { id: policyId },
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    },
+  );
+
+  return res.data;
+};

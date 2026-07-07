@@ -27,6 +27,22 @@ import {
   type FullSuiteMixType,
 } from "@/lib/rental/fullSuiteBundle";
 
+function findTaxInObject(obj: any): number | undefined {
+  if (!obj || typeof obj !== "object") return undefined;
+  if (obj.tax !== undefined && obj.tax !== null) {
+    const val = parseFloat(obj.tax);
+    if (!isNaN(val)) return val;
+  }
+  for (const key in obj) {
+    if (Object.prototype.hasOwnProperty.call(obj, key)) {
+      const res = findTaxInObject(obj[key]);
+      if (res !== undefined) return res;
+    }
+  }
+  return undefined;
+}
+
+
 /** UI tab id → producer rental-listing `category` query param */
 export const UI_CATEGORY_TO_API: Record<string, RentalListingCategory> = {
   Studio: "studio",
@@ -295,7 +311,7 @@ export const calculateCommercials = (
   isPost: boolean,
   isVFX: boolean,
   outputFormats: string[],
-  addOnlineConform: boolean,
+  addOnlineConform: string[] | boolean,
   applyTDS: boolean,
   discountAmount: number,
   productDetails?: any,
@@ -463,7 +479,20 @@ export const calculateCommercials = (
 
     // 3. Additional Cost (Add-ons)
     let additionalCost = 0;
-    if (addOnlineConform) {
+    if (Array.isArray(addOnlineConform)) {
+      const movieRate = assetsDetails?.equipment_pricing?.find((p: any) => p.rate_type === "Movie Package" || p.rate_type?.code === "movie_pkg");
+      const movieDays = movieRate ? Number(movieRate.duration) : 30;
+      const daysCount = billingMode === "movie_pkg" ? movieDays : quantity;
+
+      const addOns = assetsDetails?.add_on || [];
+      addOns.forEach((addon: any) => {
+        if (addOnlineConform.includes(addon.id)) {
+          const price = parseFloat(addon.price || "0");
+          const isPerDay = addon.per_day === true;
+          additionalCost += isPerDay ? price * daysCount : price;
+        }
+      });
+    } else if (addOnlineConform === true) {
       additionalCost += 20000;
     }
 
@@ -486,12 +515,17 @@ export const calculateCommercials = (
     }
 
     const totalBeforeDiscount = baseCost + labCost + additionalCost + operatorCost;
-    const platformFee = Math.ceil(totalBeforeDiscount * 0.03); // 3% Platform Fee
+    const platformFee = (productDetails?.platform_fee !== undefined && productDetails?.platform_fee !== null)
+      ? Number(productDetails.platform_fee)
+      : (assetsDetails?.platform_fee !== undefined && assetsDetails?.platform_fee !== null)
+        ? Number(assetsDetails.platform_fee)
+        : Math.ceil(totalBeforeDiscount * 0.03); // 3% Platform Fee
     const subTotal = Math.max(
       0,
       totalBeforeDiscount + platformFee - discountAmount,
     );
-    const gst = subTotal * 0.18;
+    const gstPercent = findTaxInObject(productDetails) ?? findTaxInObject(details) ?? 18;
+    const gst = subTotal * (gstPercent / 100);
     const grossTotal = subTotal + gst;
     const tds = applyTDS ? subTotal * 0.1 : 0;
     const netPayable = grossTotal - tds;
@@ -505,6 +539,7 @@ export const calculateCommercials = (
       platformFee,
       subTotal,
       gst,
+      gstPercent,
       grossTotal,
       tds,
       netPayable,
@@ -526,7 +561,8 @@ export const calculateCommercials = (
   if (!pricing) {
     const platformFee = 0;
     const subTotal = Math.max(0, platformFee - discountAmount);
-    const gst = subTotal * 0.18;
+    const gstPercent = findTaxInObject(productDetails) ?? findTaxInObject(details) ?? 18;
+    const gst = subTotal * (gstPercent / 100);
     const grossTotal = subTotal + gst;
     const tds = applyTDS ? subTotal * 0.1 : 0;
 
@@ -538,6 +574,7 @@ export const calculateCommercials = (
       platformFee,
       subTotal,
       gst,
+      gstPercent,
       grossTotal,
       tds,
       netPayable: grossTotal - tds,
@@ -667,17 +704,35 @@ export const calculateCommercials = (
 
   // Additional Services (e.g. Online Conform)
   let additionalCost = 0;
-  if (addOnlineConform) {
+  if (Array.isArray(addOnlineConform)) {
+    const movieRate = assetsDetails?.equipment_pricing?.find((p: any) => p.rate_type === "Movie Package" || p.rate_type?.code === "movie_pkg");
+    const movieDays = movieRate ? Number(movieRate.duration) : 30;
+    const daysCount = billingMode === "movie_pkg" ? movieDays : quantity;
+
+    const addOns = assetsDetails?.add_on || [];
+    addOns.forEach((addon: any) => {
+      if (addOnlineConform.includes(addon.id)) {
+        const price = parseFloat(addon.price || "0");
+        const isPerDay = addon.per_day === true;
+        additionalCost += isPerDay ? price * daysCount : price;
+      }
+    });
+  } else if (addOnlineConform === true) {
     additionalCost += 20000;
   }
 
   const totalBeforeDiscount = baseCost + labCost + additionalCost;
-  const platformFee = Math.ceil(totalBeforeDiscount * 0.03); // 3% Platform Fee
+  const platformFee = (productDetails?.platform_fee !== undefined && productDetails?.platform_fee !== null)
+    ? Number(productDetails.platform_fee)
+    : (assetsDetails?.platform_fee !== undefined && assetsDetails?.platform_fee !== null)
+      ? Number(assetsDetails.platform_fee)
+      : Math.ceil(totalBeforeDiscount * 0.03); // 3% Platform Fee
   const subTotal = Math.max(
     0,
     totalBeforeDiscount + platformFee - discountAmount,
   );
-  const gst = subTotal * 0.18;
+  const gstPercent = findTaxInObject(productDetails) ?? findTaxInObject(details) ?? 18;
+  const gst = subTotal * (gstPercent / 100);
   const grossTotal = subTotal + gst;
   const tds = applyTDS ? subTotal * 0.1 : 0;
   const netPayable = grossTotal - tds;
@@ -691,6 +746,7 @@ export const calculateCommercials = (
     platformFee,
     subTotal,
     gst,
+    gstPercent,
     grossTotal,
     tds,
     netPayable,

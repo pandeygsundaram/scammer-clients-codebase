@@ -58,7 +58,6 @@ import {
   useAddToBudget,
   useAssetDetails,
   useBudgetDetails,
-  useCommonConfig,
 } from "../api/queries";
 import { BookingDialog } from "./BookingDialog";
 import { audioSpecsGrid, getDetails } from "../config";
@@ -123,13 +122,6 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
   const { data: productDetails } = useAssetDetails(product?.id);
   const { data: budgetData, isLoading } = useBudgetDetails();
 
-  // Fetch category config (policies, addons, GST) for this product's category
-  const mainCategoryId = useMemo(
-    () => productDetails?.details?.assets_details?.rental_item?.main_category?.id,
-    [productDetails],
-  );
-  const { data: commonConfig } = useCommonConfig(mainCategoryId);
-
   // State
   const [serviceType, setServiceType] = useState("dubbing"); // dubbing, sfx, mixing, full_suite
   const [billingMode, setBillingMode] = useState("hourly"); // hourly, daily, bulk, per_min, per_reel, movie_pkg
@@ -164,6 +156,14 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
   }, [assetsDetails?.included_items]);
 
   const studioLocationLabel = useMemo(() => {
+    const agencyCity = productDetails?.details?.assets_details?.agency_details?.city;
+    const agencyState = productDetails?.details?.assets_details?.agency_details?.state;
+    if (agencyCity && agencyState) {
+      return `${agencyCity}, ${agencyState}`;
+    }
+    if (agencyCity) return agencyCity;
+    if (agencyState) return agencyState;
+
     const city = productDetails?.details?.city?.name;
     const state = productDetails?.details?.state?.name;
     const fromApi = [city, state].filter(Boolean).join(", ");
@@ -292,7 +292,7 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
 
   const [fullSuiteMixType, setFullSuiteMixType] = useState<string>("atmos");
 
-  const [addOnlineConform, setAddOnlineConform] = useState(false);
+  const [addOnlineConform, setAddOnlineConform] = useState<string[]>([]);
   const [applyTDS, setApplyTDS] = useState(false);
   const [isBookingOpen, setIsBookingOpen] = useState(false);
   const [bookingSuccess, setBookingSuccess] = useState(false);
@@ -631,9 +631,9 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
                   Free Inclusions
                 </h3>
                 <div className="flex gap-4 overflow-x-auto pb-3 scrollbar-thin">
-                  {uniqueIncludedItems.map((item: any) => (
+                  {uniqueIncludedItems.map((item: any, idx: number) => (
                     <div
-                      key={item.id}
+                      key={item.id || `${item.name}-${idx}`}
                       className="flex flex-col gap-2 w-[110px] shrink-0"
                     >
                       <div className="w-[110px] h-[90px] relative shrink-0">
@@ -721,9 +721,19 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
 
                         {/* Est Row */}
                         <div className="flex items-center gap-2 text-xs text-zinc-500 font-medium">
-                          <span>Est. {productDetails?.details?.assets_details?.established_year || "--"}</span>
+                          <span>
+                            Est. {productDetails?.details?.assets_details?.agency_details?.established_year ??
+                              productDetails?.details?.agency_details?.established_year ??
+                              productDetails?.details?.assets_details?.established_year ??
+                              "--"}
+                          </span>
                           <span className="text-zinc-400">•</span>
-                          <span>Response time: {productDetails?.details?.assets_details?.response_time || "--"}</span>
+                          <span>
+                            Response time: {productDetails?.details?.assets_details?.agency_details?.response_time ??
+                              productDetails?.details?.agency_details?.response_time ??
+                              productDetails?.details?.assets_details?.response_time ??
+                              "--"}
+                          </span>
                         </div>
                       </div>
                     </div>
@@ -900,7 +910,6 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
               setIsBookingOpen={setIsBookingOpen}
               operatorShift={operatorShift}
               setOperatorShift={setOperatorShift}
-              commonConfig={commonConfig}
             />
 
             {/* Complete Kit List (Full Width) */}
@@ -917,14 +926,14 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
                     Complete Kit List
                   </h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-12 gap-y-6">
-                    {apiKitGroups.map((group: any) => (
-                      <div key={group.id} className="space-y-2">
+                    {apiKitGroups.map((group: any, gIdx: number) => (
+                      <div key={group.id || `${group.group_name || group.name}-${gIdx}`} className="space-y-2">
                         <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block">
                           {group.group_name || group.name}
                         </span>
                         <ul className="space-y-1.5">
-                          {(group.items || []).map((item: any) => (
-                            <li key={item.id} className="text-zinc-600 text-sm font-medium flex items-start gap-2">
+                          {(group.items || []).map((item: any, iIdx: number) => (
+                            <li key={item.id || `${item.item_name || item.name}-${iIdx}`} className="text-zinc-600 text-sm font-medium flex items-start gap-2">
                               <span className="h-1.5 w-1.5 rounded-full bg-zinc-300 mt-2 shrink-0" />
                               <span>{item.item_name || item.name}</span>
                             </li>
@@ -943,6 +952,65 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
                 Fallback for other studio types
               </div>
             )} */}
+
+            {/* 5. Equipment Specifications (New Grouped Structure) */}
+            {assetsDetails?.equipment_specification && assetsDetails.equipment_specification.length > 0 && (
+              <div className="lg:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-6">
+                {assetsDetails.equipment_specification.map((groupObj: any, gIdx: number) => {
+                  const groupName = groupObj.name || groupObj.group?.name || "Specifications";
+                  const items = groupObj.items || [];
+                  if (items.length === 0) return null;
+
+                  return (
+                    <div
+                      key={groupObj.id || groupObj.group?.id || `${groupName}-${gIdx}`}
+                      className="bg-white rounded-3xl p-6 border border-zinc-150/70 shadow-sm hover:shadow-md transition-shadow"
+                    >
+                      <div className="flex items-center gap-3 mb-4">
+                        <div className="h-10 w-10 rounded-full bg-blue-50 flex items-center justify-center border border-blue-100 text-blue-600">
+                          <Info className="h-5 w-5" />
+                        </div>
+                        <div>
+                          <h3 className="font-bold text-zinc-900 leading-tight text-[16px] capitalize">
+                            {groupName}
+                          </h3>
+                        </div>
+                      </div>
+                      <div className="space-y-3">
+                        {items.map((item: any, iIdx: number) => {
+                          const label = typeof item.spec_type === "object"
+                            ? (item.spec_type?.name || "")
+                            : (item.spec_type || "");
+
+                          let value = "-";
+                          if (item.value !== undefined && item.value !== null) {
+                            value = item.value;
+                          } else if (item.is_custom) {
+                            value = item.custom_value || "-";
+                          } else if (item.option?.value) {
+                            value = item.option.value;
+                          }
+
+                          return (
+                            <div
+                              key={item.id || `${label}-${iIdx}`}
+                              className="flex justify-between items-center text-sm border-b border-zinc-100/50 pb-2 last:border-0 last:pb-0"
+                            >
+                              <span className="text-zinc-500 font-medium font-[Inter] capitalize">
+                                {label}
+                              </span>
+                              <span className="font-semibold text-zinc-900 text-right font-[Inter]">
+                                {value}
+                              </span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
 
             {/* 5. Specs Grid (from API agency_layout) */}
             {/* {(showRichDetails && productDetails?.details?.assets_details?.agency_layout?.length > 0) ? ( */}
@@ -1011,23 +1079,18 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
                 </div>
                 <div className="h-px bg-zinc-200 mb-4"></div>
                 <div className="flex flex-col gap-2.5">
-                  {(() => {
-                    // Prefer policies from commonConfig (category defaults), fallback to rental_item policies
-                    const configPolicies: any[] = commonConfig?.policy || [];
-                    const itemPolicies: any[] = productDetails?.details?.assets_details?.rental_item?.policies || [];
-                    const allPolicies = configPolicies.length > 0 ? configPolicies : itemPolicies;
-                    if (allPolicies.length === 0) return null;
-                    return allPolicies.map((item: any, i: number) => (
+                  {(productDetails?.details?.assets_details?.policy || productDetails?.details?.assets_details?.rental_item?.policies || []).map(
+                    (item: any, i: number) => (
                       <div key={i} className="text-sm">
                         <span className="font-bold text-zinc-900">
-                          {item.title || item.heading}:{" "}
+                          {(item.title || item.heading || "")}:{" "}
                         </span>
                         <span className="text-zinc-600">
-                          {item.description || item.details}
+                          {item.description || item.details || ""}
                         </span>
                       </div>
-                    ));
-                  })()}
+                    ),
+                  )}
                 </div>
               </div>
             </div>
