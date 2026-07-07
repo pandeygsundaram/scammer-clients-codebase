@@ -190,3 +190,35 @@ export const getViewBookings = async () => {
 
   return res.data;
 };
+
+export const getEquipmentFields = async (category: string) => {
+  const token = await getAuthToken();
+
+  const res = await axios.get(
+    `${process.env.NEXT_PUBLIC_DJANGO_BASE_URL}/api/rental/equipment-fields/?category=${category}`,
+    {
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+    },
+  );
+
+  return res.data;
+};
+
+export const getRentalServiceFields = async (categoryCode: string) => {
+  const token = await getAuthToken();
+
+  const res = await axios.get(
+    `${process.env.NEXT_PUBLIC_DJANGO_BASE_URL}/api/rental/rental-service-fields/?category=${categoryCode}&paginate=false`,
+    {
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+    },
+  );
+
+  return res.data;
+};
