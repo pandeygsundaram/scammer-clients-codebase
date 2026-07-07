@@ -12,16 +12,7 @@ export type BuildEquipmentFormDataInput = {
   editingEquipment?: any;
 };
 
-const CONDITION_TO_API: Record<string, string> = {
-  Excellent: "new",
-  Good: "good",
-  Fair: "fair",
-};
 
-const OWNER_TO_API: Record<string, string> = {
-  "Agency Storekeeper": "first_owner",
-  "Lead Technician": "lead_technician",
-};
 
 const MAJOR_CHANGE_TO_API: Record<string, string> = {
   "Factory Calibrated": "no change",
@@ -55,11 +46,11 @@ function parsePurchaseDate(mmYyyy?: string): string | null {
 }
 
 function findBrand(brands: any[], brandRef: string) {
-  return brands.find((b) => b.id === brandRef || b.name === brandRef);
+  return brands.find((b) => b.id === brandRef);
 }
 
 function findModel(brand: any, modelRef: string) {
-  return (brand?.models || []).find((m: any) => m.id === modelRef || m.name === modelRef);
+  return (brand?.models || []).find((m: any) => m.id === modelRef);
 }
 
 export function buildEquipmentFormData({
@@ -247,7 +238,11 @@ export function buildEquipmentFormData({
     }
 
     formData.append(`included_item[${index}][name]`, name.trim());
-    formData.append(`included_item[${index}][description]`, name.trim());
+    
+    // If it's a FreeInclusion object and contains a custom description, append it
+    if (typeof inc !== "string" && inc.description) {
+      formData.append(`included_item[${index}][description]`, inc.description.trim());
+    }
     
     // If it's a FreeInclusion object and contains an image file, append it
     if (typeof inc !== "string" && inc.image) {
@@ -255,11 +250,11 @@ export function buildEquipmentFormData({
     }
   });
 
-  appendIf(formData, "condition", CONDITION_TO_API[form.condition] || form.condition.toLowerCase());
+  appendIf(formData, "condition", form.condition);
   appendIf(formData, "serial_number", form.serialNo);
 
   if (form.handlerOwner) {
-    appendIf(formData, "owner", OWNER_TO_API[form.handlerOwner] || form.handlerOwner);
+    appendIf(formData, "owner", form.handlerOwner);
   }
   if (form.sensorChange) {
     appendIf(formData, "major_change", MAJOR_CHANGE_TO_API[form.sensorChange] || form.sensorChange);
@@ -307,7 +302,11 @@ export function buildEquipmentFormData({
     }
 
     if (isOther && form.purchasePrice) {
-      const existing = originalPricing.find((p: any) => p.rate_type === rateType.id || p.rate_type?.id === rateType.id || (p.rate_type?.code !== "daily_rental" && p.rate_type?.code !== "daily_rate" && p.rate_type?.code !== "movie_package"));
+      const existing = originalPricing.find((p: any) => {
+        const pRateTypeId = typeof p.rate_type === "object" ? p.rate_type?.id : p.rate_type;
+        const pRateTypeCode = typeof p.rate_type === "object" ? p.rate_type?.code : undefined;
+        return pRateTypeId === rateType.id || (pRateTypeCode && pRateTypeCode === rateType.code);
+      });
       if (existing?.id) {
         formData.append(`pricing[${pricingIndex}][id]`, existing.id);
       }
@@ -318,8 +317,7 @@ export function buildEquipmentFormData({
     }
   }
 
-  const operatorCount = form.operatorChargesIncluded ? form.operatorCount : form.noOfOperators;
-  appendIf(formData, "num_of_operator", operatorCount);
+  appendIf(formData, "num_of_operator", form.operatorCount);
   formData.append("is_operator_charge_included", String(!!form.operatorChargesIncluded));
   if (form.ratePerOperator) {
     formData.append("rate_per_hour", form.ratePerOperator);

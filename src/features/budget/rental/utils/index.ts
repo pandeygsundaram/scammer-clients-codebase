@@ -27,20 +27,7 @@ import {
   type FullSuiteMixType,
 } from "@/lib/rental/fullSuiteBundle";
 
-function findTaxInObject(obj: any): number | undefined {
-  if (!obj || typeof obj !== "object") return undefined;
-  if (obj.tax !== undefined && obj.tax !== null) {
-    const val = parseFloat(obj.tax);
-    if (!isNaN(val)) return val;
-  }
-  for (const key in obj) {
-    if (Object.prototype.hasOwnProperty.call(obj, key)) {
-      const res = findTaxInObject(obj[key]);
-      if (res !== undefined) return res;
-    }
-  }
-  return undefined;
-}
+
 
 
 /** UI tab id → producer rental-listing `category` query param */
@@ -66,7 +53,8 @@ export const API_CODE_TO_UI_TYPE: Record<string, string> = {
 };
 
 export function resolveListingCategory(item: {
-  category?: { code?: string; name?: string } | string;
+  category?: { code?: string; name?: string; type?: string } | string;
+  type?: string;
 }): {
   categoryCode: string;
   type: string;
@@ -98,7 +86,11 @@ export function resolveListingCategory(item: {
     nameLower.includes(kw),
   );
 
+  const rawType = (typeof raw === "object" ? (raw?.type || raw?.code) : undefined) || item.type;
+  const mappedType = rawType ? API_CODE_TO_UI_TYPE[rawType.toLowerCase()] : undefined;
+
   const type =
+    mappedType ||
     API_CODE_TO_UI_TYPE[categoryCode] ||
     (nameLower.includes("studio") ? "Studio" : "") ||
     (isEquipmentName ? "Equipment" : "") ||
@@ -501,13 +493,17 @@ export const calculateCommercials = (
     if (isEquipment) {
       const isOperatorIncluded = assetsDetails?.is_operator_charge_included !== false;
       if (!isOperatorIncluded) {
-        const numOperators = assetsDetails?.num_of_operator ?? 2;
-        const operatorRate = parseFloat(assetsDetails?.rate_per_hour || "5000");
+        const numOperators = assetsDetails?.num_of_operator ?? 0;
+        const operatorRate = parseFloat(assetsDetails?.rate_per_shift || assetsDetails?.rate_per_hour || "0");
         const selectedShifts = Array.isArray(operatorShift)
           ? operatorShift
           : (operatorShift ? [operatorShift] : []);
         const shiftsCount = selectedShifts.length;
-        const movieRate = assetsDetails?.equipment_pricing?.find((p: any) => p.rate_type === "Movie Package");
+        const movieRate = assetsDetails?.equipment_pricing?.find((p: any) => {
+          const name = typeof p.rate_type === "object" ? p.rate_type?.name : p.rate_type;
+          const code = typeof p.rate_type === "object" ? p.rate_type?.code : undefined;
+          return code === "movie_package" || code === "movie_pkg" || name === "Movie Package";
+        });
         const movieDays = movieRate ? Number(movieRate.duration) : 30;
         const callSheets = billingMode === "movie_pkg" ? movieDays : quantity;
         operatorCost = callSheets * numOperators * operatorRate * shiftsCount;
@@ -524,7 +520,11 @@ export const calculateCommercials = (
       0,
       totalBeforeDiscount + platformFee - discountAmount,
     );
-    const gstPercent = findTaxInObject(productDetails) ?? findTaxInObject(details) ?? 18;
+    const gstPercent =
+      (productDetails?.tax !== undefined && productDetails?.tax !== null ? Number(productDetails.tax) : undefined) ??
+      (productDetails?.details?.assets_details?.rental_item?.main_category?.campaign_tax !== undefined && productDetails?.details?.assets_details?.rental_item?.main_category?.campaign_tax !== null ? Number(productDetails.details.assets_details.rental_item.main_category.campaign_tax) : undefined) ??
+      (details?.campaign_tax !== undefined && details?.campaign_tax !== null ? Number(details.campaign_tax) : undefined) ??
+      18;
     const gst = subTotal * (gstPercent / 100);
     const grossTotal = subTotal + gst;
     const tds = applyTDS ? subTotal * 0.1 : 0;
@@ -561,7 +561,11 @@ export const calculateCommercials = (
   if (!pricing) {
     const platformFee = 0;
     const subTotal = Math.max(0, platformFee - discountAmount);
-    const gstPercent = findTaxInObject(productDetails) ?? findTaxInObject(details) ?? 18;
+    const gstPercent =
+      (productDetails?.tax !== undefined && productDetails?.tax !== null ? Number(productDetails.tax) : undefined) ??
+      (productDetails?.details?.assets_details?.rental_item?.main_category?.campaign_tax !== undefined && productDetails?.details?.assets_details?.rental_item?.main_category?.campaign_tax !== null ? Number(productDetails.details.assets_details.rental_item.main_category.campaign_tax) : undefined) ??
+      (details?.campaign_tax !== undefined && details?.campaign_tax !== null ? Number(details.campaign_tax) : undefined) ??
+      18;
     const gst = subTotal * (gstPercent / 100);
     const grossTotal = subTotal + gst;
     const tds = applyTDS ? subTotal * 0.1 : 0;
@@ -731,7 +735,11 @@ export const calculateCommercials = (
     0,
     totalBeforeDiscount + platformFee - discountAmount,
   );
-  const gstPercent = findTaxInObject(productDetails) ?? findTaxInObject(details) ?? 18;
+  const gstPercent =
+    (productDetails?.tax !== undefined && productDetails?.tax !== null ? Number(productDetails.tax) : undefined) ??
+    (productDetails?.details?.assets_details?.rental_item?.main_category?.campaign_tax !== undefined && productDetails?.details?.assets_details?.rental_item?.main_category?.campaign_tax !== null ? Number(productDetails.details.assets_details.rental_item.main_category.campaign_tax) : undefined) ??
+    (details?.campaign_tax !== undefined && details?.campaign_tax !== null ? Number(details.campaign_tax) : undefined) ??
+    18;
   const gst = subTotal * (gstPercent / 100);
   const grossTotal = subTotal + gst;
   const tds = applyTDS ? subTotal * 0.1 : 0;

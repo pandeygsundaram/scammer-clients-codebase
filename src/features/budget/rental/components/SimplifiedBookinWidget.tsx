@@ -117,8 +117,8 @@ interface SimplifiedBookingBudgetProps {
   timeSlot: { start: string; end: string };
   setTimeSlot: React.Dispatch<SetStateAction<{ start: string; end: string }>>;
   isPost: boolean;
-  addOnlineConform: any;
-  setAddOnlineConform: React.Dispatch<React.SetStateAction<any>>;
+  addOnlineConform: string[];
+  setAddOnlineConform: React.Dispatch<React.SetStateAction<string[]>>;
   financials: {
     operatorCost: number;
     baseCost: number;
@@ -198,7 +198,7 @@ export const SimplifiedBookingBudget = ({
 
   return (
     <div className="w-full lg:row-span-3 lg:col-start-2 lg:row-start-1">
-      <div className="bg-white rounded-3xl p-6 border border-zinc-100 shadow-sm sticky top-[102px]">
+      <div className="bg-white rounded-3xl p-6 border border-zinc-100 shadow-sm sticky top-[81px]">
         <div className="mb-6 pb-4 border-b border-zinc-200">
           <div className="flex justify-between items-center mb-2">
             <div className="hidden">
@@ -626,29 +626,7 @@ export const SimplifiedBookingBudget = ({
               </div>
             </div>
 
-            {/* 
-            <div className="flex items-center justify-between pt-2 mt-2 border-t border-zinc-200/60">
-              <div className="flex items-center gap-2">
-                <Label
-                  htmlFor="tds"
-                  className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest cursor-pointer hover:text-zinc-600 transition-colors"
-                >
-                  Apply TDS (2%)
-                </Label>
-                <Switch
-                  id="tds"
-                  checked={applyTDS}
-                  onCheckedChange={setApplyTDS}
-                  className="scale-75 origin-left bg-[#CCCED4]"
-                />
-              </div>
-              {applyTDS && (
-                <span className="text-sm font-bold text-zinc-900">
-                  - ₹{financials.tds.toLocaleString()}
-                </span>
-              )}
-            </div>
-            */}
+
           </div>
 
           {/* D. Total Cost Summary */}

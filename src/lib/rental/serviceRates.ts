@@ -506,16 +506,19 @@ export function getStudioDisplayServiceRates(assetsDetails: any): any[] {
     }));
 
     const rates = assetsDetails.equipment_pricing.map((p: any) => {
-      const code =
-        p.rate_type === "Daily Rental"
-          ? "daily_rental"
-          : p.rate_type === "Movie Package"
-          ? "movie_pkg"
-          : p.rate_type === "Replacement Value"
-          ? "replacement_value"
-          : String(p.rate_type).toLowerCase().replace(/\s+/g, "_");
+      const rateTypeName = typeof p.rate_type === "object" ? p.rate_type?.name : p.rate_type;
+      const rateTypeCode = typeof p.rate_type === "object" ? p.rate_type?.code : undefined;
 
-      const isFixed = p.rate_type === "Movie Package" || p.rate_type === "Replacement Value";
+      const code =
+        rateTypeCode === "daily_rental" || rateTypeCode === "daily_rate" || rateTypeName === "Daily Rental"
+          ? "daily_rental"
+          : rateTypeCode === "movie_package" || rateTypeCode === "movie_pkg" || rateTypeName === "Movie Package"
+          ? "movie_pkg"
+          : rateTypeCode === "replacement_value" || rateTypeName === "Replacement Value"
+          ? "replacement_value"
+          : String(rateTypeCode || rateTypeName || "").toLowerCase().replace(/\s+/g, "_");
+
+      const isFixed = code === "movie_pkg" || code === "replacement_value";
 
       return {
         id: p.id,
@@ -524,16 +527,18 @@ export function getStudioDisplayServiceRates(assetsDetails: any): any[] {
         rate_type_discount: code === "daily_rental" ? discounts : [],
         rate_type: {
           code,
-          name: p.rate_type,
-          unit: p.rate_type === "Daily Rental" ? "day" : isFixed ? "fixed" : "day",
+          name: rateTypeName || "",
+          unit: code === "daily_rental" ? "day" : isFixed ? "fixed" : "day",
           is_fixed: isFixed,
         },
       };
     });
 
-    const movieRate = assetsDetails.equipment_pricing.find(
-      (p: any) => p.rate_type === "Movie Package"
-    );
+    const movieRate = assetsDetails.equipment_pricing.find((p: any) => {
+      const name = typeof p.rate_type === "object" ? p.rate_type?.name : p.rate_type;
+      const code = typeof p.rate_type === "object" ? p.rate_type?.code : undefined;
+      return code === "movie_package" || code === "movie_pkg" || name === "Movie Package";
+    });
 
     return [
       {

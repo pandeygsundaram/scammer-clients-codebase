@@ -105,6 +105,7 @@ const InclusionImage = ({ src, alt }: { src?: string; alt: string }) => {
   }
 
   return (
+    // eslint-disable-next-line @next/next/no-img-element
     <img
       src={src}
       alt={alt}
@@ -503,66 +504,29 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
         <SheetTitle>Product Details</SheetTitle>
       </VisuallyHidden>
       <SheetContent className="w-full sm:max-w-[940px] p-0 gap-0 flex flex-col overflow-hidden [&>[data-radix-collection-item]]:hidden [&>button]:!hidden">
-        <div className="min-h-screen bg-[#F2F2F2] p-4 lg:p-6 font-sans overflow-auto">
+        <div className="min-h-screen bg-[#F2F2F2] px-4 pb-4 lg:px-6 lg:pb-6 pt-0 font-sans overflow-auto">
           {/* Navigation - Top Bar */}
-          <div className="mb-6 bg-white/90 backdrop-blur-md rounded-2xl p-3 px-5 border border-zinc-200/60 shadow-sm flex justify-between items-center sticky top-0 z-40 transition-all duration-300">
-            <div className="flex items-center gap-4 md:gap-6">
+          <div className="mb-6 bg-white/90 backdrop-blur-md rounded-b-2xl py-2 px-3 lg:px-4 border-b border-zinc-200/60 shadow-sm flex justify-between items-center sticky top-0 z-40 transition-all duration-300 -mx-4 lg:-mx-6">
+            <div className="flex items-center gap-2 md:gap-4 min-w-0">
               <Button
                 variant="ghost"
-                className="rounded-full h-10 px-4 text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100/80 transition-all font-medium"
+                className="rounded-full h-10 px-4 h-8 text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100/80 transition-all font-medium shrink-0"
                 onClick={onBack}
               >
                 <ArrowLeft className="mr-2 h-4 w-4" />
                 Back
               </Button>
 
-              <div className="h-6 w-px bg-zinc-200 hidden md:block"></div>
+              <div className="h-6 w-px bg-zinc-200 block shrink-0"></div>
 
-              <div className="hidden md:flex flex-col">
-                <h1 className="font-bold text-zinc-900 leading-none mb-1 tracking-tight text-[24px]">
+              <div className="flex flex-col min-w-0">
+                <h1 className="font-bold text-zinc-900 leading-tight tracking-tight text-[18px] md:text-[24px] truncate">
                   {product.title}
                 </h1>
-                {productDetails?.details?.assets_details?.tags?.length ? (
-                  <div className="flex items-center gap-2 mt-1">
-                    <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">
-                      Integrated For:
-                    </span>
-                    <div className="flex gap-1.5">
-                      {productDetails.details.assets_details.tags.slice(0, 4).map((tag: string) => (
-                        <Badge
-                          key={tag}
-                          variant="outline"
-                          className="bg-white text-zinc-600 border-zinc-200 font-medium px-2 py-0.5 rounded-md text-[10px] shadow-sm h-5"
-                        >
-                          {tag}
-                        </Badge>
-                      ))}
-                      {productDetails.details.assets_details.tags.length > 4 && (
-                        <Badge
-                          variant="outline"
-                          className="bg-white text-zinc-500 border-zinc-200 font-medium px-1.5 py-0.5 rounded-md text-[10px] shadow-sm h-5"
-                        >
-                          +{productDetails.details.assets_details.tags.length - 4}
-                        </Badge>
-                      )}
-                    </div>
-                  </div>
-                ) : (
-                  <div className="flex items-center gap-2 text-xs font-medium text-zinc-500">
-                    <span className="flex items-center gap-1 hover:text-zinc-800 transition-colors cursor-pointer">
-                      <MapPin className="h-3 w-3" />
-                      {product.location || "India"}
-                    </span>
-                    <span className="text-zinc-300">•</span>
-                    <span className="uppercase tracking-wider font-bold text-zinc-400">
-                      {product.subType || "Studio"}
-                    </span>
-                  </div>
-                )}
               </div>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 shrink-0 ml-4">
               <Button
                 size="icon"
                 variant="ghost"
@@ -954,14 +918,36 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
             )} */}
 
             {/* 5. Equipment Specifications (New Grouped Structure) */}
-            {assetsDetails?.equipment_specification && assetsDetails.equipment_specification.length > 0 && (
-              <div className="lg:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-6">
-                {assetsDetails.equipment_specification.map((groupObj: any, gIdx: number) => {
+            {(() => {
+              if (!assetsDetails?.equipment_specification) return null;
+
+              const activeSpecs = assetsDetails.equipment_specification
+                .map((groupObj: any) => {
                   const groupName = groupObj.name || groupObj.group?.name || "Specifications";
                   const items = groupObj.items || [];
-                  if (items.length === 0) return null;
+                  const filteredItems = items.filter((item: any) => {
+                    let value = "-";
+                    if (item.value !== undefined && item.value !== null) {
+                      value = item.value;
+                    } else if (item.is_custom) {
+                      value = item.custom_value || "-";
+                    } else if (item.option?.value) {
+                      value = item.option.value;
+                    }
+                    const val = String(value).trim();
+                    return val !== "" && val !== "-";
+                  });
 
-                  return (
+                  if (filteredItems.length === 0) return null;
+                  return { groupObj, groupName, filteredItems };
+                })
+                .filter(Boolean) as { groupObj: any; groupName: string; filteredItems: any[] }[];
+
+              if (activeSpecs.length === 0) return null;
+
+              return (
+                <div className="lg:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-6">
+                  {activeSpecs.map(({ groupObj, groupName, filteredItems }, gIdx) => (
                     <div
                       key={groupObj.id || groupObj.group?.id || `${groupName}-${gIdx}`}
                       className="bg-white rounded-3xl p-6 border border-zinc-150/70 shadow-sm hover:shadow-md transition-shadow"
@@ -977,7 +963,7 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
                         </div>
                       </div>
                       <div className="space-y-3">
-                        {items.map((item: any, iIdx: number) => {
+                        {filteredItems.map((item: any, iIdx: number) => {
                           const label = typeof item.spec_type === "object"
                             ? (item.spec_type?.name || "")
                             : (item.spec_type || "");
@@ -1007,59 +993,70 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
                         })}
                       </div>
                     </div>
-                  );
-                })}
-              </div>
-            )}
+                  ))}
+                </div>
+              );
+            })()}
 
             {/* 5. Specs Grid (from API agency_layout) */}
-            {/* {(showRichDetails && productDetails?.details?.assets_details?.agency_layout?.length > 0) ? ( */}
-            {(productDetails?.details?.assets_details?.agency_layout?.length > 0 &&
-              productDetails?.details?.assets_details?.agency_layout?.some(
-                (s: any) => resolveLayoutTitle(s),
-              )) ? (
-              <div className="lg:col-span-2 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-6">
-                {productDetails.details.assets_details.agency_layout.map((section: any) => (
-                  <div
-                    key={section.id}
-                    className="bg-white rounded-3xl p-6 border border-zinc-100 shadow-sm hover:shadow-md transition-shadow"
-                  >
-                    <div className="flex items-center gap-3 mb-4">
-                      <div className="h-10 w-10 rounded-full bg-blue-50 flex items-center justify-center border border-blue-100 text-blue-600">
-                        <Info className="h-5 w-5" />
-                      </div>
-                      <div>
-                        <h3 className="font-bold text-zinc-900 leading-tight">
-                          {resolveLayoutTitle(section)}
-                        </h3>
-                        {section.description && (
-                          <p className="text-[12px] text-zinc-400">
-                            {section.description}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                    <div className="space-y-3">
-                      {parseLayoutFieldData(section.field_data).map(
-                        (field, idx) => (
-                        <div
-                          key={idx}
-                          className="flex justify-between items-center text-sm border-b border-zinc-50 pb-2 last:border-0 last:pb-0"
-                        >
-                          <span className="text-zinc-500 font-[Inter]">
-                            {field.label}
-                          </span>
-                          <span className="font-medium text-zinc-900 text-right font-[Inter]">
-                            {field.value || "-"}
-                          </span>
+            {(() => {
+              const activeSections = (productDetails?.details?.assets_details?.agency_layout || [])
+                .map((section: any) => {
+                  const title = resolveLayoutTitle(section);
+                  if (!title) return null;
+                  const fields = parseLayoutFieldData(section.field_data).filter((field) => {
+                    const val = (field.value || "").trim();
+                    return val !== "" && val !== "-";
+                  });
+                  if (fields.length === 0) return null;
+                  return { section, title, fields };
+                })
+                .filter(Boolean) as { section: any; title: string; fields: any[] }[];
+
+              if (activeSections.length === 0) return null;
+
+              return (
+                <div className="lg:col-span-2 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-6">
+                  {activeSections.map(({ section, title, fields }) => (
+                    <div
+                      key={section.id}
+                      className="bg-white rounded-3xl p-6 border border-zinc-100 shadow-sm hover:shadow-md transition-shadow"
+                    >
+                      <div className="flex items-center gap-3 mb-4">
+                        <div className="h-10 w-10 rounded-full bg-blue-50 flex items-center justify-center border border-blue-100 text-blue-600">
+                          <Info className="h-5 w-5" />
                         </div>
-                      ),
-                      )}
+                        <div>
+                          <h3 className="font-bold text-zinc-900 leading-tight">
+                            {title}
+                          </h3>
+                          {section.description && (
+                            <p className="text-[12px] text-zinc-400">
+                              {section.description}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                      <div className="space-y-3">
+                        {fields.map((field, idx) => (
+                          <div
+                            key={idx}
+                            className="flex justify-between items-center text-sm border-b border-zinc-50 pb-2 last:border-0 last:pb-0"
+                          >
+                            <span className="text-zinc-500 font-[Inter]">
+                              {field.label}
+                            </span>
+                            <span className="font-medium text-zinc-900 text-right font-[Inter]">
+                              {field.value || "-"}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
                     </div>
-                  </div>
-                ))}
-              </div>
-            ) : null}
+                  ))}
+                </div>
+              );
+            })()}
 
             {/* 6. Terms & Conditions */}
             <div className="lg:col-span-2">

@@ -78,25 +78,10 @@ const initialFormState: EquipmentForm = {
   moviePackageDays: "30 days",
   operatorChargesIncluded: false,
   operatorCount: "",
-  noOfOperators: "",
   ratePerOperator: "",
   totalOperatorAmount: "",
   volumeDiscounts: [],
   gstSlab: null,
-};
-
-const brandDescriptions: Record<string, string> = {
-  "ARRI": "Industry standard for high-end cinema. ARRI colour science, robust build, extensive accessory ecosystem.",
-  "RED Digital Cinema": "High-resolution RAW recording. Modular design, compact form factor, RED ecosystem.",
-  "Sony": "Industry-leading autofocus, low-light sensitivity, and color science used in major broadcast and cinema productions.",
-  "Canon": "Excellent color reproduction, dual-pixel autofocus, and highly ergonomic body designs.",
-  "Nikon": "Strong optical heritage, excellent dynamic range, and robust Z-mount lens ecosystem.",
-  "Panasonic": "Dual-native ISO, excellent video codecs, and highly reliable Micro Four Thirds and L-mount systems.",
-  "Fujifilm": "Unique film simulation profiles, APS-C excellence, and outstanding colour science.",
-  "Leica": "Legendary optics, precision German engineering, and timeless design philosophy.",
-  "Sigma": "High-performance Foveon sensors, premium fp-series cinema bodies, and exceptional value.",
-  "Blackmagic Design": "Professional features and ProRes/RAW capture at highly competitive pricing.",
-  "Panavision": "Ultra-premium rental-only cinema cameras and lenses for major motion pictures.",
 };
 
 // Map codes to icons for categories
@@ -261,7 +246,6 @@ export const AddEquipmentModal = ({
           moviePackageDays: "30 days",
           operatorChargesIncluded: false,
           operatorCount: "",
-          noOfOperators: "",
           ratePerOperator: "",
           totalOperatorAmount: "",
           volumeDiscounts: [],
@@ -460,7 +444,6 @@ export const AddEquipmentModal = ({
       moviePackageDays: movieRate ? `${movieRate.duration} days` : "30 days",
       operatorChargesIncluded: !!detailsData.is_operator_charge_included,
       operatorCount: detailsData.num_of_operator ? detailsData.num_of_operator.toString() : "",
-      noOfOperators: detailsData.num_of_operator ? detailsData.num_of_operator.toString() : "",
       ratePerOperator: detailsData.rate_per_hour ? Math.round(parseFloat(detailsData.rate_per_hour)).toString() : "",
       totalOperatorAmount: "",
       volumeDiscounts: uniqueDiscounts.map((d: any) => ({
@@ -967,7 +950,7 @@ export const AddEquipmentModal = ({
                                     defaultData = {
                                       gstSlab: defaults.gstSlab,
                                       policies: defaults.policies || [],
-                                      noOfOperators: defaults.roles?.length ? String(defaults.roles.length) : "",
+                                      operatorCount: defaults.roles?.length ? String(defaults.roles.length) : "",
                                       ratePerOperator: defaults.roles?.[0]?.rate || "",
                                       operatorChargesIncluded: false,
                                     };
@@ -2672,8 +2655,8 @@ export const AddEquipmentModal = ({
                                   <input
                                     type="number"
                                     placeholder="0"
-                                    value={form.noOfOperators || ""}
-                                    onChange={(e) => handleInputChange("noOfOperators", e.target.value)}
+                                    value={form.operatorCount || ""}
+                                    onChange={(e) => handleInputChange("operatorCount", e.target.value)}
                                     className="w-full h-8 px-2 text-[12.5px] border border-zinc-200 rounded-lg bg-white placeholder-zinc-300 focus:border-[#007FFF] outline-none"
                                   />
                                 </div>
@@ -2698,7 +2681,7 @@ export const AddEquipmentModal = ({
                                   <div className="relative">
                                     <div className="w-full h-8 px-2 flex items-center bg-zinc-100 border border-zinc-200 rounded-lg text-[12.5px] font-semibold text-zinc-500">
                                       {(() => {
-                                        const ops = parseFloat(form.noOfOperators || "0");
+                                        const ops = parseFloat(form.operatorCount || "0");
                                         const rate = parseFloat(form.ratePerOperator || "0");
                                         return ops > 0 && rate > 0 ? `₹ ${ops * rate}` : "—";
                                       })()}

@@ -474,13 +474,17 @@ export const RateOptionsTiles = ({
           !hasMixVariantRates &&
           (() => {
             const isOperatorIncluded = assetsDetails?.is_operator_charge_included !== false;
-            const numOperators = assetsDetails?.num_of_operator ?? 2;
-            const operatorRate = parseFloat(assetsDetails?.rate_per_hour || "5000");
+            const numOperators = assetsDetails?.num_of_operator ?? 0;
+            const operatorRate = parseFloat(assetsDetails?.rate_per_shift || assetsDetails?.rate_per_hour || "0");
             const selectedShifts = Array.isArray(operatorShift)
               ? operatorShift
               : (operatorShift ? [operatorShift] : []);
             const shiftsCount = selectedShifts.length;
-            const movieRate = assetsDetails?.equipment_pricing?.find((p: any) => p.rate_type === "Movie Package");
+            const movieRate = assetsDetails?.equipment_pricing?.find((p: any) => {
+              const name = typeof p.rate_type === "object" ? p.rate_type?.name : p.rate_type;
+              const code = typeof p.rate_type === "object" ? p.rate_type?.code : undefined;
+              return code === "movie_package" || code === "movie_pkg" || name === "Movie Package";
+            });
             const movieDays = movieRate ? Number(movieRate.duration) : 30;
             const callSheets = billingMode === "movie_pkg" ? movieDays : quantity;
             const operatorCost = callSheets * numOperators * operatorRate * shiftsCount;
@@ -573,10 +577,10 @@ export const RateOptionsTiles = ({
                   {/* Footer Summary of Card */}
                   <div className="flex items-center justify-between pt-0.5">
                     <span className="text-[10px] font-bold text-orange-700 bg-orange-50 border border-orange-150 px-3 py-1.5 rounded-full shadow-sm">
-                      {shiftsCount} Call Sheet{shiftsCount > 1 ? "s" : ""} × {numOperators} persons
+                      {shiftsCount} Shift{shiftsCount > 1 ? "s" : ""} × {callSheets} Day{callSheets > 1 ? "s" : ""} × {numOperators} Person{numOperators > 1 ? "s" : ""}
                     </span>
                     <span className="text-lg font-black text-zinc-900 tracking-tight leading-none">
-                      ₹{(numOperators * operatorRate * shiftsCount).toLocaleString()}
+                      ₹{operatorCost.toLocaleString()}
                     </span>
                   </div>
                 </div>

@@ -1,5 +1,5 @@
 import axios from "axios";
-import { getAuthToken } from "@/lib/api/auth-utils";
+import apiClient from "@/lib/api-client";
 import type { EquipmentListResponse } from "../types";
 
 export interface CategoryConfigAddon {
@@ -22,8 +22,6 @@ export interface SaveCategoryConfigPayload {
 }
 
 export const saveCategoryConfig = async (payload: SaveCategoryConfigPayload) => {
-  const token = await getAuthToken();
-
   const formData = new FormData();
   formData.append("category", payload.categoryId);
   if (payload.campaign_tax) {
@@ -40,202 +38,65 @@ export const saveCategoryConfig = async (payload: SaveCategoryConfigPayload) => 
     formData.append(`policy[${i}][description]`, policy.description);
   });
 
-  const res = await axios.post(
-    `${process.env.NEXT_PUBLIC_DJANGO_BASE_URL}/api/rental/common-config/`,
-    formData,
-    {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    },
-  );
-
-  return res.data;
+  return apiClient.post("/rental/common-config/", formData);
 };
 
 export const createEquipment = async (body: FormData) => {
-  const token = await getAuthToken();
-
-  const res = await axios.post(
-    `${process.env.NEXT_PUBLIC_DJANGO_BASE_URL}/api/rental/equipment-details/`,
-    body,
-    {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    },
-  );
-
-  return res.data;
+  return apiClient.post("/rental/equipment-details/", body);
 };
 
 export const getEquipmentList = async (
   params: { page?: number } = {},
 ): Promise<EquipmentListResponse> => {
   const { page = 1 } = params;
-  const token = await getAuthToken();
-
-  const res = await axios.get(
-    `${process.env.NEXT_PUBLIC_DJANGO_BASE_URL}/api/rental/equipment-details/`,
-    {
-      params: { page },
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
-      },
-    },
-  );
-  return res.data;
+  return apiClient.get("/rental/equipment-details/", {
+    params: { page },
+  });
 };
 
 export const deleteEquipment = async (id: string) => {
-  const token = await getAuthToken();
-
-  const res = await axios.delete(
-    `${process.env.NEXT_PUBLIC_DJANGO_BASE_URL}/api/rental/equipment-details/${id}/`,
-    {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    },
-  );
-
-  return res.data;
+  return apiClient.delete(`/rental/equipment-details/${id}/`);
 };
 
 export const updateEquipment = async (body: FormData, id: string) => {
-  const token = await getAuthToken();
-
   try {
-    const res = await axios.patch(
-      `${process.env.NEXT_PUBLIC_DJANGO_BASE_URL}/api/rental/equipment-details/${id}/basic-details/`,
-      body,
-      {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      },
-    );
-    return res.data;
+    return await apiClient.patch(`/rental/equipment-details/${id}/basic-details/`, body);
   } catch (err) {
-    const res = await axios.patch(
-      `${process.env.NEXT_PUBLIC_DJANGO_BASE_URL}/api/rental/equipment-details/${id}/`,
-      body,
-      {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      },
-    );
-    return res.data;
+    if (axios.isAxiosError(err) && err.response?.status === 404) {
+      return await apiClient.patch(`/rental/equipment-details/${id}/`, body);
+    }
+    throw err;
   }
 };
 
 export const getEquipmentDetails = async (id: string) => {
-  const token = await getAuthToken();
-
-  const res = await axios.get(
-    `${process.env.NEXT_PUBLIC_DJANGO_BASE_URL}/api/rental/equipment-details/${id}/fetch/basic-details/`,
-    {
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
-      },
-    },
-  );
-
-  return res.data;
+  return apiClient.get(`/rental/equipment-details/${id}/fetch/basic-details/`);
 };
 
 export const deleteIncludedItem = async (equipmentId: string, itemId: string) => {
-  const token = await getAuthToken();
-
-  const res = await axios.delete(
-    `${process.env.NEXT_PUBLIC_DJANGO_BASE_URL}/api/rental/equipment-details/${equipmentId}/rental-item/${itemId}/`,
-    {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    },
-  );
-
-  return res.data;
+  return apiClient.delete(`/rental/equipment-details/${equipmentId}/rental-item/${itemId}/`);
 };
 
 export const deleteKitItem = async (equipmentId: string, itemId: string) => {
-  const token = await getAuthToken();
-
-  const res = await axios.delete(
-    `${process.env.NEXT_PUBLIC_DJANGO_BASE_URL}/api/rental/equipment-details/${equipmentId}/kit-item/${itemId}/`,
-    {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    },
-  );
-
-  return res.data;
+  return apiClient.delete(`/rental/equipment-details/${equipmentId}/kit-item/${itemId}/`);
 };
 
 export const deleteKitGroup = async (equipmentId: string, groupId: string) => {
-  const token = await getAuthToken();
-
-  const res = await axios.delete(
-    `${process.env.NEXT_PUBLIC_DJANGO_BASE_URL}/api/rental/equipment-details/${equipmentId}/kit-group/${groupId}/`,
-    {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    },
-  );
-
-  return res.data;
+  return apiClient.delete(`/rental/equipment-details/${equipmentId}/kit-group/${groupId}/`);
 };
 
 export const getCategoryConfigs = async () => {
-  const token = await getAuthToken();
-
-  const res = await axios.get(
-    `${process.env.NEXT_PUBLIC_DJANGO_BASE_URL}/api/rental/common-config/`,
-    {
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
-      },
-    },
-  );
-
-  return res.data;
+  return apiClient.get("/rental/common-config/");
 };
 
 export const deleteCategoryAddon = async (configId: string, addonId: string) => {
-  const token = await getAuthToken();
-
-  const res = await axios.delete(
-    `${process.env.NEXT_PUBLIC_DJANGO_BASE_URL}/api/rental/common-config/${configId}/remove-addon/`,
-    {
-      data: { id: addonId },
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    },
-  );
-
-  return res.data;
+  return apiClient.delete(`/rental/common-config/${configId}/remove-addon/`, {
+    data: { id: addonId },
+  });
 };
 
 export const deleteCategoryPolicy = async (configId: string, policyId: string) => {
-  const token = await getAuthToken();
-
-  const res = await axios.delete(
-    `${process.env.NEXT_PUBLIC_DJANGO_BASE_URL}/api/rental/common-config/${configId}/remove-policy/`,
-    {
-      data: { id: policyId },
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    },
-  );
-
-  return res.data;
+  return apiClient.delete(`/rental/common-config/${configId}/remove-policy/`, {
+    data: { id: policyId },
+  });
 };

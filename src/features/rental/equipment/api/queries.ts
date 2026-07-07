@@ -49,35 +49,55 @@ export const useEquipmentDetails = (id: string | null) => {
     queryKey: ["equipment-details", id],
     queryFn: () => getEquipmentDetails(id!),
     enabled: !!id,
-    staleTime: 0,
-    gcTime: 0,
+    staleTime: 30000,
+    gcTime: 60000,
   });
 };
 
 export const useDeleteIncludedItem = () => {
+  const queryClient = useQueryClient();
+
   return useMutation({
     mutationFn: ({ equipmentId, itemId }: { equipmentId: string; itemId: string }) =>
       deleteIncludedItem(equipmentId, itemId),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ["equipment-details", variables.equipmentId] });
+    },
   });
 };
 
 export const useDeleteKitItem = () => {
+  const queryClient = useQueryClient();
+
   return useMutation({
     mutationFn: ({ equipmentId, itemId }: { equipmentId: string; itemId: string }) =>
       deleteKitItem(equipmentId, itemId),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ["equipment-details", variables.equipmentId] });
+    },
   });
 };
 
 export const useDeleteKitGroup = () => {
+  const queryClient = useQueryClient();
+
   return useMutation({
     mutationFn: ({ equipmentId, groupId }: { equipmentId: string; groupId: string }) =>
       deleteKitGroup(equipmentId, groupId),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ["equipment-details", variables.equipmentId] });
+    },
   });
 };
 
 export const useSaveCategoryConfig = () => {
+  const queryClient = useQueryClient();
+
   return useMutation({
     mutationFn: (payload: SaveCategoryConfigPayload) => saveCategoryConfig(payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["category-configs"] });
+    },
   });
 };
 
@@ -86,21 +106,31 @@ export const useCategoryConfigs = (enabled = true) => {
     queryKey: ["category-configs"],
     queryFn: getCategoryConfigs,
     enabled,
-    staleTime: 0,
-    gcTime: 0,
+    staleTime: 30000,
+    gcTime: 60000,
   });
 };
 
 export const useDeleteCategoryAddon = () => {
+  const queryClient = useQueryClient();
+
   return useMutation({
     mutationFn: ({ configId, addonId }: { configId: string; addonId: string }) =>
       deleteCategoryAddon(configId, addonId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["category-configs"] });
+    },
   });
 };
 
 export const useDeleteCategoryPolicy = () => {
+  const queryClient = useQueryClient();
+
   return useMutation({
     mutationFn: ({ configId, policyId }: { configId: string; policyId: string }) =>
       deleteCategoryPolicy(configId, policyId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["category-configs"] });
+    },
   });
 };

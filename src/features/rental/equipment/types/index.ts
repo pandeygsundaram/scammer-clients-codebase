@@ -11,6 +11,7 @@ export type EquipmentCondition = string;
 export interface FreeInclusion {
   id?: string;
   name: string;
+  description?: string;
   image?: File | null;
   imageUrl?: string;
 }
@@ -68,7 +69,6 @@ export interface EquipmentForm {
   moviePackageDays?: string;
   operatorChargesIncluded?: boolean;
   operatorCount?: string;
-  noOfOperators?: string;
   ratePerOperator?: string;
   totalOperatorAmount?: string;
   volumeDiscounts?: { id: string; days: string; discount: string }[];

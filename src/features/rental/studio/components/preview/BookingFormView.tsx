@@ -539,29 +539,7 @@ export const BookingFormView = ({
                 ₹{financials.gst.toLocaleString()}
               </span>
             </div>
-            {/* 
-            <div className="flex items-center justify-between pt-1 border-t border-zinc-200/60">
-              <div className="flex items-center gap-1.5">
-                <Label
-                  htmlFor="preview-tds"
-                  className="text-[9px] font-bold text-zinc-400 uppercase tracking-widest cursor-pointer"
-                >
-                  Apply TDS (2%)
-                </Label>
-                <Switch
-                  id="preview-tds"
-                  checked={applyTDS}
-                  onCheckedChange={setApplyTDS}
-                  className="scale-75 origin-left bg-[#CCCED4]"
-                />
-                          </div>
-              {applyTDS && (
-                <span className="text-[11px] font-bold text-zinc-900">
-                  - ₹{financials.tds.toLocaleString()}
-                            </span>
-                )}
-            </div>
-            */}
+
           </div>
 
           <div className="bg-zinc-50 border border-zinc-200 rounded-xl px-3 py-2.5">
