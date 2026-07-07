@@ -240,6 +240,7 @@ export interface UploadMediaResponse {
   status: boolean;
   message: string;
   data: {
+    id: string;
     file: string;
     message_type: MediaMessageType;
     room_slug: string;
