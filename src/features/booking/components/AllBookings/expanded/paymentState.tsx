@@ -133,19 +133,26 @@ function StateIcon({ icon: Icon, cls }: { icon: LucideIcon; cls: string }) {
   );
 }
 
-/** Full-width payment-state banner. `cash_dual_otp` is handled by PaymentSection. */
+/** Full-width payment-state banner. `cash_dual_otp` is handled by PaymentSection.
+ *  The payment/balance reminder CTA is a payee action: it messages the producer
+ *  (the payer) via send-booking-details, so it only shows on the non-producer
+ *  ("jobs") view. The producer sees the banner as informational only. */
 export function PaymentStateBanner({
   state,
   booking,
+  variant = "producer",
 }: {
   state: Exclude<PaymentState, "cash_dual_otp">;
   booking: Booking;
+  variant?: "producer" | "jobs";
 }) {
   const cfg = CONFIG[state];
   const t = TONE[cfg.tone];
   const isInvoiceCta = cfg.cta?.label.includes("Invoice") ?? false;
   const CtaIcon = isInvoiceCta ? FileText : Send;
   const sendMut = useSendBookingDetails();
+  // Reminder/balance nudges only make sense from the payee (non-producer).
+  const showCta = variant === "jobs" && !!cfg.cta;
 
   const onCta = () => {
     if (!cfg.cta) return;
@@ -182,7 +189,7 @@ export function PaymentStateBanner({
           <p className={`mt-1 text-sm ${t.sub}`}>{cfg.subtitle}</p>
         </div>
       </div>
-      {cfg.cta && (
+      {showCta && cfg.cta && (
         <button
           onClick={onCta}
           disabled={sendMut.isPending}

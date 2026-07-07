@@ -168,8 +168,14 @@ function DualOtpPanel({ booking }: { booking: Booking }) {
  * mid-verification shows the dual-OTP panel; every other state renders the
  * payment-state banner.
  */
-export function PaymentSection({ booking }: { booking: Booking }) {
+export function PaymentSection({
+  booking,
+  variant = "producer",
+}: {
+  booking: Booking;
+  variant?: "producer" | "jobs";
+}) {
   const state = resolvePaymentState(booking);
   if (state === "cash_dual_otp") return <DualOtpPanel booking={booking} />;
-  return <PaymentStateBanner state={state} booking={booking} />;
+  return <PaymentStateBanner state={state} booking={booking} variant={variant} />;
 }

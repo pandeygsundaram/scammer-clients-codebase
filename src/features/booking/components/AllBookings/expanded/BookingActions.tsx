@@ -77,11 +77,17 @@ function resolveActions(booking: Booking, variant: BookingActionsVariant): Actio
 
   const isCash = booking.pay_mode === "cash";
 
-  // Non-producer "Jobs" view: they fulfil the booking, not manage it.
+  // Non-producer "Jobs" view: they fulfil the booking and are the payee, so the
+  // payment/booking reminder (nudges the producer, who is the payer) lives here.
   if (variant === "jobs") {
     switch (booking.status) {
       case "pending":
         return [accept, decline, msg];
+      case "confirmed":
+      case "in_progress":
+        return [msg, remind];
+      case "completed":
+        return [msg, remind];
       case "cancelled":
       case "declined":
         return [];
@@ -90,20 +96,22 @@ function resolveActions(booking: Booking, variant: BookingActionsVariant): Actio
     }
   }
 
+  // Producer is the payer - no payment reminder here (the backend reminder
+  // endpoint always targets the producer, so a producer reminder is a no-op).
   switch (booking.status) {
     case "pending":
-      return [msg, reschedule, cancel, remind];
+      return [msg, reschedule, cancel];
     case "confirmed":
     case "in_progress":
-      return [cancel, reschedule, isCash ? close : gen, msg, remind];
+      return [cancel, reschedule, isCash ? close : gen, msg];
     case "completed":
-      return [gen, remind, msg];
+      return [gen, msg];
     case "cancelled":
     case "declined":
       // Closed booking - no actions (Message hidden by design), just View Details.
       return [];
     default:
-      return [msg, remind];
+      return [msg];
   }
 }
 

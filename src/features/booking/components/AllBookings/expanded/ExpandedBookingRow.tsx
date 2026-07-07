@@ -253,7 +253,7 @@ export function ExpandedBookingRow({
 
       {/* Payment section */}
       <div className="mt-6">
-        <PaymentSection booking={booking} />
+        <PaymentSection booking={booking} variant={variant} />
       </div>
 
       {/* Production note */}
