@@ -20,7 +20,7 @@ import toast from "react-hot-toast";
 interface Props {
   day: StripboardDay;
   onSelectDate?: (date: string) => void;
-  onAddCustomCallSheet: (sheet: { name: string; from_time: string; to_time: string }) => void;
+  onAddCustomCallSheet: (sheet: { name: string; from_time: string; to_time: string }) => Promise<void>;
   onClose: () => void;
 }
 
@@ -286,14 +286,32 @@ export default function CallTimePopup({ day, onSelectDate, onAddCustomCallSheet,
     }
     // No update-by-id endpoint exists for call sheets, so editing removes the
     // old entry (real API call) and creates the new one in its place.
-    if (editingCustomSheet) {
-      await handleToggleCallSheet(editingCustomSheet);
+    const oldSheet = editingCustomSheet;
+    if (oldSheet) {
+      const removeOk = await handleToggleCallSheet(oldSheet);
+      if (!removeOk) return; // couldn't remove the old one — leave everything as-is
     }
-    onAddCustomCallSheet({
-      name,
-      from_time: customStart,
-      to_time: customEnd,
-    });
+    try {
+      await onAddCustomCallSheet({
+        name,
+        from_time: customStart,
+        to_time: customEnd,
+      });
+    } catch {
+      if (oldSheet) {
+        // Create failed after the old sheet was already removed — restore it
+        // so the user doesn't lose their custom call sheet entirely.
+        await onAddCustomCallSheet({
+          name: oldSheet.name,
+          from_time: oldSheet.from_time,
+          to_time: oldSheet.to_time,
+        }).catch(() => {});
+        toast.error("Failed to save changes — restored the original call sheet.");
+      } else {
+        toast.error("Failed to add call sheet.");
+      }
+      return;
+    }
     setCustomName("");
     setCustomStart("");
     setCustomEnd("");
@@ -301,11 +319,11 @@ export default function CallTimePopup({ day, onSelectDate, onAddCustomCallSheet,
     setShowCustomForm(false);
   };
 
-  async function handleToggleCallSheet(sheet: ApiCallSheet) {
+  async function handleToggleCallSheet(sheet: ApiCallSheet): Promise<boolean> {
     const alreadySelected = selectedIds.has(sheet.id);
     if (!alreadySelected && enabledCount >= 3) {
       toast.error("You can select up to 3 call sheets per day.");
-      return;
+      return false;
     }
     const ok = await toggleCallSheetOnDay(activeDay.id, sheet);
     if (!ok) {
@@ -315,6 +333,7 @@ export default function CallTimePopup({ day, onSelectDate, onAddCustomCallSheet,
     } else {
       toast.success(`${sheet.name} removed from Day ${activeDay.day}`);
     }
+    return ok;
   }
 
   return (

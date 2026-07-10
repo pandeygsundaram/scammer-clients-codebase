@@ -515,18 +515,15 @@ export default function StripBoardDashboard() {
                   day={popupDay as any}
                   onSelectDate={(dateValue) => handleDayDateChange(popupDay.id, dateValue)}
                   onAddCustomCallSheet={async (sheet) => {
-                    if (!activeStripboardId || !movieId) return;
-                    apiClient.patch(DJANGO_STRIPBOARD.board(activeStripboardId), {
+                    if (!activeStripboardId || !movieId) throw new Error("No active stripboard");
+                    await apiClient.patch(DJANGO_STRIPBOARD.board(activeStripboardId), {
                       boards: [{
                         id: popupDay.id,
                         call_sheets: [{ name: sheet.name, from_time: sheet.from_time, to_time: sheet.to_time }],
                       }],
-                    }).then(() => {
-                      addCustomCallSheetToDay(popupDay.id, sheet);
-                      toast.success(`${sheet.name} added`);
-                    }).catch(() => {
-                      toast.error("Failed to add call sheet");
                     });
+                    addCustomCallSheetToDay(popupDay.id, sheet);
+                    toast.success(`${sheet.name} added`);
                   }}
                   onClose={() => {
                     setCallTimeForDay(null);
