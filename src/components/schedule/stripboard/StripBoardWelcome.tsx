@@ -8,6 +8,7 @@ import { useStripBoardStore } from "@/store/useStripBoardStore";
 import { useSelectedMovieId } from "@/hooks/useSelectedMovieId";
 import ImportBreakdownDialog, { getOrCreateEventId } from "./ImportBreakdownDialog";
 import StripboardCreatingAnimation from "./StripboardCreatingAnimation";
+import toast from "react-hot-toast";
 
 export default function StripBoardWelcome() {
   const router = useRouter();
@@ -18,7 +19,9 @@ export default function StripBoardWelcome() {
   const [createMode, setCreateMode] = useState<"breakdown" | "blank">("blank");
   const [checked, setChecked] = useState(false);
   const [autoCreating, setAutoCreating] = useState(false);
-  const autoCreateStarted = useRef(false);
+  // Tracks which movie the auto-create attempt was for, so switching movies
+  // (without unmounting) doesn't leave the guard permanently tripped.
+  const autoCreateStartedForMovie = useRef<string | null>(null);
 
   useEffect(() => {
     if (!movieId) { setChecked(true); return; }
@@ -30,15 +33,19 @@ export default function StripBoardWelcome() {
   // (fresh `data: []`) — create one silently (no onboarding shown) then drop straight into the dashboard.
   useEffect(() => {
     if (!checked || !movieId || !alreadyPublished) return;
-    if (stripboardMasters.length > 0 || showCreate || autoCreateStarted.current) return;
-    autoCreateStarted.current = true;
+    if (stripboardMasters.length > 0 || showCreate || autoCreateStartedForMovie.current === movieId) return;
+    autoCreateStartedForMovie.current = movieId;
     setAutoCreating(true);
     (async () => {
       try {
         const eventId = await getOrCreateEventId(movieId);
-        if (eventId) await createStripboard(eventId, []);
-      } finally {
+        if (!eventId) throw new Error("Could not resolve an event for this movie");
+        await createStripboard(eventId, []);
         router.replace("/schedule/strip-board/dashboard");
+      } catch {
+        toast.error("Couldn't create stripboard. Please try again.");
+        setAutoCreating(false);
+        autoCreateStartedForMovie.current = null;
       }
     })();
   }, [checked, alreadyPublished, stripboardMasters.length, showCreate, movieId, router, createStripboard]);
