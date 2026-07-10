@@ -28,8 +28,11 @@ interface AvailabilityCalendarPopupProps {
 }
 
 export function getAvailabilityStatus(date: Date, info?: DayAvailability): AvailabilityStatus {
-  if (date.getDay() === 0) return "leave";
-  if (info?.is_available === false) return "booked";
+  // Sunday-as-leave is only a fallback for dates the backend has no data for —
+  // if the backend returns an explicit is_available for this date (e.g. a
+  // weekend shoot), that always wins.
+  if (!info) return date.getDay() === 0 ? "leave" : "available";
+  if (info.is_available === false) return "booked";
   return "available";
 }
 
