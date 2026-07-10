@@ -12,6 +12,9 @@ type ApiAgency = {
   agencyId: string;
   name: string;
   initials: string;
+  ownerName?: string;
+  city?: string;
+  state?: string;
 };
 
 type ManualRentalAgency = {
@@ -19,8 +22,16 @@ type ManualRentalAgency = {
   agencyId?: string; // set when added from element picker
   initials?: string;
   name: string;
+  ownerName?: string;
+  city?: string;
+  state?: string;
   items: { id: string; name: string; qty: string }[];
 };
+
+function formatOwnerLocation(ownerName?: string, city?: string, state?: string): string {
+  const location = [city, state].filter(Boolean).join(", ");
+  return [ownerName, location].filter(Boolean).join(" · ");
+}
 
 const RENTAL_ITEM_SAVE_DELAY_MS = 2500;
 
@@ -133,8 +144,10 @@ function ManualRentalAgencyCard({
         </div>
         <div className="flex-1 min-w-0">
           <p className="text-[15px] font-black text-gray-900 leading-tight">{agency.name || "Unnamed Agency"}</p>
-          {agency.agencyId && (
-            <p className="text-[10px] text-gray-400 font-medium mt-0.5">ID: {agency.agencyId.slice(0, 8)}…</p>
+          {formatOwnerLocation(agency.ownerName, agency.city, agency.state) && (
+            <p className="text-[13px] text-gray-500 font-medium mt-0.5">
+              {formatOwnerLocation(agency.ownerName, agency.city, agency.state)}
+            </p>
           )}
         </div>
         <button
@@ -146,6 +159,9 @@ function ManualRentalAgencyCard({
         </button>
       </div>
       <div className="px-4 py-2 space-y-0.5">
+        {agency.items.length === 0 && (
+          <p className="py-1.5 text-[12px] italic text-gray-400">No equipment added yet</p>
+        )}
         {agency.items.map((item) => (
           <div key={item.id} className="flex items-center gap-2 py-1.5 group/item border-b border-gray-50 last:border-0">
             <input
@@ -218,7 +234,14 @@ export default function CallSheetRentalEquipment({
         const list: any[] = res?.data?.data ?? res?.data ?? [];
         setApiAgencies(list.map((a: any) => {
           const name = a.brand_name ?? a.registered_name ?? a.screen_name ?? `Agency ${String(a.id).slice(0, 6)}`;
-          return { agencyId: String(a.id), name, initials: agencyInitials(name) };
+          return {
+            agencyId: String(a.id),
+            name,
+            initials: agencyInitials(name),
+            ownerName: a.owner_name ?? a.contact_person_name ?? undefined,
+            city: a.city ?? undefined,
+            state: a.state ?? undefined,
+          };
         }));
       })
       .catch(() => {})
@@ -238,15 +261,19 @@ export default function CallSheetRentalEquipment({
     const seeded: ManualRentalAgency[] = serverRentals.map((r: any) => {
       const agId = String(r.agency ?? "");
       if (agId) seededIds.add(agId);
+      const matchedAgency = apiAgencies.find((a) => a.agencyId === agId);
       // Resolve display name: agency_name from API → lookup in apiAgencies → fallback
       const resolvedName = r.agency_name
-        ?? apiAgencies.find((a) => a.agencyId === agId)?.name
+        ?? matchedAgency?.name
         ?? (agId ? `Agency ${agId.slice(0, 6)}` : "Agency");
       return {
         id: String(r.id),
         agencyId: agId || undefined,
         initials: agencyInitials(resolvedName),
         name: resolvedName,
+        ownerName: r.owner_name ?? r.contact_person_name ?? matchedAgency?.ownerName,
+        city: r.city ?? matchedAgency?.city,
+        state: r.state ?? matchedAgency?.state,
         items: (r.items ?? [])
           .filter((item: any) => item.id)
           .map((item: any) => ({
@@ -314,6 +341,7 @@ export default function CallSheetRentalEquipment({
         }],
       }).then(() => {
         onRentalsChanged?.();
+        toast.success("Equipment updated");
       }).catch(() => {
         if (!isSavedItem) pendingRentalItemIds.current.delete(item.id);
         toast.error("Failed to update rental items");
@@ -326,7 +354,16 @@ export default function CallSheetRentalEquipment({
     if (!callSheetId) {
       const newId = `${agency.agencyId}-${Date.now()}`;
       setAddedAgencyIds((prev) => new Set([...prev, agency.agencyId]));
-      setManualRentalAgencies((prev) => [...prev, { id: newId, agencyId: agency.agencyId, initials: agency.initials, name: agency.name, items: [{ id: `${newId}-item`, name: "", qty: "1" }] }]);
+      setManualRentalAgencies((prev) => [...prev, {
+        id: newId,
+        agencyId: agency.agencyId,
+        initials: agency.initials,
+        name: agency.name,
+        ownerName: agency.ownerName,
+        city: agency.city,
+        state: agency.state,
+        items: [],
+      }]);
       toast.success(`${agency.name} added`);
       return;
     }
@@ -337,8 +374,21 @@ export default function CallSheetRentalEquipment({
     }).then((res: any) => {
       const serverId = String(res?.data?.id ?? res?.data?.data?.id ?? `${agency.agencyId}-${Date.now()}`);
       setAddedAgencyIds((prev) => new Set([...prev, agency.agencyId]));
-      setManualRentalAgencies((prev) => [...prev, { id: serverId, agencyId: agency.agencyId, initials: agency.initials, name: agency.name, items: [{ id: `${serverId}-item`, name: "", qty: "1" }] }]);
+      setManualRentalAgencies((prev) => [...prev, {
+        id: serverId,
+        agencyId: agency.agencyId,
+        initials: agency.initials,
+        name: agency.name,
+        ownerName: agency.ownerName,
+        city: agency.city,
+        state: agency.state,
+        items: [],
+      }]);
       toast.success(`${agency.name} added to rental`);
+      // The picker's agency list has no owner/city/state — refetch previewDay
+      // so this card immediately gets those fields from the real rental data
+      // instead of only showing them after a manual page refresh.
+      onRentalsChanged?.();
     }).catch(() => toast.error("Failed to add agency"));
   }
 

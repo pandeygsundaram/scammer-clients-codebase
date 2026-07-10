@@ -62,6 +62,7 @@ export const useStripBoardStore = create<StripBoardStore>()(
       scenesLoading: false,
       error: null,
       hasBoard: false,
+      alreadyPublished: false,
       currentMovieId: null,
 
       // ── Fetch actions (delegated) ──────────────────────────────────────────
