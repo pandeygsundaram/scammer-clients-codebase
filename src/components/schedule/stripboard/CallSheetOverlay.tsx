@@ -1648,13 +1648,30 @@ export default function CallSheetOverlay({
             <div className={callSheetTableSectionClass}>
               <div className="mb-2 flex w-full items-center justify-between">
                 <p className="text-xs font-black text-gray-900 uppercase tracking-wide">General Notes / Agenda</p>
-                <button
-                  type="button"
-                  onClick={() => generalFileRef.current?.click()}
-                  className="flex shrink-0 items-center gap-1 text-xs font-black text-blue-500 cursor-pointer transition hover:text-blue-700"
-                >
-                  <Paperclip className="w-3 h-3" /> Attach File
-                </button>
+                <div className="flex shrink-0 items-center gap-2">
+                  <span
+                    style={{
+                      position: "relative",
+                      width: 90,
+                      height: 15,
+                      fontFamily: "Poppins, sans-serif",
+                      fontStyle: "italic",
+                      fontWeight: 500,
+                      fontSize: 10,
+                      lineHeight: "15px",
+                      color: "#99A1AF",
+                    }}
+                  >
+                    File Size Max. 5MB
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => generalFileRef.current?.click()}
+                    className="flex shrink-0 items-center gap-1 text-xs font-black text-blue-500 cursor-pointer transition hover:text-blue-700"
+                  >
+                    <Paperclip className="w-3 h-3" /> Attach File
+                  </button>
+                </div>
               </div>
               <input
                 ref={generalFileRef}
