@@ -77,11 +77,11 @@ function NewTimelineForm({
     <div className="flex h-[512px] w-[540px] flex-col items-start gap-[24px] px-[32px] pb-[48px] pt-[32px]">
       <button
         onClick={onCancel}
-        className="absolute right-6 top-6 flex h-[11.67px] w-[11.67px] items-center justify-center text-gray-400 hover:text-gray-600 transition cursor-pointer"
+        className="absolute right-6 top-6 flex h-[36px] w-[36px] items-center justify-center text-gray-400 hover:text-gray-600 transition cursor-pointer"
         type="button"
         aria-label="Close"
       >
-        <X className="h-[11.67px] w-[11.67px]" />
+        <X className="h-9 w-9" />
       </button>
 
       <div className="flex h-[32px] w-[476px] items-center gap-[14px]">
