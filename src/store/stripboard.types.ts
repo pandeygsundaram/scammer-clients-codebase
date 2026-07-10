@@ -195,6 +195,7 @@ export interface StripBoardStore {
   scenesLoading: boolean;
   error: string | null;
   hasBoard: boolean;
+  alreadyPublished: boolean;
   currentMovieId: string | null;
 
   saveCallSheetForm: (dayId: string, data: CallSheetFormData) => void;
