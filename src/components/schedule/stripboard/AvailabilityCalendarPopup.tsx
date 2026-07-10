@@ -4,7 +4,14 @@ import { useMemo, useState } from "react";
 import { X, ChevronLeft, ChevronRight } from "lucide-react";
 import { addMonths, format, getDay, getDaysInMonth, startOfMonth } from "date-fns";
 
-type AvailabilityStatus = "available" | "tentative" | "booked" | "leave";
+export type AvailabilityStatus = "available" | "tentative" | "booked" | "leave";
+
+export interface DayAvailability {
+  total_bookings?: number;
+  total_amount?: number;
+  is_available?: boolean;
+  events?: unknown[];
+}
 
 interface AvailabilityCalendarPopupProps {
   open: boolean;
@@ -14,26 +21,31 @@ interface AvailabilityCalendarPopupProps {
     name: string;
     role: string;
     image?: string | null;
+    availability?: Record<string, DayAvailability>;
   } | null;
   initialMonthOffset?: number;
   onClose: () => void;
 }
 
-function availabilityStatus(seed: string, dayNum: number): AvailabilityStatus {
-  const base = seed.split("").reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
-  const v = (base + dayNum * 17) % 10;
-  if (v < 4) return "available";
-  if (v < 6) return "tentative";
-  if (v < 8) return "booked";
-  return "leave";
+export function getAvailabilityStatus(date: Date, info?: DayAvailability): AvailabilityStatus {
+  if (date.getDay() === 0) return "leave";
+  if (info?.is_available === false) return "booked";
+  return "available";
 }
 
-function statusClasses(status: AvailabilityStatus) {
+export function statusClasses(status: AvailabilityStatus) {
   if (status === "available") return "bg-[#10b981] text-white";
   if (status === "tentative") return "bg-[#f59e0b] text-white";
   if (status === "booked") return "bg-[#f43f5e] text-white";
   return "bg-[#71717a] text-white";
 }
+
+export const AVAILABILITY_LEGEND: { status: AvailabilityStatus; label: string; dot: string }[] = [
+  { status: "available", label: "Available", dot: "bg-[#10b981]" },
+  { status: "tentative", label: "Tentative", dot: "bg-[#f59e0b]" },
+  { status: "booked", label: "Booked", dot: "bg-[#f43f5e]" },
+  { status: "leave", label: "On Leave", dot: "bg-[#71717a]" },
+];
 
 export default function AvailabilityCalendarPopup({
   open,
@@ -74,7 +86,9 @@ export default function AvailabilityCalendarPopup({
 
   const counts = days.reduce(
     (acc, d) => {
-      const s = availabilityStatus(talent?.id ?? "0", d);
+      const date = new Date(baseMonth.getFullYear(), baseMonth.getMonth(), d);
+      const dateStr = format(date, "yyyy-MM-dd");
+      const s = getAvailabilityStatus(date, talent?.availability?.[dateStr]);
       acc[s] += 1;
       return acc;
     },
@@ -153,7 +167,9 @@ export default function AvailabilityCalendarPopup({
           <div className="grid grid-cols-7 gap-0.5">
             {leading.map((k) => <div key={k} />)}
             {days.map((d) => {
-              const status = availabilityStatus(talent.id, d);
+              const date = new Date(baseMonth.getFullYear(), baseMonth.getMonth(), d);
+              const dateStr = format(date, "yyyy-MM-dd");
+              const status = getAvailabilityStatus(date, talent.availability?.[dateStr]);
               return (
                 <div
                   key={d}
