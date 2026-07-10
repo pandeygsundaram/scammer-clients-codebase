@@ -46,11 +46,11 @@ function parsePurchaseDate(mmYyyy?: string): string | null {
 }
 
 function findBrand(brands: any[], brandRef: string) {
-  return brands.find((b) => b.id === brandRef);
+  return brands.find((b) => b.id === brandRef || b.name === brandRef);
 }
 
 function findModel(brand: any, modelRef: string) {
-  return (brand?.models || []).find((m: any) => m.id === modelRef);
+  return (brand?.models || []).find((m: any) => m.id === modelRef || m.name === modelRef);
 }
 
 export function buildEquipmentFormData({

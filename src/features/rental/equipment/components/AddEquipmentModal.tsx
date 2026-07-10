@@ -95,8 +95,8 @@ const categoryIcons: Record<string, any> = {
   stabilizer_movement: Move,
 };
 
-// Preferred display order matching the Figma
-const categoryOrder = ["camera", "lens", "light", "drone", "generator", "audio", "stabilizer_movement"];
+// Preferred display order matching the Figma (commented out as per user request to use API order)
+// const categoryOrder = ["camera", "lens", "light", "drone", "generator", "audio", "stabilizer_movement"];
 
 // Display labels matching Figma exactly
 const categoryDisplayLabels: Record<string, string> = {
@@ -147,12 +147,13 @@ export const AddEquipmentModal = ({
   const { data: categoriesData, isLoading: isCategoriesLoading } = useRentalCategories("equipment");
   const rawCategories: EquipmentCategory[] = categoriesData?.data?.results || [];
 
-  // Sort categories to match Figma order
-  const categories = [...rawCategories].sort((a, b) => {
-    const ai = categoryOrder.indexOf(a.code);
-    const bi = categoryOrder.indexOf(b.code);
-    return (ai === -1 ? 999 : ai) - (bi === -1 ? 999 : bi);
-  });
+  // Sort categories to match Figma order (commented out to use API order as per user request)
+  // const categories = [...rawCategories].sort((a, b) => {
+  //   const ai = categoryOrder.indexOf(a.code);
+  //   const bi = categoryOrder.indexOf(b.code);
+  //   return (ai === -1 ? 999 : ai) - (bi === -1 ? 999 : bi);
+  // });
+  const categories = rawCategories;
 
   const [activeSection, setActiveSection] = useState<string>("category");
   const [activeBottomTab, setActiveBottomTab] = useState<string>("specs");
@@ -1302,19 +1303,7 @@ export const AddEquipmentModal = ({
 
                   {/* ── Specs tab ── */}
                   {activeBottomTab === "specs" && (
-                    <div className="p-5 border border-zinc-100 rounded-2xl bg-white space-y-5">
-                      <div className="flex items-start gap-3 m-0">
-                        <div className="h-8 w-8 rounded-lg bg-sky-50 flex items-center justify-center animate-pulse">
-                          <Cpu className="h-4 w-4 text-[#007FFF]" />
-                        </div>
-                        <div>
-                          <h3 className="text-[15px] font-bold text-zinc-800">Sensor & Recording Specifications</h3>
-                          <p className="text-[12px] text-zinc-400 mt-0.5">Technical specs that define the camera's capabilities</p>
-                        </div>
-                      </div>
-
-                      <Separator className="my-3 bg-zinc-200" />
-
+                    <div className="space-y-5">
                       {fieldsData?.specifications && fieldsData.specifications.length > 0 ? (
                         (() => {
                           const isGrouped = Array.isArray(fieldsData.specifications[0]?.items);
@@ -1399,7 +1388,7 @@ export const AddEquipmentModal = ({
                                               },
                                             }));
                                           }}
-                                          className="absolute right-2.5 text-zinc-400 hover:text-zinc-650"
+                                          className="absolute right-2.5 text-zinc-400 hover:text-zinc-655"
                                         >
                                           <X className="h-3.5 w-3.5" />
                                         </button>
@@ -1411,6 +1400,8 @@ export const AddEquipmentModal = ({
                             );
                           };
 
+                          const subtitleLabel = `Technical specs that define the capabilities of the ${selectedSubcategory?.name?.toLowerCase() || selectedCategory?.name?.toLowerCase() || "equipment"}`;
+
                           if (isGrouped) {
                             return (
                               <div className="space-y-6">
@@ -1420,10 +1411,26 @@ export const AddEquipmentModal = ({
                                   if (groupItems.length === 0) return null;
 
                                   return (
-                                    <div key={group.id || groupName} className="space-y-3">
-                                      <h4 className="text-[12px] font-bold text-zinc-800 uppercase tracking-wider">
-                                        {groupName}
-                                      </h4>
+                                    <div
+                                      key={group.id || groupName}
+                                      className="p-5 border border-zinc-100 rounded-2xl bg-white space-y-5"
+                                    >
+                                      <div className="flex items-start gap-3 m-0">
+                                        <div className="h-8 w-8 rounded-lg bg-sky-50 flex items-center justify-center shrink-0">
+                                          <Cpu className="h-4 w-4 text-[#007FFF]" />
+                                        </div>
+                                        <div>
+                                          <h3 className="text-[15px] font-bold text-zinc-800 capitalize leading-tight">
+                                            {groupName.toLowerCase()}
+                                          </h3>
+                                          <p className="text-[12px] text-zinc-400 mt-0.5">
+                                            {subtitleLabel}
+                                          </p>
+                                        </div>
+                                      </div>
+
+                                      <Separator className="my-3 bg-zinc-200" />
+
                                       <div className="grid grid-cols-2 gap-x-5 gap-y-4">
                                         {groupItems.map((item: any) => {
                                           const spec = item.spec_type ? {
@@ -1444,26 +1451,43 @@ export const AddEquipmentModal = ({
                               </div>
                             );
                           } else {
+                            const defaultTitle = `${selectedSubcategory?.name || selectedCategory?.name || "Equipment"} Specifications`;
                             return (
-                              <div className="grid grid-cols-2 gap-x-5 gap-y-4">
-                                {fieldsData.specifications.map((spec: any) => {
-                                  const val = form.specifications?.[spec.code] || "";
-                                  const isPredefined = spec.options?.some((opt: any) => opt.value === val && opt.value !== "Custom" && opt.value !== "custom");
-                                  const isCustomActive = customSpecs[spec.code] || (val !== "" && val !== undefined && !isPredefined);
+                              <div className="p-5 border border-zinc-100 rounded-2xl bg-white space-y-5">
+                                <div className="flex items-start gap-3 m-0">
+                                  <div className="h-8 w-8 rounded-lg bg-sky-50 flex items-center justify-center shrink-0">
+                                    <Cpu className="h-4 w-4 text-[#007FFF]" />
+                                  </div>
+                                  <div>
+                                    <h3 className="text-[15px] font-bold text-zinc-800">
+                                      {defaultTitle}
+                                    </h3>
+                                    <p className="text-[12px] text-zinc-400 mt-0.5">
+                                      {subtitleLabel}
+                                    </p>
+                                  </div>
+                                </div>
 
-                                  return renderSpecInput(spec, val, isCustomActive);
-                                })}
+                                <Separator className="my-3 bg-zinc-200" />
+
+                                <div className="grid grid-cols-2 gap-x-5 gap-y-4">
+                                  {fieldsData.specifications.map((spec: any) => {
+                                    const val = form.specifications?.[spec.code] || "";
+                                    const isPredefined = spec.options?.some((opt: any) => opt.value === val && opt.value !== "Custom" && opt.value !== "custom");
+                                    const isCustomActive = customSpecs[spec.code] || (val !== "" && val !== undefined && !isPredefined);
+
+                                    return renderSpecInput(spec, val, isCustomActive);
+                                  })}
+                                </div>
                               </div>
                             );
                           }
                         })()
                       ) : (
-                        <div className="text-center py-10 text-[13px] text-zinc-400">
+                        <div className="p-5 border border-zinc-100 rounded-2xl bg-white text-center py-10 text-[13px] text-zinc-400">
                           No specifications defined for this category.
                         </div>
                       )}
-
-
                       {/* Render features if present */}
                       {/* {fieldsData?.features && fieldsData.features.length > 0 && (
                         <div className="pt-5 border-t border-zinc-100 space-y-4">
