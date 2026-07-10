@@ -8,6 +8,7 @@ import { useStripBoardStore, parseBreakdownScene, type ShootingDayPageData, type
 import { useSelectedMovieId } from "@/hooks/useSelectedMovieId";
 import apiClient from "@/lib/api-client";
 import { DJANGO_STRIPBOARD } from "@/lib/apiRoutes";
+import toast from "react-hot-toast";
 
 type DayStatus = "Completed" | "In Progress" | "Planned";
 
@@ -27,6 +28,15 @@ function sceneColor(ie: string, dn: string): string {
 }
 
 const DAYS_OF_WEEK = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+// Safe HH:MM formatter — unlike slice(0, 5), this doesn't assume the source
+// string is always HH:MM:SS (an "H:MM:SS" value would slice into "H:MM:").
+function hhmm(time?: string): string {
+  if (!time) return "";
+  const [h, m] = time.split(":");
+  if (h === undefined) return time;
+  return `${h.padStart(2, "0")}:${(m ?? "00").padStart(2, "0")}`;
+}
 
 // Maps the raw `GET /stripboard/shooting-days/v2/?movie=` response (one entry per
 // published shooting day, across every stripboard for the movie) into card data.
@@ -81,8 +91,8 @@ function v2DayToPageData(d: any): ShootingDayPageData {
     status,
     callSheet: {
       type: callSheets.map((c: any) => c.name).filter(Boolean).join(", "),
-      start: callSheets[0]?.from_time?.slice(0, 5) ?? "",
-      end: callSheets[0]?.to_time?.slice(0, 5) ?? "",
+      start: hhmm(callSheets[0]?.from_time),
+      end: hhmm(callSheets[0]?.to_time),
     },
     casts,
     crews,
@@ -151,7 +161,9 @@ export default function ShootingDaysPage() {
         days.forEach((d: any) => { map[String(d.id)] = d; });
         setV2DaysMap(map);
       })
-      .catch(() => {});
+      .catch(() => {
+        toast.error("Failed to load shooting days. Please try again.");
+      });
   }, [movieId]);
 
   function handleDownloadTrackStatusPDF() {
