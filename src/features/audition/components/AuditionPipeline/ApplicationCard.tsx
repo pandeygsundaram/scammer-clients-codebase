@@ -1,40 +1,276 @@
 "use client";
 
+import { useRef } from "react";
+import type { ElementType, ReactNode } from "react";
 import { useDrag } from "react-dnd";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Textarea } from "@/components/ui/textarea";
-import { Separator } from "@/components/ui/separator";
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import {
   MapPin,
-  Star,
-  Calendar,
+  Clock,
   MessageSquare,
   MoreVertical,
-  Clock,
   Eye,
   Send,
-  X,
-  Plus,
-  FileSignature,
   GripVertical,
+  Briefcase,
+  Star,
+  X,
+  ChevronRight,
+  CalendarDays,
+  RefreshCw,
+  FileText,
+  CheckSquare,
 } from "lucide-react";
-import { STATUS_OPTIONS } from "./constants";
 import type { PipelineApplication } from "./types";
+import {
+  formatApplicationDate,
+  getApplicationInitials,
+  normalizeApplication,
+} from "./types";
 
 const ITEM_TYPE = "application_card";
+
+type NotifyActionType =
+  | "rejection_notice"
+  | "callback_schedule"
+  | "offer_terms"
+  | "shooting_details"
+  | "confirmation_message";
+
+type CandidateMenuAction =
+  | {
+      type: "view";
+      label: string;
+      icon: ElementType;
+      className?: string;
+    }
+  | {
+      type: "move";
+      label: string;
+      icon: ElementType;
+      targetStatus: string;
+      className?: string;
+    }
+  | {
+      type: "notify";
+      label: string;
+      icon: ElementType;
+      notifyType: NotifyActionType;
+      className?: string;
+    }
+  | {
+      type: "section";
+      label: string;
+    }
+  | {
+      type: "divider";
+    };
+
+function getCandidateMenuActions(status: string): CandidateMenuAction[] {
+  const viewAction: CandidateMenuAction = {
+    type: "view",
+    label: "View Profile",
+    icon: Eye,
+    className: "text-slate-700 hover:bg-slate-50",
+  };
+
+  switch (status) {
+    case "pending":
+      return [
+        viewAction,
+        { type: "divider" },
+        { type: "section", label: "Advance" },
+        {
+          type: "move",
+          label: "Shortlist Applicant",
+          icon: Star,
+          targetStatus: "shortlisted_1",
+          className: "text-fuchsia-600 hover:bg-fuchsia-50",
+        },
+        { type: "divider" },
+        {
+          type: "move",
+          label: "Reject Application",
+          icon: X,
+          targetStatus: "rejected",
+          className: "text-red-600 hover:bg-red-50",
+        },
+      ];
+
+    case "shortlisted_1":
+      return [
+        viewAction,
+        { type: "divider" },
+        { type: "section", label: "Advance" },
+        {
+          type: "move",
+          label: "Move to 2nd Shortlist",
+          icon: ChevronRight,
+          targetStatus: "shortlisted_2",
+          className: "text-indigo-600 hover:bg-indigo-50",
+        },
+        {
+          type: "move",
+          label: "Schedule Audition",
+          icon: CalendarDays,
+          targetStatus: "audition_scheduled",
+          className: "text-purple-600 hover:bg-purple-50",
+        },
+        { type: "divider" },
+        {
+          type: "move",
+          label: "Reject Application",
+          icon: X,
+          targetStatus: "rejected",
+          className: "text-red-600 hover:bg-red-50",
+        },
+      ];
+
+    case "shortlisted_2":
+      return [
+        viewAction,
+        { type: "divider" },
+        { type: "section", label: "Advance" },
+        {
+          type: "move",
+          label: "Schedule Audition",
+          icon: CalendarDays,
+          targetStatus: "audition_scheduled",
+          className: "text-purple-600 hover:bg-purple-50",
+        },
+        { type: "divider" },
+        {
+          type: "move",
+          label: "Reject Application",
+          icon: X,
+          targetStatus: "rejected",
+          className: "text-red-600 hover:bg-red-50",
+        },
+      ];
+
+    case "audition_scheduled":
+      return [
+        viewAction,
+        { type: "divider" },
+        { type: "section", label: "Notify Cast/Crew" },
+        {
+          type: "notify",
+          label: "Send Call Back Schedule",
+          icon: Send,
+          notifyType: "callback_schedule",
+          className: "text-violet-600 hover:bg-violet-50",
+        },
+        { type: "section", label: "After Audition" },
+        {
+          type: "move",
+          label: "Move to Callback",
+          icon: RefreshCw,
+          targetStatus: "negotiation_callback",
+          className: "text-orange-600 hover:bg-orange-50",
+        },
+        { type: "divider" },
+        {
+          type: "move",
+          label: "Reject Application",
+          icon: X,
+          targetStatus: "rejected",
+          className: "text-red-600 hover:bg-red-50",
+        },
+      ];
+
+    case "negotiation_callback":
+      return [
+        viewAction,
+        { type: "divider" },
+        { type: "section", label: "Negotiation" },
+        {
+          type: "notify",
+          label: "Send New Offer/Payments Terms",
+          icon: FileText,
+          notifyType: "offer_terms",
+          className: "text-blue-600 hover:bg-blue-50",
+        },
+        { type: "divider" },
+        { type: "section", label: "Confirm" },
+        {
+          type: "move",
+          label: "Confirm Selection",
+          icon: CheckSquare,
+          targetStatus: "selected",
+          className: "text-emerald-600 hover:bg-emerald-50",
+        },
+        { type: "divider" },
+        {
+          type: "move",
+          label: "Reject Application",
+          icon: X,
+          targetStatus: "rejected",
+          className: "text-red-600 hover:bg-red-50",
+        },
+      ];
+
+    case "selected":
+      return [
+        viewAction,
+        { type: "divider" },
+        { type: "section", label: "Notify Cast/Crew" },
+        {
+          type: "notify",
+          label: "Send Shooting Details",
+          icon: Send,
+          notifyType: "shooting_details",
+          className: "text-emerald-600 hover:bg-emerald-50",
+        },
+        {
+          type: "notify",
+          label: "Send Confirmation Message",
+          icon: Star,
+          notifyType: "confirmation_message",
+          className: "text-emerald-600 hover:bg-emerald-50",
+        },
+        { type: "divider" },
+        {
+          type: "move",
+          label: "Reject Application",
+          icon: X,
+          targetStatus: "rejected",
+          className: "text-red-600 hover:bg-red-50",
+        },
+      ];
+
+    case "rejected":
+      return [
+        viewAction,
+        { type: "divider" },
+        { type: "section", label: "Notify" },
+        {
+          type: "notify",
+          label: "Send Rejection Notice",
+          icon: MessageSquare,
+          notifyType: "rejection_notice",
+          className: "text-slate-700 hover:bg-slate-50",
+        },
+        {
+          type: "move",
+          label: "Reconsider / Re-Shortlist",
+          icon: RefreshCw,
+          targetStatus: "shortlisted_1",
+          className: "text-fuchsia-600 hover:bg-fuchsia-50",
+        },
+      ];
+
+    default:
+      return [viewAction];
+  }
+}
 
 export interface DraggableCardProps {
   application: any;
@@ -43,410 +279,233 @@ export interface DraggableCardProps {
   isSelected?: boolean;
   onToggleSelect?: (appId: string) => void;
   onInitiateAgreement?: (applicationId: string) => void;
-  getAgreementBadge?: (status?: string) => React.ReactNode;
+  getAgreementBadge?: (status?: string) => ReactNode;
+  onNotifyAction?: (applicationId: string, action: NotifyActionType) => void;
+  currentStageValue?: string;
 }
 
-export function DraggableApplicationCard({
+function CandidateCardInner({
   application,
   onSelect,
   onMove,
-  onInitiateAgreement,
+  onNotifyAction,
   getAgreementBadge,
-}: DraggableCardProps) {
-  const [{ isDragging }, drag] = useDrag(() => ({
-    type: ITEM_TYPE,
-    item: { id: application.id, status: application.status },
-    collect: (monitor) => ({ isDragging: monitor.isDragging() }),
-  }));
+  currentStageValue,
+  compact = false,
+}: DraggableCardProps & { compact?: boolean }) {
+  const app = normalizeApplication(application);
+  const menuStatus = currentStageValue || app.status;
+  const menuActions = getCandidateMenuActions(menuStatus);
 
   return (
-    <div
-      ref={(node) => {
-        drag(node);
-      }}
-      style={{ opacity: isDragging ? 0.5 : 1 }}
+    <Card
+      className="group cursor-move rounded-xl border border-slate-200 bg-white shadow-sm transition-all hover:bg-slate-50 hover:shadow-md"
+      onClick={() => onSelect(app)}
     >
-      <Card
-        className="cursor-move hover:shadow-md transition-all hover:scale-[1.01] bg-white group"
-        onClick={() => onSelect(application)}
-      >
-        <CardContent className="p-3">
-          <div className="space-y-2.5">
-            <div className="absolute top-2 left-2 opacity-0 group-hover:opacity-100 transition-opacity">
-              <GripVertical className="w-3.5 h-3.5 text-gray-400" />
-            </div>
+      <CardContent className={compact ? "p-2" : "p-3"}>
+        <div className="flex items-center gap-2">
+          <div className="cursor-grab text-slate-300 group-hover:text-slate-500">
+            <GripVertical className="h-3.5 w-3.5" />
+          </div>
 
-            <div className="flex items-start gap-3">
-              <Avatar className="w-10 h-10 shrink-0 ring-2 ring-gray-100">
-                <AvatarImage src={application.user_details.image} />
-                <AvatarFallback className="text-xs font-medium">
-                  {application.user_details?.screen_name}
-                </AvatarFallback>
-              </Avatar>
-              <div className="flex-1 min-w-0 space-y-0.5">
-                <div className="flex items-center justify-between gap-2">
-                  <h4 className="font-semibold text-sm truncate leading-snug">
-                    {application.user_details?.screen_name}
-                  </h4>
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      <button
-                        onClick={(e) => e.stopPropagation()}
-                        className="shrink-0 hover:bg-slate-100 rounded p-1 transition-colors"
-                      >
-                        <MessageSquare className="w-3.5 h-3.5 text-slate-400 hover:text-slate-600" />
-                      </button>
-                    </PopoverTrigger>
-                    <PopoverContent
-                      className="w-80 p-3"
-                      align="end"
+          <Avatar
+            className={compact ? "h-8 w-8 shrink-0" : "h-10 w-10 shrink-0"}
+          >
+            <AvatarImage src={app.applicantPhoto} />
+            <AvatarFallback className="text-[10px] font-semibold">
+              {getApplicationInitials(app.applicantName)}
+            </AvatarFallback>
+          </Avatar>
+
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center justify-between gap-2">
+              <h4 className="truncate text-[12px] font-bold text-slate-900">
+                {app.applicantName}
+              </h4>
+
+              <div className="flex shrink-0 items-center gap-1">
+                <button
+                  type="button"
+                  onClick={(e) => e.stopPropagation()}
+                  className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                  title="Message"
+                >
+                  <MessageSquare className="h-3.5 w-3.5" />
+                </button>
+
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-6 w-6 text-slate-400 hover:text-slate-700"
                       onClick={(e) => e.stopPropagation()}
                     >
-                      <div className="space-y-3">
-                        <div className="flex items-center justify-between">
-                          <h3 className="font-semibold text-sm">
-                            Send Message
-                          </h3>
-                          <Badge variant="outline" className="text-xs">
-                            {application.applicant.screen_name}
-                          </Badge>
-                        </div>
-                        <Separator />
-                        <div className="space-y-2">
-                          <Label htmlFor="msg-subj-det" className="text-xs">
-                            Subject
-                          </Label>
-                          <Input
-                            id="msg-subj-det"
-                            placeholder="Message subject..."
-                            className="h-8 text-xs"
-                          />
-                        </div>
-                        <div className="space-y-2">
-                          <Label htmlFor="msg-body-det" className="text-xs">
-                            Message
-                          </Label>
-                          <Textarea
-                            id="msg-body-det"
-                            placeholder="Type your message here..."
-                            className="min-h-[100px] text-xs resize-none"
-                          />
-                        </div>
-                        <div className="flex items-center gap-2 pt-2">
-                          <Button size="sm" className="flex-1 h-8 text-xs">
-                            <Send className="w-3 h-3 mr-1.5" /> Send Message
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            className="h-8 text-xs"
-                          >
-                            <Plus className="w-3 h-3" />
-                          </Button>
-                        </div>
-                      </div>
-                    </PopoverContent>
-                  </Popover>
-                </div>
-                <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-                  <span>
-                    {application.use_details.playing_age_min}-
-                    {application.use_details.playing_age_max} yrs
-                  </span>
-                  <span className="text-gray-300">•</span>
-                  <span>{application.gender}</span>
-                </div>
-              </div>
-              {application.rating != null && (
-                <div className="flex items-center gap-1 bg-amber-50 text-amber-700 px-1.5 py-0.5 rounded-md border border-amber-200">
-                  <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
-                  <span className="text-[10px] font-semibold">
-                    {application.rating}
-                  </span>
-                </div>
-              )}
-            </div>
+                      <MoreVertical className="h-3.5 w-3.5" />
+                    </Button>
+                  </PopoverTrigger>
 
-            {application.agreementStatus &&
-              getAgreementBadge?.(application.agreementStatus)}
-
-            <div className="space-y-1 pt-2 border-t border-gray-100">
-              <div className="flex items-center gap-1.5">
-                <div className="w-1.5 h-1.5 rounded-full bg-blue-500 shrink-0" />
-                <p className="text-xs font-medium text-gray-900 truncate">
-                  {application.roleName}
-                </p>
-              </div>
-              <p className="text-[11px] text-muted-foreground truncate pl-3">
-                {application.projectTitle}
-              </p>
-            </div>
-
-            <div className="flex items-center justify-between text-[11px] text-muted-foreground pt-0.5">
-              <div className="flex items-center gap-1 flex-1 min-w-0">
-                <MapPin className="w-3 h-3 shrink-0 text-gray-400" />
-                <span className="truncate">{application.location}</span>
-              </div>
-              <div className="flex items-center gap-1 shrink-0 ml-2">
-                <Clock className="w-3 h-3 text-gray-400" />
-                <span className="whitespace-nowrap">
-                  {new Date(application.appliedDate).toLocaleDateString(
-                    "en-US",
-                    { month: "short", day: "numeric" },
-                  )}
-                </span>
-              </div>
-            </div>
-
-            <div className="flex gap-2 pt-2 border-t border-gray-100">
-              <Popover>
-                <PopoverTrigger asChild>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="h-8 px-3 text-xs font-medium hover:bg-gray-50"
+                  <PopoverContent
+                    className="w-56 rounded-lg border border-slate-200 bg-white p-1 shadow-lg"
+                    align="end"
                     onClick={(e) => e.stopPropagation()}
                   >
-                    <MoreVertical className="w-3.5 h-3.5 mr-1.5" /> Actions
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-52 p-2" align="start">
-                  <div className="space-y-0.5">
-                    <button className="w-full text-left px-3 py-2.5 text-sm hover:bg-gray-100 rounded-md flex items-center gap-3 font-medium transition-colors">
-                      <Eye className="w-4 h-4 text-gray-600" /> View Details
-                    </button>
-                    <button className="w-full text-left px-3 py-2.5 text-sm hover:bg-gray-100 rounded-md flex items-center gap-3 font-medium transition-colors">
-                      <Calendar className="w-4 h-4 text-gray-600" /> Schedule
-                      Audition
-                    </button>
-                    <button className="w-full text-left px-3 py-2.5 text-sm hover:bg-gray-100 rounded-md flex items-center gap-3 font-medium transition-colors">
-                      <Send className="w-4 h-4 text-gray-600" /> Send Email
-                    </button>
-                    <button className="w-full text-left px-3 py-2.5 text-sm hover:bg-gray-100 rounded-md flex items-center gap-3 font-medium transition-colors">
-                      <MessageSquare className="w-4 h-4 text-gray-600" /> Add
-                      Note
-                    </button>
-                    <Separator className="my-1.5" />
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onInitiateAgreement?.(application.id);
-                      }}
-                      className="w-full text-left px-3 py-2.5 text-sm hover:bg-blue-50 text-blue-600 rounded-md flex items-center gap-3 font-medium transition-colors"
-                    >
-                      <FileSignature className="w-4 h-4" /> Generate Agreement
-                    </button>
-                    <Separator className="my-1.5" />
-                    <button className="w-full text-left px-3 py-2.5 text-sm hover:bg-red-50 text-red-600 rounded-md flex items-center gap-3 font-medium transition-colors">
-                      <X className="w-4 h-4" /> Reject Application
-                    </button>
-                  </div>
-                </PopoverContent>
-              </Popover>
-              <Select
-                value={application.status}
-                onValueChange={(value) => onMove(application.id, value)}
-              >
-                <SelectTrigger
-                  className="h-8 text-xs font-medium flex-1"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {STATUS_OPTIONS.map((o) => (
-                    <SelectItem
-                      key={o.value}
-                      value={o.value}
-                      className="text-sm"
-                    >
-                      {o.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                    <div className="space-y-0.5">
+                      {menuActions.map((action, index) => {
+                        if (action.type === "divider") {
+                          return (
+                            <div
+                              key={`divider-${index}`}
+                              className="my-1 border-t border-slate-100"
+                            />
+                          );
+                        }
+
+                        if (action.type === "section") {
+                          return (
+                            <div
+                              key={`section-${action.label}-${index}`}
+                              className="px-2 pt-1.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400"
+                            >
+                              {action.label}
+                            </div>
+                          );
+                        }
+
+                        const Icon = action.icon;
+
+                        return (
+                          <button
+                            key={`${action.type}-${action.label}`}
+                            type="button"
+                            onClick={() => {
+                              if (action.type === "view") {
+                                onSelect(app);
+                                return;
+                              }
+
+                              if (action.type === "move") {
+                                onMove(app.id, action.targetStatus);
+                                return;
+                              }
+
+                              if (action.type === "notify") {
+                                onNotifyAction?.(app.id, action.notifyType);
+                              }
+                            }}
+                            className={`flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-xs font-medium transition-colors ${
+                              action.className ??
+                              "text-slate-700 hover:bg-slate-100"
+                            }`}
+                          >
+                            <Icon className="h-3.5 w-3.5 shrink-0" />
+                            <span>{action.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </PopoverContent>
+                </Popover>
+              </div>
             </div>
+
+            <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
+              {app.ageMin && app.ageMax && (
+                <>
+                  <span className="flex items-center gap-1">
+                    <Briefcase className="h-3 w-3" />
+                    {app.ageMin}-{app.ageMax} yrs
+                  </span>
+                  <span>•</span>
+                </>
+              )}
+
+              <span className="flex items-center gap-1">
+                <Clock className="h-3 w-3" />
+                {app.totalExperience ?? app.experience ?? "0"} yrs
+              </span>
+            </div>
+
+            <div className="mt-1 flex items-center justify-between gap-2 text-[11px] text-slate-500">
+              <span className="flex min-w-0 items-center gap-1">
+                <MapPin className="h-3 w-3 shrink-0" />
+                <span className="truncate">{app.location}</span>
+              </span>
+
+              <span className="flex shrink-0 items-center gap-1">
+                <Clock className="h-3 w-3" />
+                {formatApplicationDate(app.appliedDate)}
+              </span>
+            </div>
+
+            {app.agreementStatus &&
+              getAgreementBadge?.(app.agreementStatus) && (
+                <div className="mt-2">
+                  {getAgreementBadge(app.agreementStatus)}
+                </div>
+              )}
+
+            {app.coverLetter && !compact && (
+              <Badge
+                variant="outline"
+                className="mt-2 max-w-full truncate text-[10px]"
+              >
+                {app.coverLetter}
+              </Badge>
+            )}
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+export function DraggableApplicationCard(props: DraggableCardProps) {
+  const app = normalizeApplication(props.application);
+  const dragRef = useRef<HTMLDivElement | null>(null);
+
+  const [{ isDragging }, drag] = useDrag(
+    () => ({
+      type: ITEM_TYPE,
+      item: { id: app.id, status: props.currentStageValue || app.status },
+      collect: (monitor) => ({
+        isDragging: monitor.isDragging(),
+      }),
+    }),
+    [app.id, app.status, props.currentStageValue],
+  );
+
+  drag(dragRef);
+
+  return (
+    <div ref={dragRef} style={{ opacity: isDragging ? 0.5 : 1 }}>
+      <CandidateCardInner {...props} application={app} />
     </div>
   );
 }
 
 export type CompactCardProps = DraggableCardProps;
 
-export function CompactApplicationCard({
-  application,
-  onSelect,
-  onMove,
-  onInitiateAgreement,
-  getAgreementBadge,
-}: CompactCardProps) {
-  const [{ isDragging }, drag] = useDrag(() => ({
-    type: ITEM_TYPE,
-    item: { id: application.id, status: application.status },
-    collect: (monitor) => ({ isDragging: monitor.isDragging() }),
-  }));
+export function CompactApplicationCard(props: CompactCardProps) {
+  const app = normalizeApplication(props.application);
+  const dragRef = useRef<HTMLDivElement | null>(null);
+
+  const [{ isDragging }, drag] = useDrag(
+    () => ({
+      type: ITEM_TYPE,
+      item: { id: app.id, status: props.currentStageValue || app.status },
+      collect: (monitor) => ({
+        isDragging: monitor.isDragging(),
+      }),
+    }),
+    [app.id, app.status, props.currentStageValue],
+  );
+
+  drag(dragRef);
 
   return (
-    <div
-      ref={(node) => {
-        drag(node);
-      }}
-      style={{ opacity: isDragging ? 0.5 : 1 }}
-    >
-      <Card
-        className="cursor-move mt-3 hover:shadow-md transition-all hover:bg-slate-50 bg-white group"
-        onClick={() => onSelect(application)}
-      >
-        <CardContent className="p-2 flex items-center gap-2">
-          <div className="cursor-grab text-gray-300 hover:text-gray-500 -ml-1">
-            <GripVertical className="w-3.5 h-3.5" />
-          </div>
-          <Avatar className="w-8 h-8 shrink-0 ring-1 ring-slate-100">
-            <AvatarImage src={application.user_details.image} />
-            <AvatarFallback className="text-[10px] font-medium">
-              {application.user_details?.screen_name}
-            </AvatarFallback>
-          </Avatar>
-          <div className="flex-1 min-w-0 flex flex-col justify-center">
-            <div className="flex items-center justify-between gap-2">
-              <h4 className="text-xs truncate text-slate-900 text-[12px] font-bold">
-                {application.user_details?.screen_name}
-              </h4>
-              <Popover>
-                <PopoverTrigger asChild>
-                  <button
-                    onClick={(e) => e.stopPropagation()}
-                    className="shrink-0 hover:bg-slate-100 rounded p-0.5 transition-colors text-[20px]"
-                  >
-                    <MessageSquare className="w-3 h-3 text-slate-400 hover:text-slate-600" />
-                  </button>
-                </PopoverTrigger>
-                <PopoverContent
-                  className="w-80 p-3"
-                  align="end"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between">
-                      <h3 className="font-semibold text-sm">Send Message</h3>
-                      <Badge variant="outline" className="text-xs">
-                        {application.applicant?.screen_name}
-                      </Badge>
-                    </div>
-                    <Separator />
-                    <div className="space-y-2">
-                      <Label htmlFor="message-subject" className="text-xs">
-                        Subject
-                      </Label>
-                      <Input
-                        id="message-subject"
-                        placeholder="Message subject..."
-                        className="h-8 text-xs"
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="message-body" className="text-xs">
-                        Message
-                      </Label>
-                      <Textarea
-                        id="message-body"
-                        placeholder="Type your message here..."
-                        className="min-h-[100px] text-xs resize-none"
-                      />
-                    </div>
-                    <div className="flex items-center gap-2 pt-2">
-                      <Button size="sm" className="flex-1 h-8 text-xs">
-                        <Send className="w-3 h-3 mr-1.5" /> Send Message
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="h-8 text-xs"
-                      >
-                        <Plus className="w-3 h-3" />
-                      </Button>
-                    </div>
-                  </div>
-                </PopoverContent>
-              </Popover>
-            </div>
-            <div className="mt-0.5">
-              <div className="flex items-center gap-1.5 text-[11px] text-slate-500">
-                <span className="text-[11px] flex items-center gap-1">
-                  {/* {application.experience?.match(/(\d+)/)?.[0]
-                    ? `${application.experience.match(/(\d+)/)?.[0]} Yrs`
-                    : application.experience} */}
-                  {application.user_details.cast_experiences.total_experience}
-                  {" yrs"}
-                </span>
-                <span>•</span>
-                <span className="truncate text-[12px]">
-                  {application.user_details.city}
-                </span>
-              </div>
-            </div>
-          </div>
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-6 w-6 text-slate-400 hover:text-slate-700"
-                onClick={(e) => e.stopPropagation()}
-              >
-                <MoreVertical className="w-3.5 h-3.5" />
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-48 p-1" align="end">
-              <div className="space-y-0.5">
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onSelect(application);
-                  }}
-                  className="w-full text-left px-2 py-1.5 text-xs hover:bg-slate-100 rounded flex items-center gap-2 text-slate-700"
-                >
-                  <Eye className="w-3.5 h-3.5" /> View Details
-                </button>
-                <button className="w-full text-left px-2 py-1.5 text-xs hover:bg-slate-100 rounded flex items-center gap-2 text-slate-700">
-                  <Send className="w-3.5 h-3.5" /> Send Message
-                </button>
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onInitiateAgreement?.(application.id);
-                  }}
-                  className="w-full text-left px-2 py-1.5 text-xs hover:bg-blue-50 rounded flex items-center gap-2 text-blue-600"
-                >
-                  <FileSignature className="w-3.5 h-3.5" /> Generate Agreement
-                </button>
-                <Separator className="my-1" />
-                <Select
-                  value={application.status}
-                  onValueChange={(v) => onMove(application.id, v)}
-                >
-                  <SelectTrigger className="h-7 text-xs w-full border-0 p-2 hover:bg-slate-100 justify-start">
-                    Move Application...
-                  </SelectTrigger>
-                  <SelectContent>
-                    {STATUS_OPTIONS.map((o) => (
-                      <SelectItem
-                        key={o.value}
-                        value={o.value}
-                        className="text-xs"
-                      >
-                        {o.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </PopoverContent>
-          </Popover>
-        </CardContent>
-      </Card>
+    <div ref={dragRef} style={{ opacity: isDragging ? 0.5 : 1 }}>
+      <CandidateCardInner {...props} application={app} compact />
     </div>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useDrop } from "react-dnd";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -14,7 +14,11 @@ import {
 } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
@@ -29,16 +33,19 @@ import {
   Maximize2,
   AlertCircle,
   TrendingUp,
+  CalendarDays,
+  Clock,
+  MapPin,
+  FileText,
+  CheckCircle2,
+  IndianRupee,
+  Plus,
+  Trash2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import apiClient from "@/lib/api-client";
-import {
-  STATUS_OPTIONS,
-  STAGE_COLORS,
-  STAGE_ACCENTS,
-  getLabelForStatus,
-} from "./constants";
+import { STATUS_OPTIONS, STAGE_COLORS, STAGE_ACCENTS } from "./constants";
 import { normalizeApplication } from "./types";
 import type { PipelineApplication } from "./types";
 import {
@@ -48,8 +55,6 @@ import {
 } from "./ApplicationCard";
 import { ListViewApplicationRow } from "./ListViewApplicationRow";
 import { useAuditionStore } from "@/store/useAuditionStore";
-
-const PAGE_SIZE = 10;
 
 export interface PipelineColumnProps {
   stageValue: string;
@@ -66,6 +71,124 @@ export interface PipelineColumnProps {
   getAgreementBadge?: (status?: string) => React.ReactNode;
   isCollapsed?: boolean;
   onToggleCollapse?: () => void;
+}
+
+type CallbackScheduleForm = {
+  date: string;
+  call_time_from: string;
+  call_time_to: string;
+  location: string;
+  address: string;
+  state: string;
+  city: string;
+  pincode: string;
+  google_map_link: string;
+  subject: string;
+  message: string;
+};
+
+const EMPTY_CALLBACK_FORM: CallbackScheduleForm = {
+  date: "",
+  call_time_from: "",
+  call_time_to: "",
+  location: "",
+  address: "",
+  state: "",
+  city: "",
+  pincode: "",
+  google_map_link: "",
+  subject: "",
+  message: "",
+};
+
+
+type ShootingScheduleMode = "shooting_details" | "confirmation_message";
+
+type ShootingScheduleForm = {
+  shooting_start_date: string;
+  shooting_end_date: string;
+  call_time_from: string;
+  call_time_to: string;
+  location: string;
+  address: string;
+  state: string;
+  city: string;
+  pincode: string;
+  google_map_link: string;
+  subject: string;
+  message: string;
+};
+
+const EMPTY_SHOOTING_SCHEDULE_FORM: ShootingScheduleForm = {
+  shooting_start_date: "",
+  shooting_end_date: "",
+  call_time_from: "",
+  call_time_to: "",
+  location: "",
+  address: "",
+  state: "",
+  city: "",
+  pincode: "",
+  google_map_link: "",
+  subject: "",
+  message: "",
+};
+
+type PaymentMethod = "full_payment" | "installment";
+
+type PaymentStructureItem = {
+  milestone: string;
+  percentage: string;
+  amount: string;
+};
+
+type PaymentNegotiationForm = {
+  professional_fee: string;
+  total_shoot_days: string;
+  shooting_start_date: string;
+  shooting_end_date: string;
+  subject: string;
+  message: string;
+  payment_method: PaymentMethod;
+  payment_due_date: string;
+  payment_note: string;
+  payment_structures: PaymentStructureItem[];
+};
+
+const DEFAULT_PAYMENT_STRUCTURES: PaymentStructureItem[] = [
+  { milestone: "On Signing Agreement", percentage: "25", amount: "" },
+  { milestone: "During Shoot", percentage: "25", amount: "" },
+  { milestone: "On Dubbing / Post Production", percentage: "25", amount: "" },
+  { milestone: "Before Publicity / Release", percentage: "25", amount: "" },
+];
+
+const EMPTY_PAYMENT_NEGOTIATION_FORM: PaymentNegotiationForm = {
+  professional_fee: "",
+  total_shoot_days: "",
+  shooting_start_date: "",
+  shooting_end_date: "",
+  subject: "",
+  message: "",
+  payment_method: "full_payment",
+  payment_due_date: "",
+  payment_note: "",
+  payment_structures: DEFAULT_PAYMENT_STRUCTURES,
+};
+
+function getRawValue(app: PipelineApplication | null, keys: string[]) {
+  if (!app) return "";
+  for (const key of keys) {
+    const direct = (app as any)?.[key];
+    if (direct !== undefined && direct !== null && String(direct).trim()) {
+      return String(direct);
+    }
+
+    const raw = (app as any)?.raw?.[key];
+    if (raw !== undefined && raw !== null && String(raw).trim()) {
+      return String(raw);
+    }
+  }
+  return "";
 }
 
 export function PipelineColumn({
@@ -85,104 +208,148 @@ export function PipelineColumn({
   onToggleCollapse,
 }: PipelineColumnProps) {
   const [searchTerm, setSearchTerm] = useState("");
-  const [sortBy, setSortBy] = useState<"date" | "rating" | "name" | "age">(
-    "date",
+  const [sortBy, setSortBy] = useState<"latest" | "name_asc" | "age_asc">(
+    "latest",
   );
   const [viewMode, setViewMode] = useState<"compact" | "detailed">("compact");
   const [quickFilter, setQuickFilter] = useState<
-    "all" | "rated" | "young" | "experienced"
+    "all" | "young" | "experienced"
   >("all");
   const [selectedCards, setSelectedCards] = useState<string[]>([]);
   const [showColumnMenu, setShowColumnMenu] = useState(false);
   const [page, setPage] = useState(1);
   const [accumulated, setAccumulated] = useState<PipelineApplication[]>([]);
+  const [callbackDialogApp, setCallbackDialogApp] =
+    useState<PipelineApplication | null>(null);
+  const [callbackForm, setCallbackForm] =
+    useState<CallbackScheduleForm>(EMPTY_CALLBACK_FORM);
+  const [isSubmittingCallback, setIsSubmittingCallback] = useState(false);
+  const [callbackError, setCallbackError] = useState<string | null>(null);
+  const [paymentDialogApp, setPaymentDialogApp] =
+    useState<PipelineApplication | null>(null);
+  const [paymentForm, setPaymentForm] = useState<PaymentNegotiationForm>(
+    EMPTY_PAYMENT_NEGOTIATION_FORM,
+  );
+  const [isSubmittingPayment, setIsSubmittingPayment] = useState(false);
+  const [paymentError, setPaymentError] = useState<string | null>(null);
+  const [shootingDialogApp, setShootingDialogApp] =
+    useState<PipelineApplication | null>(null);
+  const [shootingDialogMode, setShootingDialogMode] =
+    useState<ShootingScheduleMode>("shooting_details");
+  const [shootingForm, setShootingForm] = useState<ShootingScheduleForm>(
+    EMPTY_SHOOTING_SCHEDULE_FORM,
+  );
+  const [isSubmittingShooting, setIsSubmittingShooting] = useState(false);
+  const [shootingError, setShootingError] = useState<string | null>(null);
 
   const sentinelRef = useRef<HTMLDivElement | null>(null);
-  
+  const dropRef = useRef<HTMLDivElement | null>(null);
   const { selectedRoleType } = useAuditionStore();
 
   const { data, isFetching } = useQuery({
-    queryKey: ["application-listing", { status: stageValue, page, role: selectedRole, roleType: selectedRoleType }],
+    queryKey: [
+      "application-listing",
+      {
+        status: stageValue,
+        page,
+        selectedRole,
+        selectedRoleType,
+        sortBy,
+        quickFilter,
+      },
+    ],
     queryFn: async () => {
-      const params: any = { status: stageValue, page };
-      if (selectedRole !== "all") {
-        params.role = selectedRole;
+      const params: Record<string, any> = {
+        status: stageValue,
+        page,
+      };
+
+      if (selectedRole && selectedRole !== "all") {
+        params.audition_role = selectedRole;
       }
+
       if (selectedRoleType) {
-        params.role_type = selectedRoleType; 
+        params.role_type = selectedRoleType;
       }
-      
-      const response = await apiClient.get("/audition-projects/application-listing/", { params });
-      return response;
+      if (sortBy !== "latest") {
+        params.sort_by = sortBy;
+      }
+
+      if (quickFilter === "young") {
+        params.max_age = 25;
+      }
+
+      if (quickFilter === "experienced") {
+        params.is_experienced = true;
+      }
+      const response = await apiClient.get(
+        "/audition-projects/application-listing/",
+        { params },
+      );
+
+      const payload =
+        (response as any)?.data?.data ?? (response as any)?.data ?? response;
+
+      return payload;
     },
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    staleTime: 30_000,
   });
 
   useEffect(() => {
-    const d = data as any;
+    setPage(1);
+    setAccumulated([]);
+    setSelectedCards([]);
+  }, [stageValue, selectedRole, selectedRoleType, sortBy, quickFilter]);
+
+  useEffect(() => {
+    const payload = data as any;
+
     setStats((prev: Record<string, number>) => ({
       ...prev,
-      [stageValue]: d?.count ?? 0,
+      [stageValue]: payload?.count ?? payload?.total_count ?? 0,
     }));
   }, [data, stageValue, setStats]);
 
   useEffect(() => {
-    const d = data as any;
-    const results = d?.results ?? [];
+    const payload = data as any;
+    const results = Array.isArray(payload?.results)
+      ? payload.results.map(normalizeApplication)
+      : [];
+
     if (page === 1) {
       setAccumulated(results);
-    } else {
-      setAccumulated((prev) => {
-        const existingIds = new Set(prev.map((a) => a.id));
-        const toAdd = results.filter((a: any) => !existingIds.has(a.id));
-        return toAdd.length ? [...prev, ...toAdd] : prev;
-      });
+      return;
     }
+
+    setAccumulated((prev) => {
+      const existingIds = new Set(prev.map((app) => app.id));
+      const nextItems = results.filter((app) => !existingIds.has(app.id));
+      return nextItems.length ? [...prev, ...nextItems] : prev;
+    });
   }, [data, page]);
 
-  const hasMore = !!(data as any)?.next;
-
-  const observerCallback = useCallback(
-    (entries: IntersectionObserverEntry[]) => {
-      const [entry] = entries;
-      if (!entry?.isIntersecting || isFetching || !hasMore) return;
-      setPage((p) => p + 1);
-    },
-    [isFetching, hasMore],
+  const hasMore = Boolean(
+    (data as any)?.links?.next ||
+    (data as any)?.page?.next ||
+    (data as any)?.next,
   );
 
-  useEffect(() => {
-    const sentinel = sentinelRef.current;
-    if (!sentinel) return;
-    const observer = new IntersectionObserver(observerCallback, {
-      root: null,
-      rootMargin: "100px",
-      threshold: 0.1,
-    });
-    observer.observe(sentinel);
-    return () => observer.disconnect();
-  }, [observerCallback]);
+  const searchFiltered = accumulated.filter((app) => {
+    const query = searchTerm.trim().toLowerCase();
+    if (!query) return true;
 
-  const [{ isOver, canDrop }, drop] = useDrop(() => ({
-    accept: APPLICATION_CARD_ITEM_TYPE,
-    drop: (item: { id: string; status: string }) => {
-      if (item.status !== stageValue) onDrop(item.id, stageValue);
-    },
-    canDrop: (item: { id: string; status: string }) =>
-      item.status !== stageValue,
-    collect: (monitor) => ({
-      isOver: monitor.isOver(),
-      canDrop: monitor.canDrop(),
-    }),
-  }));
-
-  const searchFiltered = accumulated.filter(
-    (app: any) =>
-      app.user_details.user.full_name
-        .toLowerCase()
-        .includes(searchTerm.toLowerCase()),
-    // app.roleName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    // app.location.toLowerCase().includes(searchTerm.toLowerCase()),
-  );
+    return [
+      app.applicantName,
+      app.location,
+      app.city,
+      app.roleName,
+      app.projectTitle,
+    ]
+      .filter(Boolean)
+      .some((value) => String(value).toLowerCase().includes(query));
+  });
 
   // const quickFiltered = searchFiltered.filter((app) => {
   //   switch (quickFilter) {
@@ -232,6 +399,422 @@ export function PipelineColumn({
     setSelectedCards([]);
   };
 
+  const openCallbackScheduleDialog = (applicationId: string) => {
+    const application =
+      accumulated.find((app) => app.id === applicationId) ||
+      searchFiltered.find((app) => app.id === applicationId) ||
+      null;
+
+    setCallbackDialogApp(application);
+    setCallbackError(null);
+    setCallbackForm({
+      ...EMPTY_CALLBACK_FORM,
+      location:
+        application?.location && application.location !== "—"
+          ? application.location
+          : "",
+      city: application?.city || "",
+      state: getRawValue(application, ["state", "state_name"]),
+      pincode: getRawValue(application, ["pincode", "pin_code", "postal_code"]),
+      subject: application
+        ? `Call Back Schedule - ${application.applicantName}`
+        : "Call Back Schedule",
+    });
+  };
+
+  const closeCallbackScheduleDialog = () => {
+    if (isSubmittingCallback) return;
+    setCallbackDialogApp(null);
+    setCallbackError(null);
+    setCallbackForm(EMPTY_CALLBACK_FORM);
+  };
+
+  const openPaymentNegotiationDialog = (applicationId: string) => {
+    const application =
+      accumulated.find((app) => app.id === applicationId) ||
+      searchFiltered.find((app) => app.id === applicationId) ||
+      null;
+
+    setPaymentDialogApp(application);
+    setPaymentError(null);
+    setPaymentForm({
+      ...EMPTY_PAYMENT_NEGOTIATION_FORM,
+      payment_structures: DEFAULT_PAYMENT_STRUCTURES.map((item) => ({
+        ...item,
+      })),
+      subject: application
+        ? `Payment Negotiation / Offer Terms - ${application.applicantName}`
+        : "Payment Negotiation / Offer Terms",
+    });
+  };
+
+  const closePaymentNegotiationDialog = () => {
+    if (isSubmittingPayment) return;
+    setPaymentDialogApp(null);
+    setPaymentError(null);
+    setPaymentForm(EMPTY_PAYMENT_NEGOTIATION_FORM);
+  };
+
+
+  const openShootingScheduleDialog = (
+    applicationId: string,
+    mode: ShootingScheduleMode,
+  ) => {
+    const application =
+      accumulated.find((app) => app.id === applicationId) ||
+      searchFiltered.find((app) => app.id === applicationId) ||
+      null;
+
+    setShootingDialogApp(application);
+    setShootingDialogMode(mode);
+    setShootingError(null);
+
+    const applicantName = application?.applicantName || "Candidate";
+    const location =
+      application?.location && application.location !== "—"
+        ? application.location
+        : "";
+
+    setShootingForm({
+      ...EMPTY_SHOOTING_SCHEDULE_FORM,
+      location,
+      city: application?.city || "",
+      state: getRawValue(application, ["state", "state_name"]),
+      pincode: getRawValue(application, ["pincode", "pin_code", "postal_code"]),
+      subject:
+        mode === "shooting_details"
+          ? `Shooting Details - ${applicantName}`
+          : "Selection Confirmed - Congratulations!",
+      message:
+        mode === "confirmation_message"
+          ? `Hi ${applicantName},
+
+Congratulations! You have been selected. We will share the next steps shortly.`
+          : "",
+    });
+  };
+
+  const closeShootingScheduleDialog = () => {
+    if (isSubmittingShooting) return;
+    setShootingDialogApp(null);
+    setShootingError(null);
+    setShootingForm(EMPTY_SHOOTING_SCHEDULE_FORM);
+  };
+
+  const updateShootingField = <K extends keyof ShootingScheduleForm>(
+    key: K,
+    value: ShootingScheduleForm[K],
+  ) => {
+    setShootingForm((prev) => ({ ...prev, [key]: value }));
+  };
+
+  const submitShootingSchedule = async () => {
+    if (!shootingDialogApp?.id) return;
+
+    if (shootingDialogMode === "shooting_details") {
+      if (
+        !shootingForm.shooting_start_date.trim() ||
+        !shootingForm.shooting_end_date.trim()
+      ) {
+        setShootingError("Please select shooting start and end date.");
+        return;
+      }
+
+      if (
+        !shootingForm.call_time_from.trim() ||
+        !shootingForm.call_time_to.trim()
+      ) {
+        setShootingError("Please enter call sheet start and end time.");
+        return;
+      }
+    }
+
+    if (!shootingForm.subject.trim()) {
+      setShootingError("Please enter subject.");
+      return;
+    }
+
+    if (!shootingForm.message.trim()) {
+      setShootingError("Please enter message note.");
+      return;
+    }
+
+    setIsSubmittingShooting(true);
+    setShootingError(null);
+
+    try {
+      const payload: Record<string, any> = {
+        application: shootingDialogApp.id,
+        subject: shootingForm.subject,
+        message: shootingForm.message,
+      };
+
+      if (shootingDialogMode === "shooting_details") {
+        payload.shooting_start_date = shootingForm.shooting_start_date;
+        payload.shooting_end_date = shootingForm.shooting_end_date;
+        payload.call_time_from = shootingForm.call_time_from;
+        payload.call_time_to = shootingForm.call_time_to;
+        payload.location = shootingForm.location;
+        payload.address = shootingForm.address;
+        payload.state = shootingForm.state;
+        payload.city = shootingForm.city;
+        payload.pincode = shootingForm.pincode;
+        payload.google_map_link = shootingForm.google_map_link;
+      }
+
+      await apiClient.post("/audition-projects/shooting-schedule/", payload);
+
+      setShootingDialogApp(null);
+      setShootingError(null);
+      setShootingForm(EMPTY_SHOOTING_SCHEDULE_FORM);
+    } catch (error: any) {
+      const message =
+        error?.response?.data?.message ||
+        error?.response?.data?.detail ||
+        "Unable to send shooting schedule. Please try again.";
+      setShootingError(message);
+    } finally {
+      setIsSubmittingShooting(false);
+    }
+  };
+
+  const updatePaymentField = <K extends keyof PaymentNegotiationForm>(
+    key: K,
+    value: PaymentNegotiationForm[K],
+  ) => {
+    setPaymentForm((prev) => ({ ...prev, [key]: value }));
+  };
+
+  const updatePaymentStructure = <K extends keyof PaymentStructureItem>(
+    index: number,
+    key: K,
+    value: PaymentStructureItem[K],
+  ) => {
+    setPaymentForm((prev) => ({
+      ...prev,
+      payment_structures: prev.payment_structures.map((item, itemIndex) =>
+        itemIndex === index ? { ...item, [key]: value } : item,
+      ),
+    }));
+  };
+
+  const addPaymentMilestone = () => {
+    setPaymentForm((prev) => ({
+      ...prev,
+      payment_structures: [
+        ...prev.payment_structures,
+        { milestone: "", percentage: "", amount: "" },
+      ],
+    }));
+  };
+
+  const removePaymentMilestone = (index: number) => {
+    setPaymentForm((prev) => ({
+      ...prev,
+      payment_structures: prev.payment_structures.filter(
+        (_, itemIndex) => itemIndex !== index,
+      ),
+    }));
+  };
+
+  const paymentPercentageTotal = paymentForm.payment_structures.reduce(
+    (total, item) => total + (Number(item.percentage) || 0),
+    0,
+  );
+
+  const submitPaymentNegotiation = async () => {
+    if (!paymentDialogApp?.id) return;
+
+    if (!paymentForm.professional_fee.trim()) {
+      setPaymentError("Please enter professional fee.");
+      return;
+    }
+
+    if (!paymentForm.total_shoot_days.trim()) {
+      setPaymentError("Please enter total shoot days.");
+      return;
+    }
+
+    if (
+      !paymentForm.shooting_start_date.trim() ||
+      !paymentForm.shooting_end_date.trim()
+    ) {
+      setPaymentError("Please select shooting start and end date.");
+      return;
+    }
+
+    if (
+      paymentForm.payment_method === "full_payment" &&
+      !paymentForm.payment_due_date.trim()
+    ) {
+      setPaymentError("Please select payment due date.");
+      return;
+    }
+
+    if (paymentForm.payment_method === "installment") {
+      const hasInvalidMilestone = paymentForm.payment_structures.some(
+        (item) =>
+          !item.milestone.trim() ||
+          !item.percentage.trim() ||
+          !item.amount.trim(),
+      );
+
+      if (hasInvalidMilestone) {
+        setPaymentError("Please fill all installment milestone details.");
+        return;
+      }
+    }
+
+    setIsSubmittingPayment(true);
+    setPaymentError(null);
+
+    try {
+      const payload: Record<string, any> = {
+        application: paymentDialogApp.id,
+        professional_fee: Number(paymentForm.professional_fee),
+        total_shoot_days: Number(paymentForm.total_shoot_days),
+        shooting_start_date: paymentForm.shooting_start_date,
+        shooting_end_date: paymentForm.shooting_end_date,
+        subject: paymentForm.subject,
+        message: paymentForm.message,
+        payment_method: paymentForm.payment_method,
+        payment_note: paymentForm.payment_note,
+      };
+
+      if (paymentForm.payment_method === "full_payment") {
+        payload.payment_due_date = paymentForm.payment_due_date;
+      }
+
+      if (paymentForm.payment_method === "installment") {
+        payload.payment_structures = paymentForm.payment_structures.map(
+          (item) => ({
+            milestone: item.milestone,
+            percentage: item.percentage,
+            amount: item.amount,
+          }),
+        );
+      }
+
+      await apiClient.post("/audition-projects/payment-negotiation/", payload);
+
+      setPaymentDialogApp(null);
+      setPaymentError(null);
+      setPaymentForm(EMPTY_PAYMENT_NEGOTIATION_FORM);
+    } catch (error: any) {
+      const message =
+        error?.response?.data?.message ||
+        error?.response?.data?.detail ||
+        "Unable to send payment negotiation. Please try again.";
+      setPaymentError(message);
+    } finally {
+      setIsSubmittingPayment(false);
+    }
+  };
+
+  const handleNotifyAction = (
+    applicationId: string,
+    action:
+      | "rejection_notice"
+      | "callback_schedule"
+      | "offer_terms"
+      | "shooting_details"
+      | "confirmation_message",
+  ) => {
+    if (action === "callback_schedule") {
+      openCallbackScheduleDialog(applicationId);
+      return;
+    }
+
+    if (action === "offer_terms") {
+      openPaymentNegotiationDialog(applicationId);
+      return;
+    }
+
+    if (action === "shooting_details" || action === "confirmation_message") {
+      openShootingScheduleDialog(applicationId, action);
+    }
+  };
+
+  const updateCallbackField = <K extends keyof CallbackScheduleForm>(
+    key: K,
+    value: CallbackScheduleForm[K],
+  ) => {
+    setCallbackForm((prev) => ({ ...prev, [key]: value }));
+  };
+
+  const submitCallbackSchedule = async () => {
+    if (!callbackDialogApp?.id) return;
+
+    if (!callbackForm.date.trim()) {
+      setCallbackError("Please select callback date.");
+      return;
+    }
+
+    if (
+      !callbackForm.call_time_from.trim() ||
+      !callbackForm.call_time_to.trim()
+    ) {
+      setCallbackError("Please enter callback start and end time.");
+      return;
+    }
+
+    setIsSubmittingCallback(true);
+    setCallbackError(null);
+
+    try {
+      await apiClient.post("/audition-projects/callback-schedule/", {
+        application: callbackDialogApp.id,
+        date: callbackForm.date,
+        call_time_from: callbackForm.call_time_from,
+        call_time_to: callbackForm.call_time_to,
+        location: callbackForm.location,
+        address: callbackForm.address,
+        state: callbackForm.state,
+        city: callbackForm.city,
+        pincode: callbackForm.pincode,
+        google_map_link: callbackForm.google_map_link,
+        subject: callbackForm.subject,
+        message: callbackForm.message,
+      });
+
+      setCallbackDialogApp(null);
+      setCallbackError(null);
+      setCallbackForm(EMPTY_CALLBACK_FORM);
+    } catch (error: any) {
+      const message =
+        error?.response?.data?.message ||
+        error?.response?.data?.detail ||
+        "Unable to send call back schedule. Please try again.";
+      setCallbackError(message);
+    } finally {
+      setIsSubmittingCallback(false);
+    }
+  };
+  const [{ isOver, canDrop }, drop] = useDrop<
+    { id: string; status?: string },
+    void,
+    { isOver: boolean; canDrop: boolean }
+  >(
+    () => ({
+      accept: APPLICATION_CARD_ITEM_TYPE,
+      canDrop: (item) => Boolean(item?.id) && item.status !== stageValue,
+      drop: (item, monitor) => {
+        if (!item?.id) return;
+        if (monitor.didDrop()) return;
+        if (item.status === stageValue) return;
+
+        onDrop(item.id, stageValue);
+      },
+      collect: (monitor) => ({
+        isOver: monitor.isOver({ shallow: true }),
+        canDrop: monitor.canDrop(),
+      }),
+    }),
+    [stageValue, onDrop],
+  );
+
+  drop(dropRef);
+
   const dropZoneClasses = cn(
     STAGE_COLORS[stageLabel] ?? "bg-slate-50",
     "border-x-2 border-b-2 border-t-[4px]",
@@ -248,24 +831,20 @@ export function PipelineColumn({
         ? "bg-fuchsia-100 text-fuchsia-700"
         : stageLabel === "2nd Shortlist"
           ? "bg-indigo-100 text-indigo-700"
-          : stageLabel === "Audition Scheduled"
+          : stageLabel === "Callback Schedule"
             ? "bg-purple-100 text-purple-700"
-            : stageLabel === "Negotiation & Callback"
+            : stageLabel === "Negotiation & Offer"
               ? "bg-amber-100 text-amber-700"
               : stageLabel === "Selected"
                 ? "bg-emerald-100 text-emerald-700"
-                : stageLabel === "Contracted"
-                  ? "bg-blue-100 text-blue-700"
-                  : "bg-rose-100 text-rose-700";
+                : "bg-rose-100 text-rose-700";
 
   if (isCollapsed) {
     return (
       <div
         className="shrink-0 w-12 cursor-pointer group transition-all duration-300 hover:w-14"
         onClick={onToggleCollapse}
-        ref={(node) => {
-          if (node) drop(node);
-        }}
+        ref={dropRef}
       >
         <Card className={cn("h-full border-black shadow", dropZoneClasses)}>
           <div className="h-full flex flex-col items-center py-4 px-2">
@@ -305,14 +884,949 @@ export function PipelineColumn({
         "shrink-0 transition-all duration-300 h-auto",
         isMaximized ? "flex-1 min-w-0" : "flex-1 min-w-[320px] max-w-[380px]",
       )}
-      ref={(node) => {
-        if (node) drop(node);
-      }}
+      ref={dropRef}
     >
+      {callbackDialogApp && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/40 p-4"
+          onClick={closeCallbackScheduleDialog}
+        >
+          <div
+            className="max-h-[92vh] w-full max-w-[420px] overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-2xl"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="flex items-center gap-3 border-b border-slate-100 px-4 py-3">
+              <div className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 text-slate-600">
+                <MapPin className="h-4 w-4" />
+              </div>
+              <div>
+                <h3 className="text-sm font-bold uppercase tracking-wide text-slate-900">
+                  Call Back Schedule
+                </h3>
+                <p className="text-[11px] text-slate-500">
+                  Calling audition of {callbackDialogApp.applicantName}
+                </p>
+              </div>
+            </div>
+
+            <div className="space-y-4 px-4 py-4">
+              <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+                <div className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-slate-800">
+                  <div className="flex h-7 w-7 items-center justify-center rounded-full bg-white shadow-sm">
+                    <CalendarDays className="h-4 w-4 text-slate-600" />
+                  </div>
+                  Last Audition Date
+                </div>
+
+                <div className="grid grid-cols-[1fr_auto_1fr_1fr] items-center gap-2 rounded-md border border-slate-200 bg-white p-3 text-center">
+                  <div>
+                    <p className="text-[9px] font-bold uppercase text-slate-400">
+                      Start Date
+                    </p>
+                    <p className="text-sm font-bold text-slate-900">
+                      {getRawValue(callbackDialogApp, [
+                        "audition_start_date",
+                        "start_date",
+                      ]) || "—"}
+                    </p>
+                  </div>
+                  <div className="text-[10px] font-semibold text-slate-400">
+                    —
+                  </div>
+                  <div>
+                    <p className="text-[9px] font-bold uppercase text-slate-400">
+                      End Date
+                    </p>
+                    <p className="text-sm font-bold text-slate-900">
+                      {getRawValue(callbackDialogApp, [
+                        "audition_end_date",
+                        "end_date",
+                      ]) || "—"}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-[9px] font-bold uppercase text-slate-400">
+                      Callback
+                    </p>
+                    <p className="text-sm font-bold text-emerald-600">
+                      {callbackForm.date || "—"}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <div className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-slate-800">
+                  <div className="flex h-7 w-7 items-center justify-center rounded-full bg-slate-100">
+                    <Clock className="h-4 w-4 text-slate-600" />
+                  </div>
+                  Reschedule Call Back Audition
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <Label className="text-xs font-semibold text-slate-700">
+                      Date
+                    </Label>
+                    <Input
+                      type="date"
+                      value={callbackForm.date}
+                      onChange={(event) =>
+                        updateCallbackField("date", event.target.value)
+                      }
+                      className="h-9 text-xs"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="space-y-1.5">
+                      <Label className="text-xs font-semibold text-slate-700">
+                        From
+                      </Label>
+                      <Input
+                        type="time"
+                        value={callbackForm.call_time_from}
+                        onChange={(event) =>
+                          updateCallbackField(
+                            "call_time_from",
+                            event.target.value,
+                          )
+                        }
+                        className="h-9 text-xs"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label className="text-xs font-semibold text-slate-700">
+                        To
+                      </Label>
+                      <Input
+                        type="time"
+                        value={callbackForm.call_time_to}
+                        onChange={(event) =>
+                          updateCallbackField(
+                            "call_time_to",
+                            event.target.value,
+                          )
+                        }
+                        className="h-9 text-xs"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="mt-3 space-y-3">
+                  <div className="space-y-1.5">
+                    <Label className="text-xs font-semibold text-slate-700">
+                      Location/Venue Name
+                    </Label>
+                    <Input
+                      value={callbackForm.location}
+                      onChange={(event) =>
+                        updateCallbackField("location", event.target.value)
+                      }
+                      placeholder="Venue name"
+                      className="h-9 text-xs"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label className="text-xs font-semibold text-slate-700">
+                      Address Line
+                    </Label>
+                    <Input
+                      value={callbackForm.address}
+                      onChange={(event) =>
+                        updateCallbackField("address", event.target.value)
+                      }
+                      placeholder="Address"
+                      className="h-9 text-xs"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2">
+                    <div className="space-y-1.5">
+                      <Label className="text-xs font-semibold text-slate-700">
+                        State
+                      </Label>
+                      <Input
+                        value={callbackForm.state}
+                        onChange={(event) =>
+                          updateCallbackField("state", event.target.value)
+                        }
+                        placeholder="Kerala"
+                        className="h-9 text-xs"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label className="text-xs font-semibold text-slate-700">
+                        City
+                      </Label>
+                      <Input
+                        value={callbackForm.city}
+                        onChange={(event) =>
+                          updateCallbackField("city", event.target.value)
+                        }
+                        placeholder="e.g. Mumbai"
+                        className="h-9 text-xs"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label className="text-xs font-semibold text-slate-700">
+                        Pin Code
+                      </Label>
+                      <Input
+                        value={callbackForm.pincode}
+                        onChange={(event) =>
+                          updateCallbackField("pincode", event.target.value)
+                        }
+                        placeholder="e.g. 460061"
+                        className="h-9 text-xs"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label className="text-xs font-semibold text-slate-700">
+                      Google Map Link
+                    </Label>
+                    <Input
+                      value={callbackForm.google_map_link}
+                      onChange={(event) =>
+                        updateCallbackField(
+                          "google_map_link",
+                          event.target.value,
+                        )
+                      }
+                      placeholder="https://maps.google.com/..."
+                      className="h-9 text-xs"
+                    />
+                  </div>
+
+                  <div className="border-t border-slate-100 pt-3 space-y-1.5">
+                    <Label className="text-xs font-semibold text-slate-700">
+                      Subject
+                    </Label>
+                    <Input
+                      value={callbackForm.subject}
+                      onChange={(event) =>
+                        updateCallbackField("subject", event.target.value)
+                      }
+                      placeholder="Subject"
+                      className="h-9 text-xs"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <Label className="text-xs font-semibold text-slate-700">
+                        Message Note
+                      </Label>
+                      <span className="text-[10px] text-slate-400">
+                        Brief descriptive • Max 600 characters
+                      </span>
+                    </div>
+                    <textarea
+                      value={callbackForm.message}
+                      onChange={(event) =>
+                        updateCallbackField(
+                          "message",
+                          event.target.value.slice(0, 600),
+                        )
+                      }
+                      placeholder="Describe callback details, venue instruction, timing, and next steps..."
+                      className="min-h-[96px] w-full resize-none rounded-md border border-slate-200 bg-white px-3 py-2 text-xs shadow-sm outline-none placeholder:text-slate-400 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {callbackError && (
+                <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-600">
+                  {callbackError}
+                </div>
+              )}
+            </div>
+
+            <div className="flex items-center gap-3 border-t border-slate-100 bg-slate-50 px-4 py-3">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={closeCallbackScheduleDialog}
+                disabled={isSubmittingCallback}
+                className="h-9 w-[96px] border-red-200 text-xs font-semibold text-red-600 hover:bg-red-50 hover:text-red-700"
+              >
+                <X className="mr-2 h-3.5 w-3.5" />
+                Cancel
+              </Button>
+
+              <Button
+                type="button"
+                onClick={submitCallbackSchedule}
+                disabled={isSubmittingCallback}
+                className="h-9 flex-1 text-xs font-semibold"
+              >
+                <Send className="mr-2 h-3.5 w-3.5" />
+                {isSubmittingCallback
+                  ? "Sending..."
+                  : "Send Call Back Schedule"}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {shootingDialogApp && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/40 p-4"
+          onClick={closeShootingScheduleDialog}
+        >
+          <div
+            className="max-h-[92vh] w-full max-w-[440px] overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-2xl"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="flex items-center gap-3 border-b border-slate-100 px-4 py-3">
+              <div className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 text-slate-600">
+                <FileText className="h-4 w-4" />
+              </div>
+              <div>
+                <h3 className="text-sm font-bold uppercase tracking-wide text-slate-900">
+                  {shootingDialogMode === "shooting_details"
+                    ? "Send Shooting Day Details"
+                    : "Selected Confirmation Message"}
+                </h3>
+                <p className="text-[11px] text-slate-500">
+                  {shootingDialogMode === "shooting_details"
+                    ? "Share shooting schedule and location details"
+                    : "Send final selection confirmation"}{" "}
+                  for {shootingDialogApp.applicantName}
+                </p>
+              </div>
+            </div>
+
+            <div className="space-y-4 px-4 py-4">
+              {shootingDialogMode === "shooting_details" && (
+                <div className="space-y-3">
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1.5">
+                      <Label className="text-xs font-semibold text-slate-700">
+                        Total Shoot Days
+                      </Label>
+                      <Input
+                        disabled
+                        value={
+                          shootingForm.shooting_start_date &&
+                          shootingForm.shooting_end_date
+                            ? "Auto calculated"
+                            : ""
+                        }
+                        placeholder="e.g. 3 days"
+                        className="h-9 text-xs"
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2">
+                      <div className="space-y-1.5">
+                        <Label className="text-xs font-semibold text-slate-700">
+                          From
+                        </Label>
+                        <Input
+                          type="time"
+                          value={shootingForm.call_time_from}
+                          onChange={(event) =>
+                            updateShootingField(
+                              "call_time_from",
+                              event.target.value,
+                            )
+                          }
+                          className="h-9 text-xs"
+                        />
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label className="text-xs font-semibold text-slate-700">
+                          To
+                        </Label>
+                        <Input
+                          type="time"
+                          value={shootingForm.call_time_to}
+                          onChange={(event) =>
+                            updateShootingField(
+                              "call_time_to",
+                              event.target.value,
+                            )
+                          }
+                          className="h-9 text-xs"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <Label className="text-xs font-semibold text-slate-700">
+                        Shooting Start Date
+                      </Label>
+                      <Input
+                        type="date"
+                        value={shootingForm.shooting_start_date}
+                        onChange={(event) =>
+                          updateShootingField(
+                            "shooting_start_date",
+                            event.target.value,
+                          )
+                        }
+                        className="h-9 text-xs"
+                      />
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <Label className="text-xs font-semibold text-slate-700">
+                        Shooting End Date
+                      </Label>
+                      <Input
+                        type="date"
+                        value={shootingForm.shooting_end_date}
+                        onChange={(event) =>
+                          updateShootingField(
+                            "shooting_end_date",
+                            event.target.value,
+                          )
+                        }
+                        className="h-9 text-xs"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label className="text-xs font-semibold text-slate-700">
+                      Location/Venue Name
+                    </Label>
+                    <Input
+                      value={shootingForm.location}
+                      onChange={(event) =>
+                        updateShootingField("location", event.target.value)
+                      }
+                      placeholder="e.g. Hero intro set"
+                      className="h-9 text-xs"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label className="text-xs font-semibold text-slate-700">
+                      Address Line
+                    </Label>
+                    <Input
+                      value={shootingForm.address}
+                      onChange={(event) =>
+                        updateShootingField("address", event.target.value)
+                      }
+                      placeholder="e.g. 2nd Main, 4th Cross, old town Street"
+                      className="h-9 text-xs"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2">
+                    <div className="space-y-1.5">
+                      <Label className="text-xs font-semibold text-slate-700">
+                        State
+                      </Label>
+                      <Input
+                        value={shootingForm.state}
+                        onChange={(event) =>
+                          updateShootingField("state", event.target.value)
+                        }
+                        placeholder="Kerala"
+                        className="h-9 text-xs"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label className="text-xs font-semibold text-slate-700">
+                        City
+                      </Label>
+                      <Input
+                        value={shootingForm.city}
+                        onChange={(event) =>
+                          updateShootingField("city", event.target.value)
+                        }
+                        placeholder="e.g. Mumbai"
+                        className="h-9 text-xs"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label className="text-xs font-semibold text-slate-700">
+                        Pin Code
+                      </Label>
+                      <Input
+                        value={shootingForm.pincode}
+                        onChange={(event) =>
+                          updateShootingField("pincode", event.target.value)
+                        }
+                        placeholder="e.g. 460061"
+                        className="h-9 text-xs"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label className="text-xs font-semibold text-slate-700">
+                      Google Map Link
+                    </Label>
+                    <Input
+                      value={shootingForm.google_map_link}
+                      onChange={(event) =>
+                        updateShootingField(
+                          "google_map_link",
+                          event.target.value,
+                        )
+                      }
+                      placeholder="https://google.com/maps/..."
+                      className="h-9 text-xs"
+                    />
+                  </div>
+                </div>
+              )}
+
+              <div className="border-t border-slate-100 pt-3 space-y-3">
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-semibold text-slate-700">
+                    Subject
+                  </Label>
+                  <Input
+                    value={shootingForm.subject}
+                    onChange={(event) =>
+                      updateShootingField("subject", event.target.value)
+                    }
+                    placeholder={
+                      shootingDialogMode === "shooting_details"
+                        ? "Shooting days from Nov 20-26, 2026"
+                        : "Selection Confirmed - Congratulations!"
+                    }
+                    className="h-9 text-xs"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <Label className="text-xs font-semibold text-slate-700">
+                      Message Note
+                    </Label>
+                    <span className="text-[10px] text-slate-400">
+                      Brief descriptive • Max 600 characters
+                    </span>
+                  </div>
+                  <textarea
+                    value={shootingForm.message}
+                    onChange={(event) =>
+                      updateShootingField(
+                        "message",
+                        event.target.value.slice(0, 600),
+                      )
+                    }
+                    placeholder={
+                      shootingDialogMode === "shooting_details"
+                        ? "Share shooting day details, call sheet time, location, and instructions..."
+                        : "Write selected confirmation message..."
+                    }
+                    className="min-h-[96px] w-full resize-none rounded-md border border-slate-200 bg-white px-3 py-2 text-xs shadow-sm outline-none placeholder:text-slate-400 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                  />
+                </div>
+              </div>
+
+              {shootingError && (
+                <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-600">
+                  {shootingError}
+                </div>
+              )}
+            </div>
+
+            <div className="flex items-center gap-3 border-t border-slate-100 bg-slate-50 px-4 py-3">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={closeShootingScheduleDialog}
+                disabled={isSubmittingShooting}
+                className="h-9 w-[96px] border-red-200 text-xs font-semibold text-red-600 hover:bg-red-50 hover:text-red-700"
+              >
+                <X className="mr-2 h-3.5 w-3.5" />
+                Cancel
+              </Button>
+
+              <Button
+                type="button"
+                onClick={submitShootingSchedule}
+                disabled={isSubmittingShooting}
+                className="h-9 flex-1 text-xs font-semibold"
+              >
+                <Send className="mr-2 h-3.5 w-3.5" />
+                {isSubmittingShooting
+                  ? "Sending..."
+                  : shootingDialogMode === "shooting_details"
+                    ? "Send Shooting Details"
+                    : "Send Confirmation Message"}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {paymentDialogApp && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/40 p-4"
+          onClick={closePaymentNegotiationDialog}
+        >
+          <div
+            className="max-h-[92vh] w-full max-w-[440px] overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-2xl"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="flex items-center gap-3 border-b border-slate-100 px-4 py-3">
+              <div className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 text-slate-600">
+                <FileText className="h-4 w-4" />
+              </div>
+              <div>
+                <h3 className="text-sm font-bold uppercase tracking-wide text-slate-900">
+                  Payment Negotiation/Offer Terms
+                </h3>
+                <p className="text-[11px] text-slate-500">
+                  Redefine offer and payment terms for{" "}
+                  {paymentDialogApp.applicantName}
+                </p>
+              </div>
+            </div>
+
+            <div className="space-y-4 px-4 py-4">
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-semibold text-slate-700">
+                    Professional Fee
+                  </Label>
+                  <Input
+                    type="number"
+                    value={paymentForm.professional_fee}
+                    onChange={(event) =>
+                      updatePaymentField("professional_fee", event.target.value)
+                    }
+                    placeholder="e.g. 50,000"
+                    className="h-9 text-xs"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-semibold text-slate-700">
+                    Total Shoot Days
+                  </Label>
+                  <Input
+                    type="number"
+                    value={paymentForm.total_shoot_days}
+                    onChange={(event) =>
+                      updatePaymentField("total_shoot_days", event.target.value)
+                    }
+                    placeholder="e.g. 12"
+                    className="h-9 text-xs"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-semibold text-slate-700">
+                    Shooting Start Date
+                  </Label>
+                  <Input
+                    type="date"
+                    value={paymentForm.shooting_start_date}
+                    onChange={(event) =>
+                      updatePaymentField(
+                        "shooting_start_date",
+                        event.target.value,
+                      )
+                    }
+                    className="h-9 text-xs"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-semibold text-slate-700">
+                    Shooting End Date
+                  </Label>
+                  <Input
+                    type="date"
+                    value={paymentForm.shooting_end_date}
+                    onChange={(event) =>
+                      updatePaymentField(
+                        "shooting_end_date",
+                        event.target.value,
+                      )
+                    }
+                    className="h-9 text-xs"
+                  />
+                </div>
+              </div>
+
+              <div className="border-t border-slate-100 pt-3 space-y-3">
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-semibold text-slate-700">
+                    Subject
+                  </Label>
+                  <Input
+                    value={paymentForm.subject}
+                    onChange={(event) =>
+                      updatePaymentField("subject", event.target.value)
+                    }
+                    placeholder="Subject"
+                    className="h-9 text-xs"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <Label className="text-xs font-semibold text-slate-700">
+                      Message Note
+                    </Label>
+                    <span className="text-[10px] text-slate-400">
+                      Brief descriptive • Max 600 characters
+                    </span>
+                  </div>
+                  <textarea
+                    value={paymentForm.message}
+                    onChange={(event) =>
+                      updatePaymentField(
+                        "message",
+                        event.target.value.slice(0, 600),
+                      )
+                    }
+                    placeholder="Describe offer terms, shooting schedule, payment expectations, and confirmation details..."
+                    className="min-h-[92px] w-full resize-none rounded-md border border-slate-200 bg-white px-3 py-2 text-xs shadow-sm outline-none placeholder:text-slate-400 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                  />
+                </div>
+              </div>
+
+              <div className="rounded-lg border border-blue-200 bg-blue-50/40 p-3">
+                <div className="mb-3 flex items-center justify-between gap-3">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-blue-700">
+                    Payment Structure
+                  </div>
+                  <div className="flex rounded-md border border-blue-200 bg-white p-0.5">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updatePaymentField("payment_method", "full_payment")
+                      }
+                      className={cn(
+                        "rounded px-3 py-1 text-[10px] font-bold transition-colors",
+                        paymentForm.payment_method === "full_payment"
+                          ? "bg-blue-600 text-white shadow-sm"
+                          : "text-slate-500 hover:bg-slate-50",
+                      )}
+                    >
+                      Full Payment
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setPaymentForm((prev) => ({
+                          ...prev,
+                          payment_method: "installment",
+                          payment_due_date: "",
+                        }))
+                      }
+                      className={cn(
+                        "rounded px-3 py-1 text-[10px] font-bold transition-colors",
+                        paymentForm.payment_method === "installment"
+                          ? "bg-blue-600 text-white shadow-sm"
+                          : "text-slate-500 hover:bg-slate-50",
+                      )}
+                    >
+                      Installment
+                    </button>
+                  </div>
+                </div>
+
+                {paymentForm.payment_method === "full_payment" ? (
+                  <div className="space-y-3 rounded-md border border-blue-200 bg-white p-3">
+                    <div className="flex items-center gap-2 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-[11px] font-semibold text-emerald-700">
+                      <CheckCircle2 className="h-3.5 w-3.5" />
+                      100% of the professional fee is payable in a single
+                      transaction.
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="space-y-1.5">
+                        <Label className="text-[10px] font-bold uppercase text-slate-500">
+                          Full Amount (₹)
+                        </Label>
+                        <Input
+                          type="number"
+                          value={paymentForm.professional_fee}
+                          onChange={(event) =>
+                            updatePaymentField(
+                              "professional_fee",
+                              event.target.value,
+                            )
+                          }
+                          placeholder="Full fee amount"
+                          className="h-9 text-xs"
+                        />
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <Label className="text-[10px] font-bold uppercase text-slate-500">
+                          Payment Due Date
+                        </Label>
+                        <Input
+                          type="date"
+                          value={paymentForm.payment_due_date}
+                          onChange={(event) =>
+                            updatePaymentField(
+                              "payment_due_date",
+                              event.target.value,
+                            )
+                          }
+                          className="h-9 text-xs"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <Label className="text-[10px] font-bold uppercase text-slate-500">
+                        Payment Note
+                      </Label>
+                      <Input
+                        value={paymentForm.payment_note}
+                        onChange={(event) =>
+                          updatePaymentField("payment_note", event.target.value)
+                        }
+                        placeholder="NEFT / RTGS, payment terms, remarks..."
+                        className="h-9 text-xs"
+                      />
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-2 rounded-md border border-blue-200 bg-white p-3">
+                    <div className="grid grid-cols-[1fr_56px_82px_28px] gap-2 px-1 text-[9px] font-bold uppercase tracking-wider text-slate-500">
+                      <div>Milestone</div>
+                      <div>%</div>
+                      <div>Amount (₹)</div>
+                      <div />
+                    </div>
+
+                    {paymentForm.payment_structures.map((item, index) => (
+                      <div
+                        key={`payment-structure-${index}`}
+                        className="grid grid-cols-[1fr_56px_82px_28px] gap-2"
+                      >
+                        <Input
+                          value={item.milestone}
+                          onChange={(event) =>
+                            updatePaymentStructure(
+                              index,
+                              "milestone",
+                              event.target.value,
+                            )
+                          }
+                          placeholder="Milestone"
+                          className="h-8 text-xs"
+                        />
+                        <Input
+                          type="number"
+                          value={item.percentage}
+                          onChange={(event) =>
+                            updatePaymentStructure(
+                              index,
+                              "percentage",
+                              event.target.value,
+                            )
+                          }
+                          placeholder="25"
+                          className="h-8 text-xs"
+                        />
+                        <Input
+                          type="number"
+                          value={item.amount}
+                          onChange={(event) =>
+                            updatePaymentStructure(
+                              index,
+                              "amount",
+                              event.target.value,
+                            )
+                          }
+                          placeholder="₹ —"
+                          className="h-8 text-xs"
+                        />
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => removePaymentMilestone(index)}
+                          disabled={paymentForm.payment_structures.length <= 1}
+                          className="h-8 w-8 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
+                      </div>
+                    ))}
+
+                    <div className="flex items-center justify-between pt-1">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={addPaymentMilestone}
+                        className="h-7 px-2 text-[11px] font-semibold text-blue-600 hover:bg-blue-50"
+                      >
+                        <Plus className="mr-1.5 h-3.5 w-3.5" />
+                        Add Milestone
+                      </Button>
+
+                      <div
+                        className={cn(
+                          "flex items-center gap-1 text-[11px] font-bold",
+                          paymentPercentageTotal === 100
+                            ? "text-emerald-600"
+                            : "text-amber-600",
+                        )}
+                      >
+                        <IndianRupee className="h-3 w-3" />
+                        Total: {paymentPercentageTotal}%
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {paymentError && (
+                <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-600">
+                  {paymentError}
+                </div>
+              )}
+            </div>
+
+            <div className="flex items-center gap-3 border-t border-slate-100 bg-slate-50 px-4 py-3">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={closePaymentNegotiationDialog}
+                disabled={isSubmittingPayment}
+                className="h-9 w-[96px] border-red-200 text-xs font-semibold text-red-600 hover:bg-red-50 hover:text-red-700"
+              >
+                <X className="mr-2 h-3.5 w-3.5" />
+                Cancel
+              </Button>
+
+              <Button
+                type="button"
+                onClick={submitPaymentNegotiation}
+                disabled={isSubmittingPayment}
+                className="h-9 flex-1 text-xs font-semibold"
+              >
+                <Send className="mr-2 h-3.5 w-3.5" />
+                {isSubmittingPayment
+                  ? "Sending..."
+                  : "Send Offer/Payment Terms"}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <Card className={cn("border-black shadow", dropZoneClasses)}>
         <CardHeader
           className={cn(
-            "pb-4 pt-2 px-3 space-y-2 border-b border-black/5 bg-white/60 shadow-sm border-t-2",
+            "relative pb-4 pt-2 px-3 space-y-2 border-b border-black/5 bg-white/60 shadow-sm border-t-2",
             STAGE_ACCENTS[stageLabel] ?? "border-slate-300",
           )}
         >
@@ -377,18 +1891,19 @@ export function PipelineColumn({
                       </Label>
                       <Select
                         value={sortBy}
-                        onValueChange={(
-                          v: "date" | "rating" | "name" | "age",
-                        ) => setSortBy(v)}
+                        onValueChange={(v: "latest" | "name_asc" | "age_asc") =>
+                          setSortBy(v)
+                        }
                       >
                         <SelectTrigger className="h-7 text-xs bg-white border-slate-300 text-slate-700 font-medium">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="date">Latest First</SelectItem>
-                          <SelectItem value="rating">Highest Rating</SelectItem>
-                          <SelectItem value="name">Name (A-Z)</SelectItem>
-                          <SelectItem value="age">Age (Low to High)</SelectItem>
+                          <SelectItem value="latest">Latest First</SelectItem>
+                          <SelectItem value="name_asc">Name (A-Z)</SelectItem>
+                          <SelectItem value="age_asc">
+                            Age (Low to High)
+                          </SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
@@ -431,18 +1946,15 @@ export function PipelineColumn({
                       </Label>
                       <Select
                         value={quickFilter}
-                        onValueChange={(
-                          v: "all" | "rated" | "young" | "experienced",
-                        ) => setQuickFilter(v)}
+                        onValueChange={(v: "all" | "young" | "experienced") =>
+                          setQuickFilter(v)
+                        }
                       >
                         <SelectTrigger className="h-7 text-xs bg-white border-slate-300 text-slate-700 font-medium">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
                           <SelectItem value="all">All Applications</SelectItem>
-                          <SelectItem value="rated">
-                            High Rated (4+ ⭐)
-                          </SelectItem>
                           <SelectItem value="young">Age ≤ 25</SelectItem>
                           <SelectItem value="experienced">
                             Experienced
@@ -475,89 +1987,71 @@ export function PipelineColumn({
           </div>
 
           {selectedCards.length > 0 && (
-            <div className="bg-white border border-slate-200 text-slate-900 rounded-sm p-2 shadow-sm flex items-center gap-3 animate-in fade-in zoom-in-95 duration-200">
-              <div className="flex items-center gap-2 pl-1">
-                <span className="flex items-center justify-center w-5 h-5 rounded-sm bg-slate-800 text-[10px] font-bold text-white shadow-sm">
+            <div className="absolute left-4 top-full z-30 mt-2 flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-lg animate-in fade-in zoom-in-95 duration-200">
+              <div className="flex items-center gap-2">
+                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-slate-900 text-[11px] font-bold text-white">
                   {selectedCards.length}
                 </span>
-                <span className="text-xs font-medium text-slate-600">
+                <span className="text-xs font-semibold text-slate-700">
                   Selected
                 </span>
               </div>
-              <div className="h-4 w-px bg-slate-200 mx-1" />
-              <div className="flex items-center gap-1 flex-1 justify-end">
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="h-7 px-2.5 text-xs font-medium hover:bg-slate-100 text-slate-700"
-                    >
-                      <Send className="w-3.5 h-3.5 mr-2" />
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-52 p-1 bg-white" align="start">
-                    <div className="space-y-0.5">
-                      <div className="px-2 py-2 text-[10px] font-semibold text-slate-500 uppercase tracking-wider">
-                        Move to stage
-                      </div>
-                      {STATUS_OPTIONS.filter((o) => o.value !== stageValue).map(
-                        (o) => (
-                          <button
-                            key={o.value}
-                            onClick={() => bulkMoveSelected(o.value)}
-                            className="w-full text-left px-2.5 py-2 text-xs hover:bg-slate-100 rounded-sm text-slate-700 flex items-center gap-2.5 transition-colors"
-                          >
-                            <div
-                              className={cn(
-                                "w-2 h-2 rounded-sm",
-                                (
-                                  STAGE_ACCENTS[o.label] ?? "border-t-slate-400"
-                                ).replace("border-t-", "bg-"),
-                              )}
-                            />
-                            {o.label}
-                          </button>
-                        ),
-                      )}
+
+              <div className="h-5 w-px bg-slate-200" />
+
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="h-7 px-2 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                  >
+                    <Send className="mr-2 h-3.5 w-3.5" />
+                    Move
+                  </Button>
+                </PopoverTrigger>
+
+                <PopoverContent className="w-52 p-1 bg-white" align="start">
+                  <div className="space-y-0.5">
+                    <div className="px-2 py-2 text-[10px] font-semibold text-slate-500 uppercase tracking-wider">
+                      Move to stage
                     </div>
-                  </PopoverContent>
-                </Popover>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  className="h-7 w-8 p-0 hover:bg-slate-100 text-slate-500 hover:text-slate-900"
-                  title="Send Email"
-                >
-                  <Mail className="w-4 h-4" />
-                </Button>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  className="h-7 px-2.5 text-xs font-medium hover:bg-blue-50 text-blue-600"
-                  title="Generate Agreements"
-                  onClick={() => {
-                    if (selectedCards.length === 1)
-                      onInitiateAgreement?.(selectedCards[0]);
-                    else alert(`Generate ${selectedCards.length} agreements?`);
-                  }}
-                >
-                  <FileSignature className="w-3.5 h-3.5 mr-1.5" />
-                </Button>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={deselectAll}
-                  className="h-7 w-8 p-0 bg-red-50 hover:text-red-600 text-slate-400"
-                  title="Clear Selection"
-                >
-                  <X className="w-4 h-4" />
-                </Button>
-              </div>
+
+                    {STATUS_OPTIONS.filter((o) => o.value !== stageValue).map(
+                      (o) => (
+                        <button
+                          key={o.value}
+                          onClick={() => bulkMoveSelected(o.value)}
+                          className="flex w-full items-center gap-2.5 rounded-sm px-2.5 py-2 text-left text-xs text-slate-700 transition-colors hover:bg-slate-100"
+                        >
+                          <div
+                            className={cn(
+                              "h-2 w-2 rounded-sm",
+                              (
+                                STAGE_ACCENTS[o.label] ?? "border-t-slate-400"
+                              ).replace("border-t-", "bg-"),
+                            )}
+                          />
+                          {o.label}
+                        </button>
+                      ),
+                    )}
+                  </div>
+                </PopoverContent>
+              </Popover>
+
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={deselectAll}
+                className="h-7 w-7 p-0 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                title="Clear Selection"
+              >
+                <X className="h-4 w-4" />
+              </Button>
             </div>
           )}
-
-          {(searchTerm || quickFilter !== "all" || sortBy !== "date") && (
+          {(searchTerm || quickFilter !== "all" || sortBy !== "latest") && (
             <div className="flex flex-wrap gap-1">
               {searchTerm && (
                 <Badge
@@ -572,14 +2066,10 @@ export function PipelineColumn({
                   variant="outline"
                   className="text-[10px] px-1.5 py-0 h-5"
                 >
-                  {quickFilter === "rated"
-                    ? "4+ ⭐"
-                    : quickFilter === "young"
-                      ? "≤25 yrs"
-                      : "Experienced"}
+                  {quickFilter === "young" ? "≤25 yrs" : "Experienced"}
                 </Badge>
               )}
-              {sortBy !== "date" && (
+              {sortBy !== "latest" && (
                 <Badge
                   variant="outline"
                   className="text-[10px] px-1.5 py-0 h-5"
@@ -621,22 +2111,22 @@ export function PipelineColumn({
 
           <div
             className={cn(
-              isMaximized ? "h-[calc(100vh-450px)]" : "h-[calc(100vh-450px)]",
+              isMaximized ? "h-[calc(100vh-451px)]" : "h-[calc(100vh-487px)]",
             )}
           >
             {isMaximized ? (
               <div className="h-full overflow-y-auto">
                 <div className="pb-4">
-                  <div className="flex items-center gap-3 px-5 py-2 border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase tracking-wider sticky top-0 z-10 backdrop-blur-sm bg-slate-50/90">
-                    <div className="w-8 shrink-0" />
-                    <div className="w-[390px] shrink-0">Applicant</div>
-                    <div className="w-[180px] shrink-0">Experience</div>
-                    <div className="w-[180px] shrink-0">Location</div>
-                    <div className="w-[120px] shrink-0">Date</div>
-                    <div className="flex-1">Action</div>
+                  <div className="grid grid-cols-[32px_minmax(220px,1.4fr)_160px_minmax(200px,1fr)_120px_230px] items-center px-5 py-2 border-b border-slate-200 text-[10px] font-bold text-slate-500 uppercase tracking-wider sticky top-0 z-10 bg-slate-50">
+                    <div />
+                    <div>Applicant</div>
+                    <div>Experience</div>
+                    <div>Location</div>
+                    <div>Date</div>
+                    <div className="text-center">Action</div>
                   </div>
 
-                  <div className="bg-white divide-y divide-slate-100 border-b border-slate-100">
+                  <div className="bg-white border-b border-slate-100">
                     {searchFiltered.map((app) => (
                       <ListViewApplicationRow
                         key={app.id}
@@ -688,6 +2178,8 @@ export function PipelineColumn({
                         onToggleSelect={toggleCardSelection}
                         onInitiateAgreement={onInitiateAgreement}
                         getAgreementBadge={getAgreementBadge}
+                        currentStageValue={stageValue}
+                        onNotifyAction={handleNotifyAction}
                       />
                     ) : (
                       <CompactApplicationCard
@@ -699,6 +2191,8 @@ export function PipelineColumn({
                         onToggleSelect={toggleCardSelection}
                         onInitiateAgreement={onInitiateAgreement}
                         getAgreementBadge={getAgreementBadge}
+                        currentStageValue={stageValue}
+                        onNotifyAction={handleNotifyAction}
                       />
                     ),
                   )}

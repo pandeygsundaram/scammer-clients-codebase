@@ -119,19 +119,23 @@ function AuditionPipelineContent({
     handleMove(id, newStatus);
   };
 
-  const toggleColumnCollapse = (stageValue: string) => {
-    setCollapsedColumns((prev) => {
-      const next = new Set(prev);
-      if (next.has(stageValue)) next.delete(stageValue);
-      else next.add(stageValue);
-      return next;
-    });
-  };
+const toggleColumnCollapse = (stageValue: string) => {
+  setCollapsedColumns((prev) => {
+    const next = new Set(prev);
 
-  useEffect(() => {
-    const res = STATUS_OPTIONS[0].label;
-    toggleColumnCollapse(res);
-  }, []);
+    if (next.has(stageValue)) {
+      next.delete(stageValue);
+    } else {
+      next.add(stageValue);
+    }
+
+    return next;
+  });
+
+  setMaximizedStage((prev) => (prev === stageValue ? null : prev));
+};
+
+ 
 
   const getAgreementBadge = (status?: string) => {
     if (!status || status === "Not Initiated") return null;
@@ -143,7 +147,7 @@ function AuditionPipelineContent({
   };
 
   return (
-    <div className="space-y-6 h-screen relative w-full max-w-full overflow-x-hidden px-4">
+    <div className="flex flex-col gap-[16px] h-full  w-full max-w-full overflow-x-hidden ">
       <PipelineHeader
         selectedRole={selectedRole}
         setSelectedRole={setSelectedRole}
@@ -157,12 +161,9 @@ function AuditionPipelineContent({
       />
 
       <div
-        className={cn(
-          "overflow-x-scroll w-screen absolute top-60 pb-4",
-          maximizedStage ? "h-[calc(100vh-200px)]" : "",
-        )}
+        className={"pr-10 w-full  "}
       >
-        <div className="flex gap-3 overflow-x-auto pr-72">
+        <div className="flex gap-3 overflow-x-auto ">
           {STATUS_OPTIONS.map((opt) => {
             if (maximizedStage && maximizedStage !== opt.value) return null;
 

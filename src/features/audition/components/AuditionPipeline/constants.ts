@@ -1,15 +1,14 @@
 import type { ApplicationStatusValue } from "@/features/audition/lib/api/queries";
 
 export const STATUS_OPTIONS: { value: ApplicationStatusValue; label: string }[] = [
-  { value: "pending", label: "Pending" },
+  { value: "pending", label: "New Application " },
   { value: "shortlisted_1", label: "1st Shortlist" },
   { value: "shortlisted_2", label: "2nd Shortlist" },
-  { value: "audition_scheduled", label: "Audition Scheduled" },
-  { value: "negotiation_callback", label: "Negotiation & Callback" },
+  { value: "audition_scheduled", label: "Callback Schedule" },
+  { value: "negotiation_callback", label: "Negotiation & Offer" },
   { value: "selected", label: "Selected" },
-  { value: "contracted", label: "Contracted" },
   { value: "rejected", label: "Rejected" },
-  { value: "withdrawn", label: "Withdrawn" },
+
 ];
 
 /** Display labels in order (for stats and column headers) */
@@ -24,8 +23,8 @@ export const STAGE_COLORS: Record<string, string> = {
   Pending: "bg-slate-50/50 border-slate-300",
   "1st Shortlist": "bg-slate-50/50 border-slate-300",
   "2nd Shortlist": "bg-slate-50/50 border-slate-300",
-  "Audition Scheduled": "bg-slate-50/50 border-slate-300",
-  "Negotiation & Callback": "bg-slate-50/50 border-slate-300",
+  "Callback Schedule": "bg-slate-50/50 border-slate-300",
+  "Negotiation & Offer": "bg-slate-50/50 border-slate-300",
   Selected: "bg-slate-50/50 border-slate-300",
   Contracted: "bg-slate-50/50 border-slate-300",
   Rejected: "bg-slate-50/50 border-slate-300",
@@ -36,8 +35,8 @@ export const STAGE_ACCENTS: Record<string, string> = {
   Pending: "border-t-slate-500",
   "1st Shortlist": "border-t-fuchsia-500",
   "2nd Shortlist": "border-t-indigo-500",
-  "Audition Scheduled": "border-t-purple-500",
-  "Negotiation & Callback": "border-t-amber-500",
+  "Callback Schedule": "border-t-purple-500",
+  "Negotiation & Offer": "border-t-amber-500",
   Selected: "border-t-emerald-500",
   Contracted: "border-t-blue-500",
   Rejected: "border-t-rose-500",

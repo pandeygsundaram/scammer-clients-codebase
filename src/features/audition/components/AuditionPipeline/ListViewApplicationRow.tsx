@@ -11,9 +11,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
@@ -29,7 +33,11 @@ import {
 import { cn } from "@/lib/utils";
 import { STATUS_OPTIONS } from "./constants";
 import { APPLICATION_CARD_ITEM_TYPE } from "./ApplicationCard";
-import { mapRawToPipelineApplication } from "@/features/audition/lib/utils/audition";
+import {
+  formatApplicationDate,
+  getApplicationInitials,
+  normalizeApplication,
+} from "./types";
 
 export interface ListViewApplicationRowProps {
   subapplication: any;
@@ -46,13 +54,22 @@ export function ListViewApplicationRow({
   isSelected,
   onToggleSelect,
 }: ListViewApplicationRowProps) {
-  const application = mapRawToPipelineApplication(subapplication) || null;
+  const application = normalizeApplication(subapplication);
 
-  const [{ isDragging }, drag] = useDrag(() => ({
-    type: APPLICATION_CARD_ITEM_TYPE,
-    item: { id: application.id, status: application.status },
-    collect: (monitor) => ({ isDragging: monitor.isDragging() }),
-  }));
+  const [{ isDragging }, drag] = useDrag(
+    () => ({
+      type: APPLICATION_CARD_ITEM_TYPE,
+      item: { id: application.id, status: application.status },
+      collect: (monitor) => ({ isDragging: monitor.isDragging() }),
+    }),
+    [application.id, application.status],
+  );
+
+  const experienceValue =
+    typeof application.experience === "string" &&
+    /\d+/.test(application.experience)
+      ? application.experience.match(/\d+/)?.[0]
+      : application.totalExperience ?? application.experience ?? "—";
 
   return (
     <div
@@ -60,163 +77,158 @@ export function ListViewApplicationRow({
         drag(node);
       }}
       style={{ opacity: isDragging ? 0.5 : 1 }}
+      className={cn(
+        "grid grid-cols-[32px_minmax(220px,1.4fr)_160px_minmax(200px,1fr)_120px_230px] items-center px-5 py-3 bg-white border-b border-slate-100 transition-colors cursor-pointer hover:bg-slate-50",
+        isSelected && "bg-blue-50/50 hover:bg-blue-50 border-blue-100",
+      )}
+      onClick={() => onSelect(application)}
     >
-      <div
-        className={cn(
-          "flex items-center gap-16 justify-start px-5 py-3.5 bg-white hover:bg-slate-50/80 transition-all cursor-pointer group relative",
-          "border-b border-slate-100/80",
-          isSelected && "bg-blue-50/40 hover:bg-blue-50/60 border-blue-100",
-        )}
-        onClick={() => onSelect(application)}
-      >
+      <div>
         {onToggleSelect && (
           <Checkbox
             checked={isSelected}
             onCheckedChange={() => onToggleSelect(application.id)}
             onClick={(e) => e.stopPropagation()}
-            className="shrink-0"
+            className="h-4 w-4"
           />
         )}
+      </div>
 
-        <div className="flex items-center gap-3.5 shrink-0">
-          <Avatar className="w-10 h-10 border-2 border-slate-200 shadow-sm ring-1 ring-slate-100">
-            <AvatarImage src={application.applicantPhoto} />
-            <AvatarFallback className="bg-gradient-to-br from-slate-100 to-slate-50 text-slate-700 font-semibold text-sm">
-              {application.applicantName.charAt(0)}
-            </AvatarFallback>
-          </Avatar>
-          <div className="min-w-0">
-            <div className="font-semibold text-[13px] text-slate-900 truncate leading-tight mb-1">
-              {application.applicantName}
-            </div>
-            <div className="flex items-center gap-2 text-[11px] text-slate-500">
-              <span className="font-medium">
-                {application.ageMin && application.ageMax
-                  ? `${application.ageMin}-${application.ageMax} yrs`
-                  : "—"}
-              </span>
-              <span className="w-1 h-1 rounded-full bg-slate-300" />
-              <span className="capitalize">{application.gender}</span>
-            </div>
+      <div className="flex min-w-0 items-center gap-3">
+        <Avatar className="h-10 w-10 shrink-0 border border-slate-200 shadow-sm">
+          <AvatarImage src={application.applicantPhoto} />
+          <AvatarFallback className="bg-slate-100 text-xs font-semibold text-slate-700">
+            {getApplicationInitials(application.applicantName)}
+          </AvatarFallback>
+        </Avatar>
+
+        <div className="min-w-0">
+          <div className="truncate text-[13px] font-bold leading-tight text-slate-900">
+            {application.applicantName || "—"}
+          </div>
+
+          <div className="mt-1 flex items-center gap-2 text-[11px] text-slate-500">
+            <span>
+              {application.ageMin && application.ageMax
+                ? `${application.ageMin}-${application.ageMax} yrs`
+                : "—"}
+            </span>
+            <span className="h-1 w-1 rounded-full bg-slate-300" />
+            <span className="capitalize">{application.gender || "—"}</span>
           </div>
         </div>
+      </div>
 
-        <div className=" shrink-0 text-[13px] text-slate-600 flex items-center gap-2">
-          <Briefcase className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-          <span>
-            {typeof application.experience === "string" &&
-            /\d+/.test(application.experience)
-              ? `${application.experience.match(/\d+/)?.[0]}`
-              : String(application.experience ?? "—")}
-            {" yrs"}
-          </span>
-        </div>
+      <div className="flex items-center gap-2 text-[13px] text-slate-600">
+        <Briefcase className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+        <span>{experienceValue} yrs</span>
+      </div>
 
-        <div className=" shrink-0 text-[13px] text-slate-600 flex items-center gap-2.5">
-          <MapPin className="w-4 h-4 text-slate-400 shrink-0" />
-          <span className="truncate">{application.location || "—"}</span>
-        </div>
+      <div className="flex min-w-0 items-center gap-2 text-[13px] text-slate-600">
+        <MapPin className="h-4 w-4 shrink-0 text-slate-400" />
+        <span className="truncate">{application.location || "—"}</span>
+      </div>
 
-        <div className=" shrink-0 text-[12px] text-slate-500 flex items-center gap-2">
-          <Clock className="w-3.5 h-3.5 text-slate-400" />
-          <span>
-            {application.appliedDate
-              ? new Date(application.appliedDate).toLocaleDateString("en-US", {
-                  month: "short",
-                  day: "numeric",
-                })
-              : "—"}
-          </span>
-        </div>
+      <div className="flex items-center gap-2 text-[12px] text-slate-500">
+        <Clock className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+        <span>{formatApplicationDate(application.appliedDate)}</span>
+      </div>
 
-        <div className="flex-1 flex items-center gap-2">
-          <Select
-            value={application.status}
-            onValueChange={(value) => onMove(application.id, value)}
-          >
-            <SelectTrigger
-              className="h-8 w-[140px] text-xs bg-white border-slate-200 shadow-sm hover:bg-slate-50 hover:border-slate-300 transition-colors"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {STATUS_OPTIONS.map((o) => (
-                <SelectItem key={o.value} value={o.value} className="text-xs">
-                  {o.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+      <div
+        className="flex items-center justify-center gap-2"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <Select
+          value={application.status}
+          onValueChange={(value) => onMove(application.id, value)}
+        >
+          <SelectTrigger className="h-9 w-[120px] rounded-md border-slate-200 bg-white text-xs font-medium shadow-sm hover:border-slate-300 hover:bg-slate-50">
+            <SelectValue />
+          </SelectTrigger>
 
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-8 w-8 text-slate-400 hover:text-blue-600 hover:bg-blue-50 transition-colors"
-                onClick={(e) => e.stopPropagation()}
+          <SelectContent>
+            {STATUS_OPTIONS.map((option) => (
+              <SelectItem
+                key={option.value}
+                value={option.value}
+                className="text-xs"
               >
-                <MessageSquare className="w-4 h-4" />
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent
-              className="w-80 p-3"
-              align="end"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <h3 className="font-semibold text-sm">Send Message</h3>
-                  <Badge variant="outline" className="text-xs">
-                    {application.applicantName}
-                  </Badge>
-                </div>
-                <Separator />
-                <div className="space-y-2">
-                  <Label htmlFor="msg-subj-list" className="text-xs">
-                    Subject
-                  </Label>
-                  <Input
-                    id="msg-subj-list"
-                    placeholder="Message subject..."
-                    className="h-8 text-xs"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="msg-body-list" className="text-xs">
-                    Message
-                  </Label>
-                  <Textarea
-                    id="msg-body-list"
-                    placeholder="Type your message here..."
-                    className="min-h-[100px] text-xs resize-none"
-                  />
-                </div>
-                <div className="flex items-center gap-2 pt-2">
-                  <Button size="sm" className="flex-1 h-8 text-xs">
-                    <Send className="w-3 h-3 mr-1.5" /> Send Message
-                  </Button>
-                  <Button size="sm" variant="outline" className="h-8 text-xs">
-                    <Plus className="w-3 h-3" />
-                  </Button>
-                </div>
-              </div>
-            </PopoverContent>
-          </Popover>
+                {option.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
 
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-8 w-8 text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 transition-colors"
-            onClick={(e) => {
-              e.stopPropagation();
-              onSelect(application);
-            }}
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8 text-slate-400 hover:bg-blue-50 hover:text-blue-600"
+            >
+              <MessageSquare className="h-4 w-4" />
+            </Button>
+          </PopoverTrigger>
+
+          <PopoverContent
+            className="w-80 p-3"
+            align="end"
+            onClick={(e) => e.stopPropagation()}
           >
-            <Eye className="w-4 h-4" />
-          </Button>
-        </div>
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-semibold">Send Message</h3>
+                <Badge variant="outline" className="text-xs">
+                  {application.applicantName}
+                </Badge>
+              </div>
+
+              <Separator />
+
+              <div className="space-y-2">
+                <Label htmlFor={`msg-subject-${application.id}`} className="text-xs">
+                  Subject
+                </Label>
+                <Input
+                  id={`msg-subject-${application.id}`}
+                  placeholder="Message subject..."
+                  className="h-8 text-xs"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor={`msg-body-${application.id}`} className="text-xs">
+                  Message
+                </Label>
+                <Textarea
+                  id={`msg-body-${application.id}`}
+                  placeholder="Type your message here..."
+                  className="min-h-[100px] resize-none text-xs"
+                />
+              </div>
+
+              <div className="flex items-center gap-2 pt-2">
+                <Button size="sm" className="h-8 flex-1 text-xs">
+                  <Send className="mr-1.5 h-3 w-3" />
+                  Send Message
+                </Button>
+
+                <Button size="sm" variant="outline" className="h-8 text-xs">
+                  <Plus className="h-3 w-3" />
+                </Button>
+              </div>
+            </div>
+          </PopoverContent>
+        </Popover>
+
+        <Button
+          variant="ghost"
+          size="icon"
+          className="h-8 w-8 text-slate-400 hover:bg-emerald-50 hover:text-emerald-600"
+          onClick={() => onSelect(application)}
+        >
+          <Eye className="h-4 w-4" />
+        </Button>
       </div>
     </div>
   );

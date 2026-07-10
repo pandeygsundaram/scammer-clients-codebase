@@ -27,8 +27,8 @@ import {
   FileSignature,
 } from "lucide-react";
 import { STATUS_OPTIONS } from "./constants";
-import type { PipelineApplication } from "./types";
-import { mapRawToPipelineApplication } from "@/features/audition/lib/utils/audition";
+
+import { normalizeApplication, getApplicationInitials } from "./types";
 import Link from "next/link";
 
 export interface ApplicationDetailModalProps {
@@ -46,18 +46,15 @@ export function ApplicationDetailModal({
   onInitiateAgreement,
   getAgreementBadge,
 }: ApplicationDetailModalProps) {
-  let application;
-  if (!subapplication.applicantName)
-    application = mapRawToPipelineApplication(subapplication);
-  else application = subapplication;
+if (!subapplication) return null;
 
-  if (!application) return null;
+const application = normalizeApplication(subapplication);
 
   const statusLabel =
     STATUS_OPTIONS.find((o) => o.value === application.status)?.label ??
     application.status;
 
-  console.log("APPLI", application);
+;
   return (
     <div
       className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4"
@@ -76,11 +73,8 @@ export function ApplicationDetailModal({
                   src={application.applicantPhoto}
                 />
                 <AvatarFallback>
-                  {application.applicantName
-                    .split(" ")
-                    .map((n: any) => n[0])
-                    .join("")}
-                </AvatarFallback>
+  {getApplicationInitials(application.applicantName)}
+</AvatarFallback>
               </Avatar>
               <div>
                 <CardTitle>{application.applicantName}</CardTitle>

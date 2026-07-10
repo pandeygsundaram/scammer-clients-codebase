@@ -20,12 +20,12 @@ export function PipelineHeader({
   isLoadingRoles,
 }: PipelineHeaderProps) {
   return (
-    <div className="flex items-center justify-between bg-white p-4 rounded-xl shadow-sm border shrink-0">
-      <div>
-        <h2 className="text-2xl font-bold tracking-tight">
+    <div className="flex items-center justify-between bg-white py-3 px-6 rounded-[14px] shadow-sm border shrink-0">
+      <div className="flex flex-col gap-1">
+        <h2 className="text-[20px] font-bold leading-[24px] tracking-tight">
           Audition Pipeline
         </h2>
-        <p className="text-muted-foreground mt-1">
+        <p className=" mt-1 text-[14px] font-[400] text-[#717182] leading-[16px] tracking-tight">
           Drag and drop applications to move between stages
         </p>
       </div>
@@ -38,7 +38,7 @@ export function PipelineHeader({
           <SelectItem value="all">All Roles</SelectItem>
 
           {isLoadingRoles && (
-            <div className="px-2 py-1.5 text-sm text-muted-foreground text-center">
+            <div className="px-3 py-1 text-sm text-muted-foreground text-center">
               Loading roles...
             </div>
           )}
