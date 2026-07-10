@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { X, Plus, ChevronDown, Check, Square, Trash2 } from "lucide-react";
+import { X, Plus, ChevronDown, Check, Square, Trash2, Upload } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 import { PHASES, PHASE_CATEGORIES } from "./scheduleConstants"; // PHASE_CATEGORIES kept as fallback for empty phases
@@ -433,7 +433,7 @@ export default function CreateEventDialog({ open, onClose, onSave, initial, phas
               onClick={onClose}
               className="flex items-center justify-center w-9 h-9 rounded-full hover:bg-gray-100 transition flex-shrink-0 cursor-pointer"
             >
-              <X className="w-9 h-9 text-[#A9B4B9]" />
+              <X className="w-6 h-6 text-[#A9B4B9]" />
             </button>
           </div>
         </div>
@@ -813,7 +813,11 @@ export default function CreateEventDialog({ open, onClose, onSave, initial, phas
 
           <div>
             <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">File Attachments</label>
-            <label className="w-full border border-dashed border-gray-200 rounded-lg py-4 px-4 flex items-center justify-center hover:border-blue-300 transition cursor-pointer">
+            <label className="w-full border border-dashed border-gray-200 rounded-lg py-4 px-4 flex flex-col items-center justify-center gap-2 hover:border-blue-300 transition cursor-pointer">
+              <span className="flex items-center gap-2 text-sm font-medium text-gray-400">
+                <Upload className="w-4 h-4" />
+                Upload files
+              </span>
               <span
                 style={{
                   width: 363,

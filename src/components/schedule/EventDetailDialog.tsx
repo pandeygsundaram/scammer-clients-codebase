@@ -139,7 +139,7 @@ export default function EventDetailDialog({ event, onClose, onEdit, onDelete }: 
             className="flex items-center justify-center hover:bg-gray-100 transition flex-shrink-0"
             style={{ width: 36, height: 36, borderRadius: 4, border: "none", outline: "none", background: "transparent", cursor: "pointer", boxSizing: "border-box" }}
           >
-            <X style={{ width: 36, height: 36, color: "#717C82" }} />
+            <X style={{ width: 24, height: 24, color: "#717C82" }} />
           </button>
         </div>
 

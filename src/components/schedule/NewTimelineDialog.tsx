@@ -81,7 +81,7 @@ function NewTimelineForm({
         type="button"
         aria-label="Close"
       >
-        <X className="h-9 w-9" />
+        <X className="h-6 w-6" />
       </button>
 
       <div className="flex h-[32px] w-[476px] items-center gap-[14px]">
