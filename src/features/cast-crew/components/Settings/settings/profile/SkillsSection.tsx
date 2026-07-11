@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Plus, X, Briefcase, ChevronDown } from "lucide-react";
+import { Plus, X, Briefcase, ChevronDown, Pencil } from "lucide-react";
 import { TextField } from "@/features/cast-crew/custom-ui/TextField";
 import { SelectField } from "@/features/cast-crew/custom-ui/SelectField";
 import { TextareaField } from "@/features/cast-crew/custom-ui/TextareaField";
@@ -14,12 +14,9 @@ import type {
   EducationItem,
 } from "@/features/cast-crew/types/castProfile";
 import { CrewProfileFormData } from "@/features/cast-crew/types/crewProfile";
-import { SkillSection } from "./SpecialSkills";
 import { api } from "@/lib/api/client";
 import { cn } from "@/lib/utils";
 import toast from "react-hot-toast";
-
-type ActingSkillItem = { name: string; experience: string };
 
 interface SkillsSectionProps {
   formData: CastProfileFormData | CrewProfileFormData;
@@ -40,9 +37,9 @@ export const INSTITUTION_TYPE = [
 
 const EXPERIENCE_LEVEL_MAP = {
   entry_level: "Entry Level / Fresher",
-  "0_1_years": "0–1 Years",
-  "1_3_years": "1–3 Years",
-  "3_5_years": "3–5 Years",
+  "0_1_years": "0-1 Years",
+  "1_3_years": "1-3 Years",
+  "3_5_years": "3-5 Years",
   "5_10_years": "Professional (5-10 years)",
   "10_plus_years": "10+ Years (Senior)",
   expert_master_level: "Expert / Master Level",
@@ -68,6 +65,10 @@ export function SkillsSection({
   const [eduSchool, setEduSchool] = useState("");
   const [eduYear, setEduYear] = useState("");
   const [eduDegree, setEduDegree] = useState("");
+  // Index of the qualification currently being edited, or null when the
+  // form is in "add" mode. Drives the form heading / button label and makes
+  // addEducation update the existing entry in place instead of appending.
+  const [editingIndex, setEditingIndex] = useState<number | null>(null);
 
   const experiences = formData.experience ?? {
     id: "",
@@ -76,8 +77,6 @@ export function SkillsSection({
     acting_level: [],
     key_skills: null,
   };
-
-  const actingLevel: ActingSkillItem[] = experiences?.acting_level ?? [];
 
   const handleExperienceChange = (field: string, value: string | number) => {
     onFormDataChange({
@@ -95,24 +94,57 @@ export function SkillsSection({
     onFormDataChange({ [field]: value } as any);
   };
 
-  const addEducation = () => {
-    if (!eduSchool || !eduDegree) return;
-
-    const newEducation: EducationItem = {
-      institute_type: educationType,
-      college: eduSchool,
-      year: eduYear,
-      qualification: eduDegree,
-    };
-
-    onFormDataChange({
-      qualification: [...formData.qualification, newEducation],
-    });
-
+  // Reset the Add/Edit form back to its empty "add" state.
+  const resetEducationForm = () => {
     setEduSchool("");
     setEduYear("");
     setEduDegree("");
     setEducationType("film_institute");
+    setEditingIndex(null);
+  };
+
+  // Load an existing qualification into the form for editing.
+  const startEditEducation = (index: number) => {
+    const edu = formData.qualification[index];
+    if (!edu) return;
+    setEducationType(edu.institute_type || "film_institute");
+    setEduSchool(edu.college || "");
+    setEduYear(edu.year || "");
+    setEduDegree(edu.qualification || "");
+    setEditingIndex(index);
+  };
+
+  const addEducation = () => {
+    if (!eduSchool || !eduDegree) return;
+
+    if (editingIndex !== null) {
+      // Update in place, preserving the entry's server `id` so the profile
+      // Save patches the existing record instead of creating a duplicate.
+      const updated = formData.qualification.map((edu, i) =>
+        i === editingIndex
+          ? {
+              ...edu,
+              institute_type: educationType,
+              college: eduSchool,
+              year: eduYear,
+              qualification: eduDegree,
+            }
+          : edu,
+      );
+      onFormDataChange({ qualification: updated });
+    } else {
+      const newEducation: EducationItem = {
+        institute_type: educationType,
+        college: eduSchool,
+        year: eduYear,
+        qualification: eduDegree,
+      };
+      onFormDataChange({
+        qualification: [...formData.qualification, newEducation],
+      });
+    }
+
+    resetEducationForm();
   };
 
   const removeEducation = async (index: number) => {
@@ -125,6 +157,9 @@ export function SkillsSection({
       onFormDataChange({
         qualification: formData.qualification.filter((_, i) => i !== index),
       });
+      // Deleting shifts indices - bail out of any in-progress edit so we
+      // don't accidentally overwrite the wrong entry on the next update.
+      if (editingIndex !== null) resetEducationForm();
     } catch (error) {
       console.error("Failed to delete education:", error);
       toast.error("Failed to delete education");
@@ -137,7 +172,7 @@ export function SkillsSection({
 
   // Completion semantics differ by user type:
   // - cast: years of experience > 0 (matches the `*` on the design's
-  //   Years field — which is rendered here for cast).
+  //   Years field - which is rendered here for cast).
   // - crew: the Years / Experience Level fields moved to
   //   CrewProfessionalExperienceSection, so this section only holds
   //   Education / Workshops / Certifications. Complete = at least one
@@ -164,35 +199,9 @@ export function SkillsSection({
   // Education cards were removed in favour of reusing this one).
   const sectionTitle = "Professional Experience & Training";
 
-  // Skill-picker suggestions differ by user type: cast → acting
-  // techniques; crew → technical / cinematography skills.
-  const skillSuggestions =
-    userType === "crew"
-      ? [
-          "Multi-cam Setup",
-          "Low Light Cinematography",
-          "Green Screen",
-          "Drone Operator",
-          "Gimbal Work",
-          "Steadicam",
-          "Underwater Filming",
-          "High Speed",
-          "360 Video",
-          "Virtual Production",
-          "Color Grading",
-        ]
-      : [
-          "Improvisation",
-          "Mimicry",
-          "Action Sequences",
-          "Comedy Timing",
-          "Emotional Recall",
-          "Cold Reading",
-        ];
-
   return (
     <Card className="border-zinc-200 rounded-2xl shadow-sm overflow-hidden bg-white">
-      {/* Header — collapsible toggle */}
+      {/* Header - collapsible toggle */}
       <button
         type="button"
         onClick={() => setIsOpen((v) => !v)}
@@ -217,7 +226,7 @@ export function SkillsSection({
         <>
           <Separator className="bg-zinc-100" />
           <div className="px-6 py-6 space-y-7">
-            {/* Row 1 — Years of experience + experience level. Shown for
+            {/* Row 1 - Years of experience + experience level. Shown for
                 both cast and crew (the crew-specific Professional
                 Experience card was removed; this section now owns the
                 `experience.*` keys for both). */}
@@ -246,42 +255,9 @@ export function SkillsSection({
               />
             </div>
 
-            {/* Skills chip selector — suggestions vary by user type
-                (cast → acting techniques, crew → technical / camera). */}
-            <SkillSection
-              title={
-                userType === "crew"
-                  ? "Key Skills & Competencies"
-                  : "Acting Techniques & Skills"
-              }
-              placeholder="e.g., Meisner Technique, Improvisation, Cold Reading..."
-              suggestions={skillSuggestions}
-              hideLevel
-              items={actingLevel}
-              onAddItem={(item) => {
-                const exists = actingLevel.some(
-                  (s) => s.name.toLowerCase() === item.name.toLowerCase(),
-                );
-                if (exists) return;
-                onFormDataChange({
-                  experience: {
-                    ...experiences,
-                    acting_level: [
-                      ...actingLevel,
-                      { name: item.name, experience: item.experience },
-                    ],
-                  },
-                });
-              }}
-              onRemoveItem={(name) => {
-                onFormDataChange({
-                  experience: {
-                    ...experiences,
-                    acting_level: actingLevel.filter((s) => s.name !== name),
-                  },
-                });
-              }}
-            />
+            {/* "Key Skills & Competencies" for crew moved to the new
+                "Special Technical Skills & Talents" card (still bound to
+                experience.acting_level). Cast never rendered it here. */}
 
             {/* Already-added education list */}
             {formData.qualification.length > 0 && (
@@ -293,7 +269,12 @@ export function SkillsSection({
                   {formData.qualification.map((edu, idx) => (
                     <div
                       key={idx}
-                      className="flex items-start justify-between gap-4 p-5 bg-white border border-zinc-200 rounded-2xl shadow-sm hover:border-zinc-300 transition-colors"
+                      className={cn(
+                        "flex items-start justify-between gap-4 p-5 bg-white border rounded-2xl shadow-sm transition-colors",
+                        editingIndex === idx
+                          ? "border-[#007FFF] ring-2 ring-[#007FFF]/10"
+                          : "border-zinc-200 hover:border-zinc-300",
+                      )}
                     >
                       <div className="min-w-0 space-y-1.5">
                         <p className="text-lg font-bold text-zinc-900">
@@ -315,23 +296,45 @@ export function SkillsSection({
                             edu.institute_type?.replace(/_/g, " ")}
                         </span>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => removeEducation(idx)}
-                        className="shrink-0 text-zinc-300 hover:text-red-500 hover:bg-red-50 p-1.5 rounded-full transition-all"
-                      >
-                        <X className="w-4 h-4" />
-                      </button>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => startEditEducation(idx)}
+                          aria-label="Edit qualification"
+                          className="text-zinc-300 hover:text-[#007FFF] hover:bg-blue-50 p-1.5 rounded-full transition-all"
+                        >
+                          <Pencil className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => removeEducation(idx)}
+                          aria-label="Remove qualification"
+                          className="text-zinc-300 hover:text-red-500 hover:bg-red-50 p-1.5 rounded-full transition-all"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      </div>
                     </div>
                   ))}
                 </div>
               </div>
             )}
 
-            {/* Add Education / Qualification — dashed sub-card */}
-            <div className="rounded-2xl border border-dashed border-zinc-200 bg-zinc-50/60 p-5">
+            {/* Add / Edit Education / Qualification - dashed sub-card. Turns
+                into an edit form (blue border + "Update" button) when a card's
+                Edit action is triggered. */}
+            <div
+              className={cn(
+                "rounded-2xl border border-dashed bg-zinc-50/60 p-5",
+                editingIndex !== null
+                  ? "border-[#007FFF]"
+                  : "border-zinc-200",
+              )}
+            >
               <h4 className="text-sm font-bold text-zinc-900 mb-4">
-                Add Education / Qualification
+                {editingIndex !== null
+                  ? "Edit Education / Qualification"
+                  : "Add Education / Qualification"}
               </h4>
 
               <div className="space-y-4">
@@ -374,15 +377,36 @@ export function SkillsSection({
                   />
                 </div>
 
-                <Button
-                  type="button"
-                  onClick={addEducation}
-                  disabled={!eduSchool || !eduDegree}
-                  className="w-full h-11 bg-[#007FFF] hover:bg-[#0066CC] disabled:bg-zinc-100 disabled:text-zinc-400 disabled:cursor-not-allowed text-white font-semibold rounded-xl flex items-center justify-center gap-1.5 shadow-sm transition-all"
-                >
-                  <Plus className="w-4 h-4" />
-                  <span>Add Education</span>
-                </Button>
+                <div className="flex gap-3">
+                  {editingIndex !== null && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={resetEducationForm}
+                      className="h-11 px-5 border-zinc-200 text-zinc-600 font-semibold rounded-xl"
+                    >
+                      Cancel
+                    </Button>
+                  )}
+                  <Button
+                    type="button"
+                    onClick={addEducation}
+                    disabled={!eduSchool || !eduDegree}
+                    className="flex-1 h-11 bg-[#007FFF] hover:bg-[#0066CC] disabled:bg-zinc-100 disabled:text-zinc-400 disabled:cursor-not-allowed text-white font-semibold rounded-xl flex items-center justify-center gap-1.5 shadow-sm transition-all"
+                  >
+                    {editingIndex !== null ? (
+                      <>
+                        <Pencil className="w-4 h-4" />
+                        <span>Update Education</span>
+                      </>
+                    ) : (
+                      <>
+                        <Plus className="w-4 h-4" />
+                        <span>Add Education</span>
+                      </>
+                    )}
+                  </Button>
+                </div>
               </div>
             </div>
 

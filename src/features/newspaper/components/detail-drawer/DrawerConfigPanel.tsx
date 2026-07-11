@@ -80,6 +80,8 @@ export function DrawerConfigPanel({
   onToggleBookingDate,
   getDayPrice,
   onAddToCart,
+  budgetLists,
+  onAddToBudget,
   onRequestQuote,
 
   mediaType = "newsagency",
@@ -110,6 +112,8 @@ export function DrawerConfigPanel({
   onToggleBookingDate: (date: Date) => void;
   getDayPrice: (dayName: string) => { price: number; multiplier: number };
   onAddToCart: () => void;
+  budgetLists: { id: string; name: string }[];
+  onAddToBudget: (budgetId: string) => void;
   onRequestQuote: () => void;
   mediaType: MediaType;
 
@@ -239,6 +243,8 @@ export function DrawerConfigPanel({
               totalWithGst={priceSummary.totalWithGst}
               isBookDisabled={isBookDisabled}
               onAddToCart={onAddToCart}
+              budgetLists={budgetLists}
+              onAddToBudget={onAddToBudget}
               onRequestQuote={onRequestQuote}
             />
           </>
@@ -1143,11 +1149,15 @@ function ActionBar({
   totalWithGst,
   isBookDisabled,
   onAddToCart,
+  budgetLists,
+  onAddToBudget,
   onRequestQuote,
 }: {
   totalWithGst: number;
   isBookDisabled: boolean;
   onAddToCart: () => void;
+  budgetLists: { id: string; name: string }[];
+  onAddToBudget: (budgetId: string) => void;
   onRequestQuote: () => void;
 }) {
   return (
@@ -1164,16 +1174,22 @@ function ActionBar({
               <span className="text-sm font-medium">Add to Budget List</span>
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="w-56">
-            <DropdownMenuItem onClick={onAddToCart} className="cursor-pointer">
-              Budget List 1
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={onAddToCart} className="cursor-pointer">
-              Budget List 2
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={onAddToCart} className="cursor-pointer">
-              Budget List 3
-            </DropdownMenuItem>
+          <DropdownMenuContent align="start" className="max-h-64 w-56 overflow-y-auto">
+            {budgetLists.length === 0 ? (
+              <DropdownMenuItem disabled className="cursor-default">
+                No budget lists yet
+              </DropdownMenuItem>
+            ) : (
+              budgetLists.map((list) => (
+                <DropdownMenuItem
+                  key={list.id}
+                  onClick={() => onAddToBudget(list.id)}
+                  className="cursor-pointer"
+                >
+                  {list.name}
+                </DropdownMenuItem>
+              ))
+            )}
           </DropdownMenuContent>
         </DropdownMenu>
 

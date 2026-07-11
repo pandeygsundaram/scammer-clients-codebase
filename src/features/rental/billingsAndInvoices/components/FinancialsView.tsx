@@ -1,23 +1,21 @@
-import React, { useState, useMemo } from "react";
+"use client";
+
+import React, { useMemo, useState } from "react";
 import {
   Search,
   IndianRupee,
-  Filter,
   Download,
-  CreditCard,
   Plus,
-  ChevronLeft,
-  ChevronRight,
-  X,
   FileText,
   AlertTriangle,
+  AlertCircle,
   HandCoins,
-  CalendarDays,
+  ArrowUpDown,
+  ChevronDown,
+  Loader2,
 } from "lucide-react";
-import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Separator } from "@/components/ui/separator";
 import {
   Select,
   SelectContent,
@@ -25,24 +23,34 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationNext,
+  PaginationPrevious,
+} from "@/components/ui/pagination";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
-// import { NewInvoiceDialog } from "./NewInvoiceDialog";
-// import type { InvoicePrefillFromBooking } from "./NewInvoiceDialog";
-import { Invoice, InvoiceStatus } from "../types";
-import {
-  formatFullCurrency,
-  generateInvoices,
-  generatePayments,
-} from "../utils";
+import { Invoice } from "../types";
+import { invoiceStatusConfig } from "../config";
 import { useCrossViewStore } from "@/store/useCrossView";
 import { KpiCard } from "../../ordersAndBookings/components/KpiCard";
-import { invoiceStatusConfig } from "../config";
 import { InvoiceRow } from "./InvoiceRow";
 import { ViewDetailInvoiceModal } from "./ViewInvoiceDetailModal";
-
-const allInvoices = generateInvoices();
-const allPayments = generatePayments();
+import type { InvoiceRole } from "../api/types";
+import {
+  useInvoices,
+  useInvoiceStats,
+  useMarkInstalmentPaid,
+  useRecordPayment,
+} from "../api/hooks";
 
 const formatCurrency = (n: number) => {
   if (n >= 100000) return `₹${(n / 100000).toFixed(1)}L`;
@@ -50,255 +58,107 @@ const formatCurrency = (n: number) => {
   return `₹${n.toLocaleString("en-IN")}`;
 };
 
-export function FinancialsView() {
+type SortKey = "date_desc" | "date_asc" | "amount_desc" | "amount_asc";
+
+const SORT_LABEL: Record<SortKey, string> = {
+  date_desc: "Date (Newest)",
+  date_asc: "Date (Oldest)",
+  amount_desc: "Amount (High to Low)",
+  amount_asc: "Amount (Low to High)",
+};
+
+const STATUS_CHIPS = [
+  "All",
+  "Pending",
+  "Paid",
+  "Partial",
+  "Overdue",
+  "Cancelled",
+] as const;
+
+const HEAD =
+  "px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500";
+
+export function FinancialsView({
+  role = "issuer",
+}: {
+  role?: InvoiceRole;
+}) {
   const crossView = useCrossViewStore();
-  const [activeTab, setActiveTab] = useState<string>(() => {
-    try {
-      return sessionStorage.getItem("financials_tab") || "invoices";
-    } catch {
-      return "invoices";
-    }
-  });
+
+  const { data: invoices = [], isLoading, isError } = useInvoices(role);
+  const { data: stats } = useInvoiceStats(role);
+  const recordPayment = useRecordPayment(role);
+  const markInstalment = useMarkInstalmentPaid(role);
+
   const [searchQuery, setSearchQuery] = useState("");
   const [invoiceFilter, setInvoiceFilter] = useState("All");
   const [methodFilter, setMethodFilter] = useState("All");
   const [dateFilter, setDateFilter] = useState("All");
+  const [sortBy, setSortBy] = useState<SortKey>("date_desc");
   const [invoicePage, setInvoicePage] = useState(1);
   const [expandedInvoice, setExpandedInvoice] = useState<string | null>(null);
-  const [invoices, setInvoices] = useState<Invoice[]>(allInvoices);
   const [viewingInvoice, setViewingInvoice] = useState<Invoice | null>(null);
-  const [newInvoiceOpen, setNewInvoiceOpen] = useState(false);
-  const [invoicePrefill, setInvoicePrefill] = useState<any | null>(null);
+  const [detailTab, setDetailTab] = useState<"details" | "dispute">("details");
   const pageSize = 8;
 
-  // ── Handle pending prefill from Orders view ──��───────────
+  // Keep the open detail modal in sync with fresh query data.
   React.useEffect(() => {
-    if (crossView.pendingInvoicePrefill) {
-      setInvoicePrefill(crossView.pendingInvoicePrefill);
-      setActiveTab("invoices");
-      setNewInvoiceOpen(true);
-      crossView.clearPrefill();
-    }
-  }, [crossView.pendingInvoicePrefill]);
+    if (!viewingInvoice) return;
+    const fresh = invoices.find((i) => i.id === viewingInvoice.id);
+    if (fresh && fresh !== viewingInvoice) setViewingInvoice(fresh);
+  }, [invoices]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Persist tab
-  React.useEffect(() => {
-    try {
-      sessionStorage.setItem("financials_tab", activeTab);
-    } catch {}
-  }, [activeTab]);
-
-  // ── Auto-invoice for Online payment bookings ────────────
-  React.useEffect(() => {
-    if (!crossView.pendingAutoInvoice) return;
-    const req = crossView.pendingAutoInvoice;
-    crossView.clearAutoInvoice();
-
-    // Don't duplicate — if this booking already has an invoice, skip
-    if (crossView.bookingInvoiceLinks[req.bookingId]) return;
-
-    const count = invoices.length + 1;
-    const invoiceNo = `INV-2026${String(count).padStart(4, "0")}`;
-    const today = new Date().toISOString().split("T")[0];
-    const dueDate = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
-      .toISOString()
-      .split("T")[0];
-    const taxAmount = Math.round(req.amount * 0.18);
-
-    const autoInvoice: Invoice = {
-      id: `inv-auto-${Date.now()}`,
-      invoiceNo,
-      clientName: req.clientName,
-      clientCompany: req.clientCompany,
-      clientEmail: req.clientEmail,
-      clientPhone: req.clientPhone,
-      clientGstin: "",
-      clientAddress: "",
-      projectName: req.projectName,
-      issueDate: today,
-      dueDate,
-      amount: req.amount + taxAmount,
-      paidAmount: 0,
-      taxAmount,
-      status: "Pending",
-      items: [
-        {
-          description: `${req.inventoryName} — ${req.inventoryType} Booking (${req.duration})`,
-          qty: 1,
-          rate: req.amount,
-          total: req.amount,
-        },
-      ],
-      notes: `Auto-generated from booking ${req.bookingId}. Online payment pending.`,
-      paymentMode: "full",
-      linkedBookingId: req.bookingId,
-    };
-
-    setInvoices((prev) => [autoInvoice, ...prev]);
-    crossView.addBookingInvoiceLink(req.bookingId, invoiceNo);
-
-    toast.success(`Invoice ${invoiceNo} auto-generated`, {
-      description: `Linked to booking ${req.bookingId} • ₹${(req.amount + taxAmount).toLocaleString("en-IN")} (incl. 18% GST) • Payment link ready to send`,
-      duration: 6000,
-    });
-  }, [crossView.pendingAutoInvoice]);
-
-  // ── Invoice Action Handlers ────────���────────────────────
-
-  const handleNewInvoiceCreated = (newInvoice: Invoice) => {
-    setInvoices((prev) => [newInvoice, ...prev]);
-    setActiveTab("invoices");
-    setInvoiceFilter("All");
-    setMethodFilter("All");
-    setDateFilter("All");
-    setSearchQuery("");
-    setInvoicePage(1);
-    setExpandedInvoice(newInvoice.id);
-    // Register booking ↔ invoice link
-    if (newInvoice.linkedBookingId) {
-      crossView.addBookingInvoiceLink(
-        newInvoice.linkedBookingId,
-        newInvoice.invoiceNo,
-      );
-    }
-    setInvoicePrefill(null);
-  };
+  // -- Actions (server-backed) ------------------------------
 
   const handleViewInvoice = (invoice: Invoice) => {
+    setDetailTab("details");
     setViewingInvoice(invoice);
   };
 
-  const handleDuplicate = (invoice: Invoice) => {
-    const newId = `inv-dup-${Date.now()}`;
-    const count = invoices.length + 1;
-    const newInvoice: Invoice = {
-      ...invoice,
-      id: newId,
-      invoiceNo: `INV-2026${String(count).padStart(4, "0")}`,
-      status: "Draft",
-      paidAmount: 0,
-      issueDate: new Date().toISOString().split("T")[0],
-      dueDate: new Date(Date.now() + 15 * 24 * 60 * 60 * 1000)
-        .toISOString()
-        .split("T")[0],
-    };
-    setInvoices((prev) => [newInvoice, ...prev]);
-    toast.success(`Invoice duplicated as ${newInvoice.invoiceNo}`, {
-      description: "New draft invoice created at the top of the list.",
-    });
-    setInvoicePage(1);
+  // Recipient action - open the detail modal directly on the dispute tab.
+  const handleRaiseDispute = (invoice: Invoice) => {
+    setDetailTab("dispute");
+    setViewingInvoice(invoice);
   };
 
+  // Mark a single instalment paid (server is mark-only; no un-mark).
   const handleToggleInstalmentPaid = (
     invoiceId: string,
     instalmentIndex: number,
   ) => {
-    setInvoices((prev) =>
-      prev.map((inv) => {
-        if (inv.id !== invoiceId || !inv.instalments) return inv;
-        const updatedInstalments = inv.instalments.map((inst, idx) =>
-          idx === instalmentIndex
-            ? {
-                ...inst,
-                status: (inst.status === "Paid" ? "Unpaid" : "Paid") as
-                  | "Paid"
-                  | "Unpaid",
-              }
-            : inst,
-        );
-        const paidCount = updatedInstalments.filter(
-          (inst) => inst.status === "Paid",
-        ).length;
-        const totalCount = updatedInstalments.length;
-        const paidAmount = updatedInstalments
-          .filter((inst) => inst.status === "Paid")
-          .reduce((sum, inst) => sum + inst.amount, 0);
-
-        let newStatus: InvoiceStatus = inv.status;
-        if (paidCount === totalCount) {
-          newStatus = "Paid";
-        } else if (paidCount > 0) {
-          newStatus = "Partial";
-        } else {
-          // Check if overdue
-          const now = new Date();
-          const due = new Date(inv.dueDate);
-          newStatus = now > due ? "Overdue" : "Pending";
-        }
-
-        return {
-          ...inv,
-          instalments: updatedInstalments,
-          paidAmount,
-          status: newStatus,
-        };
-      }),
-    );
-    // Also update viewing invoice if it's the same one
-    setViewingInvoice((prev) => {
-      if (!prev || prev.id !== invoiceId || !prev.instalments) return prev;
-      const updatedInstalments = prev.instalments.map((inst, idx) =>
-        idx === instalmentIndex
-          ? {
-              ...inst,
-              status: (inst.status === "Paid" ? "Unpaid" : "Paid") as
-                | "Paid"
-                | "Unpaid",
-            }
-          : inst,
-      );
-      const paidCount = updatedInstalments.filter(
-        (inst) => inst.status === "Paid",
-      ).length;
-      const totalCount = updatedInstalments.length;
-      const paidAmount = updatedInstalments
-        .filter((inst) => inst.status === "Paid")
-        .reduce((sum, inst) => sum + inst.amount, 0);
-
-      let newStatus: InvoiceStatus = prev.status;
-      if (paidCount === totalCount) {
-        newStatus = "Paid";
-      } else if (paidCount > 0) {
-        newStatus = "Partial";
-      } else {
-        const now = new Date();
-        const due = new Date(prev.dueDate);
-        newStatus = now > due ? "Overdue" : "Pending";
-      }
-
-      return {
-        ...prev,
-        instalments: updatedInstalments,
-        paidAmount,
-        status: newStatus,
-      };
-    });
+    const inv = invoices.find((i) => i.id === invoiceId);
+    const inst = inv?.instalments?.[instalmentIndex];
+    if (!inst) return;
+    if (inst.status === "Paid") {
+      toast.info("This instalment is already marked paid");
+      return;
+    }
+    if (!inst.id) {
+      toast.error("Missing instalment reference");
+      return;
+    }
+    markInstalment.mutate(inst.id);
   };
 
+  // Record a payment for the remaining balance.
   const handleMarkAsPaid = (invoice: Invoice) => {
-    setInvoices((prev) =>
-      prev.map((inv) =>
-        inv.id === invoice.id
-          ? {
-              ...inv,
-              status: "Paid" as InvoiceStatus,
-              paidAmount: inv.amount,
-              instalments: inv.instalments?.map((inst) => ({
-                ...inst,
-                status: "Paid" as const,
-              })),
-            }
-          : inv,
-      ),
-    );
-    toast.success(`${invoice.invoiceNo} marked as Paid`, {
-      description: `Payment of ${formatFullCurrency(invoice.amount)} recorded for ${invoice.clientName}.`,
+    const balance = invoice.amount - invoice.paidAmount;
+    if (balance <= 0) {
+      toast.info("Invoice is already fully paid");
+      return;
+    }
+    recordPayment.mutate({
+      id: invoice.id,
+      body: { amount: balance, method: invoice.payMethod ?? undefined },
     });
   };
 
-  // ── Filtered Data ────────────────────────────────────────
+  // -- Filtered Data ----------------------------------------
 
-  const filteredInvoices = useMemo(() => {
+  // Search + method + date scope (everything except the status pills). The
+  // status pill counts are derived from this scope, mirroring /booking.
+  const scopedInvoices = useMemo(() => {
     const now = new Date();
     const startOfWeek = new Date(now);
     startOfWeek.setDate(now.getDate() - now.getDay());
@@ -316,21 +176,12 @@ export function FinancialsView() {
         inv.clientName.toLowerCase().includes(searchQuery.toLowerCase()) ||
         inv.clientCompany.toLowerCase().includes(searchQuery.toLowerCase()) ||
         inv.projectName.toLowerCase().includes(searchQuery.toLowerCase());
-      const matchFilter =
-        invoiceFilter === "All" || inv.status === invoiceFilter;
 
-      // Pay Method filter
-      let matchMethod = true;
-      if (methodFilter !== "All") {
-        const linkedPayment = allPayments.find(
-          (p) => p.invoiceId === inv.invoiceNo,
-        );
-        matchMethod = linkedPayment?.method === methodFilter;
-      }
+      const matchMethod =
+        methodFilter === "All" || inv.payMethod === methodFilter;
 
-      // Date filter
       let matchDate = true;
-      if (dateFilter !== "All") {
+      if (dateFilter !== "All" && inv.issueDate) {
         const invDate = new Date(inv.issueDate);
         switch (dateFilter) {
           case "This Week":
@@ -352,73 +203,112 @@ export function FinancialsView() {
         }
       }
 
-      return matchSearch && matchFilter && matchMethod && matchDate;
+      return matchSearch && matchMethod && matchDate;
     });
-  }, [searchQuery, invoiceFilter, methodFilter, dateFilter, invoices]);
+  }, [searchQuery, methodFilter, dateFilter, invoices]);
 
-  // ── Pagination ───────────────────────────────────────────
+  const statusCountFor = (key: string) =>
+    key === "All"
+      ? scopedInvoices.length
+      : scopedInvoices.filter((i) => i.status === key).length;
 
-  const invoiceTotalPages = Math.ceil(filteredInvoices.length / pageSize);
-  const paginatedInvoices = filteredInvoices.slice(
+  const filteredInvoices = useMemo(
+    () =>
+      scopedInvoices.filter(
+        (inv) => invoiceFilter === "All" || inv.status === invoiceFilter,
+      ),
+    [scopedInvoices, invoiceFilter],
+  );
+
+  const sortedInvoices = useMemo(() => {
+    const rows = [...filteredInvoices];
+    rows.sort((a, b) => {
+      switch (sortBy) {
+        case "date_asc":
+          return (a.issueDate || "").localeCompare(b.issueDate || "");
+        case "date_desc":
+          return (b.issueDate || "").localeCompare(a.issueDate || "");
+        case "amount_asc":
+          return a.amount - b.amount;
+        case "amount_desc":
+          return b.amount - a.amount;
+        default:
+          return 0;
+      }
+    });
+    return rows;
+  }, [filteredInvoices, sortBy]);
+
+  const pendingCount = scopedInvoices.filter(
+    (i) => i.status === "Pending",
+  ).length;
+
+  // -- Pagination -------------------------------------------
+
+  const invoiceTotalPages = Math.max(
+    1,
+    Math.ceil(sortedInvoices.length / pageSize),
+  );
+  const paginatedInvoices = sortedInvoices.slice(
     (invoicePage - 1) * pageSize,
     invoicePage * pageSize,
   );
 
-  // ── KPI Calculations ────────────────────────────────────
+  const resetPage = () => setInvoicePage(1);
 
-  const totalRevenue =
-    invoices
-      .filter((i) => i.status === "Paid")
-      .reduce((s, i) => s + i.amount, 0) +
-    invoices
-      .filter((i) => i.status === "Partial")
-      .reduce((s, i) => s + i.paidAmount, 0);
-  const outstanding = invoices
-    .filter(
-      (i) =>
-        i.status === "Pending" ||
-        i.status === "Partial" ||
-        i.status === "Overdue",
-    )
-    .reduce((s, i) => s + (i.amount - i.paidAmount), 0);
-  const overdueAmount = invoices
-    .filter((i) => i.status === "Overdue")
-    .reduce((s, i) => s + i.amount, 0);
-  const totalInvoices = invoices.length;
+  // -- KPIs (server stats, with a client fallback) ----------
+
+  const fallback = useMemo(() => {
+    const totalRevenue = invoices.reduce((s, i) => s + i.paidAmount, 0);
+    const outstanding = invoices
+      .filter((i) => i.status !== "Cancelled" && i.status !== "Draft")
+      .reduce((s, i) => s + (i.amount - i.paidAmount), 0);
+    const overdue = invoices
+      .filter((i) => i.status === "Overdue")
+      .reduce((s, i) => s + (i.amount - i.paidAmount), 0);
+    return {
+      totalRevenue,
+      outstanding,
+      overdue,
+      totalInvoices: invoices.length,
+    };
+  }, [invoices]);
+
+  const s = stats ?? fallback;
 
   const kpiData = [
     {
       title: "Total Revenue",
-      value: formatCurrency(totalRevenue),
-      change: "+14.2%",
-      changeLabel: "from last month",
+      value: formatCurrency(s.totalRevenue),
+      change: "",
+      changeLabel: "collected",
       trend: "up" as const,
       icon: IndianRupee,
       accent: "#007FFF",
     },
     {
       title: "Outstanding",
-      value: formatCurrency(outstanding),
-      change: "-8%",
-      changeLabel: "from last month",
+      value: formatCurrency(s.outstanding),
+      change: "",
+      changeLabel: "to collect",
       trend: "down" as const,
       icon: HandCoins,
       accent: "#F59E0B",
     },
     {
       title: "Overdue",
-      value: formatCurrency(overdueAmount),
-      change: "+5%",
-      changeLabel: "from last month",
+      value: formatCurrency(s.overdue),
+      change: "",
+      changeLabel: "past due",
       trend: "up" as const,
       icon: AlertTriangle,
       accent: "#EF4444",
     },
     {
       title: "Total Invoices",
-      value: totalInvoices.toString(),
-      change: "+12%",
-      changeLabel: "from last month",
+      value: s.totalInvoices.toString(),
+      change: "",
+      changeLabel: role === "issuer" ? "issued" : "received",
       trend: "up" as const,
       icon: FileText,
       accent: "#8B5CF6",
@@ -426,447 +316,335 @@ export function FinancialsView() {
   ];
 
   return (
-    <div className="space-y-6">
-      {/* ── Header ──────────────────────────────────────── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border border-zinc-200 rounded-xl shadow-sm p-4 bg-white">
+    <div className="space-y-5">
+      {/* -- Header ---------------------------------------- */}
+      <div className="flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-gray-100 bg-white p-6 shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
         <div>
-          <h1 className="text-[20px] text-zinc-900" style={{ fontWeight: 700 }}>
-            Billing & Invoices
+          <h1 className="text-2xl font-bold text-[#202224]">
+            Billing &amp; Invoices
           </h1>
-          <p className="text-[13px] text-zinc-500 mt-0.5">
-            Create, manage, and track all your billing and invoices
+          <p className="mt-1 text-sm text-gray-500">
+            {role === "issuer"
+              ? "Create, manage, and track all your billing and invoices"
+              : "View and track invoices billed to you"}
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-3">
           <Button
             variant="outline"
-            className="h-9 text-[12px] gap-1.5 rounded-xl border-zinc-200"
+            className="gap-2"
             onClick={() =>
               toast.info("Export", {
                 description: "Exporting financial data as CSV...",
               })
             }
           >
-            <Download className="h-3.5 w-3.5" /> Export
+            <Download className="h-4 w-4" /> Export
           </Button>
-          <Button
-            className="h-9 text-[12px] gap-1.5 rounded-xl bg-[#007FFF] hover:bg-[#006FEF]"
-            onClick={() => setNewInvoiceOpen(true)}
-          >
-            <Plus className="h-3.5 w-3.5" /> New Invoice
-          </Button>
+          {role === "issuer" && (
+            <Button
+              variant="brand"
+              className="gap-2"
+              onClick={() =>
+                toast.info("New Invoice", {
+                  description: "Create-invoice form is coming next.",
+                })
+              }
+            >
+              <Plus className="h-4 w-4" /> New Invoice
+            </Button>
+          )}
         </div>
       </div>
 
-      {/* ── KPI Cards ───────────────────────────────────── */}
+      {/* -- KPI Cards ------------------------------------- */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {kpiData.map((kpi, idx) => (
           <KpiCard key={idx} {...kpi} />
         ))}
       </div>
 
-      {/* ── Tabs & Data Tables ──────────────────────────── */}
-      <Card className="rounded-xl border-zinc-200/80">
-        <div className="px-5 pt-4 pb-0 space-y-2.5">
-          {/* Search + Filters Row */}
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-            <div className="relative flex-1 min-w-0">
-              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-zinc-400" />
-              <Input
-                placeholder="Search invoices..."
-                value={searchQuery}
-                onChange={(e) => {
-                  setSearchQuery(e.target.value);
-                  setInvoicePage(1);
-                }}
-                className="h-8 pl-8 text-[12px] rounded-lg border-zinc-200 max-w-[260px]"
-              />
-            </div>
-
-            <div className="flex items-center gap-2 shrink-0 flex-wrap">
-              {/* Status Filter */}
-              <Select
-                value={invoiceFilter}
-                onValueChange={(v) => {
-                  setInvoiceFilter(v);
-                  setInvoicePage(1);
-                }}
-              >
-                <SelectTrigger className="h-8 w-[120px] rounded-lg text-[11px] border-zinc-200 gap-1">
-                  <Filter className="h-3 w-3 mr-1 text-zinc-400" />
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent className="rounded-xl z-[200]">
-                  <SelectItem value="All" className="text-[11px]">
-                    All Status
-                  </SelectItem>
-                  <SelectItem value="Paid" className="text-[11px]">
-                    Paid
-                  </SelectItem>
-                  <SelectItem value="Pending" className="text-[11px]">
-                    Pending
-                  </SelectItem>
-                  <SelectItem value="Overdue" className="text-[11px]">
-                    Overdue
-                  </SelectItem>
-                  <SelectItem value="Partial" className="text-[11px]">
-                    Partial
-                  </SelectItem>
-                  <SelectItem value="Draft" className="text-[11px]">
-                    Draft
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-
-              {/* Pay Method Filter */}
-              <Select
-                value={methodFilter}
-                onValueChange={(v) => {
-                  setMethodFilter(v);
-                  setInvoicePage(1);
-                }}
-              >
-                <SelectTrigger className="h-8 w-[130px] rounded-lg text-[11px] border-zinc-200 gap-1">
-                  <CreditCard className="h-3 w-3 mr-1 text-zinc-400" />
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent className="rounded-xl z-[200]">
-                  <SelectItem value="All" className="text-[11px]">
-                    All Methods
-                  </SelectItem>
-                  <SelectItem value="Bank Transfer" className="text-[11px]">
-                    Bank Transfer
-                  </SelectItem>
-                  <SelectItem value="UPI" className="text-[11px]">
-                    UPI
-                  </SelectItem>
-                  <SelectItem value="Credit Card" className="text-[11px]">
-                    Credit Card
-                  </SelectItem>
-                  <SelectItem value="Cheque" className="text-[11px]">
-                    Cheque
-                  </SelectItem>
-                  <SelectItem value="Cash" className="text-[11px]">
-                    Cash
-                  </SelectItem>
-                  <SelectItem value="Razorpay" className="text-[11px]">
-                    Razorpay
-                  </SelectItem>
-                  <SelectItem value="PayTM" className="text-[11px]">
-                    PayTM
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-
-              {/* Date Filter */}
-              <Select
-                value={dateFilter}
-                onValueChange={(v) => {
-                  setDateFilter(v);
-                  setInvoicePage(1);
-                }}
-              >
-                <SelectTrigger className="h-8 w-[130px] rounded-lg text-[11px] border-zinc-200 gap-1">
-                  <CalendarDays className="h-3 w-3 mr-1 text-zinc-400" />
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent className="rounded-xl z-[200]">
-                  <SelectItem value="All" className="text-[11px]">
-                    All Dates
-                  </SelectItem>
-                  <SelectItem value="This Week" className="text-[11px]">
-                    This Week
-                  </SelectItem>
-                  <SelectItem value="This Month" className="text-[11px]">
-                    This Month
-                  </SelectItem>
-                  <SelectItem value="Last Month" className="text-[11px]">
-                    Last Month
-                  </SelectItem>
-                  <SelectItem value="Last 3 Months" className="text-[11px]">
-                    Last 3 Months
-                  </SelectItem>
-                  <SelectItem value="This Year" className="text-[11px]">
-                    This Year
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
+      {/* -- Filters --------------------------------------- */}
+      <div className="rounded-2xl border border-gray-100 bg-white p-4 shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
+        {/* Search + dropdown filters */}
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="relative min-w-[220px] flex-1">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+            <Input
+              placeholder="Search invoices..."
+              value={searchQuery}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                resetPage();
+              }}
+              className="h-10 pl-9"
+            />
           </div>
 
-          {/* Active Filters Row */}
-          {(invoiceFilter !== "All" ||
-            methodFilter !== "All" ||
-            dateFilter !== "All" ||
-            searchQuery) && (
-            <div className="flex items-center gap-2 flex-wrap pt-0.5">
-              <span
-                className="text-[10px] text-zinc-400 uppercase tracking-wider shrink-0"
-                style={{ fontWeight: 500 }}
-              >
-                Active:
-              </span>
+          <Select
+            value={methodFilter}
+            onValueChange={(v) => {
+              setMethodFilter(v);
+              resetPage();
+            }}
+          >
+            <SelectTrigger className="h-10 w-40">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent className="z-[200]">
+              <SelectItem value="All">All Methods</SelectItem>
+              <SelectItem value="Bank Transfer">Bank Transfer</SelectItem>
+              <SelectItem value="UPI">UPI</SelectItem>
+              <SelectItem value="Credit Card">Credit Card</SelectItem>
+              <SelectItem value="Cheque">Cheque</SelectItem>
+              <SelectItem value="Cash">Cash</SelectItem>
+              <SelectItem value="Razorpay">Razorpay</SelectItem>
+              <SelectItem value="PayTM">PayTM</SelectItem>
+            </SelectContent>
+          </Select>
 
-              {searchQuery && (
-                <span className="inline-flex items-center gap-1 bg-zinc-100 text-zinc-700 text-[10px] pl-2 pr-1 py-0.5 rounded-md border border-zinc-200/80">
-                  Search: &quot;
-                  {searchQuery.length > 20
-                    ? searchQuery.slice(0, 20) + "…"
-                    : searchQuery}
-                  &quot;
-                  <button
-                    className="h-4 w-4 rounded hover:bg-zinc-200 flex items-center justify-center transition-colors cursor-pointer"
-                    onClick={() => {
-                      setSearchQuery("");
-                      setInvoicePage(1);
-                    }}
-                  >
-                    <X className="h-2.5 w-2.5" />
-                  </button>
-                </span>
-              )}
+          <Select
+            value={dateFilter}
+            onValueChange={(v) => {
+              setDateFilter(v);
+              resetPage();
+            }}
+          >
+            <SelectTrigger className="h-10 w-40">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent className="z-[200]">
+              <SelectItem value="All">All Dates</SelectItem>
+              <SelectItem value="This Week">This Week</SelectItem>
+              <SelectItem value="This Month">This Month</SelectItem>
+              <SelectItem value="Last Month">Last Month</SelectItem>
+              <SelectItem value="Last 3 Months">Last 3 Months</SelectItem>
+              <SelectItem value="This Year">This Year</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
 
-              {invoiceFilter !== "All" && (
-                <span
+        {/* Status chips + sort */}
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            {STATUS_CHIPS.map((status) => {
+              const active = invoiceFilter === status;
+              const count = statusCountFor(status);
+              const dot =
+                status !== "All"
+                  ? invoiceStatusConfig[status]?.dot
+                  : "";
+              return (
+                <button
+                  key={status}
+                  onClick={() => {
+                    setInvoiceFilter(status);
+                    resetPage();
+                  }}
                   className={cn(
-                    "inline-flex items-center gap-1 text-[10px] pl-2 pr-1 py-0.5 rounded-md border",
-                    invoiceStatusConfig[invoiceFilter as InvoiceStatus]
-                      ?.className ||
-                      "bg-zinc-100 text-zinc-700 border-zinc-200",
+                    "inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors",
+                    active
+                      ? "border-blue-200 bg-blue-50 text-blue-600"
+                      : "border-transparent text-gray-600 hover:bg-gray-50",
                   )}
                 >
+                  {dot && <span className={cn("h-2 w-2 rounded-full", dot)} />}
+                  {status}
                   <span
                     className={cn(
-                      "h-1.5 w-1.5 rounded-full",
-                      invoiceStatusConfig[invoiceFilter as InvoiceStatus]?.dot,
+                      "inline-flex min-w-[20px] justify-center rounded-md px-1.5 text-xs font-semibold",
+                      active
+                        ? "bg-blue-100 text-blue-600"
+                        : "bg-gray-100 text-gray-500",
                     )}
-                  />
-                  {invoiceFilter}
-                  <button
-                    className="h-4 w-4 rounded hover:bg-black/5 flex items-center justify-center transition-colors cursor-pointer"
-                    onClick={() => {
-                      setInvoiceFilter("All");
-                      setInvoicePage(1);
-                    }}
                   >
-                    <X className="h-2.5 w-2.5" />
-                  </button>
-                </span>
-              )}
+                    {count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
 
-              {methodFilter !== "All" && (
-                <span className="inline-flex items-center gap-1 bg-blue-50 text-blue-700 text-[10px] pl-2 pr-1 py-0.5 rounded-md border border-blue-200">
-                  <CreditCard className="h-3 w-3" />
-                  {methodFilter}
-                  <button
-                    className="h-4 w-4 rounded hover:bg-blue-100 flex items-center justify-center transition-colors cursor-pointer"
-                    onClick={() => {
-                      setMethodFilter("All");
-                      setInvoicePage(1);
-                    }}
-                  >
-                    <X className="h-2.5 w-2.5" />
-                  </button>
-                </span>
-              )}
-
-              {dateFilter !== "All" && (
-                <span className="inline-flex items-center gap-1 bg-zinc-100 text-zinc-700 text-[10px] pl-2 pr-1 py-0.5 rounded-md border border-zinc-200/80">
-                  <CalendarDays className="h-3 w-3" />
-                  {dateFilter}
-                  <button
-                    className="h-4 w-4 rounded hover:bg-zinc-200 flex items-center justify-center transition-colors cursor-pointer"
-                    onClick={() => {
-                      setDateFilter("All");
-                      setInvoicePage(1);
-                    }}
-                  >
-                    <X className="h-2.5 w-2.5" />
-                  </button>
-                </span>
-              )}
-
-              <Separator orientation="vertical" className="h-4 mx-0.5" />
-
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
               <button
-                className="inline-flex items-center gap-1 text-[10px] text-[#007FFF] hover:text-[#0066CC] cursor-pointer px-1.5 py-0.5 rounded-md hover:bg-[#007FFF]/5 transition-colors"
-                onClick={() => {
-                  setInvoiceFilter("All");
-                  setMethodFilter("All");
-                  setDateFilter("All");
-                  setSearchQuery("");
-                  setInvoicePage(1);
-                }}
+                type="button"
+                className="inline-flex h-9 items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 text-sm font-medium text-gray-600 hover:bg-gray-50"
               >
-                <X className="h-3 w-3" />
-                Clear all
+                <ArrowUpDown className="h-4 w-4 text-gray-400" />
+                Sort: <span className="text-gray-900">{SORT_LABEL[sortBy]}</span>
+                <ChevronDown className="h-4 w-4 text-gray-400" />
               </button>
-            </div>
-          )}
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-48">
+              {(Object.keys(SORT_LABEL) as SortKey[]).map((key) => (
+                <DropdownMenuItem
+                  key={key}
+                  onClick={() => {
+                    setSortBy(key);
+                    resetPage();
+                  }}
+                  className={key === sortBy ? "font-medium text-blue-600" : ""}
+                >
+                  {SORT_LABEL[key]}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
+      </div>
 
-        {/* ── Invoices Table ──────────────────────────────── */}
-        <div className="mt-3">
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead>
-                <tr className="bg-zinc-50/80 border-y border-zinc-100">
-                  <th
-                    className="text-left text-[10px] text-zinc-500 py-2.5 px-4 uppercase tracking-wider"
-                    style={{ fontWeight: 600 }}
-                  >
-                    Invoice #
-                  </th>
-                  <th
-                    className="text-left text-[10px] text-zinc-500 py-2.5 px-4 uppercase tracking-wider"
-                    style={{ fontWeight: 600 }}
-                  >
-                    Order #
-                  </th>
-                  <th
-                    className="text-left text-[10px] text-zinc-500 py-2.5 px-4 uppercase tracking-wider"
-                    style={{ fontWeight: 600 }}
-                  >
-                    Client
-                  </th>
-                  <th
-                    className="text-left text-[10px] text-zinc-500 py-2.5 px-4 uppercase tracking-wider"
-                    style={{ fontWeight: 600 }}
-                  >
-                    Project
-                  </th>
-                  <th
-                    className="text-left text-[10px] text-zinc-500 py-2.5 px-4 uppercase tracking-wider"
-                    style={{ fontWeight: 600 }}
-                  >
-                    Date
-                  </th>
-                  <th
-                    className="text-right text-[10px] text-zinc-500 py-2.5 px-4 uppercase tracking-wider"
-                    style={{ fontWeight: 600 }}
-                  >
-                    Amount
-                  </th>
-                  <th
-                    className="text-left text-[10px] text-zinc-500 py-2.5 px-4 uppercase tracking-wider"
-                    style={{ fontWeight: 600 }}
-                  >
-                    Pay Method
-                  </th>
-                  <th
-                    className="text-left text-[10px] text-zinc-500 py-2.5 px-4 uppercase tracking-wider"
-                    style={{ fontWeight: 600 }}
-                  >
-                    Status
-                  </th>
+      {/* -- Result summary -------------------------------- */}
+      <div className="flex items-center justify-between">
+        <p className="text-sm text-gray-500">
+          Showing{" "}
+          <span className="font-semibold text-gray-700">
+            {sortedInvoices.length}
+          </span>{" "}
+          of{" "}
+          <span className="font-semibold text-gray-700">{invoices.length}</span>{" "}
+          invoices
+        </p>
+        {pendingCount > 0 && (
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-100 bg-amber-50 px-3 py-1 text-xs font-medium text-amber-600">
+            <AlertCircle className="h-3.5 w-3.5" />
+            {pendingCount} pending
+          </span>
+        )}
+      </div>
+
+      {/* -- Table ----------------------------------------- */}
+      <div className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-gray-100">
+                <th className="w-8 px-2" />
+                <th className={HEAD}>Invoice #</th>
+                <th className={HEAD}>Order #</th>
+                <th className={HEAD}>Client</th>
+                <th className={HEAD}>Project</th>
+                <th className={HEAD}>Date</th>
+                <th className={cn(HEAD, "text-right")}>Amount</th>
+                <th className={HEAD}>Pay Method</th>
+                <th className={HEAD}>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {isLoading ? (
+                <tr>
+                  <td colSpan={9} className="py-16 text-center">
+                    <Loader2 className="mx-auto h-5 w-5 animate-spin text-gray-400" />
+                    <p className="mt-2 text-sm text-gray-400">
+                      Loading invoices…
+                    </p>
+                  </td>
                 </tr>
-              </thead>
-              <tbody>
-                {paginatedInvoices.map((inv) => {
-                  const linkedPayment = allPayments.find(
-                    (p) => p.invoiceId === inv.invoiceNo,
-                  );
-                  return (
-                    <InvoiceRow
-                      key={inv.id}
-                      invoice={inv}
-                      isExpanded={expandedInvoice === inv.id}
-                      onToggle={() =>
-                        setExpandedInvoice(
-                          expandedInvoice === inv.id ? null : inv.id,
-                        )
-                      }
-                      onViewInvoice={handleViewInvoice}
-                      onDuplicate={handleDuplicate}
-                      onMarkAsPaid={handleMarkAsPaid}
-                      onToggleInstalmentPaid={handleToggleInstalmentPaid}
-                      onViewBooking={(bookingId) =>
-                        crossView.viewBookingById(bookingId)
-                      }
-                      linkedBookingId={
-                        inv.linkedBookingId ||
-                        crossView.invoiceBookingLinks[inv.invoiceNo] ||
-                        null
-                      }
-                      paymentMethod={linkedPayment?.method || null}
-                      paymentStatus={linkedPayment?.status || null}
-                      transactionId={linkedPayment?.transactionId || null}
-                    />
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-
-          {/* Pagination */}
-          <div className="flex items-center justify-between px-5 py-3 border-t border-zinc-100">
-            <p className="text-[11px] text-zinc-500">
-              Showing {(invoicePage - 1) * pageSize + 1}–
-              {Math.min(invoicePage * pageSize, filteredInvoices.length)} of{" "}
-              {filteredInvoices.length}
-            </p>
-            <div className="flex items-center gap-1">
-              <Button
-                variant="outline"
-                size="icon"
-                className="h-7 w-7 rounded-lg"
-                disabled={invoicePage <= 1}
-                onClick={() => setInvoicePage((p) => p - 1)}
-              >
-                <ChevronLeft className="h-3.5 w-3.5" />
-              </Button>
-              {Array.from({ length: invoiceTotalPages }, (_, i) => i + 1).map(
-                (p) => (
-                  <Button
-                    key={p}
-                    variant={p === invoicePage ? "default" : "outline"}
-                    size="icon"
-                    className={cn(
-                      "h-7 w-7 rounded-lg text-[11px]",
-                      p === invoicePage && "bg-[#007FFF] hover:bg-[#006FEF]",
-                    )}
-                    onClick={() => setInvoicePage(p)}
+              ) : isError ? (
+                <tr>
+                  <td
+                    colSpan={9}
+                    className="py-16 text-center text-sm text-red-500"
                   >
-                    {p}
-                  </Button>
-                ),
+                    Couldn&apos;t load invoices. Please try again.
+                  </td>
+                </tr>
+              ) : paginatedInvoices.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={9}
+                    className="py-16 text-center text-sm text-gray-400"
+                  >
+                    No invoices found.
+                  </td>
+                </tr>
+              ) : (
+                paginatedInvoices.map((inv) => (
+                  <InvoiceRow
+                    key={inv.id}
+                    invoice={inv}
+                    isExpanded={expandedInvoice === inv.id}
+                    onToggle={() =>
+                      setExpandedInvoice(
+                        expandedInvoice === inv.id ? null : inv.id,
+                      )
+                    }
+                    onViewInvoice={handleViewInvoice}
+                    onDuplicate={() => {}}
+                    onMarkAsPaid={handleMarkAsPaid}
+                    onToggleInstalmentPaid={handleToggleInstalmentPaid}
+                    onViewBooking={(bookingId) =>
+                      crossView.viewBookingById(bookingId)
+                    }
+                    linkedBookingId={inv.linkedBookingId || null}
+                    paymentMethod={inv.payMethod || null}
+                    paymentStatus={null}
+                    transactionId={null}
+                    role={role}
+                    onRaiseDispute={handleRaiseDispute}
+                  />
+                ))
               )}
-              <Button
-                variant="outline"
-                size="icon"
-                className="h-7 w-7 rounded-lg"
-                disabled={invoicePage >= invoiceTotalPages}
-                onClick={() => setInvoicePage((p) => p + 1)}
-              >
-                <ChevronRight className="h-3.5 w-3.5" />
-              </Button>
-            </div>
-          </div>
+            </tbody>
+          </table>
         </div>
-      </Card>
+      </div>
 
-      {/* ── View Invoice Detail Modal ───────────────────── */}
+      {/* -- Pagination (Prev/Next, like /booking) --------- */}
+      {sortedInvoices.length > pageSize && (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-gray-500">
+            Page {invoicePage} of {invoiceTotalPages}
+            <span className="mx-1.5 text-gray-300">|</span>
+            {sortedInvoices.length} invoices
+          </p>
+          <Pagination className="mx-0 w-auto justify-end">
+            <PaginationContent>
+              <PaginationItem>
+                <PaginationPrevious
+                  role="button"
+                  tabIndex={invoicePage > 1 ? 0 : -1}
+                  aria-disabled={invoicePage <= 1}
+                  className={
+                    invoicePage > 1
+                      ? "cursor-pointer"
+                      : "pointer-events-none opacity-50"
+                  }
+                  onClick={() =>
+                    invoicePage > 1 && setInvoicePage((p) => p - 1)
+                  }
+                />
+              </PaginationItem>
+              <PaginationItem>
+                <PaginationNext
+                  role="button"
+                  tabIndex={invoicePage < invoiceTotalPages ? 0 : -1}
+                  aria-disabled={invoicePage >= invoiceTotalPages}
+                  className={
+                    invoicePage < invoiceTotalPages
+                      ? "cursor-pointer"
+                      : "pointer-events-none opacity-50"
+                  }
+                  onClick={() =>
+                    invoicePage < invoiceTotalPages &&
+                    setInvoicePage((p) => p + 1)
+                  }
+                />
+              </PaginationItem>
+            </PaginationContent>
+          </Pagination>
+        </div>
+      )}
+
+      {/* -- View Invoice Detail Modal --------------------- */}
       <ViewDetailInvoiceModal
         viewingInvoice={viewingInvoice}
         setViewingInvoice={setViewingInvoice}
         handleToggleInstalmentPaid={handleToggleInstalmentPaid}
         handleMarkAsPaid={handleMarkAsPaid}
+        role={role}
+        initialTab={detailTab}
       />
-
-      {/* ── New Invoice Dialog ──────────────────────────── */}
-      {/* <NewInvoiceDialog
-        open={newInvoiceOpen}
-        onOpenChange={(v) => {
-          setNewInvoiceOpen(v);
-          if (!v) setInvoicePrefill(null);
-        }}
-        onInvoiceCreated={handleNewInvoiceCreated}
-        existingInvoiceCount={invoices.length}
-        prefillData={invoicePrefill}
-        onPrefillConsumed={() => setInvoicePrefill(null)}
-        availableBookings={crossView.availableBookings}
-        existingBookingLinks={crossView.bookingInvoiceLinks}
-      /> */}
     </div>
   );
 }

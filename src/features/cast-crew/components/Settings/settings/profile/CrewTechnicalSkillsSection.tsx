@@ -7,9 +7,17 @@ import { StatusBadge } from "@/features/cast-crew/custom-ui/StatusBadge";
 import { Button } from "@/components/ui/button";
 import { Check, ChevronDown, Code2, Plus, X } from "lucide-react";
 import type { CastProfileFormData } from "@/features/cast-crew/types/castProfile";
-import type { CrewProfileFormData } from "@/features/cast-crew/types/crewProfile";
+import type {
+  CrewProfileFormData,
+  ProficiencyItem,
+} from "@/features/cast-crew/types/crewProfile";
 import { api } from "@/lib/api/client";
 import { cn } from "@/lib/utils";
+
+// Per-item proficiency levels for the software chips. Free-form on the BE
+// (stored inside the JSON blob), so these are FE-defined labels.
+const SOFTWARE_LEVELS = ["Basic", "Intermediate", "Expert"];
+const DEFAULT_LEVEL = "Basic";
 
 interface CrewTechnicalSkillsSectionProps {
   formData: CastProfileFormData | CrewProfileFormData;
@@ -26,7 +34,7 @@ type SoftwareCategory = {
   software_list: SoftwareItem[];
 };
 
-// Session cache so the master list survives tab-switch remounts — and so
+// Session cache so the master list survives tab-switch remounts - and so
 // the selected chips can resolve their UUID → display name on the very
 // first render after a remount (otherwise they'd flash blank).
 let softwareCache: SoftwareCategory[] | null = null;
@@ -43,9 +51,16 @@ export function CrewTechnicalSkillsSection({
     softwareCache?.[0]?.code ?? "",
   );
   const [newOther, setNewOther] = useState("");
+  // Top add-row: proficiency level applied to items added from the grid or
+  // via the quick-add input, plus the quick-add text itself.
+  const [currentLevel, setCurrentLevel] = useState(DEFAULT_LEVEL);
+  const [typed, setTyped] = useState("");
 
-  // Built-in selections are stored as an array of software UUIDs.
-  const selectedIds = ((formData as any).software_experience ?? []) as string[];
+  // Built-in selections: an array of { id, expertise_level }. `selectedIds`
+  // is the id-only view the grid checkboxes use.
+  const selectedItems = ((formData as any).software_experience ??
+    []) as ProficiencyItem[];
+  const selectedIds = selectedItems.map((s) => s.id);
 
   // `other_software` is persisted as a single comma-separated string;
   // we present it as removable chips.
@@ -101,9 +116,9 @@ export function CrewTechnicalSkillsSection({
   const activeCategory = categories.find((c) => c.code === activeTab);
 
   const toggleSoftware = (id: string) => {
-    const next = selectedIds.includes(id)
-      ? selectedIds.filter((s) => s !== id)
-      : [...selectedIds, id];
+    const next = selectedItems.some((s) => s.id === id)
+      ? selectedItems.filter((s) => s.id !== id)
+      : [...selectedItems, { id, expertise_level: currentLevel }];
     onFormDataChange({ software_experience: next } as any);
   };
 
@@ -123,6 +138,30 @@ export function CrewTechnicalSkillsSection({
     writeOthers(others.filter((o) => o !== name));
   };
 
+  // Quick-add from the top row. If the typed name matches a master-list
+  // software, select it (with the current level); otherwise add it as a
+  // free-text "other" software.
+  const addTyped = () => {
+    const name = typed.trim();
+    if (!name) return;
+    const matchId = Object.keys(idToName).find(
+      (id) => idToName[id].toLowerCase() === name.toLowerCase(),
+    );
+    if (matchId) {
+      if (!selectedItems.some((s) => s.id === matchId)) {
+        onFormDataChange({
+          software_experience: [
+            ...selectedItems,
+            { id: matchId, expertise_level: currentLevel },
+          ],
+        } as any);
+      }
+    } else if (!others.some((o) => o.toLowerCase() === name.toLowerCase())) {
+      writeOthers([...others, name]);
+    }
+    setTyped("");
+  };
+
   const isCompleted = useMemo(
     () => selectedIds.length > 0 || others.length > 0,
     [selectedIds.length, others.length],
@@ -130,7 +169,7 @@ export function CrewTechnicalSkillsSection({
 
   return (
     <Card className="border-zinc-200 rounded-2xl shadow-sm overflow-hidden bg-white">
-      {/* Header — same chrome as every other section card */}
+      {/* Header - same chrome as every other section card */}
       <button
         type="button"
         onClick={() => setIsOpen((v) => !v)}
@@ -158,20 +197,25 @@ export function CrewTechnicalSkillsSection({
             {/* Selected software chips (built-in + free-text others) */}
             {(selectedIds.length > 0 || others.length > 0) && (
               <div className="flex flex-wrap gap-2">
-                {selectedIds.map((id) => (
+                {selectedItems.map((item) => (
                   <span
-                    key={id}
-                    className="inline-flex items-center gap-2 pl-3 pr-2 py-1.5 bg-white border border-zinc-200 rounded-lg text-sm shadow-sm"
+                    key={item.id}
+                    className="inline-flex items-center pl-3 pr-2 py-1.5 bg-white border border-zinc-200 rounded-lg text-sm shadow-sm"
                   >
                     <span className="font-medium text-zinc-900">
-                      {idToName[id] ?? "…"}
+                      {idToName[item.id] ?? "…"}
                     </span>
-                    <span className="text-zinc-200">|</span>
+                    {/* name | LEVEL | × - mirrors the Cast skill chips */}
+                    <span className="mx-2 w-px h-3 bg-zinc-200" />
+                    <span className="text-zinc-500 text-xs uppercase tracking-wide font-medium">
+                      {item.expertise_level || DEFAULT_LEVEL}
+                    </span>
+                    <span className="mx-2 w-px h-3.5 bg-zinc-200" />
                     <button
                       type="button"
-                      onClick={() => toggleSoftware(id)}
+                      onClick={() => toggleSoftware(item.id)}
                       className="p-0.5 text-zinc-400 hover:text-red-600 rounded-full transition-colors"
-                      aria-label={`Remove ${idToName[id] ?? "software"}`}
+                      aria-label={`Remove ${idToName[item.id] ?? "software"}`}
                     >
                       <X className="w-3.5 h-3.5" />
                     </button>
@@ -197,7 +241,49 @@ export function CrewTechnicalSkillsSection({
               </div>
             )}
 
-            {/* Category tabs (from the API) — stretched to fill the
+            {/* Quick-add row: type a software name + pick the proficiency
+                level + Add. The level also applies to items ticked in the
+                grid below. */}
+            <div className="flex flex-col sm:flex-row gap-2.5">
+              <input
+                type="text"
+                value={typed}
+                onChange={(e) => setTyped(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    addTyped();
+                  }
+                }}
+                placeholder="e.g., DaVinci Resolve, Adobe Premiere Pro..."
+                className="flex-1 min-w-0 h-12 rounded-xl border border-zinc-200 bg-white px-4 text-sm text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-[#007FFF] focus:ring-2 focus:ring-[#007FFF]/10 transition-all"
+              />
+              <div className="relative sm:w-44 shrink-0">
+                <select
+                  value={currentLevel}
+                  onChange={(e) => setCurrentLevel(e.target.value)}
+                  aria-label="Proficiency level"
+                  className="appearance-none w-full h-12 pl-4 pr-10 rounded-xl border border-zinc-200 bg-white text-sm font-medium text-zinc-900 focus:outline-none focus:border-[#007FFF] focus:ring-2 focus:ring-[#007FFF]/10"
+                >
+                  {SOFTWARE_LEVELS.map((lvl) => (
+                    <option key={lvl} value={lvl}>
+                      {lvl}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="w-4 h-4 absolute right-3.5 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none" />
+              </div>
+              <Button
+                type="button"
+                onClick={addTyped}
+                className="h-12 shrink-0 bg-[#2D6BE3] hover:bg-[#245AC4] text-white font-semibold rounded-xl px-5 gap-1.5"
+              >
+                <Plus className="w-4 h-4" />
+                Add
+              </Button>
+            </div>
+
+            {/* Category tabs (from the API) - stretched to fill the
                 section width, with thin separators between them. */}
             {categories.length > 0 && (
               <div className="flex items-stretch w-full border-b border-zinc-200 overflow-x-auto overflow-y-hidden">
@@ -226,7 +312,7 @@ export function CrewTechnicalSkillsSection({
               </div>
             )}
 
-            {/* Active tab content — software multi-select grid */}
+            {/* Active tab content - software multi-select grid */}
             {activeCategory && (
               <div>
                 <div className="flex items-center justify-between mb-3">
@@ -245,7 +331,7 @@ export function CrewTechnicalSkillsSection({
                       <button
                         key={sw.id}
                         type="button"
-                        onClick={() => toggleSoftware(sw.id)}
+                        onClick={() => setTyped(sw.name)}
                         className={cn(
                           "flex items-center gap-3 pl-4 pr-3 py-3 rounded-xl border text-left text-sm font-medium transition-all",
                           selected
@@ -275,7 +361,7 @@ export function CrewTechnicalSkillsSection({
               </div>
             )}
 
-            {/* Add Other Software — free text, persisted to `other_software` */}
+            {/* Add Other Software - free text, persisted to `other_software` */}
             <div>
               <label className="text-[11px] font-semibold uppercase tracking-widest text-zinc-500 block mb-2">
                 Add Other Software

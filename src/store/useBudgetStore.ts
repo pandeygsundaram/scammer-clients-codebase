@@ -29,6 +29,27 @@ function normaliseStatus(raw: unknown): BudgetList["status"] {
   return "planning";
 }
 
+/**
+ * Optional rental cart-item overrides for `addRentalToBudget`. Any subset of
+ * the producer cart's rental fields; the backend sets each only if present.
+ */
+export interface RentalCartConfig {
+  rental_item?: string;
+  service_rate?: string;
+  service_rate_type?: string[];
+  variant_type?: string;
+  service_variant?: string;
+  deliverable?: string[];
+  additional_service?: string[];
+  add_ons?: string[];
+  equipment_pricing?: string;
+  from_date?: string;
+  to_date?: string;
+  start_time?: string;
+  end_time?: string;
+  quantity?: number;
+}
+
 interface BudgetStore {
   lists: BudgetList[];
   activeListId: string | null;
@@ -80,7 +101,11 @@ interface BudgetStore {
   fetchRentals: () => Promise<void>;
   fetchSeoItems: () => Promise<void>;
 
-  addRentalToBudget: (rentalItemId: string) => Promise<boolean>;
+  addRentalToBudget: (
+    rentalItemId: string,
+    config?: RentalCartConfig,
+    listId?: string,
+  ) => Promise<boolean>;
   addSeoToBudget: (seoServiceId: string, addons?: { add_on: string; quantity: number }[]) => Promise<boolean>;
   addCastCrewToBudget: (
     userId: string,
@@ -541,12 +566,18 @@ export const useBudgetStore = create<BudgetStore>((set, get) => ({
     }
   },
 
-  async addRentalToBudget(rentalItemId) {
-    const budgetId = get().activeListId;
+  async addRentalToBudget(rentalItemId, config, listId) {
+    // Caller can target a specific budget list; otherwise fall back to the
+    // currently-active list (prior behaviour, kept for back-compat callers
+    // that pass only `rentalItemId`).
+    const budgetId = listId ?? get().activeListId;
     if (!budgetId) return false;
     try {
       const today = new Date().toISOString().slice(0, 10);
       const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+      // Defaults keep the one-arg callers working; `config` (built from the
+      // producer's current selection) overrides dates/times/quantity and adds
+      // the resolvable pricing PKs (service_rate, service_rate_type, etc.).
       const cartRes: any = await apiClient.post(DJANGO_BUDGET_V2.cart(), {
         item_type: "rental",
         rental_item: rentalItemId,
@@ -555,6 +586,7 @@ export const useBudgetStore = create<BudgetStore>((set, get) => ({
         start_time: "9:00",
         end_time: "19:00",
         quantity: 1,
+        ...(config ?? {}),
       });
       const cartItemId = (cartRes?.data ?? cartRes)?.cart_item_id ?? (cartRes?.data ?? cartRes)?.id;
       if (!cartItemId) return false;

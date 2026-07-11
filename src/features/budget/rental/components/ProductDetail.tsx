@@ -55,13 +55,15 @@ import { ImageWithFallback } from "./ImageWithFallback";
 import { ImageCarousel } from "./ImageCarousel";
 import { cn } from "@/lib/utils";
 import {
-  useAddToBudget,
   useAssetDetails,
   useBudgetDetails,
+  useRentalPricing,
 } from "../api/queries";
+import type { RentalPricingParams } from "../api";
 import { BookingDialog } from "./BookingDialog";
 import { audioSpecsGrid, getDetails } from "../config";
 import { calculateCommercials } from "../utils";
+import { buildRentalItemPayload, buildRentalItems } from "../utils/rentalBookingPayload";
 import { findServiceRate, getStudioDisplayServiceRates, isVideoStudioAssets, resolveDefaultBillingMode, resolveServiceRateCode } from "@/lib/rental/serviceRates";
 import {
   buildMixBillingMode,
@@ -333,8 +335,10 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
 
   const workImages = isDI ? diWorkImages : audioWorkImages;
 
-  // Calculate Commercials
-  const financials = useMemo(
+  // Frontend commercial estimate. Used only as a fallback while the backend
+  // price for the current selection is still loading; once `rentalPricing`
+  // resolves, the BE-driven `financials` (below) takes over.
+  const feFinancials = useMemo(
     () =>
       calculateCommercials(
         billingMode,
@@ -371,6 +375,123 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
       operatorShift,
     ],
   );
+
+  // Shared rental payload built from the current selection state. Consumed by
+  // both the "Add to Budget" popover and the "Book Now" checkout so the two
+  // never drift (single source of truth for the resolved pricing PKs).
+  const rentalSelectionState = useMemo(
+    () => ({
+      productDetails,
+      serviceType,
+      billingMode,
+      quantity,
+      dateRange,
+      timeSlot,
+      outputFormats,
+      bundleItems,
+      fullSuiteMixType,
+    }),
+    [
+      productDetails,
+      serviceType,
+      billingMode,
+      quantity,
+      dateRange,
+      timeSlot,
+      outputFormats,
+      bundleItems,
+      fullSuiteMixType,
+    ],
+  );
+
+  // Single item for "Add to Budget" (one cart item); full list (Full Suite is
+  // decomposed into one item per bundle component) for "Book Now".
+  const rentalConfig = useMemo(
+    () => buildRentalItemPayload(rentalSelectionState),
+    [rentalSelectionState],
+  );
+  const rentalItems = useMemo(
+    () => buildRentalItems(rentalSelectionState),
+    [rentalSelectionState],
+  );
+
+  // BE-driven pricing. The rental payload already resolves every pricing PK, so
+  // the pricing query params map straight off `rentalConfig` (Full Suite: the
+  // component rates as `rate_type[]` + the mix `service_variant` as `variant`;
+  // Direct Variant: `variant_type` as `variant`; simple: the single rate tier).
+  const pricingParams = useMemo<RentalPricingParams>(
+    () => ({
+      service: rentalConfig.service_rate,
+      rate_type: rentalConfig.service_rate_type,
+      variant: rentalConfig.variant_type ?? rentalConfig.service_variant,
+      rate_type_quantity: rentalConfig.quantity,
+      deliverable: rentalConfig.deliverable,
+    }),
+    [rentalConfig],
+  );
+
+  const pricingEnabled = Boolean(
+    product?.id && (pricingParams.service || pricingParams.variant),
+  );
+  const { data: rentalPricing } = useRentalPricing(
+    String(product?.id ?? ""),
+    pricingParams,
+    pricingEnabled,
+  );
+
+  // Map the backend pricing breakdown onto the shape the widgets already
+  // consume, so no downstream component changes. Falls back to the frontend
+  // estimate while the first price is still loading (avoids blank/NaN totals).
+  const financials = useMemo(() => {
+    if (!rentalPricing) return { ...feFinancials, taxRate: 18 };
+
+    const num = (v: unknown): number => {
+      const n = Number(v);
+      return Number.isFinite(n) ? n : 0;
+    };
+
+    const baseCost = num(rentalPricing.base_cost);
+    const platformFee = num(rentalPricing.platform_fee);
+    const subTotal = num(rentalPricing.sub_total);
+    const gst = num(rentalPricing.tax_amount);
+    const grossTotal = num(rentalPricing.total);
+    const labCost = num(rentalPricing.rate_type_price);
+    const additionalCost =
+      num(rentalPricing.additional_service_price) +
+      num(rentalPricing.add_ons_price) +
+      num(rentalPricing.equipment_price) +
+      num(rentalPricing.deliverable_price);
+
+    // TDS is a producer-side withholding the backend does not compute; keep it
+    // frontend-driven, applied to the taxable value (sub total + platform fee).
+    const tds = applyTDS ? (subTotal + platformFee) * 0.1 : 0;
+    const netPayable = grossTotal - tds;
+
+    return {
+      // The backend breakdown folds any operator charge into the totals; it
+      // does not return it as a separate line, so keep it 0 here.
+      operatorCost: 0,
+      baseCost,
+      labCost,
+      additionalCost,
+      platformFee,
+      subTotal,
+      gst,
+      grossTotal,
+      tds,
+      netPayable,
+      advanceAmount: Math.ceil(netPayable * 0.3),
+      applyDiscount: feFinancials.applyDiscount,
+      isFullSuite: feFinancials.isFullSuite,
+      discountAmount,
+      taxRate: num(rentalPricing.tax),
+    };
+  }, [
+    rentalPricing,
+    feFinancials,
+    applyTDS,
+    discountAmount,
+  ]);
 
   // Keep a ref of productDetails to prevent background updates from triggering effects
   const productDetailsRef = useRef(productDetails);
@@ -872,6 +993,7 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
               setApplyTDS={setApplyTDS}
               product={product}
               setIsBookingOpen={setIsBookingOpen}
+              rentalConfig={rentalConfig}
               operatorShift={operatorShift}
               setOperatorShift={setOperatorShift}
             />
@@ -1111,6 +1233,15 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
             financials={financials}
             isHourlyBilling={isHourlyBilling}
             isDailyBilling={isDailyBilling}
+            rentalConfig={rentalConfig}
+            rentalItems={rentalItems}
+            availabilityUserId={
+              String(
+                productDetails?.details?.agency_details?.id ??
+                  productDetails?.agency_details?.id ??
+                  "",
+              ) || undefined
+            }
           />
         </div>
       </SheetContent>

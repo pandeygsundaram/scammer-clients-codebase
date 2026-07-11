@@ -16,6 +16,7 @@ import {
   type NavIcon,
   type NavItem,
 } from "./navRegistry";
+import { SidebarTrialCard } from "./SidebarTrialCard";
 
 interface SidebarShellProps {
   menu: NavEntry[];
@@ -267,6 +268,10 @@ export function SidebarShell({ menu, pages }: SidebarShellProps) {
             <ul className="space-y-1.5">{pages.map((p) => renderItem(p))}</ul>
           </div>
         </nav>
+
+        {/* Trial status pinned to the bottom - renders only while in trial, so
+            the scrollable nav above is unaffected otherwise. */}
+        <SidebarTrialCard collapsed={!sidebarExpanded} />
       </div>
 
       {showLogoutConfirm && (

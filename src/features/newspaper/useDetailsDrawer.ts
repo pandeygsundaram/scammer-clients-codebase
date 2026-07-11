@@ -18,6 +18,11 @@ import {
 import { useCartStore } from "@/store/useCartStore";
 import { useNewspaperStore } from "@/store/useNewspaperStore";
 import { useSavedStore } from "@/store/useSavedStore";
+import { useBudgetStore } from "@/store/useBudgetStore";
+import { useSelectedMovieId } from "@/hooks/useSelectedMovieId";
+import { cartAPI } from "@/lib/api/cart";
+import apiClient from "@/lib/api-client";
+import { DJANGO_BUDGET_V2 } from "@/lib/apiRoutes";
 
 import {
   CUSTOM_SENTINEL,
@@ -84,6 +89,15 @@ export function useDetailsDrawer({
   const { addToSaved } = useSavedStore();
   const { addToCart } = useCartStore();
   const { addToCompare } = useNewspaperStore();
+
+  // Real project budget lists (same source the budget dashboard / rental widget
+  // use) so "Add to Budget List" targets an actual list, not a hardcoded stub.
+  const movieId = useSelectedMovieId();
+  const budgetLists = useBudgetStore((s) => s.lists);
+  const fetchBudgetLists = useBudgetStore((s) => s.fetchLists);
+  useEffect(() => {
+    if (movieId && budgetLists.length === 0) fetchBudgetLists(movieId);
+  }, [movieId, budgetLists.length, fetchBudgetLists]);
   const mediaType: MediaType =
     (details as any)?.media_type === "magazine" ? "magazine" : "newsagency";
 
@@ -530,27 +544,28 @@ const gstAmount = Math.round(baseAmount * safeGstRate / 100);
     toast.success(`${details.name} saved`);
   };
 
-  const handleAddToCart = async () => {
-    if (!details) return;
+  // Validate the current selection and build the cart-item payload, or null
+  // (with a toast) when something is missing. Shared by Add to Cart + Budget.
+  const buildCartItemPayload = () => {
+    if (!details) return null;
     if (isMagazine && selectedIssueIds.length === 0) {
       toast.error("Please select at least one publication issue");
-      return;
+      return null;
     }
-
     if (!isMagazine && selectedBookingDates.length === 0) {
       toast.error("Please select at least one booking date");
-      return;
+      return null;
     }
     if (!selectedFormatData) {
       toast.error("Please select a format");
-      return;
+      return null;
     }
     if (isCustomSelected && selectedCustomDimIdx < 0) {
       toast.error("Please select a dimension");
-      return;
+      return null;
     }
 
-    await addToCart({
+    return {
       newspaper_id: details.id,
       newspaper_name: details.name,
       newspaper_description: details.description,
@@ -570,15 +585,42 @@ const gstAmount = Math.round(baseAmount * safeGstRate / 100);
             .filter(Boolean) as string[])
         : selectedDayLabels.map(getShortDayName),
 
-    booking_dates: isMagazine ? [] : selectedBookingDates,
-ad_issue_price: isMagazine ? selectedIssueIds : [],
+      booking_dates: isMagazine ? [] : selectedBookingDates,
+      ad_issue_price: isMagazine ? selectedIssueIds : [],
       insertions: isMagazine
         ? selectedIssueIds.length
         : selectedBookingDates.length,
       base_price: getEffectiveBasePrice(),
-    });
+    };
+  };
 
+  const handleAddToCart = async () => {
+    const payload = buildCartItemPayload();
+    if (!payload) return;
+    await addToCart(payload);
     onClose();
+  };
+
+  // Add to a specific budget list: create the cart item, then attach it to the
+  // chosen budget (2-step, same as the rental / SEO budget flows).
+  const handleAddToBudget = async (budgetId: string) => {
+    const payload = buildCartItemPayload();
+    if (!payload) return;
+    const toastId = toast.loading("Adding to budget list...");
+    try {
+      const created: any = await cartAPI.create(payload);
+      const cartItemId = created?.id ?? created?.cart_item_id;
+      if (!cartItemId) throw new Error("Could not create the cart item");
+      await apiClient.post(DJANGO_BUDGET_V2.marketingBudget(), {
+        cartitem: cartItemId,
+        budget: budgetId,
+      });
+      if (movieId) await fetchBudgetLists(movieId);
+      toast.success("Added to budget list", { id: toastId });
+      onClose();
+    } catch (e: any) {
+      toast.error(e?.message || "Failed to add to budget list", { id: toastId });
+    }
   };
 
   const handleQuoteRequest = () => {
@@ -646,8 +688,10 @@ ad_issue_price: isMagazine ? selectedIssueIds : [],
       handleCompareClick,
       handleSaveClick,
       handleAddToCart,
+      handleAddToBudget,
       handleQuoteRequest,
       getDayPrice,
     },
+    budgetLists,
   };
 }

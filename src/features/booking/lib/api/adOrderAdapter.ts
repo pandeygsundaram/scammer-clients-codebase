@@ -44,7 +44,15 @@ export interface ParsedOrderList {
   bookings: Booking[];
   kpis: BookingKpis;
   statusCounts: OrderStatusCounts;
-  pagination: { count: number; totalCount: number; next?: string | null; previous?: string | null };
+  pagination: {
+    count: number;
+    totalCount: number;
+    next?: string | null;
+    previous?: string | null;
+    /** 1-based page numbers from the response `page` block (null at the ends). */
+    nextPage?: number | null;
+    prevPage?: number | null;
+  };
 }
 
 // --- primitive helpers ------------------------------------------------------
@@ -349,6 +357,8 @@ export function parseOrderList(resp: ProducerOrderListResponse): ParsedOrderList
       totalCount: body.total_count,
       next: body.links?.next,
       previous: body.links?.previous,
+      nextPage: body.page?.next ?? null,
+      prevPage: body.page?.previous ?? null,
     },
   };
 }
@@ -447,6 +457,8 @@ export function parseJobsList(resp: unknown): ParsedOrderList {
       totalCount: body?.total_count,
       next: body?.links?.next,
       previous: body?.links?.previous,
+      nextPage: body?.page?.next ?? null,
+      prevPage: body?.page?.previous ?? null,
     },
   };
 }
