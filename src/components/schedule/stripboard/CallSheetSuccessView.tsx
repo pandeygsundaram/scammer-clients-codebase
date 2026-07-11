@@ -4,7 +4,7 @@ import { format, parseISO } from "date-fns";
 import { ArrowRight, Bell, Check, CheckCheck, Clock, Download, Mail, MapPin, MessageCircle, Moon, Share2, Sun, Users, X } from "lucide-react";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import type { StripboardDay } from "@/store/useStripBoardStore";
+import { useStripBoardStore, type StripboardDay } from "@/store/useStripBoardStore";
 
 interface CallSheet {
   id: string;
@@ -54,6 +54,15 @@ export default function CallSheetSuccessView({
 }: CallSheetSuccessViewProps) {
   const [copied, setCopied] = useState(false);
   const router = useRouter();
+  const resetStripboard = useStripBoardStore((s) => s.reset);
+
+  function handleTrackStatus() {
+    // Force a fresh refetch of stripboard/call-sheet/screenplay data instead of
+    // showing whatever this in-memory store happened to still be holding from
+    // before the publish (it isn't cleared by a soft navigation on its own).
+    resetStripboard();
+    router.push("/schedule/shooting-days");
+  }
 
   const callSheets = enabledBlocks.length > 0
     ? enabledBlocks
@@ -330,7 +339,7 @@ export default function CallSheetSuccessView({
             {/* Track Status button */}
             <div className="flex justify-center mt-6 mb-2">
               <button
-                onClick={() => router.push("/schedule/shooting-days")}
+                onClick={handleTrackStatus}
                 className="flex items-center justify-center gap-3 text-white cursor-pointer transition-all active:scale-[0.99] w-full"
                 style={{
                   height: 68,

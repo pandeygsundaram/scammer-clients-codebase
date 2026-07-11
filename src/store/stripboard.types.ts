@@ -199,7 +199,6 @@ export interface StripBoardStore {
   currentMovieId: string | null;
 
   saveCallSheetForm: (dayId: string, data: CallSheetFormData) => void;
-  addCustomCallSheetToDay: (dayId: string, sheet: Omit<ApiCallSheet, "id">) => void;
   toggleCallSheetOnDay: (dayId: string, sheet: ApiCallSheet) => Promise<boolean>;
   fetchScheduledDays: (movieId: string, timelineId?: string) => Promise<void>;
   fetchShootingDaysByTimeline: (timelineId: string) => Promise<void>;

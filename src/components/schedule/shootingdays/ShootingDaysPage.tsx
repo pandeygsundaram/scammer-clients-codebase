@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { parseISO } from "date-fns";
 import { LayoutGrid, List, CheckCircle2, Clock, Clock3, CalendarDays, PlayCircle, ChevronDown, Users, MapPin, Pencil } from "lucide-react";
 import ShootingDayDetails from "@/components/schedule/shootingdays/ShootingDayDetails";
+import StripboardCreatingAnimation from "@/components/schedule/stripboard/StripboardCreatingAnimation";
 import { useStripBoardStore, parseBreakdownScene, type ShootingDayPageData, type StripboardDay } from "@/store/useStripBoardStore";
 import { useSelectedMovieId } from "@/hooks/useSelectedMovieId";
 import apiClient from "@/lib/api-client";
@@ -131,6 +132,7 @@ export default function ShootingDaysPage() {
   // card list: it reflects every published shooting day for the movie across all
   // stripboards, not just whichever board happens to be "active".
   const [v2DaysMap, setV2DaysMap] = useState<Record<string, any>>({});
+  const [v2Loading, setV2Loading] = useState(true);
 
   const allDays: ShootingDayPageData[] = Object.values(v2DaysMap)
     .map(v2DayToPageData)
@@ -151,6 +153,7 @@ export default function ShootingDaysPage() {
 
   useEffect(() => {
     if (!movieId) return;
+    setV2Loading(true);
     apiClient.get(DJANGO_STRIPBOARD.shootingDaysV2(movieId))
       .then((res: any) => {
         const days: any[] = res?.data?.data ?? res?.data ?? [];
@@ -163,7 +166,8 @@ export default function ShootingDaysPage() {
       })
       .catch(() => {
         toast.error("Failed to load shooting days. Please try again.");
-      });
+      })
+      .finally(() => setV2Loading(false));
   }, [movieId]);
 
   function handleDownloadTrackStatusPDF() {
@@ -192,7 +196,7 @@ export default function ShootingDaysPage() {
   const filtered = allDays.filter((d) => filterStatus === "ALL" || d.status === filterStatus);
   const counts: Record<string, number> = { ALL: allDays.length };
   allDays.forEach((d) => { counts[d.status] = (counts[d.status] ?? 0) + 1; });
-  const daysLoading = loading && allDays.length === 0;
+  const daysLoading = (loading || v2Loading) && allDays.length === 0;
 
   return (
     <div className="flex flex-col bg-[#F5F6FA] h-full">
@@ -253,9 +257,8 @@ export default function ShootingDaysPage() {
       <div className="flex-1 overflow-auto px-4 pt-4 pb-0">
         {daysLoading ? (
           <div className="flex flex-1 items-center justify-center h-full">
-            <div className="flex flex-col items-center gap-4">
-              <div className="w-12 h-12 rounded-full border-4 border-blue-200 border-t-blue-600 animate-spin" />
-              <p className="text-sm text-gray-400 font-medium">Loading shooting days...</p>
+            <div className="w-[512px] max-w-full h-[420px] rounded-3xl bg-white shadow-[0px_20px_50px_rgba(0,0,0,0.1)] overflow-hidden">
+              <StripboardCreatingAnimation />
             </div>
           </div>
         ) : filtered.length === 0 ? (

@@ -55,7 +55,7 @@ export default function StripBoardDashboard() {
     updateShootingDay,
     addDay,
     publishDay,
-    addCustomCallSheetToDay,
+    fetchStripboardDetail,
     deleteStripboard,
     deleteDay,
   } = useStripBoardStore();
@@ -522,7 +522,9 @@ export default function StripBoardDashboard() {
                         call_sheets: [{ name: sheet.name, from_time: sheet.from_time, to_time: sheet.to_time }],
                       }],
                     });
-                    addCustomCallSheetToDay(popupDay.id, sheet);
+                    // Refetch so the day's call_sheets carry the real backend-assigned id —
+                    // a locally-invented id would never match on a later remove/edit call.
+                    await fetchStripboardDetail(activeStripboardId);
                     toast.success(`${sheet.name} added`);
                   }}
                   onClose={() => {
