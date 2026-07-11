@@ -5,7 +5,12 @@ import { X, Search, Check, Calendar, MessageCircle } from "lucide-react";
 import { format, addMonths } from "date-fns";
 import apiClient from "@/lib/api-client";
 import { DJANGO_STRIPBOARD } from "@/lib/apiRoutes";
-import AvailabilityCalendarPopup from "@/components/schedule/stripboard/AvailabilityCalendarPopup";
+import AvailabilityCalendarPopup, {
+  AVAILABILITY_LEGEND,
+  getAvailabilityStatus,
+  statusClasses,
+  type DayAvailability,
+} from "@/components/schedule/stripboard/AvailabilityCalendarPopup";
 import TalentChatPopup from "@/components/schedule/stripboard/TalentChatPopup";
 
 interface TalentBudgetPickerProps {
@@ -165,13 +170,8 @@ export default function TalentBudgetPicker({ open, mode = "talent", movieId, onC
             const dept = talent.department ?? talent.subdepartment ?? "—";
             const inits = name.split(" ").map((n: string) => n[0]).join("").slice(0, 2).toUpperCase();
 
-            // Build availability map for the calendar strip
-            const availMap: Record<string, boolean> = {};
-            if (talent.availability) {
-              Object.entries(talent.availability).forEach(([date, info]: [string, any]) => {
-                availMap[date] = info?.is_available ?? true;
-              });
-            }
+            // Availability map for the calendar strip (real API data, keyed by yyyy-MM-dd)
+            const availMap: Record<string, DayAvailability> = talent.availability ?? {};
 
             return (
               <div
@@ -251,8 +251,12 @@ export default function TalentBudgetPicker({ open, mode = "talent", movieId, onC
                         </div>
                       </div>
                       <div className="flex items-center gap-2 text-[9px] font-bold text-zinc-500">
-                        <span className="inline-flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-[1px] bg-emerald-400" />Available</span>
-                        <span className="inline-flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-[1px] bg-red-400" />Unavailable</span>
+                        {AVAILABILITY_LEGEND.map((entry) => (
+                          <span key={entry.status} className="inline-flex items-center gap-1">
+                            <span className={`w-1.5 h-1.5 rounded-[1px] ${entry.dot}`} />
+                            {entry.label}
+                          </span>
+                        ))}
                       </div>
                     </div>
                     <div className="flex gap-[1px] w-full">
@@ -260,13 +264,13 @@ export default function TalentBudgetPicker({ open, mode = "talent", movieId, onC
                         const rowMonth = addMonths(new Date(new Date().getFullYear(), new Date().getMonth(), 1), monthOffsetByTalent[id] ?? 0);
                         const dayDate = new Date(rowMonth.getFullYear(), rowMonth.getMonth(), i + 1);
                         const dateStr = format(dayDate, "yyyy-MM-dd");
-                        const isAvail = availMap[dateStr] !== false;
+                        const status = getAvailabilityStatus(dayDate, availMap[dateStr]);
                         const isToday = dateStr === format(new Date(), "yyyy-MM-dd");
                         return (
                           <div
                             key={i}
-                            title={`${dateStr} — ${isAvail ? "Available" : "Unavailable"}`}
-                            className={`flex-1 h-[14px] rounded-[1px] flex items-center justify-center text-[8px] font-bold tabular-nums select-none transition-all ${isAvail ? "bg-emerald-400 text-white" : "bg-red-400 text-white"} ${isToday ? "ring-2 ring-zinc-900 ring-offset-[1px] z-10 scale-110" : ""}`}
+                            title={`${dateStr} — ${status}`}
+                            className={`flex-1 h-[14px] rounded-[1px] flex items-center justify-center text-[8px] font-bold tabular-nums select-none transition-all ${statusClasses(status)} ${isToday ? "ring-2 ring-zinc-900 ring-offset-[1px] z-10 scale-110" : ""}`}
                           >
                             {i + 1}
                           </div>
@@ -291,6 +295,7 @@ export default function TalentBudgetPicker({ open, mode = "talent", movieId, onC
                 name: activeCalendarTalent.name || activeCalendarTalent.full_name || "Unnamed",
                 role: activeCalendarTalent.department ?? "—",
                 image: activeCalendarTalent.image || null,
+                availability: activeCalendarTalent.availability ?? undefined,
               }
             : null
         }

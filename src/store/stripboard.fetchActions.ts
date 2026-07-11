@@ -162,6 +162,7 @@ export function createFetchActions(set: SetFn, get: GetFn) {
           : Array.isArray(res?.data?.results)
             ? res.data.results
             : [];
+        const alreadyPublished = Boolean(res?.already_published);
         const {
           dayDateMap,
           customCallSheetMap,
@@ -186,6 +187,7 @@ export function createFetchActions(set: SetFn, get: GetFn) {
           stripboardMasters: masters,
           activeStripboardId: firstId,
           hasBoard: masters.length > 0,
+          alreadyPublished,
           loading: false,
         });
         if (firstId) get().fetchStripboardDetail(firstId);

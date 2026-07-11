@@ -138,7 +138,7 @@ const transformData = (data: any[]): Item[] => {
 
       // Images
       images: images,
-      image: images[0] || "https://via.placeholder.com/400x300",
+      image: images[0] || `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 400 300"><rect width="100%" height="100%" fill="%23f4f4f5"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" font-family="system-ui" font-size="14" fill="%23a1a1aa">No Image Available</text></svg>`,
 
       // UI fields
       rating: Number(item.rating ?? item.average_rating) || 0,
@@ -146,7 +146,7 @@ const transformData = (data: any[]): Item[] => {
         Number.isFinite(minRate) && minRate > 0
           ? `₹${minRate.toLocaleString("en-IN")}`
           : "Contact",
-      unit: Number.isFinite(minRate) && minRate > 0 ? "/hr" : "",
+      unit: Number.isFinite(minRate) && minRate > 0 ? (type === "Equipment" ? "/day" : "/hr") : "",
 
       tags: listingTags(item),
 
@@ -164,289 +164,9 @@ const transformData = (data: any[]): Item[] => {
   });
 };
 
-const VENDOR_MAP: Record<string, string> = {
-  "vfx-1": "Makuta VFX Studios",
-  "rec-1": "AM Studios Pvt Ltd",
-  "edit-1": "Cutshot Productions",
-  "post-1": "Cinema Post House LLP",
-  "di-1": "Spot Films & Color",
-  "cam-1": "CineGear Rentals Mumbai",
-  "cam-2": "LensKraft Equipment Co.",
-  "lens-1": "Optica Cine Rentals",
-  "grip-1": "Lightwave Grip House",
-  "drone-1": "SkyShot Aerial Rentals",
-  "stab-rig-1": "CineGear Rentals Mumbai",
-  "stab-gimbal-1": "MotionPro Stabilizers",
-  "stab-steadicam-1": "SteadyShot India",
-  "stab-slider-1": "SliderTech Rentals",
-  "stab-dolly-1": "GripHouse Chennai",
-  "stab-crane-1": "CraneWorks India",
-  "stab-veh-1": "MountPro Cine Systems",
-  "veh-1": "Star Vanity Services",
-  "gen-1": "PowerLine Generators",
-  "veh-van-1": "Lux Vanity Pvt Ltd",
-  "veh-car-1": "FilmFleet India",
-  "veh-prod-car-1": "DriveSync Productions",
-  "veh-bus-1": "CrewMove Transport",
-  "veh-truck-lcv-1": "QuickHaul Logistics",
-  "veh-truck-mcv-1": "FilmFreight India",
-  "veh-truck-hcv-1": "HeavyHaul Cine Transport",
-  "loc-ind-res-1": "PropertyShots Mumbai",
-  "loc-ind-com-1": "WorkSpace Locations",
-  "loc-ind-inst-1": "Heritage Film Locations",
-  "loc-ind-infra-1": "RawSpace Rentals",
-  "loc-out-urb-1": "CityShoots Permits",
-  "loc-out-her-1": "Royal Locations Jaipur",
-  "loc-out-lan-1": "NatureLens Kerala",
-  "loc-out-ind-1": "RawSpace Rentals",
-  "loc-stu-film-1": "FilmStage India",
-  "loc-stu-set-1": "BoxStudio Mumbai",
-  "loc-stu-tech-1": "VirtualProd Studios",
-  "loc-stu-stand-1": "Ramoji Film City",
-  "prop-hero-1": "Vintage Props India",
-  "prop-dress-1": "SetCraft Décor",
-  "prop-func-1": "ActionFX Props",
-  "prop-restr-1": "AuthentiCraft Props",
-  "prop-food-1": "FakeFeast Studio Props",
-  "prop-veh-1": "RigShell Productions",
-  "prop-fx-1": "StuntProp India",
-  "prop-hero-2": "Vintage Props India",
-  "prop-dress-2": "SetCraft Décor",
-  "prop-func-2": "ActionFX Props",
-  "prop-restr-2": "AuthentiCraft Props",
-  "prop-acc-1": "GlamProp Accessories",
-  "prop-veh-2": "RetroRide Props Goa",
-  "prop-fx-2": "StuntProp India",
-  "cost-period-1": "EpochWear Costumes",
-  "cost-cult-1": "Kalakriti Costumiers",
-  "cost-uni-1": "UniformHub India",
-  "cost-sci-1": "FutureFit Costumes",
-  "cost-wed-1": "BridalStage Rentals",
-  "cost-stunt-1": "SafeWear Stunt Gear",
-  "cost-acc-1": "WigCraft Studios",
-};
 
-const VENDOR_LOGOS: Record<
-  string,
-  { initials: string; bg: string; text: string }
-> = {
-  "CineGear Rentals Mumbai": {
-    initials: "CG",
-    bg: "bg-blue-600",
-    text: "text-white",
-  },
-  "LensKraft Equipment Co.": {
-    initials: "LK",
-    bg: "bg-indigo-600",
-    text: "text-white",
-  },
-  "Optica Cine Rentals": {
-    initials: "OC",
-    bg: "bg-violet-600",
-    text: "text-white",
-  },
-  "Lightwave Grip House": {
-    initials: "LW",
-    bg: "bg-amber-500",
-    text: "text-white",
-  },
-  "SkyShot Aerial Rentals": {
-    initials: "SS",
-    bg: "bg-sky-500",
-    text: "text-white",
-  },
-  "MotionPro Stabilizers": {
-    initials: "MP",
-    bg: "bg-emerald-600",
-    text: "text-white",
-  },
-  "SteadyShot India": { initials: "SI", bg: "bg-teal-600", text: "text-white" },
-  "SliderTech Rentals": {
-    initials: "ST",
-    bg: "bg-cyan-600",
-    text: "text-white",
-  },
-  "GripHouse Chennai": {
-    initials: "GH",
-    bg: "bg-orange-500",
-    text: "text-white",
-  },
-  "CraneWorks India": { initials: "CW", bg: "bg-rose-600", text: "text-white" },
-  "MountPro Cine Systems": {
-    initials: "MC",
-    bg: "bg-purple-600",
-    text: "text-white",
-  },
-  "Makuta VFX Studios": {
-    initials: "MV",
-    bg: "bg-red-600",
-    text: "text-white",
-  },
-  "AM Studios Pvt Ltd": {
-    initials: "AM",
-    bg: "bg-zinc-800",
-    text: "text-white",
-  },
-  "Cutshot Productions": {
-    initials: "CP",
-    bg: "bg-fuchsia-600",
-    text: "text-white",
-  },
-  "Cinema Post House LLP": {
-    initials: "CH",
-    bg: "bg-slate-700",
-    text: "text-white",
-  },
-  "Spot Films & Color": {
-    initials: "SF",
-    bg: "bg-pink-600",
-    text: "text-white",
-  },
-  "Star Vanity Services": {
-    initials: "SV",
-    bg: "bg-yellow-500",
-    text: "text-black",
-  },
-  "PowerLine Generators": {
-    initials: "PL",
-    bg: "bg-green-600",
-    text: "text-white",
-  },
-  "Lux Vanity Pvt Ltd": {
-    initials: "LV",
-    bg: "bg-amber-600",
-    text: "text-white",
-  },
-  "FilmFleet India": { initials: "FF", bg: "bg-blue-700", text: "text-white" },
-  "DriveSync Productions": {
-    initials: "DS",
-    bg: "bg-indigo-500",
-    text: "text-white",
-  },
-  "CrewMove Transport": {
-    initials: "CM",
-    bg: "bg-teal-500",
-    text: "text-white",
-  },
-  "QuickHaul Logistics": {
-    initials: "QH",
-    bg: "bg-orange-600",
-    text: "text-white",
-  },
-  "FilmFreight India": {
-    initials: "FI",
-    bg: "bg-stone-600",
-    text: "text-white",
-  },
-  "HeavyHaul Cine Transport": {
-    initials: "HH",
-    bg: "bg-red-700",
-    text: "text-white",
-  },
-  "PropertyShots Mumbai": {
-    initials: "PS",
-    bg: "bg-emerald-500",
-    text: "text-white",
-  },
-  "WorkSpace Locations": {
-    initials: "WS",
-    bg: "bg-sky-600",
-    text: "text-white",
-  },
-  "Heritage Film Locations": {
-    initials: "HF",
-    bg: "bg-amber-700",
-    text: "text-white",
-  },
-  "RawSpace Rentals": { initials: "RS", bg: "bg-zinc-600", text: "text-white" },
-  "CityShoots Permits": {
-    initials: "CS",
-    bg: "bg-violet-500",
-    text: "text-white",
-  },
-  "Royal Locations Jaipur": {
-    initials: "RL",
-    bg: "bg-yellow-600",
-    text: "text-black",
-  },
-  "NatureLens Kerala": {
-    initials: "NL",
-    bg: "bg-green-500",
-    text: "text-white",
-  },
-  "FilmStage India": { initials: "FS", bg: "bg-blue-500", text: "text-white" },
-  "BoxStudio Mumbai": { initials: "BS", bg: "bg-zinc-700", text: "text-white" },
-  "VirtualProd Studios": {
-    initials: "VP",
-    bg: "bg-purple-500",
-    text: "text-white",
-  },
-  "Ramoji Film City": { initials: "RF", bg: "bg-red-500", text: "text-white" },
-  "Vintage Props India": {
-    initials: "VP",
-    bg: "bg-amber-800",
-    text: "text-white",
-  },
-  "SetCraft Décor": { initials: "SC", bg: "bg-rose-500", text: "text-white" },
-  "ActionFX Props": { initials: "AX", bg: "bg-orange-700", text: "text-white" },
-  "AuthentiCraft Props": {
-    initials: "AC",
-    bg: "bg-stone-700",
-    text: "text-white",
-  },
-  "FakeFeast Studio Props": {
-    initials: "FF",
-    bg: "bg-lime-600",
-    text: "text-white",
-  },
-  "RigShell Productions": {
-    initials: "RP",
-    bg: "bg-slate-600",
-    text: "text-white",
-  },
-  "StuntProp India": { initials: "SP", bg: "bg-red-500", text: "text-white" },
-  "GlamProp Accessories": {
-    initials: "GP",
-    bg: "bg-pink-500",
-    text: "text-white",
-  },
-  "RetroRide Props Goa": {
-    initials: "RR",
-    bg: "bg-cyan-700",
-    text: "text-white",
-  },
-  "EpochWear Costumes": {
-    initials: "EW",
-    bg: "bg-indigo-700",
-    text: "text-white",
-  },
-  "Kalakriti Costumiers": {
-    initials: "KC",
-    bg: "bg-emerald-700",
-    text: "text-white",
-  },
-  "UniformHub India": { initials: "UH", bg: "bg-blue-800", text: "text-white" },
-  "FutureFit Costumes": {
-    initials: "FC",
-    bg: "bg-violet-700",
-    text: "text-white",
-  },
-  "BridalStage Rentals": {
-    initials: "BR",
-    bg: "bg-rose-700",
-    text: "text-white",
-  },
-  "SafeWear Stunt Gear": {
-    initials: "SW",
-    bg: "bg-orange-800",
-    text: "text-white",
-  },
-  "WigCraft Studios": {
-    initials: "WC",
-    bg: "bg-fuchsia-700",
-    text: "text-white",
-  },
-};
+
+
 
 const CATEGORY_SUBCATEGORIES: Record<string, string[]> = {
   Studio: ["Audio", "Video"],
@@ -832,6 +552,15 @@ const CATEGORY_LABELS: Record<string, string> = {
   Costume: "Costume",
 };
 
+const GROUP_TO_CATEGORY_TAB: Record<string, string> = {
+  "Studios & Sound Stages": "Studio",
+  "Professional Film Equipment": "Equipment",
+  "Production & Specialty Vehicles": "Production Vehicle",
+  "Locations & Shooting Venues": "Location",
+  "Props & Production Design": "Props",
+  "Costumes & Wardrobe Services": "Costume",
+};
+
 export function MarketplaceView({ onProductSelect }: MarketplaceViewProps) {
   const [category, setCategory] = useState("All");
   const [activeSubCategory, setActiveSubCategory] = useState("All");
@@ -839,6 +568,10 @@ export function MarketplaceView({ onProductSelect }: MarketplaceViewProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [listings, setListings] = useState<Item[]>([]);
   const [totalCount, setTotalCount] = useState<number | null>(null);
+
+  const [allCategoriesData, setAllCategoriesData] = useState<Record<string, any[]>>({});
+  const [allCategoriesCount, setAllCategoriesCount] = useState<Record<string, number>>({});
+  const [loadingAllCategories, setLoadingAllCategories] = useState(false);
   // Infinite-scroll pagination state. `page` is the last loaded page;
   // `hasMore` reflects whether the DRF envelope still has a `next` URL.
   // `loadingRef` guards against the observer firing again while a fetch
@@ -847,6 +580,7 @@ export function MarketplaceView({ onProductSelect }: MarketplaceViewProps) {
   const [hasMore, setHasMore] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
   const loadingRef = useRef(false);
+  const activeCategoryFetchRef = useRef<string | null>(null);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
   const [sortOption, setSortOption] = useState<
     "default" | "name-asc" | "name-desc" | "price-low" | "price-high" | "rating"
@@ -913,12 +647,19 @@ export function MarketplaceView({ onProductSelect }: MarketplaceViewProps) {
 
   // Reload when the selected category changes.
   useEffect(() => {
+    if (category === "All") {
+      setListings([]);
+      setPage(1);
+      setHasMore(false);
+      setTotalCount(null);
+      return;
+    }
     setListings([]);
     setPage(1);
     setHasMore(true);
     setTotalCount(null);
     loadPage(1);
-  }, [loadPage]);
+  }, [category, loadPage]);
 
   // Infinite scroll. When the sentinel at the bottom of the listings
   // becomes visible (within 200px of viewport edge), fetch the next
@@ -939,6 +680,54 @@ export function MarketplaceView({ onProductSelect }: MarketplaceViewProps) {
     observer.observe(el);
     return () => observer.disconnect();
   }, [page, hasMore, loadPage]);
+
+  // Load categorized data in parallel when on the "All" tab
+  useEffect(() => {
+    if (category !== "All") {
+      activeCategoryFetchRef.current = null;
+      return;
+    }
+
+    if (activeCategoryFetchRef.current === "All") return;
+    activeCategoryFetchRef.current = "All";
+
+    const categoriesToFetch = [
+      { key: "studio", label: "Studios & Sound Stages" },
+      { key: "equipment", label: "Professional Film Equipment" },
+      { key: "vehicle", label: "Production & Specialty Vehicles" },
+      { key: "locations", label: "Locations & Shooting Venues" },
+      { key: "props", label: "Props & Production Design" },
+      { key: "costumes", label: "Costumes & Wardrobe Services" },
+    ];
+
+    setLoadingAllCategories(true);
+
+    Promise.all(
+      categoriesToFetch.map(async (cat) => {
+        try {
+          const response = await getAssetsListingProducer({ page: 1, category: cat.key as any });
+          const { results, count } = parseRentalListingResponse(response);
+          return {
+            label: cat.label,
+            items: transformData(results) || [],
+            count: count || results?.length || 0,
+          };
+        } catch {
+          return { label: cat.label, items: [], count: 0 };
+        }
+      })
+    ).then((resList) => {
+      const newData: Record<string, any[]> = {};
+      const newCounts: Record<string, number> = {};
+      resList.forEach((r) => {
+        newData[r.label] = r.items;
+        newCounts[r.label] = r.count;
+      });
+      setAllCategoriesData(newData);
+      setAllCategoriesCount(newCounts);
+      setLoadingAllCategories(false);
+    });
+  }, [category]);
 
   const currentFilters =
     activeSubCategory !== "All"
@@ -964,11 +753,6 @@ export function MarketplaceView({ onProductSelect }: MarketplaceViewProps) {
   };
 
   const filtered = listings.filter((l) => {
-    // Server already filters when a category tab is selected.
-    const matchesCategory =
-      category === "All" || l.type === category;
-
-    if (!matchesCategory) return false;
     // Apply search filter
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
@@ -1013,46 +797,39 @@ export function MarketplaceView({ onProductSelect }: MarketplaceViewProps) {
 
   const hasClientSideFilters =
     searchQuery.trim() !== "" || activeSubCategory !== "All";
-  const displayCount = hasClientSideFilters
-    ? sortedFiltered.length
-    : (totalCount ?? sortedFiltered.length);
+
+  const filteredAllCategoriesCount = React.useMemo(() => {
+    if (category !== "All") return 0;
+    let sum = 0;
+    const q = searchQuery.toLowerCase().trim();
+    Object.entries(allCategoriesData).forEach(([groupName, items]) => {
+      const filteredItems = items.filter(item => {
+        if (!q) return true;
+        return (
+          item.title?.toLowerCase().includes(q) ||
+          item.brand?.toLowerCase().includes(q) ||
+          item.model?.toLowerCase().includes(q) ||
+          item.description?.toLowerCase().includes(q)
+        );
+      });
+      sum += q ? filteredItems.length : (allCategoriesCount[groupName] || items.length);
+    });
+    return sum;
+  }, [category, searchQuery, allCategoriesData, allCategoriesCount]);
+
+  const displayCount = category === "All"
+    ? filteredAllCategoriesCount
+    : hasClientSideFilters
+      ? sortedFiltered.length
+      : (totalCount ?? sortedFiltered.length);
 
   // Group listings logic
   const groupedListings = React.useMemo(() => {
-    // Sub-category grouping is only used on the "All" tab for now.
-    // Specific category tabs render a flat grid until sub-category API lands.
     if (category !== "All") {
       return null;
     }
-
-    return {
-      "Studios & Sound Stages": filtered.filter((l) => l.type === "Studio"),
-      "Professional Film Equipment": filtered.filter(
-        (l) => l.type === "Equipment",
-      ),
-      "Production & Specialty Vehicles": filtered.filter(
-        (l) => l.type === "Production Vehicle",
-      ),
-      "Locations & Shooting Venues": filtered.filter(
-        (l) => l.type === "Location",
-      ),
-      "Stabilization & Movement Systems": filtered.filter((l) =>
-        [
-          "Shoulder Rig",
-          "Gimbal",
-          "Steadicam",
-          "Slider",
-          "Dolly",
-          "Crane",
-          "Vehicle Mount",
-        ].includes(l.subType),
-      ),
-      "Props & Production Design": filtered.filter((l) => l.type === "Props"),
-      "Costumes & Wardrobe Services": filtered.filter(
-        (l) => l.type === "Costume",
-      ),
-    };
-  }, [category, filtered]);
+    return allCategoriesData;
+  }, [category, allCategoriesData]);
 
   const handleCategoryChange = (val: string) => {
     setCategory(val);
@@ -1407,7 +1184,12 @@ export function MarketplaceView({ onProductSelect }: MarketplaceViewProps) {
 
           {/* Content Area */}
           <div className="px-6 py-6 min-w-0 overflow-x-hidden">
-            {groupedListings ? (
+            {loadingAllCategories ? (
+              <div className="flex flex-col items-center justify-center py-20 gap-4">
+                <div className="w-8 h-8 rounded-full border-4 border-zinc-200 border-t-[#4880FF] animate-spin" />
+                <span className="text-sm font-semibold text-zinc-500">Loading categorized listings...</span>
+              </div>
+            ) : groupedListings ? (
               <div className="space-y-8">
                 {Object.entries(groupedListings).map(([groupName, items]) => {
                   if (
@@ -1415,7 +1197,21 @@ export function MarketplaceView({ onProductSelect }: MarketplaceViewProps) {
                     activeSubCategory !== groupName
                   )
                     return null;
-                  if (items.length === 0) return null;
+
+                  const q = searchQuery.toLowerCase().trim();
+                  const filteredItems = items.filter((item) => {
+                    if (!q) return true;
+                    return (
+                      item.title?.toLowerCase().includes(q) ||
+                      item.brand?.toLowerCase().includes(q) ||
+                      item.model?.toLowerCase().includes(q) ||
+                      item.description?.toLowerCase().includes(q)
+                    );
+                  });
+
+                  if (filteredItems.length === 0) return null;
+
+                  const sectionCount = q ? filteredItems.length : (allCategoriesCount[groupName] || items.length);
 
                   return (
                     <div
@@ -1429,17 +1225,20 @@ export function MarketplaceView({ onProductSelect }: MarketplaceViewProps) {
                               {groupName}
                             </span>
                             <span className="px-2 py-1 rounded bg-zinc-100 text-[10px] font-black text-zinc-500 uppercase tracking-widest leading-none">
-                              {items.length} Listings
+                              {sectionCount} {sectionCount === 1 ? "Listing" : "Listings"}
                             </span>
                           </div>
-                          {items?.length > 4 && (
+                          {sectionCount > 0 && (
                             <button
                               className="group/all flex items-center gap-2 text-[11px] font-bold text-zinc-400 hover:text-zinc-900 transition-colors uppercase tracking-widest"
-                              onClick={() => toggleGroup(groupName)}
+                              onClick={() => {
+                                const tabId = GROUP_TO_CATEGORY_TAB[groupName];
+                                if (tabId) {
+                                  handleCategoryChange(tabId);
+                                }
+                              }}
                             >
-                              {expandedGroups[groupName]
-                                ? "Show less"
-                                : "Explore all"}
+                              Explore all
                               <ArrowRight className="w-4 h-4 transition-transform group-hover/all:translate-x-1" />
                             </button>
                           )}
@@ -1451,8 +1250,8 @@ export function MarketplaceView({ onProductSelect }: MarketplaceViewProps) {
                       {viewMode === "list" ? (
                         <div className="flex w-full min-w-0 max-w-full flex-col gap-3">
                           {(expandedGroups[groupName]
-                            ? items
-                            : items.slice(0, 4)
+                            ? filteredItems
+                            : filteredItems.slice(0, 4)
                           ).map((item: Item) => (
                             <MarketplaceListCard
                               key={item.id}
@@ -1464,8 +1263,8 @@ export function MarketplaceView({ onProductSelect }: MarketplaceViewProps) {
                       ) : (
                         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-6 gap-y-10">
                           {(expandedGroups[groupName]
-                            ? items
-                            : items.slice(0, 4)
+                            ? filteredItems
+                            : filteredItems.slice(0, 4)
                           ).map((item: Item) => (
                             <div
                               key={item.id}

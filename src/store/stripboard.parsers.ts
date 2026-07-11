@@ -126,7 +126,9 @@ export function parseBreakdownScene(s: any): BreakdownScene {
     pages: s.pages ?? "",
     shoot_location: typeof s.shoot_location === "object" ? (s.shoot_location?.name ?? null) : (s.shoot_location ?? null),
     setting,
-    location: s.shoot_location?.name ?? "-",
+    location: Array.isArray(s.shoot_locations) && s.shoot_locations.length > 0
+      ? s.shoot_locations.map((loc: any) => loc?.name).filter(Boolean).join(", ")
+      : (s.shoot_location?.name ?? "-"),
     elements_count: s.elements_count ?? 0,
     notes: s.notes ?? null,
     characters: Array.isArray(s.elements) && s.elements.length > 0

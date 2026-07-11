@@ -2,6 +2,7 @@
 
 import { useState, useRef, useCallback, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { toast } from "react-hot-toast";
 import {
   addDays, differenceInDays, format, parseISO, startOfDay, isToday,
 } from "date-fns";
@@ -10,7 +11,6 @@ import {
 } from "lucide-react";
 import { useScheduleStore } from "@/store/useScheduleStore";
 import { useSelectedMovieId } from "@/hooks/useSelectedMovieId";
-import { useStripBoardStore } from "@/store/useStripBoardStore";
 import {
   PHASES, ROW_HEIGHT, HEADER_HEIGHT, VIEW_DAY_WIDTH, VIEW_TOTAL_DAYS,
 } from "./scheduleConstants";
@@ -48,8 +48,7 @@ function normalizePhaseKey(name: string): PhaseKey {
 }
 
 function phaseSortRank(phase: ApiPhase): number {
-  const canonicalIndex = PHASES.findIndex((name) => name.toLowerCase() === phase.name.toLowerCase());
-  return canonicalIndex >= 0 ? canonicalIndex : PHASES.length + (phase.order_index ?? 0);
+  return phase.order_index ?? 0;
 }
 
 const LEFT_COL_WIDTH = 248;
@@ -82,7 +81,7 @@ export default function ScheduleDashboard() {
   const {
     timelines, events, activeTimelineId,
     updateEvent, createTimeline, setActiveTimeline, fetchTimelines,
-    saveEvent, updateEventApi, deleteEventApi, fetchEventDetail,
+    saveEvent, updateEventApi, deleteEventApi, fetchEventDetail, fetchTimelineDetail,
     createPhase, renamePhase, deletePhase,
     createCategory, renameCategory, deleteCategory,
   } = useScheduleStore();
@@ -486,7 +485,7 @@ export default function ScheduleDashboard() {
 
     function onMouseUp(me: MouseEvent) {
       const d = dragRef.current;
-      if (d) {
+      if (d && d.moved) {
         // Use fresh store state so we get the dates that were updated during drag
         const fresh = useScheduleStore.getState().events.find((evt) => evt.id === d.eventId);
         const rowEl = document.elementFromPoint(me.clientX, me.clientY)?.closest("[data-row-phase][data-row-category]") as HTMLElement | null;
@@ -621,48 +620,51 @@ export default function ScheduleDashboard() {
     );
   };
 
-  function handleSaveNewEvent(ev: Omit<ScheduleEvent, "id">) {
-    if (activeTimelineId) saveEvent(ev, activeTimelineId);
-  }
-
-  async function handleSaveAndOpenStripboard(ev: Omit<ScheduleEvent, "id">) {
+  async function handleSaveNewEvent(ev: Omit<ScheduleEvent, "id">, files?: File[]) {
     if (!activeTimelineId) return;
-    const eventId = await saveEvent(ev, activeTimelineId);
-    const { stripboardMasters, createStripboard, fetchStripboards } = useStripBoardStore.getState();
-    // Ensure we have up-to-date stripboard list
-    if (stripboardMasters.length === 0 && movieId) await fetchStripboards(movieId);
-    const boards = useStripBoardStore.getState().stripboardMasters;
-    if (boards.length === 0) {
-      // No stripboard yet — create one with this event
-      await createStripboard(eventId, []);
-    }
-    router.push("/schedule/strip-board/dashboard");
+    await saveEvent(ev, activeTimelineId, files);
+    toast.success("Event created");
   }
 
-  async function handleSaveEditEvent(ev: Omit<ScheduleEvent, "id">) {
+  async function handleSaveAndOpenStripboard(ev: Omit<ScheduleEvent, "id">, files?: File[]) {
+    if (!activeTimelineId) return;
+    await saveEvent(ev, activeTimelineId, files);
+    toast.success("Event created");
+    // Just create the event and hand off to the stripboard welcome page — it already
+    // fetches stripboards itself and auto-redirects to the dashboard if one exists,
+    // or shows the create flow if it doesn't. No need to pre-create a board here.
+    router.push("/schedule/strip-board");
+  }
+
+  async function handleSaveEditEvent(ev: Omit<ScheduleEvent, "id">, files?: File[]) {
     if (!editingEvent) return;
     const eventId = editingEvent.id;
     const optimisticEvent = { ...ev, id: eventId };
     setEditingEvent(null);
     setSelectedEvent(optimisticEvent);
-    await updateEventApi(eventId, ev);
+    await updateEventApi(eventId, ev, files?.length ? { files } : undefined);
     // Don't re-fetch here — an immediate GET often returns stale tasks/members
     // before the server has processed the PATCH for nested resources.
     // The optimistic update (already applied in updateEventApi) is the source of truth.
+    toast.success("Event updated");
   }
 
-  function handleDeleteEvent() {
+  async function handleDeleteEvent() {
     if (!editingEvent) return;
-    deleteEventApi(editingEvent.id);
+    await deleteEventApi(editingEvent.id);
     setEditingEvent(null);
+    toast.success("Event deleted");
   }
 
   async function handleEditFromDetail() {
     if (!selectedEvent) return;
     const current = selectedEvent;
     setSelectedEvent(null);
-    // Fetch full event detail first so tasks/members are guaranteed populated
-    const detail = await fetchEventDetail(current.id);
+    // Always refresh from the API before editing — never trust cached/localStorage
+    // timeline data for phase/category resolution when the event gets saved.
+    const detailPromise = fetchEventDetail(current.id);
+    if (activeTimelineId) await fetchTimelineDetail(activeTimelineId);
+    const detail = await detailPromise;
     setEditingEvent(detail ?? current);
   }
 
@@ -1042,7 +1044,7 @@ export default function ScheduleDashboard() {
 
             <div className="px-0 py-0">
               {isAddingPhase ? (
-                <div className="mx-2 my-1.5 flex h-9 w-[calc(100%-16px)] items-center gap-1.5 rounded-lg border border-dashed border-gray-300 px-2.5">
+                <div className="mx-2 my-1.5 flex h-9 w-[calc(100%-16px)] items-center gap-1.5 rounded-lg border border-blue-300 ring-1 ring-blue-200 px-2.5">
                   <Plus className="w-2.5 h-2.5 text-[#9CA3AF]" />
                   <input
                     autoFocus
@@ -1419,6 +1421,11 @@ export default function ScheduleDashboard() {
           event={selectedEvent}
           onClose={() => setSelectedEvent(null)}
           onEdit={handleEditFromDetail}
+          onDelete={async () => {
+            await deleteEventApi(selectedEvent.id);
+            setSelectedEvent(null);
+            toast.success("Event deleted");
+          }}
         />
       )}
 

@@ -1,14 +1,15 @@
 "use client";
 
 import { useRef, useState, useEffect, useMemo } from "react";
-import { DJANGO_BREAKDOWN, DJANGO_STRIPBOARD, DJANGO_SCHEDULE } from "@/lib/apiRoutes";
+import { DJANGO_STRIPBOARD, DJANGO_SCHEDULE } from "@/lib/apiRoutes";
 import { api } from "@/lib/api/client";
 import apiClient from "@/lib/api-client";
 import { useAuditionStore } from "@/store/useAuditionStore";
-import { Plus, Paperclip, Clock, FileText, Users, ArrowRight, ChevronDown, X } from "lucide-react";
+import { Plus, Paperclip, Clock, FileText, Users, ArrowRight, ChevronDown, Circle, CircleCheck, Search, X } from "lucide-react";
 import type { StripboardDay, CallSheetCastRow, CallSheetCrewRow } from "@/store/useStripBoardStore";
 import { useStripBoardStore } from "@/store/useStripBoardStore";
 import { useSelectedMovieId } from "@/hooks/useSelectedMovieId";
+import { useGetDepartmentListQuery } from "@/features/audition/lib/api/queries";
 import { format, parseISO } from "date-fns";
 import toast from "react-hot-toast";
 import TalentBudgetPicker from "@/components/schedule/stripboard/TalentBudgetPicker";
@@ -61,6 +62,79 @@ type PickedTalent = {
 };
 type AttachmentFile = { id?: string; url: string };
 type DeptCard = { id?: string; name: string; description: string; files: AttachmentFile[] };
+
+interface DepartmentPickerProps {
+  departments: { id: string; name: string }[];
+  search: string;
+  addedNames: Set<string>;
+  onSearchChange: (v: string) => void;
+  onClose: () => void;
+  onAdd: (dept: { id: string; name: string }) => void;
+  onRemove: (name: string) => void;
+}
+
+function DepartmentPicker({ departments, search, addedNames, onSearchChange, onClose, onAdd, onRemove }: DepartmentPickerProps) {
+  const filtered = departments.filter((d) => d.name.toLowerCase().includes(search.toLowerCase()));
+  const sorted = [...filtered].sort((a, b) => {
+    const aAdded = addedNames.has(a.name);
+    const bAdded = addedNames.has(b.name);
+    return aAdded === bAdded ? 0 : aAdded ? -1 : 1;
+  });
+
+  return (
+    <div
+      className="flex flex-col items-center bg-white border border-[#F3F4F6] rounded-2xl overflow-hidden shadow-[0_20px_40px_-8px_rgba(0,0,0,0.15),0_8px_16px_-4px_rgba(0,0,0,0.08)]"
+      style={{ width: 400, paddingTop: 16, paddingRight: 8, paddingBottom: 8, paddingLeft: 8, gap: 12 }}
+    >
+      <div className="flex items-center justify-between w-full px-2 -mt-2 mb-1">
+        <span className="text-[10px] font-black uppercase tracking-widest text-gray-400">Departments</span>
+        <button type="button" onClick={onClose} className="text-gray-400 hover:text-gray-700 transition-colors">
+          <X className="w-3.5 h-3.5" />
+        </button>
+      </div>
+
+      <div className="relative shrink-0 w-full px-2">
+        <Search className="absolute text-[#9CA3AF] pointer-events-none" style={{ width: 13.5, height: 13.5, left: 22, top: 14 }} />
+        <input
+          autoFocus
+          value={search}
+          onChange={(e) => onSearchChange(e.target.value)}
+          placeholder="Search departments..."
+          className="w-full bg-[#F3F4F6] border border-[#F3F4F6] rounded-xl outline-none text-sm text-[#111827] placeholder:text-[#9CA3AF]"
+          style={{ height: 42, paddingTop: 11, paddingBottom: 12, paddingLeft: 40, paddingRight: 16 }}
+        />
+      </div>
+
+      <div className="flex flex-col overflow-y-auto w-full px-2" style={{ maxHeight: 280, gap: 4 }}>
+        {sorted.length === 0 ? (
+          <div className="py-8 text-center text-sm text-[#9CA3AF]">No departments found</div>
+        ) : sorted.map((dept) => {
+          const isAdded = addedNames.has(dept.name);
+          return (
+            <div
+              key={dept.id}
+              className={`flex items-center justify-between rounded-xl px-3 py-2.5 cursor-pointer transition-colors ${isAdded ? "border-2 border-[#E5E7EB]" : "hover:bg-[#F9FAFB]"}`}
+              onClick={() => isAdded ? onRemove(dept.name) : onAdd(dept)}
+            >
+              <span className="text-[13px] font-bold text-[#111827]">{dept.name}</span>
+              <div className="flex items-center gap-2">
+                {isAdded && (
+                  <span className="text-[10px] font-black uppercase tracking-wider text-[#16A34A] bg-[#F0FDF4] px-2 py-0.5 rounded">
+                    Selected
+                  </span>
+                )}
+                {isAdded
+                  ? <CircleCheck className="w-4 h-4 text-blue-500" />
+                  : <Circle className="w-4 h-4 text-gray-300" />
+                }
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
 type CallSheetOption = {
   id: string;
   name: string;
@@ -142,7 +216,9 @@ export default function CallSheetOverlay({
         const matched = list.find((d: any) => d.id === currentDay.id);
         setPreviewDay(matched ?? null);
       })
-      .catch(() => {});
+      .catch(() => {
+        toast.error("Failed to load call sheet preview. Please try again.");
+      });
   }
 
   useEffect(() => {
@@ -227,27 +303,26 @@ export default function CallSheetOverlay({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeEventId]);
 
+  // Fetch cast elements from API for the active call sheet
   useEffect(() => {
-    const screenplayId = screenplays[0]?.id;
-    if (!screenplayId) {
-      setApiCastElements([]);
-      return;
-    }
+    if (!isRealCallSheet(activeCallSheetId)) { setApiCastElements([]); return; }
     apiClient
-      .get(DJANGO_BREAKDOWN.elementCastList(screenplayId))
+      .get(DJANGO_STRIPBOARD.castElements(activeCallSheetId))
       .then((res: any) => {
-        const list = asApiList(res?.data?.data?.results ?? res?.data?.results ?? res?.results ?? res);
+        const list = asApiList(res);
         setApiCastElements(list
           .map((cast: any) => ({
             id: String(cast.id),
-            character: cast.screen_name ?? cast.name ?? cast.character ?? "",
+            character: cast.name ?? "",
             imageUrl: cast.image ?? cast.image_url ?? undefined,
+            elementUnique: cast.element_unique ?? undefined,
           }))
           .filter((cast: CastElement) => cast.character.trim())
         );
       })
       .catch(() => setApiCastElements([]));
-  }, [screenplays]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeCallSheetId]);
 
   // Fetch producer name from the logged-in user's settings (GET /api/accounts/user-account/)
   useEffect(() => {
@@ -319,15 +394,25 @@ export default function CallSheetOverlay({
             const matched = list.find((d: any) => d.id === currentDay.id);
             setPreviewDay(matched ?? null);
           })
-          .catch(() => {});
+          .catch(() => {
+            toast.error("Failed to load call sheet preview. Please try again.");
+          });
       }
     }).catch(() => {});
   }
 
   const [deptCards, setDeptCards] = useState<DeptCard[]>([]);
   const [addingDept, setAddingDept] = useState(false);
-  const [newDeptName, setNewDeptName] = useState("");
+  const [showDeptPicker, setShowDeptPicker] = useState(false);
+  const [deptSearch, setDeptSearch] = useState("");
   const deptDebounceMap = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
+
+  // Department dropdown: GET /api/department-list?paginate=false
+  const { data: departmentListData } = useGetDepartmentListQuery();
+  const departmentOptions: { id: string; name: string }[] = useMemo(
+    () => (departmentListData?.data?.results ?? []).map((d: any) => ({ id: String(d.id), name: d.name ?? "" })),
+    [departmentListData]
+  );
   const [generalAttachments, setGeneralAttachments] = useState<AttachmentFile[]>([]);
 
   const generalFileRef = useRef<HTMLInputElement>(null);
@@ -677,33 +762,37 @@ export default function CallSheetOverlay({
 
   function handleAddDept() {
     setAddingDept(true);
-    setNewDeptName("");
+    setDeptSearch("");
   }
 
-  function commitNewDept() {
-    const name = newDeptName.trim();
-    if (!name || deptCards.some((d) => d.name === name)) {
-      setAddingDept(false);
-      setNewDeptName("");
-      return;
-    }
-    const tempCard: DeptCard = { name, description: "", files: [] };
+  function removeDeptByName(name: string) {
+    const card = deptCards.find((d) => d.name === name);
+    removeDept(card?.id, name);
+  }
+
+  function commitNewDept(selectedDeptId: string) {
+    const dept = departmentOptions.find((d) => d.id === selectedDeptId);
+    if (!dept || deptCards.some((d) => d.name === dept.name)) return;
+    const tempCard: DeptCard = { name: dept.name, description: "", files: [] };
     setDeptCards((prev) => [...prev, tempCard]);
     setAddingDept(false);
-    setNewDeptName("");
+    setShowDeptPicker(false);
     if (!isRealCallSheet(activeCallSheetId)) return;
     const fd = new FormData();
     fd.append("call_sheet", activeCallSheetId);
-    fd.append("name", name);
+    fd.append("department", dept.id);
     fd.append("description", "");
     api.uploadFile(DJANGO_STRIPBOARD.stripboardDepartments(), fd)
       .then((res: any) => {
         const newId = res?.data?.id ? String(res.data.id) : undefined;
         if (newId) {
-          setDeptCards((prev) => prev.map((d) => d.name === name && !d.id ? { ...d, id: newId } : d));
+          setDeptCards((prev) => prev.map((d) => d.name === dept.name && !d.id ? { ...d, id: newId } : d));
         }
       })
-      .catch(() => {});
+      .catch(() => {
+        toast.error("Failed to add department");
+        setDeptCards((prev) => prev.filter((d) => d !== tempCard));
+      });
   }
 
   const activeCastNoteRow = castRows.find((row) => row.id === castNoteRowId) ?? null;
@@ -782,7 +871,7 @@ export default function CallSheetOverlay({
   function addCastElement(element: CastElement) {
     // Check duplicate before setState to avoid side effects running twice (React strict mode)
     if (castRows.some((row) => row.character.toLowerCase() === element.character.toLowerCase())) return;
-    setCastRows((rows) => [...rows, { id: element.id, character: element.character, artist: "", pickup: "", onSet: activeGeneralCall, source: "scene" }]);
+    setCastRows((rows) => [...rows, { id: element.id, castId: element.elementUnique ?? null, character: element.character, artist: "", pickup: "", onSet: activeGeneralCall, source: "scene" }]);
     if (isRealCallSheet(activeCallSheetId)) {
       apiClient.post(DJANGO_STRIPBOARD.stripboardCast(), {
         cast_id: element.id,
@@ -792,7 +881,7 @@ export default function CallSheetOverlay({
       }).then((res: any) => {
         const newId = res?.data?.id ? String(res.data.id) : element.id;
         savedCastIds.current.add(newId);
-        setCastRows((r) => r.map((c) => c.id === element.id ? { ...c, id: newId } : c));
+        setCastRows((r) => r.map((c) => c.id === element.id ? { ...c, id: newId, castId: c.castId ?? element.elementUnique ?? null } : c));
         toast.success(`${element.character} added to cast`);
       }).catch(() => toast.error("Failed to add cast element"));
     } else {
@@ -882,7 +971,6 @@ export default function CallSheetOverlay({
         ));
         setCrewNoteRowId((id) => (id === tempId ? newId : id));
         toast.success(`${member.name} added to crew`);
-        refreshPreviewDay();
       }).catch(() => {
         setCrewRows((r) => r.filter((c) => c.id !== tempId));
         toast.error("Failed to add crew element");
@@ -1077,7 +1165,9 @@ export default function CallSheetOverlay({
             const matched = list.find((d: any) => d.id === currentDay.id);
             setPreviewDay(matched ?? null);
           })
-          .catch(() => {});
+          .catch(() => {
+            toast.error("Failed to load call sheet preview. Please try again.");
+          });
       }
     } else {
       toast.error("Failed to switch scene call sheet");
@@ -1558,13 +1648,30 @@ export default function CallSheetOverlay({
             <div className={callSheetTableSectionClass}>
               <div className="mb-2 flex w-full items-center justify-between">
                 <p className="text-xs font-black text-gray-900 uppercase tracking-wide">General Notes / Agenda</p>
-                <button
-                  type="button"
-                  onClick={() => generalFileRef.current?.click()}
-                  className="flex shrink-0 items-center gap-1 text-xs font-black text-blue-500 cursor-pointer transition hover:text-blue-700"
-                >
-                  <Paperclip className="w-3 h-3" /> Attach File
-                </button>
+                <div className="flex shrink-0 items-center gap-2">
+                  <span
+                    style={{
+                      position: "relative",
+                      width: 90,
+                      height: 15,
+                      fontFamily: "Poppins, sans-serif",
+                      fontStyle: "italic",
+                      fontWeight: 500,
+                      fontSize: 10,
+                      lineHeight: "15px",
+                      color: "#99A1AF",
+                    }}
+                  >
+                    File Size Max. 5MB
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => generalFileRef.current?.click()}
+                    className="flex shrink-0 items-center gap-1 text-xs font-black text-blue-500 cursor-pointer transition hover:text-blue-700"
+                  >
+                    <Paperclip className="w-3 h-3" /> Attach File
+                  </button>
+                </div>
               </div>
               <input
                 ref={generalFileRef}
@@ -1729,32 +1836,45 @@ export default function CallSheetOverlay({
                   );
                 })}
 
-                {/* New dept inline card */}
+                {/* New dept inline card — trigger opens the dept picker anchored to this input */}
                 {addingDept && (
                   <div className="box-border flex min-h-[10rem] flex-col border-b border-[#1E2939] bg-blue-50/30 md:border-r-0">
-                    <div className="flex shrink-0 items-center gap-1.5 px-5 pb-2 pt-4">
-                      <input
-                        autoFocus
-                        type="text"
-                        value={newDeptName}
-                        onChange={(e) => setNewDeptName(e.target.value)}
-                        onBlur={commitNewDept}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter") commitNewDept();
-                          if (e.key === "Escape") { setAddingDept(false); setNewDeptName(""); }
-                        }}
-                        placeholder="Department name..."
-                        className={`flex-1 border-0 bg-transparent outline-none ring-0 placeholder:font-normal placeholder:normal-case placeholder:text-[rgba(153,161,175,0.70)] focus:border-0 focus:outline-none focus:ring-0 ${deptTitleClass}`}
-                        style={interFontStyle}
-                      />
+                    <div className="relative flex shrink-0 items-center gap-1.5 px-5 pb-2 pt-4">
                       <button
                         type="button"
-                        onMouseDown={(e) => { e.preventDefault(); setAddingDept(false); setNewDeptName(""); }}
+                        onClick={() => setShowDeptPicker((v) => !v)}
+                        className={`flex-1 cursor-pointer border-0 bg-transparent text-left outline-none ring-0 ${deptTitleClass}`}
+                        style={interFontStyle}
+                      >
+                        Select department...
+                      </button>
+                      <button
+                        type="button"
+                        onMouseDown={(e) => { e.preventDefault(); setAddingDept(false); setShowDeptPicker(false); }}
                         className="shrink-0 cursor-pointer text-gray-300 transition hover:text-gray-500"
                         title="Cancel"
                       >
                         <Plus className="h-3 w-3 rotate-45" />
                       </button>
+                      {showDeptPicker && (
+                        <>
+                          <div
+                            className="fixed inset-0 z-40"
+                            onClick={() => { setShowDeptPicker(false); setAddingDept(false); }}
+                          />
+                          <div className="absolute bottom-full left-0 z-50 mb-2">
+                            <DepartmentPicker
+                              departments={departmentOptions}
+                              search={deptSearch}
+                              addedNames={new Set(deptCards.map((d) => d.name))}
+                              onSearchChange={setDeptSearch}
+                              onClose={() => { setShowDeptPicker(false); setAddingDept(false); }}
+                              onAdd={(dept) => commitNewDept(dept.id)}
+                              onRemove={removeDeptByName}
+                            />
+                          </div>
+                        </>
+                      )}
                     </div>
                     <div className="flex shrink-0 flex-col self-stretch px-5">
                       <div className="h-px w-full shrink-0 border-b border-[#F3F4F6]" />

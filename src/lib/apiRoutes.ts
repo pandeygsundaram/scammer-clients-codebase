@@ -306,7 +306,7 @@ export const DJANGO_STRIPBOARD = {
 
   // Shooting days
   shootingDays: () => `${DJANGO_BASE}/api/stripboard/shooting-days/`,
-  shootingDaysV2: (timelineId: string) => `${DJANGO_BASE}/api/stripboard/shooting-days/v2/?timeline=${timelineId}`,
+  shootingDaysV2: (movieId: string) => `${DJANGO_BASE}/api/stripboard/shooting-days/v2/?movie=${movieId}`,
   shootingDay: (id: string) => `${DJANGO_BASE}/api/stripboard/shooting-day/${id}/`,
   shootingDayRemoveRelated: (id: string) => `${DJANGO_BASE}/api/stripboard/shooting-day/${id}/remove-related/`,
 
@@ -318,6 +318,7 @@ export const DJANGO_STRIPBOARD = {
   userList: (userType: string) => `${DJANGO_BASE}/api/stripboard/user-list/?user_type=${userType}`,
   stripboardCast: () => `${DJANGO_BASE}/api/stripboard/striboard-cast/`,
   crewElements: (callSheetId: string) => `${DJANGO_BASE}/api/stripboard/crew-elements/?callsheet=${callSheetId}`,
+  castElements: (callSheetId: string) => `${DJANGO_BASE}/api/stripboard/cast-elements/?callsheet=${callSheetId}`,
   stripboardCrew: () => `${DJANGO_BASE}/api/stripboard/striboard-crew/`,
 
   // Budget import

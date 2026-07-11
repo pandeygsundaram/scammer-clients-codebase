@@ -1,25 +1,25 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { X, Plus, ChevronDown, Check, Square, Trash2 } from "lucide-react";
+import { X, Plus, ChevronDown, Check, Square, Trash2, Upload } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 import { PHASES, PHASE_CATEGORIES } from "./scheduleConstants"; // PHASE_CATEGORIES kept as fallback for empty phases
 import type { ScheduleEvent, EventStatus, PhaseKey, ScheduleTask, ApiPhase } from "./scheduleTypes";
 import { v4 as uuid } from "uuid";
 import { format } from "date-fns";
-import { useGetTalentsQuery } from "@/features/audition/lib/api/queries";
+import { useGetUserListQuery, useGetDepartmentListQuery } from "@/features/audition/lib/api/queries";
 
 interface Props {
   open: boolean;
   onClose: () => void;
-  onSave: (event: Omit<ScheduleEvent, "id">) => void | Promise<void>;
+  onSave: (event: Omit<ScheduleEvent, "id">, files?: File[]) => void | Promise<void>;
   onDelete?: () => void;
   initial?: ScheduleEvent | null;
   timelineName?: string;
   phases?: ApiPhase[];
   onOpenStripboard?: () => void;
-  onSaveAndOpenStripboard?: (event: Omit<ScheduleEvent, "id">) => Promise<void>;
+  onSaveAndOpenStripboard?: (event: Omit<ScheduleEvent, "id">, files?: File[]) => Promise<void>;
 }
 
 interface CustomSelectProps {
@@ -141,14 +141,14 @@ function dedupeTasks(tasks: ScheduleTask[]): ScheduleTask[] {
 const STATUSES: EventStatus[] = ["In Progress", "On Hold", "Needs Review", "Completed"];
 
 function phaseSortRank(phase: ApiPhase): number {
-  const canonicalIndex = PHASES.findIndex((name) => name.toLowerCase() === phase.name.toLowerCase());
-  return canonicalIndex >= 0 ? canonicalIndex : PHASES.length + (phase.order_index ?? 0);
+  return phase.order_index ?? 0;
 }
 
 const STATUS_ACTIVE = "bg-blue-500 text-white border-blue-500";
 const STATUS_IDLE = "bg-white text-gray-600 border-gray-200 hover:border-blue-300";
 
 const today = format(new Date(), "yyyy-MM-dd");
+const MAX_ATTACHMENT_SIZE_BYTES = 10 * 1024 * 1024; // 10MB per file
 
 export default function CreateEventDialog({ open, onClose, onSave, initial, phases = [], onOpenStripboard, onSaveAndOpenStripboard }: Props) {
   const defaultPhase = (initial?.phase ?? phases[0]?.name ?? "Development") as PhaseKey;
@@ -168,43 +168,45 @@ export default function CreateEventDialog({ open, onClose, onSave, initial, phas
   const [memberRoleFilter, setMemberRoleFilter] = useState("All");
   const [notes, setNotes] = useState(initial?.notes ?? "");
   const [attachments, setAttachments] = useState<File[]>([]);
+  const [attachmentError, setAttachmentError] = useState<string | null>(null);
   const [existingAttachments, setExistingAttachments] = useState<Array<{ name: string; fileType: string }>>(initial?.attachments ?? []);
   const [saving, setSaving] = useState(false);
   const [savingToStripboard, setSavingToStripboard] = useState(false);
   const memberRef = useRef<HTMLDivElement | null>(null);
 
-  const { data: memberData, isLoading: membersLoading } = useGetTalentsQuery({
-    page: 1,
-    search: memberSearch || undefined,
-  });
-  const memberResults: any[] = useMemo(
-    () => memberData?.data?.results ?? [],
-    [memberData]
+  // Department filter list: GET /api/department-list?paginate=false
+  const { data: departmentListData } = useGetDepartmentListQuery();
+  const departmentOptions: { id: string; name: string }[] = useMemo(
+    () => (departmentListData?.data?.results ?? []).map((d: any) => ({ id: String(d.id), name: d.name ?? "" })),
+    [departmentListData]
   );
-  const roleOptions = useMemo(() => {
-    const roles = Array.from(new Set(
-      memberResults
-        .map((m) => (m?.user?.department ?? m?.user_type ?? "").toString().trim())
-        .filter(Boolean)
-    ));
-    return ["All", ...roles];
-  }, [memberResults]);
+  const roleOptions = useMemo(() => ["All", ...departmentOptions.map((d) => d.name)], [departmentOptions]);
+  const selectedDepartmentId = useMemo(
+    () => (memberRoleFilter === "All" ? undefined : departmentOptions.find((d) => d.name === memberRoleFilter)?.id),
+    [memberRoleFilter, departmentOptions]
+  );
+
+  // Member list: GET /api/accounts/user-list/ (filtered server-side by department id when selected)
+  const { data: memberData, isLoading: membersLoading } = useGetUserListQuery({ department: selectedDepartmentId });
+  const memberResults: any[] = useMemo(() => {
+    const raw = memberData?.data;
+    if (Array.isArray(raw)) return raw;
+    if (Array.isArray(raw?.results)) return raw.results;
+    return [];
+  }, [memberData]);
 
   const filteredMemberResults = useMemo(() => {
-    if (memberRoleFilter === "All") return memberResults;
+    const searchLower = memberSearch.trim().toLowerCase();
+    if (!searchLower) return memberResults;
     return memberResults.filter((m) => {
-      const role = (m?.user?.department ?? m?.user_type ?? "").toString().trim();
-      return role === memberRoleFilter;
+      const label = (m?.full_name ?? m?.name ?? "").toString().toLowerCase();
+      const subDepartment = (m?.sub_department ?? "").toString().toLowerCase();
+      return label.includes(searchLower) || subDepartment.includes(searchLower);
     });
-  }, [memberResults, memberRoleFilter]);
+  }, [memberResults, memberSearch]);
 
   function getScheduleMemberId(member: any): string {
-    return String(
-      member?.user_account_id
-      ?? member?.user_account
-      ?? member?.user?.id
-      ?? ""
-    );
+    return String(member?.id ?? "");
   }
 
   function isApiId(value: string): boolean {
@@ -212,20 +214,7 @@ export default function CreateEventDialog({ open, onClose, onSave, initial, phas
   }
 
   function getMemberAvatar(member: any): string {
-    const candidates = [
-      member?.profile_image,
-      member?.profile_picture,
-      member?.avatar,
-      member?.image,
-      member?.photo,
-      member?.user?.profile_image,
-      member?.user?.profile_picture,
-      member?.user?.avatar,
-      member?.user?.image,
-      member?.user?.photo,
-    ].filter((v) => typeof v === "string" && v.trim().length > 0) as string[];
-
-    return candidates[0] ?? "";
+    return typeof member?.image === "string" && member.image.trim().length > 0 ? member.image : "";
   }
 
   function getInitialMemberLabel(memberId: string): string | undefined {
@@ -268,18 +257,12 @@ export default function CreateEventDialog({ open, onClose, onSave, initial, phas
     setMemberDetails((prev) => {
       const next = { ...prev };
       memberResults.forEach((member) => {
-        const canonicalId = getScheduleMemberId(member);
-        const rawId = String(member?.id ?? "");
-        // Match against stored IDs using both the canonical talent path and the raw id,
-        // since the schedule API may have stored a different numeric ID for the same person.
-        const matchedStoredId = members.find(
-          (stored) => stored === canonicalId || (rawId && stored === rawId)
-        );
-        if (!matchedStoredId) return;
-        const label = member?.screen_name ?? member?.name ?? next[matchedStoredId]?.name ?? "Unnamed";
+        const memberId = getScheduleMemberId(member);
+        if (!memberId || !members.includes(memberId)) return;
+        const label = member?.full_name ?? member?.name ?? next[memberId]?.name ?? "Unnamed";
         const avatar = getMemberAvatar(member);
-        const role = (member?.user?.department ?? member?.user_type ?? "").toString().trim();
-        next[matchedStoredId] = { avatar, role, name: label };
+        const role = (member?.sub_department ?? "").toString().trim();
+        next[memberId] = { avatar, role, name: label };
       });
       return next;
     });
@@ -302,13 +285,19 @@ export default function CreateEventDialog({ open, onClose, onSave, initial, phas
     : PHASES;
 
   const phaseOptions = useMemo(
-    () => phaseNames.map((p) => ({ value: p, label: p === "Production" ? "Production/Shooting" : p })),
+    () => phaseNames.map((p) => ({ value: p, label: p })),
     [phaseNames]
   );
   const categoryOptions = useMemo(
     () => categoriesForPhase(phase).map((c) => ({ value: c, label: c })),
     [phase]
   );
+
+  const activeApiPhase = useMemo(
+    () => phases.find((p) => p.name.toLowerCase() === phase.toLowerCase()),
+    [phases, phase]
+  );
+  const hasStripboard = activeApiPhase?.has_stripboard ?? false;
 
   function categoriesForPhase(p: PhaseKey): string[] {
     if (hasApiPhases) {
@@ -347,22 +336,15 @@ export default function CreateEventDialog({ open, onClose, onSave, initial, phas
   function addMember(m: any) {
     const memberId = getScheduleMemberId(m);
     if (!memberId) return;
-    const label = m?.screen_name ?? m?.name ?? "Unnamed";
+    const label = m?.full_name ?? m?.name ?? "Unnamed";
     const avatar = getMemberAvatar(m);
-    const role = (m?.user?.department ?? m?.user_type ?? "").toString().trim();
-    const rawId = String(m?.id ?? "");
-    // If this talent already exists under a different stored ID (schedule vs talent API mismatch),
-    // update its details in place rather than adding a duplicate chip.
-    const existingStoredId = members.find(
-      (stored) => stored === memberId || (rawId && stored === rawId)
-    );
-    if (existingStoredId) {
-      setMemberDetails((prev) => ({ ...prev, [existingStoredId]: { avatar, role, name: label } }));
+    const role = (m?.sub_department ?? "").toString().trim();
+    if (members.includes(memberId)) {
+      setMemberDetails((prev) => ({ ...prev, [memberId]: { avatar, role, name: label } }));
     } else {
       setMembers((prev) => dedupeStringList([...prev, memberId]));
       setMemberDetails((prev) => ({ ...prev, [memberId]: { avatar, role, name: label } }));
     }
-    setShowMemberDropdown(false);
     setMemberSearch("");
     setMemberRoleFilter("All");
   }
@@ -413,7 +395,7 @@ export default function CreateEventDialog({ open, onClose, onSave, initial, phas
     if (!name.trim()) return;
     try {
       setSaving(true);
-      await onSave(buildEventPayload());
+      await onSave(buildEventPayload(), attachments);
       onClose();
     } finally {
       setSaving(false);
@@ -423,7 +405,7 @@ export default function CreateEventDialog({ open, onClose, onSave, initial, phas
   async function handleSaveAndOpenStripboard() {
     if (!name.trim() || !onSaveAndOpenStripboard) return;
     setSavingToStripboard(true);
-    await onSaveAndOpenStripboard(buildEventPayload());
+    await onSaveAndOpenStripboard(buildEventPayload(), attachments);
     setSavingToStripboard(false);
     onClose();
   }
@@ -436,7 +418,7 @@ export default function CreateEventDialog({ open, onClose, onSave, initial, phas
         <VisuallyHidden>
           <DialogTitle>{isEdit ? "Edit Event" : "Create New Event"}</DialogTitle>
         </VisuallyHidden>
-        <div className="px-8 py-6 border-b border-gray-100 flex-shrink-0">
+        <div className="px-8 py-4 border-b border-gray-100 flex-shrink-0">
           <div className="flex items-start justify-between">
             <div className="flex flex-col gap-1">
               <h2 className="text-[24px] font-semibold leading-8 tracking-[-0.6px] text-[#2A3439]">
@@ -449,9 +431,9 @@ export default function CreateEventDialog({ open, onClose, onSave, initial, phas
             <button
               type="button"
               onClick={onClose}
-              className="flex items-center justify-center w-10 h-10 rounded-full hover:bg-gray-100 transition flex-shrink-0 cursor-pointer"
+              className="flex items-center justify-center w-9 h-9 rounded-full hover:bg-gray-100 transition flex-shrink-0 cursor-pointer"
             >
-              <X className="w-3.5 h-3.5 text-[#A9B4B9]" />
+              <X className="w-6 h-6 text-[#A9B4B9]" />
             </button>
           </div>
         </div>
@@ -505,7 +487,7 @@ export default function CreateEventDialog({ open, onClose, onSave, initial, phas
             />
           </div>
 
-          {phase === "Production" && (
+          {hasStripboard && (
             <div className="bg-green-50 border border-green-200 rounded-xl p-4 flex gap-3">
               <div className="flex-shrink-0 bg-green-100 rounded-lg p-2 h-fit">
                 <svg className="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -535,6 +517,10 @@ export default function CreateEventDialog({ open, onClose, onSave, initial, phas
             </div>
           )}
 
+          <fieldset
+            disabled={hasStripboard}
+            className={`space-y-5 border-0 p-0 m-0 min-w-0 ${hasStripboard ? "opacity-50 pointer-events-none" : ""}`}
+          >
           <div>
             <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Timeframe</label>
             <div className="flex items-center gap-3 border border-gray-200 rounded-xl p-3">
@@ -641,14 +627,14 @@ export default function CreateEventDialog({ open, onClose, onSave, initial, phas
                             </div>
                           );
                         })()}
-                        {/* Remove — 5.83×5.83, #A9B4B9 */}
+                        {/* Remove — 11×11, #A9B4B9 */}
                         <button
                           type="button"
                           onClick={() => removeMember(m)}
                           className="flex-shrink-0 flex items-center justify-center cursor-pointer hover:opacity-60 transition"
-                          style={{ width: 5.83, height: 5.83 }}
+                          style={{ width: 11, height: 11 }}
                         >
-                          <X style={{ width: 5.83, height: 5.83, color: "#A9B4B9" }} />
+                          <X style={{ width: 11, height: 11, color: "#A9B4B9" }} />
                         </button>
                       </div>
                     );
@@ -748,16 +734,12 @@ export default function CreateEventDialog({ open, onClose, onSave, initial, phas
                         <div className="py-3 text-xs" style={{ color: "#9F9FA9" }}>No members found</div>
                       ) : (
                         filteredMemberResults.map((m) => {
-                          const label = m?.screen_name ?? m?.name ?? "Unnamed";
+                          const label = m?.full_name ?? m?.name ?? "Unnamed";
                           const memberId = getScheduleMemberId(m);
                           if (!memberId) return null;
-                          const rawId = String(m?.id ?? "");
-                          const role = m?.user?.department ?? m?.user_type ?? "";
+                          const role = m?.sub_department ?? "";
                           const avatar = getMemberAvatar(m);
-                          // Match using both canonical talent ID and raw id to handle schedule/talent API mismatches
-                          const isSelected = members.some(
-                            (stored) => stored === memberId || (rawId && stored === rawId)
-                          );
+                          const isSelected = members.includes(memberId);
                           return (
                             <div
                               key={String(m?.id ?? label)}
@@ -788,7 +770,7 @@ export default function CreateEventDialog({ open, onClose, onSave, initial, phas
                                   <div style={{ paddingRight: 8 }}>
                                     <div style={{ background: "#F0FDF4", borderRadius: 4, padding: "2px 8px", display: "flex", alignItems: "center" }}>
                                       <span style={{ fontFamily: "Inter, sans-serif", fontWeight: 900, fontSize: 10, lineHeight: "15px", letterSpacing: "0.5px", textTransform: "uppercase", color: "#16A34A" }}>
-                                        AVAILABLE
+                                        SELECTED
                                       </span>
                                     </div>
                                   </div>
@@ -831,9 +813,33 @@ export default function CreateEventDialog({ open, onClose, onSave, initial, phas
 
           <div>
             <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">File Attachments</label>
-            <label className="w-full border border-dashed border-gray-200 rounded-lg py-3 text-sm text-gray-400 flex items-center justify-center gap-2 hover:border-blue-300 hover:text-blue-500 transition cursor-pointer">
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" /></svg>
-              Upload files
+            <label className="w-full border border-dashed border-gray-200 rounded-lg py-4 px-4 flex flex-col items-center justify-center gap-2 hover:border-blue-300 transition cursor-pointer">
+              <span className="flex items-center gap-2 text-sm font-medium text-gray-400">
+                <Upload className="w-4 h-4" />
+                Upload files
+              </span>
+              <span
+                style={{
+                  width: 363,
+                  height: 24,
+                  fontFamily: "Inter, sans-serif",
+                  fontStyle: "normal",
+                  fontWeight: 400,
+                  fontSize: 10,
+                  lineHeight: "12px",
+                  display: "flex",
+                  flexDirection: "column",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  textAlign: "center",
+                  color: "#45464D",
+                  flex: "none",
+                  flexGrow: 0,
+                }}
+              >
+                <span>Drag and drop high-res images here or <span className="font-semibold">browse files.</span></span>
+                <span>Max. size 10MB per file.</span>
+              </span>
               <input
                 type="file"
                 multiple
@@ -841,11 +847,21 @@ export default function CreateEventDialog({ open, onClose, onSave, initial, phas
                 onChange={(e) => {
                   const files = Array.from(e.target.files ?? []);
                   if (!files.length) return;
-                  setAttachments((prev) => [...prev, ...files]);
+                  const oversized = files.filter((f) => f.size > MAX_ATTACHMENT_SIZE_BYTES);
+                  const accepted = files.filter((f) => f.size <= MAX_ATTACHMENT_SIZE_BYTES);
+                  setAttachmentError(
+                    oversized.length
+                      ? `${oversized.map((f) => f.name).join(", ")} exceed${oversized.length === 1 ? "s" : ""} the 10MB limit and ${oversized.length === 1 ? "was" : "were"} not added.`
+                      : null
+                  );
+                  if (accepted.length) setAttachments((prev) => [...prev, ...accepted]);
                   e.currentTarget.value = "";
                 }}
               />
             </label>
+            {attachmentError && (
+              <p className="mt-1.5 text-xs text-red-500">{attachmentError}</p>
+            )}
             {(existingAttachments.length > 0 || attachments.length > 0) && (
               <div className="mt-2 space-y-1.5">
                 {existingAttachments.map((file, idx) => (
@@ -881,9 +897,10 @@ export default function CreateEventDialog({ open, onClose, onSave, initial, phas
             <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Notes</label>
             <textarea value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Add notes, context or instructions for this event..." rows={3} className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-700 placeholder:text-gray-400 outline-none focus:border-blue-400 transition resize-none" />
           </div>
+          </fieldset>
         </div>
 
-        <div className="flex items-center justify-end px-8 py-6 border-t border-[rgba(169,180,185,0.1)] bg-white gap-6 flex-shrink-0">
+        <div className="flex items-center justify-end px-8 py-4 border-t border-[rgba(169,180,185,0.1)] bg-white gap-6 flex-shrink-0">
           <button
             type="button"
             onClick={onClose}
@@ -895,7 +912,7 @@ export default function CreateEventDialog({ open, onClose, onSave, initial, phas
           <button
             type="button"
             onClick={handleSave}
-            disabled={!name.trim() || saving}
+            disabled={!name.trim() || saving || hasStripboard}
             className="flex items-center justify-center h-[46px] px-10 bg-[#005BC4] shadow-[0px_8px_16px_rgba(0,91,196,0.3)] rounded-xl text-white text-[14px] font-extrabold leading-[18px] tracking-[1.8px] uppercase disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer transition hover:bg-[#004FA8]"
             style={{ fontFamily: "Manrope, sans-serif" }}
           >

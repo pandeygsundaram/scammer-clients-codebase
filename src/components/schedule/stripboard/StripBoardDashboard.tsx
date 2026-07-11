@@ -55,7 +55,7 @@ export default function StripBoardDashboard() {
     updateShootingDay,
     addDay,
     publishDay,
-    addCustomCallSheetToDay,
+    fetchStripboardDetail,
     deleteStripboard,
     deleteDay,
   } = useStripBoardStore();
@@ -111,8 +111,8 @@ export default function StripBoardDashboard() {
 
   const activeScreenplayId = screenplays[0]?.id;
   useEffect(() => {
-    if (!activeBoard || !activeScreenplayId) return;
-    fetchBreakdownScenes(activeScreenplayId, activeBoard.id);
+    if (!activeScreenplayId) return;
+    fetchBreakdownScenes(activeScreenplayId, activeBoard?.id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeBoard?.id, activeScreenplayId]);
 
@@ -347,7 +347,7 @@ export default function StripBoardDashboard() {
         }`}
       >
         {/* Left: Script Breakdown */}
-        {showBreakdownPanel && (
+        {showBreakdownPanel ? (
           <SceneBreakdownPanel
             scenes={filteredScenes}
             allScenesCount={breakdownScenes.length}
@@ -361,6 +361,20 @@ export default function StripBoardDashboard() {
             onExpandedChange={setScriptBreakdownExpanded}
             onDragStart={(scene) => handleDragStart(scene)}
           />
+        ) : (
+          <div
+            onClick={() => setShowBreakdownPanel(true)}
+            className="w-11 shrink-0 flex flex-col items-center py-4 bg-gray-50 gap-4 cursor-pointer hover:bg-gray-100 transition-colors border-r border-gray-200 rounded-l-2xl"
+          >
+            <button
+              onClick={(e) => { e.stopPropagation(); setShowBreakdownPanel(true); }}
+              className="p-1.5 rounded-md hover:bg-white hover:shadow-sm text-gray-500 hover:text-indigo-600 transition-all"
+              title="Expand Script Breakdown"
+              type="button"
+            >
+              <PanelLeftOpen className="w-4 h-4" />
+            </button>
+          </div>
         )}
 
         {/* Right: Shooting Schedule */}
@@ -418,6 +432,7 @@ export default function StripBoardDashboard() {
                 <ShootingDayColumn
                   key={day.id}
                   day={day}
+                  breakdownScenes={breakdownScenes}
                   totalDays={Math.max(1, shootingDays.length)}
                   isDraggingOver={draggingOverDay === day.id}
                   onDragOver={(e) => {
@@ -500,18 +515,17 @@ export default function StripBoardDashboard() {
                   day={popupDay as any}
                   onSelectDate={(dateValue) => handleDayDateChange(popupDay.id, dateValue)}
                   onAddCustomCallSheet={async (sheet) => {
-                    if (!activeStripboardId || !movieId) return;
-                    apiClient.patch(DJANGO_STRIPBOARD.board(activeStripboardId), {
+                    if (!activeStripboardId || !movieId) throw new Error("No active stripboard");
+                    await apiClient.patch(DJANGO_STRIPBOARD.board(activeStripboardId), {
                       boards: [{
                         id: popupDay.id,
                         call_sheets: [{ name: sheet.name, from_time: sheet.from_time, to_time: sheet.to_time }],
                       }],
-                    }).then(() => {
-                      addCustomCallSheetToDay(popupDay.id, sheet);
-                      toast.success(`${sheet.name} added`);
-                    }).catch(() => {
-                      toast.error("Failed to add call sheet");
                     });
+                    // Refetch so the day's call_sheets carry the real backend-assigned id —
+                    // a locally-invented id would never match on a later remove/edit call.
+                    await fetchStripboardDetail(activeStripboardId);
+                    toast.success(`${sheet.name} added`);
                   }}
                   onClose={() => {
                     setCallTimeForDay(null);

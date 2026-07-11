@@ -40,7 +40,7 @@ function unwrapApiObject(v: any): any {
   return v?.data?.data ?? v?.data ?? v;
 }
 
-async function getOrCreateEventId(movieId: string): Promise<string | null> {
+export async function getOrCreateEventId(movieId: string): Promise<string | null> {
   try {
     const timelinesRes: any = await apiClient.get(DJANGO_SCHEDULE.timelines(), { params: { movie: movieId } });
     for (const tl of asApiList(timelinesRes)) {

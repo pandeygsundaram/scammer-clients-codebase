@@ -498,6 +498,62 @@ export function resolveDisplayServiceRates(
 
 /** Enrich orphans, dedupe, and return service_rates in studio tab order. */
 export function getStudioDisplayServiceRates(assetsDetails: any): any[] {
+  if (assetsDetails?.equipment_pricing?.length) {
+    const discounts = (assetsDetails.duration_discount || []).map((d: any) => ({
+      id: d.id,
+      discount_percent: Number(d.discount_percent ?? d.percentOff ?? 0),
+      value: Number(d.value ?? d.days ?? 0),
+    }));
+
+    const rates = assetsDetails.equipment_pricing.map((p: any) => {
+      const rateTypeName = typeof p.rate_type === "object" ? p.rate_type?.name : p.rate_type;
+      const rateTypeCode = typeof p.rate_type === "object" ? p.rate_type?.code : undefined;
+
+      const code =
+        rateTypeCode === "daily_rental" || rateTypeCode === "daily_rate" || rateTypeName === "Daily Rental"
+          ? "daily_rental"
+          : rateTypeCode === "movie_package" || rateTypeCode === "movie_pkg" || rateTypeName === "Movie Package"
+          ? "movie_pkg"
+          : rateTypeCode === "replacement_value" || rateTypeName === "Replacement Value"
+          ? "replacement_value"
+          : String(rateTypeCode || rateTypeName || "").toLowerCase().replace(/\s+/g, "_");
+
+      const isFixed = code === "movie_pkg" || code === "replacement_value";
+
+      return {
+        id: p.id,
+        price: p.price,
+        duration: p.duration,
+        rate_type_discount: code === "daily_rental" ? discounts : [],
+        rate_type: {
+          code,
+          name: rateTypeName || "",
+          unit: code === "daily_rental" ? "day" : isFixed ? "fixed" : "day",
+          is_fixed: isFixed,
+        },
+      };
+    });
+
+    const movieRate = assetsDetails.equipment_pricing.find((p: any) => {
+      const name = typeof p.rate_type === "object" ? p.rate_type?.name : p.rate_type;
+      const code = typeof p.rate_type === "object" ? p.rate_type?.code : undefined;
+      return code === "movie_package" || code === "movie_pkg" || name === "Movie Package";
+    });
+
+    return [
+      {
+        id: "equipment_rental_service",
+        service: {
+          code: "equipment_rental",
+          name: "Equipment Rental",
+        },
+        rates: rates.filter((r: any) => r.rate_type.code !== "movie_pkg"),
+        full_movie_price: movieRate ? movieRate.price : "0",
+        discount: discounts,
+      },
+    ];
+  }
+
   if (!assetsDetails?.service_rates?.length) return [];
 
   const enriched = resolveDisplayServiceRates(

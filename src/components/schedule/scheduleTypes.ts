@@ -19,6 +19,7 @@ export interface ApiPhase {
   name: string;
   order_index?: number;
   categories: ApiCategory[];
+  has_stripboard?: boolean;
 }
 
 export interface ApiTimeline {
@@ -52,9 +53,11 @@ export interface ScheduleEvent {
   tasks: ScheduleTask[];
   assignedMembers: string[];
   assignedMemberLabels?: string[];
+  assignedMemberRoles?: string[];
+  assignedMemberAvatars?: string[];
   assignedMemberAssignmentIds?: Record<string, string>;
   notes: string;
-  attachments?: Array<{ name: string; fileType: string }>;
+  attachments?: Array<{ name: string; fileType: string; url?: string }>;
 }
 
 export interface ScheduleTimeline {
