@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
+import { ImageWithFallback } from "@/features/budget/rental/components/ImageWithFallback";
 
 export default function ListCard({
   talents,
@@ -47,9 +48,7 @@ export default function ListCard({
           ) : (
             talents.map((talent) => {
               const name = talent.screen_name || "Unnamed";
-              const photo =
-                talent.image ||
-                "https://via.placeholder.com/150x150?text=No+Image";
+              const photo = talent.image;
               const type =
                 talent.user_type === "cast"
                   ? "Cast"
@@ -76,7 +75,7 @@ export default function ListCard({
                   <div className="flex items-center gap-3 px-2.5 py-2.5">
                     {/* Square Image */}
                     <div className="relative w-16 h-16 rounded-md bg-zinc-100 overflow-hidden flex-shrink-0 ring-2 ring-zinc-200/50">
-                      <img
+                      <ImageWithFallback
                         src={photo}
                         alt={name}
                         loading="lazy"

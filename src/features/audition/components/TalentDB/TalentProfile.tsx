@@ -10,11 +10,12 @@ import {
   ChevronLeft,
   ChevronRight,
   Copy,
+  BookOpen,
   ExternalLink,
   Facebook,
+  Film,
   Instagram,
   Link,
-  Linkedin,
   Mail,
   MapPin,
   MessageSquare,
@@ -24,8 +25,8 @@ import {
   Share2,
   Smile,
   Star,
-  Twitter,
   UserCog,
+  Video,
   X,
   Youtube,
 } from "lucide-react";
@@ -40,6 +41,7 @@ import {
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { ImageWithFallback } from "@/features/budget/rental/components/ImageWithFallback";
 import { api } from "@/lib/api/client";
 import {
   useGetTalentByUserIdQuery,
@@ -136,7 +138,7 @@ export default function TalentProfile({
     const rateId = selectedBudgetRateId || rates[0]?.id;
     if (!userId) {
       toast.error(
-        "This talent isn't linked to a registered user yet — can't add to a budget list",
+        "This talent isn't linked to a registered user yet - can't add to a budget list",
       );
       return;
     }
@@ -475,7 +477,7 @@ export default function TalentProfile({
                     setIsLightboxOpen(true);
                   }}
                 >
-                  <img
+                  <ImageWithFallback
                     src={userData?.image}
                     className="w-full h-full object-cover"
                     alt={userData?.user?.full_name || "Talent"}
@@ -615,31 +617,97 @@ export default function TalentProfile({
                       </button>
                     </a>
 
-                    <div className="flex items-center gap-3 border-l-2 border-zinc-300 pl-3">
-                      <a href={userData?.facebook_page} target="_blank">
-                        <button className="w-8 h-8 rounded-full bg-[#1877F2] flex items-center justify-center hover:opacity-90">
-                          <Facebook className="w-3.5 h-3.5 text-white fill-white" />
-                        </button>
-                      </a>
+                    {/* Social icons - only links the user actually filled,
+                        shown in a fixed priority order and capped at 4 so the
+                        card stays compact. Priority: Instagram, IMDb, YouTube,
+                        X, Wikipedia, Facebook, Showreel/Demo Reel. */}
+                    {(() => {
+                      const socialIcons = [
+                        {
+                          key: "instagram",
+                          url: userData?.instagram,
+                          label: "Instagram",
+                          Icon: Instagram,
+                          btn: "bg-gradient-to-br from-[#F58529] via-[#DD2A7B] to-[#8134AF]",
+                          icon: "text-white",
+                        },
+                        {
+                          key: "imdb",
+                          url: userData?.imdb_profile,
+                          label: "IMDb",
+                          Icon: Film,
+                          btn: "bg-[#F5C518]",
+                          icon: "text-black",
+                        },
+                        {
+                          key: "youtube",
+                          url: userData?.youtube_channel,
+                          label: "YouTube",
+                          Icon: Youtube,
+                          btn: "bg-[#FF0000]",
+                          icon: "text-white fill-white",
+                        },
+                        {
+                          key: "x",
+                          url: userData?.twitter,
+                          label: "X",
+                          Icon: X,
+                          btn: "bg-black",
+                          icon: "text-white",
+                        },
+                        {
+                          key: "wikipedia",
+                          url: userData?.wiki_link,
+                          label: "Wikipedia",
+                          Icon: BookOpen,
+                          btn: "bg-zinc-800",
+                          icon: "text-white",
+                        },
+                        {
+                          key: "facebook",
+                          url: userData?.facebook_page,
+                          label: "Facebook",
+                          Icon: Facebook,
+                          btn: "bg-[#1877F2]",
+                          icon: "text-white fill-white",
+                        },
+                        {
+                          key: "showreel",
+                          url: userData?.agency_showreel,
+                          label: "Showreel / Demo Reel",
+                          Icon: Video,
+                          btn: "bg-zinc-900",
+                          icon: "text-white",
+                        },
+                      ]
+                        .filter((s) => !!s.url && String(s.url).trim() !== "")
+                        .slice(0, 4);
 
-                      <a href={userData?.instagram} target="_blank">
-                        <button className="w-8 h-8 rounded-full bg-gradient-to-br from-[#F58529] via-[#DD2A7B] to-[#8134AF] flex items-center justify-center hover:opacity-90">
-                          <Instagram className="w-3.5 h-3.5 text-white" />
-                        </button>
-                      </a>
+                      if (socialIcons.length === 0) return null;
 
-                      <a href={userData?.website} target="_blank">
-                        <button className="w-8 h-8 rounded-full bg-[#1DA1F2] flex items-center justify-center hover:opacity-90">
-                          <Twitter className="w-3.5 h-3.5 text-white fill-white" />
-                        </button>
-                      </a>
-
-                      <a href={userData?.linkedin_page} target="_blank">
-                        <button className="w-8 h-8 rounded-full bg-[#0077B5] flex items-center justify-center hover:opacity-90">
-                          <Linkedin className="w-3.5 h-3.5 text-white fill-white" />
-                        </button>
-                      </a>
-                    </div>
+                      return (
+                        <div className="flex items-center gap-3 border-l-2 border-zinc-300 pl-3">
+                          {socialIcons.map(
+                            ({ key, url, label, Icon, btn, icon }) => (
+                              <a
+                                key={key}
+                                href={url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                aria-label={label}
+                                title={label}
+                              >
+                                <button
+                                  className={`w-8 h-8 rounded-full ${btn} flex items-center justify-center hover:opacity-90`}
+                                >
+                                  <Icon className={`w-3.5 h-3.5 ${icon}`} />
+                                </button>
+                              </a>
+                            ),
+                          )}
+                        </div>
+                      );
+                    })()}
                   </div>
 
                   <div className="flex flex-col gap-2">
@@ -851,7 +919,7 @@ export default function TalentProfile({
                       ? `₹${Number(rate.monthly_rate).toLocaleString("en-IN")} / month`
                       : rate.total_project_fee
                         ? `₹${Number(rate.total_project_fee).toLocaleString("en-IN")} / project`
-                        : "—";
+                        : "-";
                   return (
                     <button
                       key={rate.id}

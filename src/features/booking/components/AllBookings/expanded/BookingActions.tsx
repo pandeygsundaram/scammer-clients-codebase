@@ -32,10 +32,10 @@ import type { Booking } from "../../../lib/utils/types";
 import {
   useCancelBookingItem,
   useRescheduleBookingItem,
-  useCloseBookingItem,
   useSendBookingDetails,
   useUpdateAgencyItemStatus,
 } from "../../../lib/api/queries";
+import { CloseBookingModal } from "./CloseBookingModal";
 
 export type BookingActionsVariant = "producer" | "jobs";
 
@@ -68,7 +68,14 @@ function messageLabel(b: Booking): string {
 function resolveActions(booking: Booking, variant: BookingActionsVariant): Action[] {
   const cancel: Action = { id: "cancel", label: "Cancel Booking", icon: XCircle, tone: "red" };
   const reschedule: Action = { id: "reschedule", label: "Reschedule", icon: RotateCcw, tone: "neutral" };
-  const close: Action = { id: "close", label: "Close Booking", icon: LogIn, tone: "blue" };
+  // Two-way completion: both sides confirm. Producer "closes"; the non-producer
+  // "confirms completion" - same modal, role-aware endpoint.
+  const close: Action = {
+    id: "close",
+    label: variant === "jobs" ? "Confirm Completion" : "Close Booking",
+    icon: LogIn,
+    tone: "blue",
+  };
   const remind: Action = { id: "remind", label: "Send Reminder", icon: Send, tone: "neutral" };
   const msg: Action = { id: "msg", label: messageLabel(booking), icon: MessageSquare, tone: "blue" };
   const gen: Action = { id: "gen", label: "Generate Invoice", icon: Receipt, tone: "greenOutline" };
@@ -85,7 +92,7 @@ function resolveActions(booking: Booking, variant: BookingActionsVariant): Actio
         return [accept, decline, msg];
       case "confirmed":
       case "in_progress":
-        return [msg, remind];
+        return [close, msg, remind];
       case "completed":
         return [msg, remind];
       case "cancelled":
@@ -134,7 +141,6 @@ export function BookingActions({
 
   const cancelMut = useCancelBookingItem();
   const rescheduleMut = useRescheduleBookingItem();
-  const closeMut = useCloseBookingItem();
   const sendMut = useSendBookingDetails();
   const agencyStatusMut = useUpdateAgencyItemStatus();
   const openChat = useBookingChatStore((s) => s.open);
@@ -142,7 +148,6 @@ export function BookingActions({
   const [dialog, setDialog] = useState<null | "reschedule" | "close" | "cancel" | "decline">(null);
   const [fromDate, setFromDate] = useState(booking.start_date || "");
   const [toDate, setToDate] = useState(booking.end_date || "");
-  const [otp, setOtp] = useState("");
 
   const handle = (id: ActionId) => {
     switch (id) {
@@ -189,7 +194,6 @@ export function BookingActions({
         });
         return;
       case "close":
-        setOtp("");
         setDialog("close");
         return;
       case "gen":
@@ -208,19 +212,6 @@ export function BookingActions({
           setDialog(null);
         },
         onError: (e) => toast.error(errMsg(e, "Failed to reschedule")),
-      }
-    );
-  };
-
-  const submitClose = () => {
-    closeMut.mutate(
-      { orderItemId, otp },
-      {
-        onSuccess: () => {
-          toast.success("Booking closed successfully");
-          setDialog(null);
-        },
-        onError: (e) => toast.error(errMsg(e, "Invalid OTP")),
       }
     );
   };
@@ -308,32 +299,13 @@ export function BookingActions({
         </DialogContent>
       </Dialog>
 
-      {/* Close Booking (completion OTP) */}
-      <Dialog open={dialog === "close"} onOpenChange={(o) => !o && setDialog(null)}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Close Booking</DialogTitle>
-          </DialogHeader>
-          <p className="text-sm text-gray-500">
-            Enter the 6-digit Close OTP the talent/vendor shares after the service.
-          </p>
-          <Input
-            value={otp}
-            onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
-            placeholder="Enter 6-digit OTP"
-          />
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setDialog(null)}>Cancel</Button>
-            <Button
-              className="bg-green-600 hover:bg-green-700 text-white"
-              onClick={submitClose}
-              disabled={otp.length !== 6 || closeMut.isPending}
-            >
-              {closeMut.isPending && <Loader2 className="h-4 w-4 animate-spin" />} Close Booking
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {/* Close / Confirm Completion - role-aware two-way completion popup */}
+      <CloseBookingModal
+        open={dialog === "close"}
+        onClose={() => setDialog(null)}
+        booking={booking}
+        variant={variant}
+      />
 
       {/* Cancel Booking - design-system confirmation (danger) */}
       <ConfirmationModal

@@ -20,7 +20,7 @@ import ProfileStrengthCard from "./profile/ProfileStrengthCard";
 // Crew-specific sections
 import { CrewTechnicalSkillsSection } from "./profile/CrewTechnicalSkillsSection";
 import { CrewEquipmentSection } from "./profile/CrewEquipmentSection";
-import { CrewCertificationsSection } from "./profile/CrewCertificationsSection";
+import SpecialTechnicalSkills from "./profile/SpecialTechnicalSkills";
 
 import type { CrewProfileFormData } from "@/features/cast-crew/types/crewProfile";
 import { initializeEmptyCrewFormData } from "@/features/cast-crew/types/crewProfile";
@@ -72,7 +72,7 @@ export function CrewProfile({
   // Type widened to the same union shared sections (BasicInfoSection,
   // SkillsSection, etc.) expect. Function-parameter contravariance
   // requires the parent's handler to accept *at least* whatever the
-  // child might pass — a narrower `Partial<CrewProfileFormData>` here
+  // child might pass - a narrower `Partial<CrewProfileFormData>` here
   // would reject calls dispatching a cast-only key.
   const handleFormDataChange = (
     updates:
@@ -89,6 +89,15 @@ export function CrewProfile({
     if (Object.keys(changedFields).length === 0) {
       toast("No changes to save");
       return;
+    }
+
+    // `other_skills.special_skills` is serialized + stored as a single JSON
+    // blob the BE replaces wholesale. A partial nested diff (which
+    // getChangedFields produces) would only contain the category the user
+    // just touched and silently drop the rest - so send the COMPLETE
+    // other_skills object whenever any part of it changed.
+    if ((changedFields as any).other_skills) {
+      (changedFields as any).other_skills = formData.other_skills;
     }
 
     try {
@@ -113,7 +122,7 @@ export function CrewProfile({
   // }, [initialProfile]);
 
   useEffect(() => {
-    // Backend ships `user_type` uppercase ("CAST"/"CREW") — normalise
+    // Backend ships `user_type` uppercase ("CAST"/"CREW") - normalise
     // so initialFormData actually gets set (the save handler early-returns
     // when initialFormData is null, which silently swallows the save).
     if (
@@ -131,9 +140,11 @@ export function CrewProfile({
   }, [formData, initialFormData, isSaving]);
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-      {/* Left & Middle Columns - Collapsible Sections */}
-      <div className="lg:col-span-2 space-y-6">
+    <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_400px] gap-6">
+      {/* Left & Middle Columns - Collapsible Sections. On desktop the right
+          sidebar is a fixed 400px column pinned to the right edge; this column
+          (1fr) fills the remaining space. */}
+      <div className="min-w-0 space-y-6">
         {/* Basic Information - Always Visible */}
         <div className="bg-white border border-zinc-200 rounded-2xl shadow-sm">
           {/* <div className="px-5 py-4 text-sm font-semibold text-zinc-900 border-b border-zinc-100">
@@ -157,7 +168,7 @@ export function CrewProfile({
           defaultValue={["basic-info"]}
           className="space-y-6"
         >
-          {/* Professional Experience & Training — reuses the Cast section
+          {/* Professional Experience & Training - reuses the Cast section
               (Years of Experience, Experience Level, Academic Background &
               Workshops). Replaces the former crew-specific Professional
               Experience + Education & Training cards. */}
@@ -166,28 +177,30 @@ export function CrewProfile({
             formData={formData}
             onFormDataChange={handleFormDataChange}
           />
-          {/* Technical Skills & Software Proficiency — sits directly after
+          {/* Technical Skills & Software Proficiency - sits directly after
               Professional Experience & Training. */}
           <CrewTechnicalSkillsSection
             formData={formData}
             onFormDataChange={handleFormDataChange}
           />
 
-          {/* Equipment & Gear Operation — sits directly below Technical
+          {/* Equipment & Gear Operation - sits directly below Technical
               Skills & Software Proficiency. */}
           <CrewEquipmentSection
             formData={formData}
             onFormDataChange={handleFormDataChange}
           />
 
-          {/* Certifications & Licenses — sits directly after Equipment &
-              Gear Operation. */}
-          <CrewCertificationsSection
+          {/* Special Technical Skills & Talents - Key Skills & Competencies
+              (moved out of Professional Experience), Certifications & Licenses
+              (leveled, replaces the old plain-text certifications section),
+              and Other Technical Skills. */}
+          <SpecialTechnicalSkills
             formData={formData}
             onFormDataChange={handleFormDataChange}
           />
 
-          {/* Languages, Union, Social, Manager & Documents — all reuse the
+          {/* Languages, Union, Social, Manager & Documents - all reuse the
               shared Cast sections so the UI/UX stays identical. */}
           <LanguagesSection
             formData={formData}
@@ -232,7 +245,7 @@ export function CrewProfile({
           Both the photo card and the Profile Strength card are frozen
           together in a single sticky container while the user scrolls
           the long left form. */}
-      <div className="lg:col-span-1">
+      <div className="min-w-0">
         <div className="lg:sticky lg:top-20 flex flex-col gap-5">
           <CrewProfilePhotoCard
             initialProfile={initialProfile}

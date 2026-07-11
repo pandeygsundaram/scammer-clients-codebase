@@ -22,6 +22,7 @@ const MIGRATED_PREFIXES = [
   "/movies",
   "/audition",
   "/booking",
+  "/billing",
   "/breakdown",
   "/budget",
   "/schedule",

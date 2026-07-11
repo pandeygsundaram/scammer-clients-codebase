@@ -22,6 +22,7 @@ export function useIsInProject(): boolean {
     pathname.startsWith("/budget") ||
     pathname.startsWith("/schedule") ||
     pathname.startsWith("/booking") ||
+    pathname.startsWith("/billing") ||
     pathname.startsWith("/cart") ||
     pathname.startsWith("/censor/") ||
     pathname.startsWith("/messages/")

@@ -1,12 +1,22 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Download, Plus, AlertCircle } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { useSelectedMovieId } from "@/hooks/useSelectedMovieId";
+import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationNext,
+  PaginationPrevious,
+} from "@/components/ui/pagination";
 
-import { useBookingsQuery, useJobsQuery } from "../../lib/api/queries";
+import {
+  useProducerOrderListQuery,
+  useJobsListQuery,
+} from "../../lib/api/queries";
 import type { Booking, BookingFilters } from "../../lib/utils/types";
 import {
   CATEGORY_LABEL,
@@ -27,14 +37,6 @@ import { OrdersTable } from "./OrdersTable";
 import { BookingCreateDialog } from "../create/BookingCreateDialog";
 import { paymentCategory, type PaymentFilter } from "./expanded/paymentState";
 
-function matchesSearch(b: Booking, q: string): boolean {
-  const hay = [b.order_no, b.client_name, b.client_contact, b.resource_name, b.item_code, b.project_name]
-    .filter(Boolean)
-    .join(" ")
-    .toLowerCase();
-  return hay.includes(q);
-}
-
 // UI sort keys -> the orders API `sort` values (swagger).
 const SORT_TO_BE: Record<SortKey, string> = {
   date_desc: "newest",
@@ -42,6 +44,10 @@ const SORT_TO_BE: Record<SortKey, string> = {
   amount_desc: "amount_high",
   amount_asc: "amount_low",
 };
+
+// Orders API page size (GET /api/ad-order/order/). Used only for the "of N"
+// page count; Prev/Next themselves are driven by the server next/prev flags.
+const PAGE_SIZE = 10;
 
 // UI payment buckets -> BE `payment_status` enum where one exists. partial /
 // overdue have no server equivalent, so they remain client-side only.
@@ -104,10 +110,40 @@ export function AllBookingsBoard({
   const [dateFilter, setDateFilter] = useState<DateFilter>("all");
   const [sort, setSort] = useState<SortKey>("date_desc");
   const [formOpen, setFormOpen] = useState(false);
+  const [page, setPage] = useState(1);
+
+  // Debounced, min-3-char search sent to the BE (?search=). Below 3 chars we
+  // send nothing, so typing one or two letters never hits the server. The
+  // debounce collapses a burst of keystrokes into a single request.
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(search), 350);
+    return () => clearTimeout(t);
+  }, [search]);
+  const serverSearch =
+    debouncedSearch.trim().length >= 3 ? debouncedSearch.trim() : undefined;
+
+  // Reset to the first page whenever anything that changes the result set
+  // changes - otherwise a stale page number could request a page past the end
+  // of the new (smaller) set and land on an empty screen.
+  useEffect(() => {
+    setPage(1);
+  }, [
+    paymentFilter,
+    payModeFilter,
+    dateFilter,
+    sort,
+    category,
+    serverSearch,
+    statusFilter,
+    typeFilter,
+    isJobs,
+  ]);
 
   // Server-side filters per the orders API swagger (payment_status,
-  // payment_method, date_filter, sort). Status chips, type, search and the
-  // partial/overdue payment buckets have no BE param, so they stay client-side.
+  // payment_method, date_filter, sort, page). Status chips, type, search and
+  // the partial/overdue payment buckets have no BE param, so they stay
+  // client-side (they refine the current page).
   const serverFilters: BookingFilters = useMemo(
     () => ({
       payment_status: paymentFilter !== "all" ? paymentFilterToBe(paymentFilter) : undefined,
@@ -115,13 +151,29 @@ export function AllBookingsBoard({
         payModeFilter !== "all" ? (payModeFilter === "cash" ? "offline" : "online") : undefined,
       date_filter: dateFilter !== "all" ? dateFilter : undefined,
       sort: SORT_TO_BE[sort],
+      search: serverSearch,
+      page,
     }),
-    [paymentFilter, payModeFilter, dateFilter, sort]
+    [paymentFilter, payModeFilter, dateFilter, sort, serverSearch, page]
   );
   // Producer -> project orders; jobs -> agency-order list (project-agnostic).
-  const { data: producerBookings = [] } = useBookingsQuery(isJobs ? "" : projectId, serverFilters);
-  const { data: jobsBookings = [] } = useJobsQuery(serverFilters, isJobs);
-  const bookings = isJobs ? jobsBookings : producerBookings;
+  // Both keep pagination metadata so the footer can page through all records.
+  const { data: producerOrders } = useProducerOrderListQuery(
+    isJobs ? "" : projectId,
+    serverFilters
+  );
+  const { data: jobsOrders } = useJobsListQuery(serverFilters, isJobs);
+  const activeList = isJobs ? jobsOrders : producerOrders;
+  const bookings = useMemo(() => activeList?.bookings ?? [], [activeList]);
+
+  // Server pagination footer state. The BE page size is 10; `nextPage`/`prevPage`
+  // come straight from the response so Prev/Next reflect the server truth even
+  // if the size ever changes.
+  const pagination = activeList?.pagination;
+  const totalCount = pagination?.totalCount ?? 0;
+  const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
+  const hasPrev = page > 1;
+  const hasNext = pagination?.nextPage != null;
 
   // Bookings within the active category (drives the list + status chip counts).
   const categoryBookings = useMemo(() => {
@@ -129,16 +181,16 @@ export function AllBookingsBoard({
     return types ? bookings.filter((b) => types.includes(b.type)) : bookings;
   }, [bookings, category]);
 
+  // Search is server-side now (see `serverSearch` -> `?search=`), so it is not
+  // re-applied here; the rest stay client-side (no BE param).
   const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
     return categoryBookings
       .filter((b) => (statusFilter === "all" ? true : b.status === statusFilter))
       .filter((b) => (paymentFilter === "all" ? true : paymentCategory(b) === paymentFilter))
       .filter((b) => (typeFilter === "all" ? true : b.type === typeFilter))
       .filter((b) => (payModeFilter === "all" ? true : b.pay_mode === payModeFilter))
-      .filter((b) => matchesDate(b, dateFilter))
-      .filter((b) => (q ? matchesSearch(b, q) : true));
-  }, [categoryBookings, statusFilter, paymentFilter, typeFilter, payModeFilter, dateFilter, search]);
+      .filter((b) => matchesDate(b, dateFilter));
+  }, [categoryBookings, statusFilter, paymentFilter, typeFilter, payModeFilter, dateFilter]);
 
   const sorted = useMemo(() => {
     const rows = [...filtered];
@@ -169,7 +221,7 @@ export function AllBookingsBoard({
       <div className="flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-gray-100 bg-white p-6 shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
         <div>
           <h1 className="text-2xl font-bold text-[#202224]">
-            {isJobs ? "Jobs" : isAll ? "Orders & Bookings" : `${CATEGORY_LABEL[category]} Bookings`}
+            {isJobs || isAll ? "Orders & Bookings" : `${CATEGORY_LABEL[category]} Bookings`}
           </h1>
           <p className="mt-1 text-sm text-gray-500">
             {isJobs
@@ -180,17 +232,17 @@ export function AllBookingsBoard({
           </p>
         </div>
         <div className="flex items-center gap-3">
-          <Button variant="outline" className="gap-2">
+          {/* <Button variant="outline" className="gap-2">
             <Download className="h-4 w-4" />
             Export
-          </Button>
+          </Button> */}
           {/* Non-producers don't create bookings - they fulfil them. */}
-          {!isJobs && (
+          {/* {!isJobs && (
             <Button variant="brand" className="gap-2" onClick={() => setFormOpen(true)}>
               <Plus className="h-4 w-4" />
               New Booking
             </Button>
-          )}
+          )} */}
         </div>
       </div>
 
@@ -238,6 +290,47 @@ export function AllBookingsBoard({
         variant={variant}
         onNewBooking={isJobs ? undefined : () => setFormOpen(true)}
       />
+
+      {/* Server pagination - only when there is more than one page of records. */}
+      {totalCount > PAGE_SIZE && (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-gray-500">
+            Page {page} of {totalPages}
+            <span className="mx-1.5 text-gray-300">|</span>
+            {totalCount} orders
+          </p>
+          <Pagination className="mx-0 w-auto justify-end">
+            <PaginationContent>
+              <PaginationItem>
+                <PaginationPrevious
+                  role="button"
+                  tabIndex={hasPrev ? 0 : -1}
+                  aria-disabled={!hasPrev}
+                  className={
+                    hasPrev
+                      ? "cursor-pointer"
+                      : "pointer-events-none opacity-50"
+                  }
+                  onClick={() => hasPrev && setPage((p) => Math.max(1, p - 1))}
+                />
+              </PaginationItem>
+              <PaginationItem>
+                <PaginationNext
+                  role="button"
+                  tabIndex={hasNext ? 0 : -1}
+                  aria-disabled={!hasNext}
+                  className={
+                    hasNext
+                      ? "cursor-pointer"
+                      : "pointer-events-none opacity-50"
+                  }
+                  onClick={() => hasNext && setPage((p) => p + 1)}
+                />
+              </PaginationItem>
+            </PaginationContent>
+          </Pagination>
+        </div>
+      )}
 
       {!isJobs && (
         <BookingCreateDialog

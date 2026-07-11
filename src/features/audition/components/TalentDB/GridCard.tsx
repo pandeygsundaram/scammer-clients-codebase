@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { CheckCircle2, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
+import { ImageWithFallback } from "@/features/budget/rental/components/ImageWithFallback";
 import { useTalentLookups, resolveLookupName } from "./useTalentLookups";
 
 export default function GridCard({
@@ -148,8 +149,7 @@ export default function GridCard({
       ) : (
         talents.map((talent: any) => {
           const name = talent.screen_name?.trim() || "Unnamed";
-          const photo =
-            talent.image || "https://via.placeholder.com/400x400?text=No+Image";
+          const photo = talent.image;
           const type =
             talent.user_type === "cast"
               ? "Cast"
@@ -179,7 +179,7 @@ export default function GridCard({
             >
               {/* Image */}
               <div className="relative w-full h-64 bg-zinc-100 overflow-hidden group">
-                <img
+                <ImageWithFallback
                   src={photo}
                   alt={name}
                   className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"

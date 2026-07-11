@@ -80,6 +80,15 @@ export function CastProfile({
       return;
     }
 
+    // `other_skills.special_skills` is serialized + stored as a single JSON
+    // blob the BE replaces wholesale. A partial nested diff (which
+    // getChangedFields produces) would only contain the category the user
+    // just touched and silently drop the rest — so send the COMPLETE
+    // other_skills object whenever any part of it changed.
+    if ((changedFields as any).other_skills) {
+      (changedFields as any).other_skills = formData.other_skills;
+    }
+
     try {
       setIsSaving(true);
       const res = await handleSubmitProfile(changedFields, "cast");
@@ -117,9 +126,11 @@ export function CastProfile({
   }, [formData, initialFormData, isSaving]);
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-      {/* Left & Middle Columns - Collapsible Form Sections */}
-      <div className="lg:col-span-2 space-y-6">
+    <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_400px] gap-6">
+      {/* Left & Middle Columns - Collapsible Form Sections. On desktop the
+          right sidebar is a fixed 400px column pinned to the right edge; this
+          column (1fr) fills the remaining space. */}
+      <div className="min-w-0 space-y-6">
         <div className="bg-white border border-zinc-200 rounded-2xl shadow-sm">
           <BasicInfoSection
             formData={formData}
@@ -186,7 +197,7 @@ export function CastProfile({
           Both the photo card and the Profile Strength card are frozen
           together in a single sticky container, so the whole sidebar
           stays in view while the user scrolls the long-form left column. */}
-      <div className="lg:col-span-1">
+      <div className="min-w-0">
         <div className="lg:sticky lg:top-20 flex flex-col gap-5">
           <ProfilePhotoCard
             initialProfile={initialProfile}

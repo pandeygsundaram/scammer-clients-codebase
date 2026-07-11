@@ -146,7 +146,7 @@ export interface ProducerOrder {
 /** GET /api/ad-order/order/ */
 export interface ProducerOrderListResponse {
   links?: { next?: string | null; previous?: string | null };
-  page?: Record<string, unknown>;
+  page?: { previous?: number | null; next?: number | null };
   count: number;
   total_count: number;
   results: ProducerOrder[];

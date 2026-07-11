@@ -16,7 +16,9 @@ import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { StatusBadge } from "@/features/cast-crew/custom-ui/StatusBadge";
 import type { CastProfileFormData } from "@/features/cast-crew/types/castProfile";
 import { CrewProfileFormData } from "@/features/cast-crew/types/crewProfile";
+import { api } from "@/lib/api/client";
 import { cn } from "@/lib/utils";
+import toast from "react-hot-toast";
 
 interface DocumentsSectionProps {
   formData: CastProfileFormData | CrewProfileFormData;
@@ -63,10 +65,36 @@ export function DocumentsSection({
     });
   };
 
-  const removeImage = (index: number) => {
+  // Tracks the server image currently being deleted so the button can
+  // disable itself and avoid a double-fire while the request is in flight.
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+
+  const dropFromGallery = (index: number) => {
     onFormDataChange({
       gallery: mediaFiles.filter((_: any, i: number) => i !== index),
     });
+  };
+
+  // Locally-added file (not yet saved) - just drop it from the array; the
+  // objectURL is discarded with it, nothing to clean up on the server.
+  const removeLocalImage = (index: number) => dropFromGallery(index);
+
+  // Already-persisted image - hit the delete endpoint
+  // (DELETE /accounts/image/<id>/) before removing it from the grid so the
+  // server copy is actually gone.
+  const deleteServerImage = async (id: string, index: number) => {
+    if (!id || deletingId) return;
+    setDeletingId(id);
+    try {
+      await api.delete(`/accounts/image/${id}/`);
+      dropFromGallery(index);
+      toast.success("Image removed");
+    } catch (err: any) {
+      console.error("Gallery image delete failed", err);
+      toast.error(err?.message || "Couldn't delete image. Try again.");
+    } finally {
+      setDeletingId(null);
+    }
   };
 
   // How many empty placeholder slots to render after the upload card +
@@ -79,7 +107,7 @@ export function DocumentsSection({
 
   return (
     <Card className="border-zinc-200 rounded-2xl shadow-sm overflow-hidden bg-white">
-      {/* Header — collapsible toggle */}
+      {/* Header - collapsible toggle */}
       <button
         type="button"
         onClick={() => setIsOpen((v) => !v)}
@@ -88,7 +116,7 @@ export function DocumentsSection({
         <div className="flex items-center gap-3">
           <Camera className="w-6 h-6 p-1 text-[#007FFF] bg-blue-50 rounded-md" />
           <h3 className="text-lg font-bold text-zinc-900 tracking-tight">
-            Documents &amp; Media
+            Gallery &amp; Media
           </h3>
           <StatusBadge completed={isCompleted} />
         </div>
@@ -150,7 +178,7 @@ export function DocumentsSection({
 
             {/* Upload + thumbnails grid */}
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-              {/* Upload Action Card — only when we haven't hit the cap */}
+              {/* Upload Action Card - only when we haven't hit the cap */}
               {mediaFiles.length < MAX_GALLERY && (
                 <label className="aspect-3/4 group relative flex flex-col items-center justify-center text-center p-4 border-2 border-dashed border-blue-200 rounded-2xl bg-blue-50/50 hover:bg-white hover:border-[#007FFF] hover:shadow-lg hover:shadow-blue-50 transition-all duration-300 cursor-pointer">
                   <input
@@ -205,38 +233,40 @@ export function DocumentsSection({
                     {/* Hover overlay */}
                     <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors duration-300" />
 
-                    {/* Show remove button only for locally added files */}
-                    {isLocal && (
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          removeImage(idx);
-                        }}
-                        className="absolute top-2 right-2 p-1.5 bg-red-500 text-white rounded-full opacity-0 group-hover:opacity-100 transition-all duration-300 shadow-md hover:scale-110"
-                        aria-label="Remove image"
+                    {/* Delete on hover - works for both locally-added files
+                        (drop from array) and saved server images (call the
+                        delete endpoint first). */}
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (isLocal) removeLocalImage(idx);
+                        else deleteServerImage(id, idx);
+                      }}
+                      disabled={!isLocal && deletingId === id}
+                      className="absolute top-2 right-2 p-1.5 bg-red-500 text-white rounded-full opacity-0 group-hover:opacity-100 transition-all duration-300 shadow-md hover:scale-110 disabled:opacity-60 disabled:cursor-not-allowed"
+                      aria-label="Remove image"
+                    >
+                      <svg
+                        className="w-4 h-4"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
                       >
-                        <svg
-                          className="w-4 h-4"
-                          fill="none"
-                          viewBox="0 0 24 24"
-                          stroke="currentColor"
-                        >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth={2}
-                            d="M6 18L18 6M6 6l12 12"
-                          />
-                        </svg>
-                      </button>
-                    )}
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M6 18L18 6M6 6l12 12"
+                        />
+                      </svg>
+                    </button>
                   </div>
                 );
               })}
 
-              {/* Empty placeholder slots — pad up to MAX_GALLERY total tiles
+              {/* Empty placeholder slots - pad up to MAX_GALLERY total tiles
                   (counting the upload card) so the grid stays a consistent
-                  two rows even when only 0–1 images are present. */}
+                  two rows even when only 0-1 images are present. */}
               {Array.from({ length: emptySlots }).map((_, i) => (
                 <div
                   key={`empty-${i}`}
@@ -249,11 +279,11 @@ export function DocumentsSection({
             </div>
           </div>
 
-          {/* Lightbox — same content / behaviour as before, kept here so
+          {/* Lightbox - same content / behaviour as before, kept here so
               clicking a thumbnail opens the full-size preview. */}
           <Dialog open={lightboxOpen} onOpenChange={setLightboxOpen}>
             <DialogContent className="max-w-xl p-0 bg-white border-none rounded-2xl overflow-hidden">
-              {/* sr-only title for Radix a11y — the dialog is a visual
+              {/* sr-only title for Radix a11y - the dialog is a visual
                   image carousel so the title isn't shown, but screen
                   readers still need a heading. */}
               <DialogTitle className="sr-only">Gallery image viewer</DialogTitle>

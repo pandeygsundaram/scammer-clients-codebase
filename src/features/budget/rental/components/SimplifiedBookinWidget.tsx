@@ -47,10 +47,12 @@ import { Deliverables } from "./Deliverables";
 import { ScheduleAndBudget } from "./ScheduleAndBudget";
 import { Input } from "@/components/ui/input";
 import {
-  useAddToBudget,
   useAssetDetails,
   useBudgetDetails,
 } from "../api/queries";
+import { useBudgetStore } from "@/store/useBudgetStore";
+import toast from "react-hot-toast";
+import type { RentalItemPayload } from "../utils/rentalBookingPayload";
 import { ImageWithFallback } from "./ImageWithFallback";
 import {
   findServiceRate,
@@ -127,6 +129,7 @@ interface SimplifiedBookingBudgetProps {
     applyDiscount: boolean;
     isFullSuite: boolean;
     discountAmount: number;
+    taxRate?: number;
   };
   outputFormats: string[];
   setOutputFormats: React.Dispatch<React.SetStateAction<string[]>>;
@@ -134,6 +137,7 @@ interface SimplifiedBookingBudgetProps {
   setApplyTDS: React.Dispatch<React.SetStateAction<boolean>>;
   product: any;
   setIsBookingOpen: React.Dispatch<React.SetStateAction<boolean>>;
+  rentalConfig: RentalItemPayload;
 }
 
 export const SimplifiedBookingBudget = ({
@@ -169,6 +173,7 @@ export const SimplifiedBookingBudget = ({
   setApplyTDS,
   product,
   setIsBookingOpen,
+  rentalConfig,
 }: SimplifiedBookingBudgetProps) => {
   const { data: budgetData, isLoading } = useBudgetDetails();
   const { data: productDetails } = useAssetDetails(product?.id);
@@ -177,7 +182,7 @@ export const SimplifiedBookingBudget = ({
     () => getStudioDisplayServiceRates(assetsDetails),
     [assetsDetails],
   );
-  const { mutate, isPending } = useAddToBudget();
+  const addRentalToBudget = useBudgetStore((s) => s.addRentalToBudget);
   const [isBudgetPopoverOpen, setIsBudgetPopoverOpen] = useState(false);
   const [isBudgetSuccessOpen, setIsBudgetSuccessOpen] = useState(false);
   const [selectedBudgetList, setSelectedBudgetList] = useState(
@@ -553,7 +558,7 @@ export const SimplifiedBookingBudget = ({
                 </div>
               )}
               <div className="flex justify-between text-sm items-center pt-2 border-t border-zinc-200/60 mt-1.5">
-                <span className="text-zinc-500 font-medium">GST (18%)</span>
+                <span className="text-zinc-500 font-medium">GST ({financials.taxRate ?? 18}%)</span>
                 <span className="font-bold text-zinc-900">
                   ₹{financials.gst.toLocaleString()}
                 </span>
@@ -630,11 +635,18 @@ export const SimplifiedBookingBudget = ({
                           onClick={() => {
                             setSelectedBudgetList(list);
                             setIsBudgetPopoverOpen(false);
-                            setIsBudgetSuccessOpen(true);
-                            mutate({
-                              cartitem: productDetails?.id,
-                              budget: list?.id,
-                            });
+                            // 2-step add: create the rental cart item from the
+                            // current selection, then attach it to this list.
+                            // Only surface success once the backend confirms.
+                            void (async () => {
+                              const ok = await addRentalToBudget(
+                                rentalConfig.rental_item,
+                                rentalConfig,
+                                String(list?.id),
+                              );
+                              if (ok) setIsBudgetSuccessOpen(true);
+                              else toast.error("Failed to add to budget list");
+                            })();
                           }}
                           className={cn(
                             "flex items-center justify-between p-3 rounded-lg cursor-pointer transition-all",

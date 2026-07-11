@@ -226,7 +226,7 @@ function matchesMixSelection(entry: any, mixSelectionId: string): boolean {
   return resolveFullSuiteMixSelectionId(entry) === mixSelectionId;
 }
 
-function findFullSuiteMixVariantEntry(
+export function findFullSuiteMixVariantEntry(
   serviceRates: any[] | undefined,
   mixSelectionId: FullSuiteMixType,
 ) {
