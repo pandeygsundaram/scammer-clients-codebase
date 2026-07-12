@@ -98,6 +98,12 @@ export interface PipelineColumnProps {
   isCollapsed?: boolean;
   onToggleCollapse?: () => void;
 }
+const PAYMENT_MILESTONE_PLACEHOLDERS = [
+  "On Signing Agreement",
+  "During Shoot",
+  "On Dubbing / Post Production",
+  "Before Publicity / Release",
+];
 
 export function PipelineColumn({
   stageValue,
@@ -1339,7 +1345,10 @@ Congratulations! You have been selected. We will share the next steps shortly.`
                               event.target.value,
                             )
                           }
-                          placeholder="Milestone"
+                         placeholder={
+  PAYMENT_MILESTONE_PLACEHOLDERS[index] ??
+  `Milestone ${index + 1}`
+}
                           className="h-8 text-xs"
                         />
                         <Input

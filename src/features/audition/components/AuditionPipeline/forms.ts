@@ -65,10 +65,10 @@ export type PaymentNegotiationForm = {
   payment_structures: PaymentStructureItem[];
 };
 export const DEFAULT_PAYMENT_STRUCTURES: PaymentStructureItem[] = [
-  { milestone: "On Signing Agreement", percentage: "25", amount: "" },
-  { milestone: "During Shoot", percentage: "25", amount: "" },
-  { milestone: "On Dubbing / Post Production", percentage: "25", amount: "" },
-  { milestone: "Before Publicity / Release", percentage: "25", amount: "" },
+  { milestone: "", percentage: "25", amount: "" },
+  { milestone: "", percentage: "25", amount: "" },
+  { milestone: "", percentage: "25", amount: "" },
+  { milestone: "", percentage: "25", amount: "" },
 ];
 export const createEmptyPaymentNegotiationForm = (): PaymentNegotiationForm => ({
   professional_fee: "", total_shoot_days: "", shooting_start_date: "", shooting_end_date: "",
