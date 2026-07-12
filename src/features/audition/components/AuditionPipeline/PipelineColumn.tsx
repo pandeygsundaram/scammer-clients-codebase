@@ -78,6 +78,10 @@ import {
   type ShootingScheduleForm,
   type ShootingScheduleMode,
 } from "./forms";
+import { LocationFields } from "./sections/LocationFields";
+import { TimeRangeFields } from "./sections/TimeRangeFields";
+import { DateRangeFields } from "./sections/DateRangeFields";
+import { MessageNoteField } from "./sections/MessageNoteField";
 
 export interface PipelineColumnProps {
   stageValue: string;
@@ -886,41 +890,7 @@ Congratulations! You have been selected. We will share the next steps shortly.`
                   Last Audition Date
                 </div>
 
-                <div className="grid grid-cols-[1fr_auto_1fr_1fr] items-center gap-2 rounded-md border border-slate-200 bg-white p-3 text-center">
-                  <div>
-                    <p className="text-[9px] font-bold uppercase text-slate-400">
-                      Start Date
-                    </p>
-                    <p className="text-sm font-bold text-slate-900">
-                      {getRawValue(callbackDialogApp, [
-                        "audition_start_date",
-                        "start_date",
-                      ]) || "—"}
-                    </p>
-                  </div>
-                  <div className="text-[10px] font-semibold text-slate-400">
-                    —
-                  </div>
-                  <div>
-                    <p className="text-[9px] font-bold uppercase text-slate-400">
-                      End Date
-                    </p>
-                    <p className="text-sm font-bold text-slate-900">
-                      {getRawValue(callbackDialogApp, [
-                        "audition_end_date",
-                        "end_date",
-                      ]) || "—"}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-[9px] font-bold uppercase text-slate-400">
-                      Callback
-                    </p>
-                    <p className="text-sm font-bold text-emerald-600">
-                      {callbackForm.date || "—"}
-                    </p>
-                  </div>
-                </div>
+                <AuditionDateSummary auditionDetails={auditionDetails} />
               </div>
 
               <div>
@@ -946,165 +916,35 @@ Congratulations! You have been selected. We will share the next steps shortly.`
                     />
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2">
-                    <div className="space-y-1.5">
-                      <Label className="text-xs font-semibold text-slate-700">
-                        From
-                      </Label>
-                      <Input
-                        type="time"
-                        value={callbackForm.call_time_from}
-                        onChange={(event) =>
-                          updateCallbackField(
-                            "call_time_from",
-                            event.target.value,
-                          )
-                        }
-                        className="h-9 text-xs"
-                      />
-                    </div>
-                    <div className="space-y-1.5">
-                      <Label className="text-xs font-semibold text-slate-700">
-                        To
-                      </Label>
-                      <Input
-                        type="time"
-                        value={callbackForm.call_time_to}
-                        onChange={(event) =>
-                          updateCallbackField(
-                            "call_time_to",
-                            event.target.value,
-                          )
-                        }
-                        className="h-9 text-xs"
-                      />
-                    </div>
-                  </div>
+                  <TimeRangeFields
+                    from={callbackForm.call_time_from}
+                    to={callbackForm.call_time_to}
+                    onFromChange={(value) =>
+                      updateCallbackField("call_time_from", value)
+                    }
+                    onToChange={(value) =>
+                      updateCallbackField("call_time_to", value)
+                    }
+                  />
                 </div>
 
-                <div className="mt-3 space-y-3">
-                  <div className="space-y-1.5">
-                    <Label className="text-xs font-semibold text-slate-700">
-                      Location/Venue Name
-                    </Label>
-                    <Input
-                      value={callbackForm.location}
-                      onChange={(event) =>
-                        updateCallbackField("location", event.target.value)
-                      }
-                      placeholder="Venue name"
-                      className="h-9 text-xs"
-                    />
-                  </div>
+                <LocationFields
+                  value={callbackForm}
+                  onChange={updateCallbackField}
+                />
 
-                  <div className="space-y-1.5">
-                    <Label className="text-xs font-semibold text-slate-700">
-                      Address Line
-                    </Label>
-                    <Input
-                      value={callbackForm.address}
-                      onChange={(event) =>
-                        updateCallbackField("address", event.target.value)
-                      }
-                      placeholder="Address"
-                      className="h-9 text-xs"
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-3 gap-2">
-                    <div className="space-y-1.5">
-                      <Label className="text-xs font-semibold text-slate-700">
-                        State
-                      </Label>
-                      <Input
-                        value={callbackForm.state}
-                        onChange={(event) =>
-                          updateCallbackField("state", event.target.value)
-                        }
-                        placeholder="Kerala"
-                        className="h-9 text-xs"
-                      />
-                    </div>
-                    <div className="space-y-1.5">
-                      <Label className="text-xs font-semibold text-slate-700">
-                        City
-                      </Label>
-                      <Input
-                        value={callbackForm.city}
-                        onChange={(event) =>
-                          updateCallbackField("city", event.target.value)
-                        }
-                        placeholder="e.g. Mumbai"
-                        className="h-9 text-xs"
-                      />
-                    </div>
-                    <div className="space-y-1.5">
-                      <Label className="text-xs font-semibold text-slate-700">
-                        Pin Code
-                      </Label>
-                      <Input
-                        value={callbackForm.pincode}
-                        onChange={(event) =>
-                          updateCallbackField("pincode", event.target.value)
-                        }
-                        placeholder="e.g. 460061"
-                        className="h-9 text-xs"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <Label className="text-xs font-semibold text-slate-700">
-                      Google Map Link
-                    </Label>
-                    <Input
-                      value={callbackForm.google_map_link}
-                      onChange={(event) =>
-                        updateCallbackField(
-                          "google_map_link",
-                          event.target.value,
-                        )
-                      }
-                      placeholder="https://maps.google.com/..."
-                      className="h-9 text-xs"
-                    />
-                  </div>
-
-                  <div className="border-t border-slate-100 pt-3 space-y-1.5">
-                    <Label className="text-xs font-semibold text-slate-700">
-                      Subject
-                    </Label>
-                    <Input
-                      value={callbackForm.subject}
-                      onChange={(event) =>
-                        updateCallbackField("subject", event.target.value)
-                      }
-                      placeholder="Subject"
-                      className="h-9 text-xs"
-                    />
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <Label className="text-xs font-semibold text-slate-700">
-                        Message Note
-                      </Label>
-                      <span className="text-[10px] text-slate-400">
-                        Brief descriptive • Max 600 characters
-                      </span>
-                    </div>
-                    <textarea
-                      value={callbackForm.message}
-                      onChange={(event) =>
-                        updateCallbackField(
-                          "message",
-                          event.target.value.slice(0, 600),
-                        )
-                      }
-                      placeholder="Describe callback details, venue instruction, timing, and next steps..."
-                      className="min-h-[96px] w-full resize-none rounded-md border border-slate-200 bg-white px-3 py-2 text-xs shadow-sm outline-none placeholder:text-slate-400 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
-                    />
-                  </div>
+                <div className="mt-3 border-t border-slate-100 pt-3">
+                  <MessageNoteField
+                    subject={callbackForm.subject}
+                    message={callbackForm.message}
+                    onSubjectChange={(value) =>
+                      updateCallbackField("subject", value)
+                    }
+                    onMessageChange={(value) =>
+                      updateCallbackField("message", value)
+                    }
+                    messagePlaceholder="Describe callback details, venue instruction, timing, and next steps..."
+                  />
                 </div>
               </div>
 
@@ -1192,209 +1032,59 @@ Congratulations! You have been selected. We will share the next steps shortly.`
                       />
                     </div>
 
-                    <div className="grid grid-cols-2 gap-2">
-                      <div className="space-y-1.5">
-                        <Label className="text-xs font-semibold text-slate-700">
-                          From
-                        </Label>
-                        <Input
-                          type="time"
-                          value={shootingForm.call_time_from}
-                          onChange={(event) =>
-                            updateShootingField(
-                              "call_time_from",
-                              event.target.value,
-                            )
-                          }
-                          className="h-9 text-xs"
-                        />
-                      </div>
-                      <div className="space-y-1.5">
-                        <Label className="text-xs font-semibold text-slate-700">
-                          To
-                        </Label>
-                        <Input
-                          type="time"
-                          value={shootingForm.call_time_to}
-                          onChange={(event) =>
-                            updateShootingField(
-                              "call_time_to",
-                              event.target.value,
-                            )
-                          }
-                          className="h-9 text-xs"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <Label className="text-xs font-semibold text-slate-700">
-                        Shooting Start Date
-                      </Label>
-                      <Input
-                        type="date"
-                        value={shootingForm.shooting_start_date}
-                        onChange={(event) =>
-                          updateShootingField(
-                            "shooting_start_date",
-                            event.target.value,
-                          )
-                        }
-                        className="h-9 text-xs"
-                      />
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <Label className="text-xs font-semibold text-slate-700">
-                        Shooting End Date
-                      </Label>
-                      <Input
-                        type="date"
-                        value={shootingForm.shooting_end_date}
-                        onChange={(event) =>
-                          updateShootingField(
-                            "shooting_end_date",
-                            event.target.value,
-                          )
-                        }
-                        className="h-9 text-xs"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <Label className="text-xs font-semibold text-slate-700">
-                      Location/Venue Name
-                    </Label>
-                    <Input
-                      value={shootingForm.location}
-                      onChange={(event) =>
-                        updateShootingField("location", event.target.value)
+                    <TimeRangeFields
+                      from={shootingForm.call_time_from}
+                      to={shootingForm.call_time_to}
+                      onFromChange={(value) =>
+                        updateShootingField("call_time_from", value)
                       }
-                      placeholder="e.g. Hero intro set"
-                      className="h-9 text-xs"
+                      onToChange={(value) =>
+                        updateShootingField("call_time_to", value)
+                      }
+                    />
+
+                    <DateRangeFields
+                      startDate={shootingForm.shooting_start_date}
+                      endDate={shootingForm.shooting_end_date}
+                      startLabel="Shooting Start Date"
+                      endLabel="Shooting End Date"
+                      onStartDateChange={(value) =>
+                        updateShootingField("shooting_start_date", value)
+                      }
+                      onEndDateChange={(value) =>
+                        updateShootingField("shooting_end_date", value)
+                      }
                     />
                   </div>
 
-                  <div className="space-y-1.5">
-                    <Label className="text-xs font-semibold text-slate-700">
-                      Address Line
-                    </Label>
-                    <Input
-                      value={shootingForm.address}
-                      onChange={(event) =>
-                        updateShootingField("address", event.target.value)
-                      }
-                      placeholder="e.g. 2nd Main, 4th Cross, old town Street"
-                      className="h-9 text-xs"
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-3 gap-2">
-                    <div className="space-y-1.5">
-                      <Label className="text-xs font-semibold text-slate-700">
-                        State
-                      </Label>
-                      <Input
-                        value={shootingForm.state}
-                        onChange={(event) =>
-                          updateShootingField("state", event.target.value)
-                        }
-                        placeholder="Kerala"
-                        className="h-9 text-xs"
-                      />
-                    </div>
-                    <div className="space-y-1.5">
-                      <Label className="text-xs font-semibold text-slate-700">
-                        City
-                      </Label>
-                      <Input
-                        value={shootingForm.city}
-                        onChange={(event) =>
-                          updateShootingField("city", event.target.value)
-                        }
-                        placeholder="e.g. Mumbai"
-                        className="h-9 text-xs"
-                      />
-                    </div>
-                    <div className="space-y-1.5">
-                      <Label className="text-xs font-semibold text-slate-700">
-                        Pin Code
-                      </Label>
-                      <Input
-                        value={shootingForm.pincode}
-                        onChange={(event) =>
-                          updateShootingField("pincode", event.target.value)
-                        }
-                        placeholder="e.g. 460061"
-                        className="h-9 text-xs"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <Label className="text-xs font-semibold text-slate-700">
-                      Google Map Link
-                    </Label>
-                    <Input
-                      value={shootingForm.google_map_link}
-                      onChange={(event) =>
-                        updateShootingField(
-                          "google_map_link",
-                          event.target.value,
-                        )
-                      }
-                      placeholder="https://google.com/maps/..."
-                      className="h-9 text-xs"
-                    />
-                  </div>
+                  <LocationFields
+                    value={shootingForm}
+                    onChange={updateShootingField}
+                  />
                 </div>
               )}
 
-              <div className="border-t border-slate-100 pt-3 space-y-3">
-                <div className="space-y-1.5">
-                  <Label className="text-xs font-semibold text-slate-700">
-                    Subject
-                  </Label>
-                  <Input
-                    value={shootingForm.subject}
-                    onChange={(event) =>
-                      updateShootingField("subject", event.target.value)
-                    }
-                    placeholder={
-                      shootingDialogMode === "shooting_details"
-                        ? "Shooting days from Nov 20-26, 2026"
-                        : "Selection Confirmed - Congratulations!"
-                    }
-                    className="h-9 text-xs"
-                  />
-                </div>
-
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <Label className="text-xs font-semibold text-slate-700">
-                      Message Note
-                    </Label>
-                    <span className="text-[10px] text-slate-400">
-                      Brief descriptive • Max 600 characters
-                    </span>
-                  </div>
-                  <textarea
-                    value={shootingForm.message}
-                    onChange={(event) =>
-                      updateShootingField(
-                        "message",
-                        event.target.value.slice(0, 600),
-                      )
-                    }
-                    placeholder={
-                      shootingDialogMode === "shooting_details"
-                        ? "Share shooting day details, call sheet time, location, and instructions..."
-                        : "Write selected confirmation message..."
-                    }
-                    className="min-h-[96px] w-full resize-none rounded-md border border-slate-200 bg-white px-3 py-2 text-xs shadow-sm outline-none placeholder:text-slate-400 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
-                  />
-                </div>
+              <div className="border-t border-slate-100 pt-3">
+                <MessageNoteField
+                  subject={shootingForm.subject}
+                  message={shootingForm.message}
+                  subjectPlaceholder={
+                    shootingDialogMode === "shooting_details"
+                      ? "Shooting days from Nov 20-26, 2026"
+                      : "Selection Confirmed - Congratulations!"
+                  }
+                  messagePlaceholder={
+                    shootingDialogMode === "shooting_details"
+                      ? "Share shooting day details, call sheet time, location, and instructions..."
+                      : "Write selected confirmation message..."
+                  }
+                  onSubjectChange={(value) =>
+                    updateShootingField("subject", value)
+                  }
+                  onMessageChange={(value) =>
+                    updateShootingField("message", value)
+                  }
+                />
               </div>
 
               {shootingError && (
@@ -1490,77 +1180,32 @@ Congratulations! You have been selected. We will share the next steps shortly.`
                   />
                 </div>
 
-                <div className="space-y-1.5">
-                  <Label className="text-xs font-semibold text-slate-700">
-                    Shooting Start Date
-                  </Label>
-                  <Input
-                    type="date"
-                    value={paymentForm.shooting_start_date}
-                    onChange={(event) =>
-                      updatePaymentField(
-                        "shooting_start_date",
-                        event.target.value,
-                      )
-                    }
-                    className="h-9 text-xs"
-                  />
-                </div>
-
-                <div className="space-y-1.5">
-                  <Label className="text-xs font-semibold text-slate-700">
-                    Shooting End Date
-                  </Label>
-                  <Input
-                    type="date"
-                    value={paymentForm.shooting_end_date}
-                    onChange={(event) =>
-                      updatePaymentField(
-                        "shooting_end_date",
-                        event.target.value,
-                      )
-                    }
-                    className="h-9 text-xs"
-                  />
-                </div>
+                <DateRangeFields
+                  startDate={paymentForm.shooting_start_date}
+                  endDate={paymentForm.shooting_end_date}
+                  startLabel="Shooting Start Date"
+                  endLabel="Shooting End Date"
+                  onStartDateChange={(value) =>
+                    updatePaymentField("shooting_start_date", value)
+                  }
+                  onEndDateChange={(value) =>
+                    updatePaymentField("shooting_end_date", value)
+                  }
+                />
               </div>
 
-              <div className="border-t border-slate-100 pt-3 space-y-3">
-                <div className="space-y-1.5">
-                  <Label className="text-xs font-semibold text-slate-700">
-                    Subject
-                  </Label>
-                  <Input
-                    value={paymentForm.subject}
-                    onChange={(event) =>
-                      updatePaymentField("subject", event.target.value)
-                    }
-                    placeholder="Subject"
-                    className="h-9 text-xs"
-                  />
-                </div>
-
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <Label className="text-xs font-semibold text-slate-700">
-                      Message Note
-                    </Label>
-                    <span className="text-[10px] text-slate-400">
-                      Brief descriptive • Max 600 characters
-                    </span>
-                  </div>
-                  <textarea
-                    value={paymentForm.message}
-                    onChange={(event) =>
-                      updatePaymentField(
-                        "message",
-                        event.target.value.slice(0, 600),
-                      )
-                    }
-                    placeholder="Describe offer terms, shooting schedule, payment expectations, and confirmation details..."
-                    className="min-h-[92px] w-full resize-none rounded-md border border-slate-200 bg-white px-3 py-2 text-xs shadow-sm outline-none placeholder:text-slate-400 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
-                  />
-                </div>
+              <div className="border-t border-slate-100 pt-3">
+                <MessageNoteField
+                  subject={paymentForm.subject}
+                  message={paymentForm.message}
+                  onSubjectChange={(value) =>
+                    updatePaymentField("subject", value)
+                  }
+                  onMessageChange={(value) =>
+                    updatePaymentField("message", value)
+                  }
+                  messagePlaceholder="Describe offer terms, shooting schedule, payment expectations, and confirmation details..."
+                />
               </div>
 
               <div className="rounded-lg border border-blue-200 bg-blue-50/40 p-3">
@@ -1867,48 +1512,18 @@ Congratulations! You have been selected. We will share the next steps shortly.`
                     />
                   </div>
 
-                  <div className="space-y-1.5">
-                    <Label
-                      htmlFor={`extend-timeline-subject-${stageValue}`}
-                      className="text-[11px] font-semibold text-slate-700"
-                    >
-                      Subject
-                    </Label>
-                    <Input
-                      id={`extend-timeline-subject-${stageValue}`}
-                      value={extendTimelineForm.subject}
-                      onChange={(event) =>
-                        updateExtendTimelineField("subject", event.target.value)
-                      }
-                      placeholder="Extending Timeline of Audition"
-                      className="h-9 text-xs"
-                    />
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <div className="flex items-center justify-between">
-                      <Label
-                        htmlFor={`extend-timeline-message-${stageValue}`}
-                        className="text-[11px] font-semibold text-slate-700"
-                      >
-                        Message Note
-                      </Label>
-                      <span className="text-[8px] text-slate-400">
-                        Brief descriptive • Max 600 characters
-                      </span>
-                    </div>
-                    <textarea
-                      id={`extend-timeline-message-${stageValue}`}
-                      value={extendTimelineForm.message}
-                      onChange={(event) =>
-                        updateExtendTimelineField("message", event.target.value)
-                      }
-                      maxLength={600}
-                      rows={4}
-                      placeholder="Describe your acting background, notable works, career highlights, and what makes you unique as a performer..."
-                      className="min-h-[92px] w-full resize-none rounded-lg border border-input bg-background px-3 py-2 text-xs shadow-sm outline-none placeholder:text-slate-400 focus-visible:ring-1 focus-visible:ring-ring"
-                    />
-                  </div>
+                  <MessageNoteField
+                    subject={extendTimelineForm.subject}
+                    message={extendTimelineForm.message}
+                    subjectPlaceholder="Extending Timeline of Audition"
+                    messagePlaceholder="Write timeline extension details..."
+                    onSubjectChange={(value) =>
+                      updateExtendTimelineField("subject", value)
+                    }
+                    onMessageChange={(value) =>
+                      updateExtendTimelineField("message", value)
+                    }
+                  />
                 </div>
 
                 {extendTimelineError && (
