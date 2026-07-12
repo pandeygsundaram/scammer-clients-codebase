@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { genId } from "../../config/addStudio";
 import { isBackendUuid } from "../../utils/addStudio";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import toast from "react-hot-toast";
 
 interface LayoutAndEquipmentProps {
@@ -65,6 +65,25 @@ export const LayoutAndEquipment = ({
   const [draftFieldMap, setDraftFieldMap] = useState<
     Record<string, { label: string; value: string }>
   >({});
+
+  useEffect(() => {
+    const knownFieldIds = new Set(
+      equipmentSections.flatMap((s) => s.fields.map((f) => f.id)),
+    );
+    setDraftFieldMap((prev) => {
+      const keys = Object.keys(prev);
+      const hasStale = keys.some((id) => !knownFieldIds.has(id));
+      if (!hasStale) return prev;
+
+      const next: typeof prev = {};
+      for (const [id, draft] of Object.entries(prev)) {
+        if (knownFieldIds.has(id)) {
+          next[id] = draft;
+        }
+      }
+      return next;
+    });
+  }, [equipmentSections]);
 
   const addEquipmentSection = () => {
     const sec: DynSection = {

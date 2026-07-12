@@ -100,7 +100,7 @@ type RateOptionsTilesProps = {
 export const RateOptionsTiles = ({
   serviceType,
   isAudio,
-  details,
+  details: rawDetails,
   bundleItems,
   setBundleItems,
   fullSuiteMixType,
@@ -122,6 +122,14 @@ export const RateOptionsTiles = ({
   operatorShift = ["regular"],
   setOperatorShift,
 }: RateOptionsTilesProps) => {
+  const details = useMemo(
+    () => ({
+      ...rawDetails,
+      pricing: rawDetails?.pricing || {},
+    }),
+    [rawDetails],
+  );
+
   const assetsDetails = productDetails?.details?.assets_details;
   const serviceRates = useMemo(
     () => getStudioDisplayServiceRates(assetsDetails),
@@ -509,7 +517,7 @@ export const RateOptionsTiles = ({
 
               if (isOperatorIncluded) {
                 return (
-                  <div className="bg-[#e8f8f0] text-[#0f8a5f] text-xs font-bold px-4 py-2.5 rounded-xl border border-[#d2eedf] flex items-center gap-2 mt-2 w-full">
+                  <div className="bg-[#e8f8f0] text-[#0f8a5f] text-[10px] font-bold px-3 py-1.5 rounded-lg border border-[#d2eedf] flex items-center gap-2 mt-2 w-full">
                     <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
                     <span>
                       Includes {numOperators} Operators ({currentBillingMode === "movie_pkg" ? "Movie Package" : "Day Rental 24hrs"}) as per Equipment
@@ -519,27 +527,29 @@ export const RateOptionsTiles = ({
               }
 
               return (
-                <div className="p-4 border border-[#d0e0fc] rounded-2xl bg-[#f8faff] mt-4 space-y-4 shadow-sm">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <span className="text-[13.5px] font-black text-zinc-800">
+                <div className="pt-4 pb-2 border border-[#d0e0fc] rounded-2xl bg-white mt-4 space-y-4 shadow-sm">
+                  <div className="flex items-start justify-between gap-3 px-4">
+                    <div className="flex items-center gap-2 flex-wrap min-w-0">
+                      <span className="text-xs font-bold text-[#0B3D91]">
                         Operator Charges ({numOperators} persons)
                       </span>
                       <span className="text-[10px] font-bold px-2 py-0.5 rounded-full border bg-orange-50 text-orange-700 border-orange-200">
                         Excluded
                       </span>
                     </div>
-                    
-                    <div className="text-right">
-                      <span className="text-xs font-black text-zinc-800">₹{operatorRate.toLocaleString()}</span>
-                      <span className="text-[10px] text-zinc-400 font-semibold block mt-0.5">
+
+                    <div className="text-right shrink-0">
+                      <span className="text-sm font-black text-zinc-900 leading-none">
+                        ₹{operatorRate.toLocaleString()}
+                      </span>
+                      <span className="text-[10px] text-zinc-400 font-medium block mt-0.5">
                         per person /Call sheet
                       </span>
                     </div>
                   </div>
 
                   {/* Shift Selector Buttons */}
-                  <div className="grid grid-cols-4 gap-2">
+                  <div className="grid grid-cols-4 gap-2 px-4">
                     {[
                       { id: "regular", label: "Regular", time: "07AM - 06PM" },
                       { id: "afternoon", label: "Afternoon", time: "02PM - 10PM" },
@@ -567,19 +577,26 @@ export const RateOptionsTiles = ({
                             }
                           }}
                           className={cn(
-                            "h-[52px] rounded-xl border flex flex-col items-center justify-center p-1 transition-all duration-200 cursor-pointer text-center",
+                            "min-h-[52px] rounded-xl border flex flex-col items-center justify-center px-1.5 py-2 transition-all duration-200 cursor-pointer text-center",
                             isSelected
-                              ? "border-[#4880FF] bg-[#eff4ff] text-[#4880FF]"
-                              : "border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50 hover:border-zinc-300"
+                              ? "border-[#007FFF] bg-[#007FFF]/10 text-[#007FFF] shadow-sm"
+                              : "border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50 hover:border-zinc-300",
                           )}
                         >
-                          <span className={cn(
-                            "text-xs font-black block leading-tight",
-                            isSelected ? "text-[#4880FF]" : "text-zinc-800"
-                          )}>
+                          <span
+                            className={cn(
+                              "text-[11px] font-bold block leading-tight",
+                              isSelected ? "text-[#007FFF]" : "text-zinc-800",
+                            )}
+                          >
                             {shift.label}
                           </span>
-                          <span className="text-[8px] text-zinc-400 font-semibold block mt-0.5 whitespace-nowrap">
+                          <span
+                            className={cn(
+                              "text-[9px] font-medium block mt-0.5 whitespace-nowrap",
+                              isSelected ? "text-[#007FFF]/70" : "text-zinc-400",
+                            )}
+                          >
                             {shift.time}
                           </span>
                         </button>
@@ -587,14 +604,15 @@ export const RateOptionsTiles = ({
                     })}
                   </div>
 
-                  <div className="h-px bg-zinc-150" />
+                  <div className="h-px bg-[#d0e0fc] mb-1.5" />
 
                   {/* Footer Summary of Card */}
-                  <div className="flex items-center justify-between pt-0.5">
-                    <span className="text-[10px] font-bold text-orange-700 bg-orange-50 border border-orange-150 px-3 py-1.5 rounded-full shadow-sm">
-                      {shiftsCount} Shift{shiftsCount > 1 ? "s" : ""} × {callSheets} Day{callSheets > 1 ? "s" : ""} × {numOperators} Person{numOperators > 1 ? "s" : ""}
+                  <div className="flex items-center justify-between gap-3 pt-0.5 px-4">
+                    <span className="text-[10px] font-bold text-orange-700 bg-orange-50 border border-orange-200 px-3 py-1 rounded-full">
+                      {callSheets} Call Sheet{callSheets !== 1 ? "s" : ""} ×{" "}
+                      {numOperators} persons
                     </span>
-                    <span className="text-lg font-black text-zinc-900 tracking-tight leading-none">
+                    <span className="text-lg font-black text-zinc-900 tracking-tight leading-none shrink-0">
                       ₹{operatorCost.toLocaleString()}
                     </span>
                   </div>
@@ -883,6 +901,7 @@ export const RateOptionsTiles = ({
                     quantity={quantity}
                     setQuantity={setQuantity}
                     inputLabel="Bulk Hours"
+                    maxDuration={selectedServiceRate?.full_movie_hour}
                   />
                   {billingMode === "movie_pkg" && renderOperatorSection("movie_pkg")}
                 </div>
@@ -1230,6 +1249,7 @@ export const RateOptionsTiles = ({
               quantity={quantity}
               setQuantity={setQuantity}
               inputLabel="Bulk Hours"
+              maxDuration={staticPricing?.full_movie_hour}
             />
             {billingMode === "daily" && (
               <div className="space-y-3">
@@ -1350,6 +1370,7 @@ export const RateOptionsTiles = ({
               selected={billingMode}
               onSelect={setBillingMode}
               showInput={false}
+              maxDuration={staticPricing?.full_movie_hour}
             />
           </>
         )}
@@ -1920,6 +1941,7 @@ export const RateOptionsTiles = ({
               selected={billingMode}
               onSelect={setBillingMode}
               showInput={false}
+              maxDuration={staticPricing?.full_movie_hour}
             />
           </>
         )}
