@@ -38,34 +38,34 @@ export const DailyRateSection = ({
     : `${activePreset} Hrs Shift`;
 
   return (
-    <div className="rounded-xl border border-zinc-200 bg-white shadow-sm p-4 space-y-3">
-      <div className="flex items-center gap-2">
-        <div className="h-6 w-6 rounded-full bg-emerald-50 flex items-center justify-center shrink-0">
-          <Clock className="h-3 w-3 text-emerald-500" />
+    <div className="rounded-xl border border-zinc-200 p-5 space-y-4">
+      <div className="flex items-start gap-3">
+        <div className="h-9 w-9 rounded-full bg-emerald-50 flex items-center justify-center shrink-0">
+          <Clock className="h-4.5 w-4.5 text-emerald-500" />
         </div>
         <div>
-          <h4 className="text-[13px] font-semibold text-zinc-900">
+          <p className="text-[14px] font-semibold text-zinc-900">
             {title}{" "}
             <span className="text-zinc-400 font-normal">
               ({shiftDurationLabel})
             </span>
             <span className="text-red-500 ml-0.5">*</span>
-          </h4>
-          <p className="text-[11px] text-zinc-400">{subtitle}</p>
+          </p>
+          <p className="text-[13px] text-zinc-500">{subtitle}</p>
         </div>
       </div>
 
       <div className="relative">
-        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[14px] text-zinc-400">
+        <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[14px] text-zinc-500">
           ₹
         </span>
         <Input
           placeholder="0"
           value={dayShiftRate}
           onChange={(e) => onRateChange(e.target.value)}
-          className="h-10 text-[14px] pl-7 pr-14 bg-zinc-50/60 border-zinc-200 focus-visible:ring-orange-500 rounded-xl"
+          className="h-11 text-[15px] pl-8 pr-12 rounded-lg border-zinc-200 focus-visible:ring-[#007FFF]"
         />
-        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[12px] text-zinc-400 font-medium">
+        <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[13px] text-zinc-400">
           / day
         </span>
       </div>

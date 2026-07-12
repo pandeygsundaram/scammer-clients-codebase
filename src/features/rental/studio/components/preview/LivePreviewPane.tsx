@@ -29,6 +29,7 @@ type LivePreviewPanelProps = {
   setPreviewMode: (previewMode: "listing" | "booking") => void;
   services: Record<string, ServicePricing>;
   serviceFields?: unknown;
+  gstSlab?: string | null;
 };
 
 export const LivePreviewPanel = ({
@@ -49,10 +50,11 @@ export const LivePreviewPanel = ({
   services,
   location,
   serviceFields,
+  gstSlab,
 }: LivePreviewPanelProps) => {
   return (
     <>
-      <div className="w-[480px] shrink-0 border-l border-zinc-200 bg-white flex flex-col overflow-hidden">
+      <div className="w-[400px] shrink-0 border-l border-zinc-200 bg-white flex flex-col overflow-hidden">
         {/* Preview header */}
         <div className="shrink-0 border-b border-zinc-100 bg-zinc-50/50">
           <div className="px-5 py-3 flex items-center justify-between">
@@ -129,6 +131,7 @@ export const LivePreviewPanel = ({
               services={services}
               studioType={studioType}
               serviceFields={serviceFields}
+              gstSlab={gstSlab}
             />
           )}
         </div>

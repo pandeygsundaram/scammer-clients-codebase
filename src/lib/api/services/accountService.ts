@@ -258,6 +258,9 @@ export async function patchUserAccount(fd: FormData): Promise<UserAccountData> {
     }
   }
   if (hasFiles) {
+    if (fd.get("company_statistics") === "[]") {
+      fd.delete("company_statistics");
+    }
   }
 
   let json: any;

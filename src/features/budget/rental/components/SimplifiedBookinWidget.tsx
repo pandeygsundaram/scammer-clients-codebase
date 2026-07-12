@@ -201,15 +201,14 @@ export const SimplifiedBookingBudget = ({
       <div className="bg-white rounded-3xl p-6 border border-zinc-100 shadow-sm sticky top-[81px]">
         <div className="mb-6 pb-4 border-b border-zinc-200">
           <div className="flex justify-between items-center mb-2">
-            <div className="hidden">
-              <Calculator className="h-5 w-5 text-zinc-900" />
-            </div>
-            <div>
-              <h2 className="text-xl font-bold text-zinc-900 tracking-tight text-[20px]">
-                Commercial Quote
-              </h2>
-              <span className="hidden"></span>
-            </div>
+            <h2 className="text-xl font-bold text-zinc-900 tracking-tight text-[20px]">
+              Commercial Quote
+            </h2>
+            {assetsDetails?.rental_item?.code && (
+              <span className="text-sm font-medium text-zinc-500 font-mono uppercase">
+                {assetsDetails.rental_item.code}
+              </span>
+            )}
           </div>
           <div className="flex items-center gap-2 text-zinc-500">
             <Calculator className="h-4 w-4 text-zinc-400" />
@@ -410,10 +409,19 @@ export const SimplifiedBookingBudget = ({
                             </div>
                           </div>
                         </TooltipTrigger>
-                        <TooltipContent side="top" align="center" className="max-w-[280px] bg-zinc-900 text-white p-3 rounded-lg border border-zinc-800 shadow-xl z-50">
-                          <div className="font-bold text-xs text-white mb-1 capitalize">{addon.name}</div>
+                        <TooltipContent
+                          side="top"
+                          align="center"
+                          sideOffset={6}
+                          className="max-w-[280px] bg-white/80 backdrop-blur-md text-zinc-900 p-3 rounded-lg border border-zinc-200/50 shadow-xl fill-white z-50 animate-in fade-in-0 zoom-in-95"
+                        >
+                          <div className="font-bold text-xs text-zinc-800 mb-1 capitalize">
+                            {addon.name}
+                          </div>
                           {addon.description && (
-                            <div className="text-[11px] text-zinc-300 leading-normal font-medium">{addon.description}</div>
+                            <div className="text-[11px] text-zinc-600 leading-normal font-medium">
+                              {addon.description}
+                            </div>
                           )}
                         </TooltipContent>
                       </Tooltip>

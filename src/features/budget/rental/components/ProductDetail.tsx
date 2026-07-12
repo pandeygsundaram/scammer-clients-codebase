@@ -28,6 +28,7 @@ import {
   Heart,
   Plus,
   Image as ImageIcon,
+  ExternalLink,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -52,6 +53,12 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { ImageWithFallback } from "./ImageWithFallback";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { ImageCarousel } from "./ImageCarousel";
 import { cn } from "@/lib/utils";
 import {
@@ -124,6 +131,7 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
   const { data: budgetData, isLoading } = useBudgetDetails();
 
   // State
+  const [isScrolled, setIsScrolled] = useState(false);
   const [serviceType, setServiceType] = useState("dubbing"); // dubbing, sfx, mixing, full_suite
   const [billingMode, setBillingMode] = useState("hourly"); // hourly, daily, bulk, per_min, per_reel, movie_pkg
   const [quantity, setQuantity] = useState(1);
@@ -484,17 +492,33 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
     setOutputFormats([]);
   }, [serviceType, isAudio, isPost, isVFX]);
 
-  // Icon helper
-  const getIcon = (key: string) => {
-    if (key === "software" || key === "music")
+  // Icon helper matching titles by keywords
+  const getIcon = (title: string) => {
+    const t = (title || "").toLowerCase();
+    if (t.includes("daw") || t.includes("software") || t.includes("nle") || t.includes("music")) {
       return <Music className="h-5 w-5" />;
-    if (key === "hardware" || key === "cpu") return <Cpu className="h-5 w-5" />;
-    if (key === "storage") return <HardDrive className="h-5 w-5" />;
-    if (key === "monitors" || key === "speaker")
+    }
+    if (t.includes("mic") || t.includes("gear")) {
+      return <Mic className="h-5 w-5" />;
+    }
+    if (t.includes("acoustic") || t.includes("layout") || t.includes("room")) {
+      return <Layout className="h-5 w-5" />;
+    }
+    if (t.includes("workstation") || t.includes("power") || t.includes("spec") || t.includes("cpu") || t.includes("hardware") || t.includes("system")) {
+      return <Cpu className="h-5 w-5" />;
+    }
+    if (t.includes("monitor") || t.includes("speaker") || t.includes("audio") || t.includes("sound")) {
       return <Speaker className="h-5 w-5" />;
-    if (key === "layout") return <Layout className="h-5 w-5" />;
-    if (key === "shield") return <Shield className="h-5 w-5" />;
-    if (key === "mic") return <Mic className="h-5 w-5" />;
+    }
+    if (t.includes("facility") || t.includes("security") || t.includes("shield") || t.includes("safe")) {
+      return <Shield className="h-5 w-5" />;
+    }
+    if (t.includes("storage") || t.includes("infrastructure") || t.includes("network")) {
+      return <HardDrive className="h-5 w-5" />;
+    }
+    if (t.includes("deliverable") || t.includes("import") || t.includes("export") || t.includes("transfer")) {
+      return <Zap className="h-5 w-5" />;
+    }
     return <Info className="h-5 w-5" />;
   };
 
@@ -504,29 +528,83 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
         <SheetTitle>Product Details</SheetTitle>
       </VisuallyHidden>
       <SheetContent className="w-full sm:max-w-[940px] p-0 gap-0 flex flex-col overflow-hidden [&>[data-radix-collection-item]]:hidden [&>button]:!hidden">
-        <div className="min-h-screen bg-[#F2F2F2] px-4 pb-4 lg:px-6 lg:pb-6 pt-0 font-sans overflow-auto">
+        <div
+          className="h-full bg-[#F2F2F2] px-4 pb-4 lg:px-6 lg:pb-6 pt-0 font-sans overflow-auto"
+          onScroll={(e) => {
+            const scrollTop = e.currentTarget.scrollTop;
+            setIsScrolled((prev) => {
+              if (scrollTop > 40) return true;
+              if (scrollTop < 10) return false;
+              return prev;
+            });
+          }}
+        >
           {/* Navigation - Top Bar */}
-          <div className="mb-6 bg-white/90 backdrop-blur-md rounded-b-2xl py-2 px-3 lg:px-4 border-b border-zinc-200/60 shadow-sm flex justify-between items-center sticky top-0 z-40 transition-all duration-300 -mx-4 lg:-mx-6">
-            <div className="flex items-center gap-2 md:gap-4 min-w-0">
+          <div
+            className={cn(
+              "mt-4 lg:mt-6 mb-6 bg-white/90 backdrop-blur-md rounded-2xl border border-zinc-200/60 shadow-sm flex justify-between items-center sticky top-0 z-40 transition-all duration-300",
+              isScrolled ? "py-2 px-4" : "py-3 px-5"
+            )}
+          >
+            <div className="flex items-center gap-4 md:gap-6">
               <Button
                 variant="ghost"
-                className="rounded-full h-10 px-4 h-8 text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100/80 transition-all font-medium shrink-0"
+                className="rounded-full h-10 px-4 text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100/80 transition-all font-medium"
                 onClick={onBack}
               >
                 <ArrowLeft className="mr-2 h-4 w-4" />
                 Back
               </Button>
 
-              <div className="h-6 w-px bg-zinc-200 block shrink-0"></div>
+              <div className="h-6 w-px bg-zinc-200 hidden md:block"></div>
 
-              <div className="flex flex-col min-w-0">
-                <h1 className="font-bold text-zinc-900 leading-tight tracking-tight text-[18px] md:text-[24px] truncate">
+              <div className="hidden md:flex flex-col">
+                <h1 className="font-bold text-zinc-900 leading-none mb-1 tracking-tight text-[24px]">
                   {product.title}
                 </h1>
+                {!isScrolled && (
+                  productDetails?.details?.assets_details?.tags?.length ? (
+                    <div className="flex items-center gap-2 mt-1">
+                      <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">
+                        Integrated For:
+                      </span>
+                      <div className="flex gap-1.5">
+                        {productDetails.details.assets_details.tags.slice(0, 4).map((tag: string) => (
+                          <Badge
+                            key={tag}
+                            variant="outline"
+                            className="bg-white text-zinc-600 border-zinc-200 font-medium px-2 py-0.5 rounded-md text-[10px] shadow-sm h-5"
+                          >
+                            {tag}
+                          </Badge>
+                        ))}
+                        {productDetails.details.assets_details.tags.length > 4 && (
+                          <Badge
+                            variant="outline"
+                            className="bg-white text-zinc-500 border-zinc-200 font-medium px-1.5 py-0.5 rounded-md text-[10px] shadow-sm h-5"
+                          >
+                            +{productDetails.details.assets_details.tags.length - 4}
+                          </Badge>
+                        )}
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-2 text-xs font-medium text-zinc-500">
+                      <span className="flex items-center gap-1 hover:text-zinc-800 transition-colors cursor-pointer">
+                        <MapPin className="h-3 w-3" />
+                        {product.location || "India"}
+                      </span>
+                      <span className="text-zinc-300">•</span>
+                      <span className="uppercase tracking-wider font-bold text-zinc-400">
+                        {product.subType || "Studio"}
+                      </span>
+                    </div>
+                  )
+                )}
               </div>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0 ml-4">
+            <div className="flex items-center gap-2">
               <Button
                 size="icon"
                 variant="ghost"
@@ -544,7 +622,7 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
             </div>
           </div>
 
-          <div className="max-w-[1600px] mx-auto grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_376px] gap-4 md:gap-6 auto-rows-auto">
+          <div className="max-w-[1600px] mx-auto grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_400px] gap-4 md:gap-6 auto-rows-auto">
             {/* 1. Main Visual & Studio Info Column */}
             <div className="lg:row-span-2 flex flex-col gap-8 font-sans min-w-0">
               {/* A. Image Gallery (Product Style) */}
@@ -622,7 +700,7 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
                   {/* Studio Header Card */}
                   <div className="bg-white rounded-[24px] p-5 border border-zinc-100 shadow-sm flex flex-col gap-5 max-w-full">
                     {/* Top Section: Image & Info */}
-                    <div className="flex gap-4 items-start">
+                    <div className="flex gap-3 items-start">
                       {/* Image */}
                       <div className="w-20 h-20 flex-shrink-0 bg-zinc-100 rounded-2xl overflow-hidden border border-zinc-100 relative shadow-sm">
                         <ImageWithFallback
@@ -650,10 +728,28 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
                         </div>
 
                         {/* Location & Rating Row */}
-                        <div className="flex items-center gap-3 text-sm text-zinc-500 flex-wrap">
+                        <div className="flex items-center gap-2 text-sm text-zinc-500 flex-nowrap min-w-0">
                           <div className="flex items-center gap-1.5 text-zinc-700 font-medium min-w-0">
                             <MapPin className="h-4 w-4 text-zinc-400 shrink-0" />
-                            <span className="truncate">{studioLocationLabel}</span>
+                            <TooltipProvider>
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <span className="truncate cursor-default">
+                                    {studioLocationLabel}
+                                  </span>
+                                </TooltipTrigger>
+                                <TooltipContent
+                                  side="top"
+                                  align="center"
+                                  sideOffset={6}
+                                  className="max-w-[280px] bg-white/90 backdrop-blur-md text-zinc-900 p-2 px-3 rounded-lg border border-zinc-200/50 shadow-xl fill-white z-50 animate-in fade-in-0 zoom-in-95"
+                                >
+                                  <div className="font-semibold text-xs text-zinc-800">
+                                    {studioLocationLabel}
+                                  </div>
+                                </TooltipContent>
+                              </Tooltip>
+                            </TooltipProvider>
                           </div>
 
                           {studioMapLink ? (
@@ -663,9 +759,10 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
                                 href={studioMapLink}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="text-[11px] font-bold uppercase tracking-wider text-[#4880FF] hover:underline shrink-0"
+                                className="text-xs font-bold uppercase text-[#4880FF] underline underline-offset-2 shrink-0 flex items-center gap-1"
                               >
                                 View on Google Maps
+                                <ExternalLink className="h-3.5 w-3.5" />
                               </a>
                             </>
                           ) : null}
@@ -718,38 +815,40 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
                   </div>
 
                   {/* About This Space Card */}
-                  <div className="bg-white rounded-[24px] p-6 border border-zinc-200 shadow-sm flex flex-col gap-3 h-full">
-                    <div className="flex items-center gap-3">
-                      <div className="h-10 w-10 rounded-full bg-blue-50 flex items-center justify-center shrink-0">
-                        <Info className="h-5 w-5 text-blue-600" />
+                  {product.type !== "Equipment" && (
+                    <div className="bg-white rounded-[24px] p-6 border border-zinc-200 shadow-sm flex flex-col gap-3 h-full">
+                      <div className="flex items-center gap-3">
+                        <div className="h-10 w-10 rounded-full bg-blue-50 flex items-center justify-center shrink-0">
+                          <Info className="h-5 w-5 text-blue-600" />
+                        </div>
+                        <div>
+                          <h3 className="text-[16px] font-bold text-zinc-900">
+                            About this space
+                          </h3>
+                          <p className="text-[12px] text-[rgb(159,159,169)] font-medium">
+                            Studio specifications & amenities
+                          </p>
+                        </div>
                       </div>
-                      <div>
-                        <h3 className="text-[16px] font-bold text-zinc-900">
-                          About this space
-                        </h3>
-                        <p className="text-[12px] text-[rgb(159,159,169)] font-medium">
-                          Studio specifications & amenities
-                        </p>
-                      </div>
-                    </div>
-                    <p className="text-zinc-600 leading-5 text-sm font-normal">
-                      {productDetails?.details?.description}
-                    </p>
+                      <p className="text-zinc-600 leading-5 text-sm font-normal">
+                        {productDetails?.details?.description}
+                      </p>
 
-                    {(productDetails?.details?.assets_details?.amenities?.length > 0) && (
-                      <div className="flex flex-wrap gap-2 pt-1">
-                        {productDetails.details.assets_details.amenities.map((amenity: string, idx: number) => (
-                          <div
-                            key={idx}
-                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-50 text-zinc-700 text-xs font-medium hover:bg-zinc-100 transition-colors border border-zinc-100/50"
-                          >
-                            <Check className="h-3 w-3 text-green-500" />{" "}
-                            {amenity}
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
+                      {(productDetails?.details?.assets_details?.amenities?.length > 0) && (
+                        <div className="flex flex-wrap gap-2 pt-1">
+                          {productDetails.details.assets_details.amenities.map((amenity: string, idx: number) => (
+                            <div
+                              key={idx}
+                              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-50 text-zinc-700 text-xs font-medium hover:bg-zinc-100 transition-colors border border-zinc-100/50"
+                            >
+                              <Check className="h-3 w-3 text-green-500" />{" "}
+                              {amenity}
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
 
                   {/* Recent Work */}
                   <div className="bg-white rounded-[24px] p-6 border border-zinc-100 shadow-sm h-full flex flex-col gap-6">
@@ -776,60 +875,97 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
                       </Button>
                     </div>
                     <div className="flex flex-col gap-5">
-                      {productDetails?.details?.flimography?.length > 0 ? (
-                        productDetails.details.flimography
-                          .slice(0, 3)
-                          .map((work: any, i: number) => (
-                            <div
-                              key={i}
-                              className="flex h-24 items-stretch group cursor-pointer rounded-2xl border border-zinc-200 bg-white hover:border-zinc-300 hover:shadow-md transition-all overflow-hidden"
-                            >
-                              {work.image && (
-                                <div className="w-20 shrink-0 bg-zinc-100 relative">
-                                  <ImageWithFallback
-                                    src={work.image}
-                                    alt={work.title || "Filmography"}
-                                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                                  />
-                                </div>
-                              )}
-                              <div className="flex-1 flex flex-col justify-center px-4 py-2 gap-1.5">
-                                <h4 className="font-bold text-[16px] text-zinc-900 leading-tight line-clamp-1">
-                                  {work.title}
-                                </h4>
-                                {(work.type || work.year) && (
-                                  <div className="flex flex-wrap items-center gap-2">
-                                    {work.type && (
-                                      <Badge
-                                        variant="secondary"
-                                        className="bg-zinc-50 text-zinc-600 text-[12px] hover:bg-zinc-100 border border-zinc-200 px-2 py-0 h-5 font-medium rounded-md shadow-none"
-                                      >
-                                        {work.type}
-                                      </Badge>
-                                    )}
-                                    {work.year && (
-                                      <span className="text-[12px] text-zinc-400 font-medium">
-                                        {work.year}
-                                      </span>
+                      {(() => {
+                        const apiFilmography =
+                          productDetails?.details?.flimography ||
+                          productDetails?.details?.filmography ||
+                          productDetails?.details?.projects ||
+                          [];
+                        if (apiFilmography.length > 0) {
+                          return apiFilmography
+                            .slice(0, 3)
+                            .map((work: any, i: number) => {
+                              const title = work.project_title || work.title || "Untitled Project";
+                              const category = work.category || work.type;
+                              const production = work.production || work.role || work.client || work.productionHouse || "";
+                              const dateStr = [work.month, work.year].filter(Boolean).join(" ");
+                              const projectLink = work.project_link || work.projectLink || work.watchUrl || "";
+
+                              const cardContent = (
+                                <>
+                                  <div className="w-20 shrink-0 bg-zinc-100 relative flex items-center justify-center border-r border-zinc-200">
+                                    {work.image ? (
+                                      <ImageWithFallback
+                                        src={work.image}
+                                        alt={title}
+                                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                                      />
+                                    ) : (
+                                      <Film className="h-6 w-6 text-zinc-400" />
                                     )}
                                   </div>
-                                )}
-                                {work.role && (
-                                  <p className="text-[12px] text-zinc-500 font-medium line-clamp-1">
-                                    {work.role}
-                                  </p>
-                                )}
-                              </div>
-                            </div>
-                          ))
-                      ) : (
-                        <div className="flex flex-col items-center justify-center py-8 text-center">
-                          <Film className="h-10 w-10 text-zinc-300 mb-3" />
-                          <p className="text-sm text-zinc-400 font-medium">
-                            No filmography added yet
-                          </p>
-                        </div>
-                      )}
+                                  <div className="flex-1 flex flex-col justify-center px-4 py-2 gap-1.5 text-left">
+                                    <h4 className="font-bold text-[16px] text-zinc-900 leading-tight line-clamp-1">
+                                      {title}
+                                    </h4>
+                                    {(category || dateStr) && (
+                                      <div className="flex flex-wrap items-center gap-2">
+                                        {category && (
+                                          <Badge
+                                            variant="secondary"
+                                            className="bg-zinc-50 text-zinc-600 text-[12px] hover:bg-zinc-100 border border-zinc-200 px-2 py-0 h-5 font-medium rounded-md shadow-none"
+                                          >
+                                            {category}
+                                          </Badge>
+                                        )}
+                                        {dateStr && (
+                                          <span className="text-[12px] text-zinc-400 font-medium">
+                                            {dateStr}
+                                          </span>
+                                        )}
+                                      </div>
+                                    )}
+                                    {production && (
+                                      <p className="text-[12px] text-zinc-500 font-medium line-clamp-1">
+                                        {production}
+                                      </p>
+                                    )}
+                                  </div>
+                                </>
+                              );
+
+                              const containerClass = "flex h-24 items-stretch group cursor-pointer rounded-2xl border border-zinc-200 bg-white hover:border-zinc-300 hover:shadow-md transition-all overflow-hidden";
+
+                              if (projectLink) {
+                                return (
+                                  <a
+                                    key={i}
+                                    href={projectLink}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className={containerClass}
+                                  >
+                                    {cardContent}
+                                  </a>
+                                );
+                              }
+
+                              return (
+                                <div key={i} className={containerClass}>
+                                  {cardContent}
+                                </div>
+                              );
+                            });
+                        }
+                        return (
+                          <div className="flex flex-col items-center justify-center py-8 text-center">
+                            <Film className="h-10 w-10 text-zinc-300 mb-3" />
+                            <p className="text-sm text-zinc-400 font-medium">
+                              No filmography added yet
+                            </p>
+                          </div>
+                        );
+                      })()}
                     </div>
                   </div>
 
@@ -1024,7 +1160,7 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
                     >
                       <div className="flex items-center gap-3 mb-4">
                         <div className="h-10 w-10 rounded-full bg-blue-50 flex items-center justify-center border border-blue-100 text-blue-600">
-                          <Info className="h-5 w-5" />
+                          {getIcon(title)}
                         </div>
                         <div>
                           <h3 className="font-bold text-zinc-900 leading-tight">

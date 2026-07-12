@@ -60,6 +60,11 @@ export const LayoutAndEquipment = ({
   const [headerErrorSectionId, setHeaderErrorSectionId] = useState<string | null>(
     null,
   );
+  // Holds draft (in-progress) edits for each field while in edit mode.
+  // Only committed to equipmentSections when the user clicks the tick.
+  const [draftFieldMap, setDraftFieldMap] = useState<
+    Record<string, { label: string; value: string }>
+  >({});
 
   const addEquipmentSection = () => {
     const sec: DynSection = {
@@ -121,8 +126,59 @@ export const LayoutAndEquipment = ({
     setEditingSectionHeader(section.id);
   };
 
-  const toggleFieldEdit = (fieldId: string) =>
-    setEditingFieldMap((prev) => ({ ...prev, [fieldId]: !prev[fieldId] }));
+  // Open edit mode: pre-populate draft with current field values.
+  const openFieldEdit = (field: DynField) => {
+    setDraftFieldMap((prev) => ({
+      ...prev,
+      [field.id]: { label: field.label, value: field.value },
+    }));
+    setEditingFieldMap((prev) => ({ ...prev, [field.id]: true }));
+  };
+
+  // Toggle: open → draft init; close (without confirm) → discard draft.
+  const toggleFieldEdit = (field: DynField) => {
+    if (editingFieldMap[field.id]) {
+      // Discard draft and close
+      setDraftFieldMap((prev) => { const n = { ...prev }; delete n[field.id]; return n; });
+      setEditingFieldMap((prev) => ({ ...prev, [field.id]: false }));
+    } else {
+      openFieldEdit(field);
+    }
+  };
+
+  // Write draft changes only to draftFieldMap (not live preview).
+  const updateDraftField = (
+    fieldId: string,
+    key: "label" | "value",
+    val: string,
+  ) =>
+    setDraftFieldMap((prev) => ({
+      ...prev,
+      [fieldId]: { ...prev[fieldId], [key]: val },
+    }));
+
+  // Commit draft → equipmentSections on tick, then close edit mode.
+  const commitField = (sectionId: string, fieldId: string) => {
+    const draft = draftFieldMap[fieldId];
+    if (draft) {
+      setEquipmentSections((prev) =>
+        prev.map((s) =>
+          s.id === sectionId
+            ? {
+                ...s,
+                fields: s.fields.map((f) =>
+                  f.id === fieldId
+                    ? { ...f, label: draft.label, value: draft.value }
+                    : f,
+                ),
+              }
+            : s,
+        ),
+      );
+    }
+    setDraftFieldMap((prev) => { const n = { ...prev }; delete n[fieldId]; return n; });
+    setEditingFieldMap((prev) => ({ ...prev, [fieldId]: false }));
+  };
 
   const addFieldToSection = (sectionId: string) => {
     if (!newFieldLabel.trim()) return;
@@ -345,27 +401,17 @@ export const LayoutAndEquipment = ({
                             {isFieldEditing ? (
                               <>
                                 <Input
-                                  value={field.label}
+                                  value={draftFieldMap[field.id]?.label ?? field.label}
                                   onChange={(e) =>
-                                    updateField(
-                                      section.id,
-                                      field.id,
-                                      "label",
-                                      e.target.value,
-                                    )
+                                    updateDraftField(field.id, "label", e.target.value)
                                   }
                                   className="h-8 text-[14px] font-normal w-[160px] shrink-0 focus-visible:ring-[#007FFF]"
                                   placeholder="Label"
                                 />
                                 <Input
-                                  value={field.value}
+                                  value={draftFieldMap[field.id]?.value ?? field.value}
                                   onChange={(e) =>
-                                    updateField(
-                                      section.id,
-                                      field.id,
-                                      "value",
-                                      e.target.value,
-                                    )
+                                    updateDraftField(field.id, "value", e.target.value)
                                   }
                                   className="h-8 text-[14px] font-medium flex-1 focus-visible:ring-[#007FFF]"
                                   placeholder="Enter"
@@ -388,7 +434,11 @@ export const LayoutAndEquipment = ({
                             <div className="flex items-center gap-0.5 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
                               <button
                                 type="button"
-                                onClick={() => toggleFieldEdit(field.id)}
+                                onClick={() =>
+                                  isFieldEditing
+                                    ? commitField(section.id, field.id)
+                                    : openFieldEdit(field)
+                                }
                                 className={cn(
                                   "flex h-7 w-7 items-center justify-center rounded-md transition-colors",
                                   isFieldEditing

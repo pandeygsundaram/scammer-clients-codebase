@@ -8,6 +8,7 @@ interface ServiceCollapsedProps {
   pricing: ServicePricing;
   svc: any;
   updateService: (key: string, field: keyof ServicePricing, value: any) => void;
+  onEnabledChange?: (key: string, enabled: boolean) => void;
   setExpandedService: (key: string | null) => void;
 }
 
@@ -16,6 +17,7 @@ export const ServiceCollapsed = ({
   pricing,
   svc,
   updateService,
+  onEnabledChange,
   setExpandedService,
 }: ServiceCollapsedProps) => {
   return (
@@ -53,7 +55,11 @@ export const ServiceCollapsed = ({
             <Switch
               checked={pricing.enabled}
               onCheckedChange={(val) => {
-                updateService(svc.key, "enabled", val);
+                if (onEnabledChange) {
+                  onEnabledChange(svc.key, val);
+                } else {
+                  updateService(svc.key, "enabled", val);
+                }
                 if (val && !isExpanded) setExpandedService(svc.key);
               }}
               className="data-[state=checked]:bg-[#007FFF] data-[state=unchecked]:bg-zinc-200"
