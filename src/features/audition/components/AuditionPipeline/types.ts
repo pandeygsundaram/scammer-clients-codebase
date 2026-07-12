@@ -1,4 +1,3 @@
-/** Normalized application shape for pipeline UI */
 export interface PipelineApplication {
   id: string;
   userId?: string;
@@ -25,11 +24,11 @@ export interface PipelineApplication {
   resume?: string;
   auditionRoleId?: string;
   agreementStatus?: string;
-  raw: any;
+  raw: Record<string, unknown>;
   [key: string]: unknown;
 }
 
-function valueToName(value: any): string {
+function valueToName(value: unknown): string {
   if (!value) return "";
   if (typeof value === "string") return "";
   if (typeof value === "object") return value.name || value.label || "";

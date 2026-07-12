@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import {
   Card,
   CardContent,
@@ -28,15 +29,20 @@ import {
 } from "lucide-react";
 import { STATUS_OPTIONS } from "./constants";
 
-import { normalizeApplication, getApplicationInitials } from "./types";
+import {
+  formatApplicationDate,
+  normalizeApplication,
+  getApplicationInitials,
+} from "./types";
+import type { PipelineApplication } from "./types";
 import Link from "next/link";
 
 export interface ApplicationDetailModalProps {
-  subapplication: any | null;
+  subapplication: PipelineApplication | Record<string, unknown> | null;
   onClose: () => void;
   onMove: (id: string, newStatus: string) => void;
   onInitiateAgreement?: (applicationId: string) => void;
-  getAgreementBadge?: (status?: string) => React.ReactNode;
+  getAgreementBadge?: (status?: string) => ReactNode;
 }
 
 export function ApplicationDetailModal({
@@ -46,15 +52,15 @@ export function ApplicationDetailModal({
   onInitiateAgreement,
   getAgreementBadge,
 }: ApplicationDetailModalProps) {
-if (!subapplication) return null;
+  if (!subapplication) return null;
 
-const application = normalizeApplication(subapplication);
+  const application = normalizeApplication(subapplication);
 
   const statusLabel =
     STATUS_OPTIONS.find((o) => o.value === application.status)?.label ??
     application.status;
 
-;
+
   return (
     <div
       className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4"
@@ -73,8 +79,8 @@ const application = normalizeApplication(subapplication);
                   src={application.applicantPhoto}
                 />
                 <AvatarFallback>
-  {getApplicationInitials(application.applicantName)}
-</AvatarFallback>
+                  {getApplicationInitials(application.applicantName)}
+                </AvatarFallback>
               </Avatar>
               <div>
                 <CardTitle>{application.applicantName}</CardTitle>
@@ -171,13 +177,13 @@ const application = normalizeApplication(subapplication);
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Applied:</span>
                 <span>
-                  {new Date(application.appliedDate).toLocaleDateString()}
+                  {formatApplicationDate(application.appliedDate)}
                 </span>
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Last Updated:</span>
                 <span>
-                  {new Date(application.lastUpdated).toLocaleDateString()}
+                  {formatApplicationDate(application.lastUpdated)}
                 </span>
               </div>
             </div>

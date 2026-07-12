@@ -273,7 +273,7 @@ function getCandidateMenuActions(status: string): CandidateMenuAction[] {
 }
 
 export interface DraggableCardProps {
-  application: any;
+  application: PipelineApplication | Record<string, unknown>;
   onSelect: (app: PipelineApplication) => void;
   onMove: (id: string, newStatus: string) => void;
   isSelected?: boolean;
@@ -292,6 +292,8 @@ function CandidateCardInner({
   getAgreementBadge,
   currentStageValue,
   compact = false,
+  isSelected = false,
+  onToggleSelect,
 }: DraggableCardProps & { compact?: boolean }) {
   const app = normalizeApplication(application);
   const menuStatus = currentStageValue || app.status;
@@ -299,14 +301,24 @@ function CandidateCardInner({
 
   return (
     <Card
-      className="group cursor-move rounded-xl border border-slate-200 bg-white shadow-sm transition-all hover:bg-slate-50 hover:shadow-md"
+      className={`group cursor-move rounded-xl border bg-white shadow-sm transition-all hover:bg-slate-50 hover:shadow-md ${
+        isSelected ? "border-blue-400 ring-1 ring-blue-200" : "border-slate-200"
+      }`}
       onClick={() => onSelect(app)}
     >
       <CardContent className={compact ? "p-2" : "p-3"}>
         <div className="flex items-center gap-2">
-          <div className="cursor-grab text-slate-300 group-hover:text-slate-500">
+          <button
+            type="button"
+            aria-label={isSelected ? "Deselect application" : "Select application"}
+            onClick={(event) => {
+              event.stopPropagation();
+              onToggleSelect?.(app.id);
+            }}
+            className="cursor-grab rounded text-slate-300 hover:text-slate-600 group-hover:text-slate-500"
+          >
             <GripVertical className="h-3.5 w-3.5" />
-          </div>
+          </button>
 
           <Avatar
             className={compact ? "h-8 w-8 shrink-0" : "h-10 w-10 shrink-0"}

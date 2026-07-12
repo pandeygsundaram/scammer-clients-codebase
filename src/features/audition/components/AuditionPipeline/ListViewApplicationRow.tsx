@@ -33,6 +33,7 @@ import {
 import { cn } from "@/lib/utils";
 import { STATUS_OPTIONS } from "./constants";
 import { APPLICATION_CARD_ITEM_TYPE } from "./ApplicationCard";
+import type { PipelineApplication } from "./types";
 import {
   formatApplicationDate,
   getApplicationInitials,
@@ -40,8 +41,8 @@ import {
 } from "./types";
 
 export interface ListViewApplicationRowProps {
-  subapplication: any;
-  onSelect: (app: any) => void;
+  subapplication: PipelineApplication | Record<string, unknown>;
+  onSelect: (app: PipelineApplication) => void;
   onMove: (id: string, newStatus: string) => void;
   isSelected?: boolean;
   onToggleSelect?: (appId: string) => void;

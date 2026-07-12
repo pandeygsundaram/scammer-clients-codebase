@@ -1,7 +1,7 @@
 import type { ApplicationStatusValue } from "@/features/audition/lib/api/queries";
 
 export const STATUS_OPTIONS: { value: ApplicationStatusValue; label: string }[] = [
-  { value: "pending", label: "New Application " },
+  { value: "pending", label: "New Application" },
   { value: "shortlisted_1", label: "1st Shortlist" },
   { value: "shortlisted_2", label: "2nd Shortlist" },
   { value: "audition_scheduled", label: "Callback Schedule" },
@@ -20,6 +20,7 @@ export const PIPELINE_STAGE_VALUES: ApplicationStatusValue[] = STATUS_OPTIONS.ma
 );
 
 export const STAGE_COLORS: Record<string, string> = {
+  "New Application": "bg-slate-50/50 border-slate-300",
   Pending: "bg-slate-50/50 border-slate-300",
   "1st Shortlist": "bg-slate-50/50 border-slate-300",
   "2nd Shortlist": "bg-slate-50/50 border-slate-300",
@@ -32,6 +33,7 @@ export const STAGE_COLORS: Record<string, string> = {
 };
 
 export const STAGE_ACCENTS: Record<string, string> = {
+  "New Application": "border-t-slate-500",
   Pending: "border-t-slate-500",
   "1st Shortlist": "border-t-fuchsia-500",
   "2nd Shortlist": "border-t-indigo-500",

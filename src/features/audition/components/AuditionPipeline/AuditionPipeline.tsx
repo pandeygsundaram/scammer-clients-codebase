@@ -1,25 +1,16 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { DndProvider } from "react-dnd";
 import { HTML5Backend } from "react-dnd-html5-backend";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Loader } from "lucide-react";
-import { cn } from "@/lib/utils";
 import { useAuditionStore } from "@/store/useAuditionStore";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api/client";
-import { STAGE_ACCENTS, STATUS_OPTIONS } from "./constants";
+import { STATUS_OPTIONS } from "./constants";
 import type { PipelineApplication } from "./types";
 import { PipelineColumn } from "./PipelineColumn";
 import { ApplicationDetailModal } from "./ApplicationDetailModal";
-import { Card, CardContent } from "@/components/ui/card";
 
 import { PipelineHeader } from "./sections/PipelineHeader";
 import { PipelineStats } from "./sections/PipelineStats";
@@ -31,7 +22,7 @@ export function AuditionPipeline({
 }: {
   selectedAuditionId?: string | null;
   initialRoles?: any[];
-  initialStats?: any;
+  initialStats?: Record<string, number>;
 }) {
   return (
     <DndProvider backend={HTML5Backend}>
@@ -51,20 +42,19 @@ function AuditionPipelineContent({
 }: {
   selectedAuditionId?: string | null;
   initialRoles?: any[];
-  initialStats?: any;
+  initialStats?: Record<string, number>;
 }) {
   const queryClient = useQueryClient();
   const [selectedRole, setSelectedRole] = useState<string>(
-    selectedAuditionId ?? "all",
+    selectedAuditionId ?? "",
   );
-  const [stats, setStats] = useState<any>(initialStats || {});
+  const [stats, setStats] = useState<Record<string, number>>(initialStats ?? {});
   const [selectedApplication, setSelectedApplication] =
     useState<PipelineApplication | null>(null);
   const [maximizedStage, setMaximizedStage] = useState<string | null>(null);
   const [collapsedColumns, setCollapsedColumns] = useState<Set<string>>(
     new Set(),
   );
-
   const { selectedMovie } = useAuditionStore();
   const selectedProjectId = selectedMovie?.id;
 
@@ -74,31 +64,34 @@ function AuditionPipelineContent({
   } = useQuery({
     queryKey: ["project-roles", selectedProjectId],
     queryFn: async () => {
-      const res: any = await api.get("/audition-projects/role-dropdown/", {
-        params: { project: selectedProjectId }
+      const res = await api.get("/audition-projects/role-dropdown/", {
+        params: { project: selectedProjectId },
       });
-      return res.data || res;
+      return (res as any)?.data ?? res;
     },
     enabled: !!selectedProjectId && !initialRoles,
   });
 
-  const roles = initialRoles || rolesData?.results || rolesData?.data?.results || [];
-
-  useEffect(() => {
-    if (!selectedAuditionId && roles.length > 0 && selectedRole === "all") {
-      setSelectedRole(roles[0]?.id);
-    }
-  }, [roles, selectedAuditionId, selectedRole]);
-
+  const roles =
+    initialRoles ??
+    (rolesData as any)?.results ??
+    (rolesData as any)?.data?.results ??
+    [];
   const updateStatusMutation = useMutation({
-    mutationFn: async ({ id, application_status }: { id: string, application_status: string }) => {
+    mutationFn: async ({
+      id,
+      application_status,
+    }: {
+      id: string;
+      application_status: string;
+    }) => {
       return api.patch(`/audition-projects/application-listing/${id}/status/`, {
-        application_status
+        application_status,
       });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["application-listing"] });
-    }
+    },
   });
 
   const handleMove = async (applicationId: string, newStatus: string) => {
@@ -119,7 +112,7 @@ function AuditionPipelineContent({
     handleMove(id, newStatus);
   };
 
-const toggleColumnCollapse = (stageValue: string) => {
+  const toggleColumnCollapse = (stageValue: string) => {
   setCollapsedColumns((prev) => {
     const next = new Set(prev);
 
@@ -133,9 +126,7 @@ const toggleColumnCollapse = (stageValue: string) => {
   });
 
   setMaximizedStage((prev) => (prev === stageValue ? null : prev));
-};
-
- 
+  };
 
   const getAgreementBadge = (status?: string) => {
     if (!status || status === "Not Initiated") return null;
@@ -160,9 +151,7 @@ const toggleColumnCollapse = (stageValue: string) => {
         toggleColumnCollapse={toggleColumnCollapse}
       />
 
-      <div
-        className={"pr-10 w-full  "}
-      >
+      <div className="w-full">
         <div className="flex gap-3 overflow-x-auto ">
           {STATUS_OPTIONS.map((opt) => {
             if (maximizedStage && maximizedStage !== opt.value) return null;
@@ -171,7 +160,6 @@ const toggleColumnCollapse = (stageValue: string) => {
               <PipelineColumn
                 key={opt.value}
                 selectedRole={selectedRole}
-                stats={stats}
                 stageValue={opt.value}
                 stageLabel={opt.label}
                 setStats={setStats}
@@ -184,7 +172,6 @@ const toggleColumnCollapse = (stageValue: string) => {
                     maximizedStage === opt.value ? null : opt.value,
                   )
                 }
-                onInitiateAgreement={(id) => {}}
                 getAgreementBadge={getAgreementBadge}
                 isCollapsed={collapsedColumns.has(opt.value)}
                 onToggleCollapse={() => toggleColumnCollapse(opt.value)}
@@ -199,7 +186,6 @@ const toggleColumnCollapse = (stageValue: string) => {
           subapplication={selectedApplication}
           onClose={() => setSelectedApplication(null)}
           onMove={handleMove}
-          onInitiateAgreement={(id) => {}}
           getAgreementBadge={getAgreementBadge}
         />
       )}

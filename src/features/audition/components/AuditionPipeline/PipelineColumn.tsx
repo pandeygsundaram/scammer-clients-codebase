@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useRef } from "react";
+import type { Dispatch, ReactNode, SetStateAction } from "react";
 import { useDrop } from "react-dnd";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -26,8 +27,6 @@ import {
   X,
   Sliders,
   Send,
-  Mail,
-  FileSignature,
   ChevronLeft,
   ChevronRight,
   Maximize2,
@@ -43,10 +42,8 @@ import {
   Trash2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useQuery } from "@tanstack/react-query";
-import apiClient from "@/lib/api-client";
+import { useQueryClient } from "@tanstack/react-query";
 import { STATUS_OPTIONS, STAGE_COLORS, STAGE_ACCENTS } from "./constants";
-import { normalizeApplication } from "./types";
 import type { PipelineApplication } from "./types";
 import {
   DraggableApplicationCard,
@@ -55,12 +52,37 @@ import {
 } from "./ApplicationCard";
 import { ListViewApplicationRow } from "./ListViewApplicationRow";
 import { useAuditionStore } from "@/store/useAuditionStore";
+import { AuditionDateSummary } from "./components/AuditionDateSummary";
+import { BufferTimeline } from "./components/BufferTimeline";
+import { useApplicationListing } from "./hooks/useApplicationListing";
+import {
+  extendAuditionTimeline,
+  getApiError,
+  sendCallbackSchedule,
+  sendPaymentNegotiation,
+  sendRejectionMessage,
+  sendShootingSchedule,
+} from "./api";
+import { getRawValue } from "./application-utils";
+import {
+  EMPTY_CALLBACK_FORM,
+  EMPTY_EXTEND_TIMELINE_FORM,
+  EMPTY_REJECTION_MESSAGE_FORM,
+  EMPTY_SHOOTING_SCHEDULE_FORM,
+  createEmptyPaymentNegotiationForm,
+  type CallbackScheduleForm,
+  type ExtendTimelineForm,
+  type PaymentNegotiationForm,
+  type PaymentStructureItem,
+  type RejectionMessageForm,
+  type ShootingScheduleForm,
+  type ShootingScheduleMode,
+} from "./forms";
 
 export interface PipelineColumnProps {
   stageValue: string;
   stageLabel: string;
-  stats: any;
-  setStats: any;
+  setStats: Dispatch<SetStateAction<Record<string, number>>>;
   onDrop: (id: string, newStatus: string) => void;
   onSelect: (app: PipelineApplication) => void;
   onMove: (id: string, newStatus: string) => void;
@@ -68,133 +90,14 @@ export interface PipelineColumnProps {
   selectedRole: string;
   onToggleMaximize: () => void;
   onInitiateAgreement?: (applicationId: string) => void;
-  getAgreementBadge?: (status?: string) => React.ReactNode;
+  getAgreementBadge?: (status?: string) => ReactNode;
   isCollapsed?: boolean;
   onToggleCollapse?: () => void;
-}
-
-type CallbackScheduleForm = {
-  date: string;
-  call_time_from: string;
-  call_time_to: string;
-  location: string;
-  address: string;
-  state: string;
-  city: string;
-  pincode: string;
-  google_map_link: string;
-  subject: string;
-  message: string;
-};
-
-const EMPTY_CALLBACK_FORM: CallbackScheduleForm = {
-  date: "",
-  call_time_from: "",
-  call_time_to: "",
-  location: "",
-  address: "",
-  state: "",
-  city: "",
-  pincode: "",
-  google_map_link: "",
-  subject: "",
-  message: "",
-};
-
-
-type ShootingScheduleMode = "shooting_details" | "confirmation_message";
-
-type ShootingScheduleForm = {
-  shooting_start_date: string;
-  shooting_end_date: string;
-  call_time_from: string;
-  call_time_to: string;
-  location: string;
-  address: string;
-  state: string;
-  city: string;
-  pincode: string;
-  google_map_link: string;
-  subject: string;
-  message: string;
-};
-
-const EMPTY_SHOOTING_SCHEDULE_FORM: ShootingScheduleForm = {
-  shooting_start_date: "",
-  shooting_end_date: "",
-  call_time_from: "",
-  call_time_to: "",
-  location: "",
-  address: "",
-  state: "",
-  city: "",
-  pincode: "",
-  google_map_link: "",
-  subject: "",
-  message: "",
-};
-
-type PaymentMethod = "full_payment" | "installment";
-
-type PaymentStructureItem = {
-  milestone: string;
-  percentage: string;
-  amount: string;
-};
-
-type PaymentNegotiationForm = {
-  professional_fee: string;
-  total_shoot_days: string;
-  shooting_start_date: string;
-  shooting_end_date: string;
-  subject: string;
-  message: string;
-  payment_method: PaymentMethod;
-  payment_due_date: string;
-  payment_note: string;
-  payment_structures: PaymentStructureItem[];
-};
-
-const DEFAULT_PAYMENT_STRUCTURES: PaymentStructureItem[] = [
-  { milestone: "On Signing Agreement", percentage: "25", amount: "" },
-  { milestone: "During Shoot", percentage: "25", amount: "" },
-  { milestone: "On Dubbing / Post Production", percentage: "25", amount: "" },
-  { milestone: "Before Publicity / Release", percentage: "25", amount: "" },
-];
-
-const EMPTY_PAYMENT_NEGOTIATION_FORM: PaymentNegotiationForm = {
-  professional_fee: "",
-  total_shoot_days: "",
-  shooting_start_date: "",
-  shooting_end_date: "",
-  subject: "",
-  message: "",
-  payment_method: "full_payment",
-  payment_due_date: "",
-  payment_note: "",
-  payment_structures: DEFAULT_PAYMENT_STRUCTURES,
-};
-
-function getRawValue(app: PipelineApplication | null, keys: string[]) {
-  if (!app) return "";
-  for (const key of keys) {
-    const direct = (app as any)?.[key];
-    if (direct !== undefined && direct !== null && String(direct).trim()) {
-      return String(direct);
-    }
-
-    const raw = (app as any)?.raw?.[key];
-    if (raw !== undefined && raw !== null && String(raw).trim()) {
-      return String(raw);
-    }
-  }
-  return "";
 }
 
 export function PipelineColumn({
   stageValue,
   setStats,
-  stats,
   stageLabel,
   onDrop,
   onSelect,
@@ -207,6 +110,7 @@ export function PipelineColumn({
   isCollapsed,
   onToggleCollapse,
 }: PipelineColumnProps) {
+  const queryClient = useQueryClient();
   const [searchTerm, setSearchTerm] = useState("");
   const [sortBy, setSortBy] = useState<"latest" | "name_asc" | "age_asc">(
     "latest",
@@ -217,18 +121,23 @@ export function PipelineColumn({
   >("all");
   const [selectedCards, setSelectedCards] = useState<string[]>([]);
   const [showColumnMenu, setShowColumnMenu] = useState(false);
-  const [page, setPage] = useState(1);
-  const [accumulated, setAccumulated] = useState<PipelineApplication[]>([]);
   const [callbackDialogApp, setCallbackDialogApp] =
     useState<PipelineApplication | null>(null);
   const [callbackForm, setCallbackForm] =
     useState<CallbackScheduleForm>(EMPTY_CALLBACK_FORM);
   const [isSubmittingCallback, setIsSubmittingCallback] = useState(false);
   const [callbackError, setCallbackError] = useState<string | null>(null);
+  const [rejectionDialogApp, setRejectionDialogApp] =
+    useState<PipelineApplication | null>(null);
+  const [rejectionForm, setRejectionForm] = useState<RejectionMessageForm>(
+    EMPTY_REJECTION_MESSAGE_FORM,
+  );
+  const [isSubmittingRejection, setIsSubmittingRejection] = useState(false);
+  const [rejectionError, setRejectionError] = useState<string | null>(null);
   const [paymentDialogApp, setPaymentDialogApp] =
     useState<PipelineApplication | null>(null);
-  const [paymentForm, setPaymentForm] = useState<PaymentNegotiationForm>(
-    EMPTY_PAYMENT_NEGOTIATION_FORM,
+  const [paymentForm, setPaymentForm] = useState<PaymentNegotiationForm>(() =>
+    createEmptyPaymentNegotiationForm(),
   );
   const [isSubmittingPayment, setIsSubmittingPayment] = useState(false);
   const [paymentError, setPaymentError] = useState<string | null>(null);
@@ -241,148 +150,35 @@ export function PipelineColumn({
   );
   const [isSubmittingShooting, setIsSubmittingShooting] = useState(false);
   const [shootingError, setShootingError] = useState<string | null>(null);
+  const [isExtendTimelineOpen, setIsExtendTimelineOpen] = useState(false);
+  const [extendTimelineForm, setExtendTimelineForm] =
+    useState<ExtendTimelineForm>(EMPTY_EXTEND_TIMELINE_FORM);
+  const [isExtendingTimeline, setIsExtendingTimeline] = useState(false);
+  const [extendTimelineError, setExtendTimelineError] = useState<string | null>(
+    null,
+  );
 
-  const sentinelRef = useRef<HTMLDivElement | null>(null);
   const dropRef = useRef<HTMLDivElement | null>(null);
   const { selectedRoleType } = useAuditionStore();
 
-  const { data, isFetching } = useQuery({
-    queryKey: [
-      "application-listing",
-      {
-        status: stageValue,
-        page,
-        selectedRole,
-        selectedRoleType,
-        sortBy,
-        quickFilter,
-      },
-    ],
-    queryFn: async () => {
-      const params: Record<string, any> = {
-        status: stageValue,
-        page,
-      };
-
-      if (selectedRole && selectedRole !== "all") {
-        params.audition_role = selectedRole;
-      }
-
-      if (selectedRoleType) {
-        params.role_type = selectedRoleType;
-      }
-      if (sortBy !== "latest") {
-        params.sort_by = sortBy;
-      }
-
-      if (quickFilter === "young") {
-        params.max_age = 25;
-      }
-
-      if (quickFilter === "experienced") {
-        params.is_experienced = true;
-      }
-      const response = await apiClient.get(
-        "/audition-projects/application-listing/",
-        { params },
-      );
-
-      const payload =
-        (response as any)?.data?.data ?? (response as any)?.data ?? response;
-
-      return payload;
-    },
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
-    staleTime: 30_000,
+  const {
+    payload: listingPayload,
+    applications: accumulated,
+    isFetching,
+    hasMore,
+    loadMore,
+  } = useApplicationListing({
+    stageValue,
+    selectedRole,
+    selectedRoleType,
+    sortBy,
+    quickFilter,
+    searchTerm,
+    setStats,
   });
 
-  useEffect(() => {
-    setPage(1);
-    setAccumulated([]);
-    setSelectedCards([]);
-  }, [stageValue, selectedRole, selectedRoleType, sortBy, quickFilter]);
-
-  useEffect(() => {
-    const payload = data as any;
-
-    setStats((prev: Record<string, number>) => ({
-      ...prev,
-      [stageValue]: payload?.count ?? payload?.total_count ?? 0,
-    }));
-  }, [data, stageValue, setStats]);
-
-  useEffect(() => {
-    const payload = data as any;
-    const results = Array.isArray(payload?.results)
-      ? payload.results.map(normalizeApplication)
-      : [];
-
-    if (page === 1) {
-      setAccumulated(results);
-      return;
-    }
-
-    setAccumulated((prev) => {
-      const existingIds = new Set(prev.map((app) => app.id));
-      const nextItems = results.filter((app) => !existingIds.has(app.id));
-      return nextItems.length ? [...prev, ...nextItems] : prev;
-    });
-  }, [data, page]);
-
-  const hasMore = Boolean(
-    (data as any)?.links?.next ||
-    (data as any)?.page?.next ||
-    (data as any)?.next,
-  );
-
-  const searchFiltered = accumulated.filter((app) => {
-    const query = searchTerm.trim().toLowerCase();
-    if (!query) return true;
-
-    return [
-      app.applicantName,
-      app.location,
-      app.city,
-      app.roleName,
-      app.projectTitle,
-    ]
-      .filter(Boolean)
-      .some((value) => String(value).toLowerCase().includes(query));
-  });
-
-  // const quickFiltered = searchFiltered.filter((app) => {
-  //   switch (quickFilter) {
-  //     case "rated":
-  //       return (app.rating ?? 0) >= 4;
-  //     case "young":
-  //       return (app.ageMin ?? app.ageMax ?? 0) <= 25;
-  //     case "experienced":
-  //       return (
-  //         app.experience?.toLowerCase().includes("advanced") ||
-  //         app.experience?.toLowerCase().includes("expert")
-  //       );
-  //     default:
-  //       return true;
-  //   }
-  // });
-
-  // const sortedApps = [...quickFiltered].sort((a, b) => {
-  //   switch (sortBy) {
-  //     case "date":
-  //       return (
-  //         new Date(b.appliedDate).getTime() - new Date(a.appliedDate).getTime()
-  //       );
-  //     case "rating":
-  //       return (b.rating ?? 0) - (a.rating ?? 0);
-  //     case "name":
-  //       return a.applicantName.localeCompare(b.applicantName);
-  //     case "age":
-  //       return (a.ageMin ?? 0) - (b.ageMin ?? 0);
-  //     default:
-  //       return 0;
-  //   }
-  // });
+  // Search, sorting, and quick filters are backend-driven.
+  const searchFiltered = accumulated;
 
   const toggleCardSelection = (appId: string) => {
     setSelectedCards((prev) =>
@@ -438,10 +234,7 @@ export function PipelineColumn({
     setPaymentDialogApp(application);
     setPaymentError(null);
     setPaymentForm({
-      ...EMPTY_PAYMENT_NEGOTIATION_FORM,
-      payment_structures: DEFAULT_PAYMENT_STRUCTURES.map((item) => ({
-        ...item,
-      })),
+      ...createEmptyPaymentNegotiationForm(),
       subject: application
         ? `Payment Negotiation / Offer Terms - ${application.applicantName}`
         : "Payment Negotiation / Offer Terms",
@@ -452,9 +245,8 @@ export function PipelineColumn({
     if (isSubmittingPayment) return;
     setPaymentDialogApp(null);
     setPaymentError(null);
-    setPaymentForm(EMPTY_PAYMENT_NEGOTIATION_FORM);
+    setPaymentForm(createEmptyPaymentNegotiationForm());
   };
-
 
   const openShootingScheduleDialog = (
     applicationId: string,
@@ -543,36 +335,19 @@ Congratulations! You have been selected. We will share the next steps shortly.`
     setShootingError(null);
 
     try {
-      const payload: Record<string, any> = {
-        application: shootingDialogApp.id,
-        subject: shootingForm.subject,
-        message: shootingForm.message,
-      };
-
-      if (shootingDialogMode === "shooting_details") {
-        payload.shooting_start_date = shootingForm.shooting_start_date;
-        payload.shooting_end_date = shootingForm.shooting_end_date;
-        payload.call_time_from = shootingForm.call_time_from;
-        payload.call_time_to = shootingForm.call_time_to;
-        payload.location = shootingForm.location;
-        payload.address = shootingForm.address;
-        payload.state = shootingForm.state;
-        payload.city = shootingForm.city;
-        payload.pincode = shootingForm.pincode;
-        payload.google_map_link = shootingForm.google_map_link;
-      }
-
-      await apiClient.post("/audition-projects/shooting-schedule/", payload);
+      await sendShootingSchedule(
+        shootingDialogApp.id,
+        shootingDialogMode,
+        shootingForm,
+      );
 
       setShootingDialogApp(null);
       setShootingError(null);
       setShootingForm(EMPTY_SHOOTING_SCHEDULE_FORM);
-    } catch (error: any) {
-      const message =
-        error?.response?.data?.message ||
-        error?.response?.data?.detail ||
-        "Unable to send shooting schedule. Please try again.";
-      setShootingError(message);
+    } catch (error: unknown) {
+      setShootingError(
+        getApiError(error, "Unable to send shooting schedule. Please try again."),
+      );
     } finally {
       setIsSubmittingShooting(false);
     }
@@ -669,45 +444,77 @@ Congratulations! You have been selected. We will share the next steps shortly.`
     setPaymentError(null);
 
     try {
-      const payload: Record<string, any> = {
-        application: paymentDialogApp.id,
-        professional_fee: Number(paymentForm.professional_fee),
-        total_shoot_days: Number(paymentForm.total_shoot_days),
-        shooting_start_date: paymentForm.shooting_start_date,
-        shooting_end_date: paymentForm.shooting_end_date,
-        subject: paymentForm.subject,
-        message: paymentForm.message,
-        payment_method: paymentForm.payment_method,
-        payment_note: paymentForm.payment_note,
-      };
-
-      if (paymentForm.payment_method === "full_payment") {
-        payload.payment_due_date = paymentForm.payment_due_date;
-      }
-
-      if (paymentForm.payment_method === "installment") {
-        payload.payment_structures = paymentForm.payment_structures.map(
-          (item) => ({
-            milestone: item.milestone,
-            percentage: item.percentage,
-            amount: item.amount,
-          }),
-        );
-      }
-
-      await apiClient.post("/audition-projects/payment-negotiation/", payload);
+      await sendPaymentNegotiation(paymentDialogApp.id, paymentForm);
 
       setPaymentDialogApp(null);
       setPaymentError(null);
-      setPaymentForm(EMPTY_PAYMENT_NEGOTIATION_FORM);
-    } catch (error: any) {
-      const message =
-        error?.response?.data?.message ||
-        error?.response?.data?.detail ||
-        "Unable to send payment negotiation. Please try again.";
-      setPaymentError(message);
+      setPaymentForm(createEmptyPaymentNegotiationForm());
+    } catch (error: unknown) {
+      setPaymentError(
+        getApiError(error, "Unable to send payment negotiation. Please try again."),
+      );
     } finally {
       setIsSubmittingPayment(false);
+    }
+  };
+
+  const openRejectionMessageDialog = (applicationId: string) => {
+    const application =
+      accumulated.find((app) => app.id === applicationId) ||
+      searchFiltered.find((app) => app.id === applicationId) ||
+      null;
+
+    setRejectionDialogApp(application);
+    setRejectionError(null);
+    setRejectionForm({
+      subject: "Application Update",
+      reject_reason: application
+        ? `Hi ${application.applicantName},\n\nThank you for your interest and for taking the time to audition. After careful consideration, we will not be moving forward with your application at this time.`
+        : "",
+    });
+  };
+
+  const closeRejectionMessageDialog = () => {
+    if (isSubmittingRejection) return;
+    setRejectionDialogApp(null);
+    setRejectionError(null);
+    setRejectionForm(EMPTY_REJECTION_MESSAGE_FORM);
+  };
+
+  const updateRejectionField = <K extends keyof RejectionMessageForm>(
+    key: K,
+    value: RejectionMessageForm[K],
+  ) => {
+    setRejectionForm((prev) => ({ ...prev, [key]: value }));
+  };
+
+  const submitRejectionMessage = async () => {
+    if (!rejectionDialogApp?.id) return;
+
+    if (!rejectionForm.subject.trim()) {
+      setRejectionError("Please enter subject.");
+      return;
+    }
+
+    if (!rejectionForm.reject_reason.trim()) {
+      setRejectionError("Please enter rejection reason.");
+      return;
+    }
+
+    setIsSubmittingRejection(true);
+    setRejectionError(null);
+
+    try {
+      await sendRejectionMessage(rejectionDialogApp.id, rejectionForm);
+
+      setRejectionDialogApp(null);
+      setRejectionForm(EMPTY_REJECTION_MESSAGE_FORM);
+    } catch (error: unknown) {
+      setRejectionError(
+        getApiError(error, "Unable to send rejection message. Please try again."),
+      );
+    } finally {
+      setIsSubmittingRejection(false);
     }
   };
 
@@ -720,6 +527,11 @@ Congratulations! You have been selected. We will share the next steps shortly.`
       | "shooting_details"
       | "confirmation_message",
   ) => {
+    if (action === "rejection_notice") {
+      openRejectionMessageDialog(applicationId);
+      return;
+    }
+
     if (action === "callback_schedule") {
       openCallbackScheduleDialog(applicationId);
       return;
@@ -762,34 +574,94 @@ Congratulations! You have been selected. We will share the next steps shortly.`
     setCallbackError(null);
 
     try {
-      await apiClient.post("/audition-projects/callback-schedule/", {
-        application: callbackDialogApp.id,
-        date: callbackForm.date,
-        call_time_from: callbackForm.call_time_from,
-        call_time_to: callbackForm.call_time_to,
-        location: callbackForm.location,
-        address: callbackForm.address,
-        state: callbackForm.state,
-        city: callbackForm.city,
-        pincode: callbackForm.pincode,
-        google_map_link: callbackForm.google_map_link,
-        subject: callbackForm.subject,
-        message: callbackForm.message,
-      });
+      await sendCallbackSchedule(callbackDialogApp.id, callbackForm);
 
       setCallbackDialogApp(null);
       setCallbackError(null);
       setCallbackForm(EMPTY_CALLBACK_FORM);
-    } catch (error: any) {
-      const message =
-        error?.response?.data?.message ||
-        error?.response?.data?.detail ||
-        "Unable to send call back schedule. Please try again.";
-      setCallbackError(message);
+    } catch (error: unknown) {
+      setCallbackError(
+        getApiError(error, "Unable to send call back schedule. Please try again."),
+      );
     } finally {
       setIsSubmittingCallback(false);
     }
   };
+  const auditionDetails =
+    listingPayload?.audition_details ??
+    listingPayload?.results?.find(
+      (item: { audition_details?: unknown }) => item?.audition_details,
+    )?.audition_details ??
+    accumulated.find((item) =>
+      Boolean((item.raw as { audition_details?: unknown } | undefined)?.audition_details),
+    )?.raw?.audition_details ??
+    null;
+
+  const closeExtendTimelineDialog = () => {
+    if (isExtendingTimeline) return;
+    setIsExtendTimelineOpen(false);
+    setExtendTimelineError(null);
+    setExtendTimelineForm(EMPTY_EXTEND_TIMELINE_FORM);
+  };
+
+  const openExtendTimelineDialog = () => {
+    setExtendTimelineError(null);
+    setExtendTimelineForm({
+      new_date: "",
+      subject: "Extending Timeline of Audition",
+      message: "",
+    });
+    setIsExtendTimelineOpen(true);
+  };
+
+  const updateExtendTimelineField = <K extends keyof ExtendTimelineForm>(
+    key: K,
+    value: ExtendTimelineForm[K],
+  ) => {
+    setExtendTimelineForm((current) => ({ ...current, [key]: value }));
+  };
+
+  const submitTimelineExtension = async () => {
+    if (!selectedRole || selectedRole === "all") {
+      setExtendTimelineError("Please select an audition role.");
+      return;
+    }
+
+    if (!extendTimelineForm.new_date) {
+      setExtendTimelineError("Please select a new date.");
+      return;
+    }
+
+    if (!extendTimelineForm.subject.trim()) {
+      setExtendTimelineError("Please enter a subject.");
+      return;
+    }
+
+    if (!extendTimelineForm.message.trim()) {
+      setExtendTimelineError("Please enter a message note.");
+      return;
+    }
+
+    setIsExtendingTimeline(true);
+    setExtendTimelineError(null);
+
+    try {
+      await extendAuditionTimeline(selectedRole, extendTimelineForm);
+
+      setIsExtendTimelineOpen(false);
+      setExtendTimelineForm(EMPTY_EXTEND_TIMELINE_FORM);
+      await queryClient.invalidateQueries({
+        queryKey: ["application-listing"],
+      });
+    } catch (error: unknown) {
+      setExtendTimelineError(
+        getApiError(error, "Unable to extend the timeline. Please try again."),
+      );
+    } finally {
+      setIsExtendingTimeline(false);
+    }
+  };
+
   const [{ isOver, canDrop }, drop] = useDrop<
     { id: string; status?: string },
     void,
@@ -825,7 +697,7 @@ Congratulations! You have been selected. We will share the next steps shortly.`
   );
 
   const accentBadgeClass =
-    stageLabel === "Pending"
+    stageLabel === "Pending" || stageLabel === "New Application"
       ? "bg-slate-100 text-slate-700"
       : stageLabel === "1st Shortlist"
         ? "bg-fuchsia-100 text-fuchsia-700"
@@ -886,6 +758,102 @@ Congratulations! You have been selected. We will share the next steps shortly.`
       )}
       ref={dropRef}
     >
+      {rejectionDialogApp && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/40 p-4"
+          onClick={closeRejectionMessageDialog}
+        >
+          <div
+            className="w-full max-w-[515px] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="flex items-center gap-4 border-b border-slate-100 px-5 py-4">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-sm">
+                <FileText className="h-4 w-4" />
+              </div>
+              <div className="min-w-0">
+                <h3 className="text-base font-bold uppercase tracking-wide text-slate-900">
+                  Send Rejection Message
+                </h3>
+                <p className="truncate text-xs text-slate-500">
+                  Share the rejection reason with{" "}
+                  {rejectionDialogApp.applicantName}
+                </p>
+              </div>
+            </div>
+
+            <div className="space-y-5 px-5 py-5">
+              <div className="space-y-2">
+                <Label className="text-sm font-semibold text-slate-700">
+                  Subject
+                </Label>
+                <Input
+                  value={rejectionForm.subject}
+                  onChange={(event) =>
+                    updateRejectionField("subject", event.target.value)
+                  }
+                  placeholder="You are rejected"
+                  className="h-10 rounded-xl text-sm"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-3">
+                  <Label className="text-sm font-semibold text-slate-700">
+                    Rejection Reason
+                  </Label>
+                  <span className="text-[11px] text-slate-400">
+                    Brief descriptive • Max 600 characters
+                  </span>
+                </div>
+                <textarea
+                  value={rejectionForm.reject_reason}
+                  onChange={(event) =>
+                    updateRejectionField(
+                      "reject_reason",
+                      event.target.value.slice(0, 600),
+                    )
+                  }
+                  placeholder="Write the rejection reason..."
+                  className="min-h-[140px] w-full resize-none rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm shadow-sm outline-none placeholder:text-slate-400 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                />
+              </div>
+
+              {rejectionError && (
+                <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-600">
+                  {rejectionError}
+                </div>
+              )}
+            </div>
+
+            <div className="flex items-center gap-7 border-t border-slate-200 bg-slate-50 px-7 py-4">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={closeRejectionMessageDialog}
+                disabled={isSubmittingRejection}
+                className="h-10 w-[116px] rounded-xl border-red-500 text-sm font-semibold text-red-600 hover:bg-red-50 hover:text-red-700"
+              >
+                <X className="mr-2 h-4 w-4" />
+                Cancel
+              </Button>
+
+              <Button
+                type="button"
+                onClick={submitRejectionMessage}
+                disabled={isSubmittingRejection}
+                className="h-10 flex-1 rounded-xl text-sm font-semibold"
+              >
+                <Send className="mr-2 h-4 w-4" />
+                {isSubmittingRejection
+                  ? "Sending..."
+                  : "Send Rejection Message"}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {callbackDialogApp && (
         <div
           className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/40 p-4"
@@ -1823,6 +1791,164 @@ Congratulations! You have been selected. We will share the next steps shortly.`
         </div>
       )}
 
+      {isExtendTimelineOpen && (
+        <div
+          className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-950/45 p-4"
+          onClick={closeExtendTimelineDialog}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={`extend-timeline-title-${stageValue}`}
+            className="flex max-h-[92vh] w-full max-w-[380px] flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="flex items-center gap-3 border-b border-slate-200 px-4 py-3">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-slate-200 text-slate-600">
+                <MapPin className="h-4 w-4" />
+              </div>
+              <div className="min-w-0">
+                <h3
+                  id={`extend-timeline-title-${stageValue}`}
+                  className="text-[13px] font-bold uppercase tracking-wide text-slate-900"
+                >
+                  Extend Audition Timeline
+                </h3>
+                <p className="mt-0.5 text-[10px] text-slate-500">
+                  Extend timeline of audition to take decision
+                </p>
+              </div>
+            </div>
+
+            <div className="overflow-y-auto">
+              <div className="px-4 pb-3 pt-3">
+                <div className="mb-3 flex items-center justify-center gap-2">
+                  <div className="flex h-7 w-7 items-center justify-center rounded-full bg-slate-100 text-slate-700">
+                    <CalendarDays className="h-3.5 w-3.5" />
+                  </div>
+                  <p className="text-[12px] font-bold uppercase tracking-wide text-slate-800">
+                    Last Audition Timeline
+                  </p>
+                </div>
+
+                <AuditionDateSummary auditionDetails={auditionDetails} />
+              </div>
+
+              <div className="border-t border-slate-100 px-4 py-3">
+                <div className="mb-3 flex items-center gap-2">
+                  <div className="flex h-7 w-7 items-center justify-center rounded-full bg-slate-100 text-slate-700">
+                    <Clock className="h-3.5 w-3.5" />
+                  </div>
+                  <p className="text-[12px] font-bold uppercase tracking-wide text-slate-800">
+                    Extend Timeline Call Back Audition
+                  </p>
+                </div>
+
+                <div className="space-y-3">
+                  <div className="space-y-1.5">
+                    <Label
+                      htmlFor={`extend-timeline-date-${stageValue}`}
+                      className="text-[11px] font-semibold text-slate-700"
+                    >
+                      New Date
+                    </Label>
+                    <Input
+                      id={`extend-timeline-date-${stageValue}`}
+                      type="date"
+                      value={extendTimelineForm.new_date}
+                      onChange={(event) =>
+                        updateExtendTimelineField(
+                          "new_date",
+                          event.target.value,
+                        )
+                      }
+                      min={new Date().toISOString().slice(0, 10)}
+                      className="h-9 text-xs"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label
+                      htmlFor={`extend-timeline-subject-${stageValue}`}
+                      className="text-[11px] font-semibold text-slate-700"
+                    >
+                      Subject
+                    </Label>
+                    <Input
+                      id={`extend-timeline-subject-${stageValue}`}
+                      value={extendTimelineForm.subject}
+                      onChange={(event) =>
+                        updateExtendTimelineField("subject", event.target.value)
+                      }
+                      placeholder="Extending Timeline of Audition"
+                      className="h-9 text-xs"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <Label
+                        htmlFor={`extend-timeline-message-${stageValue}`}
+                        className="text-[11px] font-semibold text-slate-700"
+                      >
+                        Message Note
+                      </Label>
+                      <span className="text-[8px] text-slate-400">
+                        Brief descriptive • Max 600 characters
+                      </span>
+                    </div>
+                    <textarea
+                      id={`extend-timeline-message-${stageValue}`}
+                      value={extendTimelineForm.message}
+                      onChange={(event) =>
+                        updateExtendTimelineField("message", event.target.value)
+                      }
+                      maxLength={600}
+                      rows={4}
+                      placeholder="Describe your acting background, notable works, career highlights, and what makes you unique as a performer..."
+                      className="min-h-[92px] w-full resize-none rounded-lg border border-input bg-background px-3 py-2 text-xs shadow-sm outline-none placeholder:text-slate-400 focus-visible:ring-1 focus-visible:ring-ring"
+                    />
+                  </div>
+                </div>
+
+                {extendTimelineError && (
+                  <p className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-600">
+                    {extendTimelineError}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3 border-t border-slate-200 bg-slate-50 px-4 py-3">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={isExtendingTimeline}
+                onClick={closeExtendTimelineDialog}
+                className="h-9 w-[96px] border-red-300 text-xs font-semibold text-red-600 hover:bg-red-50 hover:text-red-700"
+              >
+                <X className="mr-2 h-3.5 w-3.5" />
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                disabled={
+                  isExtendingTimeline ||
+                  !extendTimelineForm.new_date ||
+                  !extendTimelineForm.subject.trim() ||
+                  !extendTimelineForm.message.trim()
+                }
+                onClick={submitTimelineExtension}
+                className="h-9 flex-1 text-xs font-semibold"
+              >
+                <Send className="mr-2 h-3.5 w-3.5" />
+                {isExtendingTimeline ? "Sending..." : "Send Extend Timeline"}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <Card className={cn("border-black shadow", dropZoneClasses)}>
         <CardHeader
           className={cn(
@@ -1969,22 +2095,32 @@ Congratulations! You have been selected. We will share the next steps shortly.`
           </div>
 
           <div className="relative">
-            <Search className="absolute left-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
             <Input
               placeholder="Search in this stage..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="h-8 pl-8 text-xs"
+              disabled={!selectedRole || selectedRole === "all"}
+              className="h-10 rounded-xl border-0 bg-slate-100 pl-10 pr-9 text-sm text-slate-700 shadow-none placeholder:text-slate-500 focus-visible:ring-1 focus-visible:ring-slate-300"
             />
-            {searchTerm && (
+            {/* {searchTerm && (
               <button
+                type="button"
+                aria-label="Clear search"
                 onClick={() => setSearchTerm("")}
-                className="absolute right-2 top-1/2 -translate-y-1/2"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-800"
               >
-                <X className="w-3 h-3 text-muted-foreground hover:text-foreground" />
+                <X className="h-4 w-4" />
               </button>
-            )}
+            )} */}
           </div>
+
+          <BufferTimeline
+            bufferDays={Number(listingPayload?.buffer_days ?? 0)}
+            expiryDate={listingPayload?.expiry_date}
+            bufferExtended={Boolean(listingPayload?.buffer_extended)}
+            onExtend={openExtendTimelineDialog}
+          />
 
           {selectedCards.length > 0 && (
             <div className="absolute left-4 top-full z-30 mt-2 flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-lg animate-in fade-in zoom-in-95 duration-200">
@@ -2051,7 +2187,7 @@ Congratulations! You have been selected. We will share the next steps shortly.`
               </Button>
             </div>
           )}
-          {(searchTerm || quickFilter !== "all" || sortBy !== "latest") && (
+          {/* {(searchTerm || quickFilter !== "all" || sortBy !== "latest") && (
             <div className="flex flex-wrap gap-1">
               {searchTerm && (
                 <Badge
@@ -2078,7 +2214,7 @@ Congratulations! You have been selected. We will share the next steps shortly.`
                 </Badge>
               )}
             </div>
-          )}
+          )} */}
 
           {isOver && canDrop && (
             <p className="text-[10px] text-blue-600 font-medium">
@@ -2109,11 +2245,7 @@ Congratulations! You have been selected. We will share the next steps shortly.`
             </div>
           )}
 
-          <div
-            className={cn(
-              isMaximized ? "h-[calc(100vh-451px)]" : "h-[calc(100vh-487px)]",
-            )}
-          >
+          <div className={cn(isMaximized ? "h-[534px]" : "h-[534px]")}>
             {isMaximized ? (
               <div className="h-full overflow-y-auto">
                 <div className="pb-4">
@@ -2224,7 +2356,7 @@ Congratulations! You have been selected. We will share the next steps shortly.`
                     <Button
                       variant="outline"
                       size="sm"
-                      onClick={() => setPage((p) => p + 1)}
+                      onClick={loadMore}
                       disabled={isFetching}
                       className="w-full h-8 text-xs mt-2"
                     >
@@ -2232,7 +2364,6 @@ Congratulations! You have been selected. We will share the next steps shortly.`
                       {isFetching ? "Loading..." : "Load More"}
                     </Button>
                   )}
-                  <div ref={sentinelRef} className="h-2 w-full" aria-hidden />
                 </div>
               </ScrollArea>
             )}

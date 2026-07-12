@@ -6,10 +6,15 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
+type PipelineRole = {
+  id: string;
+  title: string;
+};
+
 interface PipelineHeaderProps {
   selectedRole: string;
   setSelectedRole: (role: string) => void;
-  roles: any[];
+  roles: PipelineRole[];
   isLoadingRoles: boolean;
 }
 
@@ -43,7 +48,7 @@ export function PipelineHeader({
             </div>
           )}
 
-          {roles?.map((role: any) => (
+          {roles.map((role) => (
             <SelectItem key={role.id} value={role.id}>
               {role.title}
             </SelectItem>
