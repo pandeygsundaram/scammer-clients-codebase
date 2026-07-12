@@ -63,7 +63,7 @@ import {
   sendRejectionMessage,
   sendShootingSchedule,
 } from "./api";
-import { getRawValue } from "./application-utils";
+import { calculateInclusiveDays, getRawValue } from "./application-utils";
 import {
   EMPTY_CALLBACK_FORM,
   EMPTY_EXTEND_TIMELINE_FORM,
@@ -316,6 +316,11 @@ Congratulations! You have been selected. We will share the next steps shortly.`
         return;
       }
 
+      if (!shootingTotalDays) {
+        setShootingError("Shooting end date cannot be before start date.");
+        return;
+      }
+
       if (
         !shootingForm.call_time_from.trim() ||
         !shootingForm.call_time_to.trim()
@@ -377,6 +382,16 @@ Congratulations! You have been selected. We will share the next steps shortly.`
     }));
   };
 
+  const shootingTotalDays = calculateInclusiveDays(
+    shootingForm.shooting_start_date,
+    shootingForm.shooting_end_date,
+  );
+
+  const paymentTotalDays = calculateInclusiveDays(
+    paymentForm.shooting_start_date,
+    paymentForm.shooting_end_date,
+  );
+
   const addPaymentMilestone = () => {
     setPaymentForm((prev) => ({
       ...prev,
@@ -409,8 +424,8 @@ Congratulations! You have been selected. We will share the next steps shortly.`
       return;
     }
 
-    if (!paymentForm.total_shoot_days.trim()) {
-      setPaymentError("Please enter total shoot days.");
+    if (!paymentTotalDays) {
+      setPaymentError("Please select a valid shooting start and end date.");
       return;
     }
 
@@ -1021,13 +1036,8 @@ Congratulations! You have been selected. We will share the next steps shortly.`
                       </Label>
                       <Input
                         disabled
-                        value={
-                          shootingForm.shooting_start_date &&
-                          shootingForm.shooting_end_date
-                            ? "Auto calculated"
-                            : ""
-                        }
-                        placeholder="e.g. 3 days"
+                        value={shootingTotalDays || ""}
+                        placeholder="Calculated from dates"
                         className="h-9 text-xs"
                       />
                     </div>
@@ -1171,11 +1181,9 @@ Congratulations! You have been selected. We will share the next steps shortly.`
                   </Label>
                   <Input
                     type="number"
-                    value={paymentForm.total_shoot_days}
-                    onChange={(event) =>
-                      updatePaymentField("total_shoot_days", event.target.value)
-                    }
-                    placeholder="e.g. 12"
+                    value={paymentTotalDays || ""}
+                    readOnly
+                    placeholder="Calculated from dates"
                     className="h-9 text-xs"
                   />
                 </div>

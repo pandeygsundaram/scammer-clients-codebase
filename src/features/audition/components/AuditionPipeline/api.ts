@@ -7,6 +7,7 @@ import type {
   ShootingScheduleForm,
   ShootingScheduleMode,
 } from "./forms";
+import { calculateInclusiveDays } from "./application-utils";
 
 export async function sendCallbackSchedule(
   applicationId: string,
@@ -51,7 +52,13 @@ export async function sendShootingSchedule(
   };
 
   if (mode === "shooting_details") {
+    const totalShootDays = calculateInclusiveDays(
+      form.shooting_start_date,
+      form.shooting_end_date,
+    );
+
     const optionalDetails = {
+      total_shoot_days: totalShootDays || undefined,
       shooting_start_date: form.shooting_start_date,
       shooting_end_date: form.shooting_end_date,
       call_time_from: form.call_time_from,
@@ -76,10 +83,15 @@ export async function sendPaymentNegotiation(
   applicationId: string,
   form: PaymentNegotiationForm,
 ) {
+  const totalShootDays = calculateInclusiveDays(
+    form.shooting_start_date,
+    form.shooting_end_date,
+  );
+
   const payload: Record<string, unknown> = {
     application: applicationId,
     professional_fee: Number(form.professional_fee),
-    total_shoot_days: Number(form.total_shoot_days),
+    total_shoot_days: totalShootDays,
     shooting_start_date: form.shooting_start_date,
     shooting_end_date: form.shooting_end_date,
     subject: form.subject.trim(),

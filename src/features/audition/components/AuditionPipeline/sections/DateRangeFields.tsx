@@ -21,8 +21,8 @@ export function DateRangeFields({
   onEndDateChange,
 }: DateRangeFieldsProps) {
   return (
-    <div className="grid grid-cols-2 gap-3">
-      <div className="space-y-1.5">
+    <div className="flex  gap-3">
+      <div className="space-y-1.5 w-full">
         <Label className="text-xs font-semibold text-slate-700">
           {startLabel}
         </Label>
@@ -36,7 +36,7 @@ export function DateRangeFields({
         />
       </div>
 
-      <div className="space-y-1.5">
+      <div className="space-y-1.5 w-full">
         <Label className="text-xs font-semibold text-slate-700">
           {endLabel}
         </Label>
