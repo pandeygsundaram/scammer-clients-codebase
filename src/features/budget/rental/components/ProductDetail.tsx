@@ -51,9 +51,11 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { toast } from "sonner";
 import { ImageWithFallback } from "./ImageWithFallback";
 import { ImageCarousel } from "./ImageCarousel";
 import { cn } from "@/lib/utils";
+import { useBookingChatStore } from "@/store/useBookingChatStore";
 import {
   useAssetDetails,
   useBudgetDetails,
@@ -124,6 +126,38 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
   );
   const { data: productDetails } = useAssetDetails(product?.id);
   const { data: budgetData, isLoading } = useBudgetDetails();
+
+  const openChat = useBookingChatStore((s) => s.open);
+
+  // The studio/agency is identified by its auth user id (same id used for the
+  // stripboard availability lookup). Resolve it the same robust way
+  // StudioPortfolio does, checking every place the API may surface it.
+  const studioChatUserId = String(
+    productDetails?.details?.agency_details?.id ||
+      productDetails?.agency_details?.id ||
+      productDetails?.details?.agency ||
+      productDetails?.agency ||
+      (product as any)?.agency_details?.id ||
+      (product as any)?.agencyId ||
+      (product as any)?.agency ||
+      "",
+  );
+
+  const handleChatWithStudio = () => {
+    if (!studioChatUserId) {
+      toast.error("This studio isn't available for chat yet.");
+      return;
+    }
+    openChat({
+      userId: studioChatUserId,
+      name: product?.title || "Studio",
+      image: (product as any)?.image,
+      userType: "studio",
+      // The agency id is already the auth user id, so skip the talent-database
+      // lookup (studios aren't listed in the talent database).
+      preResolved: true,
+    });
+  };
 
   // State
   const [serviceType, setServiceType] = useState("dubbing"); // dubbing, sfx, mixing, full_suite
@@ -825,7 +859,10 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
 
                     {/* Buttons */}
                     <div className="flex gap-3 w-full -mt-2">
-                      <Button className="flex-1 h-9 bg-white hover:bg-zinc-50 text-zinc-900 border border-zinc-200 rounded-xl font-bold text-sm shadow-sm transition-all hover:border-zinc-300 hover:shadow-md">
+                      <Button
+                        className="flex-1 h-9 bg-white hover:bg-zinc-50 text-zinc-900 border border-zinc-200 rounded-xl font-bold text-sm shadow-sm transition-all hover:border-zinc-300 hover:shadow-md"
+                        onClick={handleChatWithStudio}
+                      >
                         <MessageCircle className="mr-2 h-4 w-4 text-zinc-500" />{" "}
                         Chat with Studio
                       </Button>
