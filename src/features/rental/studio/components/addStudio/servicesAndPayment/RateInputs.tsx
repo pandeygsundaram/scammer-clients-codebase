@@ -90,9 +90,9 @@ export const RateInputs = ({
         return (
           <div
             key={rateType.id}
-            className="rounded-xl border border-zinc-200 p-5"
+            className="rounded-xl border border-zinc-200 p-5 space-y-4"
           >
-            <div className="mb-6 flex items-start gap-3">
+            <div className="flex items-start gap-3">
               <RateTypeIcon unit={rateType.unit} />
               <div>
                 <p className="text-[14px] font-semibold text-zinc-900">

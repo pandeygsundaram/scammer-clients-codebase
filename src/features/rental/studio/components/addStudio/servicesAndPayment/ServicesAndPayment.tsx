@@ -36,6 +36,7 @@ interface ServicesAndPaymentProps {
   setServices: Dispatch<SetStateAction<Record<string, ServicePricing>>>;
   serviceFields: unknown;
   subType: string[];
+  setSubType: (subType: string[]) => void;
 }
 
 export const ServicesAndPayment = ({
@@ -46,6 +47,8 @@ export const ServicesAndPayment = ({
   setExpandedService,
   setServices,
   serviceFields,
+  subType,
+  setSubType,
 }: ServicesAndPaymentProps) => {
   const serviceItems = useMemo(
     () => getServiceOptionsForFields(serviceFields, studioType),
@@ -92,6 +95,54 @@ export const ServicesAndPayment = ({
       ...prev,
       [key]: { ...prev[key], [field]: value },
     }));
+  };
+
+  /** Keep SERVICES grid (`subType`) in sync with payment toggles; drop Full Suite if any individual is off. */
+  const toggleServiceEnabled = (formKey: string, enabled: boolean) => {
+    const item = serviceItems.find((entry) => entry.formKey === formKey);
+    if (!item) {
+      updateService(formKey, "enabled", enabled);
+      return;
+    }
+
+    const fullOption = serviceItems.find((entry) => entry.isFullOption);
+    const individualValues = serviceItems
+      .filter((entry) => !entry.isFullOption)
+      .map((entry) => entry.value);
+
+    let next: string[];
+    if (item.isFullOption) {
+      next = enabled ? serviceItems.map((entry) => entry.value) : [];
+    } else if (enabled) {
+      next = subType.includes(item.value)
+        ? [...subType]
+        : [...subType, item.value];
+      if (
+        fullOption &&
+        individualValues.every((value) => next.includes(value)) &&
+        !next.includes(fullOption.value)
+      ) {
+        next = [...next, fullOption.value];
+      }
+    } else {
+      next = subType.filter((value) => value !== item.value);
+      if (fullOption) {
+        next = next.filter((value) => value !== fullOption.value);
+      }
+    }
+
+    setSubType(next);
+    setServices((prev) => {
+      const updated = { ...prev };
+      for (const option of serviceItems) {
+        if (!updated[option.formKey]) continue;
+        updated[option.formKey] = {
+          ...updated[option.formKey],
+          enabled: next.includes(option.value),
+        };
+      }
+      return updated;
+    });
   };
 
   const updateDeliverable = (
@@ -196,6 +247,7 @@ export const ServicesAndPayment = ({
                     pricing={pricing}
                     svc={svc}
                     updateService={updateService}
+                    onEnabledChange={toggleServiceEnabled}
                     setExpandedService={setExpandedService}
                   />
 

@@ -100,7 +100,7 @@ type RateOptionsTilesProps = {
 export const RateOptionsTiles = ({
   serviceType,
   isAudio,
-  details,
+  details: rawDetails,
   bundleItems,
   setBundleItems,
   fullSuiteMixType,
@@ -122,12 +122,23 @@ export const RateOptionsTiles = ({
   operatorShift = ["regular"],
   setOperatorShift,
 }: RateOptionsTilesProps) => {
+  const details = useMemo(
+    () => ({
+      ...rawDetails,
+      pricing: rawDetails?.pricing || {},
+    }),
+    [rawDetails],
+  );
+
   const assetsDetails = productDetails?.details?.assets_details;
   const serviceRates = useMemo(
     () => getStudioDisplayServiceRates(assetsDetails),
     [assetsDetails],
   );
   const hasDynamicRates = serviceRates && serviceRates.length > 0;
+  // Live preview uses productDetails rates with `details={{}}`; skip static
+  // fallback unless marketplace-style `details.pricing` is present.
+  const staticPricing = details?.pricing;
 
   const selectedServiceRate = findServiceRate(serviceRates, serviceType);
   const mixVariantEntries = selectedServiceRate?.variant || [];
@@ -275,7 +286,7 @@ export const RateOptionsTiles = ({
                   />
                 )}
                 {bundleItems.mixing && fullSuiteMixOptions.length > 0 && (
-                  <div className="pl-9 flex gap-2 mt-1 mb-2 flex-wrap">
+                  <div className="pl-3 flex gap-2 mt-1 mb-2 flex-wrap">
                     {fullSuiteMixOptions.map((type) => (
                       <button
                         key={type.id}
@@ -427,22 +438,34 @@ export const RateOptionsTiles = ({
                                   <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
                                     {[...discountsForRate]
                                       .sort((a, b) => a.value - b.value)
-                                      .map((tier: any) => (
-                                        <div
-                                          key={
-                                            tier.id ??
-                                            `${tier.value}-${tier.discount_percent}`
-                                          }
-                                          className="flex-shrink-0 bg-white border border-zinc-200 rounded-lg p-2 min-w-[70px] flex flex-col items-center justify-center text-center"
-                                        >
-                                          <span className="text-sm font-bold text-[#4880FF]">
-                                            {tier.discount_percent}% Off
-                                          </span>
-                                          <span className="text-zinc-500 font-medium uppercase text-[10px]">
-                                            {tier.value}+ Reels
-                                          </span>
-                                        </div>
-                                      ))}
+                                      .map((tier: any) => {
+                                        const isApplied = quantity >= tier.value;
+                                        return (
+                                          <div
+                                            key={
+                                              tier.id ??
+                                              `${tier.value}-${tier.discount_percent}`
+                                            }
+                                            onClick={(e) => {
+                                              e.stopPropagation();
+                                              setQuantity(tier.value);
+                                            }}
+                                            className={cn(
+                                              "flex-shrink-0 border rounded-lg p-2 min-w-[70px] flex flex-col items-center justify-center text-center cursor-pointer transition-all hover:shadow-sm",
+                                              isApplied
+                                                ? "bg-[#4880FF]/5 border-[#4880FF] text-[#4880FF]"
+                                                : "bg-white border-zinc-200 text-black hover:border-zinc-300"
+                                            )}
+                                          >
+                                            <span className="text-sm font-bold">
+                                              {tier.discount_percent}% Off
+                                            </span>
+                                            <span className="font-medium uppercase text-[10px] opacity-80">
+                                              {tier.value}+ Reels
+                                            </span>
+                                          </div>
+                                        );
+                                      })}
                                   </div>
                                 </div>
                               )}
@@ -494,7 +517,7 @@ export const RateOptionsTiles = ({
 
               if (isOperatorIncluded) {
                 return (
-                  <div className="bg-[#e8f8f0] text-[#0f8a5f] text-xs font-bold px-4 py-2.5 rounded-xl border border-[#d2eedf] flex items-center gap-2 mt-2 w-full">
+                  <div className="bg-[#e8f8f0] text-[#0f8a5f] text-[10px] font-bold px-3 py-1.5 rounded-lg border border-[#d2eedf] flex items-center gap-2 mt-2 w-full">
                     <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
                     <span>
                       Includes {numOperators} Operators ({currentBillingMode === "movie_pkg" ? "Movie Package" : "Day Rental 24hrs"}) as per Equipment
@@ -504,27 +527,29 @@ export const RateOptionsTiles = ({
               }
 
               return (
-                <div className="p-4 border border-[#d0e0fc] rounded-2xl bg-[#f8faff] mt-4 space-y-4 shadow-sm">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <span className="text-[13.5px] font-black text-zinc-800">
+                <div className="pt-4 pb-2 border border-[#d0e0fc] rounded-2xl bg-white mt-4 space-y-4 shadow-sm">
+                  <div className="flex items-start justify-between gap-3 px-4">
+                    <div className="flex items-center gap-2 flex-wrap min-w-0">
+                      <span className="text-xs font-bold text-[#0B3D91]">
                         Operator Charges ({numOperators} persons)
                       </span>
                       <span className="text-[10px] font-bold px-2 py-0.5 rounded-full border bg-orange-50 text-orange-700 border-orange-200">
                         Excluded
                       </span>
                     </div>
-                    
-                    <div className="text-right">
-                      <span className="text-xs font-black text-zinc-800">₹{operatorRate.toLocaleString()}</span>
-                      <span className="text-[10px] text-zinc-400 font-semibold block mt-0.5">
+
+                    <div className="text-right shrink-0">
+                      <span className="text-sm font-black text-zinc-900 leading-none">
+                        ₹{operatorRate.toLocaleString()}
+                      </span>
+                      <span className="text-[10px] text-zinc-400 font-medium block mt-0.5">
                         per person /Call sheet
                       </span>
                     </div>
                   </div>
 
                   {/* Shift Selector Buttons */}
-                  <div className="grid grid-cols-4 gap-2">
+                  <div className="grid grid-cols-4 gap-2 px-4">
                     {[
                       { id: "regular", label: "Regular", time: "07AM - 06PM" },
                       { id: "afternoon", label: "Afternoon", time: "02PM - 10PM" },
@@ -552,19 +577,26 @@ export const RateOptionsTiles = ({
                             }
                           }}
                           className={cn(
-                            "h-[52px] rounded-xl border flex flex-col items-center justify-center p-1 transition-all duration-200 cursor-pointer text-center",
+                            "min-h-[52px] rounded-xl border flex flex-col items-center justify-center px-1.5 py-2 transition-all duration-200 cursor-pointer text-center",
                             isSelected
-                              ? "border-[#4880FF] bg-[#eff4ff] text-[#4880FF]"
-                              : "border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50 hover:border-zinc-300"
+                              ? "border-[#007FFF] bg-[#007FFF]/10 text-[#007FFF] shadow-sm"
+                              : "border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50 hover:border-zinc-300",
                           )}
                         >
-                          <span className={cn(
-                            "text-xs font-black block leading-tight",
-                            isSelected ? "text-[#4880FF]" : "text-zinc-800"
-                          )}>
+                          <span
+                            className={cn(
+                              "text-[11px] font-bold block leading-tight",
+                              isSelected ? "text-[#007FFF]" : "text-zinc-800",
+                            )}
+                          >
                             {shift.label}
                           </span>
-                          <span className="text-[8px] text-zinc-400 font-semibold block mt-0.5 whitespace-nowrap">
+                          <span
+                            className={cn(
+                              "text-[9px] font-medium block mt-0.5 whitespace-nowrap",
+                              isSelected ? "text-[#007FFF]/70" : "text-zinc-400",
+                            )}
+                          >
                             {shift.time}
                           </span>
                         </button>
@@ -572,14 +604,15 @@ export const RateOptionsTiles = ({
                     })}
                   </div>
 
-                  <div className="h-px bg-zinc-150" />
+                  <div className="h-px bg-[#d0e0fc] mb-1.5" />
 
                   {/* Footer Summary of Card */}
-                  <div className="flex items-center justify-between pt-0.5">
-                    <span className="text-[10px] font-bold text-orange-700 bg-orange-50 border border-orange-150 px-3 py-1.5 rounded-full shadow-sm">
-                      {shiftsCount} Shift{shiftsCount > 1 ? "s" : ""} × {callSheets} Day{callSheets > 1 ? "s" : ""} × {numOperators} Person{numOperators > 1 ? "s" : ""}
+                  <div className="flex items-center justify-between gap-3 pt-0.5 px-4">
+                    <span className="text-[10px] font-bold text-orange-700 bg-orange-50 border border-orange-200 px-3 py-1 rounded-full">
+                      {callSheets} Call Sheet{callSheets !== 1 ? "s" : ""} ×{" "}
+                      {numOperators} persons
                     </span>
-                    <span className="text-lg font-black text-zinc-900 tracking-tight leading-none">
+                    <span className="text-lg font-black text-zinc-900 tracking-tight leading-none shrink-0">
                       ₹{operatorCost.toLocaleString()}
                     </span>
                   </div>
@@ -666,7 +699,7 @@ export const RateOptionsTiles = ({
                           id="multi-day-dynamic"
                           checked={isMultiDay}
                           onCheckedChange={setIsMultiDay}
-                          className="scale-75 origin-center border-zinc-200x"
+                          className="scale-75 origin-center border-zinc-200x bg-zinc-200"
                         />
                         <Label
                           htmlFor="multi-day-dynamic"
@@ -823,19 +856,31 @@ export const RateOptionsTiles = ({
                     <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
                       {[...discountsForRate]
                         .sort((a, b) => a.value - b.value)
-                        .map((tier: any) => (
-                        <div
-                          key={tier.id ?? `${tier.value}-${tier.discount_percent}`}
-                          className="flex-shrink-0 bg-white border border-zinc-200 rounded-lg p-2 min-w-[70px] flex flex-col items-center justify-center text-center"
-                        >
-                          <span className="text-sm font-bold text-[#4880FF]">
-                            {tier.discount_percent}% Off
-                          </span>
-                          <span className="text-zinc-500 font-medium uppercase text-[10px]">
-                            {tier.value}+ {unit === "reel" ? "Reels" : "Days"}
-                          </span>
-                        </div>
-                      ))}
+                        .map((tier: any) => {
+                          const isApplied = quantity >= tier.value;
+                          return (
+                            <div
+                              key={tier.id ?? `${tier.value}-${tier.discount_percent}`}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setQuantity(tier.value);
+                              }}
+                              className={cn(
+                                "flex-shrink-0 border rounded-lg p-2 min-w-[70px] flex flex-col items-center justify-center text-center cursor-pointer transition-all hover:shadow-sm",
+                                isApplied
+                                  ? "bg-[#4880FF]/5 border-[#4880FF] text-[#4880FF]"
+                                  : "bg-white border-zinc-200 text-black hover:border-zinc-300"
+                              )}
+                            >
+                              <span className="text-sm font-bold">
+                                {tier.discount_percent}% Off
+                              </span>
+                              <span className="font-medium uppercase text-[10px] opacity-80">
+                                {tier.value}+ {unit === "reel" ? "Reels" : "Days"}
+                              </span>
+                            </div>
+                          );
+                        })}
                     </div>
                   </div>
                 )}
@@ -856,6 +901,7 @@ export const RateOptionsTiles = ({
                     quantity={quantity}
                     setQuantity={setQuantity}
                     inputLabel="Bulk Hours"
+                    maxDuration={selectedServiceRate?.full_movie_hour}
                   />
                   {billingMode === "movie_pkg" && renderOperatorSection("movie_pkg")}
                 </div>
@@ -865,7 +911,7 @@ export const RateOptionsTiles = ({
         })()}
 
         {/* STATIC FALLBACK LOGIC */}
-        {!hasDynamicRates && (
+        {!hasDynamicRates && staticPricing && (
           <>
             {/* Full Suite Logic */}
             {isAudio && isFullSuiteServiceType(serviceType) && (
@@ -873,7 +919,7 @@ export const RateOptionsTiles = ({
             <BundleOption
               label="Dubbing Suite"
               sub="Complete Package"
-              price={details.pricing.dubbing_movie_pkg}
+              price={staticPricing.dubbing_movie_pkg}
               checked={bundleItems.dubbing}
               onCheckedChange={(c: boolean) =>
                 setBundleItems((prev) => ({ ...prev, dubbing: c }))
@@ -891,7 +937,7 @@ export const RateOptionsTiles = ({
             <BundleOption
               label="Sound Design (SFX)"
               sub="Feature Length Package"
-              price={details.pricing.sfx_movie}
+              price={staticPricing.sfx_movie}
               checked={bundleItems.sfx}
               onCheckedChange={(c: boolean) =>
                 setBundleItems((prev) => ({ ...prev, sfx: c }))
@@ -908,10 +954,10 @@ export const RateOptionsTiles = ({
               }
               price={
                 fullSuiteMixType === "5.1"
-                  ? details.pricing.mix_51_movie
+                  ? staticPricing.mix_51_movie
                   : fullSuiteMixType === "7.1"
-                    ? details.pricing.mix_71_movie
-                    : details.pricing.mix_atmos_movie
+                    ? staticPricing.mix_71_movie
+                    : staticPricing.mix_atmos_movie
               }
               checked={bundleItems.mixing}
               onCheckedChange={(c: boolean) =>
@@ -944,7 +990,7 @@ export const RateOptionsTiles = ({
             <RateOption
               id="hourly"
               label="Hourly Rate"
-              price={details.pricing.dubbing_hr}
+              price={staticPricing.dubbing_hr}
               unit="/ hr"
               selected={billingMode}
               onSelect={setBillingMode}
@@ -1183,7 +1229,7 @@ export const RateOptionsTiles = ({
             <RateOption
               id="daily"
               label="Day Shift (8 Hrs)"
-              price={details.pricing.dubbing_day}
+              price={staticPricing.dubbing_day}
               unit="/ day"
               selected={billingMode}
               onSelect={setBillingMode}
@@ -1195,7 +1241,7 @@ export const RateOptionsTiles = ({
             <RateOption
               id="movie_pkg"
               label="Bulk Hours (Movie Pkg)"
-              price={details.pricing.dubbing_bulk_hr}
+              price={staticPricing.dubbing_bulk_hr}
               unit="/ hr (bulk)"
               selected={billingMode}
               onSelect={setBillingMode}
@@ -1203,6 +1249,7 @@ export const RateOptionsTiles = ({
               quantity={quantity}
               setQuantity={setQuantity}
               inputLabel="Bulk Hours"
+              maxDuration={staticPricing?.full_movie_hour}
             />
             {billingMode === "daily" && (
               <div className="space-y-3">
@@ -1213,24 +1260,36 @@ export const RateOptionsTiles = ({
                   </span>
                   <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
                     {[
-                      { label: "3+ Days", value: "5%" },
-                      { label: "5+ Days", value: "10%" },
-                      { label: "10+ Days", value: "15%" },
-                      { label: "15+ Days", value: "20%" },
-                      { label: "30+ Days", value: "25%" },
-                    ].map((tier) => (
-                      <div
-                        key={tier.label}
-                        className="flex-shrink-0 bg-white border border-zinc-200 rounded-lg p-2 min-w-[70px] flex flex-col items-center justify-center text-center"
-                      >
-                        <span className="text-sm font-bold text-zinc-900">
-                          {tier.value}
-                        </span>
-                        <span className="text-zinc-500 font-medium uppercase text-[10px]">
-                          {tier.label}
-                        </span>
-                      </div>
-                    ))}
+                      { label: "3+ Days", value: "5%", threshold: 3 },
+                      { label: "5+ Days", value: "10%", threshold: 5 },
+                      { label: "10+ Days", value: "15%", threshold: 10 },
+                      { label: "15+ Days", value: "20%", threshold: 15 },
+                      { label: "30+ Days", value: "25%", threshold: 30 },
+                    ].map((tier) => {
+                      const isApplied = quantity >= tier.threshold;
+                      return (
+                        <div
+                          key={tier.label}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setQuantity(tier.threshold);
+                          }}
+                          className={cn(
+                            "flex-shrink-0 border rounded-lg p-2 min-w-[70px] flex flex-col items-center justify-center text-center cursor-pointer transition-all hover:shadow-sm",
+                            isApplied
+                              ? "bg-[#4880FF]/5 border-[#4880FF] text-[#4880FF]"
+                              : "bg-white border-zinc-200 text-black hover:border-zinc-300"
+                          )}
+                        >
+                          <span className="text-sm font-bold">
+                            {tier.value} Off
+                          </span>
+                          <span className="font-medium uppercase text-[10px] opacity-80">
+                            {tier.label}
+                          </span>
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
               </div>
@@ -1243,7 +1302,7 @@ export const RateOptionsTiles = ({
             <RateOption
               id="per_min"
               label="Per Minute"
-              price={details.pricing.sfx_min}
+              price={staticPricing.sfx_min}
               unit="/ min"
               selected={billingMode}
               onSelect={setBillingMode}
@@ -1255,7 +1314,7 @@ export const RateOptionsTiles = ({
             <RateOption
               id="per_reel"
               label="Per Reel (~20 min)"
-              price={details.pricing.sfx_reel}
+              price={staticPricing.sfx_reel}
               unit="/ reel"
               selected={billingMode}
               onSelect={setBillingMode}
@@ -1271,34 +1330,47 @@ export const RateOptionsTiles = ({
                 </span>
                 <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
                   {[
-                    { label: "3+ Reels", value: "5%" },
-                    { label: "5+ Reels", value: "10%" },
-                    { label: "7+ Reels", value: "15%" },
-                    { label: "10+ Reels", value: "20%" },
-                  ].map((tier) => (
-                    <div
-                      key={tier.label}
-                      className="flex-shrink-0 bg-white border border-zinc-200 rounded-lg p-2 min-w-[70px] flex flex-col items-center justify-center text-center"
-                    >
-                      <span className="text-sm font-bold text-zinc-900">
-                        {tier.value}
-                      </span>
-                      <span className="text-[9px] text-zinc-500 font-medium uppercase">
-                        {tier.label}
-                      </span>
-                    </div>
-                  ))}
+                    { label: "3+ Reels", value: "5%", threshold: 3 },
+                    { label: "5+ Reels", value: "10%", threshold: 5 },
+                    { label: "7+ Reels", value: "15%", threshold: 7 },
+                    { label: "10+ Reels", value: "20%", threshold: 10 },
+                  ].map((tier) => {
+                    const isApplied = quantity >= tier.threshold;
+                    return (
+                      <div
+                        key={tier.label}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setQuantity(tier.threshold);
+                        }}
+                        className={cn(
+                          "flex-shrink-0 border rounded-lg p-2 min-w-[70px] flex flex-col items-center justify-center text-center cursor-pointer transition-all hover:shadow-sm",
+                          isApplied
+                            ? "bg-[#4880FF]/5 border-[#4880FF] text-[#4880FF]"
+                            : "bg-white border-zinc-200 text-black hover:border-zinc-300"
+                        )}
+                      >
+                        <span className="text-sm font-bold">
+                          {tier.value} Off
+                        </span>
+                        <span className="font-medium uppercase text-[10px] opacity-80">
+                          {tier.label}
+                        </span>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             )}
             <RateOption
               id="movie_pkg"
               label="Full Movie Cap"
-              price={details.pricing.sfx_movie}
+              price={staticPricing.sfx_movie}
               unit="fixed"
               selected={billingMode}
               onSelect={setBillingMode}
               showInput={false}
+              maxDuration={staticPricing?.full_movie_hour}
             />
           </>
         )}
@@ -1341,7 +1413,7 @@ export const RateOptionsTiles = ({
                   <RateOption
                     id="mix_51_min"
                     label="Per Minute"
-                    price={details.pricing.mix_51_min}
+                    price={staticPricing.mix_51_min}
                     unit="/ min"
                     selected={billingMode}
                     onSelect={setBillingMode}
@@ -1353,7 +1425,7 @@ export const RateOptionsTiles = ({
                   <RateOption
                     id="mix_51_reel"
                     label="Per Reel (<20min)"
-                    price={details.pricing.mix_51_reel}
+                    price={staticPricing.mix_51_reel}
                     unit="/ reel"
                     selected={billingMode}
                     onSelect={setBillingMode}
@@ -1365,7 +1437,7 @@ export const RateOptionsTiles = ({
                   <RateOption
                     id="mix_51_movie"
                     label="Full Movie Pkg"
-                    price={details.pricing.mix_51_movie}
+                    price={staticPricing.mix_51_movie}
                     unit="fixed"
                     selected={billingMode}
                     onSelect={setBillingMode}
@@ -1400,7 +1472,7 @@ export const RateOptionsTiles = ({
                   <RateOption
                     id="mix_71_min"
                     label="Per Minute"
-                    price={details.pricing.mix_71_min}
+                    price={staticPricing.mix_71_min}
                     unit="/ min"
                     selected={billingMode}
                     onSelect={setBillingMode}
@@ -1412,7 +1484,7 @@ export const RateOptionsTiles = ({
                   <RateOption
                     id="mix_71_reel"
                     label="Per Reel (<20min)"
-                    price={details.pricing.mix_71_reel}
+                    price={staticPricing.mix_71_reel}
                     unit="/ reel"
                     selected={billingMode}
                     onSelect={setBillingMode}
@@ -1424,7 +1496,7 @@ export const RateOptionsTiles = ({
                   <RateOption
                     id="mix_71_movie"
                     label="Full Movie Pkg"
-                    price={details.pricing.mix_71_movie}
+                    price={staticPricing.mix_71_movie}
                     unit="fixed"
                     selected={billingMode}
                     onSelect={setBillingMode}
@@ -1459,7 +1531,7 @@ export const RateOptionsTiles = ({
                   <RateOption
                     id="mix_atmos_min"
                     label="Per Minute"
-                    price={details.pricing.mix_atmos_min}
+                    price={staticPricing.mix_atmos_min}
                     unit="/ min"
                     selected={billingMode}
                     onSelect={setBillingMode}
@@ -1471,7 +1543,7 @@ export const RateOptionsTiles = ({
                   <RateOption
                     id="mix_atmos_reel"
                     label="Per Reel (<20min)"
-                    price={details.pricing.mix_atmos_reel}
+                    price={staticPricing.mix_atmos_reel}
                     unit="/ reel"
                     selected={billingMode}
                     onSelect={setBillingMode}
@@ -1483,7 +1555,7 @@ export const RateOptionsTiles = ({
                   <RateOption
                     id="mix_atmos_movie"
                     label="Full Movie Pkg"
-                    price={details.pricing.mix_atmos_movie}
+                    price={staticPricing.mix_atmos_movie}
                     unit="fixed"
                     selected={billingMode}
                     onSelect={setBillingMode}
@@ -1501,7 +1573,7 @@ export const RateOptionsTiles = ({
             <BundleOption
               label="Offline Editing"
               sub="Full Feature Edit Package"
-              price={details.pricing.edit_movie}
+              price={staticPricing.edit_movie}
               checked={bundleItems.editing}
               onCheckedChange={(c: boolean) =>
                 setBundleItems((prev) => ({ ...prev, editing: c }))
@@ -1510,7 +1582,7 @@ export const RateOptionsTiles = ({
             <BundleOption
               label="DI & Color Grading"
               sub="Theatrical Grade Package"
-              price={details.pricing.di_movie}
+              price={staticPricing.di_movie}
               checked={bundleItems.di}
               onCheckedChange={(c: boolean) =>
                 setBundleItems((prev) => ({ ...prev, di: c }))
@@ -1524,7 +1596,7 @@ export const RateOptionsTiles = ({
             <RateOption
               id="hourly"
               label="Hourly Rate"
-              price={details.pricing.edit_hr}
+              price={staticPricing.edit_hr}
               unit="/ hr"
               selected={billingMode}
               onSelect={setBillingMode}
@@ -1748,7 +1820,7 @@ export const RateOptionsTiles = ({
             <RateOption
               id="daily"
               label="Day Shift"
-              price={details.pricing.edit_day}
+              price={staticPricing.edit_day}
               unit="/ day"
               selected={billingMode}
               onSelect={setBillingMode}
@@ -1864,11 +1936,12 @@ export const RateOptionsTiles = ({
             <RateOption
               id="movie_pkg"
               label="Movie Package"
-              price={details.pricing.edit_movie}
+              price={staticPricing.edit_movie}
               unit="fixed"
               selected={billingMode}
               onSelect={setBillingMode}
               showInput={false}
+              maxDuration={staticPricing?.full_movie_hour}
             />
           </>
         )}
@@ -1878,7 +1951,7 @@ export const RateOptionsTiles = ({
             <RateOption
               id="di_min"
               label="Per Minute"
-              price={details.pricing.di_min}
+              price={staticPricing.di_min}
               unit="/ min"
               selected={billingMode}
               onSelect={setBillingMode}
@@ -1890,7 +1963,7 @@ export const RateOptionsTiles = ({
             <RateOption
               id="di_reel"
               label="Per Reel (<20min)"
-              price={details.pricing.di_reel}
+              price={staticPricing.di_reel}
               unit="/ reel"
               selected={billingMode}
               onSelect={setBillingMode}
@@ -1902,7 +1975,7 @@ export const RateOptionsTiles = ({
             <RateOption
               id="di_movie"
               label="Full Movie Pkg"
-              price={details.pricing.di_movie}
+              price={staticPricing.di_movie}
               unit="fixed"
               selected={billingMode}
               onSelect={setBillingMode}

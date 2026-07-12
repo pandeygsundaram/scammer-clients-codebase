@@ -242,25 +242,27 @@ export const EquipmentListingSection = ({ onEdit }: EquipmentListingSectionProps
                 <button
                   onClick={() => setViewMode("grid")}
                   className={cn(
-                    "h-7 px-2 rounded-md flex items-center gap-1 transition-all duration-200 text-[12px]",
+                    "h-7 px-2.5 rounded-md flex items-center gap-1.5 transition-all duration-200 text-[12px]",
                     viewMode === "grid"
                       ? "bg-[#007FFF] text-white shadow-sm"
                       : "text-zinc-400 hover:text-zinc-600 hover:bg-white",
                   )}
                 >
                   <LayoutGrid className="h-3.5 w-3.5" />
+                  Grid
                 </button>
                 <div className="w-px h-4 bg-zinc-200/80" />
                 <button
                   onClick={() => setViewMode("list")}
                   className={cn(
-                    "h-7 px-2 rounded-md flex items-center gap-1 transition-all duration-200 text-[12px]",
+                    "h-7 px-2.5 rounded-md flex items-center gap-1.5 transition-all duration-200 text-[12px]",
                     viewMode === "list"
                       ? "bg-[#007FFF] text-white shadow-sm"
                       : "text-zinc-400 hover:text-zinc-600 hover:bg-white",
                   )}
                 >
                   <List className="h-3.5 w-3.5" />
+                  List
                 </button>
               </div>
             </div>

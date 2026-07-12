@@ -78,14 +78,23 @@ type Item = {
 type DataMap = Record<string, Item[]>;
 
 function listingLocation(item: any): string {
+  const agencyCity =
+    item.agency_details?.city?.name ||
+    (typeof item.agency_details?.city === "string" ? item.agency_details.city : "");
+  const agencyState =
+    item.agency_details?.state?.name ||
+    (typeof item.agency_details?.state === "string" ? item.agency_details.state : "");
+
   const city =
-    item.city?.name ??
-    (typeof item.city === "string" ? item.city : "") ??
-    item.rental_item?.city?.name;
+    item.city?.name ||
+    (typeof item.city === "string" && item.city ? item.city : null) ||
+    item.rental_item?.city?.name ||
+    agencyCity;
   const state =
-    item.state?.name ??
-    (typeof item.state === "string" ? item.state : "") ??
-    item.rental_item?.state?.name;
+    item.state?.name ||
+    (typeof item.state === "string" && item.state ? item.state : null) ||
+    item.rental_item?.state?.name ||
+    agencyState;
   return [city, state].filter(Boolean).join(", ");
 }
 
@@ -153,13 +162,20 @@ const transformData = (data: any[]): Item[] => {
       // Optional
       featured: Boolean(item.featured ?? item.is_promoted),
       agencyLogo:
+        item.agency_details?.image ||
+        item.agency_details?.logo ||
         item.agency?.logo ||
         item.agency?.image ||
         item.agency_logo ||
         "",
       category: categoryName,
       categoryCode,
-      agencyName: item.agency?.name || item.agency_name || "",
+      agencyName:
+        item.agency_details?.brand_name ||
+        item.agency_details?.registered_name ||
+        item.agency?.name ||
+        item.agency_name ||
+        "",
     };
   });
 };
@@ -1513,7 +1529,7 @@ export function MarketplaceView({ onProductSelect }: MarketplaceViewProps) {
                                   <span key={idx}>
                                     {tag}
                                     {idx < arr.length - 1 && (
-                                      <span className="text-zinc-300 mx-2">
+                                      <span className="text-zinc-300 mx-1">
                                         •
                                       </span>
                                     )}

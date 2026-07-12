@@ -24,7 +24,7 @@ import {
   typeIcons,
 } from "../../config/addStudio";
 import { ServiceDisplayItem } from "../../utils/serviceFields";
-import { Dispatch, SetStateAction, useEffect, useMemo, useRef } from "react";
+import { Dispatch, MutableRefObject, SetStateAction, useEffect, useMemo, useRef } from "react";
 import { Check, Layers } from "lucide-react";
 import SectionHeader from "../SectionHeader";
 
@@ -50,6 +50,9 @@ type TypeCardsProps = {
   setServices: Dispatch<SetStateAction<Record<string, ServicePricing>>>;
   data: RentalCategoriesResponse | undefined;
   serviceFields: unknown;
+  /** When provided, owns create/edit type-switch behavior (draft cache). */
+  onStudioTypeChange?: (type: StudioType) => void;
+  pendingTypeRef?: MutableRefObject<StudioType | null>;
 };
 
 export const TypeCards = ({
@@ -68,15 +71,25 @@ export const TypeCards = ({
   setServices,
   serviceFields,
   data,
+  onStudioTypeChange,
+  pendingTypeRef: pendingTypeRefProp,
 }: TypeCardsProps) => {
   const studioCategories = data?.data?.results ?? [];
   const serviceOptions = useMemo(
     () => getServiceOptionsForFields(serviceFields, studioType),
     [serviceFields, studioType],
   );
-  const pendingTypeRef = useRef<StudioType | null>(null);
+  const localPendingTypeRef = useRef<StudioType | null>(null);
+  const pendingTypeRef = pendingTypeRefProp ?? localPendingTypeRef;
 
   const handleTypeChange = (type: StudioType) => {
+    if (type === studioType) return;
+
+    if (onStudioTypeChange) {
+      onStudioTypeChange(type);
+      return;
+    }
+
     pendingTypeRef.current = type;
     setStudioType(type);
     setSubType([]);
