@@ -136,17 +136,14 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
 
   const openChat = useBookingChatStore((s) => s.open);
 
-  // The studio/agency is identified by its auth user id (same id used for the
-  // stripboard availability lookup). Resolve it the same robust way
-  // StudioPortfolio does, checking every place the API may surface it.
+  // The chat backend keys participants by the owning auth User id. The agency's
+  // `id` is a UserAccount id (not a User id) and studios aren't in the talent
+  // database, so the booking flow's talent-DB resolution doesn't apply here.
+  // The rental detail endpoint exposes the owning auth User id as
+  // `agency_details.user_id`; pass that directly and skip resolution.
   const studioChatUserId = String(
-    productDetails?.details?.agency_details?.id ||
-      productDetails?.agency_details?.id ||
-      productDetails?.details?.agency ||
-      productDetails?.agency ||
-      (product as any)?.agency_details?.id ||
-      (product as any)?.agencyId ||
-      (product as any)?.agency ||
+    productDetails?.details?.agency_details?.user_id ||
+      productDetails?.agency_details?.user_id ||
       "",
   );
 
@@ -160,8 +157,7 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
       name: product?.title || "Studio",
       image: (product as any)?.image,
       userType: "studio",
-      // The agency id is already the auth user id, so skip the talent-database
-      // lookup (studios aren't listed in the talent database).
+      // Already the auth User id from the backend - skip the talent-DB lookup.
       preResolved: true,
     });
   };
