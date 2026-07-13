@@ -27,6 +27,9 @@ import {
   type FullSuiteMixType,
 } from "@/lib/rental/fullSuiteBundle";
 
+
+
+
 /** UI tab id → producer rental-listing `category` query param */
 export const UI_CATEGORY_TO_API: Record<string, RentalListingCategory> = {
   Studio: "studio",
@@ -40,6 +43,8 @@ export const UI_CATEGORY_TO_API: Record<string, RentalListingCategory> = {
 /** API category code → UI tab / grouping label */
 export const API_CODE_TO_UI_TYPE: Record<string, string> = {
   studio: "Studio",
+  audio_studio: "Studio",
+  video_studio: "Studio",
   equipment: "Equipment",
   vehicle: "Production Vehicle",
   locations: "Location",
@@ -48,7 +53,8 @@ export const API_CODE_TO_UI_TYPE: Record<string, string> = {
 };
 
 export function resolveListingCategory(item: {
-  category?: { code?: string; name?: string } | string;
+  category?: { code?: string; name?: string; type?: string } | string;
+  type?: string;
 }): {
   categoryCode: string;
   type: string;
@@ -62,9 +68,32 @@ export function resolveListingCategory(item: {
   const categoryName = typeof raw === "string" ? raw : (raw?.name ?? "");
   const nameLower = categoryName.toLowerCase();
 
+  // Equipment listings from the API often arrive with descriptive category
+  // names (e.g. "Cinema Camera", "LED Light") instead of the canonical code "equipment".
+  // We check for known equipment keywords to correctly group these items under "Equipment".
+  const EQUIPMENT_KEYWORDS = [
+    "camera",
+    "lens",
+    "light",
+    "drone",
+    "generator",
+    "audio",
+    "stabilizer",
+    "dslr",
+    "mirrorless",
+  ];
+  const isEquipmentName = EQUIPMENT_KEYWORDS.some((kw) =>
+    nameLower.includes(kw),
+  );
+
+  const rawType = (typeof raw === "object" ? (raw?.type || raw?.code) : undefined) || item.type;
+  const mappedType = rawType ? API_CODE_TO_UI_TYPE[rawType.toLowerCase()] : undefined;
+
   const type =
+    mappedType ||
     API_CODE_TO_UI_TYPE[categoryCode] ||
     (nameLower.includes("studio") ? "Studio" : "") ||
+    (isEquipmentName ? "Equipment" : "") ||
     (nameLower.includes("equipment") ? "Equipment" : "") ||
     (nameLower.includes("vehicle") ? "Production Vehicle" : "") ||
     (nameLower.includes("location") ? "Location" : "") ||
@@ -73,7 +102,23 @@ export function resolveListingCategory(item: {
     categoryName.split(" ").slice(-1)[0] ||
     "Studio";
 
-  const subType = categoryName.split(" ")[0] || "General";
+  // For equipment items, derive the subType from the matched keyword
+  // (e.g. "Cinema Camera" → "Camera") rather than just the first word.
+  let subType: string;
+  if (type === "Equipment" && isEquipmentName) {
+    const matchedKeyword = EQUIPMENT_KEYWORDS.find((kw) =>
+      nameLower.includes(kw),
+    );
+    if (matchedKeyword === "dslr" || matchedKeyword === "mirrorless") {
+      subType = "Camera";
+    } else {
+      subType = matchedKeyword
+        ? matchedKeyword.charAt(0).toUpperCase() + matchedKeyword.slice(1)
+        : categoryName.split(" ")[0] || "General";
+    }
+  } else {
+    subType = categoryName.split(" ")[0] || "General";
+  }
 
   return {
     categoryCode,
@@ -258,10 +303,11 @@ export const calculateCommercials = (
   isPost: boolean,
   isVFX: boolean,
   outputFormats: string[],
-  addOnlineConform: boolean,
+  addOnlineConform: string[] | boolean,
   applyTDS: boolean,
   discountAmount: number,
   productDetails?: any,
+  operatorShift?: string | string[],
 ) => {
   let baseCost = 0;
   let labCost = 0;
@@ -425,17 +471,61 @@ export const calculateCommercials = (
 
     // 3. Additional Cost (Add-ons)
     let additionalCost = 0;
-    if (addOnlineConform) {
+    if (Array.isArray(addOnlineConform)) {
+      const movieRate = assetsDetails?.equipment_pricing?.find((p: any) => p.rate_type === "Movie Package" || p.rate_type?.code === "movie_pkg");
+      const movieDays = movieRate ? Number(movieRate.duration) : 30;
+      const daysCount = billingMode === "movie_pkg" ? movieDays : quantity;
+
+      const addOns = assetsDetails?.add_on || [];
+      addOns.forEach((addon: any) => {
+        if (addOnlineConform.includes(addon.id)) {
+          const price = parseFloat(addon.price || "0");
+          const isPerDay = addon.per_day === true;
+          additionalCost += isPerDay ? price * daysCount : price;
+        }
+      });
+    } else if (addOnlineConform === true) {
       additionalCost += 20000;
     }
 
-    const totalBeforeDiscount = baseCost + labCost + additionalCost;
-    const platformFee = Math.ceil(totalBeforeDiscount * 0.03); // 3% Platform Fee
+    let operatorCost = 0;
+    const isEquipment = !!assetsDetails?.equipment_pricing?.length;
+    if (isEquipment) {
+      const isOperatorIncluded = assetsDetails?.is_operator_charge_included !== false;
+      if (!isOperatorIncluded) {
+        const numOperators = assetsDetails?.num_of_operator ?? 0;
+        const operatorRate = parseFloat(assetsDetails?.rate_per_shift || assetsDetails?.rate_per_hour || "0");
+        const selectedShifts = Array.isArray(operatorShift)
+          ? operatorShift
+          : (operatorShift ? [operatorShift] : []);
+        const shiftsCount = selectedShifts.length;
+        const movieRate = assetsDetails?.equipment_pricing?.find((p: any) => {
+          const name = typeof p.rate_type === "object" ? p.rate_type?.name : p.rate_type;
+          const code = typeof p.rate_type === "object" ? p.rate_type?.code : undefined;
+          return code === "movie_package" || code === "movie_pkg" || name === "Movie Package";
+        });
+        const movieDays = movieRate ? Number(movieRate.duration) : 30;
+        const callSheets = billingMode === "movie_pkg" ? movieDays : quantity;
+        operatorCost = callSheets * numOperators * operatorRate * shiftsCount;
+      }
+    }
+
+    const totalBeforeDiscount = baseCost + labCost + additionalCost + operatorCost;
+    const platformFee = (productDetails?.platform_fee !== undefined && productDetails?.platform_fee !== null)
+      ? Number(productDetails.platform_fee)
+      : (assetsDetails?.platform_fee !== undefined && assetsDetails?.platform_fee !== null)
+        ? Number(assetsDetails.platform_fee)
+        : Math.ceil(totalBeforeDiscount * 0.03); // 3% Platform Fee
     const subTotal = Math.max(
       0,
       totalBeforeDiscount + platformFee - discountAmount,
     );
-    const gst = subTotal * 0.18;
+    const gstPercent =
+      (productDetails?.tax !== undefined && productDetails?.tax !== null ? Number(productDetails.tax) : undefined) ??
+      (productDetails?.details?.assets_details?.rental_item?.main_category?.campaign_tax !== undefined && productDetails?.details?.assets_details?.rental_item?.main_category?.campaign_tax !== null ? Number(productDetails.details.assets_details.rental_item.main_category.campaign_tax) : undefined) ??
+      (details?.campaign_tax !== undefined && details?.campaign_tax !== null ? Number(details.campaign_tax) : undefined) ??
+      18;
+    const gst = subTotal * (gstPercent / 100);
     const grossTotal = subTotal + gst;
     const tds = applyTDS ? subTotal * 0.1 : 0;
     const netPayable = grossTotal - tds;
@@ -445,9 +535,11 @@ export const calculateCommercials = (
       baseCost,
       labCost,
       additionalCost,
+      operatorCost,
       platformFee,
       subTotal,
       gst,
+      gstPercent,
       grossTotal,
       tds,
       netPayable,
@@ -469,7 +561,12 @@ export const calculateCommercials = (
   if (!pricing) {
     const platformFee = 0;
     const subTotal = Math.max(0, platformFee - discountAmount);
-    const gst = subTotal * 0.18;
+    const gstPercent =
+      (productDetails?.tax !== undefined && productDetails?.tax !== null ? Number(productDetails.tax) : undefined) ??
+      (productDetails?.details?.assets_details?.rental_item?.main_category?.campaign_tax !== undefined && productDetails?.details?.assets_details?.rental_item?.main_category?.campaign_tax !== null ? Number(productDetails.details.assets_details.rental_item.main_category.campaign_tax) : undefined) ??
+      (details?.campaign_tax !== undefined && details?.campaign_tax !== null ? Number(details.campaign_tax) : undefined) ??
+      18;
+    const gst = subTotal * (gstPercent / 100);
     const grossTotal = subTotal + gst;
     const tds = applyTDS ? subTotal * 0.1 : 0;
 
@@ -477,9 +574,11 @@ export const calculateCommercials = (
       baseCost: 0,
       labCost: 0,
       additionalCost: 0,
+      operatorCost: 0,
       platformFee,
       subTotal,
       gst,
+      gstPercent,
       grossTotal,
       tds,
       netPayable: grossTotal - tds,
@@ -609,17 +708,39 @@ export const calculateCommercials = (
 
   // Additional Services (e.g. Online Conform)
   let additionalCost = 0;
-  if (addOnlineConform) {
+  if (Array.isArray(addOnlineConform)) {
+    const movieRate = assetsDetails?.equipment_pricing?.find((p: any) => p.rate_type === "Movie Package" || p.rate_type?.code === "movie_pkg");
+    const movieDays = movieRate ? Number(movieRate.duration) : 30;
+    const daysCount = billingMode === "movie_pkg" ? movieDays : quantity;
+
+    const addOns = assetsDetails?.add_on || [];
+    addOns.forEach((addon: any) => {
+      if (addOnlineConform.includes(addon.id)) {
+        const price = parseFloat(addon.price || "0");
+        const isPerDay = addon.per_day === true;
+        additionalCost += isPerDay ? price * daysCount : price;
+      }
+    });
+  } else if (addOnlineConform === true) {
     additionalCost += 20000;
   }
 
   const totalBeforeDiscount = baseCost + labCost + additionalCost;
-  const platformFee = Math.ceil(totalBeforeDiscount * 0.03); // 3% Platform Fee
+  const platformFee = (productDetails?.platform_fee !== undefined && productDetails?.platform_fee !== null)
+    ? Number(productDetails.platform_fee)
+    : (assetsDetails?.platform_fee !== undefined && assetsDetails?.platform_fee !== null)
+      ? Number(assetsDetails.platform_fee)
+      : Math.ceil(totalBeforeDiscount * 0.03); // 3% Platform Fee
   const subTotal = Math.max(
     0,
     totalBeforeDiscount + platformFee - discountAmount,
   );
-  const gst = subTotal * 0.18;
+  const gstPercent =
+    (productDetails?.tax !== undefined && productDetails?.tax !== null ? Number(productDetails.tax) : undefined) ??
+    (productDetails?.details?.assets_details?.rental_item?.main_category?.campaign_tax !== undefined && productDetails?.details?.assets_details?.rental_item?.main_category?.campaign_tax !== null ? Number(productDetails.details.assets_details.rental_item.main_category.campaign_tax) : undefined) ??
+    (details?.campaign_tax !== undefined && details?.campaign_tax !== null ? Number(details.campaign_tax) : undefined) ??
+    18;
+  const gst = subTotal * (gstPercent / 100);
   const grossTotal = subTotal + gst;
   const tds = applyTDS ? subTotal * 0.1 : 0;
   const netPayable = grossTotal - tds;
@@ -629,9 +750,11 @@ export const calculateCommercials = (
     baseCost,
     labCost,
     additionalCost,
+    operatorCost: 0,
     platformFee,
     subTotal,
     gst,
+    gstPercent,
     grossTotal,
     tds,
     netPayable,

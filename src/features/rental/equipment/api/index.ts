@@ -1,0 +1,102 @@
+import axios from "axios";
+import apiClient from "@/lib/api-client";
+import type { EquipmentListResponse } from "../types";
+
+export interface CategoryConfigAddon {
+  name: string;
+  description: string;
+  price: string;
+  per_day: boolean;
+}
+
+export interface CategoryConfigPolicy {
+  title: string;
+  description: string;
+}
+
+export interface SaveCategoryConfigPayload {
+  categoryId: string;
+  campaign_tax: string;
+  addons: CategoryConfigAddon[];
+  policies: CategoryConfigPolicy[];
+}
+
+export const saveCategoryConfig = async (payload: SaveCategoryConfigPayload) => {
+  const formData = new FormData();
+  formData.append("category", payload.categoryId);
+  if (payload.campaign_tax) {
+    formData.append("campaign_tax", payload.campaign_tax);
+  }
+  payload.addons.forEach((addon, i) => {
+    formData.append(`addon[${i}][name]`, addon.name);
+    formData.append(`addon[${i}][description]`, addon.description);
+    formData.append(`addon[${i}][price]`, addon.price);
+    formData.append(`addon[${i}][per_day]`, String(addon.per_day));
+  });
+  payload.policies.forEach((policy, i) => {
+    formData.append(`policy[${i}][title]`, policy.title);
+    formData.append(`policy[${i}][description]`, policy.description);
+  });
+
+  return apiClient.post("/rental/common-config/", formData);
+};
+
+export const createEquipment = async (body: FormData) => {
+  return apiClient.post("/rental/equipment-details/", body);
+};
+
+export const getEquipmentList = async (
+  params: { page?: number } = {},
+): Promise<EquipmentListResponse> => {
+  const { page = 1 } = params;
+  return apiClient.get("/rental/equipment-details/", {
+    params: { page },
+  });
+};
+
+export const deleteEquipment = async (id: string) => {
+  return apiClient.delete(`/rental/equipment-details/${id}/`);
+};
+
+export const updateEquipment = async (body: FormData, id: string) => {
+  try {
+    return await apiClient.patch(`/rental/equipment-details/${id}/basic-details/`, body);
+  } catch (err) {
+    if (axios.isAxiosError(err) && err.response?.status === 404) {
+      return await apiClient.patch(`/rental/equipment-details/${id}/`, body);
+    }
+    throw err;
+  }
+};
+
+export const getEquipmentDetails = async (id: string) => {
+  return apiClient.get(`/rental/equipment-details/${id}/fetch/basic-details/`);
+};
+
+export const deleteIncludedItem = async (equipmentId: string, itemId: string) => {
+  return apiClient.delete(`/rental/equipment-details/${equipmentId}/rental-item/${itemId}/`);
+};
+
+export const deleteKitItem = async (equipmentId: string, itemId: string) => {
+  return apiClient.delete(`/rental/equipment-details/${equipmentId}/kit-item/${itemId}/`);
+};
+
+export const deleteKitGroup = async (equipmentId: string, groupId: string) => {
+  return apiClient.delete(`/rental/equipment-details/${equipmentId}/kit-group/${groupId}/`);
+};
+
+export const getCategoryConfigs = async () => {
+  return apiClient.get("/rental/common-config/");
+};
+
+export const deleteCategoryAddon = async (configId: string, addonId: string) => {
+  return apiClient.delete(`/rental/common-config/${configId}/remove-addon/`, {
+    data: { id: addonId },
+  });
+};
+
+export const deleteCategoryPolicy = async (configId: string, policyId: string) => {
+  return apiClient.delete(`/rental/common-config/${configId}/remove-policy/`, {
+    data: { id: policyId },
+  });
+};

@@ -171,6 +171,79 @@ export function resolveServiceRateCode(serviceRate: any): string | undefined {
   return undefined;
 }
 
+function inferServiceKeyFromDeliverables(deliverables: any[]): string | undefined {
+  if (!deliverables || deliverables.length === 0) return undefined;
+
+  const counts: Record<string, number> = {
+    voice_dialogue: 0,
+    sound_design: 0,
+    mix_mastering: 0,
+    full_suite: 0,
+    editing: 0,
+    di_colourist: 0,
+  };
+
+  const codeMap: Record<string, string> = {
+    raw_mono_wav: "voice_dialogue",
+    combined_mix: "voice_dialogue",
+    sync_session: "voice_dialogue",
+    foley_stems: "sound_design",
+    sfx_stems: "sound_design",
+    combined_sfx_mix: "sound_design",
+    sync_sfx_session: "sound_design",
+    stereo_master: "mix_mastering",
+    surround_51: "mix_mastering",
+    surround_71: "mix_mastering",
+    atmos: "mix_mastering",
+    digital: "mix_mastering",
+    dts: "mix_mastering",
+    dcp_master: "full_suite",
+    ott_master: "full_suite",
+    prores_master: "full_suite",
+    stems_delivery: "full_suite",
+    ref_copy: "full_suite",
+  };
+
+  for (const deliv of deliverables) {
+    const code = (deliv.code || deliv.id || "").toLowerCase();
+    const name = (deliv.name || "").toLowerCase();
+
+    if (codeMap[code]) {
+      counts[codeMap[code]] += 2;
+    } else {
+      if (/raw mono|combined mix|sync session|dialogue|dubbing|voice/.test(name) || /raw_mono|combined_mix|sync_session|dialogue|dubbing|voice/.test(code)) {
+        counts.voice_dialogue += 1;
+      }
+      if (/foley|sfx|sound design|sound_design/.test(name) || /foley|sfx|sound_design/.test(code)) {
+        counts.sound_design += 1;
+      }
+      if (/stereo master|surround|5\.1|7\.1|atmos|digital master|dts|mix_mastering|mixing/.test(name) || /stereo_master|surround|5\.1|7\.1|atmos|digital_master|dts|mix_mastering|mixing/.test(code)) {
+        counts.mix_mastering += 1;
+      }
+      if (/dcp|ott|prores|stems delivery|reference copy|full suite|full_suite/.test(name) || /dcp|ott|prores|stems_delivery|ref_copy|full_suite/.test(code)) {
+        counts.full_suite += 1;
+      }
+      if (/edit|offline|cut|sequence/.test(name) || /edit|offline|cut|sequence/.test(code)) {
+        counts.editing += 1;
+      }
+      if (/colour|color|grade|grading|di|luts/.test(name) || /colour|color|grade|grading|di|luts/.test(code)) {
+        counts.di_colourist += 1;
+      }
+    }
+  }
+
+  let bestKey: string | undefined = undefined;
+  let maxCount = 0;
+  for (const [key, val] of Object.entries(counts)) {
+    if (val > maxCount) {
+      maxCount = val;
+      bestKey = key;
+    }
+  }
+
+  return bestKey;
+}
+
 /** Guess orphan package-only rows (service: null) for audio/video studios. */
 export function inferOrphanServiceFormKey(
   serviceRate: any,
@@ -181,6 +254,11 @@ export function inferOrphanServiceFormKey(
   }
 
   if (isPackageOnlyServiceRate(serviceRate)) {
+    const inferredFromDeliv = inferServiceKeyFromDeliverables(serviceRate.service_deliverable);
+    if (inferredFromDeliv) {
+      return inferredFromDeliv;
+    }
+
     if (categoryCode === "video_studio") {
       const deliverableCount = serviceRate?.service_deliverable?.length || 0;
       if (deliverableCount >= 2) return "full_suite_video";
@@ -498,6 +576,62 @@ export function resolveDisplayServiceRates(
 
 /** Enrich orphans, dedupe, and return service_rates in studio tab order. */
 export function getStudioDisplayServiceRates(assetsDetails: any): any[] {
+  if (assetsDetails?.equipment_pricing?.length) {
+    const discounts = (assetsDetails.duration_discount || []).map((d: any) => ({
+      id: d.id,
+      discount_percent: Number(d.discount_percent ?? d.percentOff ?? 0),
+      value: Number(d.value ?? d.days ?? 0),
+    }));
+
+    const rates = assetsDetails.equipment_pricing.map((p: any) => {
+      const rateTypeName = typeof p.rate_type === "object" ? p.rate_type?.name : p.rate_type;
+      const rateTypeCode = typeof p.rate_type === "object" ? p.rate_type?.code : undefined;
+
+      const code =
+        rateTypeCode === "daily_rental" || rateTypeCode === "daily_rate" || rateTypeName === "Daily Rental"
+          ? "daily_rental"
+          : rateTypeCode === "movie_package" || rateTypeCode === "movie_pkg" || rateTypeName === "Movie Package"
+          ? "movie_pkg"
+          : rateTypeCode === "replacement_value" || rateTypeName === "Replacement Value"
+          ? "replacement_value"
+          : String(rateTypeCode || rateTypeName || "").toLowerCase().replace(/\s+/g, "_");
+
+      const isFixed = code === "movie_pkg" || code === "replacement_value";
+
+      return {
+        id: p.id,
+        price: p.price,
+        duration: p.duration,
+        rate_type_discount: code === "daily_rental" ? discounts : [],
+        rate_type: {
+          code,
+          name: rateTypeName || "",
+          unit: code === "daily_rental" ? "day" : isFixed ? "fixed" : "day",
+          is_fixed: isFixed,
+        },
+      };
+    });
+
+    const movieRate = assetsDetails.equipment_pricing.find((p: any) => {
+      const name = typeof p.rate_type === "object" ? p.rate_type?.name : p.rate_type;
+      const code = typeof p.rate_type === "object" ? p.rate_type?.code : undefined;
+      return code === "movie_package" || code === "movie_pkg" || name === "Movie Package";
+    });
+
+    return [
+      {
+        id: "equipment_rental_service",
+        service: {
+          code: "equipment_rental",
+          name: "Equipment Rental",
+        },
+        rates: rates.filter((r: any) => r.rate_type.code !== "movie_pkg"),
+        full_movie_price: movieRate ? movieRate.price : "0",
+        discount: discounts,
+      },
+    ];
+  }
+
   if (!assetsDetails?.service_rates?.length) return [];
 
   const enriched = resolveDisplayServiceRates(

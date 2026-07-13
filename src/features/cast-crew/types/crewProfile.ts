@@ -2,18 +2,31 @@
 
 import type { BaseProfileFormData } from "./baseProfile";
 
+// Each software / equipment selection now carries a per-item proficiency
+// level (the BE persists these as JSON `[{ id, expertise_level }]`).
+export interface ProficiencyItem {
+  id: string;
+  expertise_level: string;
+}
+
 export interface CrewProfileFormData extends BaseProfileFormData {
   // Technical / Software Skills (IDs from /audition-projects/software-requirements/)
-  software_experience: string[];
+  software_experience: ProficiencyItem[];
   // Free-text software the talent typed that isn't in the master list.
   other_software: string;
   user_type: string;
   image: string;
 
   // Equipment Owned / Operated (IDs from /audition-projects/equipment-list/)
-  equipments: string[];
+  equipments: ProficiencyItem[];
   // Free-text equipment the talent typed that isn't in the master list.
   other_equipments: string;
+
+  // Leveled skill lists for the "Special Technical Skills & Talents" card.
+  // Each item is { name, experience } where experience holds the level.
+  // (Key Skills & Competencies stays on experience.acting_level.)
+  certifications: Array<{ name: string; experience: string }>;
+  other_technical_skills: Array<{ name: string; experience: string }>;
 
   // Certifications & Licenses
   certification: {
@@ -70,6 +83,10 @@ export function initializeEmptyCrewFormData(): CrewProfileFormData {
     // Equipment Owned / Operated (IDs)
     equipments: [],
     other_equipments: "",
+
+    // Leveled skill lists (Special Technical Skills & Talents card)
+    certifications: [],
+    other_technical_skills: [],
 
     // Certifications & Licenses
     certification: {

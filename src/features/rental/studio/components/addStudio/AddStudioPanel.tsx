@@ -1,7 +1,7 @@
 "use client";
 
 import toast from "react-hot-toast";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   DynSection,
   GalleryPhoto,
@@ -36,6 +36,13 @@ import {
   parseLayoutFieldData,
   stampServiceIds,
 } from "../../utils/addStudio";
+import {
+  clearStudioTypeDrafts,
+  cloneStudioTypeDraft,
+  createStudioTypeDraft,
+  studioTypeEquipmentKey,
+  type StudioTypeDraftMap,
+} from "../../utils/studioTypeDraft";
 import {
   pickBestServiceRates,
   resolveServiceRateCode,
@@ -82,6 +89,8 @@ export const AddStudioPanel = ({
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const prevSubTypeRef = useRef<string>("");
+  const typeDraftsRef = useRef<StudioTypeDraftMap>({});
+  const pendingTypeRef = useRef<StudioType | null>(null);
   const [subType, setSubType] = useState<string[]>([]);
   const [policies, setPolicies] = useState<PolicyItem[]>([]);
   const [features, setFeatures] = useState<string[]>([]);
@@ -113,6 +122,8 @@ export const AddStudioPanel = ({
   useEffect(() => {
     if (!open) {
       hasInitializedRef.current = null;
+      clearStudioTypeDrafts(typeDraftsRef.current);
+      pendingTypeRef.current = null;
       return;
     }
 
@@ -407,6 +418,8 @@ export const AddStudioPanel = ({
       setServices(stampServiceIds(initialServices, serviceFields, studioType));
       prevSubTypeRef.current = `${studioType}::${[...mappedSubTypes].sort().join(",")}`;
     } else {
+      clearStudioTypeDrafts(typeDraftsRef.current);
+      pendingTypeRef.current = null;
       setForm({
         name: "",
         location: "",
@@ -491,6 +504,88 @@ export const AddStudioPanel = ({
     }
   }, [studioType, subType, editingStudio]);
 
+  const applyBlankTypeState = useCallback(
+    (type: StudioType) => {
+      pendingTypeRef.current = type;
+      setSubType([]);
+      setSelectedIntegrations([]);
+      setLayoutItems(defaultLayouts[type] ?? []);
+      setWorkstationItems(defaultWorkstations[type] ?? []);
+      setServices({});
+      setExpandedService(null);
+      setEquipmentSections([]);
+      setEditingSectionHeader(null);
+      setEditingFieldMap({});
+      setNewFieldSectionId(null);
+      prevSubTypeRef.current = studioTypeEquipmentKey(type, []);
+    },
+    [],
+  );
+
+  const handleStudioTypeChange = useCallback(
+    (nextType: StudioType) => {
+      if (nextType === studioType) return;
+
+      // Edit mode: keep existing hard-reset behavior (no draft cache).
+      if (editingStudio) {
+        setStudioType(nextType);
+        applyBlankTypeState(nextType);
+        return;
+      }
+
+      // Create mode: snapshot current type-specific fields, then restore or blank.
+      typeDraftsRef.current[studioType] = createStudioTypeDraft({
+        subType,
+        selectedIntegrations,
+        services,
+        equipmentSections,
+        expandedService,
+        editingSectionHeader,
+        editingFieldMap,
+        newFieldSectionId,
+      });
+
+      const existingDraft = typeDraftsRef.current[nextType];
+      setStudioType(nextType);
+      setLayoutItems(defaultLayouts[nextType] ?? []);
+      setWorkstationItems(defaultWorkstations[nextType] ?? []);
+
+      if (existingDraft) {
+        const draft = cloneStudioTypeDraft(existingDraft);
+        pendingTypeRef.current = null;
+        setSubType(draft.subType);
+        setSelectedIntegrations(draft.selectedIntegrations);
+        setServices(draft.services);
+        setEquipmentSections(draft.equipmentSections);
+        setExpandedService(draft.expandedService);
+        setEditingSectionHeader(draft.editingSectionHeader);
+        setEditingFieldMap(draft.editingFieldMap);
+        setNewFieldSectionId(draft.newFieldSectionId);
+        prevSubTypeRef.current = studioTypeEquipmentKey(
+          nextType,
+          draft.subType,
+        );
+        return;
+      }
+
+      applyBlankTypeState(nextType);
+    },
+    [
+      applyBlankTypeState,
+      editingFieldMap,
+      editingSectionHeader,
+      editingStudio,
+      equipmentSections,
+      expandedService,
+      newFieldSectionId,
+      selectedIntegrations,
+      services,
+      setStudioType,
+      studioType,
+      subType,
+    ],
+  );
+
   const handleSave = () => {
     if (form?.mapLink) {
       const trimmed = form.mapLink.trim();
@@ -531,6 +626,8 @@ export const AddStudioPanel = ({
       gst: gstSlab,
       serviceFields,
     });
+    clearStudioTypeDrafts(typeDraftsRef.current);
+    pendingTypeRef.current = null;
   };
 
   if (!open) return null;
@@ -690,6 +787,8 @@ export const AddStudioPanel = ({
               setServices={setServices}
               data={data}
               serviceFields={serviceFields}
+              onStudioTypeChange={handleStudioTypeChange}
+              pendingTypeRef={pendingTypeRef}
             />
             <TabBar
               setActiveSection={setActiveSection}
@@ -748,6 +847,7 @@ export const AddStudioPanel = ({
                   setServices={setServices}
                   serviceFields={serviceFields}
                   subType={subType}
+                  setSubType={setSubType}
                 />
               )}
               {currentTab === "gst" && (
@@ -777,6 +877,7 @@ export const AddStudioPanel = ({
               location={form?.location}
               services={services}
               serviceFields={serviceFields}
+              gstSlab={gstSlab}
             />
           )}
         </div>

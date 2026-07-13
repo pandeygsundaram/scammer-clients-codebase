@@ -3,7 +3,6 @@ import {
   CheckCircle,
   CheckCircle2,
   Copy,
-  ExternalLink,
   Mail,
   Phone,
   Plus,
@@ -16,8 +15,6 @@ import {
   UserCog,
   Wallet,
   List,
-  RefreshCw,
-  Ban,
 } from "lucide-react";
 import React, { useState } from "react";
 import { Badge } from "@/components/ui/badge";
@@ -33,19 +30,39 @@ import { cn } from "@/lib/utils";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useBudgetStore } from "@/store/useBudgetStore";
 
-// Negotiable / Fixed pill shown under each rate-card title (matches the
-// design ref). Driven by the rate's negotiable flag from the cast settings.
-function RatePill({ negotiable }: { negotiable?: boolean }) {
-  return negotiable ? (
-    <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#007FFF] bg-blue-50 border border-blue-100 rounded-lg px-2.5 py-1">
-      <RefreshCw className="w-3.5 h-3.5" />
-      Negotiable
-    </span>
-  ) : (
-    <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-zinc-500 bg-zinc-100 border border-zinc-200 rounded-lg px-2.5 py-1">
-      <Ban className="w-3.5 h-3.5" />
-      Fixed
-    </span>
+// Negotiable / Fixed shown as plain bold-italic text just above the
+// Convenience box. Driven by the rate's negotiable flag from the cast
+// settings (replaces the old pill that sat under the card title).
+function RateTypeText({ negotiable }: { negotiable?: boolean }) {
+  return (
+    <div className="text-[13px] font-bold italic text-zinc-700 mb-2">
+      {negotiable ? "Negotiable" : "Fixed"}
+    </div>
+  );
+}
+
+// Inline Google "G" mark for the GPay UPI-number chip - there's no brand
+// asset in the project and external CDN icons are blocked by CSP.
+function GoogleGIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 48 48" className={className} aria-hidden="true">
+      <path
+        fill="#EA4335"
+        d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"
+      />
+      <path
+        fill="#4285F4"
+        d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.28-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"
+      />
+      <path
+        fill="#34A853"
+        d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"
+      />
+    </svg>
   );
 }
 
@@ -102,7 +119,7 @@ export default function Business({
   // Budget lists come from the shared store (same data the sidebar /
   // dashboard cards / TalentProfile picker use). Previously this used the
   // legacy `useBudgetDetails` hook which hit `/api/budget/` and returned a
-  // different shape — that surfaced as "dummy" / stale data in the popover.
+  // different shape - that surfaced as "dummy" / stale data in the popover.
   const { lists: budgetLists, addCastCrewToBudget } = useBudgetStore();
   // Per-card pending state: only the popover whose action is in-flight
   // shows "Adding...". Mirrors the existing pattern for `isAddingToCart`.
@@ -236,8 +253,16 @@ export default function Business({
   // Talents with `user: null` exist in the talent database but have no
   // linked User account, so the marketing-budget POST has no valid UUID
   // to send for `cast_crew.user`. Disable the Add-to-Budget actions for
-  // these records — backend would reject anyway.
+  // these records - backend would reject anyway.
   const hasLinkedUser = !!userData?.user?.id;
+
+  // UPI numbers shown in the Digital Payment column. GPay comes from
+  // `gpay_number`; PhonePe has no dedicated BE column yet, so we fall back
+  // to `paytm_number` (the only other gateway number today).
+  const gpayNumber = userData?.billing_details?.gpay_number;
+  const phonepeNumber =
+    userData?.billing_details?.phonepe_number ??
+    userData?.billing_details?.paytm_number;
 
   const handleAddToBudgetDirect = async (
     type: "daily" | "monthly" | "project",
@@ -258,13 +283,13 @@ export default function Business({
     const userId = userData?.user?.id;
     if (!userId) {
       toast.error(
-        "This talent isn't linked to a registered user yet — can't add to a budget list",
+        "This talent isn't linked to a registered user yet - can't add to a budget list",
       );
       return;
     }
 
-    // Duration defaults match the card type — daily=1, monthly=~30,
-    // project=~45 — unless the rate explicitly carries a `duration_days`
+    // Duration defaults match the card type - daily=1, monthly=~30,
+    // project=~45 - unless the rate explicitly carries a `duration_days`
     // value, in which case we honour it (same logic the legacy mutation
     // had inline; preserved here so behaviour doesn't drift).
     const duration =
@@ -306,7 +331,7 @@ export default function Business({
                   Work Preferences & Rates
               </h3>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-4">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-2 mt-4">
                   {/* Daily Hire */}
                   <div className="bg-white border border-zinc-300 rounded-[20px] p-6 px-4 shadow-sm hover:shadow-md transition-all duration-300">
                       <div className="flex items-center justify-between gap-2 mb-3">
@@ -318,13 +343,6 @@ export default function Business({
                           </div>
                           <Clock className="w-5 h-5 text-zinc-400 shrink-0" />
                       </div>
-
-                      <div className="mb-2">
-                          <RatePill
-                              negotiable={normalizedRates?.daily?.negotiable}
-                          />
-                      </div>
-                      <div className="border-b border-zinc-100 mb-4" />
 
                       <div className="mb-6">
                           <div className="flex items-baseline gap-1">
@@ -341,6 +359,10 @@ export default function Business({
                               Per Day
                           </div>
                       </div>
+
+                      <RateTypeText
+                          negotiable={normalizedRates?.daily?.negotiable}
+                      />
 
                       <ConvenienceBox
                           included={
@@ -386,7 +408,7 @@ export default function Business({
                           >
                               <PopoverTrigger asChild>
                                   {/* Disabled when this talent doesn't have a `per_day`
-                      billing rate — otherwise the click would silently
+                      billing rate - otherwise the click would silently
                       bail in the handler since there's no rateId to send. */}
                                   <Button
                                       disabled={
@@ -463,13 +485,6 @@ export default function Business({
                           <Calendar className="w-5 h-5 text-zinc-400 shrink-0" />
                       </div>
 
-                      <div className="mb-2">
-                          <RatePill
-                              negotiable={normalizedRates?.monthly?.negotiable}
-                          />
-                      </div>
-                      <div className="border-b border-zinc-100 mb-4" />
-
                       <div className="mb-6">
                           <div className="flex items-baseline gap-1">
                               <span className="text-xl font-bold text-zinc-400">
@@ -494,6 +509,10 @@ export default function Business({
                               /day)
                           </div>
                       </div>
+
+                      <RateTypeText
+                          negotiable={normalizedRates?.monthly?.negotiable}
+                      />
 
                       <ConvenienceBox
                           included={
@@ -614,13 +633,6 @@ export default function Business({
                           <Briefcase className="w-5 h-5 text-zinc-400 shrink-0" />
                       </div>
 
-                      <div className="mb-2">
-                          <RatePill
-                              negotiable={normalizedRates?.project?.negotiable}
-                          />
-                      </div>
-                      <div className="border-b border-zinc-100 mb-4" />
-
                       <div className="mb-6">
                           <div className="flex items-baseline gap-1">
                               <span className="text-xl font-bold text-zinc-400">
@@ -645,6 +657,10 @@ export default function Business({
                               /day)
                           </div>
                       </div>
+
+                      <RateTypeText
+                          negotiable={normalizedRates?.project?.negotiable}
+                      />
 
                       <ConvenienceBox
                           included={
@@ -856,18 +872,18 @@ export default function Business({
                   <CardContent className="p-0">
                       <div className="grid md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-zinc-100">
                           {/* Bank Info */}
-                          <div className="p-6 space-y-6">
-                              <h4 className="text-[14px] font-bold uppercase text-zinc-400 tracking-wider">
+                          <div className="p-5 space-y-4">
+                              <h4 className="text-[13px] font-bold uppercase text-zinc-400 tracking-wider">
                                   Bank Account Details
                               </h4>
 
-                              <div className="space-y-4">
+                              <div className="space-y-2.5">
                                   <div className="flex justify-between items-center">
                                       <span className="text-[14px] font-medium text-zinc-500">
                                           Account Name
                                       </span>
                                       <span className="text-[14px] font-bold text-zinc-900">
-                                          {userData?.user?.full_name || "—"}
+                                          {userData?.user?.full_name || "-"}
                                       </span>
                                   </div>
 
@@ -877,7 +893,7 @@ export default function Business({
                                       </span>
                                       <span className="text-[14px] font-bold text-zinc-900">
                                           {userData?.billing_details
-                                              ?.bank_name || "—"}
+                                              ?.bank_name || "-"}
                                       </span>
                                   </div>
 
@@ -897,7 +913,7 @@ export default function Business({
                                                         /(\d{4})(?=\d)/g,
                                                         "$1 ",
                                                     )
-                                              : "—"}
+                                              : "-"}
                                       </span>
                                   </div>
 
@@ -907,12 +923,12 @@ export default function Business({
                                       </span>
                                       <span className="text-[14px] font-bold text-zinc-900">
                                           {userData?.billing_details
-                                              ?.ifsc_code || "—"}
+                                              ?.ifsc_code || "-"}
                                       </span>
                                   </div>
                               </div>
 
-                              <div className="pt-6 mt-2 border-t border-zinc-100 border-dashed">
+                              <div className="pt-4 border-t border-zinc-100 border-dashed">
                                   <div className="flex items-center justify-between">
                                       <span className="text-[14px] font-medium text-zinc-500">
                                           GST Billing
@@ -938,9 +954,9 @@ export default function Business({
                           </div>
 
                           {/* Digital Payment */}
-                          <div className="p-6 flex flex-col justify-between">
-                              <div className="space-y-6">
-                                  <h4 className="text-[14px] font-bold uppercase text-zinc-400 tracking-wider">
+                          <div className="p-5 flex flex-col justify-between">
+                              <div className="space-y-4">
+                                  <h4 className="text-[13px] font-bold uppercase text-zinc-400 tracking-wider">
                                       Digital Payment
                                   </h4>
 
@@ -980,55 +996,32 @@ export default function Business({
                                       </div>
                                   </div>
 
-                                  {/* Payment Gateways */}
+                                  {/* UPI Number - GPay (Google) and PhonePe
+                                      numbers as brand chips, matching the ref. */}
                                   <div>
                                       <span className="text-[13px] text-zinc-500 block mb-2 font-bold uppercase tracking-tight">
-                                          Payment Gateway
+                                          UPI Number
                                       </span>
 
-                                      <div className="flex gap-2">
-                                          {userData?.billing_details?.gateways?.includes(
-                                              "razorpay",
-                                          ) && (
-                                              <button
-                                                  onClick={() =>
-                                                      window.open(
-                                                          "/payment-gateway-settings",
-                                                          "_blank",
-                                                      )
-                                                  }
-                                                  className="hover:opacity-80 transition-opacity"
-                                              >
-                                                  <Badge
-                                                      variant="secondary"
-                                                      className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-zinc-100 text-zinc-900 font-bold border-none"
-                                                  >
-                                                      Razorpay
-                                                      <ExternalLink className="w-3.5 h-3.5" />
-                                                  </Badge>
-                                              </button>
+                                      <div className="flex flex-wrap gap-2">
+                                          {gpayNumber && (
+                                              <span className="inline-flex items-center gap-2 bg-zinc-50 border border-zinc-200 rounded-lg px-3 py-1.5 text-[13px] font-semibold text-zinc-900">
+                                                  <GoogleGIcon className="w-4 h-4 shrink-0" />
+                                                  {gpayNumber}
+                                              </span>
                                           )}
-
-                                          {userData?.billing_details?.gateways?.includes(
-                                              "stripe",
-                                          ) && (
-                                              <button
-                                                  onClick={() =>
-                                                      window.open(
-                                                          "/payment-gateway-settings",
-                                                          "_blank",
-                                                      )
-                                                  }
-                                                  className="hover:opacity-80 transition-opacity"
-                                              >
-                                                  <Badge
-                                                      variant="secondary"
-                                                      className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-zinc-100 text-zinc-900 font-bold border-none"
-                                                  >
-                                                      Stripe
-                                                      <ExternalLink className="w-3.5 h-3.5" />
-                                                  </Badge>
-                                              </button>
+                                          {phonepeNumber && (
+                                              <span className="inline-flex items-center gap-2 bg-zinc-50 border border-zinc-200 rounded-lg px-3 py-1.5 text-[13px] font-semibold text-zinc-900">
+                                                  <span className="inline-flex items-center justify-center w-4 h-4 shrink-0 rounded-[3px] bg-[#5f259f] text-white text-[7px] font-bold leading-none">
+                                                      Pe
+                                                  </span>
+                                                  {phonepeNumber}
+                                              </span>
+                                          )}
+                                          {!gpayNumber && !phonepeNumber && (
+                                              <span className="text-[13px] text-zinc-400">
+                                                  Not provided
+                                              </span>
                                           )}
                                       </div>
                                   </div>
@@ -1036,7 +1029,7 @@ export default function Business({
 
                               {/* QR */}
                               {userData?.billing_details?.qr_code && (
-                                  <div className="mt-8 pt-6 border-t border-zinc-100 border-dashed flex items-center gap-4">
+                                  <div className="mt-5 pt-4 border-t border-zinc-100 border-dashed flex items-center gap-4">
                                       <Dialog
                                           open={isQrOpen}
                                           onOpenChange={setIsQrOpen}

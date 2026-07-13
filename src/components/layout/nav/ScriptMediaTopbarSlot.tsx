@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { ShoppingCart, Wallet } from "lucide-react";
 import { useTopbarSlot } from "@/hooks/useTopbarSlot";
+import { BudgetTopbarTabs } from "@/components/budget/BudgetTopbarTabs";
 
 interface Props {
   // Project name now renders persistently in the Topbar (from the selected
@@ -38,22 +39,14 @@ export function ScriptMediaTopbarSlot({
     [cartCount, onOpenCart]
   );
 
-  useTopbarSlot({ left, right });
+  useTopbarSlot({ left });
   return null;
 }
 
 function ScriptMediaTopbarLeft() {
   const router = useRouter();
   return (
-    <button
-      onClick={() => router.push("/budget")}
-      className="flex items-center gap-2 text-gray-600 hover:text-gray-900 transition-colors"
-    >
-      <div className="w-5 h-5 rounded-full border-2 border-current flex items-center justify-center">
-        <Wallet className="w-3 h-3" />
-      </div>
-      <span className="text-sm font-medium">Budget</span>
-    </button>
+    <BudgetTopbarTabs />
   );
 }
 

@@ -72,16 +72,16 @@ const ENTOURAGE_CATEGORIES: LookupOption[] = [
   { id: "facilities", name: "Facilities & Logistics" },
 ];
 
-// Each entourage item remembers its category so the save can split them
-// into the BE's `logistics_personal` shape: { logistics, personal_staff }.
-// "facilities" (Facilities & Logistics) maps to the `logistics` array.
-type EntourageItem = { name: string; category: "personal_staff" | "logistics" };
-const categoryFromDropdown = (c: string): EntourageItem["category"] =>
-  c === "personal_staff" ? "personal_staff" : "logistics";
+// Each entourage item stores its category using the SAME id as the dropdown
+// ("personal_staff" | "facilities"), so the selected category is persisted
+// verbatim - no intermediate remapping that could invert it. The save splits
+// them into the BE's two fields: `logistics` (Facilities & Logistics) and
+// `logistics_personal` (Personal Staff).
+type EntourageItem = { name: string; category: "personal_staff" | "facilities" };
 
 // BE enum (per /accounts/payment-details/ schema) is just two values:
-//   everyone — visible to all
-//   producer — visible to verified producers only
+//   everyone - visible to all
+//   producer - visible to verified producers only
 // The legacy FE had a 3rd "Private (Only Me)" option that the BE doesn't
 // support, so it's been removed here. Documented in the gaps doc.
 const VISIBILITY_OPTIONS: LookupOption[] = [
@@ -96,13 +96,13 @@ const WORK_TYPE_OPTIONS: LookupOption[] = [
 ];
 
 // Phone validation for the gateway numbers (PhonePe/GPay, Paytm). Optional
-// country prefix + 10–13 digits after stripping spaces/dashes/parens.
+// country prefix + 10-13 digits after stripping spaces/dashes/parens.
 const GATEWAY_PHONE_RE = /^\+?\d{10,13}$/;
 const isInvalidPhone = (v: string) =>
   !!v.trim() && !GATEWAY_PHONE_RE.test(v.replace(/[\s\-()]/g, ""));
 
-// Email validation for the PayPal / Billing email fields. Only flags a
-// non-empty malformed value (both are optional).
+// Email validation for the Billing email field. Only flags a
+// non-empty malformed value (it's optional).
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const isInvalidEmail = (v: string) => !!v.trim() && !EMAIL_RE.test(v.trim());
 
@@ -117,7 +117,7 @@ export function PaymentDetailsTab({
 
   /* ---- Standard Rates ---- */
   // Only Per Project is enabled by default. Per Day / Per Month start
-  // as "+ Add" pills — clicking them adds the mode AND makes it active.
+  // as "+ Add" pills - clicking them adds the mode AND makes it active.
   // Clicking the × on an active pill removes it from `enabledModes`
   // (data per mode is preserved so re-adding restores the values).
   const [activeMode, setActiveMode] = useState<RateMode>("per_project");
@@ -134,7 +134,7 @@ export function PaymentDetailsTab({
   const [entourageItems, setEntourageItems] = useState<EntourageItem[]>([]);
   const [newEntourageItem, setNewEntourageItem] = useState("");
   // Selected category for a typed custom requirement (matches the design's
-  // middle dropdown). FE-only label for now — the entourage list is a flat
+  // middle dropdown). FE-only label for now - the entourage list is a flat
   // string[] and the save is a stub, so the category isn't persisted yet.
   const [entourageCategory, setEntourageCategory] = useState("facilities");
 
@@ -173,8 +173,6 @@ export function PaymentDetailsTab({
   const [gatewayForm, setGatewayForm] = useState({
     phonepe: "",
     paytm: "",
-    paypal: "",
-    razorpay: "",
   });
 
   /* ---- Invoice & Billing Preferences ---- */
@@ -203,7 +201,7 @@ export function PaymentDetailsTab({
 
   /* ---- GET existing /accounts/payment-details/ on mount ----
      Maps the BE schema back into the per-section FE state. Bill rates
-     come as an array of { billing_type, ...mode-specific fields } — we
+     come as an array of { billing_type, ...mode-specific fields } - we
      fan that out into the per-mode `rates` map and seed `enabledModes`
      so the user lands on whichever modes they had previously saved. */
   const loadExistingPaymentDetails = async () => {
@@ -224,7 +222,7 @@ export function PaymentDetailsTab({
       if (payment.crew_ot_policy) setOtPolicy(payment.crew_ot_policy);
       if (payment.crew_taxation) setTaxation(payment.crew_taxation);
 
-      // Entourage & Logistics — rebuild the flat list (with category) from
+      // Entourage & Logistics - rebuild the flat list (with category) from
       // the two separate fields: `logistics` (Facilities) and
       // `logistics_personal` (Personal Staff).
       const lpLogistics: string[] = Array.isArray(payment.logistics)
@@ -236,7 +234,7 @@ export function PaymentDetailsTab({
       setEntourageItems([
         ...lpLogistics.map((name) => ({
           name,
-          category: "logistics" as const,
+          category: "facilities" as const,
         })),
         ...lpPersonal.map((name) => ({
           name,
@@ -305,6 +303,13 @@ export function PaymentDetailsTab({
       if (billing.upi_id) setUpiId(billing.upi_id);
       if (billing.qr_code) setUpiQrPreview(billing.qr_code);
 
+      // Producer-side visibility toggles for the bank / UPI blocks. Reuse
+      // the BE's is_preferred_* booleans (see PaymentDetailsTab toggles).
+      if (typeof billing.is_preferred_bank_transfer === "boolean")
+        setBankEnabled(billing.is_preferred_bank_transfer);
+      if (typeof billing.is_preferred_upi === "boolean")
+        setUpiEnabled(billing.is_preferred_upi);
+
       setTaxForm((prev) => ({
         ...prev,
         billingName: billing.billing_name ?? "",
@@ -322,7 +327,7 @@ export function PaymentDetailsTab({
         billingEmail: billing.billing_email ?? "",
       }));
     } catch (err) {
-      // 404 on first visit is fine — the user hasn't saved details yet.
+      // 404 on first visit is fine - the user hasn't saved details yet.
       console.warn("payment-details GET failed (likely first-time user)", err);
     }
   };
@@ -335,7 +340,7 @@ export function PaymentDetailsTab({
     return "savings";
   };
 
-  // Inverse — FE shorthand → BE enum, for the PATCH body.
+  // Inverse - FE shorthand → BE enum, for the PATCH body.
   const BANK_ACCOUNT_TYPE_TO_BE = (val: string): string => {
     if (val === "current") return "current_account";
     if (val === "overdraft") return "overdraft";
@@ -371,9 +376,9 @@ export function PaymentDetailsTab({
   };
 
   // Total billing per mode:
-  //   Per Project — fee + (durationDays × allowance)
-  //   Per Day     — fee + allowance       (allowance is per single day)
-  //   Per Month   — fee + (allowance × 30) (assumes a 30-day month)
+  //   Per Project - fee + (durationDays × allowance)
+  //   Per Day     - fee + allowance       (allowance is per single day)
+  //   Per Month   - fee + (allowance × 30) (assumes a 30-day month)
   const totalEstimated = useMemo(() => {
     const rate = rates[activeMode];
     const fee = Number(rate.totalFee) || 0;
@@ -409,7 +414,7 @@ export function PaymentDetailsTab({
     (s) => !entourageItems.some((x) => x.name.toLowerCase() === s.toLowerCase()),
   );
 
-  /* ---- Save handler (FE-only stub for now — BE shape TBD) ---- */
+  /* ---- Save handler (FE-only stub for now - BE shape TBD) ---- */
 
   // Build the bill_rates array per BE schema. Each entry has the same
   // shape but only fills the mode-specific fields the BE expects:
@@ -464,7 +469,7 @@ export function PaymentDetailsTab({
       const paymentDetailsBody = {
         bill_rates: buildBillRates(),
         logistics: entourageItems
-          .filter((x) => x.category === "logistics")
+          .filter((x) => x.category === "facilities")
           .map((x) => x.name),
         logistics_personal: entourageItems
           .filter((x) => x.category === "personal_staff")
@@ -496,6 +501,9 @@ export function PaymentDetailsTab({
         pincode: taxForm.pincode || null,
         state: taxForm.state || null,
         upi_id: upiId || null,
+        // Producer-side visibility toggles (reused is_preferred_* booleans).
+        is_preferred_bank_transfer: bankEnabled,
+        is_preferred_upi: upiEnabled,
       };
 
       // If a new QR file was picked, send everything as multipart so the
@@ -503,7 +511,7 @@ export function PaymentDetailsTab({
       // PATCH is enough and avoids the boundary parsing overhead.
       if (upiQrFile) {
         const fd = new FormData();
-        // payment_details — flatten + bracket bill_rates array
+        // payment_details - flatten + bracket bill_rates array
         Object.entries(paymentDetailsBody).forEach(([k, v]) => {
           if (k === "bill_rates" && Array.isArray(v)) {
             v.forEach((row: any, i) => {
@@ -518,7 +526,7 @@ export function PaymentDetailsTab({
             return;
           }
           if (v === null || v === undefined) return;
-          // logistics_personal is a nested object — send it as a JSON
+          // logistics_personal is a nested object - send it as a JSON
           // string so the BE can parse `{ logistics, personal_staff }`.
           if (typeof v === "object") {
             fd.append(`payment_details[${k}]`, JSON.stringify(v));
@@ -583,9 +591,11 @@ export function PaymentDetailsTab({
   /* ============================================================== */
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-      {/* Left & Middle Columns — main form */}
-      <div className="lg:col-span-2 space-y-6">
+    <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_400px] gap-6">
+      {/* Left & Middle Columns - main form. On desktop the right sidebar is a
+          fixed 400px column pinned to the right edge; this column (1fr) fills
+          the remaining space. */}
+      <div className="min-w-0 space-y-6">
       {/* Commercials & Rates card */}
       <Card className="border-zinc-200 rounded-2xl shadow-sm overflow-hidden bg-white">
         <div className="px-6 py-5 flex items-center justify-between">
@@ -644,9 +654,9 @@ export function PaymentDetailsTab({
                 </h4>
 
                 {/* Rate-mode pills. Three states per mode:
-                    - not added: dashed "+ Add X" pill — click to add + activate
-                    - added + inactive: white pill — click to activate
-                    - added + active: solid blue pill with × — click × to remove */}
+                    - not added: dashed "+ Add X" pill - click to add + activate
+                    - added + inactive: white pill - click to activate
+                    - added + active: solid blue pill with × - click × to remove */}
                 <div className="flex flex-wrap gap-2 mb-5">
                   {(["per_day", "per_month", "per_project"] as RateMode[]).map(
                     (mode) => {
@@ -752,7 +762,7 @@ export function PaymentDetailsTab({
                     </span>
                   </div>
 
-                  {/* Chip list — sits above the input row per the design */}
+                  {/* Chip list - sits above the input row per the design */}
                   {entourageItems.length > 0 && (
                     <div className="flex flex-wrap gap-2.5 mb-5">
                       {entourageItems.map((item) => (
@@ -787,7 +797,7 @@ export function PaymentDetailsTab({
                             e.preventDefault();
                             addEntourage(
                               newEntourageItem,
-                              categoryFromDropdown(entourageCategory),
+                              entourageCategory as EntourageItem["category"],
                             );
                           }
                         }}
@@ -815,7 +825,7 @@ export function PaymentDetailsTab({
                       onClick={() =>
                         addEntourage(
                           newEntourageItem,
-                          categoryFromDropdown(entourageCategory),
+                          entourageCategory as EntourageItem["category"],
                         )
                       }
                       className="h-12 bg-[#2D6BE3] hover:bg-[#245AC4] text-white font-semibold rounded-2xl px-6"
@@ -828,8 +838,13 @@ export function PaymentDetailsTab({
                       suggestion columns (bleeds to the card edges). */}
                   <div className="h-px bg-zinc-200 -mx-5 sm:-mx-6 mb-5" />
 
-                  {/* Suggestions — two columns: Personal Staff | Facilities */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4">
+                  {/* Suggestions - clicking a pill loads its name into the
+                      input row above (and pre-selects the matching category)
+                      so the user can review/edit before pressing Add. */}
+                  <p className="text-[11px] font-semibold uppercase tracking-widest text-zinc-500 mb-3">
+                    Suggestions
+                  </p>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-3">
                     {availableStaffSuggestions.length > 0 && (
                       <div>
                         <p className="text-[11px] font-semibold uppercase tracking-widest text-zinc-500 mb-2">
@@ -840,7 +855,10 @@ export function PaymentDetailsTab({
                             <SuggestionPill
                               key={s}
                               label={s}
-                              onClick={() => addEntourage(s, "personal_staff")}
+                              onClick={() => {
+                                setNewEntourageItem(s);
+                                setEntourageCategory("personal_staff");
+                              }}
                             />
                           ))}
                         </div>
@@ -857,7 +875,10 @@ export function PaymentDetailsTab({
                             <SuggestionPill
                               key={s}
                               label={s}
-                              onClick={() => addEntourage(s, "logistics")}
+                              onClick={() => {
+                                setNewEntourageItem(s);
+                                setEntourageCategory("facilities");
+                              }}
                             />
                           ))}
                         </div>
@@ -880,7 +901,7 @@ export function PaymentDetailsTab({
                 />
               </section>
 
-              {/* Work Preferences on Internship — header uses the same
+              {/* Work Preferences on Internship - header uses the same
                   icon-chip pattern as every other sub-section (small
                   blue-50 chip + bold title + zinc-500 subtitle). */}
               <Separator className="bg-zinc-100" />
@@ -957,7 +978,7 @@ export function PaymentDetailsTab({
         )}
       </Card>
 
-      {/* Receiving Details — heading + horizontal divider matches
+      {/* Receiving Details - heading + horizontal divider matches
           the design's section-title pattern (title, thin zinc line,
           then stacked sub-cards). */}
       <div>
@@ -990,7 +1011,7 @@ export function PaymentDetailsTab({
         </Card>
       </div>
 
-      {/* Invoice & Billing Preferences — same section-title pattern. */}
+      {/* Invoice & Billing Preferences - same section-title pattern. */}
       <div>
         <h3 className="text-lg font-bold text-zinc-900 tracking-tight pb-3 border-b border-zinc-200 px-1">
           Invoice &amp; Billing Preferences
@@ -1006,22 +1027,23 @@ export function PaymentDetailsTab({
       </div>
       </div>
 
-      {/* Right Column — summary panel.
-          PaymentSummaryCard sticks to the top while the user scrolls the
-          long left column (Commercials → Receiving → Tax & Billing).
-          Tips & Security stay in normal flow and scroll behind the
-          sticky summary as the user scrolls down. */}
-      <div className="lg:col-span-1 flex flex-col gap-5">
-        <div className="lg:sticky lg:top-20">
+      {/* Right Column - summary panel.
+          The whole stack (Summary + Tips + Security) sticks together as a
+          single group while the user scrolls the long left column
+          (Commercials → Receiving → Tax & Billing). Keeping all three in
+          one sticky container stops the Tips/Security cards from scrolling
+          up and overlapping the pinned summary. */}
+      <div className="min-w-0">
+        <div className="lg:sticky lg:top-20 flex flex-col gap-5">
           <PaymentSummaryCard
             currentRate={rates[activeMode].totalFee}
             durationDays={rates[activeMode].durationDays}
             negotiable={rates[activeMode].isNegotiable}
             visibility={visibility}
           />
+          <PaymentTipsCard />
+          <SecurityNoticeCard />
         </div>
-        <PaymentTipsCard />
-        <SecurityNoticeCard />
       </div>
     </div>
   );
@@ -1177,7 +1199,7 @@ function SecurityNoticeCard() {
 }
 
 /* -------------------------------------------------------------------- */
-/* Per-mode rate form — labels + layout differ per active mode */
+/* Per-mode rate form - labels + layout differ per active mode */
 /* -------------------------------------------------------------------- */
 
 function RateModeForm({
@@ -1250,7 +1272,7 @@ function RateModeForm({
   return (
     <>
       {mode === "per_project" ? (
-        // Per Project — 2-col grid (Rate + Duration on row 1, Allowance
+        // Per Project - 2-col grid (Rate + Duration on row 1, Allowance
         // + Total on row 2). Duration is project-specific so it only
         // shows here.
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-5">
@@ -1276,7 +1298,7 @@ function RateModeForm({
           </div>
         </div>
       ) : (
-        // Per Day / Per Month — 3-col single-row grid (Rate + Allowance
+        // Per Day / Per Month - 3-col single-row grid (Rate + Allowance
         // + Total inline). No Duration field. Per Month adds a small
         // "*Based on 30 days" caption under the Total column.
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-x-8 gap-y-5">
@@ -1432,7 +1454,7 @@ function SuggestionPill({
     <button
       type="button"
       onClick={onClick}
-      className="inline-flex items-center px-4 py-2 text-sm font-medium text-zinc-700 bg-white border border-zinc-200 rounded-full hover:bg-zinc-50 hover:border-zinc-300 transition-colors"
+      className="inline-flex items-center px-3.5 py-1.5 text-sm font-medium text-zinc-700 bg-white border border-zinc-200 rounded-full hover:bg-zinc-50 hover:border-zinc-300 transition-colors"
     >
       <Plus className="w-3.5 h-3.5 mr-1.5" />
       {label}
@@ -1449,7 +1471,7 @@ function YesNoToggle({
 }) {
   // iOS-style segmented control: subtle zinc-100 container, selected
   // pill stands out via white bg + shadow + zinc border. Matches the
-  // design ref (no solid-blue active state — kept blue for the rest of
+  // design ref (no solid-blue active state - kept blue for the rest of
   // the system, but this toggle reads cleaner segmented).
   return (
     <div className="inline-flex rounded-xl border border-zinc-200 bg-zinc-100/60 p-0.5 shrink-0">
@@ -1575,8 +1597,10 @@ function BankAccountCard({
         onToggle={setEnabled}
       />
 
-      {enabled && (
-        <>
+      {/* Form stays visible regardless of the toggle - the toggle above only
+          controls whether these bank details are shown to producers
+          (is_preferred_bank_transfer), it does not collapse the form. */}
+      <>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-5">
             <TextField
               label="Account Holder Name"
@@ -1638,7 +1662,6 @@ function BankAccountCard({
             </div>
           </div>
         </>
-      )}
     </div>
   );
 }
@@ -1678,8 +1701,10 @@ function UpiQrCard({
         onToggle={setEnabled}
       />
 
-      {enabled && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-5">
+      {/* Form stays visible regardless of the toggle - the toggle above only
+          controls whether the UPI details are shown to producers
+          (is_preferred_upi), it does not collapse the form. */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-5">
           <div>
             <TextField
               label="UPI ID"
@@ -1726,7 +1751,6 @@ function UpiQrCard({
             </label>
           </div>
         </div>
-      )}
     </div>
   );
 }
@@ -1742,8 +1766,6 @@ function PaymentGatewaysCard({
   form: {
     phonepe: string;
     paytm: string;
-    paypal: string;
-    razorpay: string;
   };
   setForm: React.Dispatch<React.SetStateAction<typeof form>>;
 }) {
@@ -1785,42 +1807,6 @@ function PaymentGatewaysCard({
                   : undefined
               }
             />
-            <div>
-              <label className="text-sm font-semibold text-zinc-700 block mb-1.5">
-                PayPal Email{" "}
-                <span className="text-zinc-400 font-medium">(Optional)</span>
-              </label>
-              <input
-                type="email"
-                value={form.paypal}
-                onChange={(e) => upd("paypal", e.target.value)}
-                placeholder="email@example.com"
-                className={cn(
-                  "w-full h-11 px-4 rounded-xl border bg-zinc-50/50 text-sm text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:bg-white transition-all",
-                  isInvalidEmail(form.paypal)
-                    ? "border-red-500 focus:border-red-500 focus:ring-red-500/10"
-                    : "border-zinc-200 focus:border-[#007FFF] focus:ring-[#007FFF]/10",
-                )}
-              />
-              {isInvalidEmail(form.paypal) && (
-                <p className="text-xs font-medium text-red-500 mt-1">
-                  Enter a valid email address
-                </p>
-              )}
-            </div>
-            <div>
-              <label className="text-sm font-semibold text-zinc-700 block mb-1.5">
-                Razorpay Linked Account{" "}
-                <span className="text-zinc-400 font-medium">(Optional)</span>
-              </label>
-              <input
-                type="text"
-                value={form.razorpay}
-                onChange={(e) => upd("razorpay", e.target.value)}
-                placeholder="Account ID"
-                className="w-full h-11 px-4 rounded-xl border border-zinc-200 bg-zinc-50/50 text-sm text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-[#007FFF] focus:ring-2 focus:ring-[#007FFF]/10 focus:bg-white transition-all"
-              />
-            </div>
           </div>
           <p className="text-xs text-zinc-500 mt-4">
             Digital payment options for quick advances or international
@@ -1833,12 +1819,12 @@ function PaymentGatewaysCard({
 }
 
 /* -------------------------------------------------------------------- */
-/* Invoice & Billing Preferences — Tax & Billing Information card */
+/* Invoice & Billing Preferences - Tax & Billing Information card */
 /* -------------------------------------------------------------------- */
 
 // BE schema only has two options for tds_type: yes / no. The legacy
 // FE had four ("Yes - Standard TDS", "Yes - Reduced TDS", "No", "Exempt")
-// — collapsed to BE-supported values here. Documented in the gaps doc.
+// - collapsed to BE-supported values here. Documented in the gaps doc.
 const TDS_OPTIONS: LookupOption[] = [
   { id: "yes", name: "Yes - Standard TDS" },
   { id: "no", name: "No - TDS Not Applicable" },
@@ -1924,7 +1910,7 @@ function TaxBillingCard({
               <h4 className="text-base font-bold text-zinc-900 tracking-tight">
                 Tax &amp; Billing Information
               </h4>
-              {/* Required pill — matches the amber RIDER badge style we
+              {/* Required pill - matches the amber RIDER badge style we
                   use in the Entourage & Logistics sub-card. */}
               <span className="inline-flex items-center text-[10px] font-bold tracking-wider px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 uppercase">
                 Required
@@ -1937,7 +1923,7 @@ function TaxBillingCard({
 
       {enabled && (
         <>
-          {/* Info banner — same blue-tinted shell we use for Documents'
+          {/* Info banner - same blue-tinted shell we use for Documents'
               Upload Guidelines and the Secure Storage notice. */}
           <div className="rounded-xl bg-blue-50/70 border-l-4 border-l-[#2D6BE3] border-y border-r border-blue-100 p-4 mb-5">
             <div className="flex gap-3">

@@ -27,7 +27,7 @@ interface DetailsDrawerProps {
 export function DetailsDrawer({ open, onClose, details, mediaType }: DetailsDrawerProps) {
 
   
-  const { state, actions } = useDetailsDrawer({ open, onClose, details });
+  const { state, actions, budgetLists } = useDetailsDrawer({ open, onClose, details });
  
   if (!open || !details) return null;
 
@@ -92,6 +92,8 @@ export function DetailsDrawer({ open, onClose, details, mediaType }: DetailsDraw
   onToggleBookingDate={actions.handleBookingDateToggle}
   getDayPrice={actions.getDayPrice}
   onAddToCart={actions.handleAddToCart}
+  budgetLists={budgetLists}
+  onAddToBudget={actions.handleAddToBudget}
   onRequestQuote={() => actions.setShowQuoteModal(true)}
 />
             </div>

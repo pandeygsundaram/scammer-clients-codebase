@@ -144,7 +144,7 @@ export const VolumeDuration = ({
                 <Button
                   type="button"
                   onClick={() => removeDiscountTier(svc.key, tier.id)}
-                  className="ml-auto h-8 w-8 rounded-lg flex items-center justify-center text-zinc-400 hover:text-red-500 hover:bg-red-50 transition-colors shrink-0"
+                  className="ml-auto h-8 w-8 rounded-lg flex items-center justify-center text-red-500 bg-red-50 hover:bg-red-50 hover:text-red-500 shrink-0"
                 >
                   <X className="h-4 w-4" />
                 </Button>

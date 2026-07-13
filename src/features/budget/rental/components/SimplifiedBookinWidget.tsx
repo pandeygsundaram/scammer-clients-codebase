@@ -1,6 +1,12 @@
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import {
   Calculator,
   CalendarDays,
   Check,
@@ -47,10 +53,12 @@ import { Deliverables } from "./Deliverables";
 import { ScheduleAndBudget } from "./ScheduleAndBudget";
 import { Input } from "@/components/ui/input";
 import {
-  useAddToBudget,
   useAssetDetails,
   useBudgetDetails,
 } from "../api/queries";
+import { useBudgetStore } from "@/store/useBudgetStore";
+import toast from "react-hot-toast";
+import type { RentalItemPayload } from "../utils/rentalBookingPayload";
 import { ImageWithFallback } from "./ImageWithFallback";
 import {
   findServiceRate,
@@ -111,15 +119,17 @@ interface SimplifiedBookingBudgetProps {
   timeSlot: { start: string; end: string };
   setTimeSlot: React.Dispatch<SetStateAction<{ start: string; end: string }>>;
   isPost: boolean;
-  addOnlineConform: boolean;
-  setAddOnlineConform: React.Dispatch<React.SetStateAction<boolean>>;
+  addOnlineConform: string[];
+  setAddOnlineConform: React.Dispatch<React.SetStateAction<string[]>>;
   financials: {
+    operatorCost: number;
     baseCost: number;
     labCost: number;
     additionalCost: number;
     platformFee: number;
     subTotal: number;
     gst: number;
+    gstPercent?: number;
     grossTotal: number;
     tds: number;
     netPayable: number;
@@ -127,13 +137,17 @@ interface SimplifiedBookingBudgetProps {
     applyDiscount: boolean;
     isFullSuite: boolean;
     discountAmount: number;
+    taxRate?: number;
   };
-  outputFormats: string[];
-  setOutputFormats: React.Dispatch<React.SetStateAction<string[]>>;
   applyTDS: boolean;
   setApplyTDS: React.Dispatch<React.SetStateAction<boolean>>;
   product: any;
   setIsBookingOpen: React.Dispatch<React.SetStateAction<boolean>>;
+  rentalConfig: RentalItemPayload;
+  outputFormats: string[];
+  setOutputFormats: React.Dispatch<React.SetStateAction<string[]>>;
+  operatorShift?: string[];
+  setOperatorShift?: Dispatch<SetStateAction<string[]>>;
 }
 
 export const SimplifiedBookingBudget = ({
@@ -169,6 +183,9 @@ export const SimplifiedBookingBudget = ({
   setApplyTDS,
   product,
   setIsBookingOpen,
+  rentalConfig,
+  operatorShift,
+  setOperatorShift,
 }: SimplifiedBookingBudgetProps) => {
   const { data: budgetData, isLoading } = useBudgetDetails();
   const { data: productDetails } = useAssetDetails(product?.id);
@@ -177,7 +194,7 @@ export const SimplifiedBookingBudget = ({
     () => getStudioDisplayServiceRates(assetsDetails),
     [assetsDetails],
   );
-  const { mutate, isPending } = useAddToBudget();
+  const addRentalToBudget = useBudgetStore((s) => s.addRentalToBudget);
   const [isBudgetPopoverOpen, setIsBudgetPopoverOpen] = useState(false);
   const [isBudgetSuccessOpen, setIsBudgetSuccessOpen] = useState(false);
   const [selectedBudgetList, setSelectedBudgetList] = useState(
@@ -186,18 +203,17 @@ export const SimplifiedBookingBudget = ({
 
   return (
     <div className="w-full lg:row-span-3 lg:col-start-2 lg:row-start-1">
-      <div className="bg-white rounded-3xl p-6 border border-zinc-100 shadow-sm sticky top-[102px]">
+      <div className="bg-white rounded-3xl p-6 border border-zinc-100 shadow-sm sticky top-[81px]">
         <div className="mb-6 pb-4 border-b border-zinc-200">
           <div className="flex justify-between items-center mb-2">
-            <div className="hidden">
-              <Calculator className="h-5 w-5 text-zinc-900" />
-            </div>
-            <div>
-              <h2 className="text-xl font-bold text-zinc-900 tracking-tight text-[20px]">
-                Commercial Quote
-              </h2>
-              <span className="hidden"></span>
-            </div>
+            <h2 className="text-xl font-bold text-zinc-900 tracking-tight text-[20px]">
+              Commercial Quote
+            </h2>
+            {assetsDetails?.rental_item?.code && (
+              <span className="text-sm font-medium text-zinc-500 font-mono uppercase">
+                {assetsDetails.rental_item.code}
+              </span>
+            )}
           </div>
           <div className="flex items-center gap-2 text-zinc-500">
             <Calculator className="h-4 w-4 text-zinc-400" />
@@ -210,7 +226,7 @@ export const SimplifiedBookingBudget = ({
 
         <div className="space-y-6">
           {/* A. Service Selector (Upfront) */}
-          {displayServiceRates.length > 0 ? (
+          {displayServiceRates.length > 0 && displayServiceRates[0].service?.code !== "equipment_rental" && (
             <div className="space-y-2">
               <Label className="text-xs font-bold text-zinc-900 uppercase tracking-widest">
                 Select Service
@@ -259,47 +275,51 @@ export const SimplifiedBookingBudget = ({
                 })}
               </div>
             </div>
-          ) : isAudio ? (
-            <div className="space-y-2">
-              <Label className="text-xs font-bold text-zinc-900 uppercase tracking-widest">
-                Select Post-Prod Service
-              </Label>
-              <div className="grid grid-cols-3 gap-2">
-                {[
-                  { id: "editing", label: "Offline", icon: Monitor },
-                  { id: "di", label: "DI & Colour Grading", icon: Tv },
-                  { id: "full_suite", label: "Full Suite", icon: Layers },
-                ].map((s) => (
-                  <div
-                    key={s.id}
-                    onClick={() => setServiceType(s.id)}
-                    className={cn(
-                      "flex flex-col items-center justify-center gap-2 p-2 rounded-xl border-2 cursor-pointer transition-all hover:bg-zinc-50",
-                      serviceType === s.id
-                        ? "border-black bg-zinc-50 text-black"
-                        : "border-transparent bg-zinc-100 text-zinc-500 hover:border-zinc-200",
-                    )}
-                  >
-                    <s.icon
+          )}
+
+          {displayServiceRates.length === 0 && (
+            isAudio ? (
+              <div className="space-y-2">
+                <Label className="text-xs font-bold text-zinc-900 uppercase tracking-widest">
+                  Select Post-Prod Service
+                </Label>
+                <div className="grid grid-cols-3 gap-2">
+                  {[
+                    { id: "editing", label: "Offline", icon: Monitor },
+                    { id: "di", label: "DI & Colour Grading", icon: Tv },
+                    { id: "full_suite", label: "Full Suite", icon: Layers },
+                  ].map((s) => (
+                    <div
+                      key={s.id}
+                      onClick={() => setServiceType(s.id)}
                       className={cn(
-                        "h-4 w-4",
-                        serviceType === s.id ? "text-black" : "text-zinc-400",
+                        "flex flex-col items-center justify-center gap-2 p-2 rounded-xl border-2 cursor-pointer transition-all hover:bg-zinc-50",
+                        serviceType === s.id
+                          ? "border-black bg-zinc-50 text-black"
+                          : "border-transparent bg-zinc-100 text-zinc-500 hover:border-zinc-200",
                       )}
-                    />
-                    <span className="text-[9px] font-bold uppercase text-center leading-tight">
-                      {s.label}
-                    </span>
-                  </div>
-                ))}
+                    >
+                      <s.icon
+                        className={cn(
+                          "h-4 w-4",
+                          serviceType === s.id ? "text-black" : "text-zinc-400",
+                        )}
+                      />
+                      <span className="text-[9px] font-bold uppercase text-center leading-tight">
+                        {s.label}
+                      </span>
+                    </div>
+                  ))}
+                </div>
               </div>
-            </div>
-          ) : (
-            // Simple Info for Non-Audio
-            <div className="p-3 bg-zinc-50 rounded-xl border border-zinc-100 text-center">
-              <span className="text-sm font-medium text-zinc-600">
-                Standard Shift Booking
-              </span>
-            </div>
+            ) : !assetsDetails?.equipment_pricing?.length ? (
+              // Simple Info for Non-Audio
+              <div className="p-3 bg-zinc-50 rounded-xl border border-zinc-100 text-center">
+                <span className="text-sm font-medium text-zinc-600">
+                  Standard Shift Booking
+                </span>
+              </div>
+            ) : null
           )}
 
           {/* B. Rate Options (Upfront Tiles) */}
@@ -325,43 +345,94 @@ export const SimplifiedBookingBudget = ({
             setTimeSlot={setTimeSlot}
             isPost={isPost}
             productDetails={productDetails}
+            operatorShift={operatorShift}
+            setOperatorShift={setOperatorShift}
           />
 
-          {/* Special Add-ons for DI Studio */}
-          {isDI && (
+          {/* Dynamic Add-ons from API */}
+          {assetsDetails?.add_on && assetsDetails.add_on.length > 0 && (
             <div className="space-y-4 mb-4">
               <div className="flex justify-between items-center px-1">
                 <Label className="text-xs font-bold text-zinc-500 uppercase tracking-wider">
                   Additional Services
                 </Label>
               </div>
-              <div
-                onClick={() => setAddOnlineConform(!addOnlineConform)}
-                className={cn(
-                  "flex items-center justify-between p-3 rounded-xl border transition-all cursor-pointer group",
-                  addOnlineConform
-                    ? "bg-zinc-50 border-zinc-200"
-                    : "bg-white border-transparent hover:bg-zinc-50",
-                )}
-              >
-                <div className="flex items-center gap-3">
-                  <div
-                    className={cn(
-                      "h-5 w-5 shrink-0 rounded border flex items-center justify-center transition-colors",
-                      addOnlineConform
-                        ? "bg-zinc-900 border-zinc-900 text-white"
-                        : "border-zinc-200 bg-white group-hover:border-zinc-300",
-                    )}
-                  >
-                    {addOnlineConform && <Check className="h-3.5 w-3.5" />}
-                  </div>
-                  <span className="text-sm text-zinc-600 font-normal capitalize">
-                    Online Conform
-                  </span>
-                </div>
-                <div className="text-sm font-bold text-zinc-900">
-                  +₹{(20000).toLocaleString()}
-                </div>
+              <div className="space-y-2">
+                {assetsDetails.add_on.map((addon: any) => {
+                  const isSelected = Array.isArray(addOnlineConform) && addOnlineConform.includes(addon.id);
+                  const price = parseFloat(addon.price || "0");
+                  
+                  const handleToggle = () => {
+                    if (Array.isArray(addOnlineConform)) {
+                      if (isSelected) {
+                        setAddOnlineConform(addOnlineConform.filter((id: string) => id !== addon.id));
+                      } else {
+                        setAddOnlineConform([...addOnlineConform, addon.id]);
+                      }
+                    } else {
+                      setAddOnlineConform([addon.id]);
+                    }
+                  };
+
+                   return (
+                    <TooltipProvider key={addon.id}>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <div
+                            onClick={handleToggle}
+                            className={cn(
+                              "flex items-center justify-between p-3 rounded-xl border transition-all cursor-pointer group min-w-0",
+                              isSelected
+                                ? "bg-zinc-50 border-zinc-200"
+                                : "bg-white border-transparent hover:bg-zinc-50",
+                            )}
+                          >
+                            <div className="flex items-center gap-3 min-w-0 flex-1">
+                              <div
+                                className={cn(
+                                  "h-5 w-5 shrink-0 rounded border flex items-center justify-center transition-colors",
+                                  isSelected
+                                    ? "bg-zinc-900 border-zinc-900 text-white"
+                                    : "border-zinc-200 bg-white group-hover:border-zinc-300",
+                                )}
+                              >
+                                {isSelected && <Check className="h-3.5 w-3.5" />}
+                              </div>
+                              <div className="flex flex-col min-w-0 flex-1">
+                                <span className="text-sm text-zinc-800 font-semibold capitalize leading-tight truncate max-w-[160px] xs:max-w-[200px] sm:max-w-[240px] block">
+                                  {addon.name}
+                                </span>
+                                {addon.description && (
+                                  <span className="text-[11px] text-zinc-400 font-medium leading-none mt-1 truncate max-w-[160px] xs:max-w-[200px] sm:max-w-[240px] block">
+                                    {addon.description}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                            <div className="text-sm font-bold text-zinc-900 shrink-0 ml-2">
+                              +₹{price.toLocaleString()}{addon.per_day ? " / day" : ""}
+                            </div>
+                          </div>
+                        </TooltipTrigger>
+                        <TooltipContent
+                          side="top"
+                          align="center"
+                          sideOffset={6}
+                          className="max-w-[280px] bg-white/80 backdrop-blur-md text-zinc-900 p-3 rounded-lg border border-zinc-200/50 shadow-xl fill-white z-50 animate-in fade-in-0 zoom-in-95"
+                        >
+                          <div className="font-bold text-xs text-zinc-800 mb-1 capitalize">
+                            {addon.name}
+                          </div>
+                          {addon.description && (
+                            <div className="text-[11px] text-zinc-600 leading-normal font-medium">
+                              {addon.description}
+                            </div>
+                          )}
+                        </TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
+                  );
+                })}
               </div>
             </div>
           )}
@@ -526,6 +597,14 @@ export const SimplifiedBookingBudget = ({
                   ₹{financials.baseCost.toLocaleString()}
                 </span>
               </div>
+              {financials.operatorCost > 0 && (
+                <div className="flex justify-between text-sm items-center">
+                  <span className="text-zinc-500 font-medium">Operator Charges</span>
+                  <span className="font-bold text-zinc-900">
+                    ₹{financials.operatorCost.toLocaleString()}
+                  </span>
+                </div>
+              )}
               {financials.labCost > 0 && (
                 <div className="flex justify-between text-sm items-center">
                   <span className="text-zinc-500 font-medium">Lab Charges</span>
@@ -553,34 +632,14 @@ export const SimplifiedBookingBudget = ({
                 </div>
               )}
               <div className="flex justify-between text-sm items-center pt-2 border-t border-zinc-200/60 mt-1.5">
-                <span className="text-zinc-500 font-medium">GST (18%)</span>
+                <span className="text-zinc-500 font-medium">GST ({financials.taxRate ?? 18}%)</span>
                 <span className="font-bold text-zinc-900">
                   ₹{financials.gst.toLocaleString()}
                 </span>
               </div>
             </div>
 
-            <div className="flex items-center justify-between pt-2 mt-2 border-t border-zinc-200/60">
-              <div className="flex items-center gap-2">
-                <Label
-                  htmlFor="tds"
-                  className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest cursor-pointer hover:text-zinc-600 transition-colors"
-                >
-                  Apply TDS (2%)
-                </Label>
-                <Switch
-                  id="tds"
-                  checked={applyTDS}
-                  onCheckedChange={setApplyTDS}
-                  className="scale-75 origin-left bg-[#CCCED4]"
-                />
-              </div>
-              {applyTDS && (
-                <span className="text-sm font-bold text-zinc-900">
-                  - ₹{financials.tds.toLocaleString()}
-                </span>
-              )}
-            </div>
+
           </div>
 
           {/* D. Total Cost Summary */}
@@ -630,11 +689,18 @@ export const SimplifiedBookingBudget = ({
                           onClick={() => {
                             setSelectedBudgetList(list);
                             setIsBudgetPopoverOpen(false);
-                            setIsBudgetSuccessOpen(true);
-                            mutate({
-                              cartitem: productDetails?.id,
-                              budget: list?.id,
-                            });
+                            // 2-step add: create the rental cart item from the
+                            // current selection, then attach it to this list.
+                            // Only surface success once the backend confirms.
+                            void (async () => {
+                              const ok = await addRentalToBudget(
+                                rentalConfig.rental_item,
+                                rentalConfig,
+                                String(list?.id),
+                              );
+                              if (ok) setIsBudgetSuccessOpen(true);
+                              else toast.error("Failed to add to budget list");
+                            })();
                           }}
                           className={cn(
                             "flex items-center justify-between p-3 rounded-lg cursor-pointer transition-all",
@@ -918,7 +984,7 @@ export const SimplifiedBookingBudget = ({
                         {product.title}
                       </span>
                       . No middlemen. All communications are confidential. GST
-                      (18%) &amp; TDS (if applicable) will be detailed in the
+                      (if applicable) will be detailed in the
                       studio&apos;s quote. Platform fee of 3% applies on confirmed
                       bookings.
                     </div>
