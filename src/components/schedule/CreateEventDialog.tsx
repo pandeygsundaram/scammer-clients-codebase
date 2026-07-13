@@ -583,7 +583,7 @@ export default function CreateEventDialog({ open, onClose, onSave, initial, phas
 
               {/* Selected member chips — above the search bar */}
               {members.length > 0 && (
-                <div className="flex flex-wrap gap-2">
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8 }}>
                   {members.map((m) => {
                     const details = memberDetails[m];
                     const avatar = details?.avatar ?? "";
@@ -593,7 +593,7 @@ export default function CreateEventDialog({ open, onClose, onSave, initial, phas
                     return (
                       <div
                         key={m}
-                        className="inline-flex items-center rounded-[6px] bg-white border border-[rgba(169,180,185,0.1)] shadow-[0px_1px_2px_rgba(0,0,0,0.05)] flex-shrink-0"
+                        className="flex items-center min-w-0 rounded-[6px] bg-white border border-[rgba(169,180,185,0.1)] shadow-[0px_1px_2px_rgba(0,0,0,0.05)]"
                         style={{ padding: "4px 12px 4px 4px", gap: 8 }}
                       >
                         {/* Avatar — 24×24, border-radius 12 */}
@@ -603,9 +603,9 @@ export default function CreateEventDialog({ open, onClose, onSave, initial, phas
                             : <span className="text-[10px] font-semibold text-gray-500" style={{ lineHeight: 1 }}>{displayName[0]}</span>
                           }
                         </div>
-                        {/* Name — auto width, 16px tall, Inter 600 12px */}
+                        {/* Name — truncates within the grid cell, Inter 600 12px */}
                         <span
-                          className="flex-shrink-0 flex items-center whitespace-nowrap text-[#2A3439]"
+                          className="min-w-0 flex-1 truncate flex items-center text-[#2A3439]"
                           style={{ fontFamily: "Inter, sans-serif", fontWeight: 600, fontSize: 12, lineHeight: "16px", height: 16 }}
                         >
                           {displayName}
