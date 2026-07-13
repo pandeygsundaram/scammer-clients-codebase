@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { X, Search, Check, Calendar, MessageCircle } from "lucide-react";
 import { format, addMonths } from "date-fns";
 import apiClient from "@/lib/api-client";
@@ -11,7 +11,7 @@ import AvailabilityCalendarPopup, {
   statusClasses,
   type DayAvailability,
 } from "@/components/schedule/stripboard/AvailabilityCalendarPopup";
-import TalentChatPopup from "@/components/schedule/stripboard/TalentChatPopup";
+import { useBookingChatStore } from "@/store/useBookingChatStore";
 
 interface TalentBudgetPickerProps {
   open: boolean;
@@ -24,7 +24,6 @@ interface TalentBudgetPickerProps {
 }
 
 export default function TalentBudgetPicker({ open, mode = "talent", movieId, onClose, onConfirm, onOpenChat }: TalentBudgetPickerProps) {
-  const pickerContainerRef = useRef<HTMLDivElement | null>(null);
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [talents, setTalents] = useState<any[]>([]);
@@ -32,8 +31,38 @@ export default function TalentBudgetPicker({ open, mode = "talent", movieId, onC
   const [monthOffsetByTalent, setMonthOffsetByTalent] = useState<Record<string, number>>({});
   const [activeCalendarTalentId, setActiveCalendarTalentId] = useState<string | null>(null);
   const [calendarAnchor, setCalendarAnchor] = useState<{ left: number; top: number } | null>(null);
-  const [activeChatTalentId, setActiveChatTalentId] = useState<string | null>(null);
-  const [pickerBounds, setPickerBounds] = useState<{ left: number; top: number; width: number; height: number } | null>(null);
+
+  // Real chat: opening a row's chat pushes a window onto the global booking-chat
+  // dock (same WebSocket engine as "Chat with Studio" / booking chats). `panels`
+  // is read so a row highlights while its chat window is open.
+  const openChat = useBookingChatStore((s) => s.open);
+  const chatPanels = useBookingChatStore((s) => s.panels);
+
+  // Talent-mode rows carry the auth User id directly on `id` (it's posted as the
+  // `user` FK when adding cast), and may be a talent, agency, or marketing user.
+  // Budget-mode rows key `id` to a budget line, so prefer an explicit user id
+  // when the row exposes one.
+  function chatUserId(talent: any) {
+    return String(
+      talent.user_id ??
+        talent.user_account ??
+        (typeof talent.user === "string" ? talent.user : talent.user?.id) ??
+        talent.id,
+    );
+  }
+
+  function handleOpenChat(talent: any) {
+    // Agency/marketing users aren't in the talent database, so `preResolved`
+    // skips that lookup and chats with the user directly for every type.
+    openChat({
+      userId: chatUserId(talent),
+      name: talent.name || talent.full_name || talent.screen_name || "Unnamed",
+      image: talent.image || undefined,
+      userType: talent.user_type,
+      preResolved: true,
+    });
+    onOpenChat?.(talent);
+  }
 
   useEffect(() => {
     if (!open) return;
@@ -61,22 +90,6 @@ export default function TalentBudgetPicker({ open, mode = "talent", movieId, onC
       setSearch("");
       setSelected(new Set());
     }
-  }, [open]);
-
-  useEffect(() => {
-    function syncBounds() {
-      const rect = pickerContainerRef.current?.getBoundingClientRect();
-      if (!rect) return;
-      setPickerBounds({ left: rect.left, top: rect.top, width: rect.width, height: rect.height });
-    }
-    if (!open) return;
-    syncBounds();
-    window.addEventListener("resize", syncBounds);
-    window.addEventListener("scroll", syncBounds, true);
-    return () => {
-      window.removeEventListener("resize", syncBounds);
-      window.removeEventListener("scroll", syncBounds, true);
-    };
   }, [open]);
 
   const filtered = talents.filter((t) => {
@@ -111,7 +124,7 @@ export default function TalentBudgetPicker({ open, mode = "talent", movieId, onC
 
   return (
     <div className="fixed inset-0 z-[60] bg-black/10 backdrop-blur-[1px] p-6 flex items-start justify-center">
-      <div ref={pickerContainerRef} className="w-full max-w-[780px] h-[700px] rounded-2xl border border-zinc-200 bg-white shadow-2xl overflow-hidden flex flex-col">
+      <div className="w-full max-w-[780px] h-[700px] rounded-2xl border border-zinc-200 bg-white shadow-2xl overflow-hidden flex flex-col">
         <div className="px-5 py-4 border-b border-zinc-200">
           <div className="flex items-center justify-between">
             <div>
@@ -210,13 +223,12 @@ export default function TalentBudgetPicker({ open, mode = "talent", movieId, onC
                       <button
                         onClick={(e) => {
                           e.stopPropagation();
-                          setActiveChatTalentId((prev) => (prev === id ? null : id));
-                          onOpenChat?.(talent);
+                          handleOpenChat(talent);
                         }}
                         className={`relative h-7 w-7 rounded-full flex items-center justify-center transition-all ${
-                          activeChatTalentId === id ? "bg-blue-500 text-white" : "text-zinc-400 hover:text-blue-600 hover:bg-blue-100/50"
+                          chatPanels.some((p) => p.target.userId === chatUserId(talent)) ? "bg-blue-500 text-white" : "text-zinc-400 hover:text-blue-600 hover:bg-blue-100/50"
                         }`}
-                        title={activeChatTalentId === id ? "Close chat" : "Open chat"}
+                        title="Open chat"
                       >
                         <MessageCircle className="h-4 w-4" />
                       </button>
@@ -301,26 +313,6 @@ export default function TalentBudgetPicker({ open, mode = "talent", movieId, onC
         }
         initialMonthOffset={activeCalendarTalentId ? (monthOffsetByTalent[activeCalendarTalentId] ?? 0) : 0}
         onClose={() => setActiveCalendarTalentId(null)}
-      />
-
-      <TalentChatPopup
-        open={Boolean(activeChatTalentId)}
-        talent={
-          activeChatTalentId
-            ? (() => {
-                const t = filtered.find((tal: any) => String(tal.id) === activeChatTalentId);
-                if (!t) return null;
-                return {
-                  id: String(t.id),
-                  name: t.name || t.full_name || "Unnamed",
-                  role: t.department ?? "—",
-                  image: t.image || null,
-                };
-              })()
-            : null
-        }
-        contextBounds={pickerBounds}
-        onClose={() => setActiveChatTalentId(null)}
       />
     </div>
   );
