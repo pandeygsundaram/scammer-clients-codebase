@@ -102,6 +102,7 @@ export default function ScheduleDashboard() {
   const [viewMode, setViewMode] = useState<ViewMode>("Week");
   const [ganttStart, setGanttStart] = useState<Date>(() => ganttStartDefault(VIEW_TOTAL_DAYS.Week));
   const [collapsedPhases, setCollapsedPhases] = useState<Set<string>>(new Set());
+  const hasSeededCollapsedPhases = useRef(false);
   const [filterText, setFilterText] = useState("");
 
   // dialogs
@@ -246,11 +247,10 @@ export default function ScheduleDashboard() {
   function goToNext() {
     setGanttStart((d) => addDays(d, Math.round(totalDays / 4)));
   }
-  function goToToday() {
-    setGanttStart(ganttStartDefault(totalDays));
-    // ganttStartDefault always puts "today" at the midpoint of the rendered
-    // range, so centering the scroll containers on the midpoint of the full
-    // width brings today into view in the middle of the visible viewport.
+  // ganttStartDefault always puts "today" at the midpoint of the rendered
+  // range, so centering the scroll containers on the midpoint of the full
+  // width brings today into view in the middle of the visible viewport.
+  function centerGanttScroll() {
     requestAnimationFrame(() => {
       const center = (el: HTMLDivElement | null) => {
         if (!el) return;
@@ -260,6 +260,18 @@ export default function ScheduleDashboard() {
       center(dateHeaderRef.current);
     });
   }
+
+  function goToToday() {
+    setGanttStart(ganttStartDefault(totalDays));
+    centerGanttScroll();
+  }
+
+  // Center on today by default when the schedule first loads, instead of
+  // leaving the grid scrolled to its leftmost (default scrollLeft: 0) position.
+  useEffect(() => {
+    centerGanttScroll();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   function handlePhaseAction(action: "rename" | "addCategory" | "delete", phaseName: string) {
     setPhaseMenu(null);
@@ -558,6 +570,16 @@ export default function ScheduleDashboard() {
   }
 
   const apiPhases = activeTimeline?.phases ?? [];
+
+  // Default every phase to collapsed the first time the schedule loads phases
+  // for a timeline, instead of landing with everything expanded. Only runs
+  // once — afterwards the user's own expand/collapse choices are left alone.
+  useEffect(() => {
+    if (hasSeededCollapsedPhases.current || apiPhases.length === 0) return;
+    hasSeededCollapsedPhases.current = true;
+    setCollapsedPhases(new Set(apiPhases.map((p) => p.id)));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [apiPhases.length]);
 
   const mappedApiPhases = [...apiPhases]
     .sort((a, b) => {

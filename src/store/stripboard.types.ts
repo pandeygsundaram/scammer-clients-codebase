@@ -42,6 +42,8 @@ export interface StripboardDay {
   status?: string;
   call_sheets: ApiCallSheet[];
   scenes: StripboardScenePlacement[];
+  /** Total shoot days for the movie as of this day, per the backend — not this board's own day count. */
+  total_days?: number;
 }
 
 export interface StripboardMaster {

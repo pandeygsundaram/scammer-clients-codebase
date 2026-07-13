@@ -435,11 +435,11 @@ export default function EventDetailDialog({ event, onClose, onEdit, onDelete }: 
               >
                 Assigned Cast &amp; Crew
               </span>
-              <div className="flex flex-wrap" style={{ gap: 12 }}>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 12 }}>
                 {assignedMemberLabels.map((memberLabel, index) => (
                   <div
                     key={`${event.id}-member-${index}`}
-                    className="flex items-center"
+                    className="flex items-center min-w-0"
                     style={{ padding: "4px 12px 4px 0px", gap: 8, borderRadius: 12 }}
                   >
                     {/* Avatar */}
@@ -475,9 +475,11 @@ export default function EventDetailDialog({ event, onClose, onEdit, onDelete }: 
                       )}
                     </div>
                     {/* Name + role */}
-                    <div style={{ display: "flex", flexDirection: "column" }}>
+                    <div className="min-w-0" style={{ display: "flex", flexDirection: "column" }}>
                       <span
+                        className="truncate"
                         style={{
+                          display: "block",
                           fontFamily: "Inter, sans-serif",
                           fontWeight: 600,
                           fontSize: 14,
@@ -488,7 +490,9 @@ export default function EventDetailDialog({ event, onClose, onEdit, onDelete }: 
                         {memberLabel}
                       </span>
                       <span
+                        className="truncate"
                         style={{
+                          display: "block",
                           fontFamily: "Inter, sans-serif",
                           fontWeight: 500,
                           fontSize: 10,

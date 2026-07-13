@@ -208,6 +208,7 @@ export function parseStripboardDay(d: any): StripboardDay {
         call_sheet: parseSceneCallSheet(sc),
       };
     }),
+    total_days: typeof d.total_days === "number" ? d.total_days : undefined,
   };
 }
 

@@ -64,6 +64,12 @@ export default function StripBoardDashboard() {
   const shootingDays: StripboardDay[] = [...(activeBoard?.stripboard ?? [])].sort(
     (a, b) => a.day - b.day
   );
+  // Backend's total_days is the movie's real total shoot day count (as of that
+  // day), not this board's own day array length — prefer it when present.
+  const totalShootDays = Math.max(
+    shootingDays.length,
+    ...shootingDays.map((d) => d.total_days ?? 0)
+  );
   const displayDays: StripboardDay[] =
     shootingDays.length > 0
       ? shootingDays
@@ -433,7 +439,7 @@ export default function StripBoardDashboard() {
                   key={day.id}
                   day={day}
                   breakdownScenes={breakdownScenes}
-                  totalDays={Math.max(1, shootingDays.length)}
+                  totalDays={Math.max(1, day.total_days ?? totalShootDays)}
                   isDraggingOver={draggingOverDay === day.id}
                   onDragOver={(e) => {
                     e.preventDefault();
