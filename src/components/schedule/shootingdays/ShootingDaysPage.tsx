@@ -4,7 +4,6 @@ import { useState, useEffect } from "react";
 import { parseISO } from "date-fns";
 import { LayoutGrid, List, CheckCircle2, Clock, Clock3, CalendarDays, PlayCircle, ChevronDown, Users, MapPin, Pencil } from "lucide-react";
 import ShootingDayDetails from "@/components/schedule/shootingdays/ShootingDayDetails";
-import StripboardCreatingAnimation from "@/components/schedule/stripboard/StripboardCreatingAnimation";
 import { useStripBoardStore, parseBreakdownScene, type ShootingDayPageData, type StripboardDay } from "@/store/useStripBoardStore";
 import { useSelectedMovieId } from "@/hooks/useSelectedMovieId";
 import apiClient from "@/lib/api-client";
@@ -153,21 +152,32 @@ export default function ShootingDaysPage() {
 
   useEffect(() => {
     if (!movieId) return;
-    setV2Loading(true);
-    apiClient.get(DJANGO_STRIPBOARD.shootingDaysV2(movieId))
-      .then((res: any) => {
-        const days: any[] = res?.data?.data ?? res?.data ?? [];
+
+    async function loadShootingDays() {
+      setV2Loading(true);
+      try {
+        const res: any = await apiClient.get(DJANGO_STRIPBOARD.shootingDaysV2(movieId));
+        if (res?.status_code !== 200 || res?.status !== true) {
+          toast.error("Failed to load shooting days. Please try again.");
+          return;
+        }
+        // `data` is `{}` (not an array) when there are no shooting days yet —
+        // that's a legitimate empty state under a 200/success response.
+        const days: any[] = Array.isArray(res?.data) ? res.data : [];
         // Each entry is its own real, separately-published shooting day — even if
         // several happen to share the same "day" number label. Keep them as
         // distinct cards; only aggregate within a single day's own call sheets.
         const map: Record<string, any> = {};
         days.forEach((d: any) => { map[String(d.id)] = d; });
         setV2DaysMap(map);
-      })
-      .catch(() => {
+      } catch {
         toast.error("Failed to load shooting days. Please try again.");
-      })
-      .finally(() => setV2Loading(false));
+      } finally {
+        setV2Loading(false);
+      }
+    }
+
+    loadShootingDays();
   }, [movieId]);
 
   function handleDownloadTrackStatusPDF() {
@@ -257,8 +267,9 @@ export default function ShootingDaysPage() {
       <div className="flex-1 overflow-auto px-4 pt-4 pb-0">
         {daysLoading ? (
           <div className="flex flex-1 items-center justify-center h-full">
-            <div className="w-[512px] max-w-full h-[420px] rounded-3xl bg-white shadow-[0px_20px_50px_rgba(0,0,0,0.1)] overflow-hidden">
-              <StripboardCreatingAnimation />
+            <div className="flex flex-col items-center gap-4">
+              <div className="w-12 h-12 rounded-full border-4 border-blue-200 border-t-blue-600 animate-spin" />
+              <p className="text-sm text-gray-400 font-medium">Loading shooting days...</p>
             </div>
           </div>
         ) : filtered.length === 0 ? (
