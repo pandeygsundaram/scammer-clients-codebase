@@ -182,17 +182,29 @@ export function createFetchActions(set: SetFn, get: GetFn) {
               daySelectedCustomCallSheetMap
             )
           );
-        const firstId = masters[0]?.id ?? null;
+        // Multiple boards can exist for one movie (e.g. leftover empty ones from
+        // an earlier bug, or a fresh board created right after the last one was
+        // published). Never trust array position alone — a published board must
+        // never be resumed, and an empty board should lose to one with real
+        // content. Prefer, in order: the most recent unpublished board that has
+        // actual days in it, else the most recent unpublished board of any kind.
+        const unpublished = masters.filter((m) => !m.is_published);
+        const unpublishedWithContent = unpublished.filter((m) => m.stripboard.length > 0);
+        const activeMaster =
+          unpublishedWithContent[unpublishedWithContent.length - 1] ??
+          unpublished[unpublished.length - 1] ??
+          null;
+        const activeId = activeMaster?.id ?? null;
         set({
           stripboardMasters: masters,
-          activeStripboardId: firstId,
-          hasBoard: masters.length > 0,
+          activeStripboardId: activeId,
+          hasBoard: activeId !== null,
           alreadyPublished,
           loading: false,
         });
-        if (firstId) get().fetchStripboardDetail(firstId);
+        if (activeId) get().fetchStripboardDetail(activeId);
 
-        const activeEvent = masters[0]?.event;
+        const activeEvent = activeMaster?.event;
         if (activeEvent) {
           try {
             const evRes: any = await apiClient.get(DJANGO_SCHEDULE.event(activeEvent));

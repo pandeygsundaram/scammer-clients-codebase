@@ -51,6 +51,7 @@ export interface StripboardMaster {
   timelineId?: string;
   movie: string | null;
   stripboard: StripboardDay[];
+  is_published: boolean;
 }
 
 export interface ScreenplayItem {
