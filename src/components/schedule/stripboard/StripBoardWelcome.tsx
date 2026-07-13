@@ -14,7 +14,7 @@ export default function StripBoardWelcome() {
   const router = useRouter();
   const movieId = useSelectedMovieId();
 
-  const { fetchStripboards, alreadyPublished, stripboardMasters, createStripboard, loading } = useStripBoardStore();
+  const { fetchStripboards, alreadyPublished, activeStripboardId, createStripboard, loading } = useStripBoardStore();
   const [showCreate, setShowCreate] = useState(false);
   const [createMode, setCreateMode] = useState<"breakdown" | "blank">("blank");
   const [checked, setChecked] = useState(false);
@@ -29,11 +29,12 @@ export default function StripBoardWelcome() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [movieId]);
 
-  // Backend already marks this movie as published, but no master stripboard record exists yet
-  // (fresh `data: []`) — create one silently (no onboarding shown) then drop straight into the dashboard.
+  // No unpublished board to resume for this movie — `activeStripboardId` is only ever set
+  // (by fetchStripboards) to a board that both exists and isn't published yet.
+  // If the movie has published before, skip onboarding and create one silently instead.
   useEffect(() => {
     if (!checked || !movieId || !alreadyPublished) return;
-    if (stripboardMasters.length > 0 || showCreate || autoCreateStartedForMovie.current === movieId) return;
+    if (activeStripboardId || showCreate || autoCreateStartedForMovie.current === movieId) return;
     autoCreateStartedForMovie.current = movieId;
     setAutoCreating(true);
     (async () => {
@@ -48,15 +49,15 @@ export default function StripBoardWelcome() {
         autoCreateStartedForMovie.current = null;
       }
     })();
-  }, [checked, alreadyPublished, stripboardMasters.length, showCreate, movieId, router, createStripboard]);
+  }, [checked, alreadyPublished, activeStripboardId, showCreate, movieId, router, createStripboard]);
 
-  // Redirect to dashboard once the stripboard has been published and a master already exists —
+  // Redirect to dashboard once there's an active (unpublished) board to resume —
   // but not while the create dialog is open.
   useEffect(() => {
-    if (checked && alreadyPublished && stripboardMasters.length > 0 && !showCreate) {
+    if (checked && activeStripboardId && !showCreate) {
       router.replace("/schedule/strip-board/dashboard");
     }
-  }, [checked, alreadyPublished, stripboardMasters.length, showCreate, router]);
+  }, [checked, activeStripboardId, showCreate, router]);
 
   function openCreate(mode: "breakdown" | "blank") {
     setCreateMode(mode);

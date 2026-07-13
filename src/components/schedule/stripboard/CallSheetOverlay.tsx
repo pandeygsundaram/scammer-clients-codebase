@@ -891,6 +891,9 @@ export default function CallSheetOverlay({
   function removeCastRow(id: string) {
     const row = castRows.find((c) => c.id === id);
     setCastRows((r) => r.filter((c) => c.id !== id));
+    // A blank row that was never typed into never got POSTed to the backend —
+    // nothing exists there to delete, so don't call the API (or show an error).
+    if (!savedCastIds.current.has(id)) return;
     if (isRealCallSheet(activeCallSheetId)) {
       apiClient.delete(DJANGO_STRIPBOARD.stripboardCast(), {
         params: { cast_id: id, callsheet_id: activeCallSheetId, source: row?.source ?? "scene" },
@@ -927,10 +930,8 @@ export default function CallSheetOverlay({
         if (!row.character.trim() && !row.artist.trim() && !toApiTime(row.pickup) && !toApiTime(row.onSet)) return;
         if (castPostInFlight.current.has(id)) return;
         castPostInFlight.current.add(id);
-        const rowIndex = rows.findIndex((c) => c.id === id);
-        const fallbackCastId = row.castId || String(rowIndex + 1);
         apiClient.post(DJANGO_STRIPBOARD.stripboardCast(), {
-          cast_id: fallbackCastId,
+          ...(row.castId ? { cast_id: row.castId } : {}),
           call_sheet: activeCallSheetId,
           character: row.character.trim() || "ROLE",
           artist: row.artist,
@@ -981,6 +982,9 @@ export default function CallSheetOverlay({
   }
   function removeCrewRow(id: string) {
     setCrewRows((r) => r.filter((c) => c.id !== id));
+    // A blank row that was never typed into never got POSTed to the backend —
+    // nothing exists there to delete, so don't call the API (or show an error).
+    if (!savedCrewIds.current.has(id)) return;
     if (isRealCallSheet(activeCallSheetId)) {
       apiClient.delete(DJANGO_STRIPBOARD.stripboardCrew(), {
         params: { id },
@@ -1013,11 +1017,9 @@ export default function CallSheetOverlay({
       } else if (row.name.trim() || row.dept.trim() || row.role.trim()) {
         if (crewPostInFlight.current.has(id)) return;
         crewPostInFlight.current.add(id);
-        const rowIndex = rows.findIndex((c) => c.id === id);
-        const fallbackCrewId = row.crewId || String(rowIndex + 1);
         apiClient.post(DJANGO_STRIPBOARD.stripboardCrew(), {
           call_sheet: activeCallSheetId,
-          cast_id: fallbackCrewId,
+          ...(row.crewId ? { cast_id: row.crewId } : {}),
           department: row.dept,
           role: row.role,
           name: row.name,
@@ -1225,6 +1227,11 @@ export default function CallSheetOverlay({
             totalPages={totalPages}
             enabledBlocks={enabledBlocks}
             sceneCSMap={sceneCallSheetIdMap}
+            otherDays={
+              stripboardMasters
+                .find((master) => master.id === activeStripboardId)
+                ?.stripboard.filter((d) => d.id !== currentDay.id) ?? []
+            }
             onClose={onClose}
             onDownloadPDF={handleDownloadPDF}
           />
@@ -1283,26 +1290,38 @@ export default function CallSheetOverlay({
             </div>
 
             {/* Call sheet header */}
-            <div className="flex items-start justify-between gap-4 pb-5 border-b border-gray-200">
+            <div className="flex items-end justify-between gap-4 pb-5 border-b border-gray-200">
               <div className="min-w-0 flex-1">
                 <h1
                   className="truncate text-2xl font-extrabold uppercase leading-[1.5rem] tracking-[-0.0375rem] text-[#101828]"
                   style={{ fontFamily: "Inter, sans-serif" }}
                 >
-                  {activeCallSheet?.name ?? "Regular Call"}
+                  {activeCallSheet?.name ?? "Regular"} Call Sheet
                 </h1>
-                <div className="flex items-center gap-2 mt-2 text-sm font-[500] text-gray-500">
+                <div
+                  className="flex items-center gap-2 mt-1 text-sm font-semibold leading-5 text-[#6A7282]"
+                  style={{ fontFamily: "Inter, sans-serif" }}
+                >
                   <Clock className="w-3.5 h-3.5" />
                   <span>{activeGeneralCall} — {activeEstWrap}</span>
                 </div>
-                <div className="mt-3 flex items-center gap-3 text-xs font-[600] text-gray-500">
-                  <span className="bg-gray-900 text-white px-2.5 py-0.5 rounded text-[10px] font-[900] tracking-wide">DAY {dayIndex}</span>
-                  <span className="text-gray-300">|</span>
-                  <span className="uppercase tracking-wide">{dateLabel}</span>
+                <div className="mt-3 flex items-center gap-3" style={{ fontFamily: "Inter, sans-serif" }}>
+                  <span
+                    className="rounded px-2.5 py-0.5 text-[10px] font-semibold text-white"
+                    style={{ background: "#101828", lineHeight: "13px", letterSpacing: "0.25px" }}
+                  >
+                    DAY {dayIndex}
+                  </span>
+                  <span className="text-[12px] font-semibold leading-4 text-[#D1D5DC]" style={{ fontFamily: "Poppins, sans-serif" }}>
+                    |
+                  </span>
+                  <span className="text-[12px] font-semibold uppercase leading-4 tracking-[0.3px] text-[#6A7282]">
+                    {dateLabel}
+                  </span>
                 </div>
               </div>
               <div
-                className="flex w-[208.41px] shrink-0 flex-col items-end self-stretch gap-4 p-0"
+                className="flex w-[208.41px] shrink-0 flex-col items-end gap-4 p-0"
                 style={{ minHeight: 90.5, fontFamily: "Inter, sans-serif" }}
               >
                 <div className="flex w-full min-w-0 flex-col items-end self-stretch gap-0.5 p-0">
@@ -1310,7 +1329,7 @@ export default function CallSheetOverlay({
                     Production
                   </p>
                   <p
-                    className="w-full min-w-0 text-right text-xl font-bold leading-7 tracking-[-0.03125rem] text-[#101828] line-clamp-2 break-words"
+                    className="w-full min-w-0 whitespace-nowrap text-right text-xl font-extrabold leading-7 tracking-[-0.03125rem] text-[#101828]"
                     style={{ fontFamily: "Inter, sans-serif" }}
                     title={movieTitle}
                   >
@@ -1322,7 +1341,7 @@ export default function CallSheetOverlay({
                   style={{ height: 29.5 }}
                 >
                   <div className="flex flex-none flex-col items-end p-0" style={{ width: 89.39 }}>
-                    <p className="w-full text-right text-[9px] font-semibold uppercase leading-[14px] text-[#99A1AF]">
+                    <p className="w-full text-right text-[10px] font-semibold uppercase leading-[14px] text-[#99A1AF]">
                       Director
                     </p>
                     <input
@@ -1333,7 +1352,7 @@ export default function CallSheetOverlay({
                     />
                   </div>
                   <div className="flex flex-none flex-col items-end p-0" style={{ width: 95.02 }}>
-                    <p className="w-full text-right text-[9px] font-semibold uppercase leading-[14px] text-[#99A1AF]">
+                    <p className="w-full text-right text-[10px] font-semibold uppercase leading-[14px] text-[#99A1AF]">
                       Producer
                     </p>
                     <input
@@ -1366,7 +1385,7 @@ export default function CallSheetOverlay({
                     <input
                       value={item.value}
                       onChange={(e) => item.setter!(e.target.value)}
-                      className="w-full bg-transparent text-center text-base font-extrabold leading-[1rem] text-[#101828] outline-none border-b border-transparent focus:border-blue-300 transition"
+                      className={`w-full bg-transparent text-center text-base font-extrabold leading-[1rem] outline-none border-b border-transparent focus:border-blue-300 transition ${idx === 3 ? "text-[#E7000B]" : "text-[#101828]"}`}
                       style={{ fontFamily: "Inter, sans-serif" }}
                     />
                   ) : (

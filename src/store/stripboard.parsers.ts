@@ -230,5 +230,6 @@ export function parseStripboardMaster(m: any): StripboardMaster {
     event: String(m.event),
     movie: m.movie ?? null,
     stripboard: stripboardDays.map(parseStripboardDay),
+    is_published: Boolean(m.is_published),
   };
 }
