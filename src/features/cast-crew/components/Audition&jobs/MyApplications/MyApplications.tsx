@@ -1,261 +1,279 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  Clock,
-  Briefcase,
-  Star,
-  CheckCircle2,
-  XCircle,
-  FileText,
-  MessageCircle,
-  Zap,
-  Upload,
-  AlertCircle,
-  UserX,
-  Eye,
-} from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Briefcase, Loader2 } from "lucide-react";
 import { api } from "@/lib/api/client";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ApplicationCard } from "./ApplicationCard";
 import { ApplicationDetailsDialogEnhanced } from "./ApplicationDetailsDialogEnhanced";
 import ContractSigningDialog from "./ContractSigningDialog";
-import { ApplicationCard } from "./ApplicationCard";
+
+const TAB_CONFIG = [
+  { id: "all", label: "All Applications", statuses: [] },
+  { id: "pending", label: "Under Review", statuses: ["pending"] },
+  { id: "shortlist", label: "Shortlist", statuses: ["shortlisted_1", "shortlisted_2"] },
+  { id: "callback", label: "Callback Schedule", statuses: ["audition_scheduled"] },
+  { id: "offers", label: "Negotiation & Offers", statuses: ["negotiation_callback"] },
+  { id: "booked", label: "Booked", statuses: ["selected"] },
+  { id: "archived", label: "Archived", statuses: ["rejected", "withdrawn", "expired"] },
+] as const;
+
+type TabId = (typeof TAB_CONFIG)[number]["id"];
+type PaginationState = Record<string, { page: number; hasMore: boolean }>;
+
+function responsePage(response: any) {
+  const body = response?.data ?? response;
+  const payload = body?.data ?? body;
+  return {
+    results: Array.isArray(payload?.results)
+      ? payload.results
+      : Array.isArray(payload)
+        ? payload
+        : [],
+    hasMore: Boolean(payload?.links?.next || payload?.page?.next),
+  };
+}
+
+function formatDate(value?: string, options?: Intl.DateTimeFormatOptions) {
+  if (!value) return "TBA";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "TBA";
+  return date.toLocaleDateString("en-IN", options ?? {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}
+
+function normalizeStatus(value?: string) {
+  const status = String(value || "pending").trim().toLowerCase();
+  const aliases: Record<string, string> = {
+    "under review": "pending",
+    "1st shortlist": "shortlisted_1",
+    "2nd shortlist": "shortlisted_2",
+    shortlisted: "shortlisted_1",
+    "audition scheduled": "audition_scheduled",
+    "negotiation & callback": "negotiation_callback",
+    selected: "selected",
+    rejected: "rejected",
+    withdrawn: "withdrawn",
+    expired: "expired",
+  };
+  return aliases[status] || status;
+}
+
+function mapApiApplicationToUi(item: any) {
+  const role = item?.audition_role ?? {};
+  const project = role?.project_setup ?? {};
+  const amount = Number(role?.payment?.total_amount || 0);
+
+  return {
+    ...item,
+    id: item.id,
+    status: normalizeStatus(item.application_status),
+    backendStatus: item.application_status || "pending",
+    productionTitle:
+      project?.project_name || project?.movie?.title || project?.movie || "Untitled Project",
+    productionCompany:
+      project?.production_house?.name || project?.production_name || "Unknown Production",
+    roleName: role?.title || "Unknown Role",
+    roleType: role?.role_category?.name || "Unknown",
+    type: project?.project_type?.name || project?.project_type || "Unknown",
+    pay: `₹${amount.toLocaleString("en-IN")}`,
+    payNumeric: amount,
+    location: role?.shooting_city || role?.audition_city || role?.location_info || "TBA",
+    state: role?.shooting_state || role?.audition_state || "",
+    address: role?.shooting_address || role?.audition_address || "",
+    mapLink: role?.shooting_location_map_link || role?.audition_location_map_link || "",
+    auditionFormat: role?.audition_format || "Audition",
+    auditionStartDate: role?.audition_start_date,
+    auditionEndDate: role?.audition_end_date,
+    auditionStartTime: role?.audition_start_time,
+    auditionEndTime: role?.audition_end_time,
+    callbackDate: role?.callback_date,
+    appliedDate: formatDate(item.created_at),
+    appliedDateISO: item.created_at,
+    applicationFile: item?.application_file?.[0]?.file,
+    rejectReason: item?.reject_reason,
+    note: item?.note,
+    timeline: (item?.application_history || []).map((history: any) => ({
+      date: formatDate(history.created_at, { day: "numeric", month: "short" }),
+      status: history.to_status || "Pending",
+      description: history.note || "Status updated",
+      icon: "clock",
+    })),
+  };
+}
+
+function detailsStatus(status: string) {
+  if (["shortlisted_1", "shortlisted_2", "audition_scheduled"].includes(status)) return "shortlisted";
+  if (status === "negotiation_callback") return "offer";
+  if (status === "selected") return "booked";
+  return status;
+}
 
 export default function MyApplications() {
-  const [activeStatus, setActiveStatus] = useState("all");
-  const [sortBy, setSortBy] = useState("most-recent");
-  const [filterRoleType, setFilterRoleType] = useState("all");
-  const [filterProduction, setFilterProduction] = useState("all");
+  const [activeTab, setActiveTab] = useState<TabId>("all");
+  const [applicationsByTab, setApplicationsByTab] = useState<Partial<Record<TabId, any[]>>>({});
+  const [paginationByTab, setPaginationByTab] = useState<Partial<Record<TabId, PaginationState>>>({});
+  const [loadingTab, setLoadingTab] = useState<TabId | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [selectedApplication, setSelectedApplication] = useState<any>(null);
-  const [showAnalytics, setShowAnalytics] = useState(true);
-  const [applications, setApplications] = useState<any[]>([]);
-  const [showContractSigning, setShowContractSigning] = useState(false);
   const [signingApplication, setSigningApplication] = useState<any>(null);
 
-  function mapApiApplicationToUi(apiItem: any) {
-    const role = apiItem.audition_role;
-    const project = role.project_setup;
-    const amount = Number(role?.payment?.total_amount || 0);
+  const fetchTab = useCallback(async (tabId: TabId, loadMore = false) => {
+    const config = TAB_CONFIG.find((tab) => tab.id === tabId)!;
+    const requestStatuses = config.statuses.length ? [...config.statuses] : [""];
+    const currentPagination = paginationByTab[tabId] || {};
+    const statusesToFetch = loadMore
+      ? requestStatuses.filter((status) => currentPagination[status]?.hasMore)
+      : requestStatuses;
 
-    return {
-      id: apiItem.id,
-      status: apiItem.application_status || "pending",
-      subStatus: apiItem.application_status === "pending"
-        ? "Application Under Review"
-        : apiItem.application_status || "Application Submitted",
-      productionTitle: project?.project_name || project?.movie?.title || "Untitled Project",
-      productionCompany: project?.production_house?.name || "Unknown Production",
-      roleName: role?.title || "Unknown Role",
-      roleType: role?.role_category?.name || "all",
-      type: project?.project_type?.name || "Unknown",
-      pay: `₹${Number(amount).toLocaleString("en-IN")}`,
-      payNumeric: amount,
-      location: role?.shooting_city || role?.location_info || "TBA",
-      appliedDate: new Date(apiItem.created_at).toLocaleDateString("en-IN", {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-      }),
-      appliedDateISO: apiItem.created_at,
-      successProbability: 30,
-      messageCount: 0,
-      unreadMessages: 0,
-      actionRequired: false,
-      urgent: false,
-      actionType: undefined,
-      callback: role?.callback_date ? {
-        date: new Date(role.callback_date).toLocaleDateString("en-IN", {
-          day: "numeric",
-          month: "short",
-        }),
-        time: "10:00 AM",
-      } : null,
-      timeline: apiItem.application_history?.map((h: any) => ({
-        date: new Date(h.created_at).toLocaleDateString("en-IN", {
-          day: "numeric",
-          month: "short",
-        }),
-        status: h.to_status || "pending",
-        description: h.note || "Status updated",
-        icon: "clock",
-      })) || [],
-    };
-  }
+    if (!statusesToFetch.length) return;
+    loadMore ? setLoadingMore(true) : setLoadingTab(tabId);
 
-  const currentApplication = applications?.find(
-    (app) => app.id === selectedApplication?.id,
-  );
+    try {
+      const pages = await Promise.all(
+        statusesToFetch.map(async (status) => {
+          const page = loadMore ? (currentPagination[status]?.page || 1) + 1 : 1;
+          const query = new URLSearchParams({ page: String(page) });
+          if (status) query.set("status", status);
+          const response = await api.get(`/audition-projects/submit-application/?${query}`);
+          return { status, page, ...responsePage(response) };
+        }),
+      );
+
+      setApplicationsByTab((previous) => {
+        const existing = loadMore ? previous[tabId] || [] : [];
+        const incoming = pages.flatMap((page) => page.results).map(mapApiApplicationToUi);
+        const unique = new Map([...existing, ...incoming].map((application) => [application.id, application]));
+        return { ...previous, [tabId]: Array.from(unique.values()) };
+      });
+
+      setPaginationByTab((previous) => {
+        const next = { ...(previous[tabId] || {}) };
+        pages.forEach(({ status, page, hasMore }) => {
+          next[status] = { page, hasMore };
+        });
+        return { ...previous, [tabId]: next };
+      });
+    } catch (error) {
+      console.error(`Failed to fetch ${tabId} applications`, error);
+      if (!loadMore) setApplicationsByTab((previous) => ({ ...previous, [tabId]: [] }));
+    } finally {
+      setLoadingTab(null);
+      setLoadingMore(false);
+    }
+  }, [paginationByTab]);
 
   useEffect(() => {
-    async function fetchApplications() {
-      try {
-        const res: any = await api.get("/audition-projects/submit-application/");
-        if (res?.results) {
-          setApplications(res.results.map(mapApiApplicationToUi));
-        } else if (Array.isArray(res)) {
-          setApplications(res.map(mapApiApplicationToUi));
-        } else {
-          setApplications([]);
-        }
-      } catch (err) {
-        console.error("Failed to fetch applications", err);
-      }
-    }
-    fetchApplications();
-  }, []);
+    if (applicationsByTab[activeTab] === undefined) fetchTab(activeTab);
+  }, [activeTab, applicationsByTab, fetchTab]);
 
-  const handleAcceptOffer = (appId: number) => {
-    setApplications((prevApps: any) =>
-      prevApps.map((app: any) => app.id === appId ? {
-        ...app,
-        status: "booked",
-        subStatus: "Contract Pending",
-        timeline: [...app.timeline, {
-          date: new Date().toLocaleDateString("en-US", { month: "short", day: "numeric" }),
-          status: "Offer Accepted",
-          description: "Offer accepted, contract signing pending",
-          icon: "check-circle",
-        }],
-      } : app)
-    );
-  };
+  const applications = useMemo(
+    () => [...(applicationsByTab[activeTab] || [])].sort(
+      (a, b) => new Date(b.appliedDateISO).getTime() - new Date(a.appliedDateISO).getTime(),
+    ),
+    [activeTab, applicationsByTab],
+  );
 
-  const filteredApplications = applications?.filter((app) => {
-    if (activeStatus === "archived") return app.status === "rejected" || app.status === "withdrawn";
-    if (activeStatus === "contract") return app.status === "booked" && app.subStatus === "Contract Pending";
-    if (activeStatus === "booked") return app.status === "booked" && app.subStatus === "Contract Signed";
-    if (activeStatus !== "all" && app.status !== activeStatus) return false;
-    return true;
-  });
+  const canLoadMore = Object.values(paginationByTab[activeTab] || {}).some((page) => page.hasMore);
+  const currentApplication = applicationsByTab[activeTab]?.find(
+    (application) => application.id === selectedApplication?.id,
+  );
+  const detailsApplication = currentApplication || selectedApplication;
 
-  const sortedApplications = [...(filteredApplications || [])].sort((a, b) => {
-    if (sortBy === "most-recent") return new Date(b.appliedDateISO).getTime() - new Date(a.appliedDateISO).getTime();
-    if (sortBy === "highest-pay") return b.payNumeric - a.payNumeric;
-    return 0;
-  });
-
-  const getStatusIcon = (status: string) => {
-    switch (status) {
-      case "pending": return <Clock className="w-4 h-4" />;
-      case "shortlisted": return <Star className="w-4 h-4" />;
-      case "booked": return <CheckCircle2 className="w-4 h-4" />;
-      case "rejected": return <XCircle className="w-4 h-4" />;
-      case "withdrawn": return <UserX className="w-4 h-4" />;
-      default: return <Briefcase className="w-4 h-4" />;
-    }
-  };
-
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case "pending": return "bg-amber-50 text-amber-700 border border-amber-200";
-      case "shortlisted": return "bg-emerald-50 text-emerald-700 border border-emerald-200";
-      case "offer": return "bg-violet-50 text-violet-700 border border-violet-200";
-      case "booked": return "bg-[#007FFF]/10 text-[#007FFF] border border-[#007FFF]/20";
-      case "rejected": return "bg-red-50 text-red-600 border border-red-200";
-      case "withdrawn": return "bg-orange-50 text-orange-700 border border-orange-200";
-      default: return "bg-zinc-50 text-zinc-600 border border-zinc-200";
-    }
-  };
-
-  const getActionTypeBadge = (actionType: string | undefined) => {
-    if (!actionType) return null;
-    switch (actionType) {
-      case "callback-soon": return <Badge className="bg-[#007FFF] text-white text-[10px] uppercase tracking-wider px-2.5 py-1 rounded-md"><Zap className="w-3 h-3 mr-1" />Callback Soon</Badge>;
-      case "respond-to-offer": return <Badge className="bg-emerald-50 text-emerald-700 text-[10px] uppercase tracking-wider px-2.5 py-1 rounded-md"><FileText className="w-3 h-3 mr-1" />Respond to Offer</Badge>;
-      default: return null;
-    }
-  };
-
-  const handleContractSigned = (appId: number) => {
-    setApplications((prevApps: any) =>
-      prevApps.map((app: any) => app.id === appId ? {
-        ...app,
-        subStatus: "Contract Signed",
-        timeline: [...app.timeline, {
-          date: new Date().toLocaleDateString("en-US", { month: "short", day: "numeric" }),
-          status: "Contract Signed",
-          description: "Contract signed successfully",
-          icon: "file-check",
-        }],
-      } : app)
-    );
+  const handleAcceptOffer = (applicationId: number) => {
+    setApplicationsByTab((previous) => {
+      const next = { ...previous };
+      (Object.keys(next) as TabId[]).forEach((tabId) => {
+        next[tabId] = next[tabId]?.map((application) =>
+          application.id === applicationId
+            ? { ...application, status: "selected", subStatus: "Contract Pending" }
+            : application,
+        );
+      });
+      return next;
+    });
   };
 
   return (
-    <div className="w-full space-y-6">
-      <Card className="border border-zinc-200 shadow-sm bg-white rounded-[24px]">
-        <div className="p-6">
-          <h1 className="text-3xl font-bold text-zinc-900 tracking-tight mb-1">My Applications</h1>
-          <p className="text-zinc-500 text-sm">{sortedApplications.length} applications • Track your casting journey</p>
-        </div>
+    <div className="w-full space-y-5">
+      <Card className="rounded-3xl border border-zinc-200 bg-white p-6 shadow-sm">
+        <h1 className="text-3xl font-bold tracking-tight text-zinc-900">My Applications</h1>
+        <p className="mt-1 text-sm text-zinc-500">Track every casting application and its current progress.</p>
       </Card>
 
-      <Tabs value={activeStatus} onValueChange={setActiveStatus} className="w-full">
-        <TabsList className="w-full bg-white border-b border-zinc-100 p-0 h-auto mb-6 flex items-center gap-1 rounded-none overflow-x-auto">
-          {[
-            { id: "all", label: "All Apps" },
-            { id: "pending", label: "Pending" },
-            { id: "shortlisted", label: "Shortlisted" },
-            { id: "booked", label: "Booked" },
-            { id: "archived", label: "Archived" },
-          ].map((tab) => (
+      <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as TabId)}>
+        <TabsList className="flex h-auto w-full justify-start gap-1 overflow-x-auto rounded-none border-b border-zinc-200 bg-white p-0">
+          {TAB_CONFIG.map((tab) => (
             <TabsTrigger
               key={tab.id}
               value={tab.id}
-              className="rounded-none border-b-[3px] pt-4 border-transparent bg-transparent data-[state=active]:border-[#007FFF] data-[state=active]:text-[#007FFF] text-zinc-500 px-4 pb-3 text-sm font-medium transition-all"
+              className="whitespace-nowrap rounded-none border-b-[3px] border-transparent bg-transparent px-4 pb-3 pt-4 text-sm font-medium text-zinc-500 data-[state=active]:border-[#007FFF] data-[state=active]:text-[#007FFF]"
             >
               {tab.label}
             </TabsTrigger>
           ))}
         </TabsList>
 
-        <TabsContent value={activeStatus} className="mt-0">
-          <div className="grid grid-cols-1 gap-4">
-            {sortedApplications.length === 0 ? (
-              <Card className="border border-zinc-200 border-dashed p-20 text-center rounded-[24px]">
-                <Briefcase className="w-10 h-10 text-zinc-300 mx-auto mb-4" />
-                <h3 className="font-semibold text-zinc-900 text-lg mb-2">No Applications Found</h3>
-                <p className="text-zinc-500 text-sm mb-6">Browse available opportunities to get started.</p>
-              </Card>
-            ) : (
-              sortedApplications.map((app) => (
+        <TabsContent value={activeTab} className="mt-5">
+          {loadingTab === activeTab ? (
+            <Card className="flex min-h-56 items-center justify-center rounded-3xl border-zinc-200">
+              <Loader2 className="h-7 w-7 animate-spin text-[#007FFF]" />
+            </Card>
+          ) : applications.length === 0 ? (
+            <Card className="rounded-3xl border border-dashed border-zinc-200 p-16 text-center">
+              <Briefcase className="mx-auto mb-4 h-10 w-10 text-zinc-300" />
+              <h3 className="text-lg font-semibold text-zinc-900">No applications found</h3>
+              <p className="mt-1 text-sm text-zinc-500">There are no applications in this stage.</p>
+            </Card>
+          ) : (
+            <div className="space-y-4">
+              {applications.map((application) => (
                 <ApplicationCard
-                  key={app.id}
-                  application={app}
-                  onViewDetails={() => setSelectedApplication(app)}
-                  onShowContractSigning={(a) => { setSigningApplication(a); setShowContractSigning(true); }}
-                  getStatusIcon={getStatusIcon}
-                  getStatusColor={getStatusColor}
-                  getActionTypeBadge={getActionTypeBadge}
+                  key={application.id}
+                  application={application}
+                  onViewDetails={() => setSelectedApplication(application)}
+                  onShowContractSigning={(app) => setSigningApplication(app)}
                 />
-              ))
-            )}
-          </div>
+              ))}
+              {canLoadMore && (
+                <div className="flex justify-center pt-2">
+                  <Button
+                    variant="outline"
+                    disabled={loadingMore}
+                    onClick={() => fetchTab(activeTab, true)}
+                    className="rounded-xl px-6"
+                  >
+                    {loadingMore && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                    Load More
+                  </Button>
+                </div>
+              )}
+            </div>
+          )}
         </TabsContent>
       </Tabs>
 
       {selectedApplication && (
         <ApplicationDetailsDialogEnhanced
-          application={currentApplication || selectedApplication}
+          application={{ ...detailsApplication, status: detailsStatus(detailsApplication.status) }}
           onClose={() => setSelectedApplication(null)}
-          getStatusIcon={getStatusIcon}
-          getStatusColor={getStatusColor}
+          getStatusIcon={() => <Briefcase className="h-4 w-4" />}
+          getStatusColor={() => "bg-zinc-50 text-zinc-700 border border-zinc-200"}
           onAcceptOffer={handleAcceptOffer}
-          onShowContractSigning={(a) => { setSigningApplication(a); setShowContractSigning(true); }}
+          onShowContractSigning={(app) => setSigningApplication(app)}
         />
       )}
 
-      {showContractSigning && signingApplication && (
+      {signingApplication && (
         <ContractSigningDialog
           application={signingApplication}
-          onClose={() => setShowContractSigning(false)}
-          onContractSigned={() => {
-            handleContractSigned(signingApplication.id);
-            setShowContractSigning(false);
-          }}
+          onClose={() => setSigningApplication(null)}
+          onContractSigned={() => setSigningApplication(null)}
         />
       )}
     </div>

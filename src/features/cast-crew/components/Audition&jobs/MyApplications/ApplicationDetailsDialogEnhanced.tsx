@@ -1,714 +1,250 @@
-import { useState } from "react";
-import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+"use client";
+
+import { useMemo, useState } from "react";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from "@/components/ui/dialog";
-import {
-  Clock,
-  CheckCircle2,
-  XCircle,
-  Calendar,
+  BriefcaseBusiness,
+  CalendarDays,
+  Clock3,
   FileText,
-  Users,
-  AlertCircle,
-  Lightbulb,
-  ChevronRight,
+  MapPin,
 } from "lucide-react";
 import { api } from "@/lib/api/client";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 
-// Application Details Dialog Component with Complete Workflows
-export function ApplicationDetailsDialogEnhanced({
-  application,
-  onClose,
-  getStatusIcon,
-  getStatusColor,
-  onAcceptOffer,
-  onShowContractSigning,
-}: {
+type Props = {
   application: any;
   onClose: () => void;
-  getStatusIcon: (status: string) => any;
-  getStatusColor: (status: string) => string;
+  getStatusIcon?: (status: string) => any;
+  getStatusColor?: (status: string) => string;
   onAcceptOffer?: (appId: number) => void;
   onShowContractSigning?: (app: any) => void;
-}) {
+};
+
+const STATUS_META: Record<string, { label: string; className: string }> = {
+  pending: { label: "Pending: Under Review", className: "border-amber-200 bg-amber-50 text-amber-700" },
+  shortlisted: { label: "Shortlisted: Callback Scheduled", className: "border-emerald-200 bg-emerald-50 text-emerald-700" },
+  audition_scheduled: { label: "Callback Scheduled", className: "border-emerald-200 bg-emerald-50 text-emerald-700" },
+  negotiation_callback: { label: "Offer and Negotiation", className: "border-blue-200 bg-blue-50 text-blue-700" },
+  selected: { label: "Booked: Role Confirmed", className: "border-blue-200 bg-blue-50 text-blue-700" },
+  rejected: { label: "Rejected: Not Selected", className: "border-red-200 bg-red-50 text-red-600" },
+  withdrawn: { label: "Withdrawn", className: "border-orange-200 bg-orange-50 text-orange-700" },
+  expired: { label: "Expired: No Response", className: "border-red-200 bg-red-50 text-red-600" },
+  cancelled: { label: "Cancelled", className: "border-orange-200 bg-orange-50 text-orange-700" },
+};
+
+function normalizeStatus(value?: string) {
+  const status = String(value || "pending").trim().toLowerCase();
+  const aliases: Record<string, string> = {
+    "under review": "pending",
+    "1st shortlist": "shortlisted",
+    "2nd shortlist": "shortlisted",
+    shortlisted_1: "shortlisted",
+    shortlisted_2: "shortlisted",
+    "audition scheduled": "audition_scheduled",
+    "negotiation & callback": "negotiation_callback",
+    offer: "negotiation_callback",
+    selected: "selected",
+    booked: "selected",
+    rejected: "rejected",
+    withdrawn: "withdrawn",
+    expired: "expired",
+    cancelled: "cancelled",
+  };
+  return aliases[status] || status;
+}
+
+function formatDate(value?: string, withYear = true) {
+  if (!value) return "TBA";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return date.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    ...(withYear ? { year: "numeric" } : {}),
+  });
+}
+
+function formatTime(value?: string) {
+  if (!value) return "";
+  const [hours = "0", minutes = "00"] = value.split(":");
+  const hour = Number(hours);
+  if (Number.isNaN(hour)) return value;
+  return `${hour % 12 || 12}:${minutes} ${hour >= 12 ? "PM" : "AM"}`;
+}
+
+function timeRange(start?: string, end?: string) {
+  const from = formatTime(start);
+  const to = formatTime(end);
+  return from && to ? `${from} - ${to}` : from || to || "TBA";
+}
+
+function currency(value?: string | number) {
+  return `₹${Number(value || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
+}
+
+function historyDescription(event: any) {
+  if (event.note) return event.note;
+  const status = normalizeStatus(event.to_status);
+  const descriptions: Record<string, string> = {
+    pending: "Casting team reviewing application",
+    shortlisted: "Selected for callback round",
+    audition_scheduled: "Callback meeting confirmed",
+    negotiation_callback: "Offer received",
+    selected: "Role confirmed",
+    rejected: "Not selected for role",
+    withdrawn: "Application withdrawn",
+    expired: "No response received",
+    cancelled: "Application cancelled",
+  };
+  return descriptions[status] || "Application status updated";
+}
+
+export function ApplicationDetailsDialogEnhanced({ application, onClose }: Props) {
   const [showWithdrawConfirm, setShowWithdrawConfirm] = useState(false);
-  const [showDeclineConfirm, setShowDeclineConfirm] = useState(false);
-  const [showAcceptConfirm, setShowAcceptConfirm] = useState(false);
-  const [showCalendarOptions, setShowCalendarOptions] = useState(false);
-  const [withdrawalReason, setWithdrawalReason] = useState("");
-  const [declineReason, setDeclineReason] = useState("");
-  const [actionSuccess, setActionSuccess] = useState<string | null>(null);
+  const [withdrawing, setWithdrawing] = useState(false);
+  const [error, setError] = useState("");
 
-  const handleWithdrawApplication = async () => {
-    // In a real app, this would call an API
-    const res = await api.patch("/audition-projects/submit-application/", {
-      instance: application.id,
-    });
-    console.log("Withdraw response:", res);
-    setActionSuccess(
-      "Application withdrawn successfully. You can reapply to this role in the future.",
-    );
-    setShowWithdrawConfirm(false);
-    setTimeout(() => {
+  const status = normalizeStatus(
+    application.application_status || application.backendStatus || application.status,
+  );
+  const statusMeta = STATUS_META[status] || STATUS_META.pending;
+
+  const history = useMemo(
+    () => [...(application.application_history || [])].reverse(),
+    [application.application_history],
+  );
+  const callbacks = application.callback_schedules || [];
+  const negotiations = application.payment_negotiations || [];
+  const shootings = application.shooting_schedules || [];
+  const callback = callbacks[callbacks.length - 1];
+  const negotiation = negotiations[negotiations.length - 1];
+  const shooting = shootings[shootings.length - 1];
+
+  const withdraw = async () => {
+    setWithdrawing(true);
+    setError("");
+    try {
+      await api.patch("/audition-projects/submit-application/", {
+        instance: application.id,
+      });
       onClose();
-    }, 2000);
-  };
-
-  const handleDeclineOffer = () => {
-    // In a real app, this would call an API
-    setActionSuccess("Offer declined. The casting team has been notified.");
-    setShowDeclineConfirm(false);
-    setTimeout(() => {
-      onClose();
-    }, 2000);
-  };
-
-  const handleAcceptOffer = () => {
-    // Call parent handler to update status
-    if (onAcceptOffer) {
-      onAcceptOffer(application.id);
+    } catch (requestError) {
+      console.error("Failed to withdraw application", requestError);
+      setError("Unable to withdraw the application. Please try again.");
+    } finally {
+      setWithdrawing(false);
     }
-
-    setActionSuccess(
-      "Congratulations! Offer accepted. Redirecting to contract signing...",
-    );
-    setShowAcceptConfirm(false);
-
-    setTimeout(() => {
-      onClose();
-      // Show contract signing dialog after brief delay
-      if (onShowContractSigning) {
-        setTimeout(() => {
-          onShowContractSigning(application);
-        }, 500);
-      }
-    }, 2000);
   };
-  // const handleAddToCalendar = (calendarType: string) => {
-  //   // In a real app, this would generate calendar event
-  //   if (application.callback) {
-  //     const eventDetails = {
-  //       title: `Callback: ${application.productionTitle} - ${application.roleName}`,
-  //       date: application.callback.date,
-  //       time: application.callback.time,
-  //       location: application.callback.address,
-  //       notes: application.callback.notes,
-  //     };
-
-  //     // Simulate calendar addition
-  //     setActionSuccess(
-  //       `Callback added to ${calendarType} successfully! Event: "${eventDetails.title}"`,
-  //     );
-  //     setShowCalendarOptions(false);
-  //   }
-  // };
 
   return (
-    <Dialog open={true} onOpenChange={onClose}>
-      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle className="text-2xl">
-            {application.productionTitle}
-          </DialogTitle>
-          <DialogDescription>
-            {application.roleName} • {application.productionCompany}
-          </DialogDescription>
-        </DialogHeader>
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="max-h-[92vh] w-[calc(100%-24px)] max-w-[430px] overflow-y-auto rounded-xl p-0">
+        <DialogTitle className="sr-only">Audition status</DialogTitle>
+        <DialogDescription className="sr-only">Application timeline and audition details</DialogDescription>
 
-        {/* Success Message */}
-        {actionSuccess && (
-          <div className="bg-emerald-50 border-2 border-emerald-200 rounded-[16px] p-4 flex items-start gap-3 animate-in fade-in slide-in-from-top-2">
-            <div className="w-8 h-8 bg-emerald-100 rounded-full flex items-center justify-center shrink-0">
-              <CheckCircle2 className="w-5 h-5 text-emerald-600" />
-            </div>
-            <div className="flex-1">
-              <h4 className="font-bold text-emerald-900 text-sm mb-1">
-                Success!
-              </h4>
-              <p className="text-sm text-emerald-700">{actionSuccess}</p>
+        <div className="p-5">
+          <div className="flex items-start justify-between gap-4 pr-6">
+            <div>
+              <h2 className="text-lg font-bold text-zinc-900">{application.roleName}</h2>
+              <p className="mt-1 text-xs text-zinc-500">
+                {application.productionTitle} • {application.productionCompany}
+              </p>
             </div>
           </div>
-        )}
 
-        <div className="space-y-6 py-4">
-          {/* Status & Match Score */}
-          <div className="flex items-center gap-3">
-            <Badge
-              className={`${getStatusColor(application.status)} text-sm font-semibold px-4 py-2 rounded-full flex items-center gap-2`}
-            >
-              {getStatusIcon(application.status)}
-              <span className="uppercase">
-                {application.status}: {application.subStatus}
-              </span>
-            </Badge>
-          </div>
+          <Badge className={`mt-4 rounded-full border px-3 py-1.5 text-[10px] font-bold uppercase ${statusMeta.className}`}>
+            {statusMeta.label}
+          </Badge>
 
-          {/* Timeline */}
-          <div>
-            <h3 className="font-bold text-[#111827] mb-3 flex items-center gap-2">
-              <Clock className="w-5 h-5" />
-              Application Timeline
-            </h3>
-            <div className="relative pl-8 space-y-3">
-              <div className="absolute left-3 top-2 bottom-2 w-0.5 bg-gradient-to-b from-[#007FFF] via-[#007FFF]/50 to-zinc-200"></div>
-              {application.timeline && application.timeline.length > 0 ? (
-                application.timeline.map((event: any, idx: any) => {
-                  const isLatest = idx === application.timeline.length - 1;
+          <section className="mt-5">
+            <SectionTitle icon={<Clock3 className="h-4 w-4" />}>Application Timeline</SectionTitle>
+            {history.length ? (
+              <div className="relative ml-2 mt-3 space-y-3 border-l border-zinc-200 pl-5">
+                {history.map((event: any, index: number) => {
+                  const latest = index === history.length - 1;
                   return (
-                    <div key={idx} className="relative group">
-                      <div
-                        className={`absolute -left-8 w-5 h-5 rounded-full flex items-center justify-center shadow-sm transition-transform group-hover:scale-110 ${
-                          isLatest
-                            ? "bg-gradient-to-br from-[#007FFF] to-[#0066CC] ring-3 ring-[#007FFF]/20"
-                            : "bg-gradient-to-br from-emerald-500 to-emerald-600"
-                        }`}
-                      >
-                        <div className="w-2 h-2 bg-white rounded-full"></div>
-                      </div>
-                      <div
-                        className={`rounded-[10px] p-3 transition-all group-hover:shadow-md ${
-                          isLatest
-                            ? "bg-gradient-to-br from-[#007FFF]/5 to-[#007FFF]/10 border-2 border-[#007FFF]/30"
-                            : "bg-white border border-zinc-200"
-                        }`}
-                      >
-                        <div className="flex items-center justify-between mb-1">
-                          <div className="flex items-center gap-1.5">
-                            <span
-                              className={`font-bold text-sm ${isLatest ? "text-[#007FFF]" : "text-zinc-900"}`}
-                            >
-                              {event.status}
-                            </span>
-                            {isLatest && (
-                              <Badge className="bg-[#007FFF] text-white text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded-md">
-                                Latest
-                              </Badge>
-                            )}
+                    <div key={event.id || index} className="relative">
+                      <span className={`absolute -left-[27px] top-2 h-3 w-3 rounded-full border-2 border-white ${latest ? "bg-blue-500" : "bg-emerald-500"}`} />
+                      <div className={`rounded-lg border p-3 ${latest ? "border-blue-300 bg-blue-50" : "border-zinc-200 bg-white"}`}>
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex min-w-0 items-center gap-1.5">
+                            <p className={`truncate text-xs font-bold ${latest ? "text-blue-600" : "text-zinc-900"}`}>
+                              {event.to_status || "Applied"}
+                            </p>
+                            {latest && <Badge className="bg-blue-500 px-1.5 py-0.5 text-[8px] text-white">Latest</Badge>}
                           </div>
-                          <span className="text-[12px] text-zinc-500 font-semibold flex items-center gap-1">
-                            <Clock className="w-3 h-3" />
-                            {event.date}
-                          </span>
+                          <span className="shrink-0 text-[9px] text-zinc-500">◷ {formatDate(event.created_at, false)}</span>
                         </div>
-                        <p className="text-sm text-zinc-600 leading-snug">
-                          {event.description}
-                        </p>
+                        <p className="mt-1 text-[10px] text-zinc-500">{historyDescription(event)}</p>
                       </div>
                     </div>
                   );
-                })
-              ) : (
-                <div className="text-sm text-zinc-500 italic">
-                  No timeline events yet
-                </div>
-              )}
-            </div>
-          </div>
+                })}
+              </div>
+            ) : (
+              <p className="mt-3 text-xs text-zinc-500">No timeline history available.</p>
+            )}
+          </section>
 
-          {/* Callback Details */}
-          {application.callback && (
-            <div>
-              <h3 className="font-bold text-[#111827] mb-3 flex items-center gap-2">
-                <Calendar className="w-5 h-5" />
-                Callback Details
-              </h3>
-              <Card className="border-2 border-[#6366F1] bg-gradient-to-r from-[#EEF2FF] to-white">
-                <div className="p-5 space-y-3">
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <div className="text-xs text-[#6B7280] mb-1">
-                        Date & Time
-                      </div>
-                      <div className="font-bold text-[#111827]">
-                        {application.callback.date}
-                      </div>
-                      <div className="text-sm text-[#374151]">
-                        {application.callback.time}
-                      </div>
-                    </div>
-                    <div>
-                      <div className="text-xs text-[#6B7280] mb-1">
-                        Location
-                      </div>
-                      <div className="font-semibold text-[#111827]">
-                        {application.location}
-                      </div>
-                      <div className="text-xs text-[#6B7280]">
-                        {application.callback.address}
-                      </div>
-                    </div>
+          {status === "audition_scheduled" && callback && (
+            <>
+              <section className="mt-5">
+                <SectionTitle icon={<BriefcaseBusiness className="h-4 w-4" />}>Last Audition Date</SectionTitle>
+                <DateRangePanel start={application.auditionStartDate} end={application.auditionEndDate} />
+              </section>
+
+              <section className="mt-5">
+                <SectionTitle icon={<CalendarDays className="h-4 w-4" />}>New Callback Details</SectionTitle>
+                <div className="mt-3 rounded-xl border border-zinc-300 p-3">
+                  <div className="grid grid-cols-2 gap-3">
+                    <Detail label="Date and Time" value={formatDate(callback.date)} subValue={timeRange(callback.call_time_from, callback.call_time_to)} />
+                    <Detail label="Location" value={callback.address || callback.location || callback.city || "TBA"} subValue={[callback.city, callback.state, callback.pincode].filter(Boolean).join(", ")} />
                   </div>
-
-                  <div>
-                    <div className="text-xs text-[#6B7280] mb-2">
-                      Meeting With
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      {application.callback.meetingWith &&
-                      application.callback.meetingWith.length > 0 ? (
-                        application.callback.meetingWith.map(
-                          (person: any, idx: number) => (
-                            <Badge
-                              key={idx}
-                              className="bg-[#DBEAFE] text-[#1E40AF] text-xs px-2 py-1 rounded"
-                            >
-                              <Users className="w-3 h-3 mr-1" />
-                              {person}
-                            </Badge>
-                          ),
-                        )
-                      ) : (
-                        <span className="text-xs text-zinc-500">
-                          Not specified
-                        </span>
-                      )}
-                    </div>
-                  </div>
-
-                  <div>
-                    <div className="text-xs text-[#6B7280] mb-2">
-                      Preparation Checklist
-                    </div>
-                    <div className="space-y-2">
-                      {application.callback.preparationItems &&
-                      application.callback.preparationItems.length > 0 ? (
-                        application.callback.preparationItems.map(
-                          (item: any, idx: number) => (
-                            <div key={idx} className="flex items-center gap-2">
-                              {item.completed ? (
-                                <CheckCircle2 className="w-4 h-4 text-[#10B981]" />
-                              ) : (
-                                <div className="w-4 h-4 border-2 border-[#E5E7EB] rounded"></div>
-                              )}
-                              <span
-                                className={`text-sm ${item.completed ? "text-[#6B7280] line-through" : "text-[#111827]"}`}
-                              >
-                                {item.item}
-                              </span>
-                            </div>
-                          ),
-                        )
-                      ) : (
-                        <span className="text-xs text-zinc-500">
-                          No preparation items
-                        </span>
-                      )}
-                    </div>
-                  </div>
-
-                  {application.callback.notes && (
-                    <div className="bg-[#FEF3C7] border border-[#F59E0B] rounded-lg p-3">
-                      <div className="text-xs font-semibold text-[#92400E] mb-1">
-                        📝 Important Notes
-                      </div>
-                      <p className="text-sm text-[#78350F]">
-                        {application.callback.notes}
-                      </p>
-                    </div>
+                  {callback.google_map_link && <MapLink href={callback.google_map_link} />}
+                  {(callback.subject?.trim() || callback.message?.trim()) && (
+                    <MessageNote subject={callback.subject} message={callback.message} />
                   )}
                 </div>
-              </Card>
-            </div>
+              </section>
+            </>
           )}
 
-          {/* Contract Details */}
-          {application.contract && (
-            <div>
-              <h3 className="font-bold text-[#111827] mb-3 flex items-center gap-2">
-                <FileText className="w-5 h-5" />
-                Contract & Payment Details
-              </h3>
-              <Card className="border-2 border-[#10B981]">
-                <div className="p-5 space-y-4">
-                  <div className="grid grid-cols-3 gap-4">
-                    <div>
-                      <div className="text-xs text-[#6B7280] mb-1">
-                        Total Amount
-                      </div>
-                      <div className="font-bold text-[#10B981] text-xl">
-                        {application.contract.totalAmount}
-                      </div>
-                    </div>
-                    <div>
-                      <div className="text-xs text-[#6B7280] mb-1">
-                        Contract Period
-                      </div>
-                      <div className="font-semibold text-[#111827] text-sm">
-                        {application.shootStartDate}
-                      </div>
-                      <div className="text-xs text-[#6B7280]">
-                        to {application.shootEndDate}
-                      </div>
-                    </div>
-                    <div>
-                      <div className="text-xs text-[#6B7280] mb-1">
-                        Signed On
-                      </div>
-                      <div className="font-semibold text-[#111827]">
-                        {application.contract.signedDate}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div>
-                    <div className="text-sm font-semibold text-[#111827] mb-2">
-                      Payment Schedule
-                    </div>
-                    <div className="space-y-2">
-                      {application.contract.paymentSchedule &&
-                      application.contract.paymentSchedule.length > 0 ? (
-                        application.contract.paymentSchedule.map(
-                          (payment: any, idx: number) => (
-                            <div
-                              key={idx}
-                              className="flex items-center justify-between bg-[#F9FAFB] rounded-lg p-3"
-                            >
-                              <div>
-                                <div className="font-semibold text-[#111827] text-sm">
-                                  {payment.milestone}
-                                </div>
-                                <div className="text-xs text-[#6B7280]">
-                                  Due: {payment.dueDate}
-                                </div>
-                              </div>
-                              <div className="flex items-center gap-3">
-                                <div className="font-bold text-[#111827]">
-                                  {payment.amount}
-                                </div>
-                                <Badge
-                                  className={`${
-                                    payment.status === "paid"
-                                      ? "bg-[#10B981] text-white"
-                                      : payment.status === "pending"
-                                        ? "bg-[#F59E0B] text-white"
-                                        : "bg-[#E5E7EB] text-[#6B7280]"
-                                  } text-xs px-3 py-1 rounded-full uppercase`}
-                                >
-                                  {payment.status}
-                                </Badge>
-                              </div>
-                            </div>
-                          ),
-                        )
-                      ) : (
-                        <p className="text-sm text-zinc-500 italic">
-                          Payment schedule will be available after contract
-                          signing
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </Card>
-            </div>
+          {status === "negotiation_callback" && negotiation && (
+            <PaymentDetails negotiation={negotiation} />
           )}
 
-          {/* Actions */}
-          <div className="flex items-center gap-3 pt-4 border-t border-[#E5E7EB]">
-            <Button
-              variant="outline"
-              className="flex-1 border-[#E5E7EB] rounded-lg px-5 h-11 font-semibold"
-              onClick={onClose}
-            >
-              Close
-            </Button>
-            {application.status === "pending" && (
-              <Button
-                variant="outline"
-                className="flex-1 border-[#EF4444] text-[#EF4444] hover:bg-[#FEF2F2] rounded-lg px-5 h-11 font-semibold"
-                onClick={() => setShowWithdrawConfirm(true)}
-              >
+          {status === "selected" && (shooting || negotiation) && (
+            <ShootingDetails shooting={shooting} negotiation={negotiation} />
+          )}
+
+          {error && <p className="mt-4 rounded-lg bg-red-50 p-3 text-xs text-red-600">{error}</p>}
+
+          <div className="mt-5 flex gap-2 border-t border-zinc-100 pt-4">
+            <Button variant="outline" className="h-10 flex-1 rounded-lg text-xs" onClick={onClose}>Close</Button>
+            {status === "pending" && (
+              <Button variant="outline" className="h-10 flex-1 rounded-lg border-red-300 text-xs text-red-500 hover:bg-red-50" onClick={() => setShowWithdrawConfirm(true)}>
                 Withdraw Application
               </Button>
             )}
-            {application.status === "shortlisted" && application.callback && (
-              <Button
-                className="flex-1 bg-gradient-to-r from-[#6366F1] to-[#8B5CF6] hover:from-[#4F46E5] hover:to-[#7C3AED] text-white rounded-lg px-5 h-11 font-semibold"
-                onClick={() => setShowCalendarOptions(true)}
-              >
-                <Calendar className="w-4 h-4 mr-2" />
-                Add to Calendar
+            {status === "audition_scheduled" && callback && (
+              <Button className="h-10 flex-1 rounded-lg bg-blue-500 text-xs hover:bg-blue-600">
+                <CalendarDays className="mr-2 h-4 w-4" /> Add to Calendar
               </Button>
-            )}
-            {application.status === "offer" && (
-              <>
-                <Button
-                  variant="outline"
-                  className="flex-1 border-[#E5E7EB] rounded-lg px-5 h-11 font-semibold"
-                  onClick={() => setShowDeclineConfirm(true)}
-                >
-                  Decline Offer
-                </Button>
-                <Button
-                  className="flex-1 bg-gradient-to-r from-[#10B981] to-[#059669] hover:from-[#059669] hover:to-[#047857] text-white rounded-lg px-5 h-11 font-semibold"
-                  onClick={() => setShowAcceptConfirm(true)}
-                >
-                  <CheckCircle2 className="w-4 h-4 mr-2" />
-                  Accept Offer
-                </Button>
-              </>
             )}
           </div>
         </div>
 
-        {/* Withdraw Application Confirmation Dialog */}
         {showWithdrawConfirm && (
-          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 animate-in fade-in">
-            <div className="bg-white rounded-[24px] p-6 max-w-md w-full mx-4 shadow-2xl animate-in zoom-in-95">
-              <div className="flex items-start gap-4 mb-4">
-                <div className="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center shrink-0">
-                  <AlertCircle className="w-6 h-6 text-red-600" />
-                </div>
-                <div>
-                  <h3 className="font-bold text-zinc-900 text-lg mb-1">
-                    Withdraw Application?
-                  </h3>
-                  <p className="text-sm text-zinc-600">
-                    Are you sure you want to withdraw your application for{" "}
-                    <strong>{application.roleName}</strong> in{" "}
-                    <strong>{application.productionTitle}</strong>?
-                  </p>
-                </div>
-              </div>
-
-              <div className="mb-4">
-                <label className="text-xs font-semibold text-zinc-700 mb-2 block">
-                  Reason (Optional)
-                </label>
-                <textarea
-                  value={withdrawalReason}
-                  onChange={(e) => setWithdrawalReason(e.target.value)}
-                  placeholder="e.g., Scheduling conflict, accepted another role..."
-                  rows={3}
-                  className="w-full border-2 border-zinc-200 rounded-[12px] px-3 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-[#007FFF]"
-                />
-              </div>
-
-              <div className="flex items-center gap-3">
-                <Button
-                  variant="outline"
-                  className="flex-1 border-zinc-200 rounded-[12px] h-10 font-semibold"
-                  onClick={() => setShowWithdrawConfirm(false)}
-                >
-                  Cancel
-                </Button>
-                <Button
-                  className="flex-1 bg-red-500 hover:bg-red-600 text-white rounded-[12px] h-10 font-semibold"
-                  onClick={handleWithdrawApplication}
-                >
-                  Confirm
-                </Button>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Calendar Options Dialog */}
-        {showCalendarOptions && (
-          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 animate-in fade-in">
-            <div className="bg-white rounded-[24px] p-6 max-w-md w-full mx-4 shadow-2xl animate-in zoom-in-95">
-              <div className="flex items-start gap-4 mb-6">
-                <div className="w-12 h-12 bg-indigo-100 rounded-full flex items-center justify-center shrink-0">
-                  <Calendar className="w-6 h-6 text-indigo-600" />
-                </div>
-                <div>
-                  <h3 className="font-bold text-zinc-900 text-lg mb-1">
-                    Add to Calendar
-                  </h3>
-                  <p className="text-sm text-zinc-600">
-                    Choose your calendar to add the callback event
-                  </p>
-                </div>
-              </div>
-
-              <div className="space-y-3 mb-4">
-                <button
-                  // onClick={() => handleAddToCalendar("Google Calendar")}
-                  className="w-full flex items-center gap-3 p-4 border-2 border-zinc-200 rounded-[12px] hover:border-[#007FFF] hover:bg-zinc-50 transition-all group"
-                >
-                  <div className="w-10 h-10 bg-white border border-zinc-200 rounded-lg flex items-center justify-center group-hover:border-[#007FFF]">
-                    <Calendar className="w-5 h-5 text-[#007FFF]" />
-                  </div>
-                  <div className="flex-1 text-left">
-                    <div className="font-semibold text-zinc-900 text-sm">
-                      Google Calendar
-                    </div>
-                    <div className="text-xs text-zinc-500">
-                      Add to your Google account
-                    </div>
-                  </div>
-                  <ChevronRight className="w-5 h-5 text-zinc-400 group-hover:text-[#007FFF]" />
-                </button>
-
-                <button
-                  // onClick={() => handleAddToCalendar("Apple Calendar")}
-                  className="w-full flex items-center gap-3 p-4 border-2 border-zinc-200 rounded-[12px] hover:border-[#007FFF] hover:bg-zinc-50 transition-all group"
-                >
-                  <div className="w-10 h-10 bg-white border border-zinc-200 rounded-lg flex items-center justify-center group-hover:border-[#007FFF]">
-                    <Calendar className="w-5 h-5 text-zinc-600" />
-                  </div>
-                  <div className="flex-1 text-left">
-                    <div className="font-semibold text-zinc-900 text-sm">
-                      Apple Calendar
-                    </div>
-                    <div className="text-xs text-zinc-500">
-                      Add to iCal or Apple Calendar
-                    </div>
-                  </div>
-                  <ChevronRight className="w-5 h-5 text-zinc-400 group-hover:text-[#007FFF]" />
-                </button>
-
-                <button
-                  // onClick={() => handleAddToCalendar("Outlook Calendar")}
-                  className="w-full flex items-center gap-3 p-4 border-2 border-zinc-200 rounded-[12px] hover:border-[#007FFF] hover:bg-zinc-50 transition-all group"
-                >
-                  <div className="w-10 h-10 bg-white border border-zinc-200 rounded-lg flex items-center justify-center group-hover:border-[#007FFF]">
-                    <Calendar className="w-5 h-5 text-blue-600" />
-                  </div>
-                  <div className="flex-1 text-left">
-                    <div className="font-semibold text-zinc-900 text-sm">
-                      Outlook Calendar
-                    </div>
-                    <div className="text-xs text-zinc-500">
-                      Add to Microsoft Outlook
-                    </div>
-                  </div>
-                  <ChevronRight className="w-5 h-5 text-zinc-400 group-hover:text-[#007FFF]" />
-                </button>
-              </div>
-
-              <Button
-                variant="outline"
-                className="w-full border-zinc-200 rounded-[12px] h-10 font-semibold"
-                onClick={() => setShowCalendarOptions(false)}
-              >
-                Cancel
-              </Button>
-            </div>
-          </div>
-        )}
-
-        {/* Decline Offer Confirmation Dialog */}
-        {showDeclineConfirm && (
-          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 animate-in fade-in">
-            <div className="bg-white rounded-[24px] p-6 max-w-md w-full mx-4 shadow-2xl animate-in zoom-in-95">
-              <div className="flex items-start gap-4 mb-4">
-                <div className="w-12 h-12 bg-amber-100 rounded-full flex items-center justify-center shrink-0">
-                  <XCircle className="w-6 h-6 text-amber-600" />
-                </div>
-                <div>
-                  <h3 className="font-bold text-zinc-900 text-lg mb-1">
-                    Decline Offer?
-                  </h3>
-                  <p className="text-sm text-zinc-600">
-                    Are you sure you want to decline the offer for{" "}
-                    <strong>{application.roleName}</strong>? This action cannot
-                    be undone.
-                  </p>
-                </div>
-              </div>
-
-              <div className="mb-4">
-                <label className="text-xs font-semibold text-zinc-700 mb-2 block">
-                  Reason (Optional)
-                </label>
-                <textarea
-                  value={declineReason}
-                  onChange={(e) => setDeclineReason(e.target.value)}
-                  placeholder="e.g., Compensation concerns, scheduling conflict..."
-                  rows={3}
-                  className="w-full border-2 border-zinc-200 rounded-[12px] px-3 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-[#007FFF]"
-                />
-              </div>
-
-              <div className="flex items-center gap-3">
-                <Button
-                  variant="outline"
-                  className="flex-1 border-zinc-200 rounded-[12px] h-10 font-semibold"
-                  onClick={() => setShowDeclineConfirm(false)}
-                >
-                  Cancel
-                </Button>
-                <Button
-                  className="flex-1 bg-amber-500 hover:bg-amber-600 text-white rounded-[12px] h-10 font-semibold"
-                  onClick={handleDeclineOffer}
-                >
-                  Decline Offer
-                </Button>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Accept Offer Confirmation Dialog */}
-        {showAcceptConfirm && (
-          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 animate-in fade-in">
-            <div className="bg-white rounded-[24px] p-6 max-w-md w-full mx-4 shadow-2xl animate-in zoom-in-95">
-              <div className="flex items-start gap-4 mb-4">
-                <div className="w-12 h-12 bg-emerald-100 rounded-full flex items-center justify-center shrink-0">
-                  <CheckCircle2 className="w-6 h-6 text-emerald-600" />
-                </div>
-                <div>
-                  <h3 className="font-bold text-zinc-900 text-lg mb-1">
-                    Accept Offer?
-                  </h3>
-                  <p className="text-sm text-zinc-600 mb-3">
-                    Congratulations! You&apos;re about to accept the offer for{" "}
-                    <strong>{application.roleName}</strong> in{" "}
-                    <strong>{application.productionTitle}</strong>.
-                  </p>
-
-                  {application.offerDetails && (
-                    <div className="bg-emerald-50 border border-emerald-200 rounded-[12px] p-3 space-y-1">
-                      <div className="text-xs text-emerald-700 font-semibold">
-                        Offer Details:
-                      </div>
-                      <div className="font-bold text-emerald-900">
-                        {application.offerDetails.offerAmount}
-                      </div>
-                      <div className="text-xs text-emerald-700">
-                        Contract documents will be sent within 24 hours
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              <div className="bg-blue-50 border border-blue-200 rounded-[12px] p-3 mb-4">
-                <div className="flex items-start gap-2">
-                  <Lightbulb className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
-                  <p className="text-xs text-blue-800">
-                    <strong>Next Steps:</strong> Review and sign the contract,
-                    complete onboarding paperwork, and prepare for your shoot
-                    dates.
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-3">
-                <Button
-                  variant="outline"
-                  className="flex-1 border-zinc-200 rounded-[12px] h-10 font-semibold"
-                  onClick={() => setShowAcceptConfirm(false)}
-                >
-                  Cancel
-                </Button>
-                <Button
-                  className="flex-1 bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 text-white rounded-[12px] h-10 font-semibold shadow-md"
-                  onClick={() => {
-                    // handleAcceptOffer()
-                    return;
-                  }}
-                >
-                  <CheckCircle2 className="w-4 h-4 mr-2" />
-                  Accept Offer
+          <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/40 p-4">
+            <div className="w-full rounded-xl bg-white p-5 shadow-xl">
+              <h3 className="font-bold text-zinc-900">Withdraw application?</h3>
+              <p className="mt-2 text-xs text-zinc-500">This application will move to Archived.</p>
+              <div className="mt-4 flex gap-2">
+                <Button variant="outline" className="flex-1" onClick={() => setShowWithdrawConfirm(false)}>Cancel</Button>
+                <Button className="flex-1 bg-red-500 hover:bg-red-600" disabled={withdrawing} onClick={withdraw}>
+                  {withdrawing ? "Withdrawing..." : "Confirm"}
                 </Button>
               </div>
             </div>
@@ -719,3 +255,125 @@ export function ApplicationDetailsDialogEnhanced({
   );
 }
 
+function SectionTitle({ icon, children }: { icon: React.ReactNode; children: React.ReactNode }) {
+  return <h3 className="flex items-center gap-2 text-xs font-bold text-zinc-900">{icon}{children}</h3>;
+}
+
+function Detail({ label, value, subValue }: { label: string; value: string; subValue?: string }) {
+  return (
+    <div>
+      <p className="text-[8px] font-semibold uppercase tracking-wide text-zinc-400">{label}</p>
+      <p className="mt-1 text-xs font-bold text-zinc-900">{value}</p>
+      {subValue && <p className="mt-0.5 text-[9px] text-zinc-500">{subValue}</p>}
+    </div>
+  );
+}
+
+function DateRangePanel({ start, end }: { start?: string; end?: string }) {
+  return (
+    <div className="mt-3 flex items-center justify-between rounded-lg border border-zinc-200 p-3">
+      <Detail label="Start Date" value={formatDate(start)} />
+      <span className="text-[9px] text-zinc-400">→</span>
+      <Detail label="End Date" value={formatDate(end)} />
+    </div>
+  );
+}
+
+function MapLink({ href }: { href: string }) {
+  return <a href={href} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block text-[10px] font-semibold text-blue-600 hover:underline">View on Google Maps →</a>;
+}
+
+function MessageNote({ subject, message }: { subject?: string; message?: string }) {
+  if (!subject?.trim() && !message?.trim()) return null;
+  return (
+    <div className="mt-3 rounded-lg bg-zinc-50 p-3 text-[10px] text-zinc-700">
+      {subject?.trim() && <p className="font-bold text-zinc-900">{subject}</p>}
+      {message?.trim() && <p className={subject?.trim() ? "mt-1 whitespace-pre-line" : "whitespace-pre-line"}>{message}</p>}
+    </div>
+  );
+}
+
+function PaymentDetails({ negotiation }: { negotiation: any }) {
+  return (
+    <section className="mt-5">
+      <SectionTitle icon={<FileText className="h-4 w-4" />}>Payment Details</SectionTitle>
+      <div className="mt-3 rounded-xl border border-emerald-400 p-3">
+        <DateRangePanel start={negotiation.shooting_start_date} end={negotiation.shooting_end_date} />
+        <div className="mt-3 rounded-lg border border-emerald-100 bg-emerald-50 p-3">
+          <p className="text-[8px] font-semibold uppercase text-emerald-700">Total Pay</p>
+          <p className="mt-1 text-xl font-bold text-emerald-800">{currency(negotiation.professional_fee)}</p>
+          <p className="text-[9px] text-emerald-700">Per Call Sheet • {negotiation.total_shoot_days || 0} shooting days</p>
+        </div>
+        <PaymentSchedule negotiation={negotiation} />
+        <MessageNote subject={negotiation.subject} message={negotiation.message || negotiation.payment_note} />
+      </div>
+    </section>
+  );
+}
+
+function PaymentSchedule({ negotiation }: { negotiation: any }) {
+  const installment = negotiation.payment_method === "installment";
+  return (
+    <div className="mt-3">
+      <div className="flex items-center justify-between">
+        <p className="text-[9px] font-bold text-zinc-900">Payment Schedule</p>
+        <Badge className={installment ? "bg-amber-100 text-[8px] text-amber-700" : "bg-emerald-100 text-[8px] text-emerald-700"}>
+          {installment ? "Installment" : "Full Payment"}
+        </Badge>
+      </div>
+      <div className="mt-2 space-y-2">
+        {installment ? (
+          (negotiation.payment_structures || []).map((item: any) => (
+            <div key={item.id} className="flex items-center justify-between rounded-lg border border-zinc-200 p-2.5">
+              <div><p className="text-[9px] font-semibold uppercase text-zinc-700">{item.milestone} ({Number(item.percentage)}%)</p></div>
+              <p className="text-[10px] font-bold">{currency(item.amount)}</p>
+            </div>
+          ))
+        ) : (
+          <div className="flex items-center justify-between rounded-lg border border-zinc-200 p-2.5">
+            <div><p className="text-[9px] font-semibold uppercase text-zinc-700">Full Payment (100%)</p>{negotiation.payment_due_date && <p className="text-[8px] text-zinc-400">On {formatDate(negotiation.payment_due_date)}</p>}</div>
+            <p className="text-[10px] font-bold">{currency(negotiation.professional_fee)}</p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function ShootingDetails({ shooting, negotiation }: { shooting?: any; negotiation?: any }) {
+  const start = shooting?.shooting_start_date || negotiation?.shooting_start_date;
+  const end = shooting?.shooting_end_date || negotiation?.shooting_end_date;
+  return (
+    <section className="mt-5">
+      <SectionTitle icon={<CalendarDays className="h-4 w-4" />}>Shooting Details</SectionTitle>
+      <div className="mt-3 rounded-xl border border-emerald-400 p-3">
+        <DateRangePanel start={start} end={end} />
+        {shooting && (shooting.address || shooting.location || shooting.city) && (
+          <div className="mt-3 rounded-lg border border-zinc-200 p-3">
+            <div className="flex items-start gap-2">
+              <MapPin className="mt-0.5 h-4 w-4 text-blue-500" />
+              <div>
+                <p className="text-[8px] font-semibold uppercase text-zinc-400">Address</p>
+                <p className="text-xs font-bold">{shooting.address || shooting.location || shooting.city}</p>
+                <p className="text-[9px] text-zinc-500">{[shooting.city, shooting.state, shooting.pincode].filter(Boolean).join(", ")}</p>
+                {shooting.google_map_link && <MapLink href={shooting.google_map_link} />}
+                {(shooting.call_time_from || shooting.call_time_to) && <p className="mt-1 text-[9px] text-zinc-600">◷ {timeRange(shooting.call_time_from, shooting.call_time_to)}</p>}
+              </div>
+            </div>
+          </div>
+        )}
+        {negotiation && (
+          <>
+            <div className="mt-3 rounded-lg border border-emerald-100 bg-emerald-50 p-3">
+              <p className="text-[8px] font-semibold uppercase text-emerald-700">Total Pay</p>
+              <p className="text-xl font-bold text-emerald-800">{currency(negotiation.professional_fee)}</p>
+              <p className="text-[9px] text-emerald-700">Per Call Sheet</p>
+            </div>
+            <PaymentSchedule negotiation={negotiation} />
+          </>
+        )}
+        <MessageNote subject={shooting?.subject || negotiation?.subject} message={shooting?.message || negotiation?.message || negotiation?.payment_note} />
+      </div>
+    </section>
+  );
+}
