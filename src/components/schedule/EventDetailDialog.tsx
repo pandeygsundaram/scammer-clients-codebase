@@ -654,84 +654,7 @@ export default function EventDetailDialog({ event, onClose, onEdit, onDelete }: 
             background: "#FFFFFF",
           }}
         >
-          {/* Edit Details button */}
-          <button
-            type="button"
-            onClick={onEdit}
-            className="flex items-center"
-            style={{
-              boxSizing: "border-box",
-              padding: "8px 16px",
-              gap: 8,
-              width: 132,
-              height: 34,
-              background: "rgba(255,255,255,0.002)",
-              border: "1px solid rgba(0,91,196,0.2)",
-              boxShadow: "0px 1px 2px rgba(0,0,0,0.05)",
-              borderRadius: 4,
-              cursor: "pointer",
-            }}
-          >
-            <div className="flex items-center justify-center" style={{ width: 12, height: 12, flexShrink: 0 }}>
-              <Edit2 style={{ width: 12, height: 12, color: "#005BC4" }} />
-            </div>
-            <span
-              className="flex items-center justify-center"
-              style={{
-                width: 78,
-                height: 16,
-                fontFamily: "Inter, sans-serif",
-                fontWeight: 700,
-                fontSize: 14,
-                lineHeight: "16px",
-                color: "#005BC4",
-                whiteSpace: "nowrap",
-              }}
-            >
-              Edit Details
-            </span>
-          </button>
-
-          {/* Delete Event button */}
-          {onDelete && (
-            <button
-              type="button"
-              onClick={onDelete}
-              className="flex items-center"
-              style={{
-                boxSizing: "border-box",
-                padding: "8px 16px",
-                gap: 8,
-                width: 146,
-                height: 32,
-                background: "#FFFFFF",
-                border: "0.5px solid #FB2C36",
-                borderRadius: 4,
-                cursor: "pointer",
-              }}
-            >
-              <div className="flex items-center justify-center" style={{ width: 14, height: 14, flexShrink: 0 }}>
-                <Trash2 style={{ width: 14, height: 14, color: "#FB2C36" }} strokeWidth={1.16667} />
-              </div>
-              <span
-                className="flex items-center justify-center"
-                style={{
-                  width: 90,
-                  height: 16,
-                  fontFamily: "Inter, sans-serif",
-                  fontWeight: 700,
-                  fontSize: 14,
-                  lineHeight: "16px",
-                  color: "#FB2C36",
-                  whiteSpace: "nowrap",
-                }}
-              >
-                Delete Event
-              </span>
-            </button>
-          )}
-
-          {/* Close button */}
+          {/* Close button — left side */}
           <button
             type="button"
             onClick={onClose}
@@ -763,6 +686,84 @@ export default function EventDetailDialog({ event, onClose, onEdit, onDelete }: 
               Close
             </span>
           </button>
+
+          {/* Right side — Delete Event, then Edit Details */}
+          <div className="flex items-center" style={{ gap: 12 }}>
+            {onDelete && (
+              <button
+                type="button"
+                onClick={onDelete}
+                className="flex items-center"
+                style={{
+                  boxSizing: "border-box",
+                  padding: "8px 16px",
+                  gap: 8,
+                  width: 146,
+                  height: 32,
+                  background: "#FFFFFF",
+                  border: "0.5px solid #FB2C36",
+                  borderRadius: 4,
+                  cursor: "pointer",
+                }}
+              >
+                <div className="flex items-center justify-center" style={{ width: 14, height: 14, flexShrink: 0 }}>
+                  <Trash2 style={{ width: 14, height: 14, color: "#FB2C36" }} strokeWidth={1.16667} />
+                </div>
+                <span
+                  className="flex items-center justify-center"
+                  style={{
+                    width: 90,
+                    height: 16,
+                    fontFamily: "Inter, sans-serif",
+                    fontWeight: 700,
+                    fontSize: 14,
+                    lineHeight: "16px",
+                    color: "#FB2C36",
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  Delete Event
+                </span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={onEdit}
+              className="flex items-center"
+              style={{
+                boxSizing: "border-box",
+                padding: "8px 16px",
+                gap: 8,
+                width: 132,
+                height: 34,
+                background: "rgba(255,255,255,0.002)",
+                border: "1px solid rgba(0,91,196,0.2)",
+                boxShadow: "0px 1px 2px rgba(0,0,0,0.05)",
+                borderRadius: 4,
+                cursor: "pointer",
+              }}
+            >
+              <div className="flex items-center justify-center" style={{ width: 12, height: 12, flexShrink: 0 }}>
+                <Edit2 style={{ width: 12, height: 12, color: "#005BC4" }} />
+              </div>
+              <span
+                className="flex items-center justify-center"
+                style={{
+                  width: 78,
+                  height: 16,
+                  fontFamily: "Inter, sans-serif",
+                  fontWeight: 700,
+                  fontSize: 14,
+                  lineHeight: "16px",
+                  color: "#005BC4",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                Edit Details
+              </span>
+            </button>
+          </div>
         </div>
       </DialogContent>
     </Dialog>

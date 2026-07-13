@@ -212,7 +212,7 @@ export function ShootingDayColumn({
                         `Action sequence awaiting schedule #${sc.scene_number}`}
                     </div>
                     <div className="flex items-center justify-between border-t border-black/10 pt-1.5 mt-auto">
-                      <div className="flex -space-x-1.5">
+                      <div className="flex" style={{ gap: 1 }}>
                         {castIds.slice(0, 4).map((char, i) => (
                           <div
                             key={i}
