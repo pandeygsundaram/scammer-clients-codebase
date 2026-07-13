@@ -53,9 +53,12 @@ function phaseSortRank(phase: ApiPhase): number {
 
 const LEFT_COL_WIDTH = 248;
 
-function ganttStartDefault() {
+// Centers "today" at the midpoint of the rendered range (index totalDays/2) so
+// it always lands in the middle of the full scrollable width, regardless of
+// view mode — Day/Week/Month/Year each render a different totalDays span.
+function ganttStartDefault(totalDays: number = VIEW_TOTAL_DAYS.Week) {
   const d = startOfDay(new Date());
-  d.setDate(d.getDate() - 14);
+  d.setDate(d.getDate() - Math.floor(totalDays / 2));
   return d;
 }
 
@@ -97,7 +100,7 @@ export default function ScheduleDashboard() {
 
   // view state
   const [viewMode, setViewMode] = useState<ViewMode>("Week");
-  const [ganttStart, setGanttStart] = useState<Date>(ganttStartDefault);
+  const [ganttStart, setGanttStart] = useState<Date>(() => ganttStartDefault(VIEW_TOTAL_DAYS.Week));
   const [collapsedPhases, setCollapsedPhases] = useState<Set<string>>(new Set());
   const [filterText, setFilterText] = useState("");
 
@@ -244,7 +247,18 @@ export default function ScheduleDashboard() {
     setGanttStart((d) => addDays(d, Math.round(totalDays / 4)));
   }
   function goToToday() {
-    setGanttStart(ganttStartDefault);
+    setGanttStart(ganttStartDefault(totalDays));
+    // ganttStartDefault always puts "today" at the midpoint of the rendered
+    // range, so centering the scroll containers on the midpoint of the full
+    // width brings today into view in the middle of the visible viewport.
+    requestAnimationFrame(() => {
+      const center = (el: HTMLDivElement | null) => {
+        if (!el) return;
+        el.scrollLeft = Math.max(0, (totalWidth - el.clientWidth) / 2);
+      };
+      center(rightRef.current);
+      center(dateHeaderRef.current);
+    });
   }
 
   function handlePhaseAction(action: "rename" | "addCategory" | "delete", phaseName: string) {
