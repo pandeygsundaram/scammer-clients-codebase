@@ -4,6 +4,7 @@ import { useState } from "react";
 import { DndProvider } from "react-dnd";
 import { HTML5Backend } from "react-dnd-html5-backend";
 import { Loader } from "lucide-react";
+import { toast } from "sonner";
 import { useAuditionStore } from "@/store/useAuditionStore";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api/client";
@@ -72,7 +73,7 @@ function AuditionPipelineContent({
       });
       return (res as any)?.data ?? res;
     },
-    enabled: !!selectedProjectId && !initialRoles,
+    enabled: Boolean(selectedProjectId) && initialRoles === undefined,
   });
 
   const roles =
@@ -92,7 +93,14 @@ function AuditionPipelineContent({
         application_status,
       });
     },
-    onSuccess: () => {
+    onError: (error) => {
+      console.error("Failed to update application status:", error);
+      toast.error("Failed to move application", {
+        description:
+          "The application has been moved back to its previous stage.",
+      });
+    },
+    onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ["application-listing"] });
     },
   });
@@ -106,8 +114,9 @@ function AuditionPipelineContent({
       setSelectedApplication((prev) =>
         prev?.id === applicationId ? { ...prev, status: newStatus } : prev,
       );
-    } catch (err) {
-      console.error("Failed to update application status:", err);
+    } catch {
+      // The mutation's onError handler shows feedback and onSettled refetches
+      // the listing so a failed optimistic drag returns to its previous stage.
     }
   };
 
@@ -116,19 +125,19 @@ function AuditionPipelineContent({
   };
 
   const toggleColumnCollapse = (stageValue: string) => {
-  setCollapsedColumns((prev) => {
-    const next = new Set(prev);
+    setCollapsedColumns((prev) => {
+      const next = new Set(prev);
 
-    if (next.has(stageValue)) {
-      next.delete(stageValue);
-    } else {
-      next.add(stageValue);
-    }
+      if (next.has(stageValue)) {
+        next.delete(stageValue);
+      } else {
+        next.add(stageValue);
+      }
 
-    return next;
-  });
+      return next;
+    });
 
-  setMaximizedStage((prev) => (prev === stageValue ? null : prev));
+    setMaximizedStage((prev) => (prev === stageValue ? null : prev));
   };
 
   const getAgreementBadge = (status?: string) => {

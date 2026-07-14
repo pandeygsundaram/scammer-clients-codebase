@@ -11,6 +11,7 @@ type PopupMessage = {
   id: string;
   content: string;
   mine: boolean;
+  deliveryStatus?: "pending" | "sent" | "failed";
 };
 
 type ChatPopupApplication = PipelineApplication & {
@@ -28,7 +29,11 @@ function getSuggestionStatus(application: ChatPopupApplication) {
     .toLowerCase()
     .replace(/\s+/g, "_");
 
-  if (["shortlist", "shortlisted", "shortlisted_1", "shortlisted_2"].includes(status)) {
+  if (
+    ["shortlist", "shortlisted", "shortlisted_1", "shortlisted_2"].includes(
+      status,
+    )
+  ) {
     return "shortlist";
   }
 
@@ -36,7 +41,7 @@ function getSuggestionStatus(application: ChatPopupApplication) {
 }
 
 function getSocketBaseUrl() {
-  const configured = process.env.NEXT_PUBLIC_CHAT_WS_BASE_URL?.trim()
+  const configured = process.env.NEXT_PUBLIC_CHAT_WS_BASE_URL?.trim();
 
   if (configured) return configured.replace(/\/$/, "");
 
@@ -60,7 +65,10 @@ function getSenderId(message: any) {
   );
 }
 
-function normalizeMessage(message: any, currentUserId: string): PopupMessage | null {
+function normalizeMessage(
+  message: any,
+  currentUserId: string,
+): PopupMessage | null {
   const content = String(message?.content ?? message?.message ?? "").trim();
   const messageType = String(message?.message_type ?? "text").toLowerCase();
   if (!content || messageType === "system") return null;
@@ -86,9 +94,9 @@ export function ChatPopup({
   const [messages, setMessages] = useState<PopupMessage[]>([]);
   const [message, setMessage] = useState("");
   const [quickMessages, setQuickMessages] = useState<string[]>([]);
-  const [status, setStatus] = useState<
-    "connecting" | "open" | "error"
-  >("connecting");
+  const [status, setStatus] = useState<"connecting" | "open" | "error">(
+    "connecting",
+  );
   const [error, setError] = useState<string | null>(null);
   const socketRef = useRef<WebSocket | null>(null);
   const currentUserIdRef = useRef("");
@@ -117,7 +125,9 @@ export function ChatPopup({
           setQuickMessages(
             suggestions
               .map((suggestion) => suggestion.message?.trim())
-              .filter((suggestion): suggestion is string => Boolean(suggestion)),
+              .filter((suggestion): suggestion is string =>
+                Boolean(suggestion),
+              ),
           );
         }
       })
@@ -132,6 +142,28 @@ export function ChatPopup({
 
   useEffect(() => {
     let cancelled = false;
+    let reconnectAttempts = 0;
+    let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+    const maxReconnectAttempts = 2;
+
+    const scheduleReconnect = () => {
+      if (cancelled) return;
+
+      if (reconnectAttempts >= maxReconnectAttempts) {
+        setStatus("error");
+        setError("Chat connection was lost. Please close and reopen the chat.");
+        return;
+      }
+
+      reconnectAttempts += 1;
+      setStatus("connecting");
+      setError(null);
+
+      reconnectTimer = setTimeout(() => {
+        reconnectTimer = null;
+        void connect();
+      }, reconnectAttempts * 1000);
+    };
 
     async function connect() {
       if (!application.id) {
@@ -178,7 +210,11 @@ export function ChatPopup({
         socketRef.current = socket;
 
         socket.onopen = () => {
-          if (!cancelled) setStatus("open");
+          if (!cancelled) {
+            reconnectAttempts = 0;
+            setStatus("open");
+            setError(null);
+          }
         };
 
         socket.onmessage = (event) => {
@@ -186,27 +222,53 @@ export function ChatPopup({
 
           try {
             const payload = JSON.parse(event.data);
-            if (payload?.type === "history" && Array.isArray(payload.messages)) {
+            if (
+              payload?.type === "history" &&
+              Array.isArray(payload.messages)
+            ) {
               setMessages(
-  payload.messages
-    .slice()
-    .reverse()
-    .map((item: any) =>
-      normalizeMessage(item, currentUserIdRef.current),
-    )
-    .filter(Boolean) as PopupMessage[],
-);
+                payload.messages
+                  .slice()
+                  .reverse()
+                  .map((item: any) =>
+                    normalizeMessage(item, currentUserIdRef.current),
+                  )
+                  .filter(Boolean) as PopupMessage[],
+              );
               return;
             }
 
-            const incoming = normalizeMessage(payload, currentUserIdRef.current);
+            const incoming = normalizeMessage(
+              payload,
+              currentUserIdRef.current,
+            );
             if (!incoming) return;
 
-            setMessages((current) =>
-              current.some((item) => item.id === incoming.id)
-                ? current
-                : [...current, incoming],
-            );
+            setMessages((current) => {
+              if (current.some((item) => item.id === incoming.id)) {
+                return current;
+              }
+
+              if (incoming.mine) {
+                const pendingIndex = current.findIndex(
+                  (item) =>
+                    item.mine &&
+                    item.deliveryStatus === "pending" &&
+                    item.content === incoming.content,
+                );
+
+                if (pendingIndex !== -1) {
+                  const next = [...current];
+                  next[pendingIndex] = {
+                    ...incoming,
+                    deliveryStatus: "sent",
+                  };
+                  return next;
+                }
+              }
+
+              return [...current, incoming];
+            });
           } catch {
             // Ignore non-JSON socket frames.
           }
@@ -214,22 +276,20 @@ export function ChatPopup({
 
         socket.onerror = () => {
           if (!cancelled) {
-            setStatus("error");
-            setError("Unable to connect to chat.");
+            setStatus("connecting");
           }
         };
 
         socket.onclose = () => {
-          if (!cancelled) setStatus("error");
+          if (!cancelled && socketRef.current === socket) {
+            socketRef.current = null;
+            scheduleReconnect();
+          }
         };
       } catch (connectionError) {
         if (!cancelled) {
-          setStatus("error");
-          setError(
-            connectionError instanceof Error
-              ? connectionError.message
-              : "Unable to open chat.",
-          );
+          console.error("Unable to open chat:", connectionError);
+          scheduleReconnect();
         }
       }
     }
@@ -238,6 +298,7 @@ export function ChatPopup({
 
     return () => {
       cancelled = true;
+      if (reconnectTimer) clearTimeout(reconnectTimer);
       const socket = socketRef.current;
       socketRef.current = null;
       if (socket && socket.readyState < WebSocket.CLOSING) socket.close();
@@ -253,16 +314,42 @@ export function ChatPopup({
     const socket = socketRef.current;
     if (!content || !socket || socket.readyState !== WebSocket.OPEN) return;
 
-    socket.send(
-      JSON.stringify({
-        action: "send",
-        message: content,
-        message_type: "text",
-        is_saved: false,
-        is_amount: false,
-      }),
-    );
+    const optimisticId = `pending-${
+      typeof crypto !== "undefined" && "randomUUID" in crypto
+        ? crypto.randomUUID()
+        : `${Date.now()}-${Math.random()}`
+    }`;
+
+    setMessages((current) => [
+      ...current,
+      {
+        id: optimisticId,
+        content,
+        mine: true,
+        deliveryStatus: "pending",
+      },
+    ]);
     setMessage("");
+
+    try {
+      socket.send(
+        JSON.stringify({
+          action: "send",
+          message: content,
+          message_type: "text",
+          is_saved: false,
+          is_amount: false,
+        }),
+      );
+    } catch {
+      setMessages((current) =>
+        current.map((item) =>
+          item.id === optimisticId
+            ? { ...item, deliveryStatus: "failed" }
+            : item,
+        ),
+      );
+    }
   };
 
   return (
@@ -356,6 +443,21 @@ export function ChatPopup({
                 }`}
               >
                 {item.content}
+                {item.mine &&
+                  (item.deliveryStatus === "pending" ||
+                    item.deliveryStatus === "failed") && (
+                    <div
+                      className={`mt-1 text-right text-[10px] ${
+                        item.deliveryStatus === "failed"
+                          ? "text-red-300"
+                          : "text-white/60"
+                      }`}
+                    >
+                      {item.deliveryStatus === "pending"
+                        ? "Sending..."
+                        : "Failed to send"}
+                    </div>
+                  )}
               </div>
             </div>
           ))}
