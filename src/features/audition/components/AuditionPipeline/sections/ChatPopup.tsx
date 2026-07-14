@@ -5,7 +5,7 @@ import { SendHorizontal, X } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { getAuthToken } from "@/lib/api/auth-utils";
 import type { PipelineApplication } from "../types";
-import { getApplicationChatRoom } from "../api";
+import { getApplicationChatRoom, getMessageSuggestions } from "../api";
 
 type PopupMessage = {
   id: string;
@@ -13,25 +13,27 @@ type PopupMessage = {
   mine: boolean;
 };
 
-const PRODUCER_QUICK_MESSAGES = [
-  "Are you available for the shoot?",
-  "What's your bulk booking rate?",
-  "Can we schedule a call?",
-  "Send me your portfolio",
-];
-
-const CANDIDATE_QUICK_MESSAGES = [
-  "Can you share the next steps?",
-  "Can we schedule a call?",
-  "Is there anything else you need from me?",
-  "Thank you for the update.",
-];
-
 type ChatPopupApplication = PipelineApplication & {
   productionTitle?: string;
   projectImage?: string;
   chatroom_slug?: string | null;
+  application_status?: string;
 };
+
+function getSuggestionStatus(application: ChatPopupApplication) {
+  const status = String(
+    application.status || application.application_status || "pending",
+  )
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, "_");
+
+  if (["shortlist", "shortlisted", "shortlisted_1", "shortlisted_2"].includes(status)) {
+    return "shortlist";
+  }
+
+  return status;
+}
 
 function getSocketBaseUrl() {
   const configured = process.env.NEXT_PUBLIC_CHAT_WS_BASE_URL?.trim()
@@ -83,6 +85,7 @@ export function ChatPopup({
 }) {
   const [messages, setMessages] = useState<PopupMessage[]>([]);
   const [message, setMessage] = useState("");
+  const [quickMessages, setQuickMessages] = useState<string[]>([]);
   const [status, setStatus] = useState<
     "connecting" | "open" | "error"
   >("connecting");
@@ -102,9 +105,30 @@ export function ChatPopup({
     () => application.roleName || (isCandidateView ? "Role" : "Artist"),
     [application.roleName, isCandidateView],
   );
-  const quickMessages = isCandidateView
-    ? CANDIDATE_QUICK_MESSAGES
-    : PRODUCER_QUICK_MESSAGES;
+
+  useEffect(() => {
+    let cancelled = false;
+    const suggestionStatus = getSuggestionStatus(application);
+
+    setQuickMessages([]);
+    getMessageSuggestions(suggestionStatus)
+      .then((suggestions) => {
+        if (!cancelled) {
+          setQuickMessages(
+            suggestions
+              .map((suggestion) => suggestion.message?.trim())
+              .filter((suggestion): suggestion is string => Boolean(suggestion)),
+          );
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setQuickMessages([]);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [application.id, application.status, application.application_status]);
 
   useEffect(() => {
     let cancelled = false;
@@ -340,7 +364,7 @@ export function ChatPopup({
       </div>
 
       <div className="shrink-0 border-t border-slate-100 bg-white px-4 pb-3 pt-3">
-        {messages.length === 0 && (
+        {messages.length === 0 && quickMessages.length > 0 && (
           <div className="mb-3 flex flex-wrap gap-2">
             {quickMessages.map((quickMessage) => (
               <button

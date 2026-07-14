@@ -16,6 +16,25 @@ export interface PrivateChatRoom {
   is_group: boolean;
 }
 
+export interface MessageSuggestion {
+  id: string;
+  status: string;
+  message: string;
+  created_at: string;
+}
+
+export async function getMessageSuggestions(
+  status: string,
+): Promise<MessageSuggestion[]> {
+  const response = await apiClient.get(
+    "/audition-projects/message-suggestions/",
+    { params: { status } },
+  );
+  const payload = (response as any)?.data ?? response;
+  const suggestions = payload?.data ?? payload;
+  return Array.isArray(suggestions) ? suggestions : [];
+}
+
 export async function getApplicationChatRoom(
   applicationId: string,
 ): Promise<PrivateChatRoom> {
