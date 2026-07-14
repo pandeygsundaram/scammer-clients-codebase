@@ -61,6 +61,7 @@ type ElementRow = {
   script?: ScriptScene[];
   notes?: string;
   element_number?: string | null;
+  element_unique?: string | null;
   linked?: LinkedUser | null;
 };
 
@@ -401,7 +402,7 @@ function ElementRowItem({
           <Checkbox checked={selected} onCheckedChange={onSelect} />
         </td>
         {showIdColumn && (
-          <td className="px-4 py-3 text-sm text-gray-600">{el.element_number || '—'}</td>
+          <td className="px-4 py-3 text-sm text-gray-600">{el.element_unique || '—'}</td>
         )}
 
         {/* Name — inline editable */}

@@ -79,6 +79,7 @@ export default async function ElementsPage({
       })),
       notes: el.notes ?? undefined,
       element_number: el.element_number != null ? String(el.element_number) : null,
+      element_unique: el.element_unique ?? null,
       linked: el.linked ?? null,
     }))
   );
