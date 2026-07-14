@@ -37,7 +37,7 @@ function getSuggestionStatus(application: ChatPopupApplication) {
 
 function getSocketBaseUrl() {
   const configured = process.env.NEXT_PUBLIC_CHAT_WS_BASE_URL?.trim()
-  || "wss://django-backend-to6oqnny4a-el.a.run.app/ws/chat"
+
   if (configured) return configured.replace(/\/$/, "");
 
   if (typeof window === "undefined") return "";
