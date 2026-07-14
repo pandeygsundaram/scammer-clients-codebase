@@ -26,6 +26,7 @@ interface TalentBudgetPickerProps {
 export default function TalentBudgetPicker({ open, mode = "talent", movieId, onClose, onConfirm, onOpenChat }: TalentBudgetPickerProps) {
   const [search, setSearch] = useState("");
   const [departmentFilter, setDepartmentFilter] = useState<string>("All");
+  const [departments, setDepartments] = useState<{ id: string; name: string }[]>([]);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [talents, setTalents] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
@@ -65,13 +66,26 @@ export default function TalentBudgetPicker({ open, mode = "talent", movieId, onC
     onOpenChat?.(talent);
   }
 
+  // Department pills are only backed by a real filter for talent mode (the
+  // user-list endpoint accepts `&department=<id>`); budget-listing has no
+  // confirmed department param, so budget mode never shows the pill row.
+  useEffect(() => {
+    if (!open || mode !== "talent") return;
+    apiClient.get(DJANGO_STRIPBOARD.departmentList())
+      .then((res: any) => {
+        const raw = res?.data?.data ?? res?.data ?? res;
+        setDepartments((raw?.results ?? []).map((d: any) => ({ id: String(d.id), name: d.name })));
+      })
+      .catch(() => setDepartments([]));
+  }, [open, mode]);
+
   useEffect(() => {
     if (!open) return;
     if (mode === "budget" && !movieId) { setLoading(false); setTalents([]); return; }
     setLoading(true);
     const url = mode === "budget"
       ? DJANGO_STRIPBOARD.budgetListing(movieId!)
-      : DJANGO_STRIPBOARD.userList("cast");
+      : DJANGO_STRIPBOARD.userList("cast", departmentFilter !== "All" ? departmentFilter : undefined);
 
     apiClient.get(url)
       .then((res: any) => {
@@ -84,7 +98,7 @@ export default function TalentBudgetPicker({ open, mode = "talent", movieId, onC
       })
       .catch(() => setTalents([]))
       .finally(() => setLoading(false));
-  }, [open, mode, movieId]);
+  }, [open, mode, movieId, departmentFilter]);
 
   useEffect(() => {
     if (!open) {
@@ -94,14 +108,9 @@ export default function TalentBudgetPicker({ open, mode = "talent", movieId, onC
     }
   }, [open]);
 
-  const departments = Array.from(
-    new Set(talents.map((t: any) => t.department ?? t.subdepartment).filter(Boolean))
-  ) as string[];
-
   const filtered = talents.filter((t) => {
     const name = t.name ?? t.full_name ?? t.screen_name ?? "";
     const dept = t.department ?? t.subdepartment ?? "";
-    if (departmentFilter !== "All" && dept !== departmentFilter) return false;
     return `${name} ${dept}`.toLowerCase().includes(search.toLowerCase());
   });
 
@@ -169,15 +178,15 @@ export default function TalentBudgetPicker({ open, mode = "talent", movieId, onC
               </button>
               {departments.slice(0, 7).map((dept) => (
                 <button
-                  key={dept}
-                  onClick={() => setDepartmentFilter(dept)}
+                  key={dept.id}
+                  onClick={() => setDepartmentFilter(dept.id)}
                   className={`px-3 py-1 rounded-lg text-xs font-semibold whitespace-nowrap border cursor-pointer transition ${
-                    departmentFilter === dept
+                    departmentFilter === dept.id
                       ? "bg-zinc-900 text-white border-zinc-900"
                       : "bg-white text-zinc-600 border-zinc-200 hover:bg-zinc-100"
                   }`}
                 >
-                  {dept}
+                  {dept.name}
                 </button>
               ))}
             </div>
