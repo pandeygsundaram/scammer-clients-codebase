@@ -315,7 +315,9 @@ export const DJANGO_STRIPBOARD = {
   locationById: (id: string | number) => `${DJANGO_BASE}/api/stripboard/stripboard-location/${id}/`,
 
   // Cast, crew, and talent
-  userList: (userType: string) => `${DJANGO_BASE}/api/stripboard/user-list/?user_type=${userType}`,
+  userList: (userType: string, departmentId?: string) =>
+    `${DJANGO_BASE}/api/stripboard/user-list/?user_type=${userType}${departmentId ? `&department=${departmentId}` : ""}`,
+  departmentList: () => `${DJANGO_BASE}/api/department-list/?paginate=false`,
   stripboardCast: () => `${DJANGO_BASE}/api/stripboard/striboard-cast/`,
   crewElements: (callSheetId: string) => `${DJANGO_BASE}/api/stripboard/crew-elements/?callsheet=${callSheetId}`,
   castElements: (callSheetId: string) => `${DJANGO_BASE}/api/stripboard/cast-elements/?callsheet=${callSheetId}`,

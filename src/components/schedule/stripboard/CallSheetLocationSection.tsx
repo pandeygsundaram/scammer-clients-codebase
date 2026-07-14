@@ -111,16 +111,16 @@ export default function CallSheetLocationSection({
           <div className="flex items-start justify-between">
             <div className="flex items-center gap-2">
               <Sun className="w-5 h-5 text-amber-500" />
-              <span className="text-base font-bold text-gray-900">28°C • Clear</span>
+              <span className="text-base font-bold text-gray-900">N/A</span>
             </div>
             <div className="text-right">
               <div className="flex items-center gap-2 justify-end">
                 <span className="text-[0.625rem] font-medium uppercase leading-[1.01563rem] text-[#6A7282]" style={{ fontFamily: "Inter, sans-serif" }}>Sunrise</span>
-                <span className="text-[0.625rem] font-extrabold uppercase leading-[1.01563rem] text-[#101828]" style={{ fontFamily: "Inter, sans-serif" }}>06:15 AM</span>
+                <span className="text-[0.625rem] font-extrabold uppercase leading-[1.01563rem] text-[#101828]" style={{ fontFamily: "Inter, sans-serif" }}>N/A</span>
               </div>
               <div className="flex items-center gap-2 justify-end">
                 <span className="text-[0.625rem] font-medium uppercase leading-[1.01563rem] text-[#6A7282]" style={{ fontFamily: "Inter, sans-serif" }}>Sunset</span>
-                <span className="text-[0.625rem] font-extrabold uppercase leading-[1.01563rem] text-[#101828]" style={{ fontFamily: "Inter, sans-serif" }}>07:45 PM</span>
+                <span className="text-[0.625rem] font-extrabold uppercase leading-[1.01563rem] text-[#101828]" style={{ fontFamily: "Inter, sans-serif" }}>N/A</span>
               </div>
             </div>
           </div>

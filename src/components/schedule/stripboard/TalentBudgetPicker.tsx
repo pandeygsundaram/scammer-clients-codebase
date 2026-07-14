@@ -25,6 +25,8 @@ interface TalentBudgetPickerProps {
 
 export default function TalentBudgetPicker({ open, mode = "talent", movieId, onClose, onConfirm, onOpenChat }: TalentBudgetPickerProps) {
   const [search, setSearch] = useState("");
+  const [departmentFilter, setDepartmentFilter] = useState<string>("All");
+  const [departments, setDepartments] = useState<{ id: string; name: string }[]>([]);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [talents, setTalents] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
@@ -64,13 +66,26 @@ export default function TalentBudgetPicker({ open, mode = "talent", movieId, onC
     onOpenChat?.(talent);
   }
 
+  // Department pills are only backed by a real filter for talent mode (the
+  // user-list endpoint accepts `&department=<id>`); budget-listing has no
+  // confirmed department param, so budget mode never shows the pill row.
+  useEffect(() => {
+    if (!open || mode !== "talent") return;
+    apiClient.get(DJANGO_STRIPBOARD.departmentList())
+      .then((res: any) => {
+        const raw = res?.data?.data ?? res?.data ?? res;
+        setDepartments((raw?.results ?? []).map((d: any) => ({ id: String(d.id), name: d.name })));
+      })
+      .catch(() => setDepartments([]));
+  }, [open, mode]);
+
   useEffect(() => {
     if (!open) return;
     if (mode === "budget" && !movieId) { setLoading(false); setTalents([]); return; }
     setLoading(true);
     const url = mode === "budget"
       ? DJANGO_STRIPBOARD.budgetListing(movieId!)
-      : DJANGO_STRIPBOARD.userList("cast");
+      : DJANGO_STRIPBOARD.userList("cast", departmentFilter !== "All" ? departmentFilter : undefined);
 
     apiClient.get(url)
       .then((res: any) => {
@@ -83,11 +98,12 @@ export default function TalentBudgetPicker({ open, mode = "talent", movieId, onC
       })
       .catch(() => setTalents([]))
       .finally(() => setLoading(false));
-  }, [open, mode, movieId]);
+  }, [open, mode, movieId, departmentFilter]);
 
   useEffect(() => {
     if (!open) {
       setSearch("");
+      setDepartmentFilter("All");
       setSelected(new Set());
     }
   }, [open]);
@@ -148,6 +164,33 @@ export default function TalentBudgetPicker({ open, mode = "talent", movieId, onC
               className="w-full pl-8 pr-3 h-9 text-sm bg-zinc-50 border border-zinc-200 rounded-lg outline-none focus:bg-white focus:border-blue-300 transition"
             />
           </div>
+          {departments.length > 0 && (
+            <div className="mt-2 flex items-center gap-1.5 overflow-x-auto pb-1">
+              <button
+                onClick={() => setDepartmentFilter("All")}
+                className={`px-3 py-1 rounded-lg text-xs font-semibold whitespace-nowrap border cursor-pointer transition ${
+                  departmentFilter === "All"
+                    ? "bg-zinc-900 text-white border-zinc-900"
+                    : "bg-white text-zinc-600 border-zinc-200 hover:bg-zinc-100"
+                }`}
+              >
+                All
+              </button>
+              {departments.slice(0, 7).map((dept) => (
+                <button
+                  key={dept.id}
+                  onClick={() => setDepartmentFilter(dept.id)}
+                  className={`px-3 py-1 rounded-lg text-xs font-semibold whitespace-nowrap border cursor-pointer transition ${
+                    departmentFilter === dept.id
+                      ? "bg-zinc-900 text-white border-zinc-900"
+                      : "bg-white text-zinc-600 border-zinc-200 hover:bg-zinc-100"
+                  }`}
+                >
+                  {dept.name}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="flex items-center justify-between px-5 pt-3">
@@ -244,17 +287,20 @@ export default function TalentBudgetPicker({ open, mode = "talent", movieId, onC
                   <div className="mt-2 pt-2 border-t border-zinc-100">
                     <div className="flex items-center justify-between mb-1">
                       <div className="flex items-center gap-1.5">
-                        <span className="text-[10px] font-bold text-zinc-600 uppercase tracking-wider">
-                          {format(
-                            addMonths(new Date(new Date().getFullYear(), new Date().getMonth(), 1), monthOffsetByTalent[id] ?? 0),
-                            "MMM yyyy"
-                          )}
-                        </span>
                         <div className="inline-flex items-center rounded-md border border-zinc-200 bg-white overflow-hidden">
                           <button
                             onClick={(e) => { e.stopPropagation(); setMonthOffsetByTalent((prev) => ({ ...prev, [id]: (prev[id] ?? 0) - 1 })); }}
                             className="h-4.5 w-4.5 text-[10px] font-bold text-zinc-500 hover:text-zinc-800 hover:bg-zinc-50 leading-none cursor-pointer"
                           >&lt;</button>
+                            <div className="h-4.5 w-px bg-zinc-200" />
+
+                          <span className="text-[10px] px-2 font-bold text-zinc-600 uppercase tracking-wider">
+                            {format(
+                              addMonths(new Date(new Date().getFullYear(), new Date().getMonth(), 1), monthOffsetByTalent[id] ?? 0),
+                              "MMM yyyy"
+                            )}
+                          </span>
+                        
                           <div className="h-4.5 w-px bg-zinc-200" />
                           <button
                             onClick={(e) => { e.stopPropagation(); setMonthOffsetByTalent((prev) => ({ ...prev, [id]: (prev[id] ?? 0) + 1 })); }}
