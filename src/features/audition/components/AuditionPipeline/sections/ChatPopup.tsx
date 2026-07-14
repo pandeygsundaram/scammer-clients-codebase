@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { SendHorizontal, X } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { getAuthToken } from "@/lib/api/auth-utils";
-import type { PipelineApplication } from "../types";
+import type { PipelineApplication } from "../domain/types";
 import { getApplicationChatRoom, getMessageSuggestions } from "../api";
 
 type PopupMessage = {

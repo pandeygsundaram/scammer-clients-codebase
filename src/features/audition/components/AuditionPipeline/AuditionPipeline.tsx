@@ -7,10 +7,10 @@ import { Loader } from "lucide-react";
 import { useAuditionStore } from "@/store/useAuditionStore";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api/client";
-import { STATUS_OPTIONS } from "./constants";
-import type { PipelineApplication } from "./types";
-import { PipelineColumn } from "./PipelineColumn";
-import { ApplicationDetailModal } from "./ApplicationDetailModal";
+import { STATUS_OPTIONS } from "./domain/constants";
+import type { PipelineApplication } from "./domain/types";
+import { PipelineColumn } from "./components/PipelineColumn";
+import { ApplicationDetailModal } from "./components/ApplicationDetailModal";
 import { ChatPopup } from "./sections/ChatPopup";
 
 import { PipelineHeader } from "./sections/PipelineHeader";

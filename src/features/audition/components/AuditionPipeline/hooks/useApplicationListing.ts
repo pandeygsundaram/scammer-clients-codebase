@@ -3,8 +3,8 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import apiClient from "@/lib/api-client";
-import { normalizeApplication } from "../types";
-import type { PipelineApplication } from "../types";
+import { normalizeApplication } from "../domain/types";
+import type { PipelineApplication } from "../domain/types";
 import type { Dispatch, SetStateAction } from "react";
 
 type SortBy = "latest" | "name_asc" | "age_asc";

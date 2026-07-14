@@ -1,43 +1,43 @@
-# Audition pipeline refactor — complete file set
+# Audition Pipeline
 
-Copy this folder while preserving the directories:
+This folder is organized by responsibility without creating excessive files.
 
 ```text
-AuditionPipeline.tsx
-PipelineColumn.tsx
-ApplicationCard.tsx
-ApplicationDetailModal.tsx
-ListViewApplicationRow.tsx
-api.ts
-application-utils.ts
-constants.ts
-forms.ts
-types.ts
-components/
-  AuditionDateSummary.tsx
-  BufferTimeline.tsx
-hooks/
-  useApplicationListing.ts
-sections/
-  PipelineHeader.tsx
-  PipelineStats.tsx
+AuditionPipeline/
+├── AuditionPipeline.tsx       # Feature orchestration
+├── index.ts                   # Public feature exports
+├── api/
+│   └── index.ts               # Pipeline API requests and payload mapping
+├── domain/
+│   ├── types.ts               # API and UI models
+│   ├── constants.ts           # Status and display configuration
+│   ├── forms.ts               # Workflow form models and defaults
+│   └── application-utils.ts   # Pure normalization/formatting helpers
+├── hooks/
+│   └── useApplicationListing.ts
+├── components/
+│   ├── PipelineColumn.tsx
+│   ├── ApplicationCard.tsx
+│   ├── ApplicationDetailModal.tsx
+│   ├── ListViewApplicationRow.tsx
+│   └── pipeline/
+│       ├── AuditionDateSummary.tsx
+│       └── BufferTimeline.tsx
+└── sections/
+    ├── ChatPopup.tsx
+    ├── PipelineHeader.tsx
+    ├── PipelineStats.tsx
+    ├── LocationFields.tsx
+    ├── DateRangeFields.tsx
+    ├── TimeRangeFields.tsx
+    └── MessageNoteField.tsx
 ```
 
-## Preserved behavior
+Import the feature through its public entry point:
 
-- role dropdown and All Roles listing
-- backend search, sorting and quick filters
-- pagination and deduplication
-- drag/drop and status changes
-- compact and maximized list views
-- multi-card selection and bulk move
-- callback schedule dialog/API
-- rejection message dialog/API
-- payment negotiation and installment/full-payment payloads
-- shooting details and confirmation-message payloads
-- buffer timeline and extend-timeline dialog/API
-- application detail modal
+```ts
+import { AuditionPipeline } from "./AuditionPipeline";
+```
 
-## Important placement
-
-The relative imports assume all root files are in the same pipeline directory, with `components`, `hooks`, and `sections` as direct child folders.
+All existing UI behavior, API payloads, drag/drop handling, filters, pagination,
+chat, selection, status movement, and workflow forms remain unchanged.

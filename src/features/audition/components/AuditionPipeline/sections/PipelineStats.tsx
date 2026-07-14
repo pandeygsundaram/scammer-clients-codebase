@@ -1,6 +1,6 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import { STAGE_ACCENTS, STATUS_OPTIONS } from "../constants";
+import { STAGE_ACCENTS, STATUS_OPTIONS } from "../domain/constants";
 
 interface PipelineStatsProps {
   stats: Record<string, number>;
