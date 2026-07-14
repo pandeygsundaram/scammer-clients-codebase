@@ -4,7 +4,9 @@ import React, { useState, useEffect } from 'react';
 import { X, ChevronDown, Search, CheckCircle2, Circle, Link, Trash2, MapPin, Map, Plus, Film, Building2, Home, Wrench, Waves, Mountain, TreePine, Sun, Car, Building, Store, LayoutGrid, ShoppingBag, Factory, DoorOpen, Tent, Landmark, Hotel, Warehouse, Clapperboard } from 'lucide-react';
 // Scene #, I/E, D/N are display-only — derived from screenplay content
 import { Button } from '@/components/ui/button';
-import { getLocations, createLocation, getElementCastList, type ElementCastMember } from '@/lib/breakdown/breakdown';
+import { getLocations, createLocation, deleteLocation, getScreenplayElements } from '@/lib/breakdown/breakdown';
+
+type CastOption = { id: string; name: string | null; image: string | null; role: string | null; castId: string | null };
 
 const SCENE_HEADINGS = ['INT.', 'EXT.', 'INT/EXT.', 'EXT.INT'];
 const TIMES_OF_DAY = ['DAY', 'NIGHT', 'DAY/NIGHT', 'DAWN', 'DUSK', 'CONTINUOUS', 'LATER', 'MOMENTS LATER'];
@@ -18,15 +20,19 @@ interface EditSceneModalProps {
   timeOfDay?: string | null;
   sceneDescription?: string | null;
   notes?: string | null;
-  shootLocationId?: string | null;
+  shootLocationIds?: string[];
   initialCastIds?: string[];
+  initialCrewIds?: string[];
+  initialRentalIds?: string[];
   onClose: () => void;
   onSave: (data: {
     scene_number: number;
     scene_heading: string;
     time_of_day: string;
     casts: string[];
-    shoot_location: string;
+    crews: string[];
+    rentals: string[];
+    shoot_locations: string[];
     scene_description: string;
     notes: string;
   }) => Promise<void>;
@@ -40,8 +46,10 @@ export default function EditSceneModal({
   timeOfDay,
   sceneDescription,
   notes,
-  shootLocationId,
+  shootLocationIds = [],
   initialCastIds = [],
+  initialCrewIds = [],
+  initialRentalIds = [],
   onClose,
   onSave,
 }: EditSceneModalProps) {
@@ -50,14 +58,25 @@ export default function EditSceneModal({
   const [tod, setTod] = useState(timeOfDay ?? '');
   const [sceneDesc, setSceneDesc] = useState(sceneDescription ?? '');
   const [note, setNote] = useState(notes ?? '');
-  const [locationId, setLocationId] = useState(shootLocationId ?? '');
+  const [selectedLocationIds, setSelectedLocationIds] = useState<string[]>(shootLocationIds);
+  const [deletingLocationId, setDeletingLocationId] = useState<string | null>(null);
+  const [deleteConfirmLocation, setDeleteConfirmLocation] = useState<{ id: string; name: string } | null>(null);
+  const [deleteLocationError, setDeleteLocationError] = useState<string | null>(null);
   const [selectedCastIds, setSelectedCastIds] = useState<string[]>(initialCastIds);
+  const [selectedCrewIds, setSelectedCrewIds] = useState<string[]>(initialCrewIds);
+  const [selectedRentalIds, setSelectedRentalIds] = useState<string[]>(initialRentalIds);
   const [saving, setSaving] = useState(false);
 
   const [locations, setLocations] = useState<Array<{ id: string; name: string; city?: string | null; state?: string | null; address?: string | null; google_map_url?: string | null }>>([]);
-  const [castList, setCastList] = useState<ElementCastMember[]>([]);
+  const [castList, setCastList] = useState<CastOption[]>([]);
+  const [crewList, setCrewList] = useState<CastOption[]>([]);
+  const [rentalList, setRentalList] = useState<CastOption[]>([]);
   const [castDropOpen, setCastDropOpen] = useState(false);
   const [castSearch, setCastSearch] = useState('');
+  const [crewDropOpen, setCrewDropOpen] = useState(false);
+  const [crewSearch, setCrewSearch] = useState('');
+  const [rentalDropOpen, setRentalDropOpen] = useState(false);
+  const [rentalSearch, setRentalSearch] = useState('');
   const [locDropOpen, setLocDropOpen] = useState(false);
   const [locSearch, setLocSearch] = useState('');
   const [showAddLocation, setShowAddLocation] = useState(false);
@@ -67,6 +86,7 @@ export default function EditSceneModal({
   const [newLocState, setNewLocState] = useState('');
   const [newLocPincode, setNewLocPincode] = useState('');
   const [newLocMapUrl, setNewLocMapUrl] = useState('');
+  const [newLocSetName, setNewLocSetName] = useState('');
   const [newLocIcon, setNewLocIcon] = useState('');
 
   const LOCATION_ICONS: Array<{ key: string; icon: React.ReactNode }> = [
@@ -95,12 +115,46 @@ export default function EditSceneModal({
   useEffect(() => {
     getLocations().then((list: unknown) => setLocations(Array.isArray(list) ? list : [])).catch(() => {});
     if (screenplayId) {
-      getElementCastList(screenplayId).then(list => setCastList(list)).catch(() => {});
+      const mapElements = (elements: Awaited<ReturnType<typeof getScreenplayElements>>): CastOption[] =>
+        elements
+          .map(el => ({
+            id: el.id,
+            name: el.name,
+            image: el.user?.image ?? null,
+            role: el.user?.subdepartment ?? null,
+            castId: el.element_unique,
+          }));
+      getScreenplayElements(screenplayId, 'cast').then(elements => setCastList(mapElements(elements))).catch(() => {});
+      getScreenplayElements(screenplayId, 'crew').then(elements => setCrewList(mapElements(elements))).catch(() => {});
+      getScreenplayElements(screenplayId, 'rental').then(elements => setRentalList(mapElements(elements))).catch(() => {});
     }
   }, [screenplayId]);
 
   const toggleCast = (id: string) =>
     setSelectedCastIds(prev => prev.includes(id) ? prev.filter(c => c !== id) : [...prev, id]);
+  const toggleCrew = (id: string) =>
+    setSelectedCrewIds(prev => prev.includes(id) ? prev.filter(c => c !== id) : [...prev, id]);
+  const toggleRental = (id: string) =>
+    setSelectedRentalIds(prev => prev.includes(id) ? prev.filter(c => c !== id) : [...prev, id]);
+  const toggleLocation = (id: string) =>
+    setSelectedLocationIds(prev => prev.includes(id) ? prev.filter(c => c !== id) : [...prev, id]);
+
+  const handleConfirmDeleteLocation = async () => {
+    if (!deleteConfirmLocation) return;
+    const { id } = deleteConfirmLocation;
+    try {
+      setDeletingLocationId(id);
+      setDeleteLocationError(null);
+      await deleteLocation(id);
+      setLocations(prev => prev.filter(l => l.id !== id));
+      setSelectedLocationIds(prev => prev.filter(c => c !== id));
+      setDeleteConfirmLocation(null);
+    } catch (err) {
+      setDeleteLocationError(err instanceof Error ? err.message : 'Failed to delete location.');
+    } finally {
+      setDeletingLocationId(null);
+    }
+  };
 
   const handleSave = async () => {
     setSaving(true);
@@ -110,7 +164,9 @@ export default function EditSceneModal({
         scene_heading: heading,
         time_of_day: tod,
         casts: selectedCastIds,
-        shoot_location: locationId,
+        crews: selectedCrewIds,
+        rentals: selectedRentalIds,
+        shoot_locations: selectedLocationIds,
         scene_description: sceneDesc,
         notes: note,
       });
@@ -122,7 +178,7 @@ export default function EditSceneModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onMouseDown={onClose}>
       <div
-        className="bg-white rounded-2xl shadow-2xl w-[600px] mx-4 relative max-h-[92vh] flex flex-col"
+        className="bg-white rounded-2xl shadow-2xl w-[600px] max-w-[calc(100vw-2rem)] mx-4 relative max-h-[92vh] flex flex-col"
         onMouseDown={e => e.stopPropagation()}
       >
         {/* ── Sticky fixed header ── */}
@@ -160,10 +216,7 @@ export default function EditSceneModal({
             </div>
             <div>
               <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-2">Day/Night</label>
-              <div className="w-full flex items-center justify-between border-b border-gray-200 py-2 text-sm text-gray-800 select-none">
-                <span>{tod || '—'}</span>
-                <ChevronDown className="w-4 h-4 text-gray-400 shrink-0" />
-              </div>
+              <div className="w-full border-b border-gray-200 py-2 text-sm text-gray-800 select-none">{tod || '—'}</div>
             </div>
           </div>
 
@@ -173,16 +226,22 @@ export default function EditSceneModal({
             {/* Trigger */}
             <button
               type="button"
-              onClick={() => { setCastDropOpen(o => !o); setLocDropOpen(false); setShowAddLocation(false); }}
+              onClick={() => { setCastDropOpen(o => !o); setCrewDropOpen(false); setRentalDropOpen(false); setLocDropOpen(false); setShowAddLocation(false); }}
               className="w-full flex items-center justify-between border-b border-gray-200 py-2 text-sm text-left min-h-[38px]"
             >
               <div className="flex flex-wrap gap-1">
                 {selectedCastIds.length === 0 ? (
                   <span className="text-gray-400">Select cast...</span>
                 ) : (
-                  selectedCastIds.map((id, idx) => (
-                    <span key={id} className="bg-gray-100 text-gray-700 rounded px-1.5 py-0.5 text-xs font-medium">{idx + 1}</span>
-                  ))
+                  selectedCastIds.map((id) => {
+                    const cast = castList.find(c => c.id === id);
+                    if (!cast) return null;
+                    return (
+                      <span key={id} className="bg-gray-100 text-gray-700 rounded px-1.5 py-0.5 text-xs font-medium">
+                        {cast.castId ?? cast.name}
+                      </span>
+                    );
+                  })
                 )}
               </div>
               <ChevronDown className="w-4 h-4 text-gray-400 shrink-0 ml-2" />
@@ -198,9 +257,18 @@ export default function EditSceneModal({
                     placeholder="Search cast..."
                     value={castSearch}
                     onChange={e => setCastSearch(e.target.value)}
-                    className="w-full bg-gray-50 border border-gray-100 rounded-xl pl-9 pr-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-200"
+                    className="w-full bg-gray-50 border border-gray-100 rounded-xl pl-9 pr-9 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-200"
                     onClick={e => e.stopPropagation()}
                   />
+                  {castSearch && (
+                    <button
+                      type="button"
+                      onClick={e => { e.stopPropagation(); setCastSearch(''); }}
+                      className="absolute right-6 top-1/2 -translate-y-1/2 p-0.5 rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-200 transition-colors"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
                 </div>
                 {/* Cast list */}
                 <div className="space-y-1 max-h-52 overflow-y-auto px-2">
@@ -208,35 +276,38 @@ export default function EditSceneModal({
                 <p className="text-sm text-gray-400 px-1 py-2">No cast found</p>
               ) : (
                 castList
-                  .filter(c => c.screen_name?.toLowerCase().includes(castSearch.toLowerCase()))
-                  .map((c, idx) => {
+                  .filter(c => (c.name ?? '').toLowerCase().includes(castSearch.toLowerCase()))
+                  .map((c) => {
                     const isSelected = selectedCastIds.includes(c.id);
-                    const initials = (c.screen_name ?? '??').split(' ').map((w: string) => w[0]).join('').toUpperCase().slice(0, 2);
-                    const role = c.user?.sub_department ?? c.user?.department ?? '';
+                    const initials = (c.name ?? '??').split(' ').map((w: string) => w[0]).join('').toUpperCase().slice(0, 2);
                     return (
                       <div
                         key={c.id}
                         onClick={() => toggleCast(c.id)}
                         className={`flex items-center gap-3 px-3 py-2.5 rounded-xl cursor-pointer transition-colors ${isSelected ? 'border border-gray-200 bg-white shadow-sm' : 'hover:bg-gray-50'}`}
                       >
-                        {/* Number badge */}
-                        <span className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${isSelected ? 'bg-gray-900 text-white' : 'bg-gray-100 text-gray-600'}`}>
-                          {idx + 1}
+                        {/* Cast ID badge */}
+                        <span className={`min-w-[32px] h-8 px-1.5 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${isSelected ? 'bg-gray-900 text-white' : 'bg-gray-100 text-gray-600'}`}>
+                          {c.castId}
                         </span>
                         {/* Link icon */}
                         <Link className="w-3.5 h-3.5 text-gray-300 shrink-0" />
                         {/* Avatar */}
-                        <div className="w-9 h-9 rounded-full bg-gray-200 flex items-center justify-center text-xs font-bold text-gray-600 shrink-0">
-                          {initials}
-                        </div>
+                        {c.image ? (
+                          <img src={c.image} alt={c.name ?? ''} className="w-9 h-9 rounded-full object-cover shrink-0" />
+                        ) : (
+                          <div className="w-9 h-9 rounded-full bg-gray-200 flex items-center justify-center text-xs font-bold text-gray-600 shrink-0">
+                            {initials}
+                          </div>
+                        )}
                         {/* Name + role */}
                         <div className="flex-1 min-w-0">
-                          <p className="text-sm font-bold text-gray-900 truncate">{c.screen_name}</p>
-                          {role && <p className="text-[10px] text-gray-400 uppercase tracking-wide truncate">{role}</p>}
+                          <p className="text-sm font-bold text-gray-900 truncate">{c.name}</p>
+                          {c.role && <p className="text-[10px] text-gray-400 uppercase tracking-wide truncate">{c.role}</p>}
                         </div>
                         {/* Selected badge */}
                         {isSelected && (
-                          <span className="text-[10px] font-bold text-green-600 bg-green-50 px-2 py-0.5 rounded shrink-0">SELECTED</span>
+                          <span className="bg-[#F0FDF4] text-green-600 text-xs font-extrabold uppercase rounded-[4px] px-2 py-0.5 shrink-0">Selected</span>
                         )}
                         {/* Check / circle */}
                         {isSelected
@@ -260,17 +331,241 @@ export default function EditSceneModal({
             )}
           </div>
 
+          {/* Crew ID */}
+          <div className="relative">
+            <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Crew ID</label>
+            {/* Trigger */}
+            <button
+              type="button"
+              onClick={() => { setCrewDropOpen(o => !o); setCastDropOpen(false); setLocDropOpen(false); setShowAddLocation(false); }}
+              className="w-full flex items-center justify-between border-b border-gray-200 py-2 text-sm text-left min-h-[38px]"
+            >
+              <div className="flex flex-wrap gap-1">
+                {selectedCrewIds.length === 0 ? (
+                  <span className="text-gray-400">Select crew...</span>
+                ) : (
+                  selectedCrewIds.map((id) => {
+                    const crew = crewList.find(c => c.id === id);
+                    if (!crew) return null;
+                    return (
+                      <span key={id} className="bg-gray-100 text-gray-700 rounded px-1.5 py-0.5 text-xs font-medium">
+                        {crew.castId ?? crew.name}
+                      </span>
+                    );
+                  })
+                )}
+              </div>
+              <ChevronDown className="w-4 h-4 text-gray-400 shrink-0 ml-2" />
+            </button>
+            {/* Dropdown */}
+            {crewDropOpen && (
+              <div className="absolute left-0 top-full mt-1 z-20 bg-white border border-gray-200 rounded-xl shadow-lg w-full py-2">
+                {/* Search */}
+                <div className="relative px-3 mb-2">
+                  <Search className="absolute left-6 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                  <input
+                    type="text"
+                    placeholder="Search crew..."
+                    value={crewSearch}
+                    onChange={e => setCrewSearch(e.target.value)}
+                    className="w-full bg-gray-50 border border-gray-100 rounded-xl pl-9 pr-9 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-200"
+                    onClick={e => e.stopPropagation()}
+                  />
+                  {crewSearch && (
+                    <button
+                      type="button"
+                      onClick={e => { e.stopPropagation(); setCrewSearch(''); }}
+                      className="absolute right-6 top-1/2 -translate-y-1/2 p-0.5 rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-200 transition-colors"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+                {/* Crew list */}
+                <div className="space-y-1 max-h-52 overflow-y-auto px-2">
+              {crewList.length === 0 ? (
+                <p className="text-sm text-gray-400 px-1 py-2">No crew found</p>
+              ) : (
+                crewList
+                  .filter(c => (c.name ?? '').toLowerCase().includes(crewSearch.toLowerCase()))
+                  .map((c) => {
+                    const isSelected = selectedCrewIds.includes(c.id);
+                    const initials = (c.name ?? '??').split(' ').map((w: string) => w[0]).join('').toUpperCase().slice(0, 2);
+                    return (
+                      <div
+                        key={c.id}
+                        onClick={() => toggleCrew(c.id)}
+                        className={`flex items-center gap-3 px-3 py-2.5 rounded-xl cursor-pointer transition-colors ${isSelected ? 'border border-gray-200 bg-white shadow-sm' : 'hover:bg-gray-50'}`}
+                      >
+                        {/* Crew ID badge */}
+                        <span className={`min-w-[32px] h-8 px-1.5 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${isSelected ? 'bg-gray-900 text-white' : 'bg-gray-100 text-gray-600'}`}>
+                          {c.castId}
+                        </span>
+                        {/* Link icon */}
+                        <Link className="w-3.5 h-3.5 text-gray-300 shrink-0" />
+                        {/* Avatar */}
+                        {c.image ? (
+                          <img src={c.image} alt={c.name ?? ''} className="w-9 h-9 rounded-full object-cover shrink-0" />
+                        ) : (
+                          <div className="w-9 h-9 rounded-full bg-gray-200 flex items-center justify-center text-xs font-bold text-gray-600 shrink-0">
+                            {initials}
+                          </div>
+                        )}
+                        {/* Name + role */}
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-bold text-gray-900 truncate">{c.name}</p>
+                          {c.role && <p className="text-[10px] text-gray-400 uppercase tracking-wide truncate">{c.role}</p>}
+                        </div>
+                        {/* Selected badge */}
+                        {isSelected && (
+                          <span className="bg-[#F0FDF4] text-green-600 text-xs font-extrabold uppercase rounded-[4px] px-2 py-0.5 shrink-0">Selected</span>
+                        )}
+                        {/* Check / circle */}
+                        {isSelected
+                          ? <CheckCircle2 className="w-5 h-5 text-blue-500 shrink-0" />
+                          : <Circle className="w-5 h-5 text-gray-300 shrink-0" />
+                        }
+                        {/* Delete */}
+                        <button
+                          type="button"
+                          onClick={e => { e.stopPropagation(); toggleCrew(c.id); }}
+                          className="p-1 rounded hover:bg-red-50 text-gray-300 hover:text-red-400 transition-colors shrink-0"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    );
+                  })
+              )}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Rental ID */}
+          <div className="relative">
+            <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Rental ID</label>
+            {/* Trigger */}
+            <button
+              type="button"
+              onClick={() => { setRentalDropOpen(o => !o); setCastDropOpen(false); setCrewDropOpen(false); setLocDropOpen(false); setShowAddLocation(false); }}
+              className="w-full flex items-center justify-between border-b border-gray-200 py-2 text-sm text-left min-h-[38px]"
+            >
+              <div className="flex flex-wrap gap-1">
+                {selectedRentalIds.length === 0 ? (
+                  <span className="text-gray-400">Select rental agency...</span>
+                ) : (
+                  selectedRentalIds.map((id) => {
+                    const rental = rentalList.find(c => c.id === id);
+                    if (!rental) return null;
+                    return (
+                      <span key={id} className="bg-gray-100 text-gray-700 rounded px-1.5 py-0.5 text-xs font-medium">
+                        {rental.castId ?? rental.name}
+                      </span>
+                    );
+                  })
+                )}
+              </div>
+              <ChevronDown className="w-4 h-4 text-gray-400 shrink-0 ml-2" />
+            </button>
+            {/* Dropdown */}
+            {rentalDropOpen && (
+              <div className="absolute left-0 top-full mt-1 z-20 bg-white border border-gray-200 rounded-xl shadow-lg w-full py-2">
+                {/* Search */}
+                <div className="relative px-3 mb-2">
+                  <Search className="absolute left-6 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                  <input
+                    type="text"
+                    placeholder="Search rental agency..."
+                    value={rentalSearch}
+                    onChange={e => setRentalSearch(e.target.value)}
+                    className="w-full bg-gray-50 border border-gray-100 rounded-xl pl-9 pr-9 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-200"
+                    onClick={e => e.stopPropagation()}
+                  />
+                  {rentalSearch && (
+                    <button
+                      type="button"
+                      onClick={e => { e.stopPropagation(); setRentalSearch(''); }}
+                      className="absolute right-6 top-1/2 -translate-y-1/2 p-0.5 rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-200 transition-colors"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+                {/* Rental list */}
+                <div className="space-y-1 max-h-52 overflow-y-auto px-2">
+              {rentalList.length === 0 ? (
+                <p className="text-sm text-gray-400 px-1 py-2">No rental agencies found</p>
+              ) : (
+                rentalList
+                  .filter(c => (c.name ?? '').toLowerCase().includes(rentalSearch.toLowerCase()))
+                  .map((c) => {
+                    const isSelected = selectedRentalIds.includes(c.id);
+                    const initials = (c.name ?? '??').split(' ').map((w: string) => w[0]).join('').toUpperCase().slice(0, 2);
+                    return (
+                      <div
+                        key={c.id}
+                        onClick={() => toggleRental(c.id)}
+                        className={`flex items-center gap-3 px-3 py-2.5 rounded-xl cursor-pointer transition-colors ${isSelected ? 'border border-gray-200 bg-white shadow-sm' : 'hover:bg-gray-50'}`}
+                      >
+                        {/* Rental ID badge */}
+                        <span className={`min-w-[32px] h-8 px-1.5 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${isSelected ? 'bg-gray-900 text-white' : 'bg-gray-100 text-gray-600'}`}>
+                          {c.castId}
+                        </span>
+                        {/* Link icon */}
+                        <Link className="w-3.5 h-3.5 text-gray-300 shrink-0" />
+                        {/* Avatar */}
+                        {c.image ? (
+                          <img src={c.image} alt={c.name ?? ''} className="w-9 h-9 rounded-full object-cover shrink-0" />
+                        ) : (
+                          <div className="w-9 h-9 rounded-full bg-gray-200 flex items-center justify-center text-xs font-bold text-gray-600 shrink-0">
+                            {initials}
+                          </div>
+                        )}
+                        {/* Name + role */}
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-bold text-gray-900 truncate">{c.name}</p>
+                          {c.role && <p className="text-[10px] text-gray-400 uppercase tracking-wide truncate">{c.role}</p>}
+                        </div>
+                        {/* Selected badge */}
+                        {isSelected && (
+                          <span className="bg-[#F0FDF4] text-green-600 text-xs font-extrabold uppercase rounded-[4px] px-2 py-0.5 shrink-0">Selected</span>
+                        )}
+                        {/* Check / circle */}
+                        {isSelected
+                          ? <CheckCircle2 className="w-5 h-5 text-blue-500 shrink-0" />
+                          : <Circle className="w-5 h-5 text-gray-300 shrink-0" />
+                        }
+                        {/* Delete */}
+                        <button
+                          type="button"
+                          onClick={e => { e.stopPropagation(); toggleRental(c.id); }}
+                          className="p-1 rounded hover:bg-red-50 text-gray-300 hover:text-red-400 transition-colors shrink-0"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    );
+                  })
+              )}
+                </div>
+              </div>
+            )}
+          </div>
+
           {/* Shoot Location */}
           <div className="relative">
             <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Shoot Location</label>
             {/* Trigger */}
             <button
               type="button"
-              onClick={() => { setLocDropOpen(o => !o); setCastDropOpen(false); setShowAddLocation(false); }}
+              onClick={() => { setLocDropOpen(o => !o); setCastDropOpen(false); setCrewDropOpen(false); setRentalDropOpen(false); setShowAddLocation(false); }}
               className="w-full flex items-center justify-between border-b border-gray-200 px-0 py-2 text-sm text-left hover:border-gray-300 transition-colors"
             >
-              <span className={locationId ? 'text-gray-800' : 'text-gray-400'}>
-                {locationId ? (locations.find(l => l.id === locationId)?.name ?? 'Assign Location...') : 'Assign Location...'}
+              <span className={selectedLocationIds.length > 0 ? 'text-gray-800 truncate' : 'text-gray-400'}>
+                {selectedLocationIds.length > 0
+                  ? selectedLocationIds.map(id => locations.find(l => l.id === id)?.name).filter(Boolean).join(', ')
+                  : 'Assign Location...'}
               </span>
               <MapPin className="w-4 h-4 text-blue-400 shrink-0" />
             </button>
@@ -286,21 +581,30 @@ export default function EditSceneModal({
                     placeholder="Search locations..."
                     value={locSearch}
                     onChange={e => setLocSearch(e.target.value)}
-                    className="w-full bg-gray-50 rounded-xl pl-9 pr-3 py-2.5 text-sm outline-none border border-gray-100 focus:border-blue-300"
+                    className="w-full bg-gray-50 rounded-xl pl-9 pr-9 py-2.5 text-sm outline-none border border-gray-100 focus:border-blue-300"
                     onClick={e => e.stopPropagation()}
                     autoFocus
                   />
+                  {locSearch && (
+                    <button
+                      type="button"
+                      onClick={e => { e.stopPropagation(); setLocSearch(''); }}
+                      className="absolute right-6 top-1/2 -translate-y-1/2 p-0.5 rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-200 transition-colors"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
                 </div>
                 {/* Location list */}
-                <div className="max-h-52 overflow-y-auto px-3 pb-1 space-y-0.5">
+                <div className="space-y-1 max-h-52 overflow-y-auto px-2 pb-2">
                   {locations.filter(l => l.name?.toLowerCase().includes(locSearch.toLowerCase())).map(l => {
-                    const isSelected = locationId === l.id;
+                    const isSelected = selectedLocationIds.includes(l.id);
                     const subtitle = [l.city, l.state].filter(Boolean).join(', ');
                     return (
                       <div
                         key={l.id}
-                        onClick={() => { setLocationId(l.id); setLocDropOpen(false); }}
-                        className={`flex items-center gap-3 px-3 py-3 rounded-xl cursor-pointer transition-colors ${isSelected ? 'bg-gray-50 border border-gray-200' : 'hover:bg-gray-50'}`}
+                        onClick={() => toggleLocation(l.id)}
+                        className={`flex items-center gap-3 px-3 py-2.5 rounded-xl cursor-pointer transition-colors ${isSelected ? 'border border-gray-200 bg-white shadow-sm' : 'hover:bg-gray-50'}`}
                       >
                         <div className="w-9 h-9 rounded-xl bg-gray-100 flex items-center justify-center shrink-0">
                           <Building2 className="w-4 h-4 text-gray-500" />
@@ -309,12 +613,19 @@ export default function EditSceneModal({
                           <p className="text-sm font-bold text-gray-900 uppercase truncate leading-tight">{l.name}</p>
                           {subtitle && <p className="text-[10px] text-gray-400 uppercase tracking-wide mt-0.5">{subtitle}</p>}
                         </div>
-                        {isSelected && <span className="text-[10px] font-bold text-green-600 bg-green-50 border border-green-200 px-2 py-0.5 rounded-full shrink-0">SELECTED</span>}
+                        {isSelected && (
+                          <span className="bg-[#F0FDF4] text-green-600 text-xs font-extrabold uppercase rounded-[4px] px-2 py-0.5 shrink-0">Selected</span>
+                        )}
                         {isSelected
                           ? <CheckCircle2 className="w-5 h-5 text-blue-500 shrink-0" />
                           : <Circle className="w-5 h-5 text-gray-300 shrink-0" />
                         }
-                        <button type="button" onClick={e => { e.stopPropagation(); if (isSelected) setLocationId(''); }} className={`p-1 rounded-lg transition-colors shrink-0 ${isSelected ? 'text-red-400 hover:bg-red-50' : 'text-gray-300 hover:bg-red-50 hover:text-red-400'}`}>
+                        <button
+                          type="button"
+                          disabled={deletingLocationId === l.id}
+                          onClick={e => { e.stopPropagation(); setDeleteConfirmLocation({ id: l.id, name: l.name }); }}
+                          className="p-1 rounded-lg text-gray-300 hover:bg-red-50 hover:text-red-400 transition-colors shrink-0 disabled:opacity-50"
+                        >
                           <Trash2 className="w-4 h-4" />
                         </button>
                       </div>
@@ -351,27 +662,10 @@ export default function EditSceneModal({
                       <MapPin className="absolute right-0 top-2 w-4 h-4 text-gray-300" />
                     </div>
                   </div>
-                  {/* Location Type Icon */}
                   <div>
-                    <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-2">Location Type Icon</label>
-                    <div className="grid grid-cols-10 gap-1">
-                      {LOCATION_ICONS.map(({ key, icon }) => (
-                        <button
-                          key={key}
-                          type="button"
-                          onClick={() => setNewLocIcon(key)}
-                          className={`w-8 h-8 flex items-center justify-center rounded-lg text-base transition-colors ${
-                            newLocIcon === key
-                              ? 'bg-blue-100 text-blue-600 ring-2 ring-blue-400'
-                              : 'text-gray-500 hover:bg-gray-100'
-                          }`}
-                        >
-                          {icon}
-                        </button>
-                      ))}
-                    </div>
+                    <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Set Name <span className="normal-case font-normal text-gray-400">(optional)</span></label>
+                    <input value={newLocSetName} onChange={e => setNewLocSetName(e.target.value)} placeholder="Assign Set, Studios name..." className="w-full border-b border-gray-200 py-2 text-sm outline-none placeholder:text-gray-300" />
                   </div>
-
                   <div>
                     <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Address Line</label>
                     <div className="relative">
@@ -397,6 +691,26 @@ export default function EditSceneModal({
                     <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Map Link</label>
                     <input value={newLocMapUrl} onChange={e => setNewLocMapUrl(e.target.value)} placeholder="https://maps.google.com/..." className="w-full border-b border-gray-200 py-2 text-sm outline-none placeholder:text-gray-300" />
                   </div>
+                  {/* Location Type Icon */}
+                  <div>
+                    <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-2">Location Type Icon</label>
+                    <div className="grid grid-cols-10 gap-1">
+                      {LOCATION_ICONS.map(({ key, icon }) => (
+                        <button
+                          key={key}
+                          type="button"
+                          onClick={() => setNewLocIcon(key)}
+                          className={`w-8 h-8 flex items-center justify-center rounded-lg text-base transition-colors ${
+                            newLocIcon === key
+                              ? 'bg-blue-100 text-blue-600 ring-2 ring-blue-400'
+                              : 'text-gray-500 hover:bg-gray-100'
+                          }`}
+                        >
+                          {icon}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                 </div>
                 <div className="flex gap-2 mt-4">
                   <button type="button" onClick={() => setShowAddLocation(false)} className="flex-1 py-2 border border-gray-200 rounded-lg text-sm text-gray-600 hover:bg-gray-50">Cancel</button>
@@ -405,13 +719,13 @@ export default function EditSceneModal({
                     onClick={async () => {
                       if (!newLocName.trim()) return;
                       try {
-                        const created = await createLocation(newLocName, newLocMapUrl || undefined, newLocAddress || undefined, newLocCity || undefined, newLocState || undefined, newLocPincode || undefined, undefined, newLocIcon || undefined);
+                        const created = await createLocation(newLocName, newLocMapUrl || undefined, newLocAddress || undefined, newLocCity || undefined, newLocState || undefined, newLocPincode || undefined, newLocSetName || undefined, newLocIcon || undefined);
                         const newLoc = created;
                         setLocations(prev => [...prev, newLoc]);
-                        setLocationId(newLoc.id);
+                        setSelectedLocationIds(prev => [...prev, newLoc.id]);
                         setShowAddLocation(false);
                         setLocDropOpen(false);
-                        setNewLocName(''); setNewLocAddress(''); setNewLocCity(''); setNewLocState(''); setNewLocPincode(''); setNewLocMapUrl(''); setNewLocIcon('');
+                        setNewLocName(''); setNewLocAddress(''); setNewLocCity(''); setNewLocState(''); setNewLocPincode(''); setNewLocMapUrl(''); setNewLocSetName(''); setNewLocIcon('');
                       } catch {}
                     }}
                     className="flex-1 py-2 bg-blue-500 text-white rounded-lg text-sm font-semibold hover:bg-blue-600"
@@ -419,18 +733,6 @@ export default function EditSceneModal({
                 </div>
               </div>
             )}
-          </div>
-
-          {/* Set Name */}
-          <div>
-            <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-2">Set Name <span className="normal-case font-normal text-gray-400">(optional)</span></label>
-            <input
-              type="text"
-              value={sceneDesc}
-              onChange={e => setSceneDesc(e.target.value)}
-              placeholder="Assign Set, Studios name..."
-              className="w-full border-b border-gray-200 py-2 text-sm outline-none placeholder:text-gray-300 bg-transparent"
-            />
           </div>
 
           {/* Note */}
@@ -462,6 +764,56 @@ export default function EditSceneModal({
           </div>
         </div>
       </div>
+
+      {deleteConfirmLocation && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40" onMouseDown={() => { setDeleteConfirmLocation(null); setDeleteLocationError(null); }}>
+          <div
+            className="bg-white rounded-2xl shadow-2xl w-[440px] max-w-[calc(100vw-2rem)] mx-4 p-6 relative"
+            onMouseDown={e => e.stopPropagation()}
+          >
+            <button
+              onClick={() => { setDeleteConfirmLocation(null); setDeleteLocationError(null); }}
+              className="absolute top-5 right-5 p-1 rounded hover:bg-gray-100 text-gray-400"
+            >
+              <X className="w-4 h-4" />
+            </button>
+            <div className="flex items-center gap-4 mb-4">
+              <div className="w-11 h-11 rounded-full bg-red-50 flex items-center justify-center shrink-0">
+                <Trash2 className="w-5 h-5 text-red-500" />
+              </div>
+              <h3 className="text-xl font-bold text-gray-900">Delete Location</h3>
+            </div>
+            <p className="text-sm text-gray-500 mb-4">
+              Are you sure you want to delete this <span className="font-bold text-gray-700">Location</span>?
+              <br />
+              All associated data will be permanently removed.
+            </p>
+            {deleteLocationError && (
+              <p className="text-sm text-red-500 bg-red-50 border border-red-100 rounded-lg px-3 py-2 mb-4">
+                {deleteLocationError}
+              </p>
+            )}
+            <div className="flex justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => { setDeleteConfirmLocation(null); setDeleteLocationError(null); }}
+                className="px-5 py-2.5 border border-gray-200 rounded-full text-sm font-semibold text-gray-700 hover:bg-gray-50 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={deletingLocationId === deleteConfirmLocation.id}
+                onClick={handleConfirmDeleteLocation}
+                className="flex items-center gap-2 px-5 py-2.5 bg-red-400 hover:bg-red-500 text-white rounded-full text-sm font-semibold transition-colors disabled:opacity-50"
+              >
+                <Trash2 className="w-4 h-4" />
+                {deletingLocationId === deleteConfirmLocation.id ? 'Deleting...' : 'Delete Item'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

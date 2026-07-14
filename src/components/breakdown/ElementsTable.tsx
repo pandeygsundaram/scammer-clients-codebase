@@ -35,6 +35,7 @@ type ElementRow = {
   }>;
   notes?: string;
   element_number?: string | null;
+  element_unique?: string | null;
   linked?: { id: string; screen_name: string | null; image: string | null; sub_department: string | null } | null;
 };
 
@@ -197,10 +198,10 @@ export default function ElementsTable({ elements, categories, screenplayId }: El
       if (modalTarget === 'element') {
         if (modalMode === 'edit' && modalElementId) {
           const { updateElement } = await import('@/lib/breakdown/breakdown');
-          await updateElement(modalElementId, modalInputValue.trim());
+          await updateElement(modalElementId, modalInputValue.trim(), undefined, undefined, undefined, modalElementNumber.trim() || undefined);
         } else if (modalMode === 'add' && modalCategoryId) {
-          const { createElement } = await import('@/lib/breakdown/breakdown');
-          await createElement(modalCategoryId, modalInputValue.trim(), modalCategoryIcon ?? undefined, undefined, undefined, modalElementNumber.trim() || undefined);
+          const { getOrCreateElement } = await import('@/lib/breakdown/breakdown');
+          await getOrCreateElement(modalCategoryId, modalInputValue.trim(), screenplayId, modalCategoryIcon ?? undefined, undefined, undefined, modalElementNumber.trim() || undefined);
         } else if (modalMode === 'delete' && modalElementId) {
           const { deleteElement } = await import('@/lib/breakdown/breakdown');
           await deleteElement(modalElementId);
@@ -281,19 +282,35 @@ export default function ElementsTable({ elements, categories, screenplayId }: El
     setLinkPersonLoading(true);
     setLinkPersonPeople([]);
     try {
-      const { getUserListing } = await import('@/lib/breakdown/breakdown');
-      const people = await getUserListing(screenplayId, 'cast');
-setLinkPersonPeople(
-        people.map((p) => ({
-          id: p.id,
-          name: p.screen_name ?? p.sub_department ?? p.department ?? 'Unknown',
-          image: p.image,
-          role: p.sub_department,
-          location: p.department,
-          isLinked: p.is_linked,
-          castId: p.cast_id,
-        }))
-      );
+      if (categoryType === 'Rental') {
+        const { getAgencyListing } = await import('@/lib/breakdown/breakdown');
+        const agencies = await getAgencyListing();
+        setLinkPersonPeople(
+          agencies.map((a) => ({
+            id: a.id,
+            name: a.brand_name ?? a.registered_name ?? a.screen_name ?? 'Unknown',
+            image: a.image,
+            location: a.registered_name,
+            isLinked: a.is_linked,
+            castId: a.cast_id,
+          }))
+        );
+      } else {
+        const { getUserListing } = await import('@/lib/breakdown/breakdown');
+        const userType = categoryType === 'Crew Member' ? 'crew' : 'cast';
+        const people = await getUserListing(screenplayId, userType);
+        setLinkPersonPeople(
+          people.map((p) => ({
+            id: p.id,
+            name: p.screen_name ?? p.sub_department ?? p.department ?? 'Unknown',
+            image: p.image,
+            role: p.sub_department,
+            location: p.department,
+            isLinked: p.is_linked,
+            castId: p.cast_id,
+          }))
+        );
+      }
     } catch (error) {
       console.error('Failed to load people:', error);
       setLinkPersonPeople([]);
@@ -320,7 +337,7 @@ setLinkPersonPeople(
         onEditElement={(id, name) => {
           const el = elements.find(e => e.id === id);
           openElementModal('edit', 'element', id, el?.categoryId, name);
-          setModalElementNumber(el?.element_number ?? '');
+          setModalElementNumber(el?.element_unique ?? '');
         }}
         onDeleteElement={(id, name) => openElementModal('delete', 'element', id, undefined, name)}
         onToggleSidebar={() => setSidebarCollapsed((v) => !v)}
