@@ -3,11 +3,14 @@
 import React from "react";
 import {
   BriefcaseBusiness,
+  Building2,
   CalendarDays,
   Check,
   ChevronDown,
   ChevronRight,
   CircleCheck,
+  Clapperboard,
+  Clock,
   Clock3,
   Eye,
   FileVideo,
@@ -30,16 +33,16 @@ interface ApplicationCardProps {
 }
 
 const STATUS_CONFIG: Record<string, { label: string; className: string; icon: React.ElementType }> = {
-  pending: { label: "Under Review", className: "border-amber-200 bg-amber-50 text-amber-700", icon: Clock3 },
-  shortlisted_1: { label: "Shortlisted", className: "border-emerald-200 bg-emerald-50 text-emerald-700", icon: Star },
-  shortlisted_2: { label: "Shortlisted", className: "border-emerald-200 bg-emerald-50 text-emerald-700", icon: Star },
-  shortlisted: { label: "Shortlisted", className: "border-emerald-200 bg-emerald-50 text-emerald-700", icon: Star },
-  audition_scheduled: { label: "Callback Invited", className: "border-teal-200 bg-teal-50 text-teal-700", icon: Star },
-  negotiation_callback: { label: "Offer Received", className: "border-violet-200 bg-violet-50 text-violet-700", icon: BriefcaseBusiness },
-  selected: { label: "Booked", className: "border-blue-200 bg-blue-50 text-blue-700", icon: CircleCheck },
-  rejected: { label: "Not Selected", className: "border-red-200 bg-red-50 text-red-600", icon: XCircle },
-  withdrawn: { label: "Withdrawn", className: "border-orange-200 bg-orange-50 text-orange-700", icon: UserRoundX },
-  expired: { label: "Expired No Response", className: "border-red-200 bg-red-50 text-red-600", icon: XCircle },
+  pending: { label: "Under Review", className: "border-[#FEE685] bg-[#FFFBEB] text-[#BB4D00]", icon: Clock3 },
+  shortlisted_1: { label: "Shortlisted", className: "border-[#A4F4CF] bg-[#ECFDF5] text-[#007A55]", icon: Star },
+  shortlisted_2: { label: "Shortlisted", className: "border-[#A4F4CF] bg-[#ECFDF5] text-[#007A55]", icon: Star },
+  shortlisted: { label: "Shortlisted", className: "border-[#A4F4CF] bg-[#ECFDF5] text-[#007A55]", icon: Star },
+  audition_scheduled: { label: "Callback Invited", className: "border-[#A4F4CF] bg-[#ECFDF5] text-[#007A55]", icon: Star },
+  negotiation_callback: { label: "Offer Received", className: "border-[#DDD6FF] bg-[#F5F3FF] text-[#7008E7]", icon: BriefcaseBusiness },
+  selected: { label: "Booked", className: "border-[#007FFF33] bg-[#007FFF1A] text-[#007FFF]", icon: CircleCheck },
+  rejected: { label: "Not Selected", className: "border-[#FFC9C9] bg-[#FEF2F2] text-[#E7000B]", icon: XCircle },
+  withdrawn: { label: "Withdrawn", className: "border-[#FFD6A8] bg-[#FFF7ED] text-[#CA3500]", icon: UserRoundX },
+  expired: { label: "Expired No Response", className: "border-[#FFC9C9] bg-[#FEF2F2] text-[#E7000B]", icon: XCircle },
 };
 
 const STEPS = ["Submitted", "Viewed", "Reviewed", "Shortlisted", "Call Back Schedule", "Booked", "Role Confirmed"];
@@ -125,14 +128,14 @@ export const ApplicationCard: React.FC<ApplicationCardProps> = ({ application, o
       : `Not Selected by production${application.rejectReason ? " · after callback" : ""}`;
 
   return (
-    <Card className="rounded-[24px] border-2 border-zinc-200 bg-white shadow-sm transition-shadow hover:shadow-md">
-      <div className="p-5 md:p-6">
+    <Card className="rounded-[24px] border-2 border-[#E4E4E7] bg-white shadow-sm transition-shadow hover:shadow-md">
+      <div className="py-4 px-6">
         <div className="flex items-start justify-between gap-4">
           <div className="flex flex-wrap items-center gap-2">
-            <Badge className={`gap-1.5 rounded-md border px-3 py-1.5 text-[11px] font-bold uppercase tracking-wide ${config.className}`}>
+            <Badge className={`gap-1.5 rounded-[6px] border px-2.5 py-1 text-[12px] font-bold uppercase tracking-wide ${config.className}`}>
               <StatusIcon className="h-3.5 w-3.5" />{config.label}
             </Badge>
-            <Badge variant="outline" className="gap-1.5 border-zinc-200 bg-zinc-50 text-[10px] font-medium text-zinc-600">
+            <Badge variant="outline" className="gap-1.5 border-[#E4E4E7] bg-[#FAFAFA] text-[10px] leading-[15px] font-semibold text-[#52525C] py-1.5 px-2.5">
               {isSelfTape ? <FileVideo className="h-3 w-3" /> : <UsersRound className="h-3 w-3" />}
               {application.auditionFormat}
             </Badge>
@@ -141,36 +144,36 @@ export const ApplicationCard: React.FC<ApplicationCardProps> = ({ application, o
         </div>
 
         <div className="mt-3">
-          <h3 className="text-base font-bold text-zinc-900">{application.roleName} offer by</h3>
-          <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-zinc-600">
-            <span className="flex items-center gap-1.5"><BriefcaseBusiness className="h-4 w-4 text-zinc-400" />{application.productionTitle}</span>
-            <span className="flex items-center gap-1.5"><BriefcaseBusiness className="h-4 w-4 text-zinc-400" />{application.productionCompany}</span>
+          <h3 className="text-[16px]  font-semibold text-[#18181B] leading-[22px]">{application.roleName}</h3>
+          <div className="mt-[2px] flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-zinc-600">
+            <span className="flex items-center gap-1.5 text-[14px] font-semibold text-[#3F3F47]"><Clapperboard  className="h-4 w-4 text-[#9F9FA9]" />{application.productionTitle}</span>
+            <span className="flex items-center gap-1.5 text-[12px] font-[500] text-[#71717B]"><Building2  className="h-4 w-4 text-[#9F9FA9]" />{application.productionCompany}</span>
           </div>
-          <div className="mt-1.5 flex flex-wrap items-center gap-3 text-xs text-zinc-500">
-            <span>{application.type}</span><span>•</span>
+          <div className="mt-1 flex flex-wrap items-center gap-2 text-[12px] text-[#71717B]">
+            <span className="flex items-center gap-1.5 "><BriefcaseBusiness  className="h-4 w-4 text-[#9F9FA9]" />{application.type}</span><span>•</span>
             <span className="flex items-center gap-1"><MapPin className="h-3.5 w-3.5" />{[application.location, application.state].filter(Boolean).join(", ")}</span>
           </div>
         </div>
 
-        <div className="mt-4 grid gap-3 md:grid-cols-4">
-          <Info icon="₹" iconClassName="bg-zinc-50 text-zinc-700" label="Budget" value={application.pay} />
+        <div className="mt-2 grid grid-cols-4 gap-4 w-[80%]">
+          <Info icon="₹" iconClassName="bg-[#FAFAFA] text-[#52525C] font-[500] border border-[#E4E4E7]" label="Budget" value={application.pay} />
           <Info
             icon={<CalendarDays className="h-4 w-4" />}
-            iconClassName="bg-blue-50 text-blue-600"
+            iconClassName="bg-[#DBEAFE80] text-[#007FFF] border border-[#DBEAFE80]"
             label="Audition Date"
             value={dateRange(application.auditionStartDate, application.auditionEndDate)}
             subDetail={timeRange(application.auditionStartTime, application.auditionEndTime)}
           />
           <Info
             icon={<Phone className="h-4 w-4" />}
-            iconClassName="bg-emerald-50 text-emerald-600"
+            iconClassName="bg-[#ECFDF5] text-emerald-600 border border-[#D0FAE580]"
             label="Call Back"
             value={application.callbackDate ? dateRange(application.callbackDate) : "TBA"}
           />
           {(application.address || application.location) && (
             <Info
               icon={<MapPin className="h-4 w-4" />}
-              iconClassName="bg-blue-50 text-blue-500"
+              iconClassName="bg-[#DBEAFE80] text-[#007FFF] border border-[#DBEAFE80]"
               label="Address"
               value={application.address || application.location}
               subDetail={[application.location, application.state].filter(Boolean).join(", ")}
@@ -180,14 +183,14 @@ export const ApplicationCard: React.FC<ApplicationCardProps> = ({ application, o
         </div>
 
         {hasNegotiation && (
-          <div className="mt-4 overflow-hidden rounded-xl border border-violet-200 bg-white">
+          <div className="mt-2 overflow-hidden rounded-[14px] border border-[#DDD6FF] bg-white">
             <button
               type="button"
               onClick={() => setShowNegotiationDetails((current) => !current)}
-              className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left"
+              className="flex w-full items-center justify-between gap-3 px-6 py-3 text-left"
               aria-expanded={showNegotiationDetails}
             >
-              <span className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-violet-700">
+              <span className="flex items-center gap-2 text-[14px] font-bold uppercase tracking-wide text-[#7008E7]">
                 <span className="text-base">$</span>
                 New Offer &amp; Negotiation Details
               </span>
@@ -195,7 +198,7 @@ export const ApplicationCard: React.FC<ApplicationCardProps> = ({ application, o
                 <Badge
                   className={
                     latestNegotiation.payment_method === "installment"
-                      ? "bg-amber-100 text-amber-700"
+                      ? "bg-[#FEE685] text-[#E17100]"
                       : "bg-emerald-100 text-emerald-700"
                   }
                 >
@@ -214,22 +217,22 @@ export const ApplicationCard: React.FC<ApplicationCardProps> = ({ application, o
             </button>
 
             {showNegotiationDetails && (
-              <div className="border-t border-violet-100 px-4 pb-4 pt-3">
+              <div className=" px-4 pb-4 ">
                 <div className="grid gap-3 md:grid-cols-2">
-                  <div className="rounded-xl border border-emerald-100 bg-emerald-50/70 p-3">
-                    <p className="text-[10px] font-semibold uppercase tracking-wide text-emerald-700">
+                  <div className="rounded-xl border border-emerald-100 bg-emerald-50/70 p-4">
+                    <p className="text-[12px] font-bold uppercase tracking-wide text-[#007A55]">
                       Contract Value
                     </p>
-                    <p className="mt-1 text-xl font-bold text-emerald-800">
+                    <p className="mt-1 text-[24px] leading-[32px] font-bold text-[#004F3B]">
                       {formatCurrency(latestNegotiation.professional_fee)}
                     </p>
-                    <p className="mt-1 text-[11px] text-emerald-700">
+                    <p className="mt-1 text-[12px] font-[500] text-[#009966]">
                       {latestNegotiation.total_shoot_days || 0} total shooting days
                     </p>
                   </div>
 
-                  <div className="rounded-xl bg-zinc-50 p-3">
-                    <p className="text-[10px] font-semibold uppercase tracking-wide text-zinc-400">
+                  <div className="rounded-xl bg-zinc-50 p-4 border border-[#F4F4F5]">
+                    <p className="text-[12px] font-bold uppercase tracking-wide text-[#9F9FA9]">
                       Shooting Days
                     </p>
                     <div className="mt-2 flex items-center justify-between gap-3">
@@ -445,9 +448,10 @@ function Info({
     <div className="flex min-w-0 items-start gap-2 border-r border-zinc-100 pr-3 last:border-r-0">
       <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${iconClassName}`}>{icon}</div>
       <div className="min-w-0">
-        <p className="text-[10px] font-semibold uppercase tracking-wide text-zinc-400">{label}</p>
-        <p className="text-xs font-bold text-zinc-900">{value}</p>
-        {subDetail && <p className="text-[11px] text-zinc-500">{subDetail}</p>}
+        <p className="text-[10px] font-bold uppercase tracking-wide text-[#9F9FA9]">{label}</p>
+        <p className="text-[12px] font-bold text-[#18181B]">{value}</p>
+        {subDetail && <p className="text-[12px] font-[500] flex  text-[#3F3F47] leading-[16px] italic">
+          {label == "Audition Date" && <Clock className="mr-2 h-4 w-3" />}{subDetail}</p>}
         {link && (
           <a
             href={link}
@@ -467,8 +471,8 @@ function Info({
 function DateValue({ label, value }: { label: string; value?: string }) {
   return (
     <div>
-      <p className="text-[9px] uppercase text-zinc-400">{label}</p>
-      <p className="mt-1 text-xs font-bold text-zinc-900">{dateRange(value)}</p>
+      <p className="text-[10px] font-bold  uppercase text-zinc-400">{label}</p>
+      <p className="mt-1 text-[18px] font-bold text-zinc-900">{dateRange(value)}</p>
     </div>
   );
 }

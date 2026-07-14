@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import {
+  AlertCircle,
   BriefcaseBusiness,
   CalendarDays,
   Clock3,
@@ -104,6 +105,7 @@ function historyDescription(event: any) {
 export function ApplicationDetailsDialogEnhanced({ application, onClose }: Props) {
   const [showWithdrawConfirm, setShowWithdrawConfirm] = useState(false);
   const [withdrawing, setWithdrawing] = useState(false);
+  const [withdrawalReason, setWithdrawalReason] = useState("");
   const [error, setError] = useState("");
 
   const status = normalizeStatus(
@@ -128,6 +130,7 @@ export function ApplicationDetailsDialogEnhanced({ application, onClose }: Props
     try {
       await api.patch("/audition-projects/submit-application/", {
         instance: application.id,
+        withdrawal_reason: withdrawalReason.trim(),
       });
       onClose();
     } catch (requestError) {
@@ -238,13 +241,54 @@ export function ApplicationDetailsDialogEnhanced({ application, onClose }: Props
 
         {showWithdrawConfirm && (
           <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/40 p-4">
-            <div className="w-full rounded-xl bg-white p-5 shadow-xl">
-              <h3 className="font-bold text-zinc-900">Withdraw application?</h3>
-              <p className="mt-2 text-xs text-zinc-500">This application will move to Archived.</p>
+            <div className="w-full rounded-[22px] bg-white p-5 shadow-2xl">
+              <div className="flex items-start gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-100">
+                  <AlertCircle className="h-5 w-5 text-red-500" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-zinc-900">
+                    Withdraw Application?
+                  </h3>
+                  <p className="mt-1 text-xs leading-relaxed text-zinc-500">
+                    Are you sure you want to withdraw your application for{" "}
+                    <strong className="text-zinc-700">{application.roleName}</strong>
+                    {" "}in{" "}
+                    <strong className="text-zinc-700">{application.productionTitle}</strong>?
+                  </p>
+                </div>
+              </div>
+
+              <label
+                htmlFor="withdrawal-reason"
+                className="mt-4 block text-[11px] font-medium text-zinc-700"
+              >
+                Reason (Optional)
+              </label>
+              <textarea
+                id="withdrawal-reason"
+                value={withdrawalReason}
+                onChange={(event) => setWithdrawalReason(event.target.value)}
+                placeholder="e.g., Scheduling conflict, accepted another role..."
+                rows={3}
+                className="mt-2 w-full resize-none rounded-lg border border-zinc-300 px-3 py-2.5 text-xs text-zinc-900 outline-none placeholder:text-zinc-400 focus:border-red-400 focus:ring-2 focus:ring-red-100"
+              />
+
               <div className="mt-4 flex gap-2">
-                <Button variant="outline" className="flex-1" onClick={() => setShowWithdrawConfirm(false)}>Cancel</Button>
-                <Button className="flex-1 bg-red-500 hover:bg-red-600" disabled={withdrawing} onClick={withdraw}>
-                  {withdrawing ? "Withdrawing..." : "Confirm"}
+                <Button
+                  variant="outline"
+                  className="h-10 flex-1 rounded-xl"
+                  disabled={withdrawing}
+                  onClick={() => setShowWithdrawConfirm(false)}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  className="h-10 flex-1 rounded-xl bg-red-500 hover:bg-red-600"
+                  disabled={withdrawing}
+                  onClick={withdraw}
+                >
+                  {withdrawing ? "Withdrawing..." : "Withdraw Application"}
                 </Button>
               </div>
             </div>
