@@ -25,6 +25,7 @@ interface TalentBudgetPickerProps {
 
 export default function TalentBudgetPicker({ open, mode = "talent", movieId, onClose, onConfirm, onOpenChat }: TalentBudgetPickerProps) {
   const [search, setSearch] = useState("");
+  const [departmentFilter, setDepartmentFilter] = useState<string>("All");
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [talents, setTalents] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
@@ -88,13 +89,19 @@ export default function TalentBudgetPicker({ open, mode = "talent", movieId, onC
   useEffect(() => {
     if (!open) {
       setSearch("");
+      setDepartmentFilter("All");
       setSelected(new Set());
     }
   }, [open]);
 
+  const departments = Array.from(
+    new Set(talents.map((t: any) => t.department ?? t.subdepartment).filter(Boolean))
+  ) as string[];
+
   const filtered = talents.filter((t) => {
     const name = t.name ?? t.full_name ?? t.screen_name ?? "";
     const dept = t.department ?? t.subdepartment ?? "";
+    if (departmentFilter !== "All" && dept !== departmentFilter) return false;
     return `${name} ${dept}`.toLowerCase().includes(search.toLowerCase());
   });
 
@@ -148,6 +155,33 @@ export default function TalentBudgetPicker({ open, mode = "talent", movieId, onC
               className="w-full pl-8 pr-3 h-9 text-sm bg-zinc-50 border border-zinc-200 rounded-lg outline-none focus:bg-white focus:border-blue-300 transition"
             />
           </div>
+          {departments.length > 0 && (
+            <div className="mt-2 flex items-center gap-1.5 overflow-x-auto pb-1">
+              <button
+                onClick={() => setDepartmentFilter("All")}
+                className={`px-3 py-1 rounded-lg text-xs font-semibold whitespace-nowrap border cursor-pointer transition ${
+                  departmentFilter === "All"
+                    ? "bg-zinc-900 text-white border-zinc-900"
+                    : "bg-white text-zinc-600 border-zinc-200 hover:bg-zinc-100"
+                }`}
+              >
+                All
+              </button>
+              {departments.slice(0, 7).map((dept) => (
+                <button
+                  key={dept}
+                  onClick={() => setDepartmentFilter(dept)}
+                  className={`px-3 py-1 rounded-lg text-xs font-semibold whitespace-nowrap border cursor-pointer transition ${
+                    departmentFilter === dept
+                      ? "bg-zinc-900 text-white border-zinc-900"
+                      : "bg-white text-zinc-600 border-zinc-200 hover:bg-zinc-100"
+                  }`}
+                >
+                  {dept}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="flex items-center justify-between px-5 pt-3">
@@ -244,17 +278,20 @@ export default function TalentBudgetPicker({ open, mode = "talent", movieId, onC
                   <div className="mt-2 pt-2 border-t border-zinc-100">
                     <div className="flex items-center justify-between mb-1">
                       <div className="flex items-center gap-1.5">
-                        <span className="text-[10px] font-bold text-zinc-600 uppercase tracking-wider">
-                          {format(
-                            addMonths(new Date(new Date().getFullYear(), new Date().getMonth(), 1), monthOffsetByTalent[id] ?? 0),
-                            "MMM yyyy"
-                          )}
-                        </span>
                         <div className="inline-flex items-center rounded-md border border-zinc-200 bg-white overflow-hidden">
                           <button
                             onClick={(e) => { e.stopPropagation(); setMonthOffsetByTalent((prev) => ({ ...prev, [id]: (prev[id] ?? 0) - 1 })); }}
                             className="h-4.5 w-4.5 text-[10px] font-bold text-zinc-500 hover:text-zinc-800 hover:bg-zinc-50 leading-none cursor-pointer"
                           >&lt;</button>
+                            <div className="h-4.5 w-px bg-zinc-200" />
+
+                          <span className="text-[10px] px-2 font-bold text-zinc-600 uppercase tracking-wider">
+                            {format(
+                              addMonths(new Date(new Date().getFullYear(), new Date().getMonth(), 1), monthOffsetByTalent[id] ?? 0),
+                              "MMM yyyy"
+                            )}
+                          </span>
+                        
                           <div className="h-4.5 w-px bg-zinc-200" />
                           <button
                             onClick={(e) => { e.stopPropagation(); setMonthOffsetByTalent((prev) => ({ ...prev, [id]: (prev[id] ?? 0) + 1 })); }}

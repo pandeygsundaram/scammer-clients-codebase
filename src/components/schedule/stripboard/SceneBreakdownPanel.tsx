@@ -117,7 +117,7 @@ export function SceneBreakdownPanel({
 
         {/* Column headers */}
         {previewExpanded ? (
-          <div className="flex items-center px-3 py-2 bg-gray-100 border-b border-gray-200 text-[10px] font-bold text-gray-500 uppercase grid grid-cols-[60px_2fr_1fr_1fr_96px] gap-4">
+          <div className="flex items-center px-3 py-2 bg-gray-100 border-b border-gray-200 text-[10px] font-bold text-gray-500 uppercase grid grid-cols-[60px_2fr_1fr_1fr_140px] gap-4">
             <span className="text-center">Scene #</span>
             <span>Scene Name</span>
             <span className="text-center">Setting</span>
@@ -164,14 +164,13 @@ export function SceneBreakdownPanel({
             const displaySetting = scene.setting ?? "-";
             const displayLocation = scene.location ?? "-";
             const displayDescription = scene.description || "";
-            const castIds = (scene.characters ?? []).join(", ");
 
             return previewExpanded ? (
               <div
                 key={scene.id}
                 draggable={!scene.is_present}
                 onDragStart={() => onDragStart(scene)}
-                className={`grid grid-cols-[60px_2fr_1fr_1fr_96px] gap-4 items-center p-3 border-b border-gray-100 cursor-pointer group transition-colors ${
+                className={`grid grid-cols-[60px_2fr_1fr_1fr_140px] gap-4 items-center p-3 border-b border-gray-100 cursor-pointer group transition-colors ${
                   scene.is_present
                     ? "hover:bg-gray-50 bg-gray-50 opacity-60"
                     : "hover:bg-gray-50 bg-white"
@@ -201,8 +200,19 @@ export function SceneBreakdownPanel({
                   </span>
                 </div>
                 <div className="font-bold text-sm text-gray-700 truncate">{displayLocation}</div>
-                <div className="font-mono font-bold text-sm text-gray-500 text-right pr-6">
-                  {castIds || "—"}
+                <div className="text-right pr-3">
+                  {(scene.characters ?? []).length === 0 ? (
+                    <span className="font-semibold text-[12px] text-gray-500">—</span>
+                  ) : (
+                    Array.from(
+                      { length: Math.ceil((scene.characters ?? []).length / 4) },
+                      (_, i) => (scene.characters ?? []).slice(i * 4, i * 4 + 4)
+                    ).map((row, i) => (
+                      <div key={i} className="font-semibold text-[12px] text-gray-500 whitespace-nowrap">
+                        {row.join(", ")}
+                      </div>
+                    ))
+                  )}
                 </div>
               </div>
             ) : (

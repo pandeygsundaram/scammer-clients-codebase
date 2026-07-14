@@ -5,6 +5,7 @@ import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 import StripboardCreatingAnimation from "./StripboardCreatingAnimation";
 import { useStripBoardStore } from "@/store/useStripBoardStore";
+import { useScheduleStore } from "@/store/useScheduleStore";
 import apiClient from "@/lib/api-client";
 import { DJANGO_SCHEDULE, DJANGO_SCREENPLAY, DJANGO_STRIPBOARD } from "@/lib/apiRoutes";
 import { motion, AnimatePresence } from "framer-motion";
@@ -40,35 +41,28 @@ function unwrapApiObject(v: any): any {
   return v?.data?.data ?? v?.data ?? v;
 }
 
-export async function getOrCreateEventId(movieId: string): Promise<string | null> {
-  try {
-    const timelinesRes: any = await apiClient.get(DJANGO_SCHEDULE.timelines(), { params: { movie: movieId } });
-    for (const tl of asApiList(timelinesRes)) {
-      const detail: any = await apiClient.get(DJANGO_SCHEDULE.timeline(String(tl.id))).catch(() => null);
-      const d = detail?.data?.data ?? detail?.data ?? detail;
-      for (const phase of d?.phases ?? [])
-        for (const cat of phase.categories ?? [])
-          for (const event of cat.events ?? [])
-            if (event?.id) return String(event.id);
-    }
-  } catch {}
+export async function getOrCreateEventId(_movieId: string): Promise<string | null> {
+  // The schedule section always has a timeline created and persisted
+  // (activeTimelineId) by the time a user reaches stripboard creation —
+  // stick to that exact timeline instead of listing/creating another one.
+  const timelineId = useScheduleStore.getState().activeTimelineId;
+  if (!timelineId) return null;
 
   try {
-    const timelineRes: any = await apiClient.post(DJANGO_SCHEDULE.timelines(), {
-      movie: movieId, name: "Main Shooting", is_scripted: true,
-    });
-    const timeline = unwrapApiObject(timelineRes);
-    const timelineId = timeline?.id ? String(timeline.id) : "";
-    if (!timelineId) return null;
+    const detail: any = await apiClient.get(DJANGO_SCHEDULE.timeline(timelineId));
+    const d = detail?.data?.data ?? detail?.data ?? detail;
 
-    const phaseRes: any = await apiClient.post(DJANGO_SCHEDULE.phases(), {
-      timeline: timelineId, name: "Production", categories: [{ name: "Principal Photography" }],
-    });
-    const phase = unwrapApiObject(phaseRes);
-    const phaseId = phase?.id ? String(phase.id) : "";
-    if (!phaseId) return null;
+    const phases: any[] = d?.phases ?? [];
+    const targetPhase = phases.find((p: any) => p.has_stripboard) ?? null;
+    if (!targetPhase) return null;
 
-    let categoryId = phase?.categories?.[0]?.id ? String(phase.categories[0].id) : "";
+    // Reuse an existing event already sitting under this phase if there is one.
+    for (const cat of targetPhase.categories ?? [])
+      for (const event of cat.events ?? [])
+        if (event?.id) return String(event.id);
+
+    const phaseId = String(targetPhase.id);
+    let categoryId = targetPhase.categories?.[0]?.id ? String(targetPhase.categories[0].id) : "";
     if (!categoryId) {
       const catRes: any = await apiClient.post(DJANGO_SCHEDULE.categories(), { phase: phaseId, name: "Principal Photography" });
       categoryId = unwrapApiObject(catRes)?.id ? String(unwrapApiObject(catRes).id) : "";
@@ -280,20 +274,20 @@ export default function ImportBreakdownDialog({ open, movieId, onClose, onCreate
                                 <path d="M17.45 21.8643L9.3315 13.7458C9.14611 13.5604 9.27741 13.2434 9.53961 13.2434L25.7766 13.2434C26.0388 13.2434 26.1701 13.5604 25.9847 13.7458L17.8662 21.8643C17.7513 21.9793 17.5649 21.9793 17.45 21.8643Z" fill="#24252A" stroke="#24252A" strokeWidth="2.94301"/>
                               </svg>
                             </div>
-                            <span style={{ fontFamily: "Inter", fontWeight: 400, fontSize: 20, letterSpacing: "0.441px", color: "#202224", flexShrink: 0 }}>
+                            <span style={{ fontFamily: "Inter", fontWeight: 400, fontSize: 16, letterSpacing: "0.441px", color: "#202224", flexShrink: 0 }}>
                               {scene.scene_number}
                             </span>
-                            <span style={{ fontFamily: "Inter", fontWeight: 400, fontSize: 20, letterSpacing: "0.441px", color: "#202224", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                            <span style={{ fontFamily: "Inter", fontWeight: 400, fontSize: 14, letterSpacing: "0.441px", color: "#202224", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                               {label}
                             </span>
                           </div>
                           {/* Right: cast IDs + pages */}
                           <div style={{ display: "flex", alignItems: "center", gap: 24, flexShrink: 0, paddingLeft: 16 }}>
-                            <span style={{ fontFamily: "Inter", fontWeight: 400, fontSize: 20, letterSpacing: "0.441px", color: "#202224" }}>
+                            <span style={{ fontFamily: "Inter", fontWeight: 400, fontSize: 14, letterSpacing: "0.441px", color: "#202224" }}>
                               {scene.characters && scene.characters.length > 0 ? scene.characters.join(", ") : "-"}
                             </span>
                             {scene.pages && (
-                              <span style={{ fontFamily: "Inter", fontWeight: 400, fontSize: 20, letterSpacing: "0.441px", color: "#202224" }}>
+                              <span style={{ fontFamily: "Inter", fontWeight: 400, fontSize: 14, letterSpacing: "0.441px", color: "#202224" }}>
                                 {scene.pages}
                               </span>
                             )}

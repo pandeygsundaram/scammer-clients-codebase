@@ -1329,7 +1329,7 @@ export default function CallSheetOverlay({
                     Production
                   </p>
                   <p
-                    className="w-full min-w-0 whitespace-nowrap text-right text-xl font-extrabold leading-7 tracking-[-0.03125rem] text-[#101828]"
+                    className="w-full min-w-0 truncate text-right text-xl font-extrabold leading-7 tracking-[-0.03125rem] text-[#101828]"
                     style={{ fontFamily: "Inter, sans-serif" }}
                     title={movieTitle}
                   >
