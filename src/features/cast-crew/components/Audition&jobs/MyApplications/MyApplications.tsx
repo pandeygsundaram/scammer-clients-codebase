@@ -9,6 +9,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ApplicationCard } from "./ApplicationCard";
 import { ApplicationDetailsDialogEnhanced } from "./ApplicationDetailsDialogEnhanced";
 import ContractSigningDialog from "./ContractSigningDialog";
+import { ChatPopup } from "@/features/audition/components/AuditionPipeline/sections/ChatPopup";
+
 
 const TAB_CONFIG = [
   { id: "all", label: "All Applications", statuses: [] },
@@ -78,6 +80,7 @@ function mapApiApplicationToUi(item: any) {
       project?.project_name || project?.movie?.title || project?.movie || "Untitled Project",
     productionCompany:
       project?.production_house?.name || project?.production_name || "Unknown Production",
+    projectImage: project?.image || "",
     roleName: role?.title || "Unknown Role",
     roleType: role?.role_category?.name || "Unknown",
     type: project?.project_type?.name || project?.project_type || "Unknown",
@@ -122,6 +125,7 @@ export default function MyApplications() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [selectedApplication, setSelectedApplication] = useState<any>(null);
   const [signingApplication, setSigningApplication] = useState<any>(null);
+  const [chatApplication, setChatApplication] = useState<any>(null);
 
   const fetchTab = useCallback(async (tabId: TabId, loadMore = false) => {
     const config = TAB_CONFIG.find((tab) => tab.id === tabId)!;
@@ -237,6 +241,7 @@ export default function MyApplications() {
                   key={application.id}
                   application={application}
                   onViewDetails={() => setSelectedApplication(application)}
+                  onMessage={(app) => setChatApplication(app)}
                   onShowContractSigning={(app) => setSigningApplication(app)}
                 />
               ))}
@@ -274,6 +279,14 @@ export default function MyApplications() {
           application={signingApplication}
           onClose={() => setSigningApplication(null)}
           onContractSigned={() => setSigningApplication(null)}
+        />
+      )}
+
+      {chatApplication && (
+        <ChatPopup
+          application={chatApplication}
+          view="candidate"
+          onClose={() => setChatApplication(null)}
         />
       )}
     </div>

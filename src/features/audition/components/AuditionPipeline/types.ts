@@ -83,9 +83,14 @@ export function normalizeApplication(item: any): PipelineApplication {
     item?.age ??
     null;
 
+  const directUserId =
+    typeof item?.user === "string" || typeof item?.user === "number"
+      ? item.user
+      : item?.user?.id;
+
   return {
     id: item?.id ?? "",
-    userId: item?.user ?? user?.id,
+    userId: directUserId != null ? String(directUserId) : user?.id,
     applicantName: getApplicantName(item),
     applicantEmail: item?.applicantEmail ?? item?.applicant_email ?? user?.email ?? "",
     applicantPhone:

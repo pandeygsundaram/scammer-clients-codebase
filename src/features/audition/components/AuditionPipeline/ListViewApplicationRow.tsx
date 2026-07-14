@@ -12,23 +12,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
-import {
   Briefcase,
   MapPin,
   Clock,
   Eye,
   MessageSquare,
-  Send,
-  Plus,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { STATUS_OPTIONS } from "./constants";
@@ -46,6 +34,7 @@ export interface ListViewApplicationRowProps {
   onMove: (id: string, newStatus: string) => void;
   isSelected?: boolean;
   onToggleSelect?: (appId: string) => void;
+  onMessage: (application: PipelineApplication) => void;
 }
 
 export function ListViewApplicationRow({
@@ -54,6 +43,7 @@ export function ListViewApplicationRow({
   onMove,
   isSelected,
   onToggleSelect,
+  onMessage,
 }: ListViewApplicationRowProps) {
   const application = normalizeApplication(subapplication);
 
@@ -160,67 +150,18 @@ export function ListViewApplicationRow({
           </SelectContent>
         </Select>
 
-        <Popover>
-          <PopoverTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8 text-slate-400 hover:bg-blue-50 hover:text-blue-600"
-            >
-              <MessageSquare className="h-4 w-4" />
-            </Button>
-          </PopoverTrigger>
-
-          <PopoverContent
-            className="w-80 p-3"
-            align="end"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <h3 className="text-sm font-semibold">Send Message</h3>
-                <Badge variant="outline" className="text-xs">
-                  {application.applicantName}
-                </Badge>
-              </div>
-
-              <Separator />
-
-              <div className="space-y-2">
-                <Label htmlFor={`msg-subject-${application.id}`} className="text-xs">
-                  Subject
-                </Label>
-                <Input
-                  id={`msg-subject-${application.id}`}
-                  placeholder="Message subject..."
-                  className="h-8 text-xs"
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor={`msg-body-${application.id}`} className="text-xs">
-                  Message
-                </Label>
-                <Textarea
-                  id={`msg-body-${application.id}`}
-                  placeholder="Type your message here..."
-                  className="min-h-[100px] resize-none text-xs"
-                />
-              </div>
-
-              <div className="flex items-center gap-2 pt-2">
-                <Button size="sm" className="h-8 flex-1 text-xs">
-                  <Send className="mr-1.5 h-3 w-3" />
-                  Send Message
-                </Button>
-
-                <Button size="sm" variant="outline" className="h-8 text-xs">
-                  <Plus className="h-3 w-3" />
-                </Button>
-              </div>
-            </div>
-          </PopoverContent>
-        </Popover>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="h-8 w-8 text-slate-400 hover:bg-blue-50 hover:text-blue-600"
+          onClick={(event) => {
+            event.stopPropagation();
+            onMessage(application);
+          }}
+          aria-label={`Message ${application.applicantName}`}
+        >
+          <MessageSquare className="h-4 w-4" />
+        </Button>
 
         <Button
           variant="ghost"

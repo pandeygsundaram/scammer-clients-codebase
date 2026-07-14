@@ -26,9 +26,11 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
+import { Dialog } from "@/components/ui/dialog";
 import { getLocation } from "@/hooks/cast-crew/hooks";
 import { ActionButton } from "@/components/ActionButton";
-import { useEffect, useMemo } from "react";
+import { ApplyJobDialog } from "./ApplyJobDialog";
+import { useEffect, useMemo, useState } from "react";
 
 type SetViewMode = React.Dispatch<React.SetStateAction<boolean>>;
 
@@ -66,6 +68,7 @@ function RoleDetailsDrawer({
   // when we remove the last background-artist branch.
   isBackground = false,
 }: RoleDetailsDrawerProps) {
+  const [isApplyDialogOpen, setIsApplyDialogOpen] = useState(false);
   const character = role?.character || {};
   const physical = role?.physical_requirements || {};
   const contentReq = role?.content_requirements || {};
@@ -1394,20 +1397,29 @@ function RoleDetailsDrawer({
                 )}
               </div>
 
-              {/* Apply button. The previous version wrapped this in a Radix
-                  <Dialog> with no <DialogContent>, so clicking Apply
-                  triggered an empty focus-trapped dialog. The apply state
-                  and ApplyJobDialog import went with it - re-add both when
-                  the apply flow is wired end to end. */}
-              <ActionButton
-                variantType="primary"
-                label={
-                  applicationStep === "selection"
-                    ? "Complete Application"
-                    : "Apply for Role"
-                }
-                className="flex-1 px-8"
-              />
+              <Dialog
+                open={isApplyDialogOpen}
+                onOpenChange={setIsApplyDialogOpen}
+              >
+                <ActionButton
+                  variantType="primary"
+                  label={
+                    applicationStep === "selection"
+                      ? "Complete Application"
+                      : "Apply for Role"
+                  }
+                  className="flex-1 px-8"
+                  onClick={() => setIsApplyDialogOpen(true)}
+                />
+
+                {isApplyDialogOpen && (
+                  <ApplyJobDialog
+                    role={role}
+                    job={job}
+                    onClose={() => setIsApplyDialogOpen(false)}
+                  />
+                )}
+              </Dialog>
             </div>
           </div>
         )}
@@ -1416,4 +1428,3 @@ function RoleDetailsDrawer({
 }
 
 export default RoleDetailsDrawer;
-

@@ -282,6 +282,7 @@ export interface DraggableCardProps {
   getAgreementBadge?: (status?: string) => ReactNode;
   onNotifyAction?: (applicationId: string, action: NotifyActionType) => void;
   currentStageValue?: string;
+  onMessage?: (application: PipelineApplication) => void;
 }
 
 function CandidateCardInner({
@@ -294,6 +295,7 @@ function CandidateCardInner({
   compact = false,
   isSelected = false,
   onToggleSelect,
+  onMessage,
 }: DraggableCardProps & { compact?: boolean }) {
   const app = normalizeApplication(application);
   const menuStatus = currentStageValue || app.status;
@@ -338,9 +340,14 @@ function CandidateCardInner({
               <div className="flex shrink-0 items-center gap-1">
                 <button
                   type="button"
-                  onClick={(e) => e.stopPropagation()}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    console.log("clicked")
+                    onMessage?.(app);
+                  }}
                   className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-                  title="Message"
+                  title="Messages"
+                  aria-label={`Message ${app.applicantName}`}
                 >
                   <MessageSquare className="h-3.5 w-3.5" />
                 </button>

@@ -29,6 +29,7 @@ import { Card } from "@/components/ui/card";
 interface ApplicationCardProps {
   application: any;
   onViewDetails: () => void;
+  onMessage: (application: any) => void;
   onShowContractSigning: (application: any) => void;
 }
 
@@ -92,7 +93,7 @@ function timeRange(start?: string, end?: string) {
   return startTime || endTime || undefined;
 }
 
-export const ApplicationCard: React.FC<ApplicationCardProps> = ({ application, onViewDetails, onShowContractSigning }) => {
+export const ApplicationCard: React.FC<ApplicationCardProps> = ({ application, onViewDetails, onMessage, onShowContractSigning }) => {
   const [showNegotiationDetails, setShowNegotiationDetails] = React.useState(false);
   const config = STATUS_CONFIG[application.status] || STATUS_CONFIG.pending;
   const StatusIcon = config.icon;
@@ -417,7 +418,17 @@ export const ApplicationCard: React.FC<ApplicationCardProps> = ({ application, o
         )}
 
         <div className="mt-3 flex flex-wrap justify-end gap-2">
-          {!isArchived && <Button variant="outline" size="sm" className="rounded-xl"><MessageCircle className="mr-2 h-4 w-4" />Message</Button>}
+          {!isArchived && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="rounded-xl"
+              onClick={() => onMessage(application)}
+            >
+              <MessageCircle className="mr-2 h-4 w-4" />
+              Message
+            </Button>
+          )}
           <Button variant="outline" size="sm" onClick={onViewDetails} className="rounded-xl"><Eye className="mr-2 h-4 w-4" />Audition Status</Button>
           <Button variant="outline" size="sm" onClick={onViewDetails} className="rounded-xl"><Eye className="mr-2 h-4 w-4" />View Role Details</Button>
           {application.status === "selected" && application.subStatus === "Contract Pending" && (

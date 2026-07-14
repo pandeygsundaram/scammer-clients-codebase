@@ -11,6 +11,7 @@ import { STATUS_OPTIONS } from "./constants";
 import type { PipelineApplication } from "./types";
 import { PipelineColumn } from "./PipelineColumn";
 import { ApplicationDetailModal } from "./ApplicationDetailModal";
+import { ChatPopup } from "./sections/ChatPopup";
 
 import { PipelineHeader } from "./sections/PipelineHeader";
 import { PipelineStats } from "./sections/PipelineStats";
@@ -50,6 +51,8 @@ function AuditionPipelineContent({
   );
   const [stats, setStats] = useState<Record<string, number>>(initialStats ?? {});
   const [selectedApplication, setSelectedApplication] =
+    useState<PipelineApplication | null>(null);
+  const [chatApplication, setChatApplication] =
     useState<PipelineApplication | null>(null);
   const [maximizedStage, setMaximizedStage] = useState<string | null>(null);
   const [collapsedColumns, setCollapsedColumns] = useState<Set<string>>(
@@ -166,6 +169,7 @@ function AuditionPipelineContent({
                 onDrop={handleDrop}
                 onSelect={setSelectedApplication}
                 onMove={handleMove}
+                onMessage={setChatApplication}
                 isMaximized={maximizedStage === opt.value}
                 onToggleMaximize={() =>
                   setMaximizedStage(
@@ -190,6 +194,14 @@ function AuditionPipelineContent({
         />
       )}
 
+      {chatApplication && (
+        <ChatPopup
+          key={chatApplication.id}
+          application={chatApplication}
+          onClose={() => setChatApplication(null)}
+        />
+      )}
+
       {updateStatusMutation.isPending && (
         <div className="fixed bottom-4 right-4 flex items-center gap-2 bg-slate-900 text-white px-4 py-2 rounded-lg shadow-lg">
           <Loader className="w-4 h-4 animate-spin" />
@@ -199,4 +211,3 @@ function AuditionPipelineContent({
     </div>
   );
 }
-

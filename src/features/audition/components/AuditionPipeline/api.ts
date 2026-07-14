@@ -9,6 +9,23 @@ import type {
 } from "./forms";
 import { calculateInclusiveDays } from "./application-utils";
 
+export interface PrivateChatRoom {
+  id: number;
+  name: string;
+  slug: string;
+  is_group: boolean;
+}
+
+export async function getApplicationChatRoom(
+  applicationId: string,
+): Promise<PrivateChatRoom> {
+  const response = await apiClient.post("/application-room/", {
+    application: applicationId,
+  });
+  const payload = (response as any)?.data ?? response;
+  return (payload?.data ?? payload) as PrivateChatRoom;
+}
+
 export async function sendCallbackSchedule(
   applicationId: string,
   form: CallbackScheduleForm,

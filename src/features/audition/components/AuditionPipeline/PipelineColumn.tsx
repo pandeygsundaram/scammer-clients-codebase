@@ -97,6 +97,7 @@ export interface PipelineColumnProps {
   getAgreementBadge?: (status?: string) => ReactNode;
   isCollapsed?: boolean;
   onToggleCollapse?: () => void;
+  onMessage: (application: PipelineApplication) => void;
 }
 const PAYMENT_MILESTONE_PLACEHOLDERS = [
   "On Signing Agreement",
@@ -119,6 +120,7 @@ export function PipelineColumn({
   getAgreementBadge,
   isCollapsed,
   onToggleCollapse,
+  onMessage,
 }: PipelineColumnProps) {
   const queryClient = useQueryClient();
   const [searchTerm, setSearchTerm] = useState("");
@@ -1855,7 +1857,7 @@ Congratulations! You have been selected. We will share the next steps shortly.`
           )}
         </CardHeader>
 
-        <CardContent className="px-2 pb-2 space-y-2">
+        <CardContent className="px-2 pt-2 ">
           {searchFiltered.length > 0 && (
             <div className="flex items-center gap-2 px-2 pb-2">
               <Checkbox
@@ -1899,6 +1901,7 @@ Congratulations! You have been selected. We will share the next steps shortly.`
                         onMove={onMove}
                         isSelected={selectedCards.includes(app.id)}
                         onToggleSelect={toggleCardSelection}
+                        onMessage={onMessage}
                       />
                     ))}
                   </div>
@@ -1944,6 +1947,7 @@ Congratulations! You have been selected. We will share the next steps shortly.`
                         getAgreementBadge={getAgreementBadge}
                         currentStageValue={stageValue}
                         onNotifyAction={handleNotifyAction}
+                        onMessage={onMessage}
                       />
                     ) : (
                       <CompactApplicationCard
@@ -1957,6 +1961,7 @@ Congratulations! You have been selected. We will share the next steps shortly.`
                         getAgreementBadge={getAgreementBadge}
                         currentStageValue={stageValue}
                         onNotifyAction={handleNotifyAction}
+                        onMessage={onMessage}
                       />
                     ),
                   )}
