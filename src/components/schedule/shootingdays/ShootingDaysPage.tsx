@@ -4,11 +4,11 @@ import { useState, useEffect } from "react";
 import { parseISO } from "date-fns";
 import { LayoutGrid, List, CheckCircle2, Clock, Clock3, CalendarDays, PlayCircle, ChevronDown, Users, MapPin, Pencil } from "lucide-react";
 import ShootingDayDetails from "@/components/schedule/shootingdays/ShootingDayDetails";
-import { useStripBoardStore, stripboardDayToPageData, type ShootingDayPageData } from "@/store/useStripBoardStore";
-import { useScheduleStore } from "@/store/useScheduleStore";
+import { useStripBoardStore, parseBreakdownScene, type ShootingDayPageData, type StripboardDay } from "@/store/useStripBoardStore";
 import { useSelectedMovieId } from "@/hooks/useSelectedMovieId";
 import apiClient from "@/lib/api-client";
 import { DJANGO_STRIPBOARD } from "@/lib/apiRoutes";
+import toast from "react-hot-toast";
 
 type DayStatus = "Completed" | "In Progress" | "Planned";
 
@@ -27,25 +27,122 @@ function sceneColor(ie: string, dn: string): string {
   return "#374151";
 }
 
+const DAYS_OF_WEEK = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+// Safe HH:MM formatter — unlike slice(0, 5), this doesn't assume the source
+// string is always HH:MM:SS (an "H:MM:SS" value would slice into "H:MM:").
+function hhmm(time?: string): string {
+  if (!time) return "";
+  const [h, m] = time.split(":");
+  if (h === undefined) return time;
+  return `${h.padStart(2, "0")}:${(m ?? "00").padStart(2, "0")}`;
+}
+
+// Maps the raw `GET /stripboard/shooting-days/v2/?movie=` response (one entry per
+// published shooting day, across every stripboard for the movie) into card data.
+function v2DayToPageData(d: any): ShootingDayPageData {
+  const weekday = d.date ? DAYS_OF_WEEK[new Date(d.date).getDay()] : "";
+  const rawStatus = (d.status ?? "planned").toLowerCase();
+  const status: ShootingDayPageData["status"] =
+    rawStatus === "completed" ? "Completed"
+    : rawStatus.includes("progress") ? "In Progress"
+    : "Planned";
+  // A shooting day can have multiple call sheets (e.g. a second unit shift) —
+  // aggregate scenes/casts/crews/locations across all of them, not just the first.
+  const callSheets: any[] = d.call_sheets ?? [];
+  const allScenes = callSheets.flatMap((c: any) => c.scenes ?? []);
+  const allCasts = callSheets.flatMap((c: any) => c.casts ?? []);
+  const allCrews = callSheets.flatMap((c: any) => c.crews ?? []);
+  const allLocations = callSheets.flatMap((c: any) => c.locations ?? []);
+  const casts = allCasts.map((c: any) => ({
+    name: c.artist ?? "",
+    character: c.character ?? "",
+    pickupTime: c.pickup_time ?? undefined,
+    onsetTime: c.onset_time ?? undefined,
+  }));
+  const crews = allCrews.map((c: any) => ({
+    name: c.name ?? "",
+    role: c.role ?? "",
+    dept: c.department ?? "",
+    pickupTime: c.pickup_time ?? undefined,
+    onsetTime: c.onset_time ?? undefined,
+  }));
+  return {
+    id: String(d.id),
+    dayNum: d.day ?? 1,
+    dayCode: `D${d.day ?? 1}`,
+    date: d.date ?? "",
+    weekday,
+    scenes: allScenes.map((s: any) => {
+      const label = s.breakdown?.scene_label ?? "";
+      const isExt = /\bEXT\b/i.test(label);
+      const isNight = /\bNIGHT\b/i.test(label);
+      return {
+        num: String(s.breakdown?.scene_number ?? ""),
+        dn: isNight ? "Night" : "Day",
+        ie: isExt ? "EXT" : "INT",
+        desc: s.breakdown?.scene_description || s.breakdown?.scene_label || "",
+        pages: s.breakdown?.pages ?? "",
+      };
+    }),
+    castCount: casts.length,
+    extras: undefined,
+    locations: Array.from(new Set(allLocations.map((l: any) => l.name).filter(Boolean))) as string[],
+    status,
+    callSheet: {
+      type: callSheets.map((c: any) => c.name).filter(Boolean).join(", "),
+      start: hhmm(callSheets[0]?.from_time),
+      end: hhmm(callSheets[0]?.to_time),
+    },
+    casts,
+    crews,
+  };
+}
+
+// Reshapes the same raw v2 day object into the `StripboardDay` shape `ShootingDayDetails` expects.
+function v2DayToStripboardDay(d: any): StripboardDay {
+  return {
+    id: String(d.id),
+    day: d.day ?? 1,
+    day_progress: d.status ?? "",
+    date: d.date ?? "",
+    status: d.status ?? "planned",
+    call_sheets: (d.call_sheets ?? []).map((c: any) => ({
+      id: String(c.id),
+      name: c.name ?? "",
+      from_time: c.from_time ?? "",
+      to_time: c.to_time ?? "",
+    })),
+    scenes: (d.call_sheets ?? []).flatMap((c: any) =>
+      (c.scenes ?? []).map((s: any) => ({
+        id: String(s.id),
+        breakdown: parseBreakdownScene(s.breakdown),
+        call_sheet: String(c.id),
+      }))
+    ),
+  };
+}
+
 export default function ShootingDaysPage() {
-  const { stripboardMasters, activeStripboardId, loading, fetchStripboards } = useStripBoardStore();
-  const { activeTimelineId } = useScheduleStore();
+  const { stripboardMasters, loading, fetchStripboards } = useStripBoardStore();
   const movieId: string = useSelectedMovieId();
 
-  const activeBoard = stripboardMasters.find((m) => m.id === activeStripboardId);
-  // Derive shooting day cards directly from the active stripboard's days
-  const allDays: ShootingDayPageData[] = (activeBoard?.stripboard ?? [])
-    .map(stripboardDayToPageData)
-    .sort((a, b) => a.dayNum - b.dayNum);
+  // v2 shooting days data keyed by day id — this is the source of truth for the
+  // card list: it reflects every published shooting day for the movie across all
+  // stripboards, not just whichever board happens to be "active".
+  const [v2DaysMap, setV2DaysMap] = useState<Record<string, any>>({});
+  const [v2Loading, setV2Loading] = useState(true);
+
+  const allDays: ShootingDayPageData[] = Object.values(v2DaysMap)
+    .map(v2DayToPageData)
+    .sort((a, b) => (a.date && b.date ? a.date.localeCompare(b.date) : 0) || a.dayNum - b.dayNum);
 
   const [view, setView] = useState<"grid" | "list">("grid");
   const [filterStatus, setFilterStatus] = useState("ALL");
   const [detailDayId, setDetailDayId] = useState<string | null>(null);
-  const detailDay = activeBoard?.stripboard.find((day) => day.id === detailDayId) ?? null;
+  const detailDayRaw = detailDayId ? v2DaysMap[detailDayId] : null;
+  const detailDay = detailDayRaw ? v2DayToStripboardDay(detailDayRaw) : null;
   const detailDayIndex = detailDay ? detailDay.day : 0;
-
-  // v2 shooting days data keyed by day id
-  const [v2DaysMap, setV2DaysMap] = useState<Record<string, any>>({});
 
   useEffect(() => {
     if (!movieId || stripboardMasters.length > 0) return;
@@ -54,23 +151,34 @@ export default function ShootingDaysPage() {
   }, [movieId]);
 
   useEffect(() => {
-    const timelineId = activeTimelineId ?? (() => {
+    if (!movieId) return;
+
+    async function loadShootingDays() {
+      setV2Loading(true);
       try {
-        const raw = localStorage.getItem("schedule-storage");
-        return raw ? JSON.parse(raw)?.state?.activeTimelineId : null;
-      } catch { return null; }
-    })();
-    if (!timelineId) return;
-    apiClient.get(DJANGO_STRIPBOARD.shootingDaysV2(timelineId))
-      .then((res: any) => {
-        const days: any[] = res?.data?.data ?? res?.data ?? [];
+        const res: any = await apiClient.get(DJANGO_STRIPBOARD.shootingDaysV2(movieId));
+        if (res?.status_code !== 200 || res?.status !== true) {
+          toast.error("Failed to load shooting days. Please try again.");
+          return;
+        }
+        // `data` is `{}` (not an array) when there are no shooting days yet —
+        // that's a legitimate empty state under a 200/success response.
+        const days: any[] = Array.isArray(res?.data) ? res.data : [];
+        // Each entry is its own real, separately-published shooting day — even if
+        // several happen to share the same "day" number label. Keep them as
+        // distinct cards; only aggregate within a single day's own call sheets.
         const map: Record<string, any> = {};
         days.forEach((d: any) => { map[String(d.id)] = d; });
         setV2DaysMap(map);
-      })
-      .catch(() => {});
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeTimelineId]);
+      } catch {
+        toast.error("Failed to load shooting days. Please try again.");
+      } finally {
+        setV2Loading(false);
+      }
+    }
+
+    loadShootingDays();
+  }, [movieId]);
 
   function handleDownloadTrackStatusPDF() {
     if (!detailDay) return;
@@ -98,7 +206,7 @@ export default function ShootingDaysPage() {
   const filtered = allDays.filter((d) => filterStatus === "ALL" || d.status === filterStatus);
   const counts: Record<string, number> = { ALL: allDays.length };
   allDays.forEach((d) => { counts[d.status] = (counts[d.status] ?? 0) + 1; });
-  const daysLoading = loading && allDays.length === 0;
+  const daysLoading = (loading || v2Loading) && allDays.length === 0;
 
   return (
     <div className="flex flex-col bg-[#F5F6FA] h-full">
@@ -275,6 +383,10 @@ function GridCard({ day, onViewDetails }: { day: ShootingDayPageData; onViewDeta
         <div className="flex items-center gap-1 text-xs font-medium text-[#6A7282]">
           <Users className="w-3 h-3 text-[#99A1AF]" />
           {day.castCount} cast{day.extras ? ` +${day.extras}` : ""}
+        </div>
+        <div className="flex items-center gap-1 text-xs font-medium text-[#6A7282]">
+          <Users className="w-3 h-3 text-[#99A1AF]" />
+          {day.crews.length} crew
         </div>
         <div className="flex items-center gap-1 text-xs font-medium text-[#6A7282]">
           <MapPin className="w-3 h-3 text-[#99A1AF]" />

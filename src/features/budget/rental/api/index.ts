@@ -53,11 +53,61 @@ export const getAssetsDetails = async (id: string) => {
   return res.data;
 };
 
-export const getBudgetDetails = async () => {
+/**
+ * Query params the backend uses to price a rental selection. All optional;
+ * the backend computes each component only for the params it receives. Mirrors
+ * `ProducerRentalDetail._extract_query_params` in the Django rental app.
+ */
+export interface RentalPricingParams {
+  /** StudioServiceRate PK (the selected service). */
+  service?: string;
+  /** ServiceRateTypePricing / StudioVariantRateTypePricing PKs (Full Suite: many). */
+  rate_type?: string[];
+  /** StudioVariantRateTypePricing (Direct Variant) or StudioServiceVariant (Full Suite mix) PK. */
+  variant?: string;
+  rate_type_quantity?: number | string;
+  deliverable?: string[];
+  additional_service?: string[];
+  add_ons?: string[];
+  equipment_pricing?: string;
+  equipment_quantity?: number | string;
+}
+
+/**
+ * Backend-driven pricing for a rental selection.
+ *
+ * Hits the same `producer/rental/{id}/` detail endpoint but with the selection
+ * query params, so the server returns the authoritative pricing breakdown
+ * (`base_cost`, `platform_fee`, `sub_total`, `tax` rate, `tax_amount`, `total`,
+ * ...) instead of the frontend computing it with a hardcoded GST rate.
+ */
+export const getRentalPricing = async (
+  id: string,
+  params: RentalPricingParams,
+) => {
   const token = await getAuthToken();
 
+  const search = new URLSearchParams();
+  if (params.service) search.append("service", params.service);
+  (params.rate_type ?? []).forEach((v) => v && search.append("rate_type", v));
+  if (params.variant) search.append("variant", params.variant);
+  if (params.rate_type_quantity != null) {
+    search.append("rate_type_quantity", String(params.rate_type_quantity));
+  }
+  (params.deliverable ?? []).forEach((v) => v && search.append("deliverable", v));
+  (params.additional_service ?? []).forEach(
+    (v) => v && search.append("additional_service", v),
+  );
+  (params.add_ons ?? []).forEach((v) => v && search.append("add_ons", v));
+  if (params.equipment_pricing) {
+    search.append("equipment_pricing", params.equipment_pricing);
+  }
+  if (params.equipment_quantity != null) {
+    search.append("equipment_quantity", String(params.equipment_quantity));
+  }
+
   const res = await axios.get(
-    `${process.env.NEXT_PUBLIC_DJANGO_BASE_URL}/api/budget/`,
+    `${process.env.NEXT_PUBLIC_DJANGO_BASE_URL}/api/rental/producer/rental/${id}/?${search.toString()}`,
     {
       headers: {
         "Content-Type": "application/json",
@@ -69,12 +119,11 @@ export const getBudgetDetails = async () => {
   return res.data;
 };
 
-export const addToBudget = async (body: any) => {
+export const getBudgetDetails = async () => {
   const token = await getAuthToken();
 
-  const res = await axios.post(
-    `${process.env.NEXT_PUBLIC_DJANGO_BASE_URL}/api/marketing-budget/`,
-    body,
+  const res = await axios.get(
+    `${process.env.NEXT_PUBLIC_DJANGO_BASE_URL}/api/budget/`,
     {
       headers: {
         "Content-Type": "application/json",

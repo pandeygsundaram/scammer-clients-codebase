@@ -209,6 +209,7 @@ export interface BookingFilters {
   payment_method?: string; // online | offline
   date_filter?: string; // today | this_week | this_month | last_30_days
   sort?: string; // newest | oldest | amount_high | amount_low
+  page?: number; // 1-based page for server pagination
 }
 
 /** Aggregate counts for the Booking & Call Sheets overview dashboard. */

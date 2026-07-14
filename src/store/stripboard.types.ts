@@ -42,6 +42,8 @@ export interface StripboardDay {
   status?: string;
   call_sheets: ApiCallSheet[];
   scenes: StripboardScenePlacement[];
+  /** Total shoot days for the movie as of this day, per the backend — not this board's own day count. */
+  total_days?: number;
 }
 
 export interface StripboardMaster {
@@ -51,6 +53,7 @@ export interface StripboardMaster {
   timelineId?: string;
   movie: string | null;
   stripboard: StripboardDay[];
+  is_published: boolean;
 }
 
 export interface ScreenplayItem {
@@ -195,10 +198,10 @@ export interface StripBoardStore {
   scenesLoading: boolean;
   error: string | null;
   hasBoard: boolean;
+  alreadyPublished: boolean;
   currentMovieId: string | null;
 
   saveCallSheetForm: (dayId: string, data: CallSheetFormData) => void;
-  addCustomCallSheetToDay: (dayId: string, sheet: Omit<ApiCallSheet, "id">) => void;
   toggleCallSheetOnDay: (dayId: string, sheet: ApiCallSheet) => Promise<boolean>;
   fetchScheduledDays: (movieId: string, timelineId?: string) => Promise<void>;
   fetchShootingDaysByTimeline: (timelineId: string) => Promise<void>;

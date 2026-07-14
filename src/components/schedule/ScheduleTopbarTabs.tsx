@@ -22,19 +22,20 @@ export function ScheduleTopbarTabs() {
     href === "/schedule" ? pathname === href : pathname.startsWith(href);
 
   return (
-    <div className="flex items-center gap-1">
+    <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
       {tabs.map((tab) => (
           <button
             key={tab.label}
             onClick={() => router.push(tab.href)}
-            className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors cursor-pointer ${
+            title={tab.label}
+            className={`flex items-center gap-2 px-2 sm:px-3 py-1.5 rounded-lg text-sm font-medium transition-colors cursor-pointer whitespace-nowrap ${
               isActive(tab.href)
                 ? "bg-blue-50 text-blue-500"
                 : "text-gray-600 hover:bg-gray-50"
             }`}
           >
-            <img src={tab.icon} alt={tab.label} className="w-4 h-4" />
-            {tab.label}
+            <img src={tab.icon} alt={tab.label} className="w-4 h-4 shrink-0" />
+            <span className="hidden lg:inline">{tab.label}</span>
           </button>
         ))}
     </div>

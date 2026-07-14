@@ -4,14 +4,13 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Check,
   CreditCard,
-  Headphones,
   Info,
-  Mic2,
-  MonitorPlay,
-  Palette,
-  Scissors,
-  Sliders,
+  Mic,
   Volume2,
+  Speaker,
+  Layers,
+  Monitor,
+  Tv,
 } from "lucide-react";
 import { addDays, differenceInDays } from "date-fns";
 import { DateRange } from "react-day-picker";
@@ -42,22 +41,28 @@ type BookingFormViewProps = {
   services: Record<string, ServicePricing>;
   studioType: StudioType;
   serviceFields?: unknown;
+  gstSlab?: string | null;
 };
 
-const SERVICE_ICONS: Record<string, typeof Mic2> = {
-  voice_dialogue: Mic2,
+const SERVICE_ICONS: Record<string, any> = {
+  voice_dialogue: Mic,
+  dubbing: Mic,
   sound_design: Volume2,
-  mix_mastering: Sliders,
-  full_suite: Headphones,
-  editing: Scissors,
-  di_colourist: Palette,
-  full_suite_video: MonitorPlay,
+  sfx: Volume2,
+  mix_mastering: Speaker,
+  mixing: Speaker,
+  full_suite: Layers,
+  editing: Monitor,
+  di_colourist: Tv,
+  di: Tv,
+  full_suite_video: Layers,
 };
 
 export const BookingFormView = ({
   services,
   studioType,
   serviceFields,
+  gstSlab,
 }: BookingFormViewProps) => {
   const isAudio = studioType === "Audio";
   const isPost = studioType === "Video";
@@ -68,15 +73,23 @@ export const BookingFormView = ({
     [services, studioType],
   );
 
+  const gstRate = gstSlab != null ? Number(gstSlab) : undefined;
+
   const productDetails = useMemo(
     () => ({
+      ...(gstRate !== undefined ? { tax: gstRate } : {}),
       details: {
         assets_details: {
           service_rates: previewRates,
+          rental_item: {
+            category: {
+              code: isAudio ? "audio_studio" : "video_studio",
+            },
+          },
         },
       },
     }),
-    [previewRates],
+    [previewRates, isAudio, gstRate],
   );
 
   const enabledServices = useMemo(() => {
@@ -387,12 +400,7 @@ export const BookingFormView = ({
         <Label className="text-[10px] text-zinc-900 uppercase tracking-[0.12em] font-semibold mb-2 block">
             Select Service
         </Label>
-        <div
-          className={cn(
-            "grid gap-1.5",
-            enabledServices.length <= 3 ? "grid-cols-3" : "grid-cols-4",
-          )}
-        >
+        <div className="grid grid-cols-4 gap-2">
           {enabledServices.map((entry) => {
             const id = entry.key;
             const IconComponent = SERVICE_ICONS[id] || Info;
@@ -403,22 +411,22 @@ export const BookingFormView = ({
                 type="button"
                 onClick={() => setServiceType(id)}
                 className={cn(
-                  "flex flex-col items-center justify-center gap-1.5 rounded-lg border px-2 py-2 min-h-[64px] text-center transition-all",
+                  "flex flex-col items-center justify-center gap-2 p-2 rounded-xl border-2 cursor-pointer transition-all hover:bg-zinc-50 min-h-[64px] text-center",
                   serviceType === id
-                    ? "border-zinc-900 bg-zinc-900 text-white shadow-sm"
-                    : "border-zinc-200 bg-white text-zinc-500 hover:border-zinc-300",
+                    ? "border-black bg-zinc-50 text-black shadow-sm"
+                    : "border-transparent bg-zinc-100 text-zinc-500 hover:border-zinc-200",
                 )}
               >
                 <IconComponent
                   className={cn(
-                    "h-3.5 w-3.5",
-                    serviceType === id ? "text-white" : "text-zinc-400",
+                    "h-4 w-4",
+                    serviceType === id ? "text-black" : "text-zinc-400",
                   )}
                 />
                 <span
                   className={cn(
-                    "text-[9px] font-semibold leading-tight uppercase line-clamp-2",
-                    serviceType === id ? "text-white" : "text-zinc-600",
+                    "text-[10px] font-bold uppercase text-center leading-tight line-clamp-2",
+                    serviceType === id ? "text-black" : "text-zinc-600",
                   )}
                 >
                   {entry.label

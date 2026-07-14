@@ -146,13 +146,14 @@ export function DeliverablesMasteringList({
                 <TooltipContent
                   side="top"
                   align="center"
-                  className="max-w-[280px] bg-zinc-900 text-white p-3 rounded-lg border border-zinc-800 shadow-xl z-50"
+                  sideOffset={6}
+                  className="max-w-[280px] bg-white/80 backdrop-blur-md text-zinc-900 p-3 rounded-lg border border-zinc-200/50 shadow-xl fill-white z-50 animate-in fade-in-0 zoom-in-95"
                 >
-                  <div className="font-bold text-xs text-white mb-1 uppercase tracking-wide">
+                  <div className="font-bold text-xs text-zinc-800 mb-1 uppercase tracking-wide">
                     {item.name}
                   </div>
                   {item.description && (
-                    <div className="text-[11px] text-zinc-300 leading-normal font-medium">
+                    <div className="text-[11px] text-zinc-600 leading-normal font-medium">
                       {item.description}
                     </div>
                   )}

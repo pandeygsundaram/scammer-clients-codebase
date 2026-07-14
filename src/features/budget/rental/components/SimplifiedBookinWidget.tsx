@@ -53,10 +53,12 @@ import { Deliverables } from "./Deliverables";
 import { ScheduleAndBudget } from "./ScheduleAndBudget";
 import { Input } from "@/components/ui/input";
 import {
-  useAddToBudget,
   useAssetDetails,
   useBudgetDetails,
 } from "../api/queries";
+import { useBudgetStore } from "@/store/useBudgetStore";
+import toast from "react-hot-toast";
+import type { RentalItemPayload } from "../utils/rentalBookingPayload";
 import { ImageWithFallback } from "./ImageWithFallback";
 import {
   findServiceRate,
@@ -135,11 +137,13 @@ interface SimplifiedBookingBudgetProps {
     applyDiscount: boolean;
     isFullSuite: boolean;
     discountAmount: number;
+    taxRate?: number;
   };
   applyTDS: boolean;
   setApplyTDS: React.Dispatch<React.SetStateAction<boolean>>;
   product: any;
   setIsBookingOpen: React.Dispatch<React.SetStateAction<boolean>>;
+  rentalConfig: RentalItemPayload;
   outputFormats: string[];
   setOutputFormats: React.Dispatch<React.SetStateAction<string[]>>;
   operatorShift?: string[];
@@ -179,6 +183,7 @@ export const SimplifiedBookingBudget = ({
   setApplyTDS,
   product,
   setIsBookingOpen,
+  rentalConfig,
   operatorShift,
   setOperatorShift,
 }: SimplifiedBookingBudgetProps) => {
@@ -189,7 +194,7 @@ export const SimplifiedBookingBudget = ({
     () => getStudioDisplayServiceRates(assetsDetails),
     [assetsDetails],
   );
-  const { mutate, isPending } = useAddToBudget();
+  const addRentalToBudget = useBudgetStore((s) => s.addRentalToBudget);
   const [isBudgetPopoverOpen, setIsBudgetPopoverOpen] = useState(false);
   const [isBudgetSuccessOpen, setIsBudgetSuccessOpen] = useState(false);
   const [selectedBudgetList, setSelectedBudgetList] = useState(
@@ -201,15 +206,14 @@ export const SimplifiedBookingBudget = ({
       <div className="bg-white rounded-3xl p-6 border border-zinc-100 shadow-sm sticky top-[81px]">
         <div className="mb-6 pb-4 border-b border-zinc-200">
           <div className="flex justify-between items-center mb-2">
-            <div className="hidden">
-              <Calculator className="h-5 w-5 text-zinc-900" />
-            </div>
-            <div>
-              <h2 className="text-xl font-bold text-zinc-900 tracking-tight text-[20px]">
-                Commercial Quote
-              </h2>
-              <span className="hidden"></span>
-            </div>
+            <h2 className="text-xl font-bold text-zinc-900 tracking-tight text-[20px]">
+              Commercial Quote
+            </h2>
+            {assetsDetails?.rental_item?.code && (
+              <span className="text-sm font-medium text-zinc-500 font-mono uppercase">
+                {assetsDetails.rental_item.code}
+              </span>
+            )}
           </div>
           <div className="flex items-center gap-2 text-zinc-500">
             <Calculator className="h-4 w-4 text-zinc-400" />
@@ -410,10 +414,19 @@ export const SimplifiedBookingBudget = ({
                             </div>
                           </div>
                         </TooltipTrigger>
-                        <TooltipContent side="top" align="center" className="max-w-[280px] bg-zinc-900 text-white p-3 rounded-lg border border-zinc-800 shadow-xl z-50">
-                          <div className="font-bold text-xs text-white mb-1 capitalize">{addon.name}</div>
+                        <TooltipContent
+                          side="top"
+                          align="center"
+                          sideOffset={6}
+                          className="max-w-[280px] bg-white/80 backdrop-blur-md text-zinc-900 p-3 rounded-lg border border-zinc-200/50 shadow-xl fill-white z-50 animate-in fade-in-0 zoom-in-95"
+                        >
+                          <div className="font-bold text-xs text-zinc-800 mb-1 capitalize">
+                            {addon.name}
+                          </div>
                           {addon.description && (
-                            <div className="text-[11px] text-zinc-300 leading-normal font-medium">{addon.description}</div>
+                            <div className="text-[11px] text-zinc-600 leading-normal font-medium">
+                              {addon.description}
+                            </div>
                           )}
                         </TooltipContent>
                       </Tooltip>
@@ -619,7 +632,7 @@ export const SimplifiedBookingBudget = ({
                 </div>
               )}
               <div className="flex justify-between text-sm items-center pt-2 border-t border-zinc-200/60 mt-1.5">
-                <span className="text-zinc-500 font-medium">GST ({financials.gstPercent ?? 18}%)</span>
+                <span className="text-zinc-500 font-medium">GST ({financials.taxRate ?? 18}%)</span>
                 <span className="font-bold text-zinc-900">
                   ₹{financials.gst.toLocaleString()}
                 </span>
@@ -676,11 +689,18 @@ export const SimplifiedBookingBudget = ({
                           onClick={() => {
                             setSelectedBudgetList(list);
                             setIsBudgetPopoverOpen(false);
-                            setIsBudgetSuccessOpen(true);
-                            mutate({
-                              cartitem: productDetails?.id,
-                              budget: list?.id,
-                            });
+                            // 2-step add: create the rental cart item from the
+                            // current selection, then attach it to this list.
+                            // Only surface success once the backend confirms.
+                            void (async () => {
+                              const ok = await addRentalToBudget(
+                                rentalConfig.rental_item,
+                                rentalConfig,
+                                String(list?.id),
+                              );
+                              if (ok) setIsBudgetSuccessOpen(true);
+                              else toast.error("Failed to add to budget list");
+                            })();
                           }}
                           className={cn(
                             "flex items-center justify-between p-3 rounded-lg cursor-pointer transition-all",

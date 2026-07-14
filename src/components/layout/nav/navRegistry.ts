@@ -115,6 +115,8 @@ function producerNav(ctx: NavContext): CategoryNav {
     ctx.pathname.startsWith("/budget") ||
     ctx.pathname.startsWith("/schedule") ||
     ctx.pathname.startsWith("/booking") ||
+    ctx.pathname.startsWith("/billing") ||
+    ctx.pathname.startsWith("/cart") ||
     ctx.pathname.startsWith("/censor/") ||
     ctx.pathname.startsWith("/messages/");
 
@@ -145,8 +147,7 @@ function producerNav(ctx: NavContext): CategoryNav {
       { icon: "/icons/schedule.svg", label: "Schedule", href: "/schedule", capability: "schedule" },
       { icon: "/icons/audition.svg", label: "Audition", href: "/audition", capability: "audition" },
       { icon: ClipboardList, label: "Booking & Call Sheet", href: "/booking", capability: "booking" },
-      // TODO: wire real href once the route exists.
-      { icon: Receipt, label: "Payment & Invoice", href: "#" },
+      { icon: Receipt, label: "Payment & Invoice", href: "/billing" },
     ];
 
     return {
@@ -187,7 +188,8 @@ function castCrewNav(_ctx: NavContext): CategoryNav {
       { icon: House, label: "Overview", href: "/cast-crew", capability: "dashboard" },
       { icon: Folder, label: "Workspace", href: "/cast-crew/workspace", capability: "workspace" },
       { icon: Briefcase, label: "Audition & Jobs", href: "/cast-crew/audition-jobs", capability: "audition-jobs" },
-      { icon: ShoppingCart, label: "Jobs", href: "/jobs" },
+      { icon: ShoppingCart, label: "Orders & Booking", href: "/jobs" },
+      { icon: CreditCard, label: "Billing & Invoices", href: "/cast-crew/billing" },
       // { icon: MessageSquare, label: "Messages", href: "/cast-crew/messages", capability: "messages" },
       { icon: Calendar, label: "Smart Calendar", href: "/cast-crew/smart-calendar", capability: "smart-calendar" },
     ],
@@ -230,7 +232,7 @@ function rentalNav(_ctx: NavContext): CategoryNav {
     menu: [
       { icon: LayoutDashboard, label: "Overview", href: "/rental/overview" },
       { icon: ShoppingCart, label: "Orders & Booking", href: "/rental/orders" },
-      { icon: CreditCard, label: "Billing & Invoices", href: "/rental/financials" },
+      { icon: CreditCard, label: "Billing & Invoices", href: "/rental/billing" },
       // { icon: FileText, label: "Agreements", href: "/rental/agreements" },
       // { icon: Package, label: "Packages", href: "/rental/packages" },
       // { icon: Boxes, label: "Bundles", href: "/rental/bundles" },

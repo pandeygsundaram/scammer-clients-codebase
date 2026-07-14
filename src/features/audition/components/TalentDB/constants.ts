@@ -164,6 +164,7 @@ export const SKILL_SECTIONS = [
   { key: "Dance Style", label: "Dance Styles" },
   { key: "Musical Instrument", label: "Musical Instruments" },
   { key: "Technical Skills", label: "Technical Skills" },
+  { key: "Other Skills", label: "Other Skills" },
 ];
 
 // physicalFields.ts

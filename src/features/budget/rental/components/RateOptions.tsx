@@ -18,6 +18,7 @@ export function RateOption({
   isMultiDay,
   bookingDayCount = 0,
   rateUnit,
+  maxDuration,
 }: any) {
   const numericPrice =
     typeof price === "number" ? price : parseFloat(String(price ?? "0"));
@@ -73,20 +74,20 @@ export function RateOption({
     <div
       onClick={() => onSelect(id)}
       className={cn(
-        "p-2.5 rounded-xl border-[1.5px] transition-all cursor-pointer relative",
+        "group relative flex flex-col justify-between p-3.5 rounded-xl border transition-all cursor-pointer",
         isSelected && isMultiDay && inputLabel === "Hours"
           ? "overflow-visible"
           : "overflow-hidden",
         isSelected
-          ? "border-zinc-600 bg-white shadow-sm"
-          : "border-zinc-100 bg-zinc-50 hover:border-zinc-200",
+          ? "border-zinc-900 bg-white shadow-sm ring-1 ring-zinc-900"
+          : "border-zinc-200 bg-white hover:border-zinc-300 hover:shadow-sm",
       )}
     >
       {/* Upfront Discount Badge */}
       {showDiscountBadge && (
         <div
           className={cn(
-            "absolute top-0 right-0 text-[8px] font-bold px-2 py-0.5 rounded-bl-lg z-10 uppercase tracking-wide",
+            "absolute top-0 right-0 text-[8px] font-bold px-2 py-0.5 rounded-bl-lg rounded-tr-[10px] z-10 uppercase tracking-wide",
             badgeIsApplied
               ? "bg-green-600 text-white"
               : "bg-green-100 text-green-800 border-l border-b border-green-200",
@@ -96,12 +97,14 @@ export function RateOption({
         </div>
       )}
 
-      <div className="flex justify-between items-center mb-0.5">
+      <div className="flex justify-between items-start mb-1">
         <div className="flex items-center gap-2">
           <span
             className={cn(
-              "text-[11px] font-bold uppercase",
-              isSelected ? "text-black" : "text-zinc-500",
+              "text-xs font-bold uppercase tracking-wider transition-colors",
+              isSelected
+                ? "text-zinc-900"
+                : "text-zinc-400 group-hover:text-zinc-500",
             )}
           >
             {id === "movie_pkg" ? "Full Movie Package" : label}
@@ -135,13 +138,13 @@ export function RateOption({
             )}
           </span>
           <span className="text-[12px] text-zinc-500 font-bold">
-            {isSelected && showInput && quantity
-              ? id === "movie_pkg"
-                ? "Upto 150mins or 20 days (Max)"
-                : inputLabel === "Minutes" || inputLabel === "Mins"
+            {id === "movie_pkg"
+              ? `Upto ${maxDuration || 150}mins (Max)`
+              : isSelected && showInput && quantity
+                ? inputLabel === "Minutes" || inputLabel === "Mins"
                   ? `${quantity} Mins`
                   : "Total Amt"
-              : unit}
+                : unit}
           </span>
         </div>
         {isSelected && showInput && (

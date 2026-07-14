@@ -1,8 +1,8 @@
+import { useState, useMemo } from "react";
 import {
   Cable,
   Check,
   Eye,
-  Globe,
   ImageIcon,
   MapPin,
   Zap,
@@ -48,11 +48,34 @@ export const ListingView = ({
   policies,
   location,
 }: ListingViewProps) => {
+  const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>({});
+
+  const toggleSection = (secId: string) => {
+    setExpandedSections((prev) => ({
+      ...prev,
+      [secId]: !prev[secId],
+    }));
+  };
+
   const { data: states } = useGetStates();
   const statesData = Array.isArray(states) ? states : (states?.data?.results || states?.data || []);
   const selectedStateObj = statesData.find((s: any) => s.id === studioState);
   const stateName = selectedStateObj?.name || "";
   const cityName = selectedStateObj?.cities?.find((c: any) => c.id === location)?.name || "";
+
+  const visibleEquipmentSections = useMemo(() => {
+    return (equipmentSections || [])
+      .map((sec: any) => ({
+        ...sec,
+        fields: (sec.fields || []).filter(
+          (f: any) =>
+            f.value !== undefined &&
+            f.value !== null &&
+            String(f.value).trim() !== "",
+        ),
+      }))
+      .filter((sec: any) => sec.fields.length > 0);
+  }, [equipmentSections]);
 
   return (
     <>
@@ -207,9 +230,9 @@ export const ListingView = ({
             {selectedIntegrations.map((intg: any) => (
               <span
                 key={intg}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#007FFF]/6 border border-[#007FFF]/12 text-[13px] text-zinc-700 px-3 py-1.5"
+                className="inline-flex items-center gap-1.5 rounded-[10px] bg-zinc-50 border border-zinc-200 text-zinc-700 px-2 py-1 text-[13px]"
               >
-                <Globe className="h-3.5 w-3.5 text-[#007FFF]" />
+                <Check className="h-3.5 w-3.5 text-[#007FFF]" />
                 {intg}
               </span>
             ))}
@@ -218,13 +241,13 @@ export const ListingView = ({
       )}
 
       {/* ── Equipment ── */}
-      {equipmentSections.length > 0 && (
+      {visibleEquipmentSections.length > 0 && (
         <div className="px-5 pt-4 pb-4 border-b border-zinc-100">
           <p className="text-[12px] text-zinc-400 uppercase tracking-[0.08em] font-semibold mb-3">
             Equipment & Specs
           </p>
           <div className="space-y-2.5">
-            {equipmentSections.slice(0, 5).map((sec: any) => (
+            {visibleEquipmentSections.slice(0, 5).map((sec: any) => (
               <div
                 key={sec.id}
                 className="rounded-xl border border-zinc-200 overflow-hidden"
@@ -239,7 +262,7 @@ export const ListingView = ({
                   </span>
                 </div>
                 <div className="px-3.5 py-2 bg-white">
-                  {sec.fields.slice(0, 3).map((f: any) => (
+                  {(expandedSections[sec.id] ? sec.fields : sec.fields.slice(0, 3)).map((f: any) => (
                     <div
                       key={f.id}
                       className="flex items-baseline gap-2.5 py-1.5 border-b border-zinc-50 last:border-0"
@@ -253,16 +276,20 @@ export const ListingView = ({
                     </div>
                   ))}
                   {sec.fields.length > 3 && (
-                    <p className="text-[12px] text-[#007FFF] py-1.5 font-medium">
-                      +{sec.fields.length - 3} more
-                    </p>
+                    <button
+                      type="button"
+                      onClick={() => toggleSection(sec.id)}
+                      className="text-[12px] text-[#007FFF] hover:underline py-1.5 font-medium block text-left cursor-pointer"
+                    >
+                      {expandedSections[sec.id] ? "Show less" : `+${sec.fields.length - 3} more`}
+                    </button>
                   )}
                 </div>
               </div>
             ))}
-            {equipmentSections.length > 5 && (
+            {visibleEquipmentSections.length > 5 && (
               <p className="text-[13px] text-[#007FFF] font-medium text-center pt-1">
-                +{equipmentSections.length - 5} more sections
+                +{visibleEquipmentSections.length - 5} more sections
               </p>
             )}
           </div>
@@ -306,7 +333,7 @@ export const ListingView = ({
         photos.length === 0 &&
         subType.length === 0 &&
         features.length === 0 &&
-        equipmentSections.length === 0 && (
+        visibleEquipmentSections.length === 0 && (
           <div className="flex flex-col items-center justify-center py-20 text-center px-6">
             <div className="relative mb-5">
               <div className="h-16 w-16 rounded-2xl bg-[#007FFF]/8 border border-[#007FFF]/10 flex items-center justify-center">

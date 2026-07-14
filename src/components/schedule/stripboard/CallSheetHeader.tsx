@@ -16,8 +16,30 @@ export default function CallSheetHeader({ date, dayIndex, totalDays, onClose, on
   return (
     <div className="px-6 py-4 border-b border-gray-200 flex items-center justify-between bg-white shrink-0">
       <div>
-        <h2 className="text-lg font-bold uppercase tracking-wide text-gray-900">Shooting Schedule Preview</h2>
-        <p className="text-xs text-gray-500 font-medium mt-0.5">
+        <h2
+          style={{
+            fontFamily: "Inter, sans-serif",
+            fontStyle: "normal",
+            fontWeight: 800,
+            fontSize: 18,
+            lineHeight: "28px",
+            letterSpacing: "0.45px",
+            textTransform: "uppercase",
+            color: "#101828",
+          }}
+        >
+          Shooting Schedule Preview
+        </h2>
+        <p
+          style={{
+            fontFamily: "Inter, sans-serif",
+            fontStyle: "normal",
+            fontWeight: 600,
+            fontSize: 12,
+            lineHeight: "16px",
+            color: "#6A7282",
+          }}
+        >
           {format(parseISO(date), "EEEE, MMMM d, yyyy")} · Day {dayIndex} of {totalDays}
         </p>
       </div>

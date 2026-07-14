@@ -8,7 +8,6 @@ import { Card } from "@/components/ui/card";
 import { ProfileSectionCard } from "@/features/cast-crew/custom-ui/ProfileSectionCard";
 import { TextField } from "@/features/cast-crew/custom-ui/TextField";
 import { SelectField } from "@/features/cast-crew/custom-ui/SelectField";
-import { TextareaField } from "@/features/cast-crew/custom-ui/TextareaField";
 import type { CastProfileFormData } from "@/features/cast-crew/types/castProfile";
 import { CrewProfileFormData } from "@/features/cast-crew/types/crewProfile";
 import { Separator } from "@/components/ui/separator";
@@ -63,7 +62,7 @@ export function SkillTag({
           </span>
         </>
       )}
-      {/* Vertical separator before the × — always present so chips
+      {/* Vertical separator before the × - always present so chips
           read as `name | ×` (matches the design ref). When a level
           segment exists, this is the second separator (`name | level | ×`). */}
       <span className="mx-2 w-px h-3.5 bg-zinc-200" />
@@ -112,7 +111,7 @@ export function SkillSection({
       setNewName("");
       // Clear back to empty so the "Level" placeholder shows again. (Was
       // resetting to "Basic", which rendered blank for sections whose
-      // options don't include "Basic" — the Languages dropdown bug.)
+      // options don't include "Basic" - the Languages dropdown bug.)
       setNewLevel("");
     }
   };
@@ -151,7 +150,7 @@ export function SkillSection({
           </h1>
         )}
 
-        {/* Add New Skill — input + (optional Level) + add button. The
+        {/* Add New Skill - input + (optional Level) + add button. The
             Level select is suppressed when `hideLevel` is set so the
             text input occupies the row's whole width (matches the
             Acting Techniques & Skills design). */}
@@ -168,7 +167,7 @@ export function SkillSection({
           </div>
           {!hideLevel && (
             // SelectField's outer wrapper hard-codes `w-full` internally
-            // — without a fixed-width, shrink-0 wrapper here it claims
+            // - without a fixed-width, shrink-0 wrapper here it claims
             // 100% basis in the flex row and squeezes the text input
             // (flex-1 + min-w-0) down to 0 width, which is what produced
             // the "no input field" bug.
@@ -204,7 +203,7 @@ export function SkillSection({
               <button
                 key={tag}
                 type="button"
-                // Pre-fill the input only — the user confirms by clicking
+                // Pre-fill the input only - the user confirms by clicking
                 // the `+` button (or pressing Enter). Applies to every
                 // section, level dropdown shown or not.
                 onClick={() => setNewName(tag)}
@@ -236,24 +235,45 @@ export default function SpecialSkills({
   const dances = specialSkills["Dance Style"] || [];
   const instruments = specialSkills["Musical Instrument"] || [];
   const technicalSkills = specialSkills["Technical Skills"] || [];
-  const otherSkills = formData.other_skills?.other_skills || "";
+  // Other Skills is now a chip section (was a free-text textarea) stored
+  // under the `Other Skills` special-skills category, mirroring the other
+  // categories above.
+  const otherSpecialSkills = specialSkills["Other Skills"] || [];
 
-  // Section is "Completed" once the user has added at least one entry
-  // in any sub-section (any chip OR free-text Other Skills). Matches
-  // the completion semantics the parent CastProfile was computing.
+  // Acting Techniques & Skills moved here from "Professional Experience &
+  // Training". It stays bound to `experience.acting_level` so existing
+  // entries carry over unchanged (now with an optional level per the design).
+  const experiences = formData.experience ?? {
+    id: "",
+    experience_level: "",
+    total_experience: 0,
+    acting_level: [],
+    key_skills: null,
+  };
+  const actingSkills = (experiences?.acting_level ?? []) as SkillItem[];
+
+  // Section is "Completed" once the user has added at least one entry in
+  // any sub-section.
   const isCompleted = useMemo(() => {
     return (
-      !!otherSkills.trim() ||
+      actingSkills.length > 0 ||
       dances.length > 0 ||
       instruments.length > 0 ||
-      technicalSkills.length > 0
+      technicalSkills.length > 0 ||
+      otherSpecialSkills.length > 0
     );
-  }, [otherSkills, dances.length, instruments.length, technicalSkills.length]);
+  }, [
+    actingSkills.length,
+    dances.length,
+    instruments.length,
+    technicalSkills.length,
+    otherSpecialSkills.length,
+  ]);
 
   // Note: previously these handlers remapped `Professional → Experienced`
   // via a stale `toExperience` helper. The SkillSection now uses
   // [Basic, Intermediate, Professional] options consistently, so we
-  // pass the level through verbatim — no relabel.
+  // pass the level through verbatim - no relabel.
 
   const handleAddDance = (item: SkillItem) => {
     onFormDataChange({
@@ -342,18 +362,63 @@ export default function SpecialSkills({
     });
   };
 
-  const handleOtherSkillsChange = (value: string) => {
+  const handleAddActing = (item: SkillItem) => {
+    const exists = actingSkills.some(
+      (s) => s.name.toLowerCase() === item.name.toLowerCase(),
+    );
+    if (exists) return;
+    onFormDataChange({
+      experience: {
+        ...experiences,
+        acting_level: [
+          ...actingSkills,
+          { name: item.name, experience: item.experience },
+        ],
+      },
+    } as any);
+  };
+
+  const handleRemoveActing = (name: string) => {
+    onFormDataChange({
+      experience: {
+        ...experiences,
+        acting_level: actingSkills.filter((s) => s.name !== name),
+      },
+    } as any);
+  };
+
+  const handleAddOtherSkill = (item: SkillItem) => {
     onFormDataChange({
       other_skills: {
         ...formData.other_skills,
-        other_skills: value,
+        special_skills: {
+          ...specialSkills,
+          "Other Skills": [
+            ...(specialSkills["Other Skills"] || []),
+            { name: item.name, experience: item.experience },
+          ],
+        },
+      },
+    });
+  };
+
+  const handleRemoveOtherSkill = (name: string) => {
+    onFormDataChange({
+      other_skills: {
+        ...formData.other_skills,
+        special_skills: {
+          ...specialSkills,
+          "Other Skills": (specialSkills["Other Skills"] || []).filter(
+            (s: any) => s.name !== name,
+          ),
+        },
       },
     });
   };
 
   return (
     <Card className="border-zinc-200 rounded-2xl shadow-sm overflow-hidden bg-white">
-      {/* Header — collapsible toggle */}
+      {/* Header - collapsible toggle */}
       <button
         type="button"
         onClick={() => setIsOpen((v) => !v)}
@@ -378,6 +443,23 @@ export default function SpecialSkills({
         <>
           <Separator className="bg-zinc-100" />
           <div className="px-6 py-6 space-y-6">
+            <SkillSection
+              title="Acting Techniques & Skills"
+              placeholder="e.g., Meisner Technique, Drama Performance, Cold Reading"
+              suggestions={[
+                "Comedy Timing",
+                "Emotional Recall",
+                "Method Acting",
+                "Mimicry",
+                "Monologue Acting",
+              ]}
+              items={actingSkills}
+              onAddItem={handleAddActing}
+              onRemoveItem={handleRemoveActing}
+            />
+
+            <Separator />
+
             <SkillSection
               title="Dance Styles"
         placeholder="e.g., Kathak, Salsa, Breakdance..."
@@ -438,12 +520,13 @@ export default function SpecialSkills({
 
       <Separator />
 
-            <TextareaField
-              label="Other Special Skills"
-              placeholder="Magic tricks, juggling, ventriloquism, animal handling, driving (car/bike/heavy vehicles), water sports, aerial skills, fire skills, etc."
-              value={otherSkills}
-              onChange={(e) => handleOtherSkillsChange(e.target.value)}
-              className="min-h-25"
+            <SkillSection
+              title="Other Skills"
+              placeholder="e.g., Sword Fighting, Firearms Handling"
+              suggestions={["Parkour", "Boxing", "Sword Fighting"]}
+              items={otherSpecialSkills}
+              onAddItem={handleAddOtherSkill}
+              onRemoveItem={handleRemoveOtherSkill}
             />
           </div>
         </>

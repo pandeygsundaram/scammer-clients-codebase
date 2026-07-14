@@ -26,7 +26,7 @@ export function BundleOption({
       )}
       onClick={() => onCheckedChange(!checked)}
     >
-      <div className="flex justify-between items-center gap-4">
+      <div className="flex justify-between items-center gap-2">
         <div className="flex flex-col">
           <div className="flex items-center gap-2 mb-0.5">
             <span className="text-xs font-bold text-zinc-900 uppercase tracking-wide">
@@ -38,7 +38,7 @@ export function BundleOption({
               </span>
             )}
           </div>
-          <span className="text-[11px] text-zinc-500 font-medium leading-tight">
+          <span className="text-xs text-zinc-500 font-medium leading-tight">
             {sub}
           </span>
         </div>

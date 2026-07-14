@@ -62,6 +62,7 @@ export const useStripBoardStore = create<StripBoardStore>()(
       scenesLoading: false,
       error: null,
       hasBoard: false,
+      alreadyPublished: false,
       currentMovieId: null,
 
       // ── Fetch actions (delegated) ──────────────────────────────────────────
@@ -70,14 +71,6 @@ export const useStripBoardStore = create<StripBoardStore>()(
       // ── Call sheet form ────────────────────────────────────────────────────
       saveCallSheetForm(dayId, data) {
         set((s) => ({ callSheetForms: { ...s.callSheetForms, [dayId]: data } }));
-      },
-
-      addCustomCallSheetToDay(dayId, sheet) {
-        const customSheet: ApiCallSheet = {
-          id: `custom-${dayId}-${Date.now()}`,
-          ...sheet,
-        };
-        set((s) => ({ ...applyDayCallSheets(s, dayId, [...(findStripboardDay(s, dayId)?.call_sheets ?? []), customSheet]) }));
       },
 
       async toggleCallSheetOnDay(dayId, sheet) {
@@ -618,6 +611,9 @@ export const useStripBoardStore = create<StripBoardStore>()(
           stripboardMasters: [],
           activeStripboardId: null,
           breakdownScenes: [],
+          callSheets: [],
+          screenplays: [],
+          callSheetForms: {},
           sceneCallSheetMap: {},
           placedSceneMap: {},
           dayDateMap: {},
@@ -625,6 +621,7 @@ export const useStripBoardStore = create<StripBoardStore>()(
           daySelectedApiCallSheetMap: {},
           daySelectedCustomCallSheetMap: {},
           hasBoard: false,
+          alreadyPublished: false,
           currentMovieId: null,
         });
       },

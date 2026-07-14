@@ -12,6 +12,7 @@ import { formatCompactCallTimeRange } from "./callSheetUtils";
 
 export interface ColProps {
   day: StripboardDay;
+  breakdownScenes: BreakdownScene[];
   totalDays: number;
   isDraggingOver: boolean;
   onDragOver: (e: React.DragEvent) => void;
@@ -31,6 +32,7 @@ export interface ColProps {
 
 export function ShootingDayColumn({
   day,
+  breakdownScenes,
   totalDays,
   isDraggingOver,
   onDragOver,
@@ -85,7 +87,7 @@ export function ShootingDayColumn({
                 <span className="leading-none text-[20px]">{day.day}</span>
               </div>
               <div
-                className="group/date flex flex-col gap-1 cursor-pointer select-none"
+                className="group/date flex min-w-0 flex-col gap-1 cursor-pointer select-none"
                 onClick={onCallTime}
               >
                 <div className="flex items-center gap-1.5">
@@ -95,15 +97,15 @@ export function ShootingDayColumn({
                   <Calendar className="w-[13px] h-[13px] text-gray-300 group-hover/date:text-indigo-500 transition-colors" />
                 </div>
                 {day.call_sheets.length > 0 ? (
-                  <div className="flex flex-col gap-0.5">
+                  <div className="flex min-w-0 flex-col gap-0.5">
                     {day.call_sheets.slice(0, 3).map((cs) => (
-                      <div key={cs.id} className="flex items-center gap-1">
+                      <div key={cs.id} className="flex min-w-0 items-center gap-1">
                         <Clock className="w-[9px] h-[9px] shrink-0 text-[#4880FF]" />
-                        <span className="text-[10px] font-semibold uppercase tracking-wide leading-none text-[#4880FF]">
+                        <span className="min-w-0 truncate text-[10px] font-semibold uppercase tracking-wide leading-none text-[#4880FF]">
                           {cs.name}
                         </span>
                         {cs.from_time && cs.to_time && (
-                          <span className="text-[9px] font-medium leading-none bg-gray-100 text-gray-500 px-1.5 py-0.5 rounded">
+                          <span className="shrink-0 text-[9px] font-medium leading-none bg-gray-100 text-gray-500 px-1.5 py-0.5 rounded">
                             {formatCompactCallTimeRange(cs.from_time, cs.to_time)}
                           </span>
                         )}
@@ -121,13 +123,13 @@ export function ShootingDayColumn({
               </div>
             </div>
 
-            <div className="flex flex-col items-end gap-1.5">
-              <div className="flex flex-col items-end gap-0.5 bg-gray-50 border border-gray-200 rounded-md px-2 py-1">
-                <span className="text-[8px] uppercase tracking-wider text-gray-400 font-medium leading-none">
+            <div className="flex flex-col items-end gap-1.5 shrink-0">
+              <div className="flex shrink-0 flex-col items-end gap-0.5 whitespace-nowrap bg-gray-50 border border-gray-200 rounded-md px-2 py-1">
+                <span className="whitespace-nowrap text-[8px] uppercase tracking-wider text-gray-400 font-medium leading-none">
                   Tot. Shoot
                 </span>
                 <div className="flex items-center gap-1.5">
-                  <span className="text-[9px] uppercase tracking-wider text-gray-600 font-semibold leading-none">
+                  <span className="whitespace-nowrap text-[9px] uppercase tracking-wider text-gray-600 font-semibold leading-none">
                     Days
                   </span>
                   <span className="text-[13px] font-bold text-gray-900 leading-none">
@@ -163,6 +165,9 @@ export function ShootingDayColumn({
                   ? (COMBO_ACCENT_COLORS[tags] ?? "#9CA3AF")
                   : "#9CA3AF";
                 const { locationLine, setting } = parseSceneLabel(sc.scene_label);
+                const fullScene = breakdownScenes.find((b) => b.id === sc.id);
+                const castIds = fullScene?.characters ?? sc.characters ?? [];
+                const description = fullScene?.description || sc.description;
                 return (
                   <div
                     key={placement.id}
@@ -203,18 +208,24 @@ export function ShootingDayColumn({
                       </div>
                     </div>
                     <div className="text-[10px] leading-tight opacity-90 line-clamp-2 mb-2 font-medium">
-                      {sc.description ||
+                      {description ||
                         `Action sequence awaiting schedule #${sc.scene_number}`}
                     </div>
                     <div className="flex items-center justify-between border-t border-black/10 pt-1.5 mt-auto">
-                      <div className="flex -space-x-1.5">
-                        {(sc.characters ?? []).slice(0, 4).map((char, i) => (
+                      <div className="flex items-center" style={{ gap: 4 }}>
+                        {castIds.slice(0, 4).map((char, i) => (
                           <div
                             key={i}
-                            className="w-5 h-5 rounded-full bg-white border border-gray-300 flex items-center justify-center text-[9px] font-bold text-gray-700 shadow-sm z-0 relative"
+                            className="box-border flex items-center justify-center shrink-0 rounded-md border border-[#E5E7EB] bg-[#F3F4F6]"
+                            style={{ height: 16, padding: "3px 6px 4px" }}
                             title={String(char)}
                           >
-                            {i + 1}
+                            <span
+                              className="font-bold text-[10px] leading-[15px] text-black"
+                              style={{ fontFamily: "Inter, sans-serif" }}
+                            >
+                              {String(char)}
+                            </span>
                           </div>
                         ))}
                       </div>

@@ -7,6 +7,7 @@ export type CastElement = {
   id: string;
   character: string;
   imageUrl?: string;
+  elementUnique?: string;
 };
 
 interface CastElementPickerProps {

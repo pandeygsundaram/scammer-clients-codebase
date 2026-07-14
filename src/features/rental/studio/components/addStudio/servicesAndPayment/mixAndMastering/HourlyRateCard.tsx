@@ -19,8 +19,8 @@ export const HourlyRateCard = ({
   svc,
 }: HourlyRateCardProps) => {
   return (
-    <div className="rounded-xl border border-zinc-200 p-5">
-      <div className="flex items-start gap-3 mb-6">
+    <div className="rounded-xl border border-zinc-200 p-5 space-y-4">
+      <div className="flex items-start gap-3">
         <div className="h-9 w-9 rounded-full bg-[rgba(0,127,255,0.1)] flex items-center justify-center shrink-0">
           <Clock className="h-4.5 w-4.5 text-[#007FFF]" />
         </div>
