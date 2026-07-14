@@ -3,8 +3,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import { getScenePreview, getLocations, assignLocations, createLocation, updateLocation, deleteLocation, createCast, connectElementsToBreakdowns, omitBreakdown, createBreakdownScene, createSubscene, updateBreakdownScene, duplicateBreakdownScene, saveColumnPreferences, saveSceneNote, createBreakdownFromScreenplay } from '@/lib/breakdown/breakdown';
-import type { CreatedLocation, CreatedCast } from '@/lib/breakdown/breakdown';
+import { getScenePreview, getLocations, assignLocations, createLocation, updateLocation, deleteLocation, connectElementsToBreakdowns, omitBreakdown, createBreakdownScene, createSubscene, updateBreakdownScene, duplicateBreakdownScene, saveColumnPreferences, saveSceneNote, createBreakdownFromScreenplay } from '@/lib/breakdown/breakdown';
+import type { CreatedLocation } from '@/lib/breakdown/breakdown';
 import { getAllScreenplays } from '@/lib/screenplay/screenplay';
 import { resolveProjectColor } from '@/lib/constants/projectColors';
 import { IoLocation, IoPeople, IoTrash } from 'react-icons/io5';
@@ -31,6 +31,7 @@ const DEFAULT_COLUMNS: Record<ColumnKey, boolean> = {
   description: true,
   castId: true,
   shootLocation: true,
+  crewId: true,
   rentalId: false,
   notes: true,
   preview: true,
@@ -43,6 +44,7 @@ const COLUMN_TO_API: Record<ColumnKey, string> = {
   description: 'description',
   castId: 'cast',
   shootLocation: 'shoot_location',
+  crewId: 'crew_id',
   rentalId: 'rental_id',
   notes: 'notes',
   preview: 'preview',
@@ -162,8 +164,6 @@ export default function BreakdownTable({ rows, movieId, omittedFilter = 'all', s
   const [selectedCastIds, setSelectedCastIds] = useState<Set<string>>(new Set());
   const [assigningCast, setAssigningCast] = useState(false);
   const [castSearch, setCastSearch] = useState('');
-  const [newCastName, setNewCastName] = useState('');
-  const [showAddCastInline, setShowAddCastInline] = useState(false);
 
   // Crew assignment state
   const [crewOpen, setCrewOpen] = useState(false);
@@ -415,19 +415,8 @@ const [searchQuery, setSearchQuery] = useState('');
     }
   };
 
-  const handleCreateCast = async () => {
-    try {
-      const created = await createCast(newCastName.trim()) as CreatedCast;
-      setCastList(prev => [...prev, { id: created.id, name: created.name }]);
-      setNewCastName('');
-      setShowAddCastInline(false);
-    } catch (err) {
-      console.error('Create cast failed', err);
-    }
-  };
-
   const handleApplyCast = async () => {
-    if (!assigningCastRowId || selectedCastIds.size === 0) return;
+    if (!assigningCastRowId) return;
     try {
       setAssigningCast(true);
       await connectElementsToBreakdowns(Array.from(selectedCastIds), [assigningCastRowId]);
@@ -477,7 +466,7 @@ const [searchQuery, setSearchQuery] = useState('');
       ...(visibleColumns.description ? ['Description'] : []),
       ...(visibleColumns.castId ? ['Cast ID'] : []),
       ...(visibleColumns.shootLocation ? ['Location'] : []),
-      'Crew ID',
+      ...(visibleColumns.crewId ? ['Crew ID'] : []),
       ...(visibleColumns.rentalId ? ['Rental ID'] : []),
       ...(visibleColumns.notes ? ['Notes'] : []),
     ].map(h => `<th style="border:1px solid #ddd;padding:8px;background:#f3f4f6;text-align:left">${h}</th>`).join('');
@@ -491,7 +480,7 @@ const [searchQuery, setSearchQuery] = useState('');
         ...(visibleColumns.description ? [r.description || '—'] : []),
         ...(visibleColumns.castId ? [badgeLabel(r.cast_elements)] : []),
         ...(visibleColumns.shootLocation ? [(rowLocations[r.id] ?? []).map(l => l.name).join(', ') || '—'] : []),
-        badgeLabel(r.crew_elements),
+        ...(visibleColumns.crewId ? [badgeLabel(r.crew_elements)] : []),
         ...(visibleColumns.rentalId ? [badgeLabel(r.rental_elements)] : []),
         ...(visibleColumns.notes ? [r.notes || '—'] : []),
       ].map(v => `<td style="border:1px solid #ddd;padding:8px">${escHtml(v)}</td>`).join('');
@@ -511,7 +500,7 @@ const [searchQuery, setSearchQuery] = useState('');
       ...(visibleColumns.description ? ['Description'] : []),
       ...(visibleColumns.castId ? ['Cast ID'] : []),
       ...(visibleColumns.shootLocation ? ['Location'] : []),
-      'Crew ID',
+      ...(visibleColumns.crewId ? ['Crew ID'] : []),
       ...(visibleColumns.rentalId ? ['Rental ID'] : []),
       ...(visibleColumns.notes ? ['Notes'] : []),
     ];
@@ -527,7 +516,7 @@ const [searchQuery, setSearchQuery] = useState('');
         ...(visibleColumns.description ? [r.description || ''] : []),
         ...(visibleColumns.castId ? [badgeLabel(r.cast_elements)] : []),
         ...(visibleColumns.shootLocation ? [(rowLocations[r.id] ?? []).map(l => l.name).join(', ')] : []),
-        badgeLabel(r.crew_elements),
+        ...(visibleColumns.crewId ? [badgeLabel(r.crew_elements)] : []),
         ...(visibleColumns.rentalId ? [badgeLabel(r.rental_elements)] : []),
         ...(visibleColumns.notes ? [r.notes || ''] : []),
       ].map(esc).join(',')),
@@ -991,8 +980,6 @@ const [searchQuery, setSearchQuery] = useState('');
                 const existingRow = rows.find(r => r.id === rowId);
                 setSelectedCastIds(new Set((existingRow?.cast_elements ?? []).map(el => el.id)));
                 setCastSearch('');
-                setShowAddCastInline(false);
-                setNewCastName('');
                 setCastOpen(true);
               }}
             >
@@ -1059,7 +1046,7 @@ const [searchQuery, setSearchQuery] = useState('');
               {visibleColumns.description && <th className="p-3">Description</th>}
               {visibleColumns.castId && <th className="p-3">Cast ID</th>}
               {visibleColumns.shootLocation && <th className="p-3">Location</th>}
-              <th className="p-3">Crew ID</th>
+              {visibleColumns.crewId && <th className="p-3">Crew ID</th>}
               {visibleColumns.rentalId && <th className="p-3">Rental ID</th>}
               {visibleColumns.notes && <th className="p-3">Notes</th>}
               {visibleColumns.preview && <th className="p-3">Preview</th>}
@@ -1142,9 +1129,11 @@ const [searchQuery, setSearchQuery] = useState('');
                     })()}
                   </td>
                 )}
-                <td className="p-3">
-                  {renderElementBadges(r.crew_elements)}
-                </td>
+                {visibleColumns.crewId && (
+                  <td className="p-3">
+                    {renderElementBadges(r.crew_elements)}
+                  </td>
+                )}
                 {visibleColumns.rentalId && (
                   <td className="p-3">
                     {renderElementBadges(r.rental_elements)}
@@ -1346,7 +1335,7 @@ const [searchQuery, setSearchQuery] = useState('');
         onSearchChange={setCrewSearch}
         assigning={assigningCrew}
         onApply={async () => {
-          if (!assigningCrewRowId || selectedCrewIds.size === 0) return;
+          if (!assigningCrewRowId) return;
           try {
             setAssigningCrew(true);
             await connectElementsToBreakdowns(Array.from(selectedCrewIds), [assigningCrewRowId]);
@@ -1385,7 +1374,7 @@ const [searchQuery, setSearchQuery] = useState('');
         onSearchChange={setRentalSearch}
         assigning={assigningRental}
         onApply={async () => {
-          if (!assigningRentalRowId || selectedRentalIds.size === 0) return;
+          if (!assigningRentalRowId) return;
           try {
             setAssigningRental(true);
             await connectElementsToBreakdowns(Array.from(selectedRentalIds), [assigningRentalRowId]);

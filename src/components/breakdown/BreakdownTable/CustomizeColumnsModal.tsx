@@ -9,6 +9,7 @@ export type ColumnKey =
   | 'description'
   | 'castId'
   | 'shootLocation'
+  | 'crewId'
   | 'rentalId'
   | 'notes'
   | 'preview';
@@ -21,6 +22,7 @@ const BASIC_COLUMNS: ColumnDef[] = [
   { key: 'description', label: 'Description' },
   { key: 'castId', label: 'Cast ID' },
   { key: 'shootLocation', label: 'Location' },
+  { key: 'crewId', label: 'Crew ID' },
   { key: 'rentalId', label: 'Rental ID' },
   { key: 'notes', label: 'Notes' },
   { key: 'preview', label: 'Preview' },

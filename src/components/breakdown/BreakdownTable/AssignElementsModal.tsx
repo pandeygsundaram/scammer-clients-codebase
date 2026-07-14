@@ -223,7 +223,7 @@ export default function AssignElementsModal({
             </button>
             <button
               type="button"
-              disabled={selectedIds.size === 0 || assigning}
+              disabled={assigning}
               onClick={onApply}
               className="flex-1 py-3 bg-blue-500 hover:bg-blue-600 text-white rounded-full text-sm font-bold uppercase tracking-wider transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
