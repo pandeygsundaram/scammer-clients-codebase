@@ -30,6 +30,7 @@ const CANDIDATE_QUICK_MESSAGES = [
 type ChatPopupApplication = PipelineApplication & {
   productionTitle?: string;
   projectImage?: string;
+  chatroom_slug?: string | null;
 };
 
 function getSocketBaseUrl() {
@@ -119,13 +120,16 @@ export function ChatPopup({
         setStatus("connecting");
         setError(null);
 
-        const [room, token] = await Promise.all([
-          getApplicationChatRoom(application.id),
+        const existingSlug = application.chatroom_slug?.trim();
+        const [slug, token] = await Promise.all([
+          existingSlug
+            ? Promise.resolve(existingSlug)
+            : getApplicationChatRoom(application.id).then((room) => room.slug),
           getAuthToken(),
         ]);
 
         if (cancelled) return;
-        if (!room.slug) throw new Error("Private chat room slug is missing.");
+        if (!slug) throw new Error("Private chat room slug is missing.");
         if (!token) throw new Error("Authentication token is missing.");
 
         const tokenParts = token.split(".");
@@ -145,7 +149,7 @@ export function ChatPopup({
           }
         }
 
-        const socketUrl = `${getSocketBaseUrl()}/${encodeURIComponent(room.slug)}/`;
+        const socketUrl = `${getSocketBaseUrl()}/${encodeURIComponent(slug)}/`;
         const socket = new WebSocket(socketUrl, [`Bearer.${token}`]);
         socketRef.current = socket;
 
@@ -214,7 +218,7 @@ export function ChatPopup({
       socketRef.current = null;
       if (socket && socket.readyState < WebSocket.CLOSING) socket.close();
     };
-  }, [application.id]);
+  }, [application.id, application.chatroom_slug]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });

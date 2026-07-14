@@ -26,6 +26,8 @@ export interface PipelineApplication {
   agreementStatus?: string;
   raw: Record<string, unknown>;
   [key: string]: unknown;
+  unread_message_count:number;
+  chatroom_slug?: string;
 }
 
 function valueToName(value: unknown): string {
@@ -152,6 +154,9 @@ export function normalizeApplication(item: any): PipelineApplication {
       item?.audition_role,
     agreementStatus: item?.agreement_status,
     raw: item,
+    chatroom_slug: item?.chatroom_slug,
+    unread_message_count: item?.unread_message_count,
+
   };
 }
 

@@ -188,25 +188,25 @@ export function ApplyJobDialog({
   }
 
   return (
-    <DialogContent className="max-h-[92vh] max-w-[430px] overflow-y-auto rounded-xl border-zinc-200 p-0 shadow-2xl sm:rounded-xl">
+    <DialogContent className="max-h-[92vh] max-w-[430px] overflow-y-auto rounded-[12px] border-zinc-200 p-0 shadow-2xl sm:rounded-xl">
       <DialogHeader className="border-b border-zinc-200 px-5 py-4 pr-12 text-left">
         <div className="flex items-center gap-3">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-blue-200 bg-blue-50">
-            <Clapperboard className="h-5 w-5 text-[#4C82F7]" />
-          </div>
+          
+            <Clapperboard className="h-9 w-9 text-[#4C82F7]" />
+       
           <div>
-            <DialogTitle className="text-[18px] font-bold leading-tight text-zinc-950">
+            <DialogTitle className="text-[24px] font-bold leading-tight text-zinc-950">
               Submit Your Application
             </DialogTitle>
-            <DialogDescription className="mt-0.5 text-[10px] text-zinc-500">
+            <DialogDescription className="mt-0.5 text-[12px] font-[500] text-[#0A0A0A]">
               Your profile will be shared with the Production for evaluation.
             </DialogDescription>
           </div>
         </div>
       </DialogHeader>
 
-      <div className="space-y-4 px-5 pb-5 pt-3.5">
-        <section className="rounded-xl border border-zinc-200 bg-zinc-50/70 p-3 shadow-sm">
+      <div className="space-y-4 px-4 pb-5 ">
+        <section className="rounded-xl border border-zinc-200 bg-[#F8FAFCCC] p-3 shadow-sm">
           <div className="flex items-center gap-2">
             <h3 className="text-sm font-bold text-zinc-900">{roleTitle}</h3>
             {roleCategory && (

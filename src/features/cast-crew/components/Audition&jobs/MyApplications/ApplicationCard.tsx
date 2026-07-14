@@ -13,6 +13,7 @@ import {
   Clock,
   Clock3,
   Eye,
+  ExternalLink,
   FileVideo,
   MapPin,
   MessageCircle,
@@ -29,6 +30,7 @@ import { Card } from "@/components/ui/card";
 interface ApplicationCardProps {
   application: any;
   onViewDetails: () => void;
+  onViewRoleDetails: () => void;
   onMessage: (application: any) => void;
   onShowContractSigning: (application: any) => void;
 }
@@ -93,7 +95,7 @@ function timeRange(start?: string, end?: string) {
   return startTime || endTime || undefined;
 }
 
-export const ApplicationCard: React.FC<ApplicationCardProps> = ({ application, onViewDetails, onMessage, onShowContractSigning }) => {
+export const ApplicationCard: React.FC<ApplicationCardProps> = ({ application, onViewDetails, onViewRoleDetails, onMessage, onShowContractSigning }) => {
   const [showNegotiationDetails, setShowNegotiationDetails] = React.useState(false);
   const config = STATUS_CONFIG[application.status] || STATUS_CONFIG.pending;
   const StatusIcon = config.icon;
@@ -121,6 +123,7 @@ export const ApplicationCard: React.FC<ApplicationCardProps> = ({ application, o
     application.status === "selected"
       ? latestShootingSchedule?.shooting_end_date || latestNegotiation?.shooting_end_date
       : latestNegotiation?.shooting_end_date;
+  const externalLink = application.external_link || application.externalLink;
 
   const archivedMessage = application.status === "withdrawn"
     ? `Withdrawn by you${application.note ? ` · ${application.note}` : ""}`
@@ -356,13 +359,30 @@ export const ApplicationCard: React.FC<ApplicationCardProps> = ({ application, o
           </div>
         )}
 
-        {isSelfTape && application.applicationFile && !isArchived && (
+        {(externalLink || (isSelfTape && application.applicationFile)) && !isArchived && (
           <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50/60 p-3 text-xs text-zinc-600">
             <div className="flex flex-wrap items-center gap-2 rounded-lg border border-emerald-100 bg-white/70 px-3 py-2">
               <CircleCheck className="h-4 w-4 text-emerald-600" />
-              <span className="max-w-52 truncate">{application.applicationFile.split("/").pop()}</span>
+              {externalLink ? (
+                <a
+                  href={externalLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={(event) => event.stopPropagation()}
+                  className="flex max-w-52 items-center gap-1 truncate font-medium text-zinc-700 hover:text-blue-600 hover:underline"
+                >
+                  <ExternalLink className="h-3.5 w-3.5 shrink-0" />
+                  <span className="truncate">External Link</span>
+                </a>
+              ) : (
+                <span className="max-w-52 truncate">
+                  {application.applicationFile.split("/").pop()}
+                </span>
+              )}
               <Badge className="bg-emerald-100 text-[10px] text-emerald-700">Submitted</Badge>
-              <Badge className="bg-amber-100 text-[10px] text-amber-700">Self-Tape Online Audition</Badge>
+              <Badge className="bg-amber-100 text-[10px] text-amber-700">
+                {application.auditionFormat}
+              </Badge>
             </div>
             <p className="mt-2 border-t border-emerald-100 pt-2 text-zinc-500">› &nbsp;Next: Callback invite will be sent once the production team reviews your materials</p>
           </div>
@@ -426,11 +446,11 @@ export const ApplicationCard: React.FC<ApplicationCardProps> = ({ application, o
               onClick={() => onMessage(application)}
             >
               <MessageCircle className="mr-2 h-4 w-4" />
-              Message
+              Message {application.unreadMessagesCount > 0 && `(${application.unreadMessagesCount})`}
             </Button>
           )}
           <Button variant="outline" size="sm" onClick={onViewDetails} className="rounded-xl"><Eye className="mr-2 h-4 w-4" />Audition Status</Button>
-          <Button variant="outline" size="sm" onClick={onViewDetails} className="rounded-xl"><Eye className="mr-2 h-4 w-4" />View Role Details</Button>
+          <Button variant="outline" size="sm" onClick={onViewRoleDetails} className="rounded-xl"><Eye className="mr-2 h-4 w-4" />View Role Details</Button>
           {application.status === "selected" && application.subStatus === "Contract Pending" && (
             <Button size="sm" onClick={() => onShowContractSigning(application)} className="rounded-xl bg-[#007FFF]">Sign Contract</Button>
           )}

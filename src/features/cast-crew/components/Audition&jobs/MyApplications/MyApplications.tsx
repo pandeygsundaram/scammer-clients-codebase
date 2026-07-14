@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Briefcase, Loader2 } from "lucide-react";
 import { api } from "@/lib/api/client";
 import { Button } from "@/components/ui/button";
@@ -118,6 +119,7 @@ function detailsStatus(status: string) {
 }
 
 export default function MyApplications() {
+  const router = useRouter();
   const [activeTab, setActiveTab] = useState<TabId>("all");
   const [applicationsByTab, setApplicationsByTab] = useState<Partial<Record<TabId, any[]>>>({});
   const [paginationByTab, setPaginationByTab] = useState<Partial<Record<TabId, PaginationState>>>({});
@@ -203,6 +205,20 @@ export default function MyApplications() {
     });
   };
 
+  const handleViewRoleDetails = (application: any) => {
+    const projectId = application?.audition_role?.project_setup?.id;
+    const roleId = application?.audition_role?.id;
+
+    if (!projectId || !roleId) {
+      router.push("/cast-crew/audition-jobs?tab=all-jobs");
+      return;
+    }
+
+    router.push(
+      `/cast-crew/audition-jobs/${encodeURIComponent(projectId)}?role=${encodeURIComponent(roleId)}`,
+    );
+  };
+
   return (
     <div className="w-full space-y-5">
       <Card className="rounded-3xl border border-zinc-200 bg-white p-6 shadow-sm">
@@ -241,6 +257,7 @@ export default function MyApplications() {
                   key={application.id}
                   application={application}
                   onViewDetails={() => setSelectedApplication(application)}
+                  onViewRoleDetails={() => handleViewRoleDetails(application)}
                   onMessage={(app) => setChatApplication(app)}
                   onShowContractSigning={(app) => setSigningApplication(app)}
                 />

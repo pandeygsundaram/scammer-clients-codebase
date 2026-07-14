@@ -28,6 +28,9 @@ import {
   RefreshCw,
   FileText,
   CheckSquare,
+  Ban,
+  LogOut,
+  Hourglass,
 } from "lucide-react";
 import type { PipelineApplication } from "./types";
 import {
@@ -285,6 +288,12 @@ export interface DraggableCardProps {
   onMessage?: (application: PipelineApplication) => void;
 }
 
+const REJECTED_PIPELINE_STATUSES = {
+  rejected: { label: "Rejected", icon: Ban },
+  withdrawn: { label: "Withdrawn", icon: LogOut },
+  expired: { label: "Expired", icon: Hourglass },
+} as const;
+
 function CandidateCardInner({
   application,
   onSelect,
@@ -298,8 +307,21 @@ function CandidateCardInner({
   onMessage,
 }: DraggableCardProps & { compact?: boolean }) {
   const app = normalizeApplication(application);
+  const chatApplication = {
+    ...app,
+    chatroom_slug: (application as PipelineApplication & {
+      chatroom_slug?: string | null;
+    }).chatroom_slug,
+  };
   const menuStatus = currentStageValue || app.status;
   const menuActions = getCandidateMenuActions(menuStatus);
+  const applicationStatus = String(app.status ?? "").toLowerCase();
+  const rejectedPipelineStatus =
+    currentStageValue === "rejected"
+      ? REJECTED_PIPELINE_STATUSES[
+          applicationStatus as keyof typeof REJECTED_PIPELINE_STATUSES
+        ]
+      : undefined;
 
   return (
     <Card
@@ -338,12 +360,17 @@ function CandidateCardInner({
               </h4>
 
               <div className="flex shrink-0 items-center gap-1">
+                {rejectedPipelineStatus && (
+                  <span className="flex items-center gap-1 text-[11px] font-medium text-red-600">
+                    <rejectedPipelineStatus.icon className="h-3.5 w-3.5" />
+                    {rejectedPipelineStatus.label}
+                  </span>
+                )}
                 <button
                   type="button"
                   onClick={(event) => {
                     event.stopPropagation();
-                    console.log("clicked")
-                    onMessage?.(app);
+                    onMessage?.(chatApplication);
                   }}
                   className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
                   title="Messages"
@@ -498,7 +525,10 @@ export function DraggableApplicationCard(props: DraggableCardProps) {
 
   return (
     <div ref={dragRef} style={{ opacity: isDragging ? 0.5 : 1 }}>
-      <CandidateCardInner {...props} application={app} />
+      <CandidateCardInner
+        {...props}
+        application={{ ...props.application, ...app }}
+      />
     </div>
   );
 }
@@ -521,10 +551,13 @@ export function CompactApplicationCard(props: CompactCardProps) {
   );
 
   drag(dragRef);
-
   return (
     <div ref={dragRef} style={{ opacity: isDragging ? 0.5 : 1 }}>
-      <CandidateCardInner {...props} application={app} compact />
+      <CandidateCardInner
+        {...props}
+        application={{ ...props.application, ...app }}
+        compact
+      />
     </div>
   );
 }
