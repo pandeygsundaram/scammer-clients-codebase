@@ -187,7 +187,7 @@ export default function AssignLocationModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onMouseDown={onClose}>
       <div
-        className="relative bg-white rounded-2xl w-[480px] flex flex-col shadow-2xl max-h-[90vh]"
+        className="relative bg-white rounded-2xl w-[480px] max-w-[calc(100vw-2rem)] mx-4 flex flex-col shadow-2xl max-h-[90vh]"
         onMouseDown={e => e.stopPropagation()}
       >
         {/* Header */}
@@ -291,20 +291,21 @@ export default function AssignLocationModal({
                         </p>
                       )}
                     </div>
-                    <span className="text-[10px] font-bold text-blue-600 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-full shrink-0">SELECTED</span>
+                    <span className="bg-[#F0FDF4] text-green-600 text-xs font-extrabold uppercase rounded-[4px] px-2 py-0.5 shrink-0">Selected</span>
+                    <button
+                      type="button"
+                      onClick={() => { if (editingLocationId === loc.id) resetEdit(); onToggleLocation(loc.id); }}
+                      title="Unselect"
+                      className="p-0.5 rounded-full text-blue-500 hover:bg-blue-50 transition-colors shrink-0"
+                    >
+                      <CheckCircle2 className="w-5 h-5" />
+                    </button>
                     <button
                       type="button"
                       onClick={() => beginEdit(loc)}
                       className="p-1 rounded-lg text-gray-300 hover:bg-blue-50 hover:text-blue-500 transition-colors shrink-0"
                     >
                       <Pencil className="w-4 h-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onToggleLocation(loc.id)}
-                      className="p-1 rounded-lg text-gray-300 hover:bg-red-50 hover:text-red-500 transition-colors shrink-0"
-                    >
-                      <X className="w-4 h-4" />
                     </button>
                     <button
                       type="button"
@@ -316,18 +317,59 @@ export default function AssignLocationModal({
                     </button>
                   </div>
 
-                  {/* Edit inline */}
+                  {/* Edit inline — same layout as Add New Location, prefilled */}
                   {editingLocationId === loc.id && (
-                    <div className="mt-1 px-3 py-3 bg-gray-50 border border-gray-200 rounded-xl space-y-2">
-                      <input value={editName} onChange={e => setEditName(e.target.value)} placeholder="Location name" className="w-full border-b border-gray-200 py-1 text-sm font-bold uppercase text-gray-900 outline-none bg-transparent" />
-                      <div className="grid grid-cols-2 gap-2">
-                        <input value={editCity} onChange={e => setEditCity(e.target.value)} placeholder="City" className="w-full border-b border-gray-200 py-1 text-xs outline-none bg-transparent" />
-                        <input value={editState} onChange={e => setEditState(e.target.value)} placeholder="State" className="w-full border-b border-gray-200 py-1 text-xs outline-none bg-transparent" />
+                    <div className="mt-1 bg-gray-50 border border-gray-200 rounded-2xl p-4">
+                      <div className="flex items-center justify-between mb-4">
+                        <p className="text-xs font-bold text-gray-900 uppercase tracking-wide">{loc.name}</p>
+                        <button type="button" onClick={resetEdit} className="p-1 rounded hover:bg-gray-100 text-gray-400">
+                          <X className="w-4 h-4" />
+                        </button>
                       </div>
-                      <input value={editAddress} onChange={e => setEditAddress(e.target.value)} placeholder="Address" className="w-full border-b border-gray-200 py-1 text-xs outline-none bg-transparent" />
-                      <div className="flex gap-2 pt-1">
-                        <button type="button" onClick={handleSaveEdit} disabled={!editName.trim() || savingLocationId === loc.id} className="flex-1 py-2 bg-blue-500 text-white rounded-lg text-xs font-semibold hover:bg-blue-600 disabled:opacity-50">Save</button>
-                        <button type="button" onClick={resetEdit} className="flex-1 py-2 border border-gray-200 rounded-lg text-xs text-gray-600 hover:bg-gray-50">Cancel</button>
+                      <div className="space-y-3">
+                        <div>
+                          <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Location Name</label>
+                          <input value={editName} onChange={e => setEditName(e.target.value)} placeholder="e.g., Studio B" className="w-full border-b border-gray-200 py-2 text-sm outline-none placeholder:text-gray-300 bg-transparent" />
+                        </div>
+                        <div>
+                          <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Address Line</label>
+                          <input value={editAddress} onChange={e => setEditAddress(e.target.value)} placeholder="Address..." className="w-full border-b border-gray-200 py-2 text-sm outline-none placeholder:text-gray-300 bg-transparent" />
+                        </div>
+                        <div className="grid grid-cols-3 gap-2">
+                          <div>
+                            <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">City</label>
+                            <input value={editCity} onChange={e => setEditCity(e.target.value)} placeholder="City" className="w-full border-b border-gray-200 py-2 text-sm outline-none placeholder:text-gray-300 bg-transparent" />
+                          </div>
+                          <div>
+                            <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">State</label>
+                            <input value={editState} onChange={e => setEditState(e.target.value)} placeholder="State" className="w-full border-b border-gray-200 py-2 text-sm outline-none placeholder:text-gray-300 bg-transparent" />
+                          </div>
+                          <div>
+                            <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Pincode</label>
+                            <input value={editPincode} onChange={e => setEditPincode(e.target.value)} placeholder="Pincode" className="w-full border-b border-gray-200 py-2 text-sm outline-none placeholder:text-gray-300 bg-transparent" />
+                          </div>
+                        </div>
+                        <div>
+                          <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Map Link</label>
+                          <input value={editUrl} onChange={e => setEditUrl(e.target.value)} placeholder="https://maps.google.com/..." className="w-full border-b border-gray-200 py-2 text-sm outline-none placeholder:text-gray-300 bg-transparent" />
+                        </div>
+                        <div>
+                          <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-2">Icon</label>
+                          <div className="grid grid-cols-10 gap-1">
+                            {LOCATION_ICONS.map(({ key, icon }) => (
+                              <button key={key} type="button" onClick={() => setEditIcon(key)}
+                                className={`w-8 h-8 flex items-center justify-center rounded-lg text-base transition-colors ${editIcon === key ? 'bg-blue-100 text-blue-600 ring-2 ring-blue-400' : 'text-gray-500 hover:bg-gray-100'}`}>
+                                {icon}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                      <div className="flex gap-2 mt-4">
+                        <button type="button" onClick={resetEdit} className="flex-1 py-2.5 border border-gray-200 rounded-full text-sm font-semibold text-gray-600 hover:bg-gray-50">Cancel</button>
+                        <button type="button" onClick={handleSaveEdit} disabled={!editName.trim() || savingLocationId === loc.id} className="flex-1 py-2.5 bg-blue-500 text-white rounded-full text-sm font-semibold hover:bg-blue-600 disabled:opacity-50">
+                          {savingLocationId === loc.id ? 'Saving...' : 'Save'}
+                        </button>
                       </div>
                     </div>
                   )}
@@ -346,9 +388,37 @@ export default function AssignLocationModal({
                 </button>
               </div>
               <div className="space-y-3">
-                <div className="relative">
-                  <input value={newLocationName} onChange={e => onNewLocationNameChange(e.target.value)} placeholder="e.g., Studio B" className="w-full border-b border-gray-200 py-2 text-sm outline-none pr-6 placeholder:text-gray-300 bg-transparent" />
-                  <MapPin className="absolute right-0 top-2 w-4 h-4 text-gray-300" />
+                <div>
+                  <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Location Name</label>
+                  <div className="relative">
+                    <input value={newLocationName} onChange={e => onNewLocationNameChange(e.target.value)} placeholder="e.g., Studio B" className="w-full border-b border-gray-200 py-2 text-sm outline-none pr-6 placeholder:text-gray-300 bg-transparent" />
+                    <MapPin className="absolute right-0 top-2 w-4 h-4 text-gray-300" />
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Address Line</label>
+                  <div className="relative">
+                    <input value={newLocAddress} onChange={e => setNewLocAddress(e.target.value)} placeholder="Address..." className="w-full border-b border-gray-200 py-2 text-sm outline-none pr-6 placeholder:text-gray-300 bg-transparent" />
+                    <Map className="absolute right-0 top-2 w-4 h-4 text-gray-300" />
+                  </div>
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  <div>
+                    <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">City</label>
+                    <input value={newLocCity} onChange={e => setNewLocCity(e.target.value)} placeholder="City" className="w-full border-b border-gray-200 py-2 text-sm outline-none placeholder:text-gray-300 bg-transparent" />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">State</label>
+                    <input value={newLocState} onChange={e => setNewLocState(e.target.value)} placeholder="State" className="w-full border-b border-gray-200 py-2 text-sm outline-none placeholder:text-gray-300 bg-transparent" />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Pincode</label>
+                    <input value={newLocPincode} onChange={e => setNewLocPincode(e.target.value)} placeholder="Pincode" className="w-full border-b border-gray-200 py-2 text-sm outline-none placeholder:text-gray-300 bg-transparent" />
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Map Link</label>
+                  <input value={newLocationUrl} onChange={e => onNewLocationUrlChange(e.target.value)} placeholder="https://maps.google.com/..." className="w-full border-b border-gray-200 py-2 text-sm outline-none placeholder:text-gray-300 bg-transparent" />
                 </div>
                 <div>
                   <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-2">Icon</label>
@@ -361,16 +431,6 @@ export default function AssignLocationModal({
                     ))}
                   </div>
                 </div>
-                <div className="relative">
-                  <input value={newLocAddress} onChange={e => setNewLocAddress(e.target.value)} placeholder="Address..." className="w-full border-b border-gray-200 py-2 text-sm outline-none pr-6 placeholder:text-gray-300 bg-transparent" />
-                  <Map className="absolute right-0 top-2 w-4 h-4 text-gray-300" />
-                </div>
-                <div className="grid grid-cols-3 gap-2">
-                  <input value={newLocCity} onChange={e => setNewLocCity(e.target.value)} placeholder="City" className="w-full border-b border-gray-200 py-2 text-sm outline-none placeholder:text-gray-300 bg-transparent" />
-                  <input value={newLocState} onChange={e => setNewLocState(e.target.value)} placeholder="State" className="w-full border-b border-gray-200 py-2 text-sm outline-none placeholder:text-gray-300 bg-transparent" />
-                  <input value={newLocPincode} onChange={e => setNewLocPincode(e.target.value)} placeholder="Pincode" className="w-full border-b border-gray-200 py-2 text-sm outline-none placeholder:text-gray-300 bg-transparent" />
-                </div>
-                <input value={newLocationUrl} onChange={e => onNewLocationUrlChange(e.target.value)} placeholder="https://maps.google.com/..." className="w-full border-b border-gray-200 py-2 text-sm outline-none placeholder:text-gray-300 bg-transparent" />
               </div>
               <div className="flex gap-2 mt-4">
                 <button type="button" onClick={() => { onToggleAddInline(false); onNewLocationNameChange(''); onNewLocationUrlChange(''); }}
@@ -385,7 +445,11 @@ export default function AssignLocationModal({
         {/* Footer */}
         <div className="px-8 py-5 border-t border-gray-100 shrink-0">
           <label className="flex items-center gap-3 mb-4 cursor-pointer">
-            <Checkbox checked={replaceExisting} onCheckedChange={checked => onReplaceExistingChange(!!checked)} />
+            <Checkbox
+              checked={replaceExisting}
+              onCheckedChange={checked => onReplaceExistingChange(!!checked)}
+              className="data-[state=checked]:bg-[#45464D] data-[state=checked]:border-[#45464D]"
+            />
             <span className="text-sm text-gray-600">Replace existing locations</span>
           </label>
           <div className="flex gap-3">
