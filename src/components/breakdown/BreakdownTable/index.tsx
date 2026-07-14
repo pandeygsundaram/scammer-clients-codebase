@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import { getScenePreview, getLocations, assignLocations, createLocation, updateLocation, deleteLocation, getCast, createCast, assignCasts, tagAllMentions, omitBreakdown, createBreakdownScene, createSubscene, updateBreakdownScene, duplicateBreakdownScene, saveColumnPreferences, saveSceneNote, createBreakdownFromScreenplay } from '@/lib/breakdown/breakdown';
+import { getScenePreview, getLocations, assignLocations, createLocation, updateLocation, deleteLocation, createCast, connectElementsToBreakdowns, omitBreakdown, createBreakdownScene, createSubscene, updateBreakdownScene, duplicateBreakdownScene, saveColumnPreferences, saveSceneNote, createBreakdownFromScreenplay } from '@/lib/breakdown/breakdown';
 import type { CreatedLocation, CreatedCast } from '@/lib/breakdown/breakdown';
 import { getAllScreenplays } from '@/lib/screenplay/screenplay';
 import { resolveProjectColor } from '@/lib/constants/projectColors';
@@ -12,11 +12,11 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { VisuallyHidden } from '@radix-ui/react-visually-hidden';
-import { Search, X, Plus, MoreHorizontal, MoreVertical, Printer, Download, Settings, FileText, FilePlus, Pencil, Copy, Layers, Slash, Eye, RefreshCw, StickyNote } from 'lucide-react';
+import { Search, X, Plus, MoreHorizontal, MoreVertical, Printer, Download, Settings, FileText, FilePlus, Pencil, Copy, Layers, Slash, Eye, RefreshCw, StickyNote, Truck } from 'lucide-react';
 import AssignLocationModal from './AssignLocationModal';
 import WriteSceneModal from './WriteSceneModal';
 import EditSceneModal from './EditSceneModal';
-import AssignCastModal from './AssignCastModal';
+import AssignElementsModal, { type AssignableElement } from './AssignElementsModal';
 import OmitConfirmDialog from './OmitConfirmDialog';
 import ScenePreviewModal from './ScenePreviewModal';
 import CustomizeColumnsModal, { type ColumnKey } from './CustomizeColumnsModal';
@@ -31,9 +31,7 @@ const DEFAULT_COLUMNS: Record<ColumnKey, boolean> = {
   description: true,
   castId: true,
   shootLocation: true,
-  pageCount: false,
-  elements: false,
-  setName: true,
+  rentalId: false,
   notes: true,
   preview: true,
 };
@@ -45,9 +43,7 @@ const COLUMN_TO_API: Record<ColumnKey, string> = {
   description: 'description',
   castId: 'cast',
   shootLocation: 'shoot_location',
-  pageCount: 'pages',
-  elements: 'elements_count',
-  setName: 'set_name',
+  rentalId: 'rental_id',
   notes: 'notes',
   preview: 'preview',
 };
@@ -73,6 +69,8 @@ function columnsToApi(cols: Record<ColumnKey, boolean>): string[] {
     .map(k => COLUMN_TO_API[k]);
 }
 
+type RowLocationInfo = { id: string; name: string; set_name?: string | null; city?: string | null; state?: string | null };
+
 type BreakdownRow = {
   id: string;
   screenplay_id?: string;
@@ -80,7 +78,8 @@ type BreakdownRow = {
   scene_label?: string | null;
   description?: string | null;
   shoot_location_id?: string | null;
-  shoot_location?: { id: string; name: string; set_name?: string | null } | null;
+  shoot_location?: { id: string; name: string; set_name?: string | null; city?: string | null; state?: string | null } | null;
+  shoot_locations?: Array<{ id: string; name: string; set_name?: string | null; city?: string | null; state?: string | null }>;
   pages?: string | null;
   elements_count?: number | null;
   notes?: string | null;
@@ -95,7 +94,12 @@ type BreakdownRow = {
   assigned_casts?: { id: string; cast_id: { id: string; name: string | null; image: string | null; subdepartment?: string | null } | null; character_name?: string | null }[];
   character_names?: string[];
   elements?: { id: string; cast_id?: string | null; element_number?: number | null; name?: string | null; assigned_cast?: { id?: string; name?: string | null; image?: string | null } | null }[];
+  cast_elements?: ElementBadge[];
+  crew_elements?: ElementBadge[];
+  rental_elements?: ElementBadge[];
 };
+
+type ElementBadge = { id: string; cast_id?: string | null; element_number?: number | null; name?: string | null; assigned_cast?: { id?: string; name?: string | null; image?: string | null; subdepartment?: string | null } | null };
 
 type Props = {
   rows: BreakdownRow[];
@@ -123,7 +127,7 @@ export default function BreakdownTable({ rows, movieId, omittedFilter = 'all', s
   const [previewSceneNumber, setPreviewSceneNumber] = useState<number | null>(null);
   const [previewCache, setPreviewCache] = useState<Record<string, { heading?: string; nodes?: CustomElement[]; characters?: string[] }>>({});
   const prefetchedIds = useRef<Set<string>>(new Set());
-  const [tooltip, setTooltip] = useState<{ visible: boolean; text: string; x: number; y: number; image?: string | null }>({ visible: false, text: '', x: 0, y: 0 });
+  const [tooltip, setTooltip] = useState<{ visible: boolean; text: string; x: number; y: number; image?: string | null; subdepartment?: string | null }>({ visible: false, text: '', x: 0, y: 0 });
 
   // Location assignment state
   const [assignOpen, setAssignOpen] = useState(false);
@@ -145,21 +149,39 @@ export default function BreakdownTable({ rows, movieId, omittedFilter = 'all', s
   const [newLocationUrl, setNewLocationUrl] = useState('');
   const [showAddLocationInline, setShowAddLocationInline] = useState(false);
   const [replaceExisting, setReplaceExisting] = useState(false);
-  const [rowLocations, setRowLocations] = useState<Record<string, string>>({});
+  const [rowLocations, setRowLocations] = useState<Record<string, RowLocationInfo[]>>({});
+  const [locationTooltip, setLocationTooltip] = useState<{ visible: boolean; x: number; y: number; locations: RowLocationInfo[] }>({ visible: false, x: 0, y: 0, locations: [] });
   const [savingLocationId, setSavingLocationId] = useState<string | null>(null);
   const [deletingLocationId, setDeletingLocationId] = useState<string | null>(null);
 
   // Cast assignment state
   const [castOpen, setCastOpen] = useState(false);
   const [assigningCastRowId, setAssigningCastRowId] = useState<string | null>(null);
-  const [castList, setCastList] = useState<Array<{ id: string; name: string | null; role?: string | null; image?: string | null; source?: string | null }>>([]);
+  const [castList, setCastList] = useState<AssignableElement[]>([]);
+  const [castListLoading, setCastListLoading] = useState(false);
   const [selectedCastIds, setSelectedCastIds] = useState<Set<string>>(new Set());
-  const [characterNames, setCharacterNames] = useState<Record<string, string>>({});
   const [assigningCast, setAssigningCast] = useState(false);
   const [castSearch, setCastSearch] = useState('');
   const [newCastName, setNewCastName] = useState('');
   const [showAddCastInline, setShowAddCastInline] = useState(false);
-  const [tagAllMentionsChecked, setTagAllMentionsChecked] = useState(false);
+
+  // Crew assignment state
+  const [crewOpen, setCrewOpen] = useState(false);
+  const [assigningCrewRowId, setAssigningCrewRowId] = useState<string | null>(null);
+  const [crewList, setCrewList] = useState<AssignableElement[]>([]);
+  const [crewListLoading, setCrewListLoading] = useState(false);
+  const [selectedCrewIds, setSelectedCrewIds] = useState<Set<string>>(new Set());
+  const [crewSearch, setCrewSearch] = useState('');
+  const [assigningCrew, setAssigningCrew] = useState(false);
+
+  // Rental agency assignment state
+  const [rentalOpen, setRentalOpen] = useState(false);
+  const [assigningRentalRowId, setAssigningRentalRowId] = useState<string | null>(null);
+  const [rentalList, setRentalList] = useState<AssignableElement[]>([]);
+  const [rentalListLoading, setRentalListLoading] = useState(false);
+  const [selectedRentalIds, setSelectedRentalIds] = useState<Set<string>>(new Set());
+  const [rentalSearch, setRentalSearch] = useState('');
+  const [assigningRental, setAssigningRental] = useState(false);
 
   const [filterMenuOpen, setFilterMenuOpen] = useState(false);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
@@ -256,18 +278,16 @@ const [searchQuery, setSearchQuery] = useState('');
     return () => { mounted = false; };
   }, [rows]);
 
-  // Initialize rowLocations from shoot_location in row data
+  // Initialize rowLocations from shoot_locations in row data
   useEffect(() => {
-    const locMap: Record<string, string> = {};
+    const locMap: Record<string, RowLocationInfo[]> = {};
     for (const r of rows) {
-      if (r.shoot_location?.name) locMap[r.id] = r.shoot_location.name;
+      if (r.shoot_locations && r.shoot_locations.length > 0) {
+        locMap[r.id] = r.shoot_locations;
+      }
     }
     setRowLocations(locMap);
   }, [rows]);
-
-  useEffect(() => {
-    getCast().then(list => setCastList(list)).catch(() => {});
-  }, []);
 
   const toggle = (id: string) => setSelected(s => ({ ...s, [id]: !s[id] }));
 
@@ -338,7 +358,13 @@ const [searchQuery, setSearchQuery] = useState('');
       if (selectedLocations.includes(locationId)) {
         setRowLocations(prev => {
           const next = { ...prev };
-          for (const rowId of assigningRowIds) next[rowId] = updated.name;
+          for (const rowId of assigningRowIds) {
+            next[rowId] = (next[rowId] ?? []).map(l =>
+              l.id === locationId
+                ? { ...l, name: updated.name, city: updated.city ?? opts.city ?? null, state: updated.state ?? opts.state ?? null }
+                : l
+            );
+          }
           return next;
         });
       }
@@ -369,10 +395,13 @@ const [searchQuery, setSearchQuery] = useState('');
     try {
       setAssigning(true);
       await assignLocations(assigningRowIds, selectedLocations);
-      const selectedLocName = selectedLocations.map(id => locations.find(l => l.id === id)?.name || '').filter(Boolean).join(', ');
+      const selectedLocs: RowLocationInfo[] = selectedLocations
+        .map(id => locations.find(l => l.id === id))
+        .filter((l): l is NonNullable<typeof l> => !!l)
+        .map(l => ({ id: l.id, name: l.name, city: l.city, state: l.state }));
       setRowLocations(prev => {
         const updated = { ...prev };
-        for (const id of assigningRowIds) updated[id] = selectedLocName;
+        for (const id of assigningRowIds) updated[id] = selectedLocs;
         return updated;
       });
       setAssignOpen(false);
@@ -398,44 +427,22 @@ const [searchQuery, setSearchQuery] = useState('');
   };
 
   const handleApplyCast = async () => {
-    if (!assigningCastRowId) return;
-    const assignments = Array.from(selectedCastIds).map(castId => ({
-      castId,
-      characterName: characterNames[castId] ?? '',
-      source: (castList.find(c => c.id === castId) as any)?.source ?? 'registered',
-    }));
+    if (!assigningCastRowId || selectedCastIds.size === 0) return;
     try {
       setAssigningCast(true);
-      await assignCasts(assigningCastRowId, assignments);
+      await connectElementsToBreakdowns(Array.from(selectedCastIds), [assigningCastRowId]);
+      setCastOpen(false);
+      setSelected({});
+      setAssigningCastRowId(null);
+      setToast({ visible: true, message: 'Cast assigned successfully', type: 'success' });
+      router.refresh();
     } catch (err) {
       console.error('Assign cast failed', err);
+      setToast({ visible: true, message: 'Failed to assign cast. Please try again.', type: 'error' });
+    } finally {
       setAssigningCast(false);
-      setAssigningCastRowId(null);
-      return;
+      setTimeout(() => setToast({ visible: false, message: '', type: 'success' }), 3000);
     }
-
-    // Assignment succeeded — close modal and notify regardless of tagging outcome
-    setCastOpen(false);
-    setAssigningCast(false);
-    setSelected({});
-    setAssigningCastRowId(null);
-    router.refresh();
-
-    if (tagAllMentionsChecked && screenplayId) {
-      try {
-        await Promise.all(
-          assignments
-            .filter(a => a.characterName)
-            .map(a => tagAllMentions(screenplayId, a.characterName, a.castId))
-        );
-        setToast({ visible: true, message: 'Cast assigned successfully', type: 'success' });
-      } catch {
-        setToast({ visible: true, message: 'Cast assigned, but tagging failed — retry from the tagger view.', type: 'error' });
-      }
-    } else {
-      setToast({ visible: true, message: 'Cast assigned successfully', type: 'success' });
-    }
-    setTimeout(() => setToast({ visible: false, message: '', type: 'success' }), 3000);
   };
 
   const handleOmitConfirm = async () => {
@@ -470,22 +477,22 @@ const [searchQuery, setSearchQuery] = useState('');
       ...(visibleColumns.description ? ['Description'] : []),
       ...(visibleColumns.castId ? ['Cast ID'] : []),
       ...(visibleColumns.shootLocation ? ['Location'] : []),
-      ...(visibleColumns.pageCount ? ['Pages'] : []),
-      ...(visibleColumns.elements ? ['Elements'] : []),
-      ...(visibleColumns.setName ? ['Set Name'] : []),
+      'Crew ID',
+      ...(visibleColumns.rentalId ? ['Rental ID'] : []),
       ...(visibleColumns.notes ? ['Notes'] : []),
     ].map(h => `<th style="border:1px solid #ddd;padding:8px;background:#f3f4f6;text-align:left">${h}</th>`).join('');
+    const badgeLabel = (list?: ElementBadge[]) =>
+      (list ?? []).map(el => el.element_number ?? el.assigned_cast?.name ?? el.cast_id ?? el.name).filter(Boolean).join(', ') || '—';
     const trs = filteredRows.map(r => {
       const tds = [
         `${r.scene_number}${r.scene_suffix ?? ''}`,
         ...(visibleColumns.intExt ? [r.scene_heading || '—'] : []),
         ...(visibleColumns.dayNight ? [r.time_of_day || '—'] : []),
         ...(visibleColumns.description ? [r.description || '—'] : []),
-        ...(visibleColumns.castId ? [(previewCache[r.id]?.characters ?? []).map((_, i) => `${i + 1}`).join(', ') || '—'] : []),
-        ...(visibleColumns.shootLocation ? [rowLocations[r.id] || '—'] : []),
-        ...(visibleColumns.pageCount ? [r.pages || '—'] : []),
-        ...(visibleColumns.elements ? [r.elements_count ?? 0] : []),
-        ...(visibleColumns.setName ? [r.shoot_location?.set_name || '—'] : []),
+        ...(visibleColumns.castId ? [badgeLabel(r.cast_elements)] : []),
+        ...(visibleColumns.shootLocation ? [(rowLocations[r.id] ?? []).map(l => l.name).join(', ') || '—'] : []),
+        badgeLabel(r.crew_elements),
+        ...(visibleColumns.rentalId ? [badgeLabel(r.rental_elements)] : []),
         ...(visibleColumns.notes ? [r.notes || '—'] : []),
       ].map(v => `<td style="border:1px solid #ddd;padding:8px">${escHtml(v)}</td>`).join('');
       return `<tr>${tds}</tr>`;
@@ -504,12 +511,13 @@ const [searchQuery, setSearchQuery] = useState('');
       ...(visibleColumns.description ? ['Description'] : []),
       ...(visibleColumns.castId ? ['Cast ID'] : []),
       ...(visibleColumns.shootLocation ? ['Location'] : []),
-      ...(visibleColumns.pageCount ? ['Pages'] : []),
-      ...(visibleColumns.elements ? ['Elements'] : []),
-      ...(visibleColumns.setName ? ['Set Name'] : []),
+      'Crew ID',
+      ...(visibleColumns.rentalId ? ['Rental ID'] : []),
       ...(visibleColumns.notes ? ['Notes'] : []),
     ];
     const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const badgeLabel = (list?: ElementBadge[]) =>
+      (list ?? []).map(el => el.element_number ?? el.assigned_cast?.name ?? el.cast_id ?? el.name).filter(Boolean).join(', ');
     const csvRows = [
       headers.map(esc).join(','),
       ...filteredRows.map(r => [
@@ -517,11 +525,10 @@ const [searchQuery, setSearchQuery] = useState('');
         ...(visibleColumns.intExt ? [r.scene_heading || ''] : []),
         ...(visibleColumns.dayNight ? [r.time_of_day || ''] : []),
         ...(visibleColumns.description ? [r.description || ''] : []),
-        ...(visibleColumns.castId ? [(previewCache[r.id]?.characters ?? []).map((_, i) => `${i + 1}`).join(', ')] : []),
-        ...(visibleColumns.shootLocation ? [rowLocations[r.id] || ''] : []),
-        ...(visibleColumns.pageCount ? [r.pages || ''] : []),
-        ...(visibleColumns.elements ? [r.elements_count ?? 0] : []),
-        ...(visibleColumns.setName ? [r.shoot_location?.set_name || ''] : []),
+        ...(visibleColumns.castId ? [badgeLabel(r.cast_elements)] : []),
+        ...(visibleColumns.shootLocation ? [(rowLocations[r.id] ?? []).map(l => l.name).join(', ')] : []),
+        badgeLabel(r.crew_elements),
+        ...(visibleColumns.rentalId ? [badgeLabel(r.rental_elements)] : []),
         ...(visibleColumns.notes ? [r.notes || ''] : []),
       ].map(esc).join(',')),
     ];
@@ -651,7 +658,7 @@ const [searchQuery, setSearchQuery] = useState('');
           String(r.scene_number),
           r.scene_label || '—',
           castIds || '—',
-          rowLocations[r.id] || '—',
+          (rowLocations[r.id] ?? []).map(l => l.name).join(', ') || '—',
           r.pages || '—',
           String(r.elements_count ?? 0),
           r.pages || '—',
@@ -691,6 +698,130 @@ const [searchQuery, setSearchQuery] = useState('');
     document.addEventListener('mousedown', handler);
     return () => document.removeEventListener('mousedown', handler);
   }, []);
+
+  const renderElementBadges = (list?: ElementBadge[]) => {
+    const assigned = (list ?? []).filter(el => el.cast_id ?? el.element_number);
+    return (
+    <div className="inline-flex flex-wrap gap-1 justify-start">
+      {assigned.length ? (
+        assigned.map((el) => {
+          const hasAssignedCast = !!el.assigned_cast;
+          const actorName = el.assigned_cast?.name ?? null;
+          const image = el.assigned_cast?.image ?? null;
+          const subdepartment = el.assigned_cast?.subdepartment ?? null;
+          const showTooltip = (e: React.SyntheticEvent) => {
+            if (!hasAssignedCast) return;
+            const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+            setTooltip({ visible: true, text: actorName ?? el.cast_id ?? el.name ?? '', image, subdepartment, x: rect.left + rect.width / 2, y: rect.top - 8 });
+          };
+          const hideTooltip = () => setTooltip({ visible: false, text: '', x: 0, y: 0 });
+          return (
+            <div
+              key={el.id}
+              className="bg-blue-50 text-blue-600 rounded px-2 py-0.5 text-xs cursor-pointer font-medium"
+              onMouseEnter={showTooltip}
+              onMouseLeave={hideTooltip}
+              onFocus={showTooltip}
+              onBlur={hideTooltip}
+              tabIndex={0}
+              role="button"
+            >{el.cast_id ?? el.element_number}</div>
+          );
+        })
+      ) : (
+        <span className="text-gray-400">—</span>
+      )}
+    </div>
+    );
+  };
+
+  const loadCastList = async (search: string) => {
+    setCastListLoading(true);
+    try {
+      const { getScreenplayElements } = await import('@/lib/breakdown/breakdown');
+      const elements = await getScreenplayElements(screenplayId, 'cast', search || undefined);
+      const list = elements
+        .filter(el => el.element_unique)
+        .map(el => ({
+          id: el.id,
+          name: el.name,
+          image: el.user?.image ?? null,
+          role: el.user?.subdepartment,
+          castId: el.element_unique,
+        }));
+      setCastList(list);
+    } catch (err) {
+      console.error('Failed to load cast', err);
+    } finally {
+      setCastListLoading(false);
+    }
+  };
+
+  const loadCrewList = async (search: string) => {
+    setCrewListLoading(true);
+    try {
+      const { getScreenplayElements } = await import('@/lib/breakdown/breakdown');
+      const elements = await getScreenplayElements(screenplayId, 'crew', search || undefined);
+      const list = elements
+        .filter(el => el.element_unique)
+        .map(el => ({
+          id: el.id,
+          name: el.name,
+          image: el.user?.image ?? null,
+          role: el.user?.subdepartment,
+          castId: el.element_unique,
+        }));
+      setCrewList(list);
+    } catch (err) {
+      console.error('Failed to load crew', err);
+    } finally {
+      setCrewListLoading(false);
+    }
+  };
+
+  const loadRentalList = async (search: string) => {
+    setRentalListLoading(true);
+    try {
+      const { getScreenplayElements } = await import('@/lib/breakdown/breakdown');
+      const elements = await getScreenplayElements(screenplayId, 'rental', search || undefined);
+      const list = elements
+        .filter(el => el.element_unique)
+        .map(el => ({
+          id: el.id,
+          name: el.name,
+          image: el.user?.image ?? null,
+          role: el.user?.subdepartment,
+          castId: el.element_unique,
+        }));
+      setRentalList(list);
+    } catch (err) {
+      console.error('Failed to load rental agencies', err);
+    } finally {
+      setRentalListLoading(false);
+    }
+  };
+
+  // Debounced re-fetch when searching within the Assign Cast / Crew / Rental Agency modals
+  useEffect(() => {
+    if (!castOpen) return;
+    const timeout = setTimeout(() => { loadCastList(castSearch); }, 300);
+    return () => clearTimeout(timeout);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [castSearch, castOpen]);
+
+  useEffect(() => {
+    if (!crewOpen) return;
+    const timeout = setTimeout(() => { loadCrewList(crewSearch); }, 300);
+    return () => clearTimeout(timeout);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [crewSearch, crewOpen]);
+
+  useEffect(() => {
+    if (!rentalOpen) return;
+    const timeout = setTimeout(() => { loadRentalList(rentalSearch); }, 300);
+    return () => clearTimeout(timeout);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rentalSearch, rentalOpen]);
 
   const filteredRows = searchQuery
     ? rows.filter(r =>
@@ -858,28 +989,49 @@ const [searchQuery, setSearchQuery] = useState('');
                 const rowId = selectedIds[0];
                 setAssigningCastRowId(rowId);
                 const existingRow = rows.find(r => r.id === rowId);
-                const existingCasts = existingRow?.assigned_casts ?? [];
-                setSelectedCastIds(new Set(existingCasts.map(ac => ac.cast_id?.id).filter(Boolean) as string[]));
-                setCharacterNames(Object.fromEntries(
-                  existingCasts
-                    .filter(ac => ac.cast_id?.id && ac.character_name)
-                    .map(ac => [ac.cast_id!.id, ac.character_name!])
-                ));
+                setSelectedCastIds(new Set((existingRow?.cast_elements ?? []).map(el => el.id)));
                 setCastSearch('');
                 setShowAddCastInline(false);
                 setNewCastName('');
-                setTagAllMentionsChecked(false);
-                try {
-                  const list = await getCast();
-                  setCastList(list);
-                } catch (err) {
-                  console.error('Failed to load cast', err);
-                }
                 setCastOpen(true);
               }}
             >
               <img src="/script/c.svg" alt="cast" width={16} height={16} />
               Assign Cast
+            </button>
+            <button
+              disabled={selectedCount > 1}
+              title={selectedCount > 1 ? 'Assign Crew supports one scene at a time' : undefined}
+              className="flex items-center gap-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold text-sm px-4 py-2 rounded-full transition-colors disabled:opacity-50"
+              onClick={async () => {
+                const selectedIds = Object.keys(selected).filter(k => selected[k]);
+                const rowId = selectedIds[0];
+                setAssigningCrewRowId(rowId);
+                const existingRow = rows.find(r => r.id === rowId);
+                setSelectedCrewIds(new Set((existingRow?.crew_elements ?? []).map(el => el.id)));
+                setCrewSearch('');
+                setCrewOpen(true);
+              }}
+            >
+              <IoPeople className="w-4 h-4" />
+              Assign Crew
+            </button>
+            <button
+              disabled={selectedCount > 1}
+              title={selectedCount > 1 ? 'Assign Rental Agency supports one scene at a time' : undefined}
+              className="flex items-center gap-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold text-sm px-4 py-2 rounded-full transition-colors disabled:opacity-50"
+              onClick={async () => {
+                const selectedIds = Object.keys(selected).filter(k => selected[k]);
+                const rowId = selectedIds[0];
+                setAssigningRentalRowId(rowId);
+                const existingRow = rows.find(r => r.id === rowId);
+                setSelectedRentalIds(new Set((existingRow?.rental_elements ?? []).map(el => el.id)));
+                setRentalSearch('');
+                setRentalOpen(true);
+              }}
+            >
+              <Truck className="w-4 h-4" />
+              Assign Rental Agency
             </button>
             <button
               className="flex items-center gap-1.5 bg-gray-100 hover:bg-red-50 text-red-500 font-semibold text-sm px-4 py-2 rounded-full transition-colors"
@@ -907,9 +1059,8 @@ const [searchQuery, setSearchQuery] = useState('');
               {visibleColumns.description && <th className="p-3">Description</th>}
               {visibleColumns.castId && <th className="p-3">Cast ID</th>}
               {visibleColumns.shootLocation && <th className="p-3">Location</th>}
-              {visibleColumns.pageCount && <th className="p-3">Pages</th>}
-              {visibleColumns.elements && <th className="p-3">Elements</th>}
-              {visibleColumns.setName && <th className="p-3">Set Name</th>}
+              <th className="p-3">Crew ID</th>
+              {visibleColumns.rentalId && <th className="p-3">Rental ID</th>}
               {visibleColumns.notes && <th className="p-3">Notes</th>}
               {visibleColumns.preview && <th className="p-3">Preview</th>}
             </tr>
@@ -939,49 +1090,65 @@ const [searchQuery, setSearchQuery] = useState('');
                   </td>
                 )}
                 {visibleColumns.castId && (
-                  <td className="p-3 text-center">
-                    <div className="inline-flex flex-wrap gap-1 justify-center">
-                      {r.elements?.filter(el => el.cast_id).length ? (
-                        r.elements!.filter(el => el.cast_id).map((el) => {
-                          const actorName = el.assigned_cast?.name ?? null;
-                          const image = el.assigned_cast?.image ?? null;
-                          return (
-                          <div
-                            key={el.id}
-                            className="bg-blue-50 text-blue-600 rounded px-2 py-0.5 text-xs cursor-pointer font-medium"
-                            onMouseEnter={(e) => {
-                              const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
-                              setTooltip({ visible: true, text: actorName ?? el.cast_id ?? '', image, x: rect.left + rect.width / 2, y: rect.top - 8 });
-                            }}
-                            onMouseLeave={() => setTooltip({ visible: false, text: '', x: 0, y: 0 })}
-                            onFocus={(e) => {
-                              const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
-                              setTooltip({ visible: true, text: actorName ?? el.cast_id ?? '', image, x: rect.left + rect.width / 2, y: rect.top - 8 });
-                            }}
-                            onBlur={() => setTooltip({ visible: false, text: '', x: 0, y: 0 })}
-                            tabIndex={0}
-                            role="button"
-                          >{el.element_number ?? actorName ?? el.cast_id}</div>
-                          );
-                        })
-                      ) : (
-                        <span className="text-gray-400">—</span>
-                      )}
-                    </div>
+                  <td className="p-3">
+                    {renderElementBadges(r.cast_elements)}
                   </td>
                 )}
                 {visibleColumns.shootLocation && (
                   <td className="p-3 text-gray-700">
-                    <div className="flex items-center gap-1.5">
-                      {rowLocations[r.id] && <IoLocation className="w-3.5 h-3.5 text-gray-700 shrink-0" />}
-                      <span>{rowLocations[r.id] || '—'}</span>
-                    </div>
+                    {(() => {
+                      const locs = rowLocations[r.id] ?? [];
+                      if (locs.length === 0) return <span>—</span>;
+                      if (locs.length === 1) {
+                        const loc = locs[0];
+                        return (
+                          <div className="flex items-start gap-2">
+                            <div className="w-7 h-7 rounded-lg bg-gray-100 flex items-center justify-center shrink-0 mt-0.5">
+                              <IoLocation className="w-3.5 h-3.5 text-gray-500" />
+                            </div>
+                            <div className="min-w-0">
+                              {loc.set_name && (
+                                <div className="flex items-center gap-1.5">
+                                  <span className="text-sm font-bold text-gray-900 truncate">{loc.set_name}</span>
+                                  <span className="text-[9px] font-bold text-gray-500 bg-gray-100 rounded px-1.5 py-0.5 uppercase tracking-wide shrink-0">Set Name</span>
+                                </div>
+                              )}
+                              <p className="text-sm text-gray-700 truncate">{loc.name}</p>
+                              {(loc.city || loc.state) && (
+                                <p className="text-xs text-gray-400 truncate">
+                                  {[loc.city, loc.state].filter(Boolean).join(', ')}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      }
+                      return (
+                        <div
+                          className="flex items-center gap-1.5 cursor-pointer w-fit"
+                          onMouseEnter={(e) => {
+                            const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+                            setLocationTooltip({ visible: true, locations: locs, x: rect.left, y: rect.bottom + 6 });
+                          }}
+                          onMouseLeave={() => setLocationTooltip({ visible: false, x: 0, y: 0, locations: [] })}
+                        >
+                          <IoLocation className="w-3.5 h-3.5 text-gray-500 shrink-0" />
+                          <span className="text-sm text-gray-700">Multiple Location</span>
+                          <span className="text-[10px] font-semibold text-gray-500 bg-gray-100 rounded-full px-2 py-0.5 shrink-0">
+                            +{locs.length - 1} more
+                          </span>
+                        </div>
+                      );
+                    })()}
                   </td>
                 )}
-                {visibleColumns.pageCount && <td className="p-3">{r.pages || '—'}</td>}
-                {visibleColumns.elements && <td className="p-3">{r.elements_count ?? 0}</td>}
-                {visibleColumns.setName && (
-                  <td className="p-3 text-gray-700">{r.shoot_location?.set_name || '—'}</td>
+                <td className="p-3">
+                  {renderElementBadges(r.crew_elements)}
+                </td>
+                {visibleColumns.rentalId && (
+                  <td className="p-3">
+                    {renderElementBadges(r.rental_elements)}
+                  </td>
                 )}
                 {visibleColumns.notes && (
                   <td className="p-3">
@@ -1133,25 +1300,106 @@ const [searchQuery, setSearchQuery] = useState('');
         onApply={handleApplyLocation}
       />
 
-      <AssignCastModal
+      <AssignElementsModal
         open={castOpen}
         onClose={() => setCastOpen(false)}
-        castList={castList}
-        selectedCastIds={selectedCastIds}
-        onToggleCast={(id) => setSelectedCastIds(prev => {
+        title="Assign Cast"
+        icon={<img src="/script/c.svg" alt="cast" width={18} height={18} />}
+        idLabel="Cast ID"
+        listLabel="Cast Members from Element Database"
+        searchPlaceholder="Select cast..."
+        emptyLabel="No cast members found"
+        saveLabel="Save Cast"
+        list={castList}
+        loading={castListLoading}
+        selectedIds={selectedCastIds}
+        onToggle={(id) => setSelectedCastIds(prev => {
           const next = new Set(prev);
           next.has(id) ? next.delete(id) : next.add(id);
           return next;
         })}
-        characterNames={characterNames}
-        onCharacterNameChange={(id, name) => setCharacterNames(prev => ({ ...prev, [id]: name }))}
-        sceneCharacterNames={previewCache[assigningCastRowId ?? '']?.characters ?? []}
-        castSearch={castSearch}
+        search={castSearch}
         onSearchChange={setCastSearch}
-        tagAllMentionsChecked={tagAllMentionsChecked}
-        onTagAllMentionsChange={setTagAllMentionsChecked}
         assigning={assigningCast}
         onApply={handleApplyCast}
+      />
+
+      <AssignElementsModal
+        open={crewOpen}
+        onClose={() => setCrewOpen(false)}
+        title="Assign Crew"
+        icon={<IoPeople className="w-4.5 h-4.5 text-blue-500" />}
+        idLabel="Crew ID"
+        listLabel="Crew Members from Element Database"
+        searchPlaceholder="Select crew..."
+        emptyLabel="No crew members found"
+        saveLabel="Save Crew"
+        list={crewList}
+        loading={crewListLoading}
+        selectedIds={selectedCrewIds}
+        onToggle={(id) => setSelectedCrewIds(prev => {
+          const next = new Set(prev);
+          next.has(id) ? next.delete(id) : next.add(id);
+          return next;
+        })}
+        search={crewSearch}
+        onSearchChange={setCrewSearch}
+        assigning={assigningCrew}
+        onApply={async () => {
+          if (!assigningCrewRowId || selectedCrewIds.size === 0) return;
+          try {
+            setAssigningCrew(true);
+            await connectElementsToBreakdowns(Array.from(selectedCrewIds), [assigningCrewRowId]);
+            setCrewOpen(false);
+            setToast({ visible: true, message: 'Crew assigned successfully', type: 'success' });
+            router.refresh();
+          } catch (err) {
+            console.error('Failed to assign crew', err);
+            setToast({ visible: true, message: 'Failed to assign crew. Please try again.', type: 'error' });
+          } finally {
+            setAssigningCrew(false);
+            setTimeout(() => setToast({ visible: false, message: '', type: 'success' }), 3000);
+          }
+        }}
+      />
+
+      <AssignElementsModal
+        open={rentalOpen}
+        onClose={() => setRentalOpen(false)}
+        title="Assign Rental Agency"
+        icon={<Truck className="w-4.5 h-4.5 text-blue-500" />}
+        idLabel="Rental ID"
+        listLabel="Rental Agencies from Element Database"
+        searchPlaceholder="Select rental agency..."
+        emptyLabel="No rental agencies found"
+        saveLabel="Save Rental Agency"
+        list={rentalList}
+        loading={rentalListLoading}
+        selectedIds={selectedRentalIds}
+        onToggle={(id) => setSelectedRentalIds(prev => {
+          const next = new Set(prev);
+          next.has(id) ? next.delete(id) : next.add(id);
+          return next;
+        })}
+        search={rentalSearch}
+        onSearchChange={setRentalSearch}
+        assigning={assigningRental}
+        onApply={async () => {
+          if (!assigningRentalRowId || selectedRentalIds.size === 0) return;
+          try {
+            setAssigningRental(true);
+            await connectElementsToBreakdowns(Array.from(selectedRentalIds), [assigningRentalRowId]);
+            setRentalOpen(false);
+            setToast({ visible: true, message: 'Rental agency assigned successfully', type: 'success' });
+            router.refresh();
+          } catch (err) {
+            console.error('Failed to assign rental agency', err);
+            setToast({ visible: true, message: 'Failed to assign rental agency. Please try again.', type: 'error' });
+          } finally {
+            setAssigningRental(false);
+            setTimeout(() => setToast({ visible: false, message: '', type: 'success' }), 3000);
+          }
+        }}
       />
 
       <ScenePreviewModal
@@ -1190,15 +1438,53 @@ const [searchQuery, setSearchQuery] = useState('');
 
       {tooltip.visible && (
         <div style={{ position: 'fixed', left: tooltip.x, top: tooltip.y, zIndex: 60, transform: 'translate(-50%, -100%)' }}>
-          <div className="bg-white rounded-xl shadow-lg border border-gray-100 p-2 pointer-events-none flex items-center gap-2 min-w-[120px]">
+          <div className="bg-white rounded-full shadow-lg border border-gray-100 pl-1.5 pr-4 py-1.5 pointer-events-none flex items-center gap-2.5 whitespace-nowrap">
             {tooltip.image ? (
-              <img src={tooltip.image} alt="" className="w-8 h-8 rounded-full object-cover shrink-0" />
+              <img src={tooltip.image} alt="" className="w-9 h-9 rounded-full object-cover shrink-0" />
             ) : (
-              <div className="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center text-xs font-bold text-gray-600 shrink-0">
+              <div className="w-9 h-9 rounded-full bg-gray-200 flex items-center justify-center text-xs font-bold text-gray-600 shrink-0">
                 {(tooltip.text ?? '?').slice(0, 2).toUpperCase()}
               </div>
             )}
-            <span className="text-xs font-medium text-gray-800 truncate max-w-[100px]">{tooltip.text}</span>
+            <div className="flex flex-col leading-tight">
+              <span className="text-sm font-bold text-gray-900">{tooltip.text}</span>
+              {tooltip.subdepartment && (
+                <span className="text-xs text-gray-400">{tooltip.subdepartment}</span>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {locationTooltip.visible && (
+        <div style={{ position: 'fixed', left: locationTooltip.x, top: locationTooltip.y, zIndex: 60 }}>
+          <div className="bg-white rounded-2xl shadow-xl border border-gray-100 w-[280px] py-2 pointer-events-none">
+            <p className="px-4 py-2 text-sm font-bold text-gray-900 border-b border-gray-100">
+              All Locations ({locationTooltip.locations.length})
+            </p>
+            <div className="max-h-64 overflow-y-auto">
+              {locationTooltip.locations.map(loc => (
+                <div key={loc.id} className="flex items-start gap-2.5 px-4 py-2.5">
+                  <div className="w-7 h-7 rounded-lg bg-gray-100 flex items-center justify-center shrink-0 mt-0.5">
+                    <IoLocation className="w-3.5 h-3.5 text-gray-500" />
+                  </div>
+                  <div className="min-w-0">
+                    {loc.set_name && (
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-sm font-bold text-gray-900 truncate">{loc.set_name}</span>
+                        <span className="text-[9px] font-bold text-gray-500 bg-gray-100 rounded px-1.5 py-0.5 uppercase tracking-wide shrink-0">Set Name</span>
+                      </div>
+                    )}
+                    <p className="text-sm text-gray-700 truncate">{loc.name}</p>
+                    {(loc.city || loc.state) && (
+                      <p className="text-xs text-gray-400 truncate">
+                        {[loc.city, loc.state].filter(Boolean).join(', ')}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       )}
@@ -1347,23 +1633,36 @@ const [searchQuery, setSearchQuery] = useState('');
           timeOfDay={editDetailsRow.time_of_day ?? null}
           sceneDescription={editDetailsRow.scene_description ?? null}
           notes={editDetailsRow.notes ?? null}
-          shootLocationId={editDetailsRow.shoot_location_id ?? null}
-          initialCastIds={editDetailsRow.cast_ids ?? []}
+          shootLocationIds={(editDetailsRow.shoot_locations ?? []).map(l => l.id)}
+          initialCastIds={(editDetailsRow.cast_elements ?? []).map(el => el.id)}
+          initialCrewIds={(editDetailsRow.crew_elements ?? []).map(el => el.id)}
+          initialRentalIds={(editDetailsRow.rental_elements ?? []).map(el => el.id)}
           onClose={() => setEditDetailsRow(null)}
           onSave={async (data) => {
             try {
-              await Promise.all([
+              const sameIds = (a: string[], b: string[]) => a.length === b.length && new Set(a).size === new Set([...a, ...b]).size;
+              const initialLocationIds = (editDetailsRow.shoot_locations ?? []).map(l => l.id);
+              const initialCastIds = (editDetailsRow.cast_elements ?? []).map(el => el.id);
+              const initialCrewIds = (editDetailsRow.crew_elements ?? []).map(el => el.id);
+              const initialRentalIds = (editDetailsRow.rental_elements ?? []).map(el => el.id);
+
+              const tasks: Promise<unknown>[] = [
                 updateBreakdownScene(editDetailsRow.id, {
                   scene_number: data.scene_number,
-                  casts: data.casts,
-                  shoot_location: data.shoot_location,
                   time_of_day: data.time_of_day,
                   scene_heading: data.scene_heading,
                   scene_description: data.scene_description,
                   add_to_screenplay: 'false',
                 }),
                 saveSceneNote(editDetailsRow.id, data.notes),
-              ]);
+              ];
+              // Always push when the selection changed (including changing to empty), so removals persist —
+              // only skip when nothing changed, to avoid redundant no-op calls.
+              if (!sameIds(data.shoot_locations, initialLocationIds)) tasks.push(assignLocations([editDetailsRow.id], data.shoot_locations));
+              if (!sameIds(data.casts, initialCastIds)) tasks.push(connectElementsToBreakdowns(data.casts, [editDetailsRow.id]));
+              if (!sameIds(data.crews, initialCrewIds)) tasks.push(connectElementsToBreakdowns(data.crews, [editDetailsRow.id]));
+              if (!sameIds(data.rentals, initialRentalIds)) tasks.push(connectElementsToBreakdowns(data.rentals, [editDetailsRow.id]));
+              await Promise.all(tasks);
               setEditDetailsRow(null);
               router.refresh();
             } catch {

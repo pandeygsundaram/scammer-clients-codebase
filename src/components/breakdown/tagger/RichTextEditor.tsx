@@ -2,7 +2,7 @@
 
 import React, { useCallback, useMemo, useState } from 'react';
 import { createEditor, Descendant, Editor, Element as SlateElement, Transforms, Text } from 'slate';
-import { Slate, Editable, withReact, RenderLeafProps, RenderElementProps, useSlate, useSlateStatic } from 'slate-react';
+import { Slate, Editable, withReact, RenderLeafProps, RenderElementProps, RenderPlaceholderProps, useSlate, useSlateStatic } from 'slate-react';
 import { withHistory } from 'slate-history';
 import { Bold, Italic, Underline, Strikethrough, List, ListOrdered, AlignLeft, AlignCenter, AlignRight, Link, Image, ChevronDown } from 'lucide-react';
 import { TEXT_COLORS, COLOR_NAMES } from '@/lib/textEditorColors';
@@ -395,6 +395,22 @@ export function RichTextEditor({ value, onChange, onBlur, placeholder, className
 
   const renderLeaf = useCallback((props: RenderLeafProps) => <Leaf {...props} />, []);
   const renderElement = useCallback((props: RenderElementProps) => <Element {...props} />, []);
+  const renderPlaceholder = useCallback(({ attributes, children }: RenderPlaceholderProps) => (
+    <span
+      {...attributes}
+      style={{
+        ...attributes.style,
+        position: 'static',
+        top: undefined,
+        display: 'inline',
+        width: 'auto',
+        maxWidth: 'none',
+        whiteSpace: 'nowrap',
+      }}
+    >
+      {children}
+    </span>
+  ), []);
 
   const handleChange = useCallback((nodes: Descendant[]) => {
     const isAstChange = editor.operations.some(op => op.type !== 'set_selection');
@@ -413,11 +429,12 @@ export function RichTextEditor({ value, onChange, onBlur, placeholder, className
         <Toolbar className={toolbarClassName} />
         <Editable
           renderLeaf={renderLeaf}
+          renderPlaceholder={renderPlaceholder}
           renderElement={renderElement}
           placeholder={placeholder}
           onBlur={onBlur}
           style={{ minHeight }}
-          className={editorClassName ?? 'px-4 py-3 outline-none'}
+          className={`relative ${editorClassName ?? 'px-4 py-2 outline-none'}`}
           onKeyDown={(e) => {
             if (e.ctrlKey || e.metaKey) {
               if (e.key === 'b') { e.preventDefault(); toggleMark(editor, 'bold'); }
