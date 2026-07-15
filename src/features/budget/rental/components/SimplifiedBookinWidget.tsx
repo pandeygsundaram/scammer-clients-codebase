@@ -351,16 +351,17 @@ export const SimplifiedBookingBudget = ({
 
           {/* Dynamic Add-ons from API */}
           {assetsDetails?.add_on && assetsDetails.add_on.length > 0 && (
-            <div className="space-y-4 mb-4">
+            <div className="space-y-3 mb-4">
               <div className="flex justify-between items-center px-1">
-                <Label className="text-xs font-bold text-zinc-500 uppercase tracking-wider">
+                <Label className="text-[11px] font-black uppercase tracking-widest text-zinc-900">
                   Additional Services
                 </Label>
               </div>
-              <div className="space-y-2">
+              <div className="grid grid-cols-1 gap-2.5">
                 {assetsDetails.add_on.map((addon: any) => {
                   const isSelected = Array.isArray(addOnlineConform) && addOnlineConform.includes(addon.id);
                   const price = parseFloat(addon.price || "0");
+                  const hasDescription = Boolean(addon.description?.trim());
                   
                   const handleToggle = () => {
                     if (Array.isArray(addOnlineConform)) {
@@ -378,41 +379,60 @@ export const SimplifiedBookingBudget = ({
                     <TooltipProvider key={addon.id}>
                       <Tooltip>
                         <TooltipTrigger asChild>
-                          <div
+                          <button
+                            type="button"
                             onClick={handleToggle}
                             className={cn(
-                              "flex items-center justify-between p-3 rounded-xl border transition-all cursor-pointer group min-w-0",
+                              "group flex w-full cursor-pointer select-none items-center justify-between rounded-xl border-[1.5px] p-3.5 text-left transition-all duration-200",
                               isSelected
-                                ? "bg-zinc-50 border-zinc-200"
-                                : "bg-white border-transparent hover:bg-zinc-50",
+                                ? "border-zinc-600 bg-white shadow-sm"
+                                : "border-zinc-100 bg-zinc-50 hover:border-zinc-200",
                             )}
                           >
-                            <div className="flex items-center gap-3 min-w-0 flex-1">
+                            <div
+                              className={cn(
+                                "flex min-w-0 flex-1 gap-3.5",
+                                hasDescription ? "items-start" : "items-center",
+                              )}
+                            >
                               <div
                                 className={cn(
-                                  "h-5 w-5 shrink-0 rounded border flex items-center justify-center transition-colors",
+                                  "box-border flex size-[18px] shrink-0 items-center justify-center rounded-[7px] border p-0 transition-all",
+                                  hasDescription && "mt-0.5",
                                   isSelected
-                                    ? "bg-zinc-900 border-zinc-900 text-white"
-                                    : "border-zinc-200 bg-white group-hover:border-zinc-300",
+                                    ? "border-zinc-900 bg-zinc-900 text-white"
+                                    : "border-zinc-300 bg-white group-hover:border-zinc-400",
                                 )}
                               >
-                                {isSelected && <Check className="h-3.5 w-3.5" />}
+                                {isSelected && <Check className="size-2.5" strokeWidth={3} />}
                               </div>
-                              <div className="flex flex-col min-w-0 flex-1">
-                                <span className="text-sm text-zinc-800 font-semibold capitalize leading-tight truncate max-w-[160px] xs:max-w-[200px] sm:max-w-[240px] block">
+                              <div
+                                className={cn(
+                                  "min-w-0 flex flex-col",
+                                  hasDescription ? "gap-0.5" : "justify-center",
+                                )}
+                              >
+                                <span
+                                  className={cn(
+                                    "text-xs font-bold uppercase leading-none tracking-wide truncate max-w-[200px] block",
+                                    isSelected ? "text-zinc-900" : "text-zinc-700",
+                                  )}
+                                >
                                   {addon.name}
                                 </span>
-                                {addon.description && (
-                                  <span className="text-[11px] text-zinc-400 font-medium leading-none mt-1 truncate max-w-[160px] xs:max-w-[200px] sm:max-w-[240px] block">
+                                {hasDescription && (
+                                  <span className="max-w-[200px] truncate text-[12px] font-medium leading-tight text-zinc-500 block">
                                     {addon.description}
                                   </span>
                                 )}
                               </div>
                             </div>
-                            <div className="text-sm font-bold text-zinc-900 shrink-0 ml-2">
-                              +₹{price.toLocaleString()}{addon.per_day ? " / day" : ""}
+                            <div className="shrink-0 pl-4 text-right">
+                              <span className="text-sm font-bold text-zinc-900">
+                                +₹{price.toLocaleString("en-IN")}{addon.per_day ? " / day" : ""}
+                              </span>
                             </div>
-                          </div>
+                          </button>
                         </TooltipTrigger>
                         <TooltipContent
                           side="top"

@@ -46,11 +46,11 @@ export const createEquipment = async (body: FormData) => {
 };
 
 export const getEquipmentList = async (
-  params: { page?: number } = {},
+  params: { page?: number; category?: string } = {},
 ): Promise<EquipmentListResponse> => {
-  const { page = 1 } = params;
+  const { page = 1, category } = params;
   return apiClient.get("/rental/equipment-details/", {
-    params: { page },
+    params: { page, category },
   });
 };
 

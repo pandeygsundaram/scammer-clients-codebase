@@ -26,13 +26,21 @@ export type RentalListingCategory =
   | "equipment";
 
 export async function getAssetsListingProducer(
-  params: { page?: number; category?: RentalListingCategory } = {},
+  params: { page?: number; category?: string } = {},
 ) {
   const { page = 1, category } = params;
   return apiClient.get(DJANGO_BUDGET_V2.rentalListing(), {
     params: {
       page,
       ...(category ? { category } : {}),
+    },
+  });
+}
+
+export async function getRentCategories() {
+  return apiClient.get("/api/rental/rent-category/", {
+    params: {
+      paginate: false,
     },
   });
 }
