@@ -264,6 +264,29 @@ export default function Business({
     userData?.billing_details?.phonepe_number ??
     userData?.billing_details?.paytm_number;
 
+  // Section visibility - hide a whole section when it has no real data (per
+  // the Talent DB "don't render empty sections" rule).
+  const hasAnyRate = !!(
+    normalizedRates?.daily ||
+    normalizedRates?.monthly ||
+    normalizedRates?.project
+  );
+  const showCompensation =
+    hasAnyRate || !!userData?.payment_details?.open_to_unpaid_internship;
+
+  const bd = userData?.billing_details;
+  const hasPaymentData = !!(
+    bd &&
+    (bd.bank_name ||
+      bd.account_number ||
+      bd.ifsc_code ||
+      bd.upi_id ||
+      bd.gst_number ||
+      gpayNumber ||
+      phonepeNumber ||
+      bd.qr_code)
+  );
+
   const handleAddToBudgetDirect = async (
     type: "daily" | "monthly" | "project",
     list: { id: string; name: string },
@@ -325,6 +348,7 @@ export default function Business({
   return (
       <div className="space-y-10">
           {/* Work Preferences & Compensation */}
+          {showCompensation && (
           <section id="compensation">
               <h3 className="text-lg font-bold text-zinc-900 mb-3 flex items-center gap-2">
                   <Star className="w-5 h-5 text-zinc-700" />
@@ -792,6 +816,7 @@ export default function Business({
                   </div>
               )}
           </section>
+          )}
 
           {(entourage.personalStaff.length > 0 ||
               entourage.facilitiesLogistics.length > 0) && (
@@ -862,6 +887,7 @@ export default function Business({
           )}
 
           {/* Payment Receiving Details */}
+          {hasPaymentData && (
           <section id="payment">
               <h3 className="text-lg font-bold text-zinc-900 mb-3 flex items-center gap-2">
                   <CheckCircle className="w-5 h-5 text-zinc-700" />
@@ -1100,6 +1126,7 @@ export default function Business({
                   </CardContent>
               </Card>
           </section>
+          )}
       </div>
   );
 }

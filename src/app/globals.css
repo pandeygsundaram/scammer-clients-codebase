@@ -1110,3 +1110,97 @@ select:disabled {
   z-index: 2147483647 !important;
   pointer-events: auto !important;
 }
+/* ── Docs editor content ─────────────────────────────────────────────────────
+   The TipTap docs editor previously relied on the `prose` classes, but the
+   @tailwindcss/typography plugin isn't installed, so lists / headings rendered
+   unstyled (bullets "not working"). These rules restore the essentials. */
+.docs-content {
+  color: #1f2937;
+  font-size: 15px;
+}
+.docs-content:focus {
+  outline: none;
+}
+.docs-content p {
+  margin: 0 0 0.6em;
+}
+.docs-content ul {
+  list-style: disc;
+  padding-left: 1.6em;
+  margin: 0 0 0.6em;
+}
+.docs-content ol {
+  list-style: decimal;
+  padding-left: 1.6em;
+  margin: 0 0 0.6em;
+}
+.docs-content li {
+  margin: 0.2em 0;
+}
+.docs-content li > p {
+  margin: 0;
+}
+.docs-content h1 {
+  font-size: 1.8em;
+  font-weight: 700;
+  line-height: 1.25;
+  margin: 0.6em 0 0.35em;
+}
+.docs-content h2 {
+  font-size: 1.45em;
+  font-weight: 700;
+  line-height: 1.3;
+  margin: 0.6em 0 0.3em;
+}
+.docs-content h3 {
+  font-size: 1.2em;
+  font-weight: 600;
+  line-height: 1.35;
+  margin: 0.5em 0 0.25em;
+}
+.docs-content a {
+  color: #2563eb;
+  text-decoration: underline;
+}
+.docs-content blockquote {
+  border-left: 3px solid #e5e7eb;
+  padding-left: 1em;
+  color: #6b7280;
+  margin: 0 0 0.6em;
+}
+.docs-content pre {
+  background: #f3f4f6;
+  border-radius: 8px;
+  padding: 0.75em 1em;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.9em;
+  margin: 0 0 0.6em;
+  overflow-x: auto;
+}
+.docs-content code {
+  background: #f3f4f6;
+  border-radius: 4px;
+  padding: 0.1em 0.35em;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.9em;
+}
+.docs-content pre code {
+  background: transparent;
+  padding: 0;
+}
+.docs-content img {
+  max-width: 100%;
+  border-radius: 6px;
+}
+.docs-content hr {
+  border: none;
+  border-top: 1px solid #e5e7eb;
+  margin: 1em 0;
+}
+.docs-content .is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  color: #9ca3af;
+  pointer-events: none;
+  height: 0;
+}

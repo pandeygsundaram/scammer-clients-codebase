@@ -27,6 +27,7 @@ import { DocsFolderTree } from "./DocsFolderTree";
 import { DocsEditor } from "./DocsEditor";
 import { CreateDocModal } from "./CreateDocModal";
 import { ConfirmModal } from "./ConfirmModal";
+import { LockConfirmModal } from "./LockConfirmModal";
 
 const AUTOSAVE_INTERVAL = 30_000;
 
@@ -52,6 +53,7 @@ export function DocsWorkspace({ screenplayId }: { screenplayId: string }) {
   const [lastSavedAt, setLastSavedAt] = useState<Date | null>(null);
   const [collapsed, setCollapsed] = useState(false);
   const [locked, setLocked] = useState(false);
+  const [lockConfirmOpen, setLockConfirmOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [modal, setModal] = useState<ModalState>({ kind: "none" });
   const [modalBusy, setModalBusy] = useState(false);
@@ -119,7 +121,7 @@ export function DocsWorkspace({ screenplayId }: { screenplayId: string }) {
   }, [selectedDocId]);
 
   const handleChange = useCallback((html: string) => {
-    // Track edits only — persistence happens on the 30s timer or manual save.
+    // Track edits only - persistence happens on the 30s timer or manual save.
     setContent(html);
     contentRef.current = html;
     dirtyRef.current = true;
@@ -334,16 +336,16 @@ export function DocsWorkspace({ screenplayId }: { screenplayId: string }) {
         >
           <FilePlus2 size={18} />
         </HeaderBtn>
-        <HeaderBtn label="Duplicate" onClick={handleDuplicate} disabled={!selectedDoc}>
+        <HeaderBtn label="Duplicate document" onClick={handleDuplicate} disabled={!selectedDoc}>
           <Copy size={18} />
         </HeaderBtn>
         <HeaderBtn
-          label={locked ? "Unlock" : "Lock"}
-          onClick={() => setLocked((l) => !l)}
+          label={locked ? "Unlock document" : "Lock document"}
+          onClick={() => setLockConfirmOpen(true)}
         >
           {locked ? <Lock size={18} /> : <Unlock size={18} />}
         </HeaderBtn>
-        <HeaderBtn label="Save" onClick={() => void flushSave()} disabled={!selectedDoc}>
+        <HeaderBtn label="Save document" onClick={() => void flushSave()} disabled={!selectedDoc}>
           <Save size={18} />
         </HeaderBtn>
       </div>
@@ -442,6 +444,17 @@ export function DocsWorkspace({ screenplayId }: { screenplayId: string }) {
         confirmLabel="Delete"
         onCancel={() => setConfirm({ kind: "none" })}
         onConfirm={confirmDelete}
+      />
+
+      <LockConfirmModal
+        open={lockConfirmOpen}
+        locked={locked}
+        onCancel={() => setLockConfirmOpen(false)}
+        onConfirm={() => {
+          setLocked((l) => !l);
+          setLockConfirmOpen(false);
+          toast.success(locked ? "Document unlocked" : "Document locked");
+        }}
       />
     </div>
   );

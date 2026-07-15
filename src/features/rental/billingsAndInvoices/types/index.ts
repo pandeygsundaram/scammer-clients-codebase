@@ -55,6 +55,11 @@ export interface Invoice {
   // Populated from the API mapper (BE-backed lists).
   orderNo?: string | null;
   payMethod?: PaymentMethod | null;
+  /** Human-readable payment method (e.g. "Online") - covers values outside the
+   *  PaymentMethod enum like "online"/"offline". */
+  payMethodLabel?: string | null;
+  /** Date the most recent payment was recorded (from the payments log). */
+  paidOn?: string | null;
 }
 
 export interface Payment {

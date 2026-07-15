@@ -188,27 +188,24 @@ export default function ProfileStrengthCard({
   const nextActionKey = checklist.find((item) => !item.complete)?.key;
 
   const tier = getTier(percentage);
-  const isCrew = userType === "crew";
 
   return (
     <Card className="border-zinc-200 rounded-2xl shadow-sm overflow-hidden bg-white">
       <div className="px-5 py-5 space-y-5">
-        {/* Header - crew title is "Profile Completion" without the
-            tier chip; cast keeps "Profile Strength" with the chip. */}
+        {/* Header - identical for cast and crew: "Profile Strength" title
+            with the tier chip (crew data still comes from the BE). */}
         <div className="flex items-center justify-between">
           <h3 className="text-base font-bold text-zinc-900 tracking-tight">
-            {isCrew ? "Profile Completion" : "Profile Strength"}
+            Profile Strength
           </h3>
-          {!isCrew && (
-            <span
-              className={cn(
-                "text-[11px] font-bold tracking-wider px-2.5 py-1 rounded-full border",
-                tier.tone,
-              )}
-            >
-              {tier.label}
-            </span>
-          )}
+          <span
+            className={cn(
+              "text-[11px] font-bold tracking-wider px-2.5 py-1 rounded-full border",
+              tier.tone,
+            )}
+          >
+            {tier.label}
+          </span>
         </div>
 
         {/* Progress */}
@@ -231,53 +228,13 @@ export default function ProfileStrengthCard({
           </div>
         </div>
 
-        {/* Checklist - two variants:
-            - cast: empty/filled circles + "ADD" pill on next incomplete
-            - crew: leading ✓/○ glyph + bold "Complete"/"Pending" label
-                    in green/amber on the right (per design) */}
+        {/* Checklist - empty/filled circles + "ADD" pill on the next
+            incomplete item. Identical for cast and crew. */}
         <ul className="space-y-3">
           {checklist.map((item) => {
             const isNextAction =
               !item.complete && item.key === nextActionKey;
 
-            if (isCrew) {
-              return (
-                <li
-                  key={item.key}
-                  className="flex items-center justify-between gap-3"
-                >
-                  <div className="flex items-center gap-2 min-w-0">
-                    <span
-                      className={cn(
-                        "shrink-0 text-base leading-none font-bold",
-                        item.complete ? "text-emerald-500" : "text-zinc-300",
-                      )}
-                      aria-hidden="true"
-                    >
-                      {item.complete ? "✓" : "○"}
-                    </span>
-                    <span
-                      className={cn(
-                        "text-sm font-medium truncate",
-                        item.complete ? "text-zinc-900" : "text-zinc-700",
-                      )}
-                    >
-                      {item.label}
-                    </span>
-                  </div>
-                  <span
-                    className={cn(
-                      "text-sm font-semibold",
-                      item.complete ? "text-emerald-500" : "text-amber-500",
-                    )}
-                  >
-                    {item.complete ? "Complete" : "Pending"}
-                  </span>
-                </li>
-              );
-            }
-
-            // Cast (default) - empty/filled circles + ADD pill
             return (
               <li
                 key={item.key}

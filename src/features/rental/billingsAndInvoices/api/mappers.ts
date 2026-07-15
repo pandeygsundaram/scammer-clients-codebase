@@ -33,6 +33,18 @@ const METHOD_MAP: Record<string, PaymentMethod> = {
 export const mapPaymentMethod = (m?: string | null): PaymentMethod | null =>
   m ? METHOD_MAP[m.toLowerCase()] ?? null : null;
 
+// Display label for any method string, including ones outside the strict
+// PaymentMethod enum (e.g. "online" / "offline").
+export const paymentMethodLabel = (m?: string | null): string | null => {
+  if (!m) return null;
+  return (
+    mapPaymentMethod(m) ??
+    m
+      .replace(/_/g, " ")
+      .replace(/\b\w/g, (c) => c.toUpperCase())
+  );
+};
+
 // Map a BE invoice into the flat `Invoice` shape the existing components use.
 export function mapApiInvoice(api: ApiInvoice): Invoice {
   const to = api.invoice_to;
@@ -78,6 +90,14 @@ export function mapApiInvoice(api: ApiInvoice): Invoice {
     linkedBookingId: api.order?.order_number || null,
     orderNo: api.order?.order_number || api.order_number || null,
     payMethod: mapPaymentMethod(api.payment?.method),
+    payMethodLabel: paymentMethodLabel(
+      api.payment?.method || api.order?.payment_method,
+    ),
+    paidOn:
+      (api.payments || [])
+        .map((p) => p.paid_on)
+        .filter(Boolean)
+        .pop() || null,
   };
 }
 

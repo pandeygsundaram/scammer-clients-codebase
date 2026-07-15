@@ -470,10 +470,14 @@ export default function ExpFilm({ userData }: any) {
 
             {/* Education Details - single card, two stacked sections:
                 the education timeline and (when present) a Workshops &
-                Certificate block sharing the same card. */}
+                Certificate block sharing the same card. Hidden entirely when
+                the talent has neither education nor workshop data. */}
+            {(hasEducation || hasWorkshop) && (
             <div className="w-full lg:w-[273px] shrink-0">
               <div className="border border-slate-200 rounded-2xl bg-white shadow-sm h-full overflow-hidden">
                 {/* Section 1 - Education Details */}
+                {hasEducation && (
+                <>
                 <div className="px-6 py-4 border-b border-slate-100">
                   <h4 className="text-[19px] font-bold text-slate-900">
                     Education Details
@@ -509,11 +513,10 @@ export default function ExpFilm({ userData }: any) {
                         </div>
                       </div>
                     ))}
-                  {(!userData?.qualification || userData.qualification.length === 0) && (
-                    <div className="text-slate-400 text-sm italic">No education details provided.</div>
-                  )}
                   </div>
                 </div>
+                </>
+                )}
 
                 {/* Section 2 - Workshops & Certificate (same card) */}
                 {hasWorkshop && (
@@ -532,6 +535,7 @@ export default function ExpFilm({ userData }: any) {
                 )}
               </div>
             </div>
+            )}
           </div>
         </section>
       )}

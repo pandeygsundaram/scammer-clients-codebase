@@ -8,8 +8,10 @@ import {
   FolderPlus,
   Folder,
   FileText,
+  FilePlus2,
   MoreVertical,
-  Plus,
+  Pencil,
+  Trash2,
 } from "lucide-react";
 import type {
   FolderNode,
@@ -73,7 +75,7 @@ export function DocsFolderTree(props: DocsFolderTreeProps) {
   );
 
   return (
-    <aside className="flex h-full w-64 shrink-0 flex-col border-r border-gray-200 bg-[#ffffff]">
+    <aside className="flex h-full w-64 shrink-0 flex-col border-r border-gray-200 bg-white">
       <div className="flex shrink-0 items-center justify-between px-4 py-3">
         <span className="text-sm font-semibold text-gray-800">
           Folder structure
@@ -87,6 +89,17 @@ export function DocsFolderTree(props: DocsFolderTreeProps) {
         </button>
       </div>
 
+      {/* Add Folder - pinned above the list so it's always reachable, even
+          after the folder list grows and scrolls. */}
+      <button
+        type="button"
+        onClick={() => props.onAddFolder(null)}
+        className="mx-3 mb-2 flex shrink-0 items-center gap-2 rounded-lg bg-orange-50 px-4 py-2.5 text-sm font-medium text-orange-500 hover:bg-orange-100"
+      >
+        <FolderPlus size={18} />
+        Add Folder
+      </button>
+
       {/* Independently scrollable list */}
       <div className="min-h-0 flex-1 overflow-y-auto">
         {roots.map((node) => (
@@ -97,15 +110,6 @@ export function DocsFolderTree(props: DocsFolderTreeProps) {
           <DocRow key={doc.id} doc={doc} depth={0} {...props} />
         ))}
       </div>
-
-      <button
-        type="button"
-        onClick={() => props.onAddFolder(null)}
-        className="m-3 flex shrink-0 items-center gap-2 rounded-lg bg-orange-50 px-4 py-3 text-sm font-medium text-orange-500 hover:bg-orange-100"
-      >
-        <FolderPlus size={18} />
-        Add Folder
-      </button>
     </aside>
   );
 }
@@ -146,17 +150,15 @@ function FolderRow({
           </button>
           {menuOpen && (
             <Menu onClose={() => setMenuOpen(false)}>
-              <MenuItem onClick={() => props.onAddDoc(node.id)}>
-                <Plus size={14} /> Add document
-              </MenuItem>
-              <MenuItem onClick={() => props.onAddFolder(node.id)}>
-                <FolderPlus size={14} /> Add subfolder
+              <MenuItem onClick={() => props.onAddFolder(null)}>
+                <FolderPlus size={15} /> Add folder
               </MenuItem>
               <MenuItem onClick={() => props.onRenameFolder(node)}>
-                Rename
+                <Pencil size={15} /> Rename
               </MenuItem>
+              <MenuDivider />
               <MenuItem danger onClick={() => props.onDeleteFolder(node)}>
-                Delete
+                <Trash2 size={15} /> Delete
               </MenuItem>
             </Menu>
           )}
@@ -224,9 +226,15 @@ function DocRow({
         </button>
         {menuOpen && (
           <Menu onClose={() => setMenuOpen(false)}>
-            <MenuItem onClick={() => props.onRenameDoc(doc)}>Rename</MenuItem>
+            <MenuItem onClick={() => props.onAddDoc(doc.folder ?? null)}>
+              <FilePlus2 size={15} /> Add document
+            </MenuItem>
+            <MenuItem onClick={() => props.onRenameDoc(doc)}>
+              <Pencil size={15} /> Rename
+            </MenuItem>
+            <MenuDivider />
             <MenuItem danger onClick={() => props.onDeleteDoc(doc)}>
-              Delete
+              <Trash2 size={15} /> Delete
             </MenuItem>
           </Menu>
         )}
@@ -265,11 +273,15 @@ function MenuItem({
     <button
       type="button"
       onClick={onClick}
-      className={`flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-gray-50 ${
+      className={`flex w-full items-center gap-2.5 px-3 py-2 text-left text-sm hover:bg-gray-50 [&_svg]:shrink-0 ${
         danger ? "text-red-600" : "text-gray-700"
       }`}
     >
       {children}
     </button>
   );
+}
+
+function MenuDivider() {
+  return <div className="my-1 h-px bg-gray-100" />;
 }
