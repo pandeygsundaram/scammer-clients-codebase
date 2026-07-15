@@ -494,7 +494,21 @@ export const calculateCommercials = (
       const isOperatorIncluded = assetsDetails?.is_operator_charge_included !== false;
       if (!isOperatorIncluded) {
         const numOperators = assetsDetails?.num_of_operator ?? 0;
-        const operatorRate = parseFloat(assetsDetails?.rate_per_shift || assetsDetails?.rate_per_hour || "0");
+        const pricingOperatorRate = assetsDetails?.equipment_pricing?.find((p: any) => {
+          const code = typeof p.rate_type === "object" ? p.rate_type?.code : p.rate_type;
+          return code === "operator" || code === "operator_rate" || code === "operator_charges";
+        })?.price;
+        const operatorRate = parseFloat(
+          assetsDetails?.rate_per_shift ||
+          assetsDetails?.rate_per_hour ||
+          assetsDetails?.rental_item?.rate_per_hour ||
+          assetsDetails?.rental_item?.rate_per_shift ||
+          productDetails?.details?.rate_per_hour ||
+          productDetails?.details?.assets_details?.rate_per_hour ||
+          productDetails?.details?.assets_details?.rental_item?.rate_per_hour ||
+          pricingOperatorRate ||
+          "0"
+        );
         const selectedShifts = Array.isArray(operatorShift)
           ? operatorShift
           : (operatorShift ? [operatorShift] : []);

@@ -623,17 +623,13 @@ function getApiCategoryOrSubcategory(category: string, activeSubCategory: string
   if (category === "All") return undefined;
   
   if (activeSubCategory && activeSubCategory !== "All") {
-    // Resolve subcategory code based on category context
-    if (category === "Studio" && activeSubCategory === "Audio") {
-      return "audio_studio";
-    }
-    if (category === "Equipment" && activeSubCategory === "Audio") {
-      return "audio";
-    }
-    return UI_SUB_TO_API_SUB[activeSubCategory] || activeSubCategory.toLowerCase();
+    const catLower = category.toLowerCase();
+    if (catLower === "studio" && activeSubCategory === "Audio") return "audio_studio";
+    if (catLower === "equipment" && activeSubCategory === "Audio") return "audio";
+    return UI_SUB_TO_API_SUB[activeSubCategory] || activeSubCategory;
   }
   
-  return UI_CATEGORY_TO_API[category];
+  return UI_CATEGORY_TO_API[category] || category;
 }
 
 export function MarketplaceView({ onProductSelect }: MarketplaceViewProps) {
@@ -678,8 +674,20 @@ export function MarketplaceView({ onProductSelect }: MarketplaceViewProps) {
     }));
   };
 
-  const [dynamicCategories, setDynamicCategories] = useState<string[]>([]);
-  const [dynamicSubcategories, setDynamicSubcategories] = useState<Record<string, string[]>>({});
+  const [dynamicCategories, setDynamicCategories] = useState<Array<{ id: string; label: string; Icon: LucideIcon }>>([]);
+  const [dynamicSubcategories, setDynamicSubcategories] = useState<Record<string, Array<{ name: string; code: string }>>>({});
+
+  const CATEGORY_ICONS: Record<string, LucideIcon> = {
+    all: LayoutGrid,
+    studio: Drama,
+    equipment: Camera,
+    vehicle: Truck,
+    location: MapPin,
+    locations: MapPin,
+    props: Package,
+    costume: Shirt,
+    costumes: Shirt,
+  };
 
   useEffect(() => {
     async function fetchCategories() {
@@ -687,70 +695,18 @@ export function MarketplaceView({ onProductSelect }: MarketplaceViewProps) {
         const response: any = await getRentCategories();
         const results = response?.data?.results || response?.results || [];
         if (results.length > 0) {
-          const fetchedCats = ["All"];
-          const fetchedSubs: Record<string, string[]> = {};
+          const fetchedCats = results.map((cat: any) => ({
+            id: cat.code,
+            label: cat.name,
+            Icon: CATEGORY_ICONS[cat.code] || Camera,
+          }));
 
-          const API_SUB_TO_UI_SUB: Record<string, string> = {
-            // studio
-            "audio_studio": "Audio",
-            "video_studio": "Video",
-            // equipment
-            "camera": "Camera",
-            "lens": "Lenses",
-            "light": "Lighting & Grip",
-            "stabilizer_movement": "Stabilizers & Movement",
-            "generator": "Generator",
-            "audio": "Audio",
-            "drone": "Drones",
-            // vehicle
-            "vanity_caravan": "Vanity Vans & Caravans",
-            "suv_cars": "SUV Cars",
-            "production_cars": "SUV Cars",
-            "production_buses": "Bus Travels",
-            "production_trucks": "Trucks",
-            "trucks": "Trucks",
-            "heavy_support_vehicles": "Heavy Support Vehicle",
-            "cranes_heavy": "Heavy Support Vehicle",
-            // location
-            "outdoor_locations": "Outdoor Locations",
-            "indoor_location": "Indoor Spaces",
-            "film_studios": "Film Studios",
-            "prebuilt_sets": "Pre-Built / Standing Sets",
-            "set_design_modular": "Set-Design & Modular",
-            "tech_enables_spaces": "Tech-Enabled Spaces",
-            // props
-            "hero_handheld": "Hero & Handheld",
-            "set_dressing_decor": "Set Dressing & Decor",
-            "action_functional": "Action & Functional",
-            "restricted_uniforms": "Restricted & Uniforms",
-            "vehicle_props": "Vehicle Props",
-            "food_consumables": "Food & Consumables",
-            // costumes
-            "period_historical": "Period & Historical",
-            "cultural_traditional": "Cultural & Traditional",
-            "uniform_professional": "Uniforms & Professional",
-            "wedding_luxury": "Wedding & Luxury",
-            "fantasy": "Fantasy & Sci-Fi",
-            "stunt_protective": "Stunt & Protective",
-            "accessories_wigs": "Accessories & Wigs",
-          };
-
+          const fetchedSubs: Record<string, Array<{ name: string; code: string }>> = {};
           results.forEach((cat: any) => {
-            const uiCatName = Object.keys(UI_CATEGORY_TO_API).find(
-              (key) => UI_CATEGORY_TO_API[key] === cat.code
-            );
-            if (uiCatName) {
-              fetchedCats.push(uiCatName);
-
-              const subs: string[] = [];
-              cat.children?.forEach((child: any) => {
-                const uiSubName = API_SUB_TO_UI_SUB[child.code] || child.name;
-                if (uiSubName && !subs.includes(uiSubName)) {
-                  subs.push(uiSubName);
-                }
-              });
-              fetchedSubs[uiCatName] = subs;
-            }
+            fetchedSubs[cat.code] = (cat.children || []).map((child: any) => ({
+              name: child.name,
+              code: child.code,
+            }));
           });
 
           setDynamicCategories(fetchedCats);
@@ -774,7 +730,10 @@ export function MarketplaceView({ onProductSelect }: MarketplaceViewProps) {
   ];
 
   const displayCategories = dynamicCategories.length > 0
-    ? staticCategoriesConfig.filter((cat) => dynamicCategories.includes(cat.id))
+    ? [
+        { id: "All", label: "All", Icon: LayoutGrid },
+        ...dynamicCategories
+      ]
     : staticCategoriesConfig;
 
   const displaySubcategories = Object.keys(dynamicSubcategories).length > 0
@@ -1034,42 +993,42 @@ export function MarketplaceView({ onProductSelect }: MarketplaceViewProps) {
               <h2 className="font-semibold text-zinc-900 text-[24px]">
                 {category === "All"
                   ? "Recommended for You"
-                  : category === "Equipment"
+                  : category?.toLowerCase() === "equipment"
                     ? "Professional Film Equipment"
-                    : category === "Production Vehicle"
+                    : (category?.toLowerCase() === "production vehicle" || category?.toLowerCase() === "vehicle")
                       ? "Production & Specialty Vehicles"
-                      : category === "Stabilizer"
+                      : category?.toLowerCase() === "stabilizer"
                         ? "Stabilization & Movement Systems"
-                        : category === "Location"
+                        : (category?.toLowerCase() === "location" || category?.toLowerCase() === "locations")
                           ? "Locations & Shooting Venues"
-                          : category === "Studio"
+                          : category?.toLowerCase() === "studio"
                             ? "Studios & Sound Stages"
-                            : category === "Recording"
+                            : category?.toLowerCase() === "recording"
                               ? "Audio & Post-Production Services"
-                              : category === "Costume"
+                              : (category?.toLowerCase() === "costume" || category?.toLowerCase() === "costumes")
                                 ? "Costumes & Wardrobe Services"
-                                : category === "Props"
+                                : category?.toLowerCase() === "props"
                                   ? "Props & Production Design"
                                   : `${category}s in India`}
               </h2>
               <p className="text-sm text-zinc-500 mt-1">
                 {category === "All"
                   ? "Handpicked listings based on availability, ratings & demand across India"
-                  : category === "Equipment"
+                  : category?.toLowerCase() === "equipment"
                     ? "Industry-standard cameras, lenses, lighting & grip — verified and production-ready"
-                    : category === "Production Vehicle"
+                    : (category?.toLowerCase() === "production vehicle" || category?.toLowerCase() === "vehicle")
                       ? "Vanity vans, camera cars & logistics vehicles for on-location productions"
-                      : category === "Stabilizer"
+                      : category?.toLowerCase() === "stabilizer"
                         ? "Gimbals, steadicam rigs & dolly systems for precision camera movement"
-                        : category === "Location"
+                        : (category?.toLowerCase() === "location" || category?.toLowerCase() === "locations")
                           ? "Scouted & verified indoor and outdoor venues across major film cities"
-                          : category === "Studio"
+                          : category?.toLowerCase() === "studio"
                             ? "Sound stages, chroma floors & pre-lit setups for controlled production environments"
-                            : category === "Recording"
+                            : category?.toLowerCase() === "recording"
                               ? "Professional dubbing suites, foley stages & mix-mastering studios"
-                              : category === "Costume"
+                              : (category?.toLowerCase() === "costume" || category?.toLowerCase() === "costumes")
                                 ? "Period, contemporary & specialty wardrobe sourced from certified costume houses"
-                                : category === "Props"
+                                : category?.toLowerCase() === "props"
                                   ? "Set dressing, specialty props & production design assets for every genre"
                                   : "Explore verified rental listings across India"}
               </p>
@@ -1137,29 +1096,24 @@ export function MarketplaceView({ onProductSelect }: MarketplaceViewProps) {
                           <span className="absolute bottom-0 left-1 right-1 h-[2px] bg-transparent group-hover:bg-zinc-200 rounded-t-full transition-colors" />
                         )}
                       </button>
-                      {(displaySubcategories[category]?.map((sub) => ({
-                        name: sub,
-                        Icon: SUBCATEGORY_ICONS[sub] || Package,
-                      })) || [])?.map((subObj) => {
-                        const sub = subObj.name;
-                        const Icon = subObj.Icon;
+                      {(displaySubcategories[category] || []).map((subItem: any) => {
+                        const subName = typeof subItem === "object" ? subItem.name : subItem;
+                        const subCode = typeof subItem === "object" ? subItem.code : subItem;
+                        const Icon = SUBCATEGORY_ICONS[subCode] || SUBCATEGORY_ICONS[subName] || Package;
 
-                        const isActive = activeSubCategory === sub;
+                        const isActive = activeSubCategory === subCode;
                         const isDisabled = false;
                         return (
                           <button
-                            key={sub}
+                            key={subCode}
                             onClick={() =>
-                              !isDisabled &&
-                              handleSubCategoryChange(isActive ? "All" : sub)
+                              handleSubCategoryChange(isActive ? "All" : subCode)
                             }
                             className={cn(
                               "relative shrink-0 flex items-center gap-1.5 px-3 py-2 whitespace-nowrap transition-colors text-[13px] text-[14px]",
                               isActive
                                 ? "font-semibold text-zinc-900"
-                                : isDisabled
-                                  ? "font-medium text-zinc-300 cursor-default"
-                                  : "font-medium text-zinc-600 hover:text-zinc-900 group",
+                                : "font-medium text-zinc-600 hover:text-zinc-900 group",
                             )}
                           >
                             {Icon && (
@@ -1168,17 +1122,15 @@ export function MarketplaceView({ onProductSelect }: MarketplaceViewProps) {
                                   "h-3.5 w-3.5 transition-colors",
                                   isActive
                                     ? "text-[#4880FF]"
-                                    : isDisabled
-                                      ? "text-zinc-200"
-                                      : "text-zinc-600 group-hover:text-zinc-700",
+                                    : "text-zinc-600 group-hover:text-zinc-700",
                                 )}
                               />
                             )}
-                            {sub}
+                            {subName}
                             {isActive && (
                               <span className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#4880FF] rounded-t-full" />
                             )}
-                            {!isActive && !isDisabled && (
+                            {!isActive && (
                               <span className="absolute bottom-0 left-1 right-1 h-[2px] bg-transparent group-hover:bg-zinc-200 rounded-t-full transition-colors" />
                             )}
                           </button>
@@ -1198,15 +1150,15 @@ export function MarketplaceView({ onProductSelect }: MarketplaceViewProps) {
                     {" "}
                     {category === "All"
                       ? "listings"
-                      : category === "Equipment"
+                      : category?.toLowerCase() === "equipment"
                         ? "equipment"
-                        : category === "Production Vehicle"
+                        : (category?.toLowerCase() === "production vehicle" || category?.toLowerCase() === "vehicle")
                           ? "production vehicles"
-                          : category === "Costume"
+                          : (category?.toLowerCase() === "costume" || category?.toLowerCase() === "costumes")
                             ? "costumes"
-                            : category === "Props"
+                            : category?.toLowerCase() === "props"
                               ? "props"
-                              : category === "Stabilizer"
+                              : category?.toLowerCase() === "stabilizer"
                                 ? "stabilizers"
                                 : category.toLowerCase() + "s"}{" "}
                     available

@@ -190,7 +190,7 @@ export const TypeCards = ({
             <Label className="pl-1 text-[11px] font-bold uppercase tracking-widest text-zinc-500">
               Studio Type
             </Label>
-            <div className="grid grid-cols-3 gap-2.5">
+            <div className="flex flex-wrap gap-2.5">
               {studioCategories.map((category) => {
                 const type = resolveStudioTypeFromCategory(category);
                 const Icon = typeIcons[type];
@@ -201,7 +201,7 @@ export const TypeCards = ({
                     type="button"
                     onClick={() => handleTypeChange(type)}
                     className={cn(
-                      "relative flex items-center gap-3 rounded-[10px] border p-3 text-left transition-all duration-200 outline-none group",
+                      "relative flex items-center gap-3 rounded-[10px] border p-3 text-left transition-all duration-200 outline-none group flex-1 min-w-[240px] max-w-[320px]",
                       isSelected
                         ? "border-[#007FFF] ring-1 ring-[#007FFF] bg-zinc-50"
                         : "border-zinc-200 bg-white hover:border-zinc-300 hover:shadow-sm",

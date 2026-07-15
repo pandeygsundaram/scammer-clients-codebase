@@ -23,6 +23,7 @@ import {
   Users,
   Wind,
   Zap,
+  X,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "react-hot-toast";
@@ -734,21 +735,22 @@ export const CategoryDefaultsModal = ({ open, onClose }: CategoryDefaultsModalPr
                 </p>
               </div>
               {currentDefaults.gstSlab && (
-                <span className="inline-flex items-center gap-1 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-xl px-2.5 py-1 text-[10px] font-bold shadow-sm">
+                <span className="inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-xl px-3 py-1.5 text-[12px] font-bold shadow-sm">
                   {currentDefaults.gstSlab === "0" ? "GST Exempt" : `${currentDefaults.gstSlab}% GST Active`}
                 </span>
               )}
             </div>
 
-            <div className="space-y-3">
+            <div className="space-y-3.5">
               <div className="flex items-center justify-between">
-                <Label className="text-[10px] font-bold text-zinc-500 uppercase tracking-wide">
+                <Label className="text-[12px] font-bold text-zinc-700 uppercase tracking-wider">
                   Select GST Slab
                 </Label>
                 <Button
                   onClick={() => handleSelectGst(null)}
-                  className="flex items-center bg-transparent hover:bg-transparent gap-1 font-medium text-[11px] text-[#242426] hover:text-[#007FFF] p-0 h-auto"
+                  className="flex items-center bg-transparent hover:bg-transparent gap-1.5 hover:text-[#007FFF] transition-colors font-medium text-[12px] text-[#242426] p-0 h-auto"
                 >
+                  <X className="h-3.5 w-3.5" />
                   Clear
                 </Button>
               </div>
@@ -766,23 +768,38 @@ export const CategoryDefaultsModal = ({ open, onClose }: CategoryDefaultsModalPr
                       type="button"
                       onClick={() => handleSelectGst(isSelected ? null : slab.value)}
                       className={cn(
-                        "group relative flex flex-col items-center h-14 justify-center rounded-xl border-2 transition-all duration-200 cursor-pointer",
+                        "group relative flex flex-col items-center h-16 justify-center rounded-xl border-2 transition-all duration-300 py-3.5 px-3 cursor-pointer",
                         isSelected
                           ? "border-[#007FFF] bg-[#007FFF]/5 shadow-sm"
-                          : "border-zinc-200 bg-zinc-50/20 hover:border-zinc-300 hover:bg-white",
+                          : "border-zinc-100 bg-zinc-50/40 hover:border-zinc-300 hover:bg-white",
                       )}
                     >
-                      <div className="flex items-baseline gap-0.5">
-                        <span className={cn("text-[20px] font-black leading-none", isSelected ? "text-[#007FFF]" : "text-zinc-800")}>
+                      <div
+                        className={cn(
+                          "flex items-baseline gap-0.5 transition-transform duration-300",
+                          isSelected ? "scale-105" : "group-hover:scale-102",
+                        )}
+                      >
+                        <span
+                          className={cn(
+                            "text-[22px] font-black tracking-tighter leading-none",
+                            isSelected ? "text-[#007FFF]" : "text-zinc-800",
+                          )}
+                        >
                           {slab.value}
                         </span>
-                        <span className={cn("font-bold text-[11px]", isSelected ? "text-[#007FFF]/70" : "text-zinc-400")}>
+                        <span
+                          className={cn(
+                            "font-bold text-[11px] transition-colors",
+                            isSelected ? "text-[#007FFF]/70" : "text-zinc-400",
+                          )}
+                        >
                           %
                         </span>
                       </div>
                       {isSelected && (
-                        <div className="absolute top-1 right-1 h-3.5 w-3.5 rounded-full bg-[#007FFF] flex items-center justify-center shadow-sm">
-                          <Check className="text-white p-0.5 stroke-[4px] h-2.5 w-2.5" />
+                        <div className="absolute top-1.5 right-1.5 h-4 w-4 rounded-full bg-[#007FFF] flex items-center justify-center shadow-md animate-scaleIn">
+                          <Check className="text-white p-0.5 stroke-[4px] h-3 w-3" />
                         </div>
                       )}
                     </button>
@@ -811,14 +828,14 @@ export const CategoryDefaultsModal = ({ open, onClose }: CategoryDefaultsModalPr
                 )}
               </div>
               <div className="flex-1">
-                <p className={cn("text-[12px] font-bold leading-none", currentDefaults.gstSlab ? "text-zinc-900" : "text-amber-800")}>
+                <p className={cn("text-[13px] font-bold leading-none", currentDefaults.gstSlab ? "text-zinc-900" : "text-amber-800")}>
                   {currentDefaults.gstSlab
                     ? currentDefaults.gstSlab === "0"
                       ? "GST Exempt Policy"
                       : `${currentDefaults.gstSlab}% GST Active`
                     : "No Slab Selected"}
                 </p>
-                <p className="text-[10px] mt-1 font-semibold text-zinc-500">
+                <p className="text-[11px] mt-1 font-semibold text-zinc-500">
                   Applied to all bookings and service charges.
                 </p>
               </div>
@@ -858,63 +875,70 @@ export const CategoryDefaultsModal = ({ open, onClose }: CategoryDefaultsModalPr
                         <Input
                           value={policy.heading}
                           onChange={(e) => handleUpdatePolicy(policy.id, "heading", e.target.value)}
-                          placeholder="New Policy"
-                          className="h-10 text-xs font-semibold flex-1 border-zinc-200 focus-visible:!border-zinc-300 focus-visible:!ring-0 rounded-lg bg-white placeholder:text-zinc-400"
+                          placeholder="Policy heading"
+                          className="h-9 text-[13px] font-semibold flex-1 focus-visible:ring-[#007FFF] border-zinc-200 rounded-lg shadow-sm"
                         />
-                        <button
+                        <Button
                           type="button"
-                          className="h-10 w-9 text-zinc-400 hover:text-red-500 flex items-center justify-center transition-colors shrink-0 bg-transparent"
+                          variant="ghost"
+                          size="icon"
+                          className="h-9 w-9 text-zinc-400 hover:text-zinc-650 hover:bg-zinc-100 rounded-md shrink-0"
                           onClick={() => handleDeletePolicy(policy.id)}
                         >
-                          <Trash2 className="h-4.5 w-4.5" />
-                        </button>
-                        <button
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                        <Button
                           type="button"
-                          className="h-10 w-10 bg-[#007FFF] hover:bg-[#0066CC] rounded-lg flex items-center justify-center text-white shadow-sm shrink-0 transition-opacity disabled:opacity-50"
+                          size="icon"
                           disabled={!policy.heading.trim()}
+                          className="h-9 w-9 bg-[#007FFF] hover:bg-[#0066CC] rounded-lg shrink-0 text-white shadow-sm disabled:opacity-40 disabled:pointer-events-none"
                           onClick={() => handleUpdatePolicy(policy.id, "isEditing", false)}
                         >
-                          <Check className="h-4 w-4 stroke-[3px]" />
-                        </button>
+                          <Check className="h-4 w-4" />
+                        </Button>
                       </div>
                       <Textarea
                         value={policy.details}
                         onChange={(e: any) => handleUpdatePolicy(policy.id, "details", e.target.value)}
-                        placeholder="Policy details..."
-                        className="min-h-[80px] text-xs bg-zinc-100/60 border-none focus-visible:!ring-0 outline-none rounded-xl resize-none p-3 placeholder:text-zinc-400"
+                        placeholder="Enter policy details..."
+                        className="min-h-[60px] text-[13px] bg-[#F3F3F5] border border-transparent focus-visible:!border-[#007FFF] focus-visible:!ring-0 focus-visible:!ring-offset-0 outline-none focus:outline-none rounded-lg resize-none p-3 placeholder:text-zinc-450 shadow-none"
                       />
                     </div>
                   ) : (
-                    <div className="flex items-start justify-between gap-4">
-                      <div className="flex items-start gap-2.5">
-                        <div className="mt-[6px] h-1.5 w-1.5 rounded-full bg-zinc-300 shrink-0" />
+                    <div className="flex items-start gap-3 w-full">
+                        <div className="mt-2 h-1.5 w-1.5 rounded-full bg-zinc-200 shrink-0 group-hover:bg-[#007FFF] transition-colors" />
                         <div className="flex-1 min-w-0">
-                          <h4 className="font-semibold text-zinc-900 text-[14px] leading-tight">
-                            {policy.heading}
-                          </h4>
-                          <p className="text-[12px] text-zinc-500 leading-[18px] mt-1 font-normal">
+                          <div className="flex items-start justify-between gap-2">
+                            <p className="font-semibold text-zinc-900 leading-tight py-0.5 text-[14px]">
+                              {policy.heading}
+                            </p>
+                            <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity -mt-0.5 -mr-1 shrink-0">
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                className="h-7 w-7 text-zinc-400 hover:text-zinc-650 rounded-md"
+                                onClick={() => handleUpdatePolicy(policy.id, "isEditing", true)}
+                              >
+                                <Pencil className="h-3.5 w-3.5" />
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                className="h-7 w-7 text-zinc-400 hover:text-red-500 rounded-md"
+                                onClick={() => handleDeletePolicy(policy.id)}
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </Button>
+                            </div>
+                          </div>
+                          <p className="text-[12px] text-zinc-500 leading-relaxed mt-0.5 font-normal">
                             {policy.details}
                           </p>
                         </div>
                       </div>
-                      <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
-                        <button
-                          type="button"
-                          className="text-zinc-400 hover:text-zinc-650 p-1.5 transition-colors"
-                          onClick={() => handleUpdatePolicy(policy.id, "isEditing", true)}
-                        >
-                          <Pencil className="h-4 w-4" />
-                        </button>
-                        <button
-                          type="button"
-                          className="text-zinc-400 hover:text-red-500 p-1.5 transition-colors"
-                          onClick={() => handleDeletePolicy(policy.id)}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
-                      </div>
-                    </div>
-                  )}
+                    )}
                 </div>
               ))}
             </div>
