@@ -225,8 +225,39 @@ export function buildEquipmentFormData({
 
     if (entries.length === 0) continue;
 
+    const existingGroup = (editingEquipment?.kit_groups || []).find(
+      (eg: any) => {
+        const egGroupId = typeof eg.group === "object" ? eg.group?.id : eg.group;
+        return egGroupId === group.id || eg.group_name?.toLowerCase() === group.name?.toLowerCase();
+      }
+    );
+
+    if (existingGroup?.id) {
+      formData.append(`kit_group[${kitGroupIndex}][id]`, existingGroup.id);
+    }
+
     formData.append(`kit_group[${kitGroupIndex}][group]`, group.id);
     entries.forEach((entry, itemIndex) => {
+      let existingItem: any = null;
+      if (existingGroup?.items) {
+        if (entry.itemId) {
+          existingItem = existingGroup.items.find(
+            (ei: any) => {
+              const eiItemId = typeof ei.item === "object" ? ei.item?.id : ei.item;
+              return eiItemId === entry.itemId;
+            }
+          );
+        } else if (entry.customName) {
+          existingItem = existingGroup.items.find(
+            (ei: any) => ei.custom_name === entry.customName
+          );
+        }
+      }
+
+      if (existingItem?.id) {
+        formData.append(`kit_group[${kitGroupIndex}][items][${itemIndex}][id]`, existingItem.id);
+      }
+
       if (entry.itemId) {
         formData.append(`kit_group[${kitGroupIndex}][items][${itemIndex}][item]`, entry.itemId);
       } else if (entry.customName) {

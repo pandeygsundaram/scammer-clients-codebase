@@ -676,6 +676,7 @@ export function MarketplaceView({ onProductSelect }: MarketplaceViewProps) {
 
   const [dynamicCategories, setDynamicCategories] = useState<Array<{ id: string; label: string; Icon: LucideIcon }>>([]);
   const [dynamicSubcategories, setDynamicSubcategories] = useState<Record<string, Array<{ name: string; code: string }>>>({});
+  const [isLoadingCategories, setIsLoadingCategories] = useState(true);
 
   const CATEGORY_ICONS: Record<string, LucideIcon> = {
     all: LayoutGrid,
@@ -714,6 +715,8 @@ export function MarketplaceView({ onProductSelect }: MarketplaceViewProps) {
         }
       } catch (err) {
         console.error("Failed to fetch rental categories", err);
+      } finally {
+        setIsLoadingCategories(false);
       }
     }
     fetchCategories();
@@ -929,7 +932,7 @@ export function MarketplaceView({ onProductSelect }: MarketplaceViewProps) {
   }, [filtered, sortOption]);
 
   const hasClientSideFilters =
-    searchQuery.trim() !== "" || activeSubCategory !== "All";
+    searchQuery.trim() !== "";
 
   const filteredAllCategoriesCount = React.useMemo(() => {
     if (category !== "All") return 0;
@@ -1039,38 +1042,49 @@ export function MarketplaceView({ onProductSelect }: MarketplaceViewProps) {
               {/* Row 1: Category Tabs — always visible */}
               <div className="relative border-b border-zinc-200">
                 <div className="flex items-center overflow-x-auto scrollbar-hide -mb-px">
-                  {displayCategories.map((cat) => {
-                    const isActive = category === cat.id;
-                    const { Icon } = cat;
-                    return (
-                      <button
-                        key={cat.id}
-                        onClick={() => handleCategoryChange(cat.id)}
-                        className={cn(
-                          "relative shrink-0 flex items-center gap-2 px-4 py-2.5 text-sm whitespace-nowrap transition-colors",
-                          isActive
-                             ? "font-semibold text-zinc-900"
-                            : "font-medium text-zinc-700 hover:text-zinc-900 group",
-                        )}
-                      >
-                        <Icon
+                  {isLoadingCategories ? (
+                    <div className="flex items-center gap-4 px-4 py-2.5 h-[40px] select-none pointer-events-none">
+                      <div className="h-6 w-14 bg-zinc-100/80 rounded-full animate-pulse shrink-0" />
+                      <div className="h-6 w-20 bg-zinc-100/80 rounded-full animate-pulse shrink-0" />
+                      <div className="h-6 w-24 bg-zinc-100/80 rounded-full animate-pulse shrink-0" />
+                      <div className="h-6 w-28 bg-zinc-100/80 rounded-full animate-pulse shrink-0" />
+                      <div className="h-6 w-20 bg-zinc-100/80 rounded-full animate-pulse shrink-0" />
+                      <div className="h-6 w-16 bg-zinc-100/80 rounded-full animate-pulse shrink-0" />
+                    </div>
+                  ) : (
+                    displayCategories.map((cat) => {
+                      const isActive = category === cat.id;
+                      const { Icon } = cat;
+                      return (
+                        <button
+                          key={cat.id}
+                          onClick={() => handleCategoryChange(cat.id)}
                           className={cn(
-                            "h-4 w-4 transition-colors",
+                            "relative shrink-0 flex items-center gap-2 px-4 py-2.5 text-sm whitespace-nowrap transition-colors",
                             isActive
-                              ? "text-[#4880FF]"
-                              : "text-zinc-600 group-hover:text-zinc-800",
+                               ? "font-semibold text-zinc-900"
+                              : "font-medium text-zinc-700 hover:text-zinc-900 group",
                           )}
-                        />
-                        {cat.label}
-                        {isActive && (
-                          <span className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#4880FF] rounded-t-full" />
-                        )}
-                        {!isActive && (
-                          <span className="absolute bottom-0 left-2 right-2 h-[2px] bg-transparent group-hover:bg-zinc-300 rounded-t-full transition-colors" />
-                        )}
-                      </button>
-                    );
-                  })}
+                        >
+                          <Icon
+                            className={cn(
+                              "h-4 w-4 transition-colors",
+                              isActive
+                                ? "text-[#4880FF]"
+                                : "text-zinc-600 group-hover:text-zinc-800",
+                            )}
+                          />
+                          {cat.label}
+                          {isActive && (
+                            <span className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#4880FF] rounded-t-full" />
+                          )}
+                          {!isActive && (
+                            <span className="absolute bottom-0 left-2 right-2 h-[2px] bg-transparent group-hover:bg-zinc-300 rounded-t-full transition-colors" />
+                          )}
+                        </button>
+                      );
+                    })
+                  )}
                 </div>
               </div>
 
