@@ -98,21 +98,36 @@ export function buildEquipmentFormData({
   const specifications: any[] = [];
   if (Array.isArray(rawSpecifications)) {
     rawSpecifications.forEach((group: any) => {
-      const items = group.items || [];
-      if (Array.isArray(items)) {
-        items.forEach((item: any) => {
-          const specObj = item.spec_type ? {
-            ...item.spec_type,
-            options: item.spec_type.options || item.options
-          } : item;
-          specifications.push(specObj);
+      if (Array.isArray(group.categories) && group.categories.length > 0) {
+        group.categories.forEach((subgroup: any) => {
+          const items = subgroup.items || [];
+          if (Array.isArray(items)) {
+            items.forEach((item: any) => {
+              const specObj = item.spec_type ? {
+                ...item.spec_type,
+                options: item.spec_type.options || item.options
+              } : item;
+              specifications.push(specObj);
+            });
+          }
         });
       } else {
-        const specObj = group.spec_type ? {
-          ...group.spec_type,
-          options: group.spec_type.options || group.options
-        } : group;
-        specifications.push(specObj);
+        const items = group.items || [];
+        if (Array.isArray(items)) {
+          items.forEach((item: any) => {
+            const specObj = item.spec_type ? {
+              ...item.spec_type,
+              options: item.spec_type.options || item.options
+            } : item;
+            specifications.push(specObj);
+          });
+        } else {
+          const specObj = group.spec_type ? {
+            ...group.spec_type,
+            options: group.spec_type.options || group.options
+          } : group;
+          specifications.push(specObj);
+        }
       }
     });
   }
@@ -123,13 +138,24 @@ export function buildEquipmentFormData({
   const flatExisting: any[] = [];
   if (Array.isArray(rawExisting)) {
     rawExisting.forEach((group: any) => {
-      const items = group.items || [];
-      if (Array.isArray(items)) {
-        items.forEach((item: any) => {
-          flatExisting.push(item);
+      if (Array.isArray(group.categories) && group.categories.length > 0) {
+        group.categories.forEach((subgroup: any) => {
+          const items = subgroup.items || [];
+          if (Array.isArray(items)) {
+            items.forEach((item: any) => {
+              flatExisting.push(item);
+            });
+          }
         });
       } else {
-        flatExisting.push(group);
+        const items = group.items || [];
+        if (Array.isArray(items)) {
+          items.forEach((item: any) => {
+            flatExisting.push(item);
+          });
+        } else {
+          flatExisting.push(group);
+        }
       }
     });
   }
@@ -266,8 +292,26 @@ export function buildEquipmentFormData({
   appendIf(formData, "last_service_date", form.lastServiceDate);
   appendIf(formData, "note", form.serviceHistoryNotes);
 
+  if (form.dgcaRegistrationNo) {
+    appendIf(formData, "compliance[registration_number]", form.dgcaRegistrationNo);
+  }
+  if (form.uinNo) {
+    appendIf(formData, "compliance[uin]", form.uinNo);
+  }
+  if (form.insuranceProviderPolicy) {
+    appendIf(formData, "compliance[insurance_provider]", form.insuranceProviderPolicy);
+  }
+
   const serviceResults = (serviceFieldsData as any)?.data?.results as any[] | undefined;
-  const commercialRates = serviceResults?.find((r) => r.code === "commercial_rate");
+  const commercialRates = serviceResults?.find(
+    (r) =>
+      r.code === "commercial_rate" ||
+      r.code === "rental_rate" ||
+      r.code === "rental_rate_light" ||
+      r.code === "rental_rate_stabilizer" ||
+      r.code === "with_diesel" ||
+      r.code === "with_out_diesel"
+  );
   const rateTypes = commercialRates?.rate_type || [];
 
   let pricingIndex = 0;
@@ -275,12 +319,21 @@ export function buildEquipmentFormData({
 
   for (const rateType of rateTypes) {
     const code = rateType.code as string;
-    const isDaily = code === "daily_rental" || code === "daily_rate";
-    const isMovie = code === "movie_package";
+    const isDaily =
+      code === "daily_rental" ||
+      code === "daily_rate" ||
+      code === "daily_rental_with_diesel" ||
+      code === "daily_rental_without_diesel";
+    const isMovie =
+      code === "movie_package" ||
+      code === "complete_movie_package" ||
+      code === "movie_package_with_diesel" ||
+      code === "movie_package_without_diesel" ||
+      code === "full-schedule";
     const isOther = !isDaily && !isMovie;
 
     if (isDaily && form.ratePerDay) {
-      const existing = originalPricing.find((p: any) => p.rate_type === rateType.id || p.rate_type?.id === rateType.id || p.rate_type?.code === "daily_rental" || p.rate_type?.code === "daily_rate");
+      const existing = originalPricing.find((p: any) => p.rate_type === rateType.id || p.rate_type?.id === rateType.id || p.rate_type?.code === "daily_rental" || p.rate_type?.code === "daily_rate" || p.rate_type?.code === "daily_rental_with_diesel" || p.rate_type?.code === "daily_rental_without_diesel");
       if (existing?.id) {
         formData.append(`pricing[${pricingIndex}][id]`, existing.id);
       }
@@ -291,7 +344,7 @@ export function buildEquipmentFormData({
     }
 
     if (isMovie && form.moviePackageRate) {
-      const existing = originalPricing.find((p: any) => p.rate_type === rateType.id || p.rate_type?.id === rateType.id || p.rate_type?.code === "movie_package");
+      const existing = originalPricing.find((p: any) => p.rate_type === rateType.id || p.rate_type?.id === rateType.id || p.rate_type?.code === "movie_package" || p.rate_type?.code === "complete_movie_package" || p.rate_type?.code === "movie_package_with_diesel" || p.rate_type?.code === "movie_package_without_diesel" || p.rate_type?.code === "full-schedule");
       if (existing?.id) {
         formData.append(`pricing[${pricingIndex}][id]`, existing.id);
       }

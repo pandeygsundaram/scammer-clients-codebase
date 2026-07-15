@@ -138,7 +138,12 @@ export function RateOption({
             )}
           </span>
           <span className="text-[12px] text-zinc-500 font-bold">
-            {id === "movie_pkg"
+            {id === "movie_pkg" ||
+            id === "movie_package" ||
+            id === "complete_movie_package" ||
+            id === "movie_package_with_diesel" ||
+            id === "movie_package_without_diesel" ||
+            id === "full-schedule"
               ? `Upto ${maxDuration || 150}mins (Max)`
               : isSelected && showInput && quantity
                 ? inputLabel === "Minutes" || inputLabel === "Mins"
@@ -166,7 +171,13 @@ export function RateOption({
             <div
               className={cn(
                 "flex items-center gap-1 bg-zinc-100 rounded-md px-2 py-1",
-                id === "movie_pkg" && "hidden",
+                (id === "movie_pkg" ||
+                  id === "movie_package" ||
+                  id === "complete_movie_package" ||
+                  id === "movie_package_with_diesel" ||
+                  id === "movie_package_without_diesel" ||
+                  id === "full-schedule") &&
+                  "hidden",
               )}
               onClick={(e) => e.stopPropagation()}
               onMouseDown={(e) => e.stopPropagation()}

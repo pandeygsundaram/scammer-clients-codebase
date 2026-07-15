@@ -62,6 +62,9 @@ export interface EquipmentForm {
   totalRunningHours?: string;
   lastServiceDate?: string;
   serviceHistoryNotes?: string;
+  dgcaRegistrationNo?: string;
+  uinNo?: string;
+  insuranceProviderPolicy?: string;
 
   // Pricing & Charges
   dailyRateShift?: string;
@@ -137,6 +140,11 @@ export interface EquipmentDetail {
   images: EquipmentImage[];
   chassis_number: string | null;
   total_km_run: string | null;
+  compliance?: {
+    registration_number: string | null;
+    uin: string | null;
+    insurance_provider: string | null;
+  } | null;
 }
 
 export interface EquipmentListResponse {

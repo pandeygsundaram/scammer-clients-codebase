@@ -815,8 +815,10 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
                   </div>
 
                   {/* About This Space Card */}
-                  {product.type !== "Equipment" && (
-                    <div className="bg-white rounded-[24px] p-6 border border-zinc-200 shadow-sm flex flex-col gap-3 h-full">
+                  {product.type?.toLowerCase() !== "equipment" &&
+                    product.type?.toLowerCase() !== "production vehicle" &&
+                    !productDetails?.details?.assets_details?.equipment_pricing?.length && (
+                      <div className="bg-white rounded-[24px] p-6 border border-zinc-200 shadow-sm flex flex-col gap-3 h-full">
                       <div className="flex items-center gap-3">
                         <div className="h-10 w-10 rounded-full bg-blue-50 flex items-center justify-center shrink-0">
                           <Info className="h-5 w-5 text-blue-600" />

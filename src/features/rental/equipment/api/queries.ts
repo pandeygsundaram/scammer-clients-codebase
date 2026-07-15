@@ -3,10 +3,10 @@ import { createEquipment, getEquipmentList, deleteEquipment, updateEquipment, ge
 
 export const EQUIPMENT_LIST_KEY = ["equipment-list"];
 
-export const useEquipmentList = () => {
+export const useEquipmentList = (category?: string) => {
   return useQuery({
-    queryKey: EQUIPMENT_LIST_KEY,
-    queryFn: () => getEquipmentList(),
+    queryKey: category ? [...EQUIPMENT_LIST_KEY, category] : EQUIPMENT_LIST_KEY,
+    queryFn: () => getEquipmentList({ category }),
   });
 };
 
