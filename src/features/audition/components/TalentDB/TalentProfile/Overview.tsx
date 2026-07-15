@@ -132,13 +132,15 @@ export default function Overview({ userData }: any) {
   const managerLocation = [managerCity, managerState]
     .filter(Boolean)
     .join(", ");
+  // State/city alone is not enough to show the section - it must carry a real
+  // manager/agency detail (name, role, phone, email or agency). A record that
+  // only has the agent's location stays hidden.
   const hasManagerData = !!(
     managerName ||
     managerRole ||
     managerPhone ||
     managerEmail ||
-    managerAgency ||
-    managerLocation
+    managerAgency
   );
 
   // Industry Affiliations - array of { name, language } per the design

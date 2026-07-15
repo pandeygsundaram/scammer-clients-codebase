@@ -16,6 +16,8 @@ import { useCastCrewStore } from "@/store/useCastCrewStore";
 import { handleSignOut } from "@/lib/auth/signOutServerAction";
 import { useCartStore } from "@/store/useCartStore";
 import { useState, useEffect } from "react";
+import { useSelectedMovieId } from "@/hooks/useSelectedMovieId";
+import { CollaborationModal } from "@/features/collaboration/CollaborationModal";
 
 interface Props {
   /** Optional fallback display name, forwarded to useResolvedUser */
@@ -30,7 +32,7 @@ interface Props {
  *                      → divider → Profile → Logout.
  *
  * Project-only controls (Cart, Comment, Share) are UI-only placeholders for
- * now — no click behavior wired until the underlying features exist.
+ * now - no click behavior wired until the underlying features exist.
  *
  * Profile click navigates to /settings (no dropdown).
  * Logout signs out, clears cast/crew store, redirects to /auth/login.
@@ -43,6 +45,8 @@ export function TopbarRightControls({ fallbackName }: Props) {
   const { setProfile } = useCastCrewStore();
   const { cartCount } = useCartStore();
   const inProject = useIsInProject();
+  const movieId = useSelectedMovieId();
+  const [collabOpen, setCollabOpen] = useState(false);
   const displayRole = role || "User";
   const onLogout = async () => {
     try {
@@ -55,7 +59,7 @@ export function TopbarRightControls({ fallbackName }: Props) {
   };
 
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center gap-1 sm:gap-2 shrink-0">
       {/* FAQ */}
       <button
         onClick={() => router.push("/faq")}
@@ -65,7 +69,7 @@ export function TopbarRightControls({ fallbackName }: Props) {
         <HelpCircle className="w-5 h-5 text-gray-600" />
       </button>
 
-      {/* Comment — project only (UI placeholder, no click yet) */}
+      {/* Comment - project only (UI placeholder, no click yet) */}
       {inProject && (
         <button
           className="p-2 rounded-lg hover:bg-gray-100 transition"
@@ -75,7 +79,7 @@ export function TopbarRightControls({ fallbackName }: Props) {
         </button>
       )}
 
-      {/* Cart — project only. Hidden on welcome / movie-list screens
+      {/* Cart - project only. Hidden on welcome / movie-list screens
           where there is no project context to add items into. */}
       {inProject && (
         <button
@@ -84,7 +88,7 @@ export function TopbarRightControls({ fallbackName }: Props) {
           aria-label="Cart"
         >
           <ShoppingCart className="w-4 h-4 transition-transform group-hover:scale-110" />
-          <span className="hidden sm:inline">Cart</span>
+          <span className="hidden xl:inline">Cart</span>
           {cartCount > 0 && (
             <span className="absolute -top-1.5 -right-1.5 min-w-[20px] h-[20px] px-1 bg-red-500 text-white text-[10px] font-black rounded-full flex items-center justify-center border-2 border-white shadow-sm animate-in zoom-in duration-300">
               {cartCount}
@@ -110,29 +114,41 @@ export function TopbarRightControls({ fallbackName }: Props) {
         <MessageCircle className="w-5 h-5 text-gray-600" />
       </button>
 
-      {/* Share — project only (UI placeholder, no click yet) */}
+      {/* Share - project only (UI placeholder, no click yet). Hidden on
+          smaller screens to keep the packed in-project topbar from overflowing. */}
       {inProject && (
         <button
-          className="ml-1 px-5 py-1.5 rounded-full bg-blue-500 hover:bg-blue-600 text-white text-sm font-semibold transition cursor-pointer"
+          onClick={() => setCollabOpen(true)}
+          className="hidden lg:block ml-1 px-5 py-1.5 rounded-full bg-blue-500 hover:bg-blue-600 text-white text-sm font-semibold transition cursor-pointer"
           aria-label="Share"
         >
           Share
         </button>
       )}
 
+      {inProject && (
+        <CollaborationModal
+          open={collabOpen}
+          onClose={() => setCollabOpen(false)}
+          movieId={movieId || null}
+        />
+      )}
+
       {/* Vertical divider */}
       <div className="h-6 w-px bg-gray-300 mx-1" />
 
-      {/* Profile pill — renders skeleton until client is mounted to avoid hydration mismatch
+      {/* Profile pill - renders skeleton until client is mounted to avoid hydration mismatch
           from session data (name/role/image) differing between SSR and client. */}
       <button
         onClick={() => router.push("/settings")}
-        className="flex items-center gap-2.5 pl-1.5 pr-3 py-1 rounded-2xl border border-gray-200 hover:bg-gray-50 transition cursor-pointer"
+        className="flex items-center gap-2.5 pl-1.5 pr-1.5 xl:pr-3 py-1 rounded-2xl border border-gray-200 hover:bg-gray-50 transition cursor-pointer"
       >
         {!mounted || isLoading ? (
           <>
             <FaUserCircle className="w-9 h-9 text-gray-300" />
-            <div className="text-left leading-tight space-y-1.5">
+            {/* Name/role collapse to just the avatar on smaller screens so the
+                packed in-project topbar never overflows. */}
+            <div className="hidden xl:block text-left leading-tight space-y-1.5">
               <div className="h-3.5 w-24 bg-gray-200 rounded animate-pulse" />
               <div className="h-3 w-16 bg-gray-100 rounded animate-pulse" />
             </div>
@@ -148,7 +164,7 @@ export function TopbarRightControls({ fallbackName }: Props) {
             ) : (
               <FaUserCircle className="w-9 h-9 text-gray-300" />
             )}
-            <div className="text-left leading-tight">
+            <div className="hidden xl:block text-left leading-tight">
               <p className="font-bold text-sm text-gray-900 leading-none mb-1">
                 {displayName}
               </p>

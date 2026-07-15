@@ -34,13 +34,13 @@ export function transformBaseProfileToFormData(
   if (formData.screen_name) data.append("screen_name", formData.screen_name);
 
   // Contact channels (Crew Basic Info). `alternate_phone` is FE-only
-  // for now — BE will ignore it silently until the column is added.
+  // for now - BE will ignore it silently until the column is added.
   if (formData.whatsapp_number !== undefined)
     data.append("whatsapp_number", formData.whatsapp_number ?? "");
   if (formData.alternate_phone !== undefined)
     data.append("alternate_phone", formData.alternate_phone ?? "");
 
-  // Location & Availability (Crew). Flat top-level strings — the three
+  // Location & Availability (Crew). Flat top-level strings - the three
   // enum-typed fields ship the option `id` directly per Swagger.
   if (formData.location !== undefined)
     data.append("location", formData.location ?? "");
@@ -54,7 +54,7 @@ export function transformBaseProfileToFormData(
     data.append("availability", formData.availability);
 
   // Department & Role extras (Crew). FE-only fields BE will pick up
-  // once the columns are added — sent as flat top-level strings.
+  // once the columns are added - sent as flat top-level strings.
   if (formData.secondary_department !== undefined)
     data.append("secondary_department", formData.secondary_department ?? "");
   if (formData.secondary_role !== undefined)
@@ -79,7 +79,7 @@ export function transformBaseProfileToFormData(
 
   // Technical Skills & Software Proficiency (Crew). FE-only until BE
   // wires the columns. Arrays are JSON-stringified so BE can deserialise
-  // them with json.loads — same pattern as acting_level.
+  // them with json.loads - same pattern as acting_level.
   if (formData.software_tools)
     data.append("software_tools", JSON.stringify(formData.software_tools));
   if (formData.operating_systems)
@@ -117,7 +117,7 @@ export function transformBaseProfileToFormData(
     data.append("other_memberships", formData.other_memberships ?? "");
 
   // Documents & Portfolio Samples (Crew). Only freshly-selected `File`
-  // objects are sent on save — already-persisted entries (`{url}` shape)
+  // objects are sent on save - already-persisted entries (`{url}` shape)
   // are skipped so we don't re-upload the same blob every PATCH.
   if (formData.resume_file instanceof File) {
     data.append("resume_file", formData.resume_file);
@@ -202,48 +202,60 @@ export function transformBaseProfileToFormData(
       formData.other_skills.other_skills,
     );
 
-  // Union
+  // Union & Industry Memberships. A field the user cleared arrives here as an
+  // empty string in the diff; append it (not just truthy values) so the BE
+  // actually clears it instead of retaining the previous value.
   Object.entries(formData.union_membership || {}).forEach(([key, value]) => {
-    if (value) data.append(`union_membership[${key}]`, value as string);
+    if (value !== undefined)
+      data.append(`union_membership[${key}]`, (value as string) ?? "");
   });
 
-  // Social
-  if (formData.instagram) data.append("instagram", formData.instagram);
-  if (formData.facebook_page)
-    data.append("facebook_page", formData.facebook_page);
-  if (formData.twitter) data.append("twitter", formData.twitter);
-  if (formData.imdb_profile) data.append("imdb_profile", formData.imdb_profile);
-  if (formData.youtube_channel)
-    data.append("youtube_channel", formData.youtube_channel);
-  if (formData.linkedin_page)
-    data.append("linkedin_page", formData.linkedin_page);
-  if (formData.website) data.append("website", formData.website);
-  if (formData.agency_showreel)
-    data.append("agency_showreel", formData.agency_showreel);
-  if (formData.other_link) data.append("other_link", formData.other_link);
+  // Social Media & Online Presence. Same rule - a present-but-empty value must
+  // be sent so cleared links persist as cleared.
+  if (formData.instagram !== undefined)
+    data.append("instagram", formData.instagram ?? "");
+  if (formData.facebook_page !== undefined)
+    data.append("facebook_page", formData.facebook_page ?? "");
+  if (formData.twitter !== undefined)
+    data.append("twitter", formData.twitter ?? "");
+  if (formData.imdb_profile !== undefined)
+    data.append("imdb_profile", formData.imdb_profile ?? "");
+  if (formData.youtube_channel !== undefined)
+    data.append("youtube_channel", formData.youtube_channel ?? "");
+  if (formData.linkedin_page !== undefined)
+    data.append("linkedin_page", formData.linkedin_page ?? "");
+  if (formData.website !== undefined)
+    data.append("website", formData.website ?? "");
+  if (formData.agency_showreel !== undefined)
+    data.append("agency_showreel", formData.agency_showreel ?? "");
+  if (formData.other_link !== undefined)
+    data.append("other_link", formData.other_link ?? "");
   // Wikipedia persists under the BE key `wiki_link`.
   if (formData.wikipedia !== undefined)
     data.append("wiki_link", formData.wikipedia ?? "");
-  if (formData.behance_dribbble)
-    data.append("behance_dribbble", formData.behance_dribbble);
+  if (formData.behance_dribbble !== undefined)
+    data.append("behance_dribbble", formData.behance_dribbble ?? "");
   if (formData.vimeo_portfolio !== undefined)
     data.append("vimeo_portfolio", formData.vimeo_portfolio ?? "");
 
-  // Manager / Agent
-  if (formData.contact_person)
-    data.append("contact_person", formData.contact_person);
-  if (formData.contact_person_designation)
-    data.append("contact_person_designation", formData.contact_person_designation);
-  if (formData.contact_person_email)
-    data.append("contact_person_email", formData.contact_person_email);
-  if (formData.contact_person_phone)
-    data.append("contact_person_phone", formData.contact_person_phone);
-  if (formData.contact_person_agency)
-    data.append("contact_person_agency", formData.contact_person_agency);
-  if (formData.contact_person_state)
-    data.append("contact_person_state", formData.contact_person_state);
-  if (formData.contact_person_city)
-    data.append("contact_person_city", formData.contact_person_city);
+  // Managers & Agents. Same rule so cleared contact fields persist as cleared.
+  if (formData.contact_person !== undefined)
+    data.append("contact_person", formData.contact_person ?? "");
+  if (formData.contact_person_designation !== undefined)
+    data.append(
+      "contact_person_designation",
+      formData.contact_person_designation ?? "",
+    );
+  if (formData.contact_person_email !== undefined)
+    data.append("contact_person_email", formData.contact_person_email ?? "");
+  if (formData.contact_person_phone !== undefined)
+    data.append("contact_person_phone", formData.contact_person_phone ?? "");
+  if (formData.contact_person_agency !== undefined)
+    data.append("contact_person_agency", formData.contact_person_agency ?? "");
+  if (formData.contact_person_state !== undefined)
+    data.append("contact_person_state", formData.contact_person_state ?? "");
+  if (formData.contact_person_city !== undefined)
+    data.append("contact_person_city", formData.contact_person_city ?? "");
 
   return data;
 }
