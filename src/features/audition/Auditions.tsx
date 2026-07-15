@@ -52,23 +52,23 @@ export default function AuditionsPage({ user }: AuditionsPageProps) {
 
   return (
     <div
-      className="min-h-screen font-semibold bg-indigo-50/10"
+      className="h-full font-semibold bg-indigo-50/10"
     >
-      <div className="">
+      <div className="h-full">
         {showWelcome && (
-          <div className="w-full mx-auto p-6">
+          <div className="w-full mx-auto p-6 h-full">
             <AuditionWelcomeScreen
               onPostJob={() => router?.push?.("?tab=projectsetup")}
               onFindTalent={() => router?.push?.("?tab=talent")}
             />
           </div>
         )}
-        {activeTab === "dashboard" && !showWelcome && <div className="p-6"><AuditionDashboard /></div>}
+        {activeTab === "dashboard" && !showWelcome && <div className="p-6 h-"><AuditionDashboard /></div>}
         {activeTab === "create" && <div className="p-6"><CreateAudition /></div>}
         {activeTab === "all" && <div className="p-6"><AllAudition /></div>}
         {activeTab === "projectsetup" && <div className="p-6"><ProjectSetup /></div>}
         {activeTab === "pipeline" && (
-          <div className="p-6">
+          <div className="px-[32px] py-[40px]  h-full">
             <AuditionPipeline selectedAuditionId={selectedAuditionId} />
           </div>
         )}
