@@ -110,7 +110,7 @@ export const BookingFormView = ({
 
   const [serviceType, setServiceType] = useState("");
   const [billingMode, setBillingMode] = useState("");
-  const [quantity, setQuantity] = useState(2);
+  const [quantity, setQuantity] = useState(1);
   const [isMultiDay, setIsMultiDay] = useState(false);
   const [timeSlot, setTimeSlot] = useState({ start: "11:00", end: "13:00" });
   const [selectedDays, setSelectedDays] = useState<number[]>([
