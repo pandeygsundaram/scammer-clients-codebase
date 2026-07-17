@@ -1071,7 +1071,7 @@ export const RateOptionsTiles = ({
                               setDateRange((prev) => ({
                                 ...prev,
                                 from: e.target.value
-                                  ? new Date(e.target.value)
+                                  ? new Date(e.target.value + "T00:00:00")
                                   : undefined,
                               }))
                             }
@@ -1097,7 +1097,7 @@ export const RateOptionsTiles = ({
                                 ...prev,
                                 from: prev?.from ?? undefined,
                                 to: e.target.value
-                                  ? new Date(e.target.value)
+                                  ? new Date(e.target.value + "T00:00:00")
                                   : undefined,
                               }))
                             }
@@ -1191,7 +1191,7 @@ export const RateOptionsTiles = ({
                           }
                           onChange={(e) => {
                             const d = e.target.value
-                              ? new Date(e.target.value)
+                              ? new Date(e.target.value + "T00:00:00")
                               : undefined;
                             setDateRange({ from: d, to: d });
                           }}
@@ -1664,7 +1664,7 @@ export const RateOptionsTiles = ({
                               setDateRange((prev) => ({
                                 ...prev,
                                 from: e.target.value
-                                  ? new Date(e.target.value)
+                                  ? new Date(e.target.value + "T00:00:00")
                                   : undefined,
                               }))
                             }
@@ -1690,7 +1690,7 @@ export const RateOptionsTiles = ({
                                 ...prev,
                                 from: prev?.from ?? undefined,
                                 to: e.target.value
-                                  ? new Date(e.target.value)
+                                  ? new Date(e.target.value + "T00:00:00")
                                   : undefined,
                               }))
                             }
@@ -1782,7 +1782,7 @@ export const RateOptionsTiles = ({
                           }
                           onChange={(e) => {
                             const d = e.target.value
-                              ? new Date(e.target.value)
+                              ? new Date(e.target.value + "T00:00:00")
                               : undefined;
                             setDateRange({ from: d, to: d });
                           }}

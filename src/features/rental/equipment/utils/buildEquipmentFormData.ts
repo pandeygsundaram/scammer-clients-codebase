@@ -67,7 +67,7 @@ export function buildEquipmentFormData({
   const formData = new FormData();
   const brands = (fieldsData?.brands as any[]) || [];
 
-  appendIf(formData, "rental_item[category]", form.subcategoryId || form.categoryId);
+  appendIf(formData, "rental_item[category]", form.subSubcategoryId || form.subcategoryId || form.categoryId);
 
   const isCustomBrand = !!customBrandMode;
   const isCustomModel = !!customModelMode || isCustomBrand;
@@ -369,6 +369,9 @@ export function buildEquipmentFormData({
         formData.append(`pricing[${pricingIndex}][id]`, existing.id);
       }
       formData.append(`pricing[${pricingIndex}][rate_type]`, rateType.id);
+      if (commercialRates?.id) {
+        formData.append(`pricing[${pricingIndex}][service]`, commercialRates.id);
+      }
       formData.append(`pricing[${pricingIndex}][duration]`, parseShiftHours(form.dailyRateShift));
       formData.append(`pricing[${pricingIndex}][price]`, form.ratePerDay);
       pricingIndex += 1;
@@ -380,6 +383,9 @@ export function buildEquipmentFormData({
         formData.append(`pricing[${pricingIndex}][id]`, existing.id);
       }
       formData.append(`pricing[${pricingIndex}][rate_type]`, rateType.id);
+      if (commercialRates?.id) {
+        formData.append(`pricing[${pricingIndex}][service]`, commercialRates.id);
+      }
       formData.append(`pricing[${pricingIndex}][duration]`, parsePackageDays(form.moviePackageDays));
       formData.append(`pricing[${pricingIndex}][price]`, form.moviePackageRate);
       pricingIndex += 1;
@@ -395,6 +401,9 @@ export function buildEquipmentFormData({
         formData.append(`pricing[${pricingIndex}][id]`, existing.id);
       }
       formData.append(`pricing[${pricingIndex}][rate_type]`, rateType.id);
+      if (commercialRates?.id) {
+        formData.append(`pricing[${pricingIndex}][service]`, commercialRates.id);
+      }
       formData.append(`pricing[${pricingIndex}][duration]`, "1");
       formData.append(`pricing[${pricingIndex}][price]`, form.purchasePrice);
       pricingIndex += 1;

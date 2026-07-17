@@ -273,7 +273,9 @@ export function countBookingDays(
 
   let count = 0;
   let curr = new Date(dateRange.from);
+  curr.setHours(0, 0, 0, 0);
   const end = new Date(dateRange.to);
+  end.setHours(0, 0, 0, 0);
 
   while (curr <= end) {
     const dayIndex = (curr.getDay() + 6) % 7;

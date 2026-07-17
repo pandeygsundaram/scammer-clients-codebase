@@ -5,7 +5,7 @@ import {
   X, Check, Camera, Disc, Sun, Send, Zap, Mic, Move, Pencil,
   Layers, CheckSquare, Plus, Trash, Info, FileText, Cpu, Package, Star, Wrench, IndianRupee,
   Upload, Percent, Trash2, HelpCircle, AlertCircle, Image as ImageIcon, Users,
-  Wind, Gauge, Shield, ChevronRight
+  Wind, Gauge, Shield, ChevronRight, Headphones, Volume2
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -226,6 +226,8 @@ export const AddEquipmentModal = ({
   const deleteKitItemMutation = useDeleteKitItem();
   const deleteKitGroupMutation = useDeleteKitGroup();
 
+  const [deletedPredefinedKitGroupIds, setDeletedPredefinedKitGroupIds] = useState<string[]>([]);
+
   // Maps predefined item ID -> backend saved kit-item ID, and group name -> backend saved kit-group ID
   const backendKitItemIdsRef = useRef<Record<string, string>>({});
   const backendKitGroupIdsRef = useRef<Record<string, string>>({});
@@ -239,6 +241,7 @@ export const AddEquipmentModal = ({
       detailsLoadedRef.current = null;
       backendKitItemIdsRef.current = {};
       backendKitGroupIdsRef.current = {};
+      setDeletedPredefinedKitGroupIds([]);
     }
   }, [open]);
 
@@ -253,11 +256,11 @@ export const AddEquipmentModal = ({
     const wasOpen = lastOpenedRef.current.open;
     const prevId = lastOpenedRef.current.id;
 
-    // Check if we need to initialize
     const needsInitialization = !wasOpen || prevId !== editingId;
 
     if (needsInitialization) {
       lastOpenedRef.current = { open: true, id: editingId };
+      setDeletedPredefinedKitGroupIds([]);
       if (!editingEquipment) {
         // Reset form for "Add" mode
         setForm(initialFormState);
@@ -690,6 +693,43 @@ export const AddEquipmentModal = ({
     }
   };
 
+  const handleDeletePredefinedGroup = async (groupId: string, items: any[]) => {
+    const equipmentId = detailsData?.id;
+    const backendGroupId = backendKitGroupIdsRef.current[groupId];
+
+    if (backendGroupId && equipmentId) {
+      try {
+        await toast.promise(
+          deleteKitGroupMutation.mutateAsync({ equipmentId, groupId: backendGroupId }),
+          {
+            loading: "Removing kit group...",
+            success: "Kit group removed!",
+            error: "Failed to remove kit group.",
+          }
+        );
+        delete backendKitGroupIdsRef.current[groupId];
+      } catch (err) {
+        console.error("Failed to delete kit group from backend:", err);
+        return;
+      }
+    }
+
+    // Clean up items from the group
+    const itemIds = items.map((item) => item.id);
+    setForm((prev) => ({
+      ...prev,
+      kitIds: (prev.kitIds || []).filter((id) => !itemIds.includes(id)),
+    }));
+
+    setCustomGroupItems((prev) => {
+      const next = { ...prev };
+      delete next[groupId];
+      return next;
+    });
+
+    setDeletedPredefinedKitGroupIds((prev) => [...prev, groupId]);
+  };
+
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const selectedCategory = categories.find((c) => c.id === form.categoryId);
   const selectedSubcategory = selectedCategory?.children?.find((sc) => sc.id === form.subcategoryId);
@@ -1113,7 +1153,7 @@ export const AddEquipmentModal = ({
               </div>
 
               {/* SUBCATEGORY label + pills/radio-cards */}
-              {selectedCategory && selectedCategory.children && selectedCategory.children.length > 0 && (
+              {selectedCategory && selectedCategory.children && selectedCategory.children.length > 0 && categoryCode !== "audio" && (
                 <div className="space-y-3">
                   {categoryUIConfig.subcategoryLayout === "radio-cards" ? (
                     <>
@@ -1228,7 +1268,7 @@ export const AddEquipmentModal = ({
             <Separator className="my-4 bg-zinc-200" />
 
             {/* ── Waiting Placeholder or Form Cards ── */}
-            {!form.subcategoryId ? (
+            {!form.subcategoryId && categoryCode !== "audio" ? (
               <div className="py-20 flex flex-col items-center justify-center text-center space-y-4">
                 <div className="h-16 w-16 rounded-2xl bg-sky-50 flex items-center justify-center">
                   <Camera className="h-7 w-7 text-[#007FFF]" />
@@ -1256,214 +1296,506 @@ export const AddEquipmentModal = ({
               </div>
             ) : (
               <div className="space-y-5">
-
-                {/* ── CARD 2: Camera Body Selection ── */}
-                <div id="section-details" className="space-y-3">
-                  <div className="flex items-start gap-3">
-                    <div className="h-8 w-8 rounded-lg bg-sky-50 flex items-center justify-center">
-                      {(() => {
-                        const DetailsIcon = categoryCode === "camera" ? Camera : Package;
-                        return <DetailsIcon className="h-4 w-4 text-[#007FFF]" />;
-                      })()}
+                {/* ── CARD 2: Camera Body Selection or Audio Type ── */}
+                {categoryCode === "audio" ? (
+                  <div id="section-details" className="space-y-6">
+                    <div className="flex items-start gap-3">
+                      <div className="h-8 w-8 rounded-lg bg-violet-50 flex items-center justify-center shrink-0">
+                        <Mic className="h-4 w-4 text-violet-600" />
+                      </div>
+                      <div>
+                        <h3 className="text-[15px] font-bold text-zinc-800">Section 1 — Audio Type</h3>
+                        <p className="text-[12px] text-zinc-400 mt-0.5">Select the type of audio equipment</p>
+                      </div>
                     </div>
-                    <div>
-                      <h3 className="text-[15px] font-bold text-zinc-800">
-                        {categoryUIConfig.sectionHeadingOverrides?.details?.title || "Camera Body Selection"}
-                      </h3>
-                      <p className="text-[12px] text-zinc-400 mt-0.5">
-                        {categoryUIConfig.sectionHeadingOverrides?.details?.subtitle || "Choose brand and model — forms the basis of your listing"}
-                      </p>
-                    </div>
-                  </div>
 
-                  {/* Brand pills */}
-                  <div className="space-y-2">
-                    <span className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider">Brand <span className="text-red-500">*</span></span>
-                    <div className="flex flex-wrap gap-2">
-                      {visibleBrands.map((b: any) => {
-                        const isSelected = form.brand === b.name || form.brand === b.id;
-                        return (
-                          <button
-                            key={b.id}
-                            type="button"
-                            onClick={() => {
-                              setCustomBrandMode(false);
-                              setCustomBrandInput("");
-                              handleInputChange("brand", b.name);
-                              const models = b.models || [];
-                              if (models.length > 0) {
-                                handleInputChange("model", models[0].name);
-                              } else {
-                                handleInputChange("model", "");
-                              }
-                              setCustomModelMode(false);
-                              setCustomModelInput("");
-                            }}
-                            className={cn(
-                              "px-4 py-1.5 text-[13px] font-semibold rounded-lg border transition-all duration-150",
-                              isSelected
-                                ? "bg-sky-50 border-[#007FFF] text-[#007FFF]"
-                                : "bg-white text-zinc-500 border-zinc-200 hover:bg-zinc-50 hover:text-zinc-600"
+                    <div className="space-y-3">
+                      <span className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider block">
+                        EQUIPMENT TYPE <span className="text-red-500">*</span>
+                      </span>
+                      <div className="grid grid-cols-2 gap-3">
+                        {selectedCategory?.children?.map((subcat: any) => {
+                          const isSelected = form.subcategoryId === subcat.id;
+                          const SubcatIcon = (() => {
+                            const code = subcat.code;
+                            if (code.includes("microphone")) return Mic;
+                            if (code.includes("wireless")) return Wind;
+                            if (code.includes("monitoring")) return Headphones;
+                            if (code.includes("boom") || code.includes("grip")) return Move;
+                            return Star;
+                          })();
+
+                          return (
+                            <div
+                              key={subcat.id}
+                              onClick={() => {
+                                setForm((prev) => ({
+                                  ...prev,
+                                  subcategoryId: subcat.id,
+                                  subSubcategoryId: "",
+                                }));
+                              }}
+                              className={cn(
+                                "relative px-4 py-4 rounded-xl border flex items-center gap-3 cursor-pointer transition-all duration-200 select-none min-h-[56px]",
+                                isSelected
+                                  ? "bg-violet-50/50 border-[#4F46E5] ring-1 ring-[#4F46E5]/10"
+                                  : "bg-white border-zinc-200 hover:border-zinc-300"
+                              )}
+                            >
+                              <div className={cn(
+                                "h-8 w-8 rounded-full flex items-center justify-center shrink-0",
+                                isSelected ? "bg-violet-100/50" : "bg-zinc-100"
+                              )}>
+                                <SubcatIcon className={cn("h-4 w-4", isSelected ? "text-violet-600" : "text-zinc-500")} />
+                              </div>
+                              <span className={cn(
+                                "text-[13px] font-semibold",
+                                isSelected ? "text-violet-700 font-bold" : "text-zinc-700"
+                              )}>
+                                {subcat.name}
+                              </span>
+
+                              {isSelected && (
+                                <div className="absolute -top-1.5 -right-1.5 h-[18px] w-[18px] rounded-full bg-[#4F46E5] border-2 border-white flex items-center justify-center text-white shadow-sm">
+                                  <Check className="h-2.5 w-2.5 stroke-[3]" />
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {selectedSubcategory && selectedSubcategory.children && selectedSubcategory.children.length > 0 && (
+                      <div className="space-y-3 pt-2">
+                        <span className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider block">
+                          {(() => {
+                            const upper = selectedSubcategory.name.toUpperCase();
+                            if (upper.includes("WIRELESS AUDIO SYSTEM")) return "SYSTEM TYPE *";
+                            if (upper.includes("MICROPHONE")) return "MICROPHONE TYPE *";
+                            if (upper.includes("MONITORING")) return "MONITORING TYPE *";
+                            if (upper.includes("SPECIALITY")) return "SPECIALITY TYPE *";
+                            return `${upper} TYPE *`;
+                          })()}
+                        </span>
+                        <div className="flex flex-wrap gap-2">
+                          {selectedSubcategory.children.map((child: any) => {
+                            const isSelected = form.subSubcategoryId === child.id;
+                            return (
+                              <button
+                                key={child.id}
+                                type="button"
+                                onClick={() => {
+                                  setForm((prev) => ({
+                                    ...prev,
+                                    subSubcategoryId: child.id,
+                                  }));
+                                }}
+                                className={cn(
+                                  "px-4 py-2 text-[12px] font-semibold rounded-lg border transition-all duration-150",
+                                  isSelected
+                                    ? "bg-violet-50 border-violet-600 text-violet-755 font-bold"
+                                    : "bg-white text-zinc-500 border-zinc-200 hover:bg-zinc-50 hover:text-zinc-650"
+                                )}
+                              >
+                                {child.name}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+
+                    {selectedSubcategory && (
+                      <div className="space-y-4 pt-4 border-t border-zinc-100">
+                        <div className="space-y-2">
+                          <span className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider block">Brand <span className="text-red-500">*</span></span>
+                          <div className="flex flex-wrap gap-2">
+                            {visibleBrands.map((b: any) => {
+                              const isSelected = form.brand === b.name || form.brand === b.id;
+                              return (
+                                <button
+                                  key={b.id}
+                                  type="button"
+                                  onClick={() => {
+                                    setCustomBrandMode(false);
+                                    setCustomBrandInput("");
+                                    handleInputChange("brand", b.name);
+                                    const models = b.models || [];
+                                    if (models.length > 0) {
+                                      handleInputChange("model", models[0].name);
+                                    } else {
+                                      handleInputChange("model", "");
+                                    }
+                                    setCustomModelMode(false);
+                                    setCustomModelInput("");
+                                  }}
+                                  className={cn(
+                                    "px-4 py-1.5 text-[13px] font-semibold rounded-lg border transition-all duration-150",
+                                    isSelected
+                                      ? "bg-sky-50 border-[#007FFF] text-[#007FFF]"
+                                      : "bg-white text-zinc-500 border-zinc-200 hover:bg-zinc-50 hover:text-zinc-650"
+                                  )}
+                                >
+                                  {b.name}
+                                </button>
+                              );
+                            })}
+                            {customBrandMode ? (
+                              <div className="px-3 py-1 text-[13px] font-semibold rounded-lg border transition-all duration-150 flex items-center gap-1.5 border-[#007FFF] bg-sky-50 text-[#007FFF] shadow-sm ring-1 ring-sky-200/60">
+                                <Plus className="h-3 w-3 shrink-0 text-[#007FFF]" />
+                                <input
+                                  autoFocus
+                                  type="text"
+                                  placeholder="e.g. RED"
+                                  value={customBrandInput}
+                                  onChange={(e) => {
+                                    setCustomBrandInput(e.target.value);
+                                    handleInputChange("brand", e.target.value);
+                                  }}
+                                  className="h-6 w-[80px] border-none bg-transparent p-0 text-[13px] font-semibold text-[#007FFF] placeholder:text-sky-350 focus:outline-none focus:ring-0 shadow-none"
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setCustomBrandMode(false);
+                                    setCustomBrandInput("");
+                                    handleInputChange("brand", "");
+                                    handleInputChange("model", "");
+                                    setCustomModelMode(false);
+                                    setCustomModelInput("");
+                                  }}
+                                  className="h-4 w-4 p-0 flex items-center justify-center text-[#007FFF]/60 hover:text-[#007FFF]"
+                                >
+                                  <X className="h-3 w-3" />
+                                </button>
+                              </div>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setCustomBrandMode(true);
+                                  handleInputChange("brand", "");
+                                  handleInputChange("model", "");
+                                  setCustomModelMode(false);
+                                  setCustomModelInput("");
+                                }}
+                                className="px-4 py-1.5 text-[13px] font-semibold rounded-lg border border-dashed bg-white text-[#007FFF] border-[#007FFF]/40 hover:border-[#007FFF] transition-all duration-150"
+                              >
+                                + Custom
+                              </button>
                             )}
-                          >
-                            {b.name}
-                          </button>
-                        );
-                      })}
-                      {customBrandMode ? (
-                        <div className="px-3 py-1 text-[13px] font-semibold rounded-lg border transition-all duration-150 flex items-center gap-1.5 border-[#007FFF] bg-sky-50 text-[#007FFF] shadow-sm ring-1 ring-sky-200/60">
-                          <Plus className="h-3 w-3 shrink-0 text-[#007FFF]" />
-                          <input
-                            autoFocus
-                            type="text"
-                            placeholder="e.g. RED"
-                            value={customBrandInput}
-                            onChange={(e) => {
-                              setCustomBrandInput(e.target.value);
-                              handleInputChange("brand", e.target.value);
-                            }}
-                            className="h-6 w-[80px] border-none bg-transparent p-0 text-[13px] font-semibold text-[#007FFF] placeholder:text-sky-350 focus:outline-none focus:ring-0 shadow-none"
-                          />
+                          </div>
+                        </div>
+
+                        {form.brand && (
+                          (() => {
+                            const brandObj = visibleBrands.find((b: any) => b.name === form.brand || b.id === form.brand);
+                            const desc = brandObj?.description;
+                            if (!desc) return null;
+                            return (
+                              <div className="p-3 bg-sky-50/60 rounded-xl border border-sky-100 flex items-start gap-2.5 animate-in fade-in duration-150">
+                                <Info className="h-4 w-4 text-[#007FFF] shrink-0 mt-0.5" />
+                                <div>
+                                  <p className="text-[12px] font-bold text-[#007FFF]">{brandObj?.name || form.brand}</p>
+                                  <p className="text-[11.5px] text-zinc-500 mt-0.5 leading-relaxed">{desc}</p>
+                                </div>
+                              </div>
+                            );
+                          })()
+                        )}
+
+                        {(form.brand || customBrandMode) && (
+                          (() => {
+                            const brandObj = visibleBrands.find((b: any) => b.name === form.brand || b.id === form.brand);
+                            const modelsList = brandObj?.models || [];
+                            return (
+                              <div className="space-y-2">
+                                <span className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider block">Model / Series <span className="text-red-500">*</span></span>
+                                <div className="flex flex-wrap gap-2">
+                                  {modelsList.map((m: any) => {
+                                    const isSelected = form.model === m.name || form.model === m.id;
+                                    return (
+                                      <button
+                                        key={m.id}
+                                        type="button"
+                                        onClick={() => {
+                                          setCustomModelMode(false);
+                                          setCustomModelInput("");
+                                          handleInputChange("model", m.name);
+                                        }}
+                                        className={cn(
+                                          "px-4 py-1.5 text-[13px] font-semibold rounded-lg border transition-all duration-150",
+                                          isSelected
+                                            ? "bg-sky-50 border-[#007FFF] text-[#007FFF]"
+                                            : "bg-white text-zinc-500 border-zinc-200 hover:bg-zinc-50 hover:text-zinc-650"
+                                        )}
+                                      >
+                                        {m.name}
+                                      </button>
+                                    );
+                                  })}
+
+                                  {customModelMode ? (
+                                    <div className="px-3 py-1 text-[13px] font-semibold rounded-lg border transition-all duration-150 flex items-center gap-1.5 border-[#007FFF] bg-sky-50 text-[#007FFF] shadow-sm ring-1 ring-sky-200/60">
+                                      <Plus className="h-3 w-3 shrink-0 text-[#007FFF]" />
+                                      <input
+                                        autoFocus
+                                        type="text"
+                                        placeholder="e.g. Wireless GO II"
+                                        value={customModelInput}
+                                        onChange={(e) => {
+                                          setCustomModelInput(e.target.value);
+                                          handleInputChange("model", e.target.value);
+                                        }}
+                                        className="h-6 w-[120px] border-none bg-transparent p-0 text-[13px] font-semibold text-[#007FFF] placeholder:text-sky-350 focus:outline-none focus:ring-0 shadow-none"
+                                      />
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setCustomModelMode(false);
+                                          setCustomModelInput("");
+                                          handleInputChange("model", "");
+                                        }}
+                                        className="h-4 w-4 p-0 flex items-center justify-center text-[#007FFF]/60 hover:text-[#007FFF]"
+                                      >
+                                        <X className="h-3 w-3" />
+                                      </button>
+                                    </div>
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setCustomModelMode(true);
+                                        handleInputChange("model", "");
+                                      }}
+                                      className="px-4 py-1.5 text-[13px] font-semibold rounded-lg border border-dashed bg-white text-[#007FFF] border-[#007FFF]/40 hover:border-[#007FFF] transition-all duration-150"
+                                    >
+                                      + Custom
+                                    </button>
+                                  )}
+                                </div>
+                              </div>
+                            );
+                          })()
+                        )}
+
+                        {form.brand && form.model && (
+                          <div className="p-3.5 bg-sky-50/20 rounded-xl border border-sky-100 flex items-center gap-2.5 animate-in fade-in duration-150 w-full">
+                            <Check className="h-4 w-4 text-[#007FFF]" />
+                            <span className="text-[13px] text-zinc-650">
+                              Equipment: <strong className="text-zinc-800 font-semibold">{form.brand.toUpperCase()} {form.model.toUpperCase()}</strong>
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div id="section-details" className="space-y-3">
+                    <div className="flex items-start gap-3">
+                      <div className="h-8 w-8 rounded-lg bg-sky-50 flex items-center justify-center">
+                        {(() => {
+                          const DetailsIcon = categoryCode === "camera" ? Camera : Package;
+                          return <DetailsIcon className="h-4 w-4 text-[#007FFF]" />;
+                        })()}
+                      </div>
+                      <div>
+                        <h3 className="text-[15px] font-bold text-zinc-800">
+                          {categoryUIConfig.sectionHeadingOverrides?.details?.title || "Camera Body Selection"}
+                        </h3>
+                        <p className="text-[12px] text-zinc-400 mt-0.5">
+                          {categoryUIConfig.sectionHeadingOverrides?.details?.subtitle || "Choose brand and model — forms the basis of your listing"}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Brand pills */}
+                    <div className="space-y-2">
+                      <span className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider">Brand <span className="text-red-500">*</span></span>
+                      <div className="flex flex-wrap gap-2">
+                        {visibleBrands.map((b: any) => {
+                          const isSelected = form.brand === b.name || form.brand === b.id;
+                          return (
+                            <button
+                              key={b.id}
+                              type="button"
+                              onClick={() => {
+                                setCustomBrandMode(false);
+                                setCustomBrandInput("");
+                                handleInputChange("brand", b.name);
+                                const models = b.models || [];
+                                if (models.length > 0) {
+                                  handleInputChange("model", models[0].name);
+                                } else {
+                                  handleInputChange("model", "");
+                                }
+                                setCustomModelMode(false);
+                                setCustomModelInput("");
+                              }}
+                              className={cn(
+                                "px-4 py-1.5 text-[13px] font-semibold rounded-lg border transition-all duration-150",
+                                isSelected
+                                  ? "bg-sky-50 border-[#007FFF] text-[#007FFF]"
+                                  : "bg-white text-zinc-500 border-zinc-200 hover:bg-zinc-50 hover:text-zinc-650"
+                              )}
+                            >
+                              {b.name}
+                            </button>
+                          );
+                        })}
+                        {customBrandMode ? (
+                          <div className="px-3 py-1 text-[13px] font-semibold rounded-lg border transition-all duration-150 flex items-center gap-1.5 border-[#007FFF] bg-sky-50 text-[#007FFF] shadow-sm ring-1 ring-sky-200/60">
+                            <Plus className="h-3 w-3 shrink-0 text-[#007FFF]" />
+                            <input
+                              autoFocus
+                              type="text"
+                              placeholder="e.g. RED"
+                              value={customBrandInput}
+                              onChange={(e) => {
+                                setCustomBrandInput(e.target.value);
+                                handleInputChange("brand", e.target.value);
+                              }}
+                              className="h-6 w-[80px] border-none bg-transparent p-0 text-[13px] font-semibold text-[#007FFF] placeholder:text-sky-350 focus:outline-none focus:ring-0 shadow-none"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setCustomBrandMode(false);
+                                setCustomBrandInput("");
+                                handleInputChange("brand", "");
+                                handleInputChange("model", "");
+                                setCustomModelMode(false);
+                                setCustomModelInput("");
+                              }}
+                              className="h-4 w-4 p-0 flex items-center justify-center text-[#007FFF]/60 hover:text-[#007FFF]"
+                            >
+                              <X className="h-3 w-3" />
+                            </button>
+                          </div>
+                        ) : (
                           <button
                             type="button"
                             onClick={() => {
-                              setCustomBrandMode(false);
-                              setCustomBrandInput("");
+                              setCustomBrandMode(true);
                               handleInputChange("brand", "");
                               handleInputChange("model", "");
                               setCustomModelMode(false);
                               setCustomModelInput("");
                             }}
-                            className="h-4 w-4 p-0 flex items-center justify-center text-[#007FFF]/60 hover:text-[#007FFF]"
+                            className="px-4 py-1.5 text-[13px] font-semibold rounded-lg border border-dashed bg-white text-[#007FFF] border-[#007FFF]/40 hover:border-[#007FFF] transition-all duration-150"
                           >
-                            <X className="h-3 w-3" />
+                            + Custom
                           </button>
-                        </div>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setCustomBrandMode(true);
-                            handleInputChange("brand", "");
-                            handleInputChange("model", "");
-                            setCustomModelMode(false);
-                            setCustomModelInput("");
-                          }}
-                          className="px-4 py-1.5 text-[13px] font-semibold rounded-lg border border-dashed bg-white text-[#007FFF] border-[#007FFF]/40 hover:border-[#007FFF] transition-all duration-150"
-                        >
-                          + Custom
-                        </button>
-                      )}
-                    </div>
+                        )}
+                      </div>
 
-                    {/* Brand Info Alert box */}
-                    {form.brand && (
-                      (() => {
-                        const brandObj = visibleBrands.find((b: any) => b.name === form.brand || b.id === form.brand);
-                        // const desc = brandObj?.description || brandDescriptions[form.brand];
-                        const desc = brandObj?.description;
-                        if (!desc) return null;
-                        return (
-                          <div className="p-3 bg-sky-50/60 rounded-xl border border-sky-100 flex items-start gap-2.5 animate-in fade-in duration-150">
-                            <Info className="h-4 w-4 text-[#007FFF] shrink-0 mt-0.5" />
-                            <div>
-                              <p className="text-[12px] font-bold text-[#007FFF]">{brandObj?.name || form.brand}</p>
-                              <p className="text-[11.5px] text-zinc-500 mt-0.5 leading-relaxed">{desc}</p>
+                      {/* Brand Info Alert box */}
+                      {form.brand && (
+                        (() => {
+                          const brandObj = visibleBrands.find((b: any) => b.name === form.brand || b.id === form.brand);
+                          const desc = brandObj?.description;
+                          if (!desc) return null;
+                          return (
+                            <div className="p-3 bg-sky-50/60 rounded-xl border border-sky-100 flex items-start gap-2.5 animate-in fade-in duration-150">
+                              <Info className="h-4 w-4 text-[#007FFF] shrink-0 mt-0.5" />
+                              <div>
+                                <p className="text-[12px] font-bold text-[#007FFF]">{brandObj?.name || form.brand}</p>
+                                <p className="text-[11.5px] text-zinc-500 mt-0.5 leading-relaxed">{desc}</p>
+                              </div>
                             </div>
-                          </div>
-                        );
-                      })()
-                    )}
+                          );
+                        })()
+                      )}
 
-                    {/* Model / Series pills */}
-                    {(form.brand || customBrandMode) && (
-                      (() => {
-                        const brandObj = visibleBrands.find((b: any) => b.name === form.brand || b.id === form.brand);
-                        const modelsList = brandObj?.models || [];
-                        return (
-                          <div className="space-y-2">
-                            <span className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider">Model / Series <span className="text-red-500">*</span></span>
-                            <div className="flex flex-wrap gap-2">
-                              {modelsList.map((m: any) => {
-                                const isSelected = form.model === m.name || form.model === m.id;
-                                return (
+                      {/* Model / Series pills */}
+                      {(form.brand || customBrandMode) && (
+                        (() => {
+                          const brandObj = visibleBrands.find((b: any) => b.name === form.brand || b.id === form.brand);
+                          const modelsList = brandObj?.models || [];
+                          return (
+                            <div className="space-y-2">
+                              <span className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider block">Model / Series <span className="text-red-500">*</span></span>
+                              <div className="flex flex-wrap gap-2">
+                                {modelsList.map((m: any) => {
+                                  const isSelected = form.model === m.name || form.model === m.id;
+                                  return (
+                                    <button
+                                      key={m.id}
+                                      type="button"
+                                      onClick={() => {
+                                        setCustomModelMode(false);
+                                        setCustomModelInput("");
+                                        handleInputChange("model", m.name);
+                                      }}
+                                      className={cn(
+                                        "px-4 py-1.5 text-[13px] font-semibold rounded-lg border transition-all duration-150",
+                                        isSelected
+                                          ? "bg-sky-50 border-[#007FFF] text-[#007FFF]"
+                                          : "bg-white text-zinc-500 border-zinc-200 hover:bg-zinc-50 hover:text-zinc-650"
+                                      )}
+                                    >
+                                      {m.name}
+                                    </button>
+                                  );
+                                })}
+
+                                {customModelMode ? (
+                                  <div className="px-3 py-1 text-[13px] font-semibold rounded-lg border transition-all duration-150 flex items-center gap-1.5 border-[#007FFF] bg-sky-50 text-[#007FFF] shadow-sm ring-1 ring-sky-200/60">
+                                    <Plus className="h-3 w-3 shrink-0 text-[#007FFF]" />
+                                    <input
+                                      autoFocus
+                                      type="text"
+                                      placeholder={categoryCode === "drone" ? "e.g. Inspire 3" : "e.g. Alexa Mini LF"}
+                                      value={customModelInput}
+                                      onChange={(e) => {
+                                        setCustomModelInput(e.target.value);
+                                        handleInputChange("model", e.target.value);
+                                      }}
+                                      className="h-6 w-[120px] border-none bg-transparent p-0 text-[13px] font-semibold text-[#007FFF] placeholder:text-sky-300 focus:outline-none focus:ring-0 shadow-none"
+                                    />
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setCustomModelMode(false);
+                                        setCustomModelInput("");
+                                        handleInputChange("model", "");
+                                      }}
+                                      className="h-4 w-4 p-0 flex items-center justify-center text-[#007FFF]/60 hover:text-[#007FFF]"
+                                    >
+                                      <X className="h-3 w-3" />
+                                    </button>
+                                  </div>
+                                ) : (
                                   <button
-                                    key={m.id}
                                     type="button"
                                     onClick={() => {
-                                      setCustomModelMode(false);
-                                      setCustomModelInput("");
-                                      handleInputChange("model", m.name);
-                                    }}
-                                    className={cn(
-                                      "px-4 py-1.5 text-[13px] font-semibold rounded-lg border transition-all duration-150",
-                                      isSelected
-                                        ? "bg-sky-50 border-[#007FFF] text-[#007FFF]"
-                                        : "bg-white text-zinc-500 border-zinc-200 hover:bg-zinc-50 hover:text-zinc-600"
-                                    )}
-                                  >
-                                    {m.name}
-                                  </button>
-                                );
-                              })}
-
-                              {customModelMode ? (
-                                <div className="px-3 py-1 text-[13px] font-semibold rounded-lg border transition-all duration-150 flex items-center gap-1.5 border-[#007FFF] bg-sky-50 text-[#007FFF] shadow-sm ring-1 ring-sky-200/60">
-                                  <Plus className="h-3 w-3 shrink-0 text-[#007FFF]" />
-                                  <input
-                                    autoFocus
-                                    type="text"
-                                    placeholder={categoryCode === "drone" ? "e.g. Inspire 3" : "e.g. Alexa Mini LF"}
-                                    value={customModelInput}
-                                    onChange={(e) => {
-                                      setCustomModelInput(e.target.value);
-                                      handleInputChange("model", e.target.value);
-                                    }}
-                                    className="h-6 w-[120px] border-none bg-transparent p-0 text-[13px] font-semibold text-[#007FFF] placeholder:text-sky-300 focus:outline-none focus:ring-0 shadow-none"
-                                  />
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      setCustomModelMode(false);
-                                      setCustomModelInput("");
+                                      setCustomModelMode(true);
                                       handleInputChange("model", "");
                                     }}
-                                    className="h-4 w-4 p-0 flex items-center justify-center text-[#007FFF]/60 hover:text-[#007FFF]"
+                                    className="px-4 py-1.5 text-[13px] font-semibold rounded-lg border border-dashed bg-white text-[#007FFF] border-[#007FFF]/40 hover:border-[#007FFF] transition-all duration-150"
                                   >
-                                    <X className="h-3 w-3" />
+                                    + Custom
                                   </button>
-                                </div>
-                              ) : (
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setCustomModelMode(true);
-                                    handleInputChange("model", "");
-                                  }}
-                                  className="px-4 py-1.5 text-[13px] font-semibold rounded-lg border border-dashed bg-white text-[#007FFF] border-[#007FFF]/40 hover:border-[#007FFF] transition-all duration-150"
-                                >
-                                  + Custom
-                                </button>
-                              )}
+                                )}
+                              </div>
                             </div>
-                          </div>
-                        );
-                      })()
-                    )}
+                          );
+                        })()
+                      )}
 
-                    {/* Camera Name check summary */}
-                    {form.brand && form.model && (
-                      <div className="p-3.5 bg-sky-50/20 rounded-xl border border-sky-100 flex items-center gap-2.5 animate-in fade-in duration-150 w-full">
-                        <Check className="h-4 w-4 text-[#007FFF]" />
-                        <span className="text-[13px] text-zinc-650">
-                          {categoryCode === "drone" ? "Drone:" : "Camera:"} <strong className="text-zinc-800 font-semibold">{form.brand.toUpperCase()} {form.model.toUpperCase()}</strong>
-                        </span>
-                      </div>
-                    )}
-
-                    {/* Input fields removed as per request */}
+                      {/* Camera Name check summary */}
+                      {form.brand && form.model && (
+                        <div className="p-3.5 bg-sky-50/20 rounded-xl border border-sky-100 flex items-center gap-2.5 animate-in fade-in duration-150 w-full">
+                          <Check className="h-4 w-4 text-[#007FFF]" />
+                          <span className="text-[13px] text-zinc-650">
+                            {categoryCode === "drone" ? "Drone:" : "Camera:"} <strong className="text-zinc-800 font-semibold">{form.brand.toUpperCase()} {form.model.toUpperCase()}</strong>
+                          </span>
+                        </div>
+                      )}
+                    </div>
                   </div>
-                </div>
+                )}
 
                 <Separator className="my-4 bg-zinc-200" />
 
@@ -1951,10 +2283,10 @@ export const AddEquipmentModal = ({
                       </div>
 
                       {/* Display Kit Categories dynamically */}
-                      {((fieldsData?.kit && fieldsData.kit.length > 0) || customKitCategories.length > 0) ? (
+                      {(((fieldsData?.kit || []).filter((g: any) => !deletedPredefinedKitGroupIds.includes(g.id)).length > 0) || customKitCategories.length > 0) ? (
                         <div className="space-y-4">
                           {/* Predefined Categories */}
-                          {(fieldsData?.kit || []).map((group: any) => {
+                          {(fieldsData?.kit || []).filter((group: any) => !deletedPredefinedKitGroupIds.includes(group.id)).map((group: any) => {
                             const groupCustomInput = kitInputs[group.id] || "";
 
                             const selectedPredefined = group.items?.filter((item: any) =>
@@ -1967,11 +2299,20 @@ export const AddEquipmentModal = ({
                               <div key={group.id} className="p-[17px] border border-[#E4E4E7] bg-white shadow-[0_1px_3px_rgba(0,0,0,0.05),0_1px_2px_-1px_rgba(0,0,0,0.05)] rounded-[14px] space-y-3">
                                 <div className="flex items-center justify-between">
                                   <h4 className="text-[13px] font-semibold text-[#27272A]">{group.name}</h4>
-                                  {addedCount > 0 && (
-                                    <span className="text-[10px] font-semibold bg-[#F4F4F5] border border-[#E4E4E7] text-[#52525C] px-2.5 py-0.5 rounded-full shrink-0">
-                                      {addedCount} added
-                                    </span>
-                                  )}
+                                  <div className="flex items-center gap-2">
+                                    {addedCount > 0 && (
+                                      <span className="text-[10px] font-semibold bg-[#F4F4F5] border border-[#E4E4E7] text-[#52525C] px-2.5 py-0.5 rounded-full shrink-0">
+                                        {addedCount} added
+                                      </span>
+                                    )}
+                                    <button
+                                      type="button"
+                                      onClick={() => handleDeletePredefinedGroup(group.id, group.items || [])}
+                                      className="text-zinc-400 hover:text-red-500 hover:bg-red-50 p-1.5 rounded-md transition-all"
+                                    >
+                                      <Trash2 className="h-3.5 w-3.5" />
+                                    </button>
+                                  </div>
                                 </div>
 
                                 {/* Active tags displays */}

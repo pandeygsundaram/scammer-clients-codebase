@@ -24,7 +24,8 @@ import {
   Volume2,
   Zap,
 } from "lucide-react";
-import { Dispatch, SetStateAction, useMemo, useState } from "react";
+import { Dispatch, SetStateAction, useEffect, useMemo, useState } from "react";
+import { useBudgetStore } from "@/store/useBudgetStore";
 import { RateOptionsTiles } from "./RateOptionsTiles";
 import { DeliverablesMasteringList } from "./DeliverablesMasteringList";
 import { DateRange } from "react-day-picker";
@@ -195,6 +196,30 @@ export const SimplifiedBookingBudget = ({
   const [selectedBudgetList, setSelectedBudgetList] = useState(
     budgetData?.data?.[0],
   );
+
+  const { shootingDays, fetchShootingDays, callSheets, fetchCallSheets } = useBudgetStore();
+
+  useEffect(() => {
+    if (callSheets.length === 0) {
+      fetchCallSheets();
+    }
+  }, [callSheets.length, fetchCallSheets]);
+
+  useEffect(() => {
+    if (selectedBudgetList?.id) {
+      fetchShootingDays(selectedBudgetList.id);
+    }
+  }, [selectedBudgetList?.id, fetchShootingDays]);
+
+  const selectedBudgetCallsheetIds = useMemo(() => {
+    if (!selectedBudgetList?.id) return [];
+    const days = shootingDays.filter((d) => d.listId === selectedBudgetList.id);
+    const ids = new Set<string>();
+    days.forEach((d) => {
+      d.callSheetIds.forEach((id) => ids.add(id));
+    });
+    return Array.from(ids);
+  }, [shootingDays, selectedBudgetList?.id]);
 
   return (
     <div className="w-full lg:row-span-3 lg:col-start-2 lg:row-start-1">
@@ -708,6 +733,12 @@ export const SimplifiedBookingBudget = ({
                             mutate({
                               cartitem: productDetails?.id,
                               budget: list?.id,
+                              callsheet: selectedBudgetCallsheetIds.length > 0
+                                ? selectedBudgetCallsheetIds
+                                : callSheets.map((cs) => cs.id),
+                              call_sheet: selectedBudgetCallsheetIds.length > 0
+                                ? selectedBudgetCallsheetIds
+                                : callSheets.map((cs) => cs.id),
                             });
                           }}
                           className={cn(

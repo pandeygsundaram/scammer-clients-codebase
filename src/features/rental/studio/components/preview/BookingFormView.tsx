@@ -114,7 +114,7 @@ export const BookingFormView = ({
   const [isMultiDay, setIsMultiDay] = useState(false);
   const [timeSlot, setTimeSlot] = useState({ start: "11:00", end: "13:00" });
   const [selectedDays, setSelectedDays] = useState<number[]>([
-    0, 1, 2, 3, 4, 5,
+    0, 1, 2, 3, 4, 5, 6,
   ]);
   const [dateRange, setDateRange] = useState<DateRange | undefined>({
     from: new Date(),
@@ -309,7 +309,9 @@ export const BookingFormView = ({
       if (isMultiDay && dateRange?.from && dateRange?.to) {
         let count = 0;
         let curr = new Date(dateRange.from);
+        curr.setHours(0, 0, 0, 0);
         const end = new Date(dateRange.to);
+        end.setHours(0, 0, 0, 0);
         while (curr <= end) {
           const dayIndex = (curr.getDay() + 6) % 7;
           if (selectedDays.includes(dayIndex)) count++;
