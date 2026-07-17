@@ -24,7 +24,7 @@ import {
   Volume2,
   Zap,
 } from "lucide-react";
-import { Dispatch, SetStateAction, useMemo, useState } from "react";
+import { Dispatch, SetStateAction, useEffect, useMemo, useState } from "react";
 import { RateOptionsTiles } from "./RateOptionsTiles";
 import { DeliverablesMasteringList } from "./DeliverablesMasteringList";
 import { DateRange } from "react-day-picker";
@@ -200,6 +200,30 @@ export const SimplifiedBookingBudget = ({
   const [selectedBudgetList, setSelectedBudgetList] = useState(
     budgetData?.data?.[0],
   );
+
+  const { shootingDays, fetchShootingDays, callSheets, fetchCallSheets } = useBudgetStore();
+
+  useEffect(() => {
+    if (callSheets.length === 0) {
+      fetchCallSheets();
+    }
+  }, [callSheets.length, fetchCallSheets]);
+
+  useEffect(() => {
+    if (selectedBudgetList?.id) {
+      fetchShootingDays(selectedBudgetList.id);
+    }
+  }, [selectedBudgetList?.id, fetchShootingDays]);
+
+  const selectedBudgetCallsheetIds = useMemo(() => {
+    if (!selectedBudgetList?.id) return [];
+    const days = shootingDays.filter((d) => d.listId === selectedBudgetList.id);
+    const ids = new Set<string>();
+    days.forEach((d) => {
+      d.callSheetIds.forEach((id) => ids.add(id));
+    });
+    return Array.from(ids);
+  }, [shootingDays, selectedBudgetList?.id]);
 
   return (
     <div className="w-full lg:row-span-3 lg:col-start-2 lg:row-start-1">
@@ -709,18 +733,22 @@ export const SimplifiedBookingBudget = ({
                           onClick={() => {
                             setSelectedBudgetList(list);
                             setIsBudgetPopoverOpen(false);
-                            // 2-step add: create the rental cart item from the
-                            // current selection, then attach it to this list.
-                            // Only surface success once the backend confirms.
-                            void (async () => {
-                              const ok = await addRentalToBudget(
-                                rentalConfig.rental_item,
-                                rentalConfig,
-                                String(list?.id),
-                              );
-                              if (ok) setIsBudgetSuccessOpen(true);
-                              else toast.error("Failed to add to budget list");
-                            })();
+                            setIsBudgetSuccessOpen(true);
+                            const addPromise = addRentalToBudget(
+                              product?.id,
+                              {
+                                ...rentalConfig,
+                                callsheet: selectedBudgetCallsheetIds.length > 0
+                                  ? selectedBudgetCallsheetIds
+                                  : callSheets.map((cs) => cs.id),
+                              },
+                              list?.id
+                            );
+                            toast.promise(addPromise, {
+                              loading: "Adding to budget...",
+                              success: "Added to budget successfully!",
+                              error: "Failed to add to budget",
+                            });
                           }}
                           className={cn(
                             "flex items-center justify-between p-3 rounded-lg cursor-pointer transition-all",

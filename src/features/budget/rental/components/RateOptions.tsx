@@ -144,7 +144,7 @@ export function RateOption({
             id === "movie_package_with_diesel" ||
             id === "movie_package_without_diesel" ||
             id === "full-schedule"
-              ? `Upto ${maxDuration || 150}mins (Max)`
+              ? `Upto ${maxDuration} (Max)`
               : isSelected && showInput && quantity
                 ? inputLabel === "Minutes" || inputLabel === "Mins"
                   ? `${quantity} Mins`
