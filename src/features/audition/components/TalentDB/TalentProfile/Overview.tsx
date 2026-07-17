@@ -11,16 +11,17 @@ import {
   Briefcase,
   Phone,
   Mail,
+  MapPin,
   UserRound,
   UserCog,
 } from "lucide-react";
 
 const EXPERIENCE_LEVEL = {
   entry_level: "Entry Level",
-  "0_1_years": "0–1 Years",
-  "1_3_years": "1–3 Years",
-  "3_5_years": "3–5 Years",
-  "5_10_years": "5–10 Years",
+  "0_1_years": "0-1 Years",
+  "1_3_years": "1-3 Years",
+  "3_5_years": "3-5 Years",
+  "5_10_years": "5-10 Years",
   "10_plus_years": "10+ Years (Senior)",
   expert_master_level: "Expert / Master Level",
 } as const;
@@ -113,7 +114,7 @@ export default function Overview({ userData }: any) {
 
   const languages = userData?.skills?.language_skill || [];
 
-  // Manager / Agent details — pulled from the cast/crew settings'
+  // Manager / Agent details - pulled from the cast/crew settings'
   // `contact_person*` fields. BE now persists `contact_person_agency`,
   // `contact_person_state` (UUID) and `contact_person_city` on GET + PATCH.
   const managerName = userData?.contact_person;
@@ -121,6 +122,19 @@ export default function Overview({ userData }: any) {
   const managerPhone = userData?.contact_person_phone;
   const managerEmail = userData?.contact_person_email;
   const managerAgency = userData?.contact_person_agency;
+  // `contact_person_state` comes back as a { id, name } object on GET;
+  // `contact_person_city` is a plain string. Guard both shapes.
+  const managerState =
+    typeof userData?.contact_person_state === "object"
+      ? userData?.contact_person_state?.name
+      : userData?.contact_person_state;
+  const managerCity = userData?.contact_person_city;
+  const managerLocation = [managerCity, managerState]
+    .filter(Boolean)
+    .join(", ");
+  // State/city alone is not enough to show the section - it must carry a real
+  // manager/agency detail (name, role, phone, email or agency). A record that
+  // only has the agent's location stays hidden.
   const hasManagerData = !!(
     managerName ||
     managerRole ||
@@ -129,7 +143,7 @@ export default function Overview({ userData }: any) {
     managerAgency
   );
 
-  // Industry Affiliations — array of { name, language } per the design
+  // Industry Affiliations - array of { name, language } per the design
   // (e.g. "Bollywood (Hindi)", "Tollywood (Tamil)"). Field is FE-only
   // today; we fall back to `[]` so the row hides cleanly.
   const industryAffiliations: Array<{ name: string; language?: string }> =
@@ -162,7 +176,7 @@ export default function Overview({ userData }: any) {
                     </div>
                     <div className="flex flex-col min-w-0">
                       <span className="text-sm font-bold text-slate-900 leading-tight truncate">
-                        {managerName || "—"}
+                        {managerName || "-"}
                       </span>
                       {managerRole && (
                         <span className="text-xs text-slate-500 leading-tight">
@@ -202,16 +216,30 @@ export default function Overview({ userData }: any) {
                 </div>
               </div>
 
-              {/* Agency row — separate sub-card with a zinc fill,
-                  matches the design ref. Hidden when no agency on BE. */}
-              {managerAgency && (
-                <div className="rounded-lg bg-slate-50 px-4 py-2.5">
-                  <span className="text-xs font-semibold text-slate-600">
-                    Agency:{" "}
-                  </span>
-                  <span className="text-sm text-slate-900 font-medium">
-                    {managerAgency}
-                  </span>
+              {/* Agency row - separate sub-card with a zinc fill,
+                  matches the design ref. Shows the agency name plus the
+                  agent's city / state when present. */}
+              {(managerAgency || managerLocation) && (
+                <div className="rounded-lg bg-slate-50 px-4 py-2.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+                  {managerAgency && (
+                    <span>
+                      <span className="text-xs font-semibold text-slate-600">
+                        Agency:{" "}
+                      </span>
+                      <span className="text-sm text-slate-900 font-medium">
+                        {managerAgency}
+                      </span>
+                    </span>
+                  )}
+                  {managerAgency && managerLocation && (
+                    <span className="text-slate-300">•</span>
+                  )}
+                  {managerLocation && (
+                    <span className="flex items-center gap-1 text-sm text-slate-600">
+                      <MapPin className="w-3.5 h-3.5 text-slate-400" />
+                      {managerLocation}
+                    </span>
+                  )}
                 </div>
               )}
             </CardContent>
@@ -237,7 +265,11 @@ export default function Overview({ userData }: any) {
             </p>
 
             {/* Info Grid */}
-            <div className="grid grid-cols-4 gap-x-8 pt-2 border-t border-slate-100">
+            <div
+              className={`grid gap-x-8 pt-2 border-t border-slate-100 ${
+                userData?.user_type === "cast" ? "grid-cols-4" : "grid-cols-3"
+              }`}
+            >
               {/* Playing Age */}
               {userData?.user_type === "cast" && playingAge && (
                 <div>
@@ -274,8 +306,8 @@ export default function Overview({ userData }: any) {
                 </div>
               )}
 
-              {/* Ethnicity */}
-              {ethnicity && (
+              {/* Ethnicity - cast only; not shown on crew profiles. */}
+              {userData?.user_type === "cast" && ethnicity && (
                 <div>
                   <span className="text-[11px] font-bold uppercase tracking-wide text-slate-400 block mb-1">
                     Ethnicity
@@ -417,7 +449,7 @@ export default function Overview({ userData }: any) {
                                 Membership ID
                               </span>
                               <span className="text-sm font-medium text-slate-900">
-                                {u?.membership_number || "—"}
+                                {u?.membership_number || "-"}
                               </span>
                             </div>
 
@@ -440,7 +472,7 @@ export default function Overview({ userData }: any) {
                                 Role / Category
                               </span>
                               <span className="text-sm font-medium text-slate-900">
-                                {u?.role || "—"}
+                                {u?.role || "-"}
                               </span>
                             </div>
                           </Fragment>
@@ -449,7 +481,7 @@ export default function Overview({ userData }: any) {
                     </div>
                   )}
 
-                  {/* Industry Affiliations — pipe-separated list of
+                  {/* Industry Affiliations - pipe-separated list of
                       cinema industries the talent works in (e.g.
                       "Bollywood (Hindi) | Tollywood (Tamil)"). Hidden
                       when the BE doesn't ship `industry_affiliations`. */}

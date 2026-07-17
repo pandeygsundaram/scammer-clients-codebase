@@ -133,7 +133,10 @@ export const EditorShell = ({
                         <span className={`${rev.color ? 'text-white' : 'text-blue-600'} font-bold text-lg`}>V{rev.version}</span>
                     </div>
                     <div className="flex-1 min-w-0" onClick={() => onLoadRevision?.(revision)}>
-                        <div className="text-[13px] font-semibold text-gray-900 truncate leading-tight">{rev.note ? rev.note : (screenName || 'Untitled screenplay')}</div>
+                        {/* Custom revision notes win; the auto first-revision
+                            note ("Initial") and empty notes fall back to the
+                            screenplay name so the list matches the header. */}
+                        <div className="text-[13px] font-semibold text-gray-900 truncate leading-tight">{rev.note && rev.note !== 'Initial' ? rev.note : (screenName || 'Untitled screenplay')}</div>
                         {rev.updated_at ? (
                             <div className="text-xs italic text-blue-500 truncate mt-0.5">
                                 {active ? '*Most recent sync · ' : ''}{formatDateTime(rev.updated_at)}
@@ -175,7 +178,7 @@ export const EditorShell = ({
     const [includeWatermark, setIncludeWatermark] = React.useState(false);
     const [includeTitlePage, setIncludeTitlePage] = React.useState(false);
 
-    // Shared Screenplay Revisions content — rendered both as the inline secondary
+    // Shared Screenplay Revisions content - rendered both as the inline secondary
     // nav (md+) and as the mobile overlay drawer.
     const revisionsBody = (
         <>
@@ -222,15 +225,18 @@ export const EditorShell = ({
                         <button className='cursor-pointer p-1 rounded-md transition-all duration-200 hover:bg-gray-100' onClick={() => onToggleRevisions?.()} aria-pressed={revisionsOpen}>
                             <Image src="/script/toggle.svg" alt="Character" width={20} height={20} />
                         </button>
-                        {/* show the current screenplay name + version being edited */}
+                        {/* show the current screenplay name + version being edited.
+                            The screenplay title is the header - the per-revision
+                            note (e.g. the auto-created "Initial") only labels the
+                            version in the revisions list, not this title. */}
                         {(() => {
                             const currentRev = (currentRevisionId && revisions)
                                 ? (revisions.find((r: any) => r.id === currentRevisionId) as Revision | undefined)
                                 : undefined;
-                            const title = currentRev?.note || screenName || 'Untitled screenplay';
+                            const title = screenName || currentRev?.note || 'Untitled screenplay';
                             return (
                                 <div className="flex flex-col min-w-0 leading-tight">
-                                    <span className="font-medium text-base sm:text-lg text-gray-900 truncate max-w-[40vw] sm:max-w-xs">{title}</span>
+                                    <span className="font-medium text-base sm:text-lg text-gray-900 truncate max-w-[22vw] lg:max-w-xs">{title}</span>
                                     {currentRev ? <span className="text-xs text-gray-400">Version {currentRev.version}</span> : null}
                                 </div>
                             );
@@ -248,8 +254,10 @@ export const EditorShell = ({
                             ) : (
                                 <Image src="/script/save.svg" alt="Character" width={24} height={24} />
                             )}
-                            {/* last-saved timestamp, StudioBinder-style "Save @ 5:33pm" */}
-                            <span className="hidden sm:inline text-xs text-gray-400 whitespace-nowrap">
+                            {/* last-saved timestamp, StudioBinder-style "Save @ 5:33pm".
+                                Hidden until there's room so it never overlaps the
+                                block-type icons on smaller screens. */}
+                            <span className="hidden xl:inline text-xs text-gray-400 whitespace-nowrap">
                                 {isSaving ? 'Saving…' : (lastSavedAt ? `Saved @ ${formatClock(lastSavedAt)}` : 'Save')}
                             </span>
                         </button>
@@ -258,8 +266,10 @@ export const EditorShell = ({
                         <div className="h-8 w-px bg-gray-200 shrink-0" aria-hidden="true" />
 
                     </div>
-                    {/* Center: block type icons */}
-                    <div className="flex items-center gap-1 sm:space-x-6 shrink-0">
+                    {/* Center: block type icons. Gaps scale with width so the
+                        strip stays compact on smaller screens and doesn't crowd
+                        the title / Sync controls. */}
+                    <div className="flex items-center gap-0.5 md:gap-2 lg:gap-4 xl:space-x-6 shrink-0">
                         {['scene', 'action', 'character', 'dialogue', 'parenthetical', 'transition', 'general'].map((type) => (
                             <button
                                 key={type}
@@ -292,16 +302,17 @@ export const EditorShell = ({
                     </div>
 
                     {/* Right: sync and other controls. flex-1 + justify-end balances
-                        the left section so the center block stays centered. */}
-                    <div className="flex items-center gap-2 sm:space-x-4 flex-1 justify-end">
+                        the left section so the center block stays centered.
+                        `min-w-0` lets it yield when width is tight. */}
+                    <div className="flex items-center gap-2 sm:space-x-4 flex-1 min-w-0 justify-end">
 
 
                         <button onClick={() => onSync?.()}
 
-                            className="bg-blue-500 text-white px-4 py-0.5 rounded-xl flex items-center gap-2 hover:bg-blue-400 cursor-pointer trainsition-all duration-200"
+                            className="bg-blue-500 text-white pl-3 lg:pl-4 pr-1 py-0.5 rounded-xl flex items-center gap-2 hover:bg-blue-400 cursor-pointer transition-all duration-200 shrink-0"
                         >
-                            <span className="font-semibold text-sm">Sync Project</span>
-                            <div className="m-1 bg-[#458df9c5] rounded-xl w-10 h-10 flex items-center justify-center text-lg font-bold">
+                            <span className="hidden lg:inline font-semibold text-sm whitespace-nowrap">Sync Project</span>
+                            <div className="m-0.5 bg-[#458df9c5] rounded-xl w-8 h-8 lg:w-10 lg:h-10 flex items-center justify-center text-lg font-bold">
                                 <span className="-mt-0.5 text-white ">
                                     <Image src="/script/sync.svg" alt="Sync" width={22} height={22} />
                                 </span>
@@ -346,7 +357,7 @@ export const EditorShell = ({
                     </div>
                 </div>
 
-                {/* Editor Content — the script "page" is centered in the full editor
+                {/* Editor Content - the script "page" is centered in the full editor
                     width and is NOT affected by the revisions nav, so it never moves
                     when the nav is toggled. */}
                 <div className="flex-1 min-w-0 overflow-auto py-4 sm:py-8 px-2 sm:px-4 flex justify-center">
@@ -355,7 +366,7 @@ export const EditorShell = ({
                     </div>
                 </div>
 
-                {/* Revisions secondary nav — overlays the left gutter starting right
+                {/* Revisions secondary nav - overlays the left gutter starting right
                     below the toolbar (md+). Being an overlay means it doesn't push or
                     recenter the script page. */}
                 {revisionsOpen ? (
@@ -397,7 +408,7 @@ export const EditorShell = ({
                     </div>
                 </div>
             )}
-            {/* Sync Name/Color Modal — styled to match the Create Screenplay dialog */}
+            {/* Sync Name/Color Modal - styled to match the Create Screenplay dialog */}
             {syncNameOpen && (
                 <div className="fixed inset-0 z-[1100] flex items-center justify-center">
                     <div className="absolute inset-0 bg-black/40" onClick={() => onSyncNameClose?.()} />

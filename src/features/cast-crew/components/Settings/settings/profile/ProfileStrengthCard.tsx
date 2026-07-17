@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 interface ProfileStrengthCardProps {
   formData: CastProfileFormData | CrewProfileFormData;
   initialProfile?: ApiUserAccountResponse | null;
-  /** Optional override — when not supplied, we fall back to the API's
+  /** Optional override - when not supplied, we fall back to the API's
    *  `profile_completion_percentage` then a derived client count. */
   percentageOverride?: number;
   /** Selects the checklist items + header copy. */
@@ -19,6 +19,30 @@ interface ProfileStrengthCardProps {
 }
 
 type ChecklistItem = { label: string; complete: boolean; key: string };
+
+// Shape of the backend `profile_strength` object (see django
+// apps/accounts/helpers/profile_stength.py). When present it is the
+// authoritative source for the checklist + progress - it already carries
+// the correct section list (Professional Experience, Special Skills,
+// Languages, Union, Social, Manager, Gallery, Payment) and no Demo Reel,
+// so the card mirrors the BE instead of re-deriving a parallel list.
+type ApiStrengthItem = {
+  name: string;
+  status: "COMPLETED" | "ADD";
+  percentage: number;
+};
+type ApiProfileStrength = {
+  profile_strength?: string;
+  overall_progress?: number;
+  items?: ApiStrengthItem[];
+};
+
+const slugify = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/&/g, "and")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
 
 // Pick a tier label off the completion percentage so the chip above
 // the progress bar gives the user a quick signal.
@@ -50,11 +74,27 @@ export default function ProfileStrengthCard({
   percentageOverride,
   userType = "cast",
 }: ProfileStrengthCardProps) {
-  // Client-side checklist — each entry is a single boolean derived from
+  // Prefer the backend `profile_strength.items` when present - it is the
+  // authoritative section list + completion status (kept in sync with the
+  // BE's calculate_*_profile_strength helpers). The local derivation below
+  // is only a fallback for the brief window before the API response is in.
+  const apiStrength = (initialProfile as any)
+    ?.profile_strength as ApiProfileStrength | undefined;
+  const apiItems = Array.isArray(apiStrength?.items) ? apiStrength!.items : null;
+
+  // Client-side checklist - each entry is a single boolean derived from
   // the same fields the section completion badges already use, so the
   // strength card stays in sync with what the user sees inline. Items
   // differ by user type to reflect the different sections in each form.
   const checklist: ChecklistItem[] = useMemo(() => {
+    if (apiItems && apiItems.length) {
+      return apiItems.map((it, i) => ({
+        key: it.name ? slugify(it.name) : `strength-item-${i}`,
+        label: it.name,
+        complete: it.status === "COMPLETED",
+      }));
+    }
+
     const fd: any = formData;
     const hasImage =
       !!fd?.image?.toString?.().trim?.() || !!initialProfile?.image;
@@ -80,11 +120,6 @@ export default function ProfileStrengthCard({
           key: "portfolio-samples",
           label: "Portfolio Samples",
           complete: (fd?.gallery?.length ?? 0) > 0,
-        },
-        {
-          key: "demo-reel",
-          label: "Demo Reel",
-          complete: !!fd?.agency_showreel?.trim?.(),
         },
         {
           key: "project-history",
@@ -126,11 +161,6 @@ export default function ProfileStrengthCard({
         complete: hasImage,
       },
       {
-        key: "demo-reel",
-        label: "Demo Reel",
-        complete: !!fd?.agency_showreel?.trim?.(),
-      },
-      {
         key: "filmography",
         label: "Filmography",
         complete: Array.isArray(fd?.qualification)
@@ -138,45 +168,44 @@ export default function ProfileStrengthCard({
           : false,
       },
     ];
-  }, [formData, initialProfile, userType]);
+  }, [apiItems, formData, initialProfile, userType]);
 
   // Prefer the API's authoritative completion percentage if available;
   // otherwise estimate from the local checklist so the bar still moves
   // while the user fills the form (before the next save).
   const percentage = useMemo(() => {
     if (typeof percentageOverride === "number") return percentageOverride;
+    if (typeof apiStrength?.overall_progress === "number")
+      return apiStrength.overall_progress;
     const apiPct = (initialProfile as any)?.profile_completion_percentage;
     if (typeof apiPct === "number" && apiPct > 0) return apiPct;
     const done = checklist.filter((item) => item.complete).length;
     return Math.round((done / checklist.length) * 100);
-  }, [percentageOverride, initialProfile, checklist]);
+  }, [percentageOverride, apiStrength, initialProfile, checklist]);
 
-  // Item with the `ADD` highlight is the first INCOMPLETE one — gives
+  // Item with the `ADD` highlight is the first INCOMPLETE one - gives
   // the user a clear "what to do next" affordance. Cast-only.
   const nextActionKey = checklist.find((item) => !item.complete)?.key;
 
   const tier = getTier(percentage);
-  const isCrew = userType === "crew";
 
   return (
     <Card className="border-zinc-200 rounded-2xl shadow-sm overflow-hidden bg-white">
       <div className="px-5 py-5 space-y-5">
-        {/* Header — crew title is "Profile Completion" without the
-            tier chip; cast keeps "Profile Strength" with the chip. */}
+        {/* Header - identical for cast and crew: "Profile Strength" title
+            with the tier chip (crew data still comes from the BE). */}
         <div className="flex items-center justify-between">
           <h3 className="text-base font-bold text-zinc-900 tracking-tight">
-            {isCrew ? "Profile Completion" : "Profile Strength"}
+            Profile Strength
           </h3>
-          {!isCrew && (
-            <span
-              className={cn(
-                "text-[11px] font-bold tracking-wider px-2.5 py-1 rounded-full border",
-                tier.tone,
-              )}
-            >
-              {tier.label}
-            </span>
-          )}
+          <span
+            className={cn(
+              "text-[11px] font-bold tracking-wider px-2.5 py-1 rounded-full border",
+              tier.tone,
+            )}
+          >
+            {tier.label}
+          </span>
         </div>
 
         {/* Progress */}
@@ -199,53 +228,13 @@ export default function ProfileStrengthCard({
           </div>
         </div>
 
-        {/* Checklist — two variants:
-            - cast: empty/filled circles + "ADD" pill on next incomplete
-            - crew: leading ✓/○ glyph + bold "Complete"/"Pending" label
-                    in green/amber on the right (per design) */}
+        {/* Checklist - empty/filled circles + "ADD" pill on the next
+            incomplete item. Identical for cast and crew. */}
         <ul className="space-y-3">
           {checklist.map((item) => {
             const isNextAction =
               !item.complete && item.key === nextActionKey;
 
-            if (isCrew) {
-              return (
-                <li
-                  key={item.key}
-                  className="flex items-center justify-between gap-3"
-                >
-                  <div className="flex items-center gap-2 min-w-0">
-                    <span
-                      className={cn(
-                        "shrink-0 text-base leading-none font-bold",
-                        item.complete ? "text-emerald-500" : "text-zinc-300",
-                      )}
-                      aria-hidden="true"
-                    >
-                      {item.complete ? "✓" : "○"}
-                    </span>
-                    <span
-                      className={cn(
-                        "text-sm font-medium truncate",
-                        item.complete ? "text-zinc-900" : "text-zinc-700",
-                      )}
-                    >
-                      {item.label}
-                    </span>
-                  </div>
-                  <span
-                    className={cn(
-                      "text-sm font-semibold",
-                      item.complete ? "text-emerald-500" : "text-amber-500",
-                    )}
-                  >
-                    {item.complete ? "Complete" : "Pending"}
-                  </span>
-                </li>
-              );
-            }
-
-            // Cast (default) — empty/filled circles + ADD pill
             return (
               <li
                 key={item.key}

@@ -267,9 +267,9 @@ export default function Workspace() {
             {projects
               .filter(p => p.title.toLowerCase().includes(searchQuery.toLowerCase()))
               .map((project) => (
-                <ProjectCard 
-                  key={project.id} 
-                  project={project} 
+                <ProjectCard
+                  key={project.id}
+                  project={project}
                   memberNames={MEMBER_NAMES}
                   memberRoles={MEMBER_ROLES}
                 />

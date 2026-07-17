@@ -88,6 +88,53 @@ export const useGetTalentsQuery = (params: TalentQueryParams) => {
   });
 };
 
+// --- Accounts / Department Queries ---
+
+export interface UserListItem {
+  id: string;
+  email?: string | null;
+  full_name?: string | null;
+  name?: string | null;
+  image?: string | null;
+  sub_department?: string | null;
+}
+
+export interface DepartmentSubDepartment {
+  id: string;
+  name: string;
+  description?: string;
+  is_other?: boolean;
+}
+
+export interface DepartmentListItem {
+  id: string;
+  name: string;
+  description?: string;
+  is_active?: boolean;
+  order?: number;
+  sub_departments: DepartmentSubDepartment[];
+}
+
+export const useGetUserListQuery = (params?: { department?: string }) => {
+  return useQuery({
+    queryKey: ["user-list", params],
+    queryFn: async () => {
+      const res = await api.getWithParams("/accounts/user-list/", params?.department ? { department: params.department } : {});
+      return res as any;
+    },
+  });
+};
+
+export const useGetDepartmentListQuery = () => {
+  return useQuery({
+    queryKey: ["department-list"],
+    queryFn: async () => {
+      const res = await api.getWithParams("/department-list", { paginate: false });
+      return res as any;
+    },
+  });
+};
+
 export const useGetTalentByUserIdQuery = (userId: string) => {
   return useQuery({
     queryKey: ["talent", userId],

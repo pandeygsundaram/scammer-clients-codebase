@@ -5,7 +5,7 @@
  * reusable component; its CONTENT is the set of nav items whose required
  * `capability` the current user holds.
  *
- * A "capability" is the unit of access — today it's derived coarsely from the
+ * A "capability" is the unit of access - today it's derived coarsely from the
  * account role (producer → all producer modules). Later, when the backend
  * ships per-project / per-module grants (team shares), `useCapabilities()` will
  * return the user's actual grant set and the SAME registry filters down to it
@@ -52,6 +52,7 @@ export type Capability =
   | "schedule"
   | "audition"
   | "booking"
+  | "billing"
   | "media"
   | "calendar"
   | "contacts"
@@ -103,9 +104,15 @@ export type NavContext = {
   pathname: string;
   /** currently-selected movie id, for project-scoped links */
   movieId?: string;
+  /**
+   * The current account's "home" route. A cast & crew collaborator viewing a
+   * shared producer project should send the project "Overview" back to their
+   * own home (`/cast-crew`), not the producer dashboard (`/`).
+   */
+  homeHref?: string;
 };
 
-/** Producer navigation — the producer's project workspace. Marketing/media
+/** Producer navigation - the producer's project workspace. Marketing/media
  * lives under the Marketing (agency) category, not here. */
 function producerNav(ctx: NavContext): CategoryNav {
   const isProjectContext =
@@ -115,18 +122,20 @@ function producerNav(ctx: NavContext): CategoryNav {
     ctx.pathname.startsWith("/budget") ||
     ctx.pathname.startsWith("/schedule") ||
     ctx.pathname.startsWith("/booking") ||
+    ctx.pathname.startsWith("/billing") ||
+    ctx.pathname.startsWith("/cart") ||
     ctx.pathname.startsWith("/censor/") ||
     ctx.pathname.startsWith("/messages/");
 
   if (isProjectContext) {
     const menu: NavEntry[] = [
-      { icon: "/icons/home.svg", label: "Overview", href: "/", capability: "dashboard" },
+      { icon: "/icons/home.svg", label: "Overview", href: ctx.homeHref ?? "/", capability: "dashboard" },
       {
         icon: "/script/write.svg",
         label: "Script Writing",
         href: ctx.movieId ? `/script/${ctx.movieId}` : "/movies",
         capability: "script",
-        // Active on /script/[id] and /script/[id]/write (any id — the editor
+        // Active on /script/[id] and /script/[id]/write (any id - the editor
         // uses screenplayId, not movieId), but NOT on /script/[id]/<media>.
         match: (pathname) => {
           const seg = pathname.split("/").filter(Boolean); // ["script","<id>","<sub>"]
@@ -145,8 +154,7 @@ function producerNav(ctx: NavContext): CategoryNav {
       { icon: "/icons/schedule.svg", label: "Schedule", href: "/schedule", capability: "schedule" },
       { icon: "/icons/audition.svg", label: "Audition", href: "/audition", capability: "audition" },
       { icon: ClipboardList, label: "Booking & Call Sheet", href: "/booking", capability: "booking" },
-      // TODO: wire real href once the route exists.
-      { icon: Receipt, label: "Payment & Invoice", href: "#" },
+      { icon: Receipt, label: "Payment & Invoice", href: "/billing", capability: "billing" },
     ];
 
     return {
@@ -187,7 +195,8 @@ function castCrewNav(_ctx: NavContext): CategoryNav {
       { icon: House, label: "Overview", href: "/cast-crew", capability: "dashboard" },
       { icon: Folder, label: "Workspace", href: "/cast-crew/workspace", capability: "workspace" },
       { icon: Briefcase, label: "Audition & Jobs", href: "/cast-crew/audition-jobs", capability: "audition-jobs" },
-      { icon: ShoppingCart, label: "Jobs", href: "/jobs" },
+      { icon: ShoppingCart, label: "Orders & Booking", href: "/jobs" },
+      { icon: CreditCard, label: "Billing & Invoices", href: "/cast-crew/billing" },
       // { icon: MessageSquare, label: "Messages", href: "/cast-crew/messages", capability: "messages" },
       { icon: Calendar, label: "Smart Calendar", href: "/cast-crew/smart-calendar", capability: "smart-calendar" },
     ],
@@ -198,7 +207,7 @@ function castCrewNav(_ctx: NavContext): CategoryNav {
   };
 }
 
-/** Marketing (agency) navigation — agency hub. Per-project Media surfaces
+/** Marketing (agency) navigation - agency hub. Per-project Media surfaces
  * (Print, Broadcast, Paid Ads, Social, …) live under the project's Budget →
  * Marketing sidebar, not here. */
 function marketingNav(_ctx: NavContext): CategoryNav {
@@ -230,7 +239,7 @@ function rentalNav(_ctx: NavContext): CategoryNav {
     menu: [
       { icon: LayoutDashboard, label: "Overview", href: "/rental/overview" },
       { icon: ShoppingCart, label: "Orders & Booking", href: "/rental/orders" },
-      { icon: CreditCard, label: "Billing & Invoices", href: "/rental/financials" },
+      { icon: CreditCard, label: "Billing & Invoices", href: "/rental/billing" },
       // { icon: FileText, label: "Agreements", href: "/rental/agreements" },
       // { icon: Package, label: "Packages", href: "/rental/packages" },
       // { icon: Boxes, label: "Bundles", href: "/rental/bundles" },
@@ -293,7 +302,7 @@ function allowed(
  * Filters the full catalog (items and group children) to what they may see.
  *
  * NOTE: this is a UI projection only. Route access MUST also be enforced
- * server-side — hiding a nav item does not prevent navigating to its URL.
+ * server-side - hiding a nav item does not prevent navigating to its URL.
  */
 export function getNav(
   capabilities: Capability[],
@@ -328,6 +337,7 @@ export const PRODUCER_CAPABILITIES: Capability[] = [
   "schedule",
   "audition",
   "booking",
+  "billing",
   "media",
   "messages",
   "calendar",
@@ -337,7 +347,7 @@ export const PRODUCER_CAPABILITIES: Capability[] = [
 
 /**
  * Every capability. Used as the default until the backend exposes real
- * per-user grants — so nav items are shown unfiltered (route-driven category
+ * per-user grants - so nav items are shown unfiltered (route-driven category
  * selection already scopes what's relevant). Capability ENFORCEMENT is a
  * separate backend task.
  */

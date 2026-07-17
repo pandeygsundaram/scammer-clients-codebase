@@ -78,7 +78,7 @@ export const expenseCategoryConfig: Record<
   Miscellaneous: { color: "text-zinc-600", bg: "bg-zinc-50" },
 };
 
-// ── Mock Data ──────────────────────────────────────────────
+// -- Mock Data ----------------------------------------------
 
 export const clients = [
   {
@@ -164,61 +164,61 @@ export const clients = [
 ];
 
 export const projects = [
-  "Album Mastering — Midnight Echoes",
-  "TV Commercial — Tata Motors",
-  "Feature Film Post — Dharavi Dreams",
-  "Podcast Recording — Tech Untold S3",
-  "VFX Compositing — Mythic Wars",
-  "Documentary Score — Ganges Rising",
-  "Hip-Hop EP — Street Cipher",
-  "Radio Jingle — Flipkart Diwali",
-  "Web Series — Mumbai Noir S2",
-  "Music Video — Neon Streets",
-  "Corporate Film — Infosys Annual",
-  "Short Film — Paper Boats",
+  "Album Mastering - Midnight Echoes",
+  "TV Commercial - Tata Motors",
+  "Feature Film Post - Dharavi Dreams",
+  "Podcast Recording - Tech Untold S3",
+  "VFX Compositing - Mythic Wars",
+  "Documentary Score - Ganges Rising",
+  "Hip-Hop EP - Street Cipher",
+  "Radio Jingle - Flipkart Diwali",
+  "Web Series - Mumbai Noir S2",
+  "Music Video - Neon Streets",
+  "Corporate Film - Infosys Annual",
+  "Short Film - Paper Boats",
 ];
 
 export const invoiceItems = [
   {
-    description: "Studio A — Full Day Rental",
+    description: "Studio A - Full Day Rental",
     qty: 1,
     rate: 45000,
     total: 45000,
   },
   { description: "Sound Engineer (8hrs)", qty: 1, rate: 8000, total: 8000 },
-  { description: "Mic Setup — Neumann U87", qty: 2, rate: 3000, total: 6000 },
+  { description: "Mic Setup - Neumann U87", qty: 2, rate: 3000, total: 6000 },
   {
-    description: "RED V-Raptor XL 8K — 3 Days",
+    description: "RED V-Raptor XL 8K - 3 Days",
     qty: 1,
     rate: 75000,
     total: 75000,
   },
   {
-    description: "Vanity Van — 32ft Luxury",
+    description: "Vanity Van - 32ft Luxury",
     qty: 1,
     rate: 25000,
     total: 25000,
   },
   {
-    description: "Heritage Bungalow — Alibaug (2 Days)",
+    description: "Heritage Bungalow - Alibaug (2 Days)",
     qty: 1,
     rate: 120000,
     total: 120000,
   },
   {
-    description: "ARRI SkyPanel S60-C — 5 Days",
+    description: "ARRI SkyPanel S60-C - 5 Days",
     qty: 3,
     rate: 12000,
     total: 36000,
   },
   {
-    description: "DJI Ronin 4D Gimbal — 2 Days",
+    description: "DJI Ronin 4D Gimbal - 2 Days",
     qty: 1,
     rate: 18000,
     total: 18000,
   },
   {
-    description: "Period Furniture Set — 1940s",
+    description: "Period Furniture Set - 1940s",
     qty: 1,
     rate: 15000,
     total: 15000,

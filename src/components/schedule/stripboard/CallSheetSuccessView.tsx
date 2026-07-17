@@ -4,7 +4,7 @@ import { format, parseISO } from "date-fns";
 import { ArrowRight, Bell, Check, CheckCheck, Clock, Download, Mail, MapPin, MessageCircle, Moon, Share2, Sun, Users, X } from "lucide-react";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import type { StripboardDay } from "@/store/useStripBoardStore";
+import { useStripBoardStore, type StripboardDay } from "@/store/useStripBoardStore";
 
 interface CallSheet {
   id: string;
@@ -23,6 +23,8 @@ interface CallSheetSuccessViewProps {
   totalPages: number;
   enabledBlocks: CallSheet[];
   sceneCSMap: Record<string, string>;
+  /** Every other shooting day in this stripboard, so the whole board's progress shows here, not just the one just published. */
+  otherDays: StripboardDay[];
   onClose: () => void;
   onDownloadPDF: () => void;
 }
@@ -33,12 +35,197 @@ function parseSceneLabel(label: string): { locationLine: string } {
   return { locationLine: label };
 }
 
+// Mirrors CallSheetOverlay's getPlacementCallSheetId fallback chain — a scene only
+// appears in sceneCSMap once it's been explicitly assigned to a call sheet via
+// switchSceneCallSheet, which most scenes never need (only relevant when a day
+// has more than one call sheet to disambiguate between).
+function resolvePlacementCallSheetId(
+  placement: StripboardDay["scenes"][number],
+  sceneCSMap: Record<string, string>,
+  callSheets: CallSheet[]
+): string | undefined {
+  const fromMap = sceneCSMap[String(placement.id)];
+  if (fromMap && callSheets.some((cs) => cs.id === fromMap)) return fromMap;
+  const raw = placement.call_sheet;
+  const rawId = typeof raw === "string" ? raw : (raw as any)?.id;
+  if (rawId && callSheets.some((cs) => cs.id === rawId)) return rawId;
+  const label = placement.breakdown?.scene_label ?? "";
+  const nightSheet = callSheets.find((cs) => /night/i.test(cs.name));
+  const daySheet = callSheets.find((cs) => /regular|day/i.test(cs.name)) ?? callSheets[0];
+  if (/\bNIGHT\b/i.test(label) && nightSheet) return nightSheet.id;
+  return daySheet?.id;
+}
+
 function formatTime(t: string): string {
   const [h, m] = t.split(":").map(Number);
   if (isNaN(h)) return t;
   const suffix = h >= 12 ? "PM" : "AM";
   const display = h > 12 ? h - 12 : h === 0 ? 12 : h;
   return `${display}:${m.toString().padStart(2, "0")} ${suffix}`;
+}
+
+interface DaySummaryCardProps {
+  day: StripboardDay;
+  dayIndex: number;
+  callSheets: CallSheet[];
+  sceneCSMap: Record<string, string>;
+  location: string;
+  /** null when we don't have a live cast count for this day (e.g. a day other than the one just published) — shows a dash instead of a misleading 0. */
+  castCount: number | null;
+}
+
+function DaySummaryCard({ day, dayIndex, callSheets, sceneCSMap, location, castCount }: DaySummaryCardProps) {
+  const dateLabel = day.date ? format(parseISO(day.date), "MMM d, yyyy") : `Day ${dayIndex}`;
+  const locationCount = new Set(day.scenes.map((s) => s.breakdown?.shoot_location).filter(Boolean)).size || 1;
+  const isCompleted = day.status?.toLowerCase() === "completed";
+
+  return (
+    <div className="bg-white border border-[#F3F4F6] rounded-2xl overflow-hidden shadow-[0_4px_6px_-1px_rgba(0,0,0,0.1),0_2px_4px_-2px_rgba(0,0,0,0.1)]">
+      {/* Card header */}
+      <div className="flex items-center justify-between border-b border-[#F3F4F6] px-7 py-4">
+        <div>
+          <div className="text-[11px] font-semibold uppercase text-[#99A1AF] tracking-[1.65px] leading-[16px] mb-1">
+            Shooting Day
+          </div>
+          <div className="text-[26px] font-extrabold text-[#101828] leading-[26px] tracking-[-0.65px]">
+            Day {dayIndex}<span className="text-[#99A1AF] font-light mx-1">·</span>{dateLabel}
+          </div>
+        </div>
+        {isCompleted ? (
+          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[#B9F8CF] bg-[#F0FDF4]">
+            <Check style={{ width: 10, height: 10, color: "#008236", strokeWidth: "2.5px" }} />
+            <span className="text-[11px] font-bold uppercase tracking-[0.275px] text-[#008236] leading-[16px]">
+              {callSheets.length} Published
+            </span>
+          </div>
+        ) : (
+          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[#FEE2E2] bg-[#FEF2F2]">
+            <span className="text-[11px] font-bold uppercase tracking-[0.275px] text-[#B91C1C] leading-[16px]">
+              Not Yet Published
+            </span>
+          </div>
+        )}
+      </div>
+
+      {/* Per call-sheet sections */}
+      {callSheets.map((cs, csIdx) => {
+        const isNight = /night/i.test(cs.name);
+        const accentColor = isNight ? "#615FFF" : "#FFB900";
+        const iconBg = isNight ? "#EEF2FF" : "#FFFBEB";
+        const iconColor = isNight ? "#615FFF" : "#FE9A00";
+        const from = formatTime(cs.from_time ?? (isNight ? "19:00" : "07:00"));
+        const to = formatTime(cs.to_time ?? (isNight ? "03:00" : "18:00"));
+        const scenes = day.scenes.filter(
+          (p) => resolvePlacementCallSheetId(p, sceneCSMap, callSheets) === cs.id
+        );
+
+        return (
+          <div
+            key={cs.id}
+            className={`flex${csIdx > 0 ? " border-t border-[#F3F4F6]" : ""}`}
+          >
+            {/* Colored left bar */}
+            <div className="w-1 shrink-0 self-stretch" style={{ background: accentColor }} />
+
+            {/* Content */}
+            <div className="flex-1 px-6 py-4">
+              {/* Call type + time + location row */}
+              <div className="flex items-center gap-5 flex-wrap mb-3">
+                <div className="flex items-center gap-2">
+                  <div className="flex items-center justify-center rounded-full shrink-0"
+                    style={{ width: 28, height: 28, background: iconBg }}>
+                    {isNight
+                      ? <Moon style={{ width: 14, height: 14, color: iconColor }} />
+                      : <Sun style={{ width: 14, height: 14, color: iconColor }} />}
+                  </div>
+                  <span className="text-[14px] font-bold text-[#101828] leading-[21px]">{cs.name}</span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <Clock style={{ width: 13, height: 13, color: "#99A1AF", flexShrink: 0 }} />
+                  <span className="text-[13px] font-semibold text-[#364153] leading-[20px]">{from}</span>
+                  <span className="text-[13px] font-medium text-[#D1D5DC] leading-[20px]">→</span>
+                  <span className="text-[13px] font-semibold text-[#364153] leading-[20px]">{to}</span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <MapPin style={{ width: 13, height: 13, color: "#99A1AF", flexShrink: 0 }} />
+                  <span className="text-[13px] font-medium text-[#6A7282] leading-[20px]">{location}</span>
+                </div>
+              </div>
+
+              {/* Scene list */}
+              {scenes.length > 0 && (
+                <div>
+                  <div className="border border-[#F3F4F6] rounded-[10px] overflow-hidden">
+                    {scenes.slice(0, 5).map((placement, i) => {
+                      const sc = placement.breakdown;
+                      if (!sc) return null;
+                      const { locationLine } = parseSceneLabel(sc.scene_label);
+                      const isExt = /\bEXT\b/i.test(sc.scene_label);
+                      const isNightScene = /\bNIGHT\b/i.test(sc.scene_label);
+                      const numColor = isNightScene ? "#615FFF" : "#101828";
+                      const sceneCount = scenes.slice(0, 5).length;
+
+                      return (
+                        <div
+                          key={placement.id}
+                          className="flex items-center gap-2 px-[10px] py-[6px]"
+                          style={{
+                            background: i % 2 === 0 ? "#FFFFFF" : "rgba(249,250,251,0.6)",
+                            borderBottom: i < sceneCount - 1 ? "1px solid #F3F4F6" : "none",
+                            height: i === sceneCount - 1 ? 30 : 31,
+                          }}
+                        >
+                          {/* Scene number */}
+                          <div className="flex items-center justify-center shrink-0 tabular-nums"
+                            style={{ width: 20, height: 18 }}>
+                            <span className="text-[12px] font-black text-center leading-[18px]"
+                              style={{ color: numColor }}>{sc.scene_number}</span>
+                          </div>
+                          {/* Separator */}
+                          <div className="shrink-0 bg-[#E5E7EB]" style={{ width: 1, height: 12 }} />
+                          {/* Scene name */}
+                          <span className="flex-1 min-w-0 truncate text-[12px] font-medium text-[#4A5565] leading-[18px]">
+                            {locationLine}
+                          </span>
+                          {/* Badges */}
+                          <div className="flex items-center gap-1 shrink-0">
+                            <span className="text-[9px] font-bold leading-[14px] tracking-[0.225px] px-[6px] py-[2px] rounded"
+                              style={{ background: "#F3F4F6", color: "#6A7282" }}>
+                              {isExt ? "EXT" : "INT"}
+                            </span>
+                            <span className="text-[9px] font-bold leading-[14px] tracking-[0.225px] px-[6px] py-[2px] rounded"
+                              style={isNightScene
+                                ? { background: "#EEF2FF", color: "#615FFF" }
+                                : { background: "#FFFBEB", color: "#E17100" }}>
+                              {isNightScene ? "NIGHT" : "DAY"}
+                            </span>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Cast & Locations chips */}
+                  <div className="flex items-center gap-2 mt-2">
+                    <div className="flex items-center gap-2 px-3 py-2 rounded-[10px] bg-[#F9FAFB]">
+                      <Users style={{ width: 12, height: 12, color: "#99A1AF", flexShrink: 0 }} />
+                      <span className="text-[11px] font-medium text-[#6A7282] leading-[16px]">Cast</span>
+                      <span className="text-[12px] font-bold text-[#101828] leading-[18px]">{castCount ?? "—"}</span>
+                    </div>
+                    <div className="flex items-center gap-2 px-3 py-2 rounded-[10px] bg-[#F9FAFB]">
+                      <MapPin style={{ width: 12, height: 12, color: "#99A1AF", flexShrink: 0 }} />
+                      <span className="text-[11px] font-medium text-[#6A7282] leading-[16px]">Locations</span>
+                      <span className="text-[12px] font-bold text-[#101828] leading-[18px]">{locationCount}</span>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
 }
 
 export default function CallSheetSuccessView({
@@ -49,18 +236,32 @@ export default function CallSheetSuccessView({
   location,
   enabledBlocks,
   sceneCSMap,
+  otherDays,
   onClose,
   onDownloadPDF,
 }: CallSheetSuccessViewProps) {
   const [copied, setCopied] = useState(false);
   const router = useRouter();
+  const resetStripboard = useStripBoardStore((s) => s.reset);
+
+  function handleTrackStatus() {
+    // Force a fresh refetch of stripboard/call-sheet/screenplay data instead of
+    // showing whatever this in-memory store happened to still be holding from
+    // before the publish (it isn't cleared by a soft navigation on its own).
+    resetStripboard();
+    router.push("/schedule/shooting-days");
+  }
 
   const callSheets = enabledBlocks.length > 0
     ? enabledBlocks
     : [{ id: "regular", name: "Regular", from_time: "07:00", to_time: "18:00" }];
 
-  const dateLabel = day.date ? format(parseISO(day.date), "MMM d, yyyy") : `Day ${dayIndex}`;
-  const locationCount = new Set(day.scenes.map((s) => s.breakdown?.shoot_location).filter(Boolean)).size || 1;
+  const sortedOtherDays = [...otherDays].sort((a, b) => a.day - b.day);
+
+  function otherDayLocation(otherDay: StripboardDay): string {
+    const names = otherDay.scenes.map((s) => s.breakdown?.shoot_location).filter(Boolean) as string[];
+    return names[0] ?? location;
+  }
 
   function handleShareLink() {
     const url = typeof window !== "undefined" ? window.location.href : "";
@@ -151,144 +352,27 @@ export default function CallSheetSuccessView({
               </div>
             </div>
 
-            {/* Day summary card */}
-            <div className="bg-white border border-[#F3F4F6] rounded-2xl overflow-hidden shadow-[0_4px_6px_-1px_rgba(0,0,0,0.1),0_2px_4px_-2px_rgba(0,0,0,0.1)]">
-
-              {/* Card header */}
-              <div className="flex items-center justify-between border-b border-[#F3F4F6] px-7 py-4">
-                <div>
-                  <div className="text-[11px] font-semibold uppercase text-[#99A1AF] tracking-[1.65px] leading-[16px] mb-1">
-                    Shooting Day
-                  </div>
-                  <div className="text-[26px] font-extrabold text-[#101828] leading-[26px] tracking-[-0.65px]">
-                    Day {dayIndex}<span className="text-[#99A1AF] font-light mx-1">·</span>{dateLabel}
-                  </div>
-                </div>
-                <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[#B9F8CF] bg-[#F0FDF4]">
-                  <Check style={{ width: 10, height: 10, color: "#008236", strokeWidth: "2.5px" }} />
-                  <span className="text-[11px] font-bold uppercase tracking-[0.275px] text-[#008236] leading-[16px]">
-                    {callSheets.length} Published
-                  </span>
-                </div>
-              </div>
-
-              {/* Per call-sheet sections */}
-              {callSheets.map((cs, csIdx) => {
-                const isNight = /night/i.test(cs.name);
-                const accentColor = isNight ? "#615FFF" : "#FFB900";
-                const iconBg = isNight ? "#EEF2FF" : "#FFFBEB";
-                const iconColor = isNight ? "#615FFF" : "#FE9A00";
-                const from = formatTime(cs.from_time ?? (isNight ? "19:00" : "07:00"));
-                const to = formatTime(cs.to_time ?? (isNight ? "03:00" : "18:00"));
-                const scenes = day.scenes.filter((p) =>
-                  sceneCSMap[String(p.id)] === cs.id
-                );
-
-                return (
-                  <div
-                    key={cs.id}
-                    className={`flex${csIdx > 0 ? " border-t border-[#F3F4F6]" : ""}`}
-                  >
-                    {/* Colored left bar */}
-                    <div className="w-1 shrink-0 self-stretch" style={{ background: accentColor }} />
-
-                    {/* Content */}
-                    <div className="flex-1 px-6 py-4">
-                      {/* Call type + time + location row */}
-                      <div className="flex items-center gap-5 flex-wrap mb-3">
-                        <div className="flex items-center gap-2">
-                          <div className="flex items-center justify-center rounded-full shrink-0"
-                            style={{ width: 28, height: 28, background: iconBg }}>
-                            {isNight
-                              ? <Moon style={{ width: 14, height: 14, color: iconColor }} />
-                              : <Sun style={{ width: 14, height: 14, color: iconColor }} />}
-                          </div>
-                          <span className="text-[14px] font-bold text-[#101828] leading-[21px]">{cs.name}</span>
-                        </div>
-                        <div className="flex items-center gap-1.5">
-                          <Clock style={{ width: 13, height: 13, color: "#99A1AF", flexShrink: 0 }} />
-                          <span className="text-[13px] font-semibold text-[#364153] leading-[20px]">{from}</span>
-                          <span className="text-[13px] font-medium text-[#D1D5DC] leading-[20px]">→</span>
-                          <span className="text-[13px] font-semibold text-[#364153] leading-[20px]">{to}</span>
-                        </div>
-                        <div className="flex items-center gap-1.5">
-                          <MapPin style={{ width: 13, height: 13, color: "#99A1AF", flexShrink: 0 }} />
-                          <span className="text-[13px] font-medium text-[#6A7282] leading-[20px]">{location}</span>
-                        </div>
-                      </div>
-
-                      {/* Scene list */}
-                      {scenes.length > 0 && (
-                        <div>
-                          <div className="border border-[#F3F4F6] rounded-[10px] overflow-hidden">
-                            {scenes.slice(0, 5).map((placement, i) => {
-                              const sc = placement.breakdown;
-                              if (!sc) return null;
-                              const { locationLine } = parseSceneLabel(sc.scene_label);
-                              const isExt = /\bEXT\b/i.test(sc.scene_label);
-                              const isNightScene = /\bNIGHT\b/i.test(sc.scene_label);
-                              const numColor = isNightScene ? "#615FFF" : "#101828";
-                              const sceneCount = scenes.slice(0, 5).length;
-
-                              return (
-                                <div
-                                  key={placement.id}
-                                  className="flex items-center gap-2 px-[10px] py-[6px]"
-                                  style={{
-                                    background: i % 2 === 0 ? "#FFFFFF" : "rgba(249,250,251,0.6)",
-                                    borderBottom: i < sceneCount - 1 ? "1px solid #F3F4F6" : "none",
-                                    height: i === sceneCount - 1 ? 30 : 31,
-                                  }}
-                                >
-                                  {/* Scene number */}
-                                  <div className="flex items-center justify-center shrink-0 tabular-nums"
-                                    style={{ width: 20, height: 18 }}>
-                                    <span className="text-[12px] font-black text-center leading-[18px]"
-                                      style={{ color: numColor }}>{sc.scene_number}</span>
-                                  </div>
-                                  {/* Separator */}
-                                  <div className="shrink-0 bg-[#E5E7EB]" style={{ width: 1, height: 12 }} />
-                                  {/* Scene name */}
-                                  <span className="flex-1 min-w-0 truncate text-[12px] font-medium text-[#4A5565] leading-[18px]">
-                                    {locationLine}
-                                  </span>
-                                  {/* Badges */}
-                                  <div className="flex items-center gap-1 shrink-0">
-                                    <span className="text-[9px] font-bold leading-[14px] tracking-[0.225px] px-[6px] py-[2px] rounded"
-                                      style={{ background: "#F3F4F6", color: "#6A7282" }}>
-                                      {isExt ? "EXT" : "INT"}
-                                    </span>
-                                    <span className="text-[9px] font-bold leading-[14px] tracking-[0.225px] px-[6px] py-[2px] rounded"
-                                      style={isNightScene
-                                        ? { background: "#EEF2FF", color: "#615FFF" }
-                                        : { background: "#FFFBEB", color: "#E17100" }}>
-                                      {isNightScene ? "NIGHT" : "DAY"}
-                                    </span>
-                                  </div>
-                                </div>
-                              );
-                            })}
-                          </div>
-
-                          {/* Cast & Locations chips */}
-                          <div className="flex items-center gap-2 mt-2">
-                            <div className="flex items-center gap-2 px-3 py-2 rounded-[10px] bg-[#F9FAFB]">
-                              <Users style={{ width: 12, height: 12, color: "#99A1AF", flexShrink: 0 }} />
-                              <span className="text-[11px] font-medium text-[#6A7282] leading-[16px]">Cast</span>
-                              <span className="text-[12px] font-bold text-[#101828] leading-[18px]">{castCount}</span>
-                            </div>
-                            <div className="flex items-center gap-2 px-3 py-2 rounded-[10px] bg-[#F9FAFB]">
-                              <MapPin style={{ width: 12, height: 12, color: "#99A1AF", flexShrink: 0 }} />
-                              <span className="text-[11px] font-medium text-[#6A7282] leading-[16px]">Locations</span>
-                              <span className="text-[12px] font-bold text-[#101828] leading-[18px]">{locationCount}</span>
-                            </div>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
+            {/* Day summary cards — the just-published day first, then every other shooting day in the board */}
+            <div className="flex flex-col gap-4">
+              <DaySummaryCard
+                day={day}
+                dayIndex={dayIndex}
+                callSheets={callSheets}
+                sceneCSMap={sceneCSMap}
+                location={location}
+                castCount={castCount}
+              />
+              {sortedOtherDays.map((otherDay) => (
+                <DaySummaryCard
+                  key={otherDay.id}
+                  day={otherDay}
+                  dayIndex={otherDay.day}
+                  callSheets={otherDay.call_sheets.length > 0 ? otherDay.call_sheets : callSheets}
+                  sceneCSMap={{}}
+                  location={otherDayLocation(otherDay)}
+                  castCount={null}
+                />
+              ))}
             </div>
 
             {/* Action buttons
@@ -330,7 +414,7 @@ export default function CallSheetSuccessView({
             {/* Track Status button */}
             <div className="flex justify-center mt-6 mb-2">
               <button
-                onClick={() => router.push("/schedule/shooting-days")}
+                onClick={handleTrackStatus}
                 className="flex items-center justify-center gap-3 text-white cursor-pointer transition-all active:scale-[0.99] w-full"
                 style={{
                   height: 68,

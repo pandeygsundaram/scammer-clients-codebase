@@ -1,21 +1,27 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { LayoutGrid, CalendarDays, BarChart2, PlayCircle, Send } from "lucide-react";
 import WelcomeScreen from "@/components/shared/WelcomeScreen";
 import { useStripBoardStore } from "@/store/useStripBoardStore";
 import { useSelectedMovieId } from "@/hooks/useSelectedMovieId";
-import ImportBreakdownDialog from "./ImportBreakdownDialog";
+import ImportBreakdownDialog, { getOrCreateEventId } from "./ImportBreakdownDialog";
+import StripboardCreatingAnimation from "./StripboardCreatingAnimation";
+import toast from "react-hot-toast";
 
 export default function StripBoardWelcome() {
   const router = useRouter();
   const movieId = useSelectedMovieId();
 
-  const { fetchStripboards, stripboardMasters, loading } = useStripBoardStore();
+  const { fetchStripboards, alreadyPublished, activeStripboardId, createStripboard, loading } = useStripBoardStore();
   const [showCreate, setShowCreate] = useState(false);
   const [createMode, setCreateMode] = useState<"breakdown" | "blank">("blank");
   const [checked, setChecked] = useState(false);
+  const [autoCreating, setAutoCreating] = useState(false);
+  // Tracks which movie the auto-create attempt was for, so switching movies
+  // (without unmounting) doesn't leave the guard permanently tripped.
+  const autoCreateStartedForMovie = useRef<string | null>(null);
 
   useEffect(() => {
     if (!movieId) { setChecked(true); return; }
@@ -23,12 +29,35 @@ export default function StripBoardWelcome() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [movieId]);
 
-  // Redirect to dashboard once we confirm a stripboard exists — but not while the create dialog is open
+  // No unpublished board to resume for this movie — `activeStripboardId` is only ever set
+  // (by fetchStripboards) to a board that both exists and isn't published yet.
+  // If the movie has published before, skip onboarding and create one silently instead.
   useEffect(() => {
-    if (checked && stripboardMasters.length > 0 && !showCreate) {
+    if (!checked || !movieId || !alreadyPublished) return;
+    if (activeStripboardId || showCreate || autoCreateStartedForMovie.current === movieId) return;
+    autoCreateStartedForMovie.current = movieId;
+    setAutoCreating(true);
+    (async () => {
+      try {
+        const eventId = await getOrCreateEventId(movieId);
+        if (!eventId) throw new Error("Could not resolve an event for this movie");
+        await createStripboard(eventId, []);
+        router.replace("/schedule/strip-board/dashboard");
+      } catch {
+        toast.error("Couldn't create stripboard. Please try again.");
+        setAutoCreating(false);
+        autoCreateStartedForMovie.current = null;
+      }
+    })();
+  }, [checked, alreadyPublished, activeStripboardId, showCreate, movieId, router, createStripboard]);
+
+  // Redirect to dashboard once there's an active (unpublished) board to resume —
+  // but not while the create dialog is open.
+  useEffect(() => {
+    if (checked && activeStripboardId && !showCreate) {
       router.replace("/schedule/strip-board/dashboard");
     }
-  }, [checked, stripboardMasters.length, showCreate, router]);
+  }, [checked, activeStripboardId, showCreate, router]);
 
   function openCreate(mode: "breakdown" | "blank") {
     setCreateMode(mode);
@@ -42,11 +71,17 @@ export default function StripBoardWelcome() {
   // Always render ImportBreakdownDialog in the same tree position so it never remounts
   // while the flow is running. Conditional content goes ABOVE it.
   const isLoading = !checked || loading;
-  const hasBoard = checked && stripboardMasters.length > 0;
+  const hasBoard = checked && alreadyPublished;
 
   return (
     <>
-      {isLoading ? (
+      {autoCreating ? (
+        <div className="flex flex-1 items-center justify-center h-full">
+          <div className="w-[512px] max-w-full h-[420px] rounded-3xl bg-white shadow-[0px_20px_50px_rgba(0,0,0,0.1)] overflow-hidden">
+            <StripboardCreatingAnimation />
+          </div>
+        </div>
+      ) : isLoading ? (
         <div className="flex flex-1 items-center justify-center h-full">
           <div className="flex flex-col items-center gap-4">
             <div className="w-12 h-12 rounded-full border-4 border-blue-200 border-t-blue-600 animate-spin" />

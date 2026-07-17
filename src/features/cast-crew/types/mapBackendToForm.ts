@@ -8,6 +8,26 @@ import type { CrewProfileFormData } from "../types/crewProfile";
 import { initializeEmptyFormData } from "../utils/formDataTransform.base";
 import { initializeEmptyCrewFormData } from "../types/crewProfile";
 
+// The BE returns software/equipment grouped by category
+// ([{ id, name, code, <innerKey>: [{ id, expertise_level }] }]). Flatten to
+// the flat [{ id, expertise_level }] the form uses; tolerate an already-flat
+// array as a fallback.
+function flattenGrouped(
+  groups: any,
+  innerKey: string,
+): Array<{ id: string; expertise_level: string }> {
+  if (!Array.isArray(groups)) return [];
+  const items = groups.some((g: any) => Array.isArray(g?.[innerKey]))
+    ? groups.flatMap((g: any) => (Array.isArray(g?.[innerKey]) ? g[innerKey] : []))
+    : groups;
+  return items
+    .filter((it: any) => it?.id)
+    .map((it: any) => ({
+      id: String(it.id),
+      expertise_level: it.expertise_level ?? "Basic",
+    }));
+}
+
 // function mapBaseFromBackend(
 //   api: ApiUserAccountResponse,
 // ): Partial<BaseProfileFormData> {
@@ -121,7 +141,7 @@ export function mapBaseFromBackend(
     graduation_year: (api as any).graduation_year ?? "",
     other_education: (api as any).other_education ?? "",
     other_memberships: (api as any).other_memberships ?? "",
-    // File slots — BE may ship them as raw URL strings or `{url, name}`
+    // File slots - BE may ship them as raw URL strings or `{url, name}`
     // objects. We normalise to the object shape so the FE has a
     // consistent contract; raw uploads (`File` instances) come in via
     // user interaction.
@@ -145,7 +165,7 @@ export function mapBaseFromBackend(
     // Backend writes from `experience_level[...]` POST into TWO different
     // top-level keys depending on user type: `cast_experiences` for cast
     // and `experience` for crew. Same shape (experience_level / acting_level
-    // / total_experience / key_skills), so we just probe both — whichever
+    // / total_experience / key_skills), so we just probe both - whichever
     // is populated wins. Without this fallback, cast users see the section
     // re-hydrate as blank on the next page load even though the API saved.
     experience:
@@ -194,7 +214,7 @@ export function mapBaseFromBackend(
     contact_person_designation: api.contact_person_designation ?? "",
     contact_person_email: api.contact_person_email ?? "",
     contact_person_phone: api.contact_person_phone ?? "",
-    // New fields — `state` may come back as an id or an object; reuse the
+    // New fields - `state` may come back as an id or an object; reuse the
     // same id/name helpers the rest of the map uses.
     contact_person_agency: (api as any).contact_person_agency ?? "",
     contact_person_state: idOf((api as any).contact_person_state),
@@ -254,7 +274,7 @@ export function mapBackendToCastForm(
     playing_age_min: api.playing_age_min ?? 0,
     playing_age_max: api.playing_age_max ?? 0,
     ethnicity: api.ethnicity?.id ?? "",
-    // BE ships the structured `certification` object — the actual
+    // BE ships the structured `certification` object - the actual
     // text is at `certification.certification`. Fall back to the
     // legacy flat `certificates` string in case an older response
     // shape still appears in the wild.
@@ -295,12 +315,27 @@ export function mapBackendToCrewForm(
     ...empty,
     ...base,
 
-    software_experience: (api.skills?.software_experience ?? []).map(
-      (s) => s.id,
+    // The BE returns software/equipment GROUPED by category
+    // ([{ id, name, code, softwares|equipments: [{ id, expertise_level }] }]);
+    // flatten to the flat [{ id, expertise_level }] the form uses. Falls back
+    // to a flat array if the shape is ever un-grouped.
+    software_experience: flattenGrouped(
+      api.skills?.software_experience,
+      "softwares",
     ),
     other_software: api.skills?.other_software ?? "",
-    equipments: (api.equipments?.equipments ?? []).map((e) => e.id),
+    equipments: flattenGrouped(api.equipments?.equipments, "equipments"),
     other_equipments: api.equipments?.other_equipments ?? "",
+
+    // Leveled lists for the Special Technical Skills & Talents card.
+    certifications: Array.isArray((api.skills as any)?.certifications)
+      ? (api.skills as any).certifications
+      : [],
+    other_technical_skills: Array.isArray(
+      (api.skills as any)?.other_technical_skills,
+    )
+      ? (api.skills as any).other_technical_skills
+      : [],
     certification: {
       certification: Array.isArray(certs?.certification)
         ? (certs.certification as string[])

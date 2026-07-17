@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Upload, UserRound } from "lucide-react";
+import { Camera, Upload, UserRound } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api/client";
@@ -21,7 +21,7 @@ interface CrewProfilePhotoCardProps {
 /**
  * Simpler right-column Profile Photo card used on the Crew profile.
  * Cast uses the bigger ProfilePhotoCard with the Welcome / Pro Tip /
- * Complete-setup CTA — crew design only needs the avatar + upload
+ * Complete-setup CTA - crew design only needs the avatar + upload
  * button + helper text.
  */
 export default function CrewProfilePhotoCard({
@@ -36,6 +36,15 @@ export default function CrewProfilePhotoCard({
     (formData as any)?.image?.toString?.().trim?.() ||
     initialProfile?.image ||
     "";
+
+  // Welcome-card name - real data only, falls back to "there" so we never
+  // render the literal "Name".
+  const fullName =
+    (formData as any)?.user?.full_name?.trim?.() ||
+    initialProfile?.user?.full_name?.trim?.() ||
+    (initialProfile as any)?.user?.first_name ||
+    "";
+  const firstName = fullName.split(" ")[0] || "there";
 
   const uploadProfilePhoto = async (file: File): Promise<string> => {
     const fd = new FormData();
@@ -57,7 +66,7 @@ export default function CrewProfilePhotoCard({
     }
     try {
       setIsUploading(true);
-      // Optimistic preview via blob URL — replaced by the real URL on
+      // Optimistic preview via blob URL - replaced by the real URL on
       // successful upload.
       onFormDataChange({ image: URL.createObjectURL(file) } as any);
       const url = await uploadProfilePhoto(file);
@@ -71,6 +80,55 @@ export default function CrewProfilePhotoCard({
     }
   };
 
+  // ── No photo yet → same Welcome / Complete-Profile card as cast ───────────
+  if (!photo) {
+    return (
+      <Card className="rounded-2xl border border-zinc-200 shadow-sm bg-white p-8 flex flex-col items-center text-center">
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/jpeg,image/png"
+          className="hidden"
+          onChange={handlePick}
+        />
+
+        {/* Dashed circle uploader with corner "+" badge */}
+        <button
+          type="button"
+          onClick={() => fileInputRef.current?.click()}
+          className="relative w-32 h-32 rounded-full border-2 border-dashed border-zinc-300 hover:border-[#007FFF] hover:bg-blue-50/30 flex flex-col items-center justify-center transition-colors group"
+        >
+          <Camera className="w-7 h-7 text-zinc-400 group-hover:text-[#007FFF] mb-1 transition-colors" />
+          <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400 group-hover:text-[#007FFF] transition-colors">
+            Upload
+          </span>
+          <span className="absolute -bottom-1 -right-1 h-9 w-9 rounded-full bg-[#007FFF] border-[3px] border-white shadow-sm flex items-center justify-center text-white text-xl leading-none">
+            +
+          </span>
+        </button>
+
+        <h2 className="text-2xl font-bold text-zinc-900 mt-8 tracking-tight">
+          Welcome, {firstName}!
+        </h2>
+        <p className="text-[15px] font-normal text-zinc-600 mt-4 leading-snug max-w-65">
+          Complete your profile to increase your visibility.
+        </p>
+        <p className="text-[15px] font-normal text-zinc-500 mt-6 leading-snug max-w-65">
+          A professional headshot is your first impression. Make it count!
+        </p>
+
+        <Button
+          onClick={() => fileInputRef.current?.click()}
+          disabled={isUploading}
+          className="w-full h-12 bg-[#2D6BE3] hover:bg-[#245AC4] text-white rounded-2xl text-[15px] font-bold shadow-md mt-8 transition disabled:opacity-50"
+        >
+          {isUploading ? "Uploading..." : "Complete Profile Setup"}
+        </Button>
+      </Card>
+    );
+  }
+
+  // ── Photo present → crew's simpler avatar card ────────────────────────────
   return (
     <Card className="border-zinc-200 rounded-2xl shadow-sm overflow-hidden bg-white">
       <div className="px-5 py-5 space-y-5">

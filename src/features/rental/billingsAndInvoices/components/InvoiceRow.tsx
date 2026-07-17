@@ -3,6 +3,7 @@ import {
   CalendarDays,
   CheckCircle2,
   ChevronDown,
+  ChevronRight,
   CreditCard,
   Download,
   ExternalLink,
@@ -17,11 +18,13 @@ import {
   Phone,
   Printer,
   Send,
+  ShieldAlert,
   ShieldCheck,
   User,
 } from "lucide-react";
 import { invoiceStatusConfig } from "../config";
 import { Invoice } from "../types";
+import type { InvoiceRole } from "../api/types";
 import { cn } from "@/lib/utils";
 import { formatFullCurrency } from "../utils";
 import { Badge } from "@/components/ui/badge";
@@ -40,6 +43,8 @@ export function InvoiceRow({
   paymentMethod,
   paymentStatus,
   transactionId,
+  role = "issuer",
+  onRaiseDispute,
 }: {
   invoice: Invoice;
   isExpanded: boolean;
@@ -53,58 +58,58 @@ export function InvoiceRow({
   paymentMethod?: string | null;
   paymentStatus?: string | null;
   transactionId?: string | null;
+  role?: InvoiceRole;
+  onRaiseDispute?: (invoice: Invoice) => void;
 }) {
   const conf = invoiceStatusConfig[invoice.status];
-  const StatusIcon = conf.icon;
   const overdue = invoice.status === "Overdue";
-  const isPast = invoice.status === "Paid" || invoice.status === "Cancelled";
 
-  const formatShortDate = (d: string) =>
-    new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+  const formatShortDate = (d: string) => {
+    if (!d) return "-";
+    const dt = new Date(d);
+    return isNaN(dt.getTime())
+      ? "-"
+      : dt.toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+  };
 
   return (
     <>
       <tr
         className={cn(
-          "group transition-colors cursor-pointer",
-          isExpanded ? "bg-[#007FFF]/[0.04]" : "hover:bg-zinc-50/80",
-          isPast && !isExpanded && "opacity-70",
+          "cursor-pointer border-b border-gray-50 transition-colors",
+          isExpanded ? "bg-[#007FFF]/[0.03]" : "hover:bg-gray-50/60",
         )}
         onClick={onToggle}
       >
-        <td className="py-3 px-4 align-middle border-b border-zinc-100">
-          <div className="flex items-center gap-1.5">
-            <ChevronDown
-              className={cn(
-                "h-3.5 w-3.5 text-zinc-400 transition-transform",
-                isExpanded && "rotate-180",
-              )}
-            />
-            <div className="min-w-0">
-              <span className="text-[11px] font-mono text-zinc-900 whitespace-nowrap">
-                {invoice.invoiceNo}
-              </span>
-              {linkedBookingId ? (
-                <span
-                  className="flex items-center gap-0.5 text-[9px] text-zinc-500 mt-0.5 whitespace-nowrap"
-                  style={{ fontWeight: 500 }}
-                >
-                  <Globe className="h-2.5 w-2.5" />
-                  Online Booking
-                </span>
-              ) : (
-                <span
-                  className="flex items-center gap-0.5 text-[9px] text-[#007FFF] mt-0.5 whitespace-nowrap"
-                  style={{ fontWeight: 500 }}
-                >
-                  <Pencil className="h-2.5 w-2.5" />
-                  Manual
-                </span>
-              )}
-            </div>
-          </div>
+        {/* Expand/Collapse Arrow */}
+        <td className="w-8 px-2 py-3 align-middle text-gray-400">
+          {isExpanded ? (
+            <ChevronDown className="h-4 w-4" />
+          ) : (
+            <ChevronRight className="h-4 w-4" />
+          )}
         </td>
-        <td className="py-3 px-4 align-middle border-b border-zinc-100">
+
+        {/* Invoice # */}
+        <td className="px-4 py-3 align-middle">
+          <div className="whitespace-nowrap font-medium text-[#202224]">
+            {invoice.invoiceNo}
+          </div>
+          {linkedBookingId ? (
+            <div className="mt-0.5 flex items-center gap-1 text-xs text-gray-400">
+              <Globe className="h-3 w-3" />
+              Online Booking
+            </div>
+          ) : (
+            <div className="mt-0.5 flex items-center gap-1 text-xs text-[#007FFF]">
+              <Pencil className="h-3 w-3" />
+              Manual
+            </div>
+          )}
+        </td>
+
+        {/* Order # */}
+        <td className="px-4 py-3 align-middle">
           {linkedBookingId ? (
             <button
               type="button"
@@ -112,103 +117,86 @@ export function InvoiceRow({
                 e.stopPropagation();
                 onViewBooking?.(linkedBookingId);
               }}
-              className="flex items-center gap-1 text-[11px] font-mono hover:text-[#005FCC] transition-colors whitespace-nowrap"
-              style={{ fontWeight: 500 }}
+              className="inline-flex items-center gap-1 whitespace-nowrap text-sm font-medium text-[#202224] transition-colors hover:text-[#007FFF]"
             >
-              <ExternalLink className="h-3 w-3 text-[#007FFF]" />
-              <span className="text-zinc-900">{linkedBookingId}</span>
+              <ExternalLink className="h-3.5 w-3.5 text-[#007FFF]" />
+              {linkedBookingId}
             </button>
           ) : (
-            <span className="text-[11px] text-zinc-300">—</span>
-          )}
-        </td>
-        <td className="py-3 px-4 align-middle border-b border-zinc-100">
-          <div className="min-w-0">
-            <p
-              className="text-[12px] text-zinc-900 truncate"
-              style={{ fontWeight: 500 }}
-            >
-              {invoice.clientCompany}
-            </p>
-            <p className="text-[10px] text-zinc-500 truncate">
-              {invoice.clientName}
-            </p>
-          </div>
-        </td>
-        <td className="py-3 px-4 align-middle border-b border-zinc-100">
-          <p
-            className="text-[12px] text-zinc-700 truncate"
-            style={{ fontWeight: 500 }}
-          >
-            {invoice.projectName}
-          </p>
-        </td>
-        <td className="py-3 px-4 align-middle border-b border-zinc-100">
-          <p className="text-[12px] text-zinc-700 whitespace-nowrap">
-            {formatShortDate(invoice.issueDate)}
-          </p>
-          <p
-            className={cn(
-              "text-[10px] whitespace-nowrap",
-              overdue ? "text-red-500" : "text-zinc-500",
-            )}
-          >
-            Due: {formatShortDate(invoice.dueDate)}
-          </p>
-        </td>
-        <td className="py-3 px-4 align-middle border-b border-zinc-100 text-right">
-          <p className="text-[12px] text-zinc-900" style={{ fontWeight: 600 }}>
-            {formatFullCurrency(invoice.amount)}
-          </p>
-          {invoice.status === "Partial" && (
-            <p className="text-[10px] text-emerald-600">
-              Paid: {formatFullCurrency(invoice.paidAmount)}
-            </p>
-          )}
-        </td>
-        <td className="py-3 px-4 align-middle border-b border-zinc-100">
-          {paymentMethod ? (
-            <div className="min-w-0">
-              <p
-                className="text-[11px] text-zinc-800 truncate"
-                style={{ fontWeight: 500 }}
-              >
-                {paymentMethod}
-              </p>
-              {transactionId && (
-                <p
-                  className={`text-[9px] truncate ${paymentStatus === "Success" ? "text-emerald-500" : paymentStatus === "Failed" ? "text-red-500" : paymentStatus === "Refunded" ? "text-amber-500" : "text-zinc-400"}`}
-                  style={{ fontWeight: 500 }}
-                >
-                  {paymentStatus || "—"}
-                </p>
-              )}
-            </div>
-          ) : (
-            <span className="text-[11px] text-zinc-300">—</span>
+            <span className="text-gray-300">-</span>
           )}
         </td>
 
-        <td className="py-3 px-4 align-middle border-b border-zinc-100">
+        {/* Client */}
+        <td className="px-4 py-3 align-middle">
+          <div className="font-medium text-[#202224]">
+            {invoice.clientCompany || "-"}
+          </div>
+          {invoice.clientName && (
+            <div className="text-xs text-gray-400">{invoice.clientName}</div>
+          )}
+        </td>
+
+        {/* Project */}
+        <td className="px-4 py-3 align-middle text-gray-600">
+          {invoice.projectName || "-"}
+        </td>
+
+        {/* Date */}
+        <td className="whitespace-nowrap px-4 py-3 align-middle">
+          <div className="text-[#202224]">
+            {formatShortDate(invoice.issueDate)}
+          </div>
+          <div
+            className={cn(
+              "text-xs",
+              overdue ? "text-red-500" : "text-gray-400",
+            )}
+          >
+            Due: {formatShortDate(invoice.dueDate)}
+          </div>
+        </td>
+
+        {/* Amount */}
+        <td className="whitespace-nowrap px-4 py-3 text-right align-middle">
+          <div className="font-semibold text-[#202224]">
+            {formatFullCurrency(invoice.amount)}
+          </div>
+          {invoice.status === "Partial" && (
+            <div className="text-xs text-emerald-600">
+              Paid: {formatFullCurrency(invoice.paidAmount)}
+            </div>
+          )}
+        </td>
+
+        {/* Pay Method */}
+        <td className="px-4 py-3 align-middle">
+          {paymentMethod ? (
+            <span className="inline-flex items-center rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium capitalize text-gray-600">
+              {paymentMethod}
+            </span>
+          ) : (
+            <span className="text-gray-300">-</span>
+          )}
+        </td>
+
+        {/* Status */}
+        <td className="px-4 py-3 align-middle">
           <div className="flex flex-col items-start gap-1">
-            <Badge
-              variant="outline"
+            <span
               className={cn(
-                "text-[10px] px-2 py-0.5 rounded-full gap-1",
+                "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium",
                 conf.className,
               )}
             >
               <span className={cn("h-1.5 w-1.5 rounded-full", conf.dot)} />
               {invoice.status}
-            </Badge>
+            </span>
             {invoice.paymentMode === "instalment" &&
               invoice.instalments &&
               invoice.instalments.length > 0 && (
-                <span
-                  className="text-[9px] text-[#007FFF] flex items-center gap-1"
-                  style={{ fontWeight: 500 }}
-                >
-                  <Layers className="h-2.5 w-2.5" />
+                <span className="flex items-center gap-1 text-xs text-[#007FFF]">
+                  <Layers className="h-3 w-3" />
                   {
                     invoice.instalments.filter((inst) => inst.status === "Paid")
                       .length
@@ -224,8 +212,8 @@ export function InvoiceRow({
       {isExpanded && (
         <tr>
           <td
-            colSpan={8}
-            className="bg-[#007FFF]/[0.02] border-b border-zinc-100 px-0"
+            colSpan={9}
+            className="border-b border-gray-100 bg-gray-50/60 px-0"
           >
             <div className="px-6 py-5">
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -294,7 +282,7 @@ export function InvoiceRow({
                           className="text-zinc-900"
                           style={{ fontWeight: 500 }}
                         >
-                          {paymentMethod || "—"}
+                          {paymentMethod || "-"}
                         </span>
                       </div>
                       <div className="flex items-center justify-between text-[12px]">
@@ -306,7 +294,7 @@ export function InvoiceRow({
                           className="text-zinc-700 font-mono text-[11px] max-w-[120px] truncate"
                           title={transactionId || ""}
                         >
-                          {transactionId || "—"}
+                          {transactionId || "-"}
                         </span>
                       </div>
                       <div className="flex items-center justify-between text-[12px]">
@@ -317,7 +305,7 @@ export function InvoiceRow({
                         <span className="text-zinc-700">
                           {invoice.status === "Paid"
                             ? formatShortDate(invoice.dueDate)
-                            : "—"}
+                            : "-"}
                         </span>
                       </div>
                       <div className="flex items-center justify-between text-[12px]">
@@ -642,16 +630,34 @@ export function InvoiceRow({
                 >
                   <Printer className="h-3.5 w-3.5" /> Print
                 </Button>
-                {invoice.status !== "Paid" &&
-                  invoice.status !== "Cancelled" && (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="h-8 rounded-lg text-[12px] gap-1.5 bg-white border-emerald-200 text-emerald-700 hover:bg-emerald-50 ml-auto"
-                    >
-                      <CheckCircle2 className="h-3.5 w-3.5" /> Record Payment
-                    </Button>
-                  )}
+                {role === "recipient"
+                  ? onRaiseDispute && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="h-8 rounded-lg text-[12px] gap-1.5 bg-white border-amber-200 text-amber-700 hover:bg-amber-50 ml-auto"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onRaiseDispute(invoice);
+                        }}
+                      >
+                        <ShieldAlert className="h-3.5 w-3.5" /> Raise Dispute
+                      </Button>
+                    )
+                  : invoice.status !== "Paid" &&
+                    invoice.status !== "Cancelled" && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="h-8 rounded-lg text-[12px] gap-1.5 bg-white border-emerald-200 text-emerald-700 hover:bg-emerald-50 ml-auto"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onMarkAsPaid(invoice);
+                        }}
+                      >
+                        <CheckCircle2 className="h-3.5 w-3.5" /> Record Payment
+                      </Button>
+                    )}
               </div>
             </div>
           </td>

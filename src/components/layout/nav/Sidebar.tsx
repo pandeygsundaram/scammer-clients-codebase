@@ -2,42 +2,32 @@
 
 import { usePathname } from "next/navigation";
 import { useSelectedMovieId } from "@/hooks/useSelectedMovieId";
-import {
-  getNav,
-  ALL_CAPABILITIES,
-  type Capability,
-} from "./navRegistry";
+import { useResolvedUser } from "@/hooks/useResolvedUser";
+import { getNav } from "./navRegistry";
 import { SidebarShell } from "./SidebarShell";
+import { useProjectCapabilities } from "@/features/collaboration/useProjectAccess";
 
 /**
- * Resolve the current user's capabilities (what modules they may access).
+ * Capability-driven Sidebar. The capability set now comes from the
+ * collaboration `my-access` endpoint (owner → everything; collaborator → base
+ * chrome + granted module scopes; outside a project or while loading →
+ * everything). The registry then filters the nav to those capabilities.
  *
- * TODAY: coarse — derived from the account role. Producer gets all producer
- * modules. This is the seam where, once the backend exposes per-project /
- * per-module grants (team shares), we merge the user's real grant set instead.
- *
- * IMPORTANT: capabilities here drive only what the SIDEBAR shows. Actual access
- * must be enforced server-side (middleware + each module's data API). Hiding a
- * nav item is not a security boundary.
- */
-function useCapabilities(): Capability[] {
-  // TODO: replace with real per-user grant resolution once the backend returns
-  // grants. For now everything is granted; the route-driven category selection
-  // in the registry already scopes which items are relevant.
-  return ALL_CAPABILITIES;
-}
-
-/**
- * Capability-driven Sidebar. Resolves the user's capabilities, asks the
- * registry which nav items they may see, and renders the single reusable
- * SidebarShell. The shell stays mounted across navigations — only items change.
+ * IMPORTANT: hiding a nav item is UX only - real access is enforced server-side
+ * (the collaboration permission layer on each module's data API).
  */
 export function Sidebar() {
   const pathname = usePathname();
-  const capabilities = useCapabilities();
+  const capabilities = useProjectCapabilities();
   const movieId = useSelectedMovieId();
 
-  const { menu, pages } = getNav(capabilities, { pathname, movieId });
+  // Cast & crew accounts viewing a shared producer project get "Overview" sent
+  // back to their own home instead of the producer dashboard.
+  const { role } = useResolvedUser();
+  const isCastCrew = ["cast", "crew"].includes((role ?? "").toLowerCase());
+  const homeHref = isCastCrew ? "/cast-crew" : "/";
+
+  const { menu, pages } = getNav(capabilities, { pathname, movieId, homeHref });
 
   return <SidebarShell menu={menu} pages={pages} />;
 }

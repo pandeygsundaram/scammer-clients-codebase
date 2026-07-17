@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Camera, CheckCircle, FileBadge, Pencil } from "lucide-react";
@@ -27,25 +27,21 @@ export default function ProfilePhotoCard({
   formData,
   onFormDataChange,
 }: Props) {
-  // Two modes only:
-  //   - `upload` → no photo yet, show the welcome card (matches design)
-  //   - `view`   → photo exists, show the profile summary card
-  // The previous `onboarding` mode was a near-duplicate of `upload` and
-  // has been removed.
-  const [profileMode, setProfileMode] = useState<"upload" | "view">("upload");
   const [isUploading, setIsUploading] = useState(false);
-  const [profilePhoto, setProfilePhoto] = useState("");
+  // Optimistic local photo: the object-URL preview while an upload is in
+  // flight, then the persisted server URL. Falls back to the saved form image.
+  const [localPhoto, setLocalPhoto] = useState("");
+  // User tapped the pencil to swap an existing photo - force the upload card
+  // even though a photo currently exists.
+  const [isReplacing, setIsReplacing] = useState(false);
 
-  // Keep the displayed photo in sync with form state. Depends on
-  // `formData.image` ONLY (not the whole formData object) and does NOT
-  // trigger the upload — the upload runs once, inline in handleFileChange.
-  // The old version watched `[formData, selectedFile]` and re-ran the
-  // upload every time the upload itself mutated formData → an infinite
-  // PATCH loop and a card stuck "loading".
-  useEffect(() => {
-    setProfilePhoto(formData.image);
-    if (formData.image) setProfileMode("view");
-  }, [formData.image]);
+  // Single source of truth. Derive what to show directly from the photo value
+  // instead of a mode flag toggled by an effect. The old effect set "view"
+  // when `formData.image` was (briefly) truthy but never reset to "upload"
+  // when it went empty, so a no-photo account could get stuck rendering an
+  // empty <Image> - the broken placeholder that flashed over the welcome card.
+  const profilePhoto = localPhoto || formData.image || "";
+  const showUploadCard = !profilePhoto || isReplacing;
 
   const roleLabel = initialProfile?.user?.sub_department?.name ?? "";
 
@@ -54,7 +50,7 @@ export default function ProfilePhotoCard({
     fd.append("image", file);
     const response: any = await api.uploadPatch("/accounts/user-account/", fd);
     // Backend envelope: { status_code, status, message, data: { image, … } }
-    // — the image URL lives at `response.data.image`. Older paths used
+    // - the image URL lives at `response.data.image`. Older paths used
     // `response.image`, so we probe both for safety.
     const imageUrl =
       response?.data?.image ?? response?.image ?? null;
@@ -64,7 +60,7 @@ export default function ProfilePhotoCard({
     return imageUrl;
   };
 
-  // Upload the picked file immediately — a single PATCH. We show an
+  // Upload the picked file immediately - a single PATCH. We show an
   // optimistic local preview while the request is in flight, then swap in
   // the persisted server URL and push it into form state. Doing the upload
   // here (instead of from an effect watching the file) prevents the
@@ -81,13 +77,13 @@ export default function ProfilePhotoCard({
     if (isUploading) return;
 
     const previewUrl = URL.createObjectURL(file);
-    setProfilePhoto(previewUrl);
+    setLocalPhoto(previewUrl);
 
     try {
       setIsUploading(true);
       const imageUrl = await uploadProfilePhoto(file);
-      setProfilePhoto(imageUrl);
-      setProfileMode("view");
+      setLocalPhoto(imageUrl);
+      setIsReplacing(false);
       onFormDataChange({ image: imageUrl });
     } catch (err) {
       console.error(err);
@@ -96,7 +92,7 @@ export default function ProfilePhotoCard({
     }
   };
 
-  // Welcome name — real API data only. Falls back to "there" if nothing
+  // Welcome name - real API data only. Falls back to "there" if nothing
   // is present so we never render the literal string "Name".
   const fullName =
     formData?.user?.full_name?.trim() ||
@@ -112,7 +108,7 @@ export default function ProfilePhotoCard({
   const userType = initialProfile?.plan || "PRO";
 
   // ── Pre-upload (welcome) state ─────────────────────────────────────────────
-  if (profileMode === "upload") {
+  if (showUploadCard) {
     return (
       <Card className="rounded-2xl border border-zinc-200 shadow-sm bg-white p-8 flex flex-col items-center text-center">
         <input
@@ -186,10 +182,7 @@ export default function ProfilePhotoCard({
           </div>
           <button
             type="button"
-            onClick={() => {
-              setSelectedFile(null);
-              setProfileMode("upload");
-            }}
+            onClick={() => setIsReplacing(true)}
             className="absolute bottom-0 right-0 p-2 bg-white text-[#007FFF] rounded-full hover:bg-zinc-50 transition-colors shadow-md ring-2 ring-white border border-zinc-200"
           >
             <Pencil className="h-4 w-4" />
@@ -212,7 +205,7 @@ export default function ProfilePhotoCard({
             <Badge className="rounded-full hover:bg-white px-4 py-1 text-sm font-bold bg-white text-zinc-900 border border-zinc-900">
               {userType}
             </Badge>
-            {profile?.hasActiveSubscription ? (
+            {(profile as any)?.hasActiveSubscription ? (
               <span className="flex items-center gap-1.5 text-[13px] text-zinc-600 font-bold uppercase tracking-wider">
                 <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />
                 Active
@@ -237,7 +230,7 @@ export default function ProfilePhotoCard({
           </div>
         )}
 
-        {/* Stats — soft gray rounded panel, evenly spaced columns. */}
+        {/* Stats - soft gray rounded panel, evenly spaced columns. */}
         <div className="grid grid-cols-3 w-full rounded-2xl bg-zinc-50 border border-zinc-100 py-5 mb-6">
           <div className="flex flex-col items-center gap-1">
             <span className="text-2xl font-bold text-zinc-900">

@@ -43,7 +43,22 @@ interface BookingConfirmationProps {
     advanceAmount: number;
   };
   bookingRef: { id: string; txnId: string; invoiceNo: string };
+  /** Full order object from POST /api/ad-order/booking/ (source of truth). */
+  bookingResult?: any;
   onClose: () => void;
+}
+
+// Hide the (mock) Cast & Crew Acknowledgements block for now without removing it.
+const SHOW_ACKNOWLEDGEMENTS = false;
+
+function fmtTime(t?: string | null): string | null {
+  if (!t) return null;
+  const [hh, mm] = String(t).split(":");
+  const h = Number(hh);
+  if (Number.isNaN(h)) return String(t);
+  const ampm = h >= 12 ? "PM" : "AM";
+  const h12 = ((h + 11) % 12) + 1;
+  return `${String(h12).padStart(2, "0")}:${mm ?? "00"} ${ampm}`;
 }
 
 export function BookingConfirmation({
@@ -56,15 +71,47 @@ export function BookingConfirmation({
   paymentMethod,
   financials,
   bookingRef,
+  bookingResult,
   onClose,
 }: BookingConfirmationProps) {
   // removed activeTab state — only Order & Booking is shown
 
+  // Prefer the real booking response over client-side props wherever available.
+  const order: any = bookingResult ?? {};
+  const item: any = order?.items?.[0] ?? {};
+  const details: any = item?.detail?.details ?? {};
+  const inv: any = details?.inventory_item ?? {};
+  const sheet: any = Array.isArray(details?.call_sheet_snapshot)
+    ? details.call_sheet_snapshot[0]
+    : null;
+
+  const num = (v: any, fallback: number) =>
+    v == null || v === "" ? fallback : Number(v);
+
+  const refId: string = order?.order_number ?? bookingRef.id;
+  const statusLabel: string = order?.order_status ?? "Confirmed";
+  const totalPayable = num(order?.total_amount, financials.netPayable);
+  const baseRate = num(order?.subtotal, financials.baseCost);
+  const studioName: string = inv?.name ?? item?.media_name ?? product?.title;
+  const studioCategory: string = inv?.category ?? product?.subType;
+  const fromDate: Date | undefined = details?.from_date
+    ? new Date(details.from_date)
+    : dateRange?.from;
+  const toDate: Date | undefined = details?.to_date
+    ? new Date(details.to_date)
+    : dateRange?.to;
+  const startTime =
+    fmtTime(details?.start_time ?? sheet?.from_time) ?? timeSlot.start;
+  const endTime = fmtTime(details?.end_time ?? sheet?.to_time) ?? timeSlot.end;
+  const qty = details?.quantity ?? quantity;
+  const isOnline =
+    String(order?.payment_method ?? "").toLowerCase() === "online" ||
+    paymentMethod === "online";
+
   const dayCount =
-    dateRange?.from && dateRange?.to
+    fromDate && toDate
       ? Math.round(
-          (dateRange.to.getTime() - dateRange.from.getTime()) /
-            (1000 * 60 * 60 * 24),
+          (toDate.getTime() - fromDate.getTime()) / (1000 * 60 * 60 * 24),
         ) + 1
       : 0;
 
@@ -106,7 +153,7 @@ export function BookingConfirmation({
                   Booking Confirmed
                 </h2>
                 <p className="text-zinc-500 text-[11px] font-bold tracking-wider uppercase opacity-70">
-                  Production slot successfully reserved for {product.title}
+                  Production slot successfully reserved for {studioName}
                 </p>
               </div>
             </div>
@@ -121,7 +168,7 @@ export function BookingConfirmation({
               </button>
               <button
                 onClick={onClose}
-                className="h-10 px-4 rounded-xl bg-zinc-900 text-white hover:bg-zinc-800 transition-all flex items-center gap-2 group shadow-lg shadow-zinc-200"
+                className="h-10 px-4 rounded-xl bg-[#4880FF] text-white hover:bg-[#3D70EF] transition-all flex items-center gap-2 group shadow-lg shadow-blue-200"
               >
                 <span className="text-[11px] font-bold uppercase tracking-wider hidden sm:block">
                   Return to Studio
@@ -153,14 +200,14 @@ export function BookingConfirmation({
                       <div>
                         <div className="flex items-center gap-2 mb-1">
                           <span className="text-[10px] text-zinc-400 font-bold uppercase tracking-widest">
-                            {product.subType}
+                            {studioCategory}
                           </span>
                         </div>
                         <h4
                           className="text-zinc-900 leading-tight mb-1"
                           style={{ fontSize: "20px", fontWeight: 800 }}
                         >
-                          {product.title}
+                          {studioName}
                         </h4>
                         <div className="flex items-center gap-1.5 text-xs text-zinc-500">
                           <MapPin className="h-3.5 w-3.5 text-zinc-400" />
@@ -180,10 +227,10 @@ export function BookingConfirmation({
                         Booking Ref
                       </p>
                       <p className="text-sm text-zinc-900 font-mono font-bold tracking-tight bg-zinc-100 px-2 py-1 rounded-md mb-2">
-                        {bookingRef.id}
+                        {refId}
                       </p>
                       <Badge className="bg-emerald-50 text-emerald-700 border-emerald-100 hover:bg-emerald-50 text-[10px] px-2 h-5 font-bold uppercase tracking-wider">
-                        Confirmed
+                        {statusLabel}
                       </Badge>
                     </div>
                   </div>
@@ -215,12 +262,10 @@ export function BookingConfirmation({
                         </div>
                         <div className="pl-6">
                           <p className="text-[13px] text-zinc-900 font-bold leading-none mb-1">
-                            {dateRange?.from
-                              ? format(dateRange.from, "EEE, MMM dd, yyyy")
-                              : "—"}
+                            {fromDate ? format(fromDate, "EEE, MMM dd, yyyy") : "-"}
                           </p>
                           <p className="text-[11px] text-zinc-500 font-medium">
-                            Starts at {timeSlot.start}
+                            Starts at {startTime}
                           </p>
                         </div>
                       </div>
@@ -237,7 +282,7 @@ export function BookingConfirmation({
                             {dayCount} Production Days
                           </p>
                           <p className="text-[11px] text-zinc-500 font-medium">
-                            {quantity} Billing Hours
+                            {qty} {qty === 1 ? "Unit" : "Units"}
                           </p>
                         </div>
                       </div>
@@ -254,12 +299,10 @@ export function BookingConfirmation({
                         </p>
                         <div className="pl-6">
                           <p className="text-[13px] text-zinc-900 font-bold leading-none mb-1">
-                            {dateRange?.to
-                              ? format(dateRange.to, "EEE, MMM dd, yyyy")
-                              : "—"}
+                            {toDate ? format(toDate, "EEE, MMM dd, yyyy") : "-"}
                           </p>
                           <p className="text-[11px] text-zinc-500 font-medium">
-                            Ends at {timeSlot.end}
+                            Ends at {endTime}
                           </p>
                         </div>
                       </div>
@@ -276,8 +319,7 @@ export function BookingConfirmation({
                             {billingMode.replace("_", " ")} Mode
                           </p>
                           <p className="text-[11px] text-zinc-500 font-medium">
-                            ₹{financials.baseCost.toLocaleString()} Base Unit
-                            Rate
+                            ₹{baseRate.toLocaleString()} Base Unit Rate
                           </p>
                         </div>
                       </div>
@@ -336,7 +378,7 @@ export function BookingConfirmation({
                           strokeWidth={3}
                         />
                         <span className="text-2xl text-zinc-900 font-black tracking-tight">
-                          {financials.netPayable.toLocaleString()}
+                          {totalPayable.toLocaleString()}
                         </span>
                       </div>
                       <p className="text-[10px] text-emerald-600 font-bold uppercase">
@@ -375,12 +417,12 @@ export function BookingConfirmation({
                     {
                       label: "Booking Created",
                       done: true,
-                      desc: "REF #BKQI1UZA",
+                      desc: `REF ${refId}`,
                     },
                     {
                       label: "Payment Mode",
                       done: true,
-                      desc: "PAY AT STUDIO",
+                      desc: isOnline ? "Online Payment" : "Pay at Studio",
                     },
                     {
                       label: "Notification Via",
@@ -390,7 +432,7 @@ export function BookingConfirmation({
                     {
                       label: "Status",
                       done: true,
-                      desc: "Confirmed",
+                      desc: statusLabel,
                     },
                     {
                       label: "Last Activity",
@@ -400,7 +442,7 @@ export function BookingConfirmation({
                     {
                       label: "Session Time",
                       done: true,
-                      desc: "APR 09 · 10:00",
+                      desc: `${startTime} - ${endTime}`,
                     },
                   ].map((step, i) => (
                     <div key={i} className="relative flex gap-3">
@@ -459,7 +501,9 @@ export function BookingConfirmation({
           </div>
           {/* end top grid row */}
 
-          {/* Full-Width: Cast & Crew Acknowledgements */}
+          {/* Full-Width: Cast & Crew Acknowledgements (hidden for now via
+              SHOW_ACKNOWLEDGEMENTS - kept in place, not removed). */}
+          {SHOW_ACKNOWLEDGEMENTS && (
           <div
             className="bg-white rounded-2xl border border-zinc-200 shadow-sm overflow-hidden"
           >
@@ -752,6 +796,7 @@ export function BookingConfirmation({
               </button>
             </div>
           </div>
+          )}
         </div>
       </div>
 

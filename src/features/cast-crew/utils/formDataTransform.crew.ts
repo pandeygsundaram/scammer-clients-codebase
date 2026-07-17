@@ -2,6 +2,11 @@
 import type { CrewProfileFormData } from "../types/crewProfile";
 import { transformBaseProfileToFormData } from "./formDataTransform.base";
 
+// Per-item proficiency the BE now expects on each software / equipment
+// entry. There's no per-item level control in the UI yet, so every entry
+// is sent at this baseline. Change here once the picker captures a level.
+const DEFAULT_EXPERTISE_LEVEL = "Basic";
+
 export function transformCrewProfileToFormData(
   formData: CrewProfileFormData,
 ): FormData {
@@ -28,7 +33,7 @@ export function transformCrewProfileToFormData(
     );
   }
 
-  // Skills chip selections (the "Acting Techniques & Skills" picker —
+  // Skills chip selections (the "Acting Techniques & Skills" picker -
   // technical/camera skills for crew). Sent as a single JSON-stringified
   // blob since the BE deserialises this field with `json.loads(...)`,
   // matching the cast transform. The Level picker is hidden here, so the
@@ -46,14 +51,23 @@ export function transformCrewProfileToFormData(
     data.append("experience_level[acting_level]", JSON.stringify(sanitised));
   }
 
-  // Software experience (UUIDs picked from the software-requirements
-  // master list).
-  if (formData.software_experience?.length) {
-    formData.software_experience.forEach((id: any, i: number) => {
-      if (id) {
-        data.append(`other_skills[software_experience][${i}]`, String(id));
-      }
-    });
+  // Software experience - sent as a single JSON array of
+  // { id, expertise_level } objects (the BE json.loads this field). We emit
+  // the key whenever it's part of the payload, even when empty, so clearing
+  // every selection sends `[]` and the BE wipes them. (The old indexed
+  // bracket form couldn't express the per-item level or an explicit clear.)
+  const softwareExperience = (formData as any).software_experience;
+  if (softwareExperience !== undefined && softwareExperience !== null) {
+    const softwarePayload = (softwareExperience as any[])
+      .filter((item: any) => !!item?.id)
+      .map((item: any) => ({
+        id: String(item.id),
+        expertise_level: item.expertise_level || DEFAULT_EXPERTISE_LEVEL,
+      }));
+    data.append(
+      "other_skills[software_experience]",
+      JSON.stringify(softwarePayload),
+    );
   }
 
   // Free-text "other software" the talent typed that isn't in the list.
@@ -61,13 +75,38 @@ export function transformCrewProfileToFormData(
     data.append("other_skills[other_software]", formData.other_software ?? "");
   }
 
-  // Equipments (UUIDs picked from the equipment-list master list).
-  if (formData.equipments?.length) {
-    formData.equipments.forEach((id: any, i: number) => {
-      if (id) {
-        data.append(`equipments[equipments][${i}]`, String(id));
-      }
-    });
+  // Leveled lists for the Special Technical Skills & Talents card. Sent as
+  // JSON blobs (BE json.loads them), emitted even when empty so clearing all
+  // sends `[]`. Key Skills & Competencies rides on experience.acting_level
+  // above; these two are their own fields on the skills record.
+  const certifications = (formData as any).certifications;
+  if (certifications !== undefined && certifications !== null) {
+    data.append(
+      "other_skills[certifications]",
+      JSON.stringify(
+        (certifications as any[]).filter((c: any) => !!c?.name),
+      ),
+    );
+  }
+  const otherTechnical = (formData as any).other_technical_skills;
+  if (otherTechnical !== undefined && otherTechnical !== null) {
+    data.append(
+      "other_skills[other_technical_skills]",
+      JSON.stringify((otherTechnical as any[]).filter((c: any) => !!c?.name)),
+    );
+  }
+
+  // Equipments - same JSON `[{ id, expertise_level }]` shape as software
+  // above, emitted even when empty so a full clear sends `[]`.
+  const equipments = (formData as any).equipments;
+  if (equipments !== undefined && equipments !== null) {
+    const equipmentPayload = (equipments as any[])
+      .filter((item: any) => !!item?.id)
+      .map((item: any) => ({
+        id: String(item.id),
+        expertise_level: item.expertise_level || DEFAULT_EXPERTISE_LEVEL,
+      }));
+    data.append("equipments[equipments]", JSON.stringify(equipmentPayload));
   }
 
   // Free-text "other equipment" the talent typed that isn't in the list.

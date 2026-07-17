@@ -1,22 +1,23 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import { STAGE_ACCENTS, STATUS_OPTIONS } from "../constants";
+import { STAGE_ACCENTS, STATUS_OPTIONS } from "../domain/constants";
 
 interface PipelineStatsProps {
-  stats: any;
+  stats: Record<string, number>;
   toggleColumnCollapse: (stageValue: string) => void;
 }
 
-export function PipelineStats({ stats, toggleColumnCollapse }: PipelineStatsProps) {
+export function PipelineStats({
+  stats,
+  toggleColumnCollapse,
+}: PipelineStatsProps) {
+  const total = Object.values(stats).reduce((sum, value) => sum + value, 0);
+
   return (
-    <div className="grid grid-flow-col overflow-x-auto gap-3 pb-4 pt-1 px-1">
-      {STATUS_OPTIONS.map((opt: any) => {
+    <div className="flex   overflow-x-auto gap-3 pb-1 pt-1 px-1 my-0">
+      {STATUS_OPTIONS.map((opt) => {
         const value = opt.value as string;
-        const count: any = stats[value] ?? 0;
-        const total: any = Object.values(stats).reduce(
-          (sum: any, v: any) => sum + v,
-          0,
-        );
+        const count = stats[value] ?? 0;
         const percentage = total > 0 ? Math.round((count / total) * 100) : 0;
 
         return (
@@ -24,7 +25,7 @@ export function PipelineStats({ stats, toggleColumnCollapse }: PipelineStatsProp
             key={opt.value}
             onClick={() => toggleColumnCollapse(opt.value)}
             className={cn(
-              "min-w-[140px] border-t-[3px] shadow-sm hover:shadow-md transition-all cursor-pointer bg-white hover:-translate-y-1 duration-300 group",
+              "w-[200px] border-t-[3px] shadow-sm hover:shadow-md transition-all cursor-pointer bg-white hover:-translate-y-1 duration-300 group",
               STAGE_ACCENTS[opt.label] || "border-slate-300",
             )}
           >

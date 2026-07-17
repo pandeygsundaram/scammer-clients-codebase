@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import Image from "next/image";
-import { Loader2, Search } from "lucide-react";
+import { Loader2, Search, ChevronsRight } from "lucide-react";
 import { useEditor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { TextStyle } from "@tiptap/extension-text-style";
@@ -11,10 +11,11 @@ import { FontFamily } from "@tiptap/extension-font-family";
 import TiptapImage from "@tiptap/extension-image";
 import Placeholder from "@tiptap/extension-placeholder";
 import { FontSize } from "./fontSize";
+import { TextAlign } from "./textAlign";
 import { DocsToolbar } from "./DocsToolbar";
 
 interface DocsEditorProps {
-  /** Document id — switching it resets the editor content. Null = no doc. */
+  /** Document id - switching it resets the editor content. Null = no doc. */
   docId: string | null;
   /** Initial HTML content for the document. */
   content: string;
@@ -24,7 +25,7 @@ interface DocsEditorProps {
   onChange: (html: string) => void;
   /** Folder-structure sidebar (overlays the page; hidden when collapsed). */
   sidebar: ReactNode;
-  /** Document chrome (name + action icons) — the second strip. */
+  /** Document chrome (name + action icons) - the second strip. */
   header: ReactNode;
   /** Shown in the page area when no document is selected. */
   emptyState: ReactNode;
@@ -68,6 +69,7 @@ export function DocsEditor({
       }),
       TextStyle,
       FontSize,
+      TextAlign,
       Color,
       FontFamily,
       TiptapImage.configure({ HTMLAttributes: { class: "max-w-full rounded" } }),
@@ -76,7 +78,7 @@ export function DocsEditor({
     content: content || "",
     editorProps: {
       attributes: {
-        class: "prose prose-sm max-w-none min-h-[900px] focus:outline-none",
+        class: "docs-content max-w-none min-h-full flex-1 focus:outline-none",
       },
     },
     onUpdate: ({ editor }) => onChange(editor.getHTML()),
@@ -99,7 +101,7 @@ export function DocsEditor({
 
   return (
     <div className="flex h-full flex-col bg-[#f6f7fb]">
-      {/* Strip 1 — toggle + search + formatting toolbar */}
+      {/* Strip 1 - toggle + search + formatting toolbar */}
       <div className="flex items-center gap-3 border-b border-gray-200 bg-white px-3 py-2">
         <button
           type="button"
@@ -123,7 +125,10 @@ export function DocsEditor({
 
         <span className="h-6 w-px shrink-0 bg-gray-200" />
 
-        <div className="min-w-0 flex-1 overflow-x-auto">
+        {/* No overflow clip here - the toolbar's Tt / colour dropdowns are
+            absolutely positioned and were being cut off by an earlier
+            `overflow-x-auto`. The toolbar wraps instead. */}
+        <div className="min-w-0 flex-1">
           <DocsToolbar
             editor={editor}
             disabled={!editable}
@@ -133,16 +138,29 @@ export function DocsEditor({
         </div>
       </div>
 
-      {/* Body — the document column always spans the full width and stays
+      {/* Body - the document column always spans the full width and stays
           centered. The folder sidebar OVERLAYS the left gutter (absolute), so
           opening/closing it never reflows or recenters the page. */}
       <div className="relative flex min-h-0 flex-1">
-        {!collapsed ? (
+        {collapsed ? (
+          // Collapsed: a thin left rail stays in place with an expand arrow, so
+          // the folder structure is always one click away (never fully gone).
+          <div className="flex w-10 shrink-0 flex-col items-center border-r border-gray-200 bg-white pt-3">
+            <button
+              type="button"
+              aria-label="Show folders"
+              onClick={onToggleCollapsed}
+              className="rounded-md p-1.5 text-gray-500 transition-colors hover:bg-gray-100"
+            >
+              <ChevronsRight size={18} />
+            </button>
+          </div>
+        ) : (
           <div className="absolute inset-y-0 left-0 z-20">{sidebar}</div>
-        ) : null}
+        )}
 
         <div className="flex min-w-0 flex-1 flex-col">
-          {/* Strip 2 — document name + actions, aligned to the page width so
+          {/* Strip 2 - document name + actions, aligned to the page width so
               the name sits at the page's left edge and the actions at its right. */}
           <div className="shrink-0 px-2 pt-1 sm:px-4">
             <div className="mx-auto w-full max-w-[820px]">{header}</div>
@@ -155,10 +173,13 @@ export function DocsEditor({
           ) : docId ? (
             <div className="flex-1 overflow-auto px-2 pb-8 pt-2 sm:px-4">
               <div
-                className="mx-auto h-fit w-full max-w-[820px] rounded-sm bg-white px-8 py-12 shadow-sm sm:px-16 sm:py-16"
+                className="mx-auto flex min-h-[calc(100vh-210px)] w-full max-w-[820px] flex-col rounded-sm bg-white px-8 py-12 shadow-sm sm:px-16 sm:py-16"
                 style={{ lineHeight }}
               >
-                <EditorContent editor={editor} />
+                <EditorContent
+                  editor={editor}
+                  className="flex flex-1 flex-col [&>div]:flex-1"
+                />
               </div>
             </div>
           ) : (

@@ -12,6 +12,7 @@ import { invoiceStatusConfig } from "../config";
 import { useCrossViewStore } from "@/store/useCrossView";
 import {
   Building2,
+  Calendar,
   CalendarDays,
   CheckCircle2,
   Download,
@@ -24,12 +25,16 @@ import {
   Send,
   User,
 } from "lucide-react";
-import { Calendar } from "@/features/cast-crew/components/Settings/settings/profile/DateField";
 import { Separator } from "@/components/ui/separator";
 import { formatFullCurrency } from "../utils";
 import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
+import { useEffect, useState } from "react";
+import type { InvoiceRole } from "../api/types";
+import { RaiseDisputeForm } from "./RaiseDisputeForm";
+
+type DetailTab = "details" | "dispute";
 
 type ViewDetailInvoiceModalProps = {
   viewingInvoice: Invoice | null;
@@ -39,6 +44,8 @@ type ViewDetailInvoiceModalProps = {
     instalmentIndex: number,
   ) => void;
   handleMarkAsPaid: (invoice: Invoice) => void;
+  role?: InvoiceRole;
+  initialTab?: DetailTab;
 };
 
 export const ViewDetailInvoiceModal = ({
@@ -46,15 +53,28 @@ export const ViewDetailInvoiceModal = ({
   setViewingInvoice,
   handleToggleInstalmentPaid,
   handleMarkAsPaid,
+  role = "issuer",
+  initialTab = "details",
 }: ViewDetailInvoiceModalProps) => {
   const crossView = useCrossViewStore();
+  const [activeTab, setActiveTab] = useState<DetailTab>("details");
 
-  const formatDate = (d: string) =>
-    new Date(d).toLocaleDateString("en-IN", {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-    });
+  // Reset to the requested tab each time an invoice opens.
+  useEffect(() => {
+    if (viewingInvoice) setActiveTab(initialTab);
+  }, [viewingInvoice, initialTab]);
+
+  const formatDate = (d: string) => {
+    if (!d) return "-";
+    const dt = new Date(d);
+    return isNaN(dt.getTime())
+      ? "-"
+      : dt.toLocaleDateString("en-IN", {
+          day: "numeric",
+          month: "short",
+          year: "numeric",
+        });
+  };
 
   return (
     <Dialog
@@ -63,7 +83,7 @@ export const ViewDetailInvoiceModal = ({
         if (!open) setViewingInvoice(null);
       }}
     >
-      <DialogContent className="max-w-2xl rounded-xl p-0 gap-0 overflow-hidden">
+      <DialogContent className="w-full sm:max-w-[675px] rounded-xl p-0 gap-0 overflow-hidden">
         {viewingInvoice &&
           (() => {
             const inv = viewingInvoice;
@@ -121,7 +141,30 @@ export const ViewDetailInvoiceModal = ({
                   </DialogHeader>
                 </div>
 
-                {/* Body */}
+                {/* Recipient tabs: Invoice Details | Raise Dispute */}
+                {role === "recipient" && (
+                  <div className="flex items-center gap-1 px-6 pt-3 border-b border-zinc-100">
+                    {(["details", "dispute"] as const).map((t) => (
+                      <button
+                        key={t}
+                        type="button"
+                        onClick={() => setActiveTab(t)}
+                        className={cn(
+                          "px-3 py-2 text-[12px] border-b-2 -mb-px transition-colors",
+                          activeTab === t
+                            ? "border-[#007FFF] text-[#007FFF]"
+                            : "border-transparent text-zinc-500 hover:text-zinc-700",
+                        )}
+                        style={{ fontWeight: 600 }}
+                      >
+                        {t === "details" ? "Invoice Details" : "Raise Dispute"}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {/* Body - Invoice Details */}
+                {activeTab === "details" && (
                 <div className="px-6 py-5 space-y-5 max-h-[65vh] overflow-y-auto">
                   {/* Client & Dates Row */}
                   <div className="grid grid-cols-2 gap-6">
@@ -527,8 +570,21 @@ export const ViewDetailInvoiceModal = ({
                     </div>
                   )}
                 </div>
+                )}
 
-                {/* Footer Actions */}
+                {/* Raise Dispute tab (recipient only) */}
+                {activeTab === "dispute" && (
+                  <div className="px-6 py-5 max-h-[65vh] overflow-y-auto">
+                    <RaiseDisputeForm
+                      invoiceId={inv.id}
+                      invoiceNo={inv.invoiceNo}
+                      onDone={() => setViewingInvoice(null)}
+                    />
+                  </div>
+                )}
+
+                {/* Footer Actions (hidden on the dispute tab) */}
+                {activeTab === "details" && (
                 <div className="flex items-center gap-2 px-6 py-4 border-t border-zinc-100 bg-zinc-50/50">
                   <Button
                     size="sm"
@@ -580,20 +636,23 @@ export const ViewDetailInvoiceModal = ({
                       <ExternalLink className="h-3.5 w-3.5" /> View Booking
                     </Button>
                   )}
-                  {inv.status !== "Paid" && inv.status !== "Cancelled" && (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="h-8 rounded-lg text-[12px] gap-1.5 border-emerald-200 text-emerald-700 hover:bg-emerald-50 ml-auto"
-                      onClick={() => {
-                        handleMarkAsPaid(inv);
-                        setViewingInvoice(null);
-                      }}
-                    >
-                      <CheckCircle2 className="h-3.5 w-3.5" /> Mark as Paid
-                    </Button>
-                  )}
+                  {role !== "recipient" &&
+                    inv.status !== "Paid" &&
+                    inv.status !== "Cancelled" && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="h-8 rounded-lg text-[12px] gap-1.5 border-emerald-200 text-emerald-700 hover:bg-emerald-50 ml-auto"
+                        onClick={() => {
+                          handleMarkAsPaid(inv);
+                          setViewingInvoice(null);
+                        }}
+                      >
+                        <CheckCircle2 className="h-3.5 w-3.5" /> Mark as Paid
+                      </Button>
+                    )}
                 </div>
+                )}
               </>
             );
           })()}

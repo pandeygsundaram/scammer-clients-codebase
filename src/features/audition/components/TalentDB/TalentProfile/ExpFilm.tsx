@@ -22,8 +22,8 @@ export default function ExpFilm({ userData }: any) {
         role: p.character_name,
         projectType: group.category.name,
         productionHouse: p.production,
-        month: p.month || "—", // safe fallback
-        year: p.year || "—", // safe fallback
+        month: p.month || "-", // safe fallback
+        year: p.year || "-", // safe fallback
         status: p.status,
         image: p.image,
         link: p.project_link || null, // safe
@@ -70,6 +70,59 @@ export default function ExpFilm({ userData }: any) {
       (arr: any) => Array.isArray(arr) && arr.length > 0,
     );
 
+  const isCrew = String(userData?.user_type ?? "").toLowerCase() === "crew";
+
+  // Key Skills & Competencies (crew) / Acting Techniques & Skills (cast) -
+  // both stored on `experience.acting_level`.
+  const actingSkills: any[] = Array.isArray(userData?.experience?.acting_level)
+    ? userData.experience.acting_level
+    : [];
+  const hasActingSkills = actingSkills.length > 0;
+
+  // Leveled lists from the Special Technical Skills & Talents card.
+  const certifications: any[] = Array.isArray(userData?.skills?.certifications)
+    ? userData.skills.certifications
+    : [];
+  const otherTechnical: any[] = Array.isArray(
+    userData?.skills?.other_technical_skills,
+  )
+    ? userData.skills.other_technical_skills
+    : [];
+
+  // Software / equipment come back grouped by category
+  // ([{ ..., softwares|equipments: [{ name, expertise_level }] }]); flatten.
+  const flattenGrouped = (groups: any, innerKey: string): any[] => {
+    if (!Array.isArray(groups)) return [];
+    return groups.some((g: any) => Array.isArray(g?.[innerKey]))
+      ? groups.flatMap((g: any) =>
+          Array.isArray(g?.[innerKey]) ? g[innerKey] : [],
+        )
+      : groups;
+  };
+  const softwareItems = flattenGrouped(
+    userData?.skills?.software_experience,
+    "softwares",
+  );
+  const equipmentItems = flattenGrouped(
+    userData?.equipments?.equipments,
+    "equipments",
+  );
+  const otherSoftware = (userData?.skills?.other_software ?? "")
+    .toString()
+    .split(",")
+    .map((s: string) => s.trim())
+    .filter(Boolean);
+  const otherEquipments = (userData?.equipments?.other_equipments ?? "")
+    .toString()
+    .split(",")
+    .map((s: string) => s.trim())
+    .filter(Boolean);
+
+  const hasCertifications = certifications.length > 0;
+  const hasOtherTechnical = otherTechnical.length > 0;
+  const hasSoftware = softwareItems.length > 0 || otherSoftware.length > 0;
+  const hasEquipment = equipmentItems.length > 0 || otherEquipments.length > 0;
+
   const hasEducation = userData?.qualification?.some(
     (edu: any) => edu?.qualification || edu?.college || edu?.year,
   );
@@ -79,7 +132,15 @@ export default function ExpFilm({ userData }: any) {
   const workshopText = (userData?.workshop ?? "").trim();
   const hasWorkshop = !!workshopText;
 
-  const showSection = hasSpecialSkills || hasEducation || hasWorkshop;
+  const showSection =
+    hasSpecialSkills ||
+    hasActingSkills ||
+    hasCertifications ||
+    hasOtherTechnical ||
+    hasSoftware ||
+    hasEquipment ||
+    hasEducation ||
+    hasWorkshop;
 
   const SkillChip = ({ name, level }: { name: string; level?: string }) => {
     const dots = levelToDots(level);
@@ -240,6 +301,27 @@ export default function ExpFilm({ userData }: any) {
                 </div>
 
                 <div className="p-6 space-y-6">
+                  {/* Key Skills & Competencies (crew) / Acting Techniques &
+                      Skills (cast) - sourced from experience.acting_level. */}
+                  {hasActingSkills && (
+                    <div>
+                      <h5 className="text-[14px] font-bold text-slate-400 mb-3 tracking-wide">
+                        {isCrew
+                          ? "Key Skills & Competencies"
+                          : "Acting Techniques & Skills"}
+                      </h5>
+                      <div className="flex flex-wrap gap-3">
+                        {actingSkills.map((skill: any, i: number) => (
+                          <SkillChip
+                            key={i}
+                            name={skill.name}
+                            level={skill.experience}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
                   {SKILL_SECTIONS.map(({ key, label }) =>
                     userData?.skills?.special_skills?.[key]?.length ? (
                       <div key={key}>
@@ -261,7 +343,85 @@ export default function ExpFilm({ userData }: any) {
                     ) : null,
                   )}
 
-                  {/* Skill Legend — partial-fill dots per level, matching
+                  {/* Certifications & Licenses (leveled) */}
+                  {hasCertifications && (
+                    <div>
+                      <h5 className="text-[14px] font-bold text-slate-400 mb-3 tracking-wide">
+                        Certifications & Licenses
+                      </h5>
+                      <div className="flex flex-wrap gap-3">
+                        {certifications.map((skill: any, i: number) => (
+                          <SkillChip
+                            key={i}
+                            name={skill.name}
+                            level={skill.experience}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Other Technical Skills (leveled) */}
+                  {hasOtherTechnical && (
+                    <div>
+                      <h5 className="text-[14px] font-bold text-slate-400 mb-3 tracking-wide">
+                        Other Technical Skills
+                      </h5>
+                      <div className="flex flex-wrap gap-3">
+                        {otherTechnical.map((skill: any, i: number) => (
+                          <SkillChip
+                            key={i}
+                            name={skill.name}
+                            level={skill.experience}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Technical Skills & Software Proficiency */}
+                  {hasSoftware && (
+                    <div>
+                      <h5 className="text-[14px] font-bold text-slate-400 mb-3 tracking-wide">
+                        Software Proficiency
+                      </h5>
+                      <div className="flex flex-wrap gap-3">
+                        {softwareItems.map((sw: any, i: number) => (
+                          <SkillChip
+                            key={`sw-${i}`}
+                            name={sw.name}
+                            level={sw.expertise_level}
+                          />
+                        ))}
+                        {otherSoftware.map((name: string, i: number) => (
+                          <SkillChip key={`sw-other-${i}`} name={name} />
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Equipment & Gear */}
+                  {hasEquipment && (
+                    <div>
+                      <h5 className="text-[14px] font-bold text-slate-400 mb-3 tracking-wide">
+                        Equipment & Gear
+                      </h5>
+                      <div className="flex flex-wrap gap-3">
+                        {equipmentItems.map((eq: any, i: number) => (
+                          <SkillChip
+                            key={`eq-${i}`}
+                            name={eq.name}
+                            level={eq.expertise_level}
+                          />
+                        ))}
+                        {otherEquipments.map((name: string, i: number) => (
+                          <SkillChip key={`eq-other-${i}`} name={name} />
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Skill Legend - partial-fill dots per level, matching
                       the chip rendering above (fill count = level). */}
                   <div className="flex items-center justify-end gap-6 text-[13px] text-slate-500 pt-5 border-t border-slate-100 font-bold">
                     <span>Level:</span>
@@ -308,12 +468,16 @@ export default function ExpFilm({ userData }: any) {
               </div>
             </div>
 
-            {/* Education Details — single card, two stacked sections:
+            {/* Education Details - single card, two stacked sections:
                 the education timeline and (when present) a Workshops &
-                Certificate block sharing the same card. */}
+                Certificate block sharing the same card. Hidden entirely when
+                the talent has neither education nor workshop data. */}
+            {(hasEducation || hasWorkshop) && (
             <div className="w-full lg:w-[273px] shrink-0">
               <div className="border border-slate-200 rounded-2xl bg-white shadow-sm h-full overflow-hidden">
-                {/* Section 1 — Education Details */}
+                {/* Section 1 - Education Details */}
+                {hasEducation && (
+                <>
                 <div className="px-6 py-4 border-b border-slate-100">
                   <h4 className="text-[19px] font-bold text-slate-900">
                     Education Details
@@ -349,13 +513,12 @@ export default function ExpFilm({ userData }: any) {
                         </div>
                       </div>
                     ))}
-                  {(!userData?.qualification || userData.qualification.length === 0) && (
-                    <div className="text-slate-400 text-sm italic">No education details provided.</div>
-                  )}
                   </div>
                 </div>
+                </>
+                )}
 
-                {/* Section 2 — Workshops & Certificate (same card) */}
+                {/* Section 2 - Workshops & Certificate (same card) */}
                 {hasWorkshop && (
                   <>
                     <div className="px-6 py-4 border-b border-slate-100">
@@ -372,6 +535,7 @@ export default function ExpFilm({ userData }: any) {
                 )}
               </div>
             </div>
+            )}
           </div>
         </section>
       )}

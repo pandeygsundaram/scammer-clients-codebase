@@ -1,6 +1,11 @@
 import { useEffect } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { addToBudget, getAssetsDetails, getAgencyPortfolio } from ".";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import {
+  getAssetsDetails,
+  getAgencyPortfolio,
+  getRentalPricing,
+  type RentalPricingParams,
+} from ".";
 import { useBudgetStore } from "@/store/useBudgetStore";
 import { useSelectedMovieId } from "@/hooks/useSelectedMovieId";
 
@@ -10,6 +15,28 @@ export const useAssetDetails = (id: string) => {
     queryFn: () => getAssetsDetails(id),
     enabled: !!id,
     select: (res) => res?.data,
+  });
+};
+
+/**
+ * Backend-driven pricing for the current rental selection.
+ *
+ * Replaces the frontend `calculateCommercials` estimate (which hardcoded an
+ * 18% GST): the server prices the selected service/rate/variant/quantity and
+ * returns the authoritative breakdown. `keepPreviousData` avoids the summary
+ * blanking out while a new selection is priced.
+ */
+export const useRentalPricing = (
+  id: string,
+  params: RentalPricingParams,
+  enabled: boolean,
+) => {
+  return useQuery({
+    queryKey: ["rental-pricing", id, params],
+    queryFn: () => getRentalPricing(id, params),
+    enabled: enabled && !!id,
+    select: (res) => res?.data,
+    placeholderData: keepPreviousData,
   });
 };
 
@@ -48,20 +75,6 @@ export const useBudgetDetails = () => {
     },
     isLoading: false,
   };
-};
-
-export const useAddToBudget = () => {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (body: any) => addToBudget(body),
-    onSuccess: () => {
-      // Vestigial — useBudgetDetails now reads from the store directly,
-      // not from a react-query cache. Kept for forward-compat in case any
-      // future code hangs a query off this key.
-      queryClient.invalidateQueries({ queryKey: ["budget-details"] });
-    },
-  });
 };
 
 export const useAgencyPortfolio = (agencyId: string) => {

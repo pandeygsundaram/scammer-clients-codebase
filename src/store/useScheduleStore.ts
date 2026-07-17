@@ -32,7 +32,7 @@ const STATUS_TO_API: Record<string, string> = {
   "Completed": "completed",
 };
 
-type EventWriteOptions = { includeDetails?: boolean; includeMembers?: boolean; includeTaskIds?: boolean };
+type EventWriteOptions = { includeDetails?: boolean; includeMembers?: boolean; includeTaskIds?: boolean; files?: File[] };
 
 // Normalise any string into a known PhaseKey; fall back to the raw name so custom phases never bleed into "Development"
 function toPhaseKey(name: string): PhaseKey {
@@ -43,8 +43,7 @@ function toPhaseKey(name: string): PhaseKey {
 }
 
 function phaseSortRank(phase: ApiPhase): number {
-  const canonicalIndex = PHASES.findIndex((name) => name.toLowerCase() === phase.name.toLowerCase());
-  return canonicalIndex >= 0 ? canonicalIndex : PHASES.length + (phase.order_index ?? 0);
+  return phase.order_index ?? 0;
 }
 
 function sortPhases(phases: ApiPhase[]): ApiPhase[] {
@@ -144,6 +143,12 @@ function buildEventFormData(
     });
   }
 
+  if ((options?.includeDetails ?? true) && options?.files?.length) {
+    options.files.forEach((file, index) => {
+      fd.append(`files[${index}]`, file, file.name);
+    });
+  }
+
   return fd;
 }
 
@@ -180,48 +185,22 @@ function resolvePhaseAndCategory(
   };
 }
 
+// Assigned-member shape (confirmed from live API responses):
+// { id: "<assignmentId>", member: { id, name, department, sub_department, image } }
 function resolveAssignedMemberId(member: any): string {
-  return String(
-    member?.member?.user_account_id
-    ?? member?.member?.user_account
-    ?? member?.member?.user?.id
-    ?? member?.user_account_id
-    ?? member?.user_account
-    ?? member?.user?.id
-    ?? member?.member?.id
-    ?? member?.member
-    ?? member?.id
-    ?? member
-    ?? ""
-  );
+  return String(member?.member?.id ?? "");
 }
 
 function resolveAssignedMemberLabel(member: any): string {
-  return String(
-    member?.member?.screen_name
-    ?? member?.member?.name
-    ?? member?.member?.full_name
-    ?? member?.member?.user?.full_name
-    ?? member?.member?.user?.name
-    ?? member?.member?.user?.screen_name
-    ?? member?.member?.user_account?.full_name
-    ?? member?.member?.user_account?.name
-    ?? member?.member?.profile?.full_name
-    ?? member?.member?.profile?.name
-    ?? member?.member_name
-    ?? member?.member_full_name
-    ?? member?.artist_name
-    ?? member?.talent_name
-    ?? member?.cast_name
-    ?? member?.crew_name
-    ?? member?.artist
-    ?? member?.display_name
-    ?? member?.user_name
-    ?? member?.user?.full_name
-    ?? member?.user?.name
-    ?? member?.user?.screen_name
-    ?? ""
-  ).trim();
+  return String(member?.member?.name ?? "").trim();
+}
+
+function resolveAssignedMemberRole(member: any): string {
+  return String(member?.member?.sub_department ?? member?.member?.department ?? "").trim();
+}
+
+function resolveAssignedMemberAvatar(member: any): string {
+  return typeof member?.member?.image === "string" ? member.member.image : "";
 }
 
 function hasHumanMemberLabels(event: Pick<ScheduleEvent, "assignedMemberLabels">): boolean {
@@ -276,37 +255,55 @@ function resolveAssignedMemberAssignmentId(member: any): string {
   return member.id != null && member.member != null ? String(member.id) : "";
 }
 
-function normalizeAssignedMembers(members: any[]): Pick<ScheduleEvent, "assignedMembers" | "assignedMemberLabels" | "assignedMemberAssignmentIds"> {
+function normalizeAssignedMembers(members: any[]): Pick<ScheduleEvent, "assignedMembers" | "assignedMemberLabels" | "assignedMemberRoles" | "assignedMemberAvatars" | "assignedMemberAssignmentIds"> {
   const byId = new Map<string, string>();
+  const rolesById = new Map<string, string>();
+  const avatarsById = new Map<string, string>();
   const assignmentIds: Record<string, string> = {};
   members.forEach((member: any) => {
     const id = resolveAssignedMemberId(member).trim();
-    const label = resolveAssignedMemberLabel(member);
-    const assignmentId = resolveAssignedMemberAssignmentId(member);
     if (!id) return;
+    const label = resolveAssignedMemberLabel(member);
+    const role = resolveAssignedMemberRole(member);
+    const avatar = resolveAssignedMemberAvatar(member);
+    const assignmentId = resolveAssignedMemberAssignmentId(member);
     if (assignmentId) assignmentIds[id] = assignmentId;
-    if (!label || isApiId(label)) return;
+    // Always keep the member ID even when no human-readable label is found —
+    // dropping the ID here silently unassigns the person on the next PATCH,
+    // since assignedMembers is exactly what gets sent back as members[i][member].
     if (!byId.has(id)) {
-      byId.set(id, label);
+      byId.set(id, label && !isApiId(label) ? label : "");
+      rolesById.set(id, role);
+      avatarsById.set(id, avatar);
     }
   });
   return {
     assignedMembers: Array.from(byId.keys()),
-    assignedMemberLabels: Array.from(byId.values()).filter(Boolean),
+    assignedMemberRoles: Array.from(byId.keys()).map((id) => rolesById.get(id) ?? ""),
+    assignedMemberAvatars: Array.from(byId.keys()).map((id) => avatarsById.get(id) ?? ""),
+    assignedMemberLabels: Array.from(byId.values()),
     assignedMemberAssignmentIds: assignmentIds,
   };
 }
 
-function normalizeAttachments(raw: any[]): Array<{ name: string; fileType: string }> {
+function normalizeAttachments(raw: any[]): Array<{ name: string; fileType: string; url?: string }> {
   return (raw ?? [])
-    .filter((a: any) => a && (a.name || a.file_name || a.filename))
-    .map((a: any) => ({
-      name: a.name ?? a.file_name ?? a.filename ?? "",
-      fileType:
-        a.file_type ?? a.fileType ?? a.extension ??
-        (a.name ?? a.file_name ?? a.filename ?? "").split(".").pop()?.toUpperCase() ??
-        "FILE",
-    }));
+    .filter((a: any) => a && (a.name || a.file_name || a.filename || a.file))
+    .map((a: any) => {
+      // The events endpoint returns uploaded files as { id, file: "<url>" } —
+      // no name field, so derive the display name from the URL's last path segment.
+      const url = a.file ?? a.url ?? undefined;
+      const urlName = typeof url === "string" ? decodeURIComponent(url.split("/").pop() ?? "") : "";
+      const name = a.name ?? a.file_name ?? a.filename ?? urlName;
+      return {
+        name,
+        fileType:
+          a.file_type ?? a.fileType ?? a.extension ??
+          name.split(".").pop()?.toUpperCase() ??
+          "FILE",
+        url,
+      };
+    });
 }
 
 // Parse a single event object from the API into our ScheduleEvent shape
@@ -329,6 +326,8 @@ function parseApiEvent(e: any): ScheduleEvent {
     tasks: normalizeTasks(e.tasks ?? []),
     assignedMembers: normalizedMembers.assignedMembers,
     assignedMemberLabels: normalizedMembers.assignedMemberLabels,
+    assignedMemberRoles: normalizedMembers.assignedMemberRoles,
+    assignedMemberAvatars: normalizedMembers.assignedMemberAvatars,
     assignedMemberAssignmentIds: normalizedMembers.assignedMemberAssignmentIds,
     notes: e.note ?? e.notes ?? "",
     attachments: normalizeAttachments(e.attachments ?? e.files ?? e.documents ?? []),
@@ -363,7 +362,7 @@ interface ScheduleStore {
 
   // Event API
   fetchEventDetail: (eventId: string) => Promise<ScheduleEvent | null>;
-  saveEvent: (event: Omit<ScheduleEvent, "id">, timelineId: string) => Promise<string>;
+  saveEvent: (event: Omit<ScheduleEvent, "id">, timelineId: string, files?: File[]) => Promise<string>;
   updateEventApi: (id: string, event: Omit<ScheduleEvent, "id">, options?: EventWriteOptions) => Promise<void>;
   deleteEventApi: (id: string) => Promise<void>;
 
@@ -480,6 +479,7 @@ export const useScheduleStore = create<ScheduleStore>()(
               id: String(p.id),
               name: p.name ?? "",
               order_index: p.order_index ?? index,
+              has_stripboard: Boolean(p.has_stripboard),
               categories: reorderAppendedCategories(
                 (p.categories ?? []).map((c: any, categoryIndex: number) => ({
                   id: String(c.id),
@@ -814,7 +814,7 @@ export const useScheduleStore = create<ScheduleStore>()(
         }
       },
 
-      async saveEvent(event, timelineId) {
+      async saveEvent(event, timelineId, files) {
         const activeId = get().activeTimelineId ?? timelineId;
         let activeTimeline = resolveTimelineForEvent(get().timelines, activeId);
         if (!activeTimeline?.phases?.length && activeId) {
@@ -879,7 +879,7 @@ export const useScheduleStore = create<ScheduleStore>()(
           }
 
           const eventPayload = { ...event, category: categoryName };
-          const payload = buildEventFormData(eventPayload, phaseId, categoryId);
+          const payload = buildEventFormData(eventPayload, phaseId, categoryId, { files });
           const res: any = await apiClient.post(DJANGO_SCHEDULE.events(), payload);
           // API wraps: { status_code, status, message, data: { id, ... } }
           const realId = String(res?.data?.data?.id ?? res?.data?.id ?? res?.id ?? tempId);
@@ -992,6 +992,12 @@ export const useScheduleStore = create<ScheduleStore>()(
                       : hasHumanMemberLabels(parsedSaved)
                         ? parsedSaved.assignedMemberLabels
                         : existing.assignedMemberLabels ?? [],
+                    assignedMemberRoles: parsedSaved.assignedMemberRoles?.length
+                      ? parsedSaved.assignedMemberRoles
+                      : existing.assignedMemberRoles ?? [],
+                    assignedMemberAvatars: parsedSaved.assignedMemberAvatars?.length
+                      ? parsedSaved.assignedMemberAvatars
+                      : existing.assignedMemberAvatars ?? [],
                   }
                   : existing
               ))),

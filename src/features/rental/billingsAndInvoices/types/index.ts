@@ -45,12 +45,21 @@ export interface Invoice {
   notes: string;
   paymentMode?: "full" | "instalment";
   instalments?: {
+    id?: string;
     label: string;
     amount: number;
     dueDate: string;
     status: "Unpaid" | "Paid";
   }[];
   linkedBookingId?: string | null;
+  // Populated from the API mapper (BE-backed lists).
+  orderNo?: string | null;
+  payMethod?: PaymentMethod | null;
+  /** Human-readable payment method (e.g. "Online") - covers values outside the
+   *  PaymentMethod enum like "online"/"offline". */
+  payMethodLabel?: string | null;
+  /** Date the most recent payment was recorded (from the payments log). */
+  paidOn?: string | null;
 }
 
 export interface Payment {

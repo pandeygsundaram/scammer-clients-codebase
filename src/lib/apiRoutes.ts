@@ -212,15 +212,11 @@ export const DJANGO_BREAKDOWN = {
   updateElementCategory: (categoryId: string) => `${DJANGO_BASE}/api/breakdown/element-categories/${categoryId}/`,
   deleteElementCategory: (categoryId: string) => `${DJANGO_BASE}/api/breakdown/element-categories/${categoryId}/delete/`,
 
-  // Connect element to talent
-  connectElementToTalent: () => `${DJANGO_BASE}/api/breakdown/connect-element-to-talent/`,
-
   // Element image
   elementImage: (elementId: string) => `${DJANGO_BASE}/api/breakdown/elements/${elementId}/image/`,
 
   // Element operations
   elementsByCategory: (categoryId: string) => `${DJANGO_BASE}/api/breakdown/elements/by-category/${categoryId}/`,
-  createElement: () => `${DJANGO_BASE}/api/breakdown/elements/create/`,
   getOrCreateElement: () => `${DJANGO_BASE}/api/breakdown/elements/get-or-create/`,
   updateElement: (elementId: string) => `${DJANGO_BASE}/api/breakdown/elements/${elementId}/`,
   deleteElement: (elementId: string) => `${DJANGO_BASE}/api/breakdown/elements/${elementId}/delete/`,
@@ -236,6 +232,14 @@ export const DJANGO_BREAKDOWN = {
     if (params?.breakdown_id) q.set('breakdown_id', params.breakdown_id);
     return `${DJANGO_BASE}/api/breakdown/all-element-listing/?${q.toString()}`;
   },
+  screenplayElements: (screenplayId: string, category?: string, search?: string) => {
+    const q = new URLSearchParams();
+    if (category) q.set('category', category);
+    if (search) q.set('search', search);
+    const query = q.toString();
+    return `${DJANGO_BASE}/api/breakdown/screenplay/${screenplayId}/elements/${query ? `?${query}` : ''}`;
+  },
+  connectElementsToBreakdowns: () => `${DJANGO_BASE}/api/breakdown/elements/connect-breakdowns/`,
   subdepartmentList: () => `${DJANGO_BASE}/api/subdepartment-list?paginate=false`,
 
   // Tag operations
@@ -306,7 +310,7 @@ export const DJANGO_STRIPBOARD = {
 
   // Shooting days
   shootingDays: () => `${DJANGO_BASE}/api/stripboard/shooting-days/`,
-  shootingDaysV2: (timelineId: string) => `${DJANGO_BASE}/api/stripboard/shooting-days/v2/?timeline=${timelineId}`,
+  shootingDaysV2: (movieId: string) => `${DJANGO_BASE}/api/stripboard/shooting-days/v2/?movie=${movieId}`,
   shootingDay: (id: string) => `${DJANGO_BASE}/api/stripboard/shooting-day/${id}/`,
   shootingDayRemoveRelated: (id: string) => `${DJANGO_BASE}/api/stripboard/shooting-day/${id}/remove-related/`,
 
@@ -315,9 +319,12 @@ export const DJANGO_STRIPBOARD = {
   locationById: (id: string | number) => `${DJANGO_BASE}/api/stripboard/stripboard-location/${id}/`,
 
   // Cast, crew, and talent
-  userList: (userType: string) => `${DJANGO_BASE}/api/stripboard/user-list/?user_type=${userType}`,
+  userList: (userType: string, departmentId?: string) =>
+    `${DJANGO_BASE}/api/stripboard/user-list/?user_type=${userType}${departmentId ? `&department=${departmentId}` : ""}`,
+  departmentList: () => `${DJANGO_BASE}/api/department-list/?paginate=false`,
   stripboardCast: () => `${DJANGO_BASE}/api/stripboard/striboard-cast/`,
   crewElements: (callSheetId: string) => `${DJANGO_BASE}/api/stripboard/crew-elements/?callsheet=${callSheetId}`,
+  castElements: (callSheetId: string) => `${DJANGO_BASE}/api/stripboard/cast-elements/?callsheet=${callSheetId}`,
   stripboardCrew: () => `${DJANGO_BASE}/api/stripboard/striboard-crew/`,
 
   // Budget import

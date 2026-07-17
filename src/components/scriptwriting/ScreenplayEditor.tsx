@@ -366,7 +366,7 @@ function parseSceneHeading(heading: string): { type: string | null; time: string
   }
 
   let time: string | null = null;
-  const parts = rest.split(/\s*[-–—]\s*/);
+  const parts = rest.split(/\s*[---]\s*/);
   if (parts.length > 1) {
     const last = parts[parts.length - 1].trim().toUpperCase();
     if (TIME_OF_DAY.includes(last)) {
@@ -2021,7 +2021,9 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
       // If no revision exists, create an initial one
       if (!currentRevisionId) {
         try {
-          const newRevision = await createRevision(screenplayId, '', content_json, 'Initial');
+          // No hardcoded "Initial" note - an empty note lets the header and
+          // the revisions list both fall back to the screenplay name.
+          const newRevision = await createRevision(screenplayId, '', content_json, '');
           setCurrentRevisionId(newRevision.id);
           // Reload revisions to reflect the new one
           const revs: any = await getScreenplayRevisions(screenplayId);
@@ -2135,7 +2137,7 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
         try {
           scenes = await parseFountain(text as string);
         } catch (err) {
-          // parse failed on server – fall back to raw text
+          // parse failed on server - fall back to raw text
           scenes = null;
         }
 
@@ -3049,7 +3051,7 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
         delayMs={autosaveDelayMs}
       />
     </EditorShell>
-    {/* Rename Modal — styled to match the Create Screenplay / Name & Color dialog */}
+    {/* Rename Modal - styled to match the Create Screenplay / Name & Color dialog */}
     {renameModal.open && (
       <div className="fixed inset-0 z-50 flex items-center justify-center">
         <div className="absolute inset-0 bg-black/40" onClick={() => setRenameModal({ open: false, revisionId: undefined, name: '' })} />

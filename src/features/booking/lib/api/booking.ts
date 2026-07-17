@@ -197,6 +197,7 @@ export const bookingService = {
     if (filters?.payment_method) params.payment_method = filters.payment_method;
     if (filters?.date_filter) params.date_filter = filters.date_filter;
     if (filters?.sort) params.sort = filters.sort;
+    if (filters?.page) params.page = String(filters.page);
     const resp = await data<ProducerOrderListResponse>(
       api.getWithParams(AD_ORDER.order, params)
     );
@@ -214,18 +215,27 @@ export const bookingService = {
   /** Non-producer "Jobs" list - the bookings the current agency/talent/vendor is
    *  fulfilling, across projects. GET /api/ad-order/agency-order/. */
   getJobs: async (filters?: BookingFilters): Promise<Booking[]> => {
+    return (await bookingService.getJobsList(filters)).bookings;
+  },
+
+  /** Same as `getJobs` but keeps the pagination metadata (used by the board's
+   *  paginated list; `getJobs` stays row-only for its other consumers). */
+  getJobsList: async (filters?: BookingFilters): Promise<ParsedOrderList> => {
     if (USE_MOCK) {
-      return clone(mockBookings.filter((b) => matchesBookingFilters(b, filters)));
+      const bookings = clone(mockBookings.filter((b) => matchesBookingFilters(b, filters)));
+      return buildMockParsed(bookings);
     }
     const params: Record<string, string> = {};
     if (filters?.search) params.search = filters.search;
     if (filters?.payment_status) params.payment_status = filters.payment_status;
     if (filters?.payment_method) params.payment_method = filters.payment_method;
     if (filters?.date_filter) params.date_filter = filters.date_filter;
+    if (filters?.sort) params.sort = filters.sort;
+    if (filters?.page) params.page = String(filters.page);
     const resp = await data<ProducerOrderListResponse>(
       api.getWithParams(AD_ORDER.agencyOrder, params)
     );
-    return parseJobsList(resp).bookings;
+    return parseJobsList(resp);
   },
 
   /** Full detail for the "View Details" screen. Producer: order id -> order

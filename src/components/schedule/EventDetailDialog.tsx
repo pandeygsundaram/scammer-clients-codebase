@@ -1,6 +1,6 @@
 "use client";
 
-import { Edit2, X } from "lucide-react";
+import { Edit2, Trash2, X } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 import type { ScheduleEvent } from "./scheduleTypes";
@@ -10,6 +10,7 @@ interface Props {
   event: ScheduleEvent;
   onClose: () => void;
   onEdit: () => void;
+  onDelete?: () => void;
 }
 
 const STATUS_CONFIG: Record<string, { bg: string; border: string; dot: string; text: string; label: string }> = {
@@ -23,7 +24,7 @@ function isApiId(value: string): boolean {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value) || /^\d+$/.test(value);
 }
 
-export default function EventDetailDialog({ event, onClose, onEdit }: Props) {
+export default function EventDetailDialog({ event, onClose, onEdit, onDelete }: Props) {
   const status = STATUS_CONFIG[event.status] ?? STATUS_CONFIG["In Progress"];
   const dayCount = differenceInDays(parseISO(event.endDate), parseISO(event.startDate)) + 1;
   const assignedMemberLabels = event.assignedMemberLabels?.length
@@ -131,14 +132,14 @@ export default function EventDetailDialog({ event, onClose, onEdit }: Props) {
             </div>
           </div>
 
-          {/* Close button — 22.5×22.5, padding 6px, radius 4px */}
+          {/* Close button — 36×36, radius 4px */}
           <button
             type="button"
             onClick={onClose}
             className="flex items-center justify-center hover:bg-gray-100 transition flex-shrink-0"
-            style={{ width: 22.5, height: 22.5, padding: 6, borderRadius: 4, border: "none", background: "transparent", cursor: "pointer", boxSizing: "content-box" }}
+            style={{ width: 36, height: 36, borderRadius: 4, border: "none", outline: "none", background: "transparent", cursor: "pointer", boxSizing: "border-box" }}
           >
-            <X style={{ width: 10.5, height: 10.5, color: "#717C82" }} />
+            <X style={{ width: 24, height: 24, color: "#717C82" }} />
           </button>
         </div>
 
@@ -434,11 +435,11 @@ export default function EventDetailDialog({ event, onClose, onEdit }: Props) {
               >
                 Assigned Cast &amp; Crew
               </span>
-              <div className="flex flex-wrap" style={{ gap: 12 }}>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 12 }}>
                 {assignedMemberLabels.map((memberLabel, index) => (
                   <div
                     key={`${event.id}-member-${index}`}
-                    className="flex items-center"
+                    className="flex items-center min-w-0"
                     style={{ padding: "4px 12px 4px 0px", gap: 8, borderRadius: 12 }}
                   >
                     {/* Avatar */}
@@ -453,22 +454,32 @@ export default function EventDetailDialog({ event, onClose, onEdit }: Props) {
                         overflow: "hidden",
                       }}
                     >
-                      <span
-                        style={{
-                          fontFamily: "Inter, sans-serif",
-                          fontWeight: 600,
-                          fontSize: 10,
-                          color: "#566166",
-                          lineHeight: 1,
-                        }}
-                      >
-                        {memberLabel[0]?.toUpperCase()}
-                      </span>
+                      {event.assignedMemberAvatars?.[index] ? (
+                        <img
+                          src={event.assignedMemberAvatars[index]}
+                          alt={memberLabel}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <span
+                          style={{
+                            fontFamily: "Inter, sans-serif",
+                            fontWeight: 600,
+                            fontSize: 10,
+                            color: "#566166",
+                            lineHeight: 1,
+                          }}
+                        >
+                          {memberLabel[0]?.toUpperCase()}
+                        </span>
+                      )}
                     </div>
                     {/* Name + role */}
-                    <div style={{ display: "flex", flexDirection: "column" }}>
+                    <div className="min-w-0" style={{ display: "flex", flexDirection: "column" }}>
                       <span
+                        className="truncate"
                         style={{
+                          display: "block",
                           fontFamily: "Inter, sans-serif",
                           fontWeight: 600,
                           fontSize: 14,
@@ -479,7 +490,9 @@ export default function EventDetailDialog({ event, onClose, onEdit }: Props) {
                         {memberLabel}
                       </span>
                       <span
+                        className="truncate"
                         style={{
+                          display: "block",
                           fontFamily: "Inter, sans-serif",
                           fontWeight: 500,
                           fontSize: 10,
@@ -487,7 +500,7 @@ export default function EventDetailDialog({ event, onClose, onEdit }: Props) {
                           color: "#566166",
                         }}
                       >
-                        Crew
+                        {event.assignedMemberRoles?.[index] || "Crew"}
                       </span>
                     </div>
                   </div>
@@ -570,10 +583,12 @@ export default function EventDetailDialog({ event, onClose, onEdit }: Props) {
                   const isImage = /^(png|jpg|jpeg|gif|webp|svg)$/i.test(file.fileType);
                   const iconColor = isImage ? "#9F403D" : "#005BC4";
                   const iconSize = isImage ? 15 : 13.5;
+                  const CardTag: "a" | "div" = file.url ? "a" : "div";
                   return (
-                    <div
+                    <CardTag
                       key={idx}
                       className="flex items-center"
+                      {...(file.url ? { href: file.url, target: "_blank", rel: "noopener noreferrer" } : {})}
                       style={{
                         padding: 8,
                         gap: 8,
@@ -582,6 +597,8 @@ export default function EventDetailDialog({ event, onClose, onEdit }: Props) {
                         border: "1px solid rgba(169,180,185,0.3)",
                         boxShadow: "0px 1px 2px rgba(0,0,0,0.05)",
                         borderRadius: 8,
+                        cursor: file.url ? "pointer" : "default",
+                        textDecoration: "none",
                       }}
                     >
                       {/* File type icon */}
@@ -603,7 +620,7 @@ export default function EventDetailDialog({ event, onClose, onEdit }: Props) {
                             color: "#2A3439",
                           }}
                         >
-                          {file.name}
+                          {`Attachment ${idx + 1}`}
                         </span>
                         <span
                           style={{
@@ -619,7 +636,7 @@ export default function EventDetailDialog({ event, onClose, onEdit }: Props) {
                           {file.fileType}
                         </span>
                       </div>
-                    </div>
+                    </CardTag>
                   );
                 })}
               </div>
@@ -631,67 +648,122 @@ export default function EventDetailDialog({ event, onClose, onEdit }: Props) {
         <div
           className="flex items-center justify-between flex-shrink-0"
           style={{
+            boxSizing: "border-box",
             padding: "16px 24px",
             borderTop: "1px solid rgba(169,180,185,0.1)",
             background: "#FFFFFF",
           }}
         >
-          {/* Edit Details button */}
-          <button
-            type="button"
-            onClick={onEdit}
-            className="flex items-center"
-            style={{
-              padding: "8px 16px",
-              gap: 6,
-              background: "rgba(255,255,255,0.002)",
-              border: "1px solid rgba(0,91,196,0.2)",
-              boxShadow: "0px 1px 2px rgba(0,0,0,0.05)",
-              borderRadius: 4,
-              cursor: "pointer",
-              height: 34,
-            }}
-          >
-            <Edit2 style={{ width: 12, height: 12, color: "#005BC4" }} />
-            <span
-              style={{
-                fontFamily: "Inter, sans-serif",
-                fontWeight: 700,
-                fontSize: 12,
-                lineHeight: "16px",
-                color: "#005BC4",
-              }}
-            >
-              Edit Details
-            </span>
-          </button>
-
-          {/* Close button */}
+          {/* Close button — left side */}
           <button
             type="button"
             onClick={onClose}
-            className="flex items-center justify-center"
+            className="flex flex-col items-center justify-center"
             style={{
+              boxSizing: "border-box",
               padding: "8px 16px",
+              width: 72,
+              height: 32,
               background: "#FFFFFF",
               border: "0.5px solid #000000",
               borderRadius: 4,
               cursor: "pointer",
-              height: 32,
             }}
           >
             <span
+              className="flex items-center justify-center"
               style={{
+                width: 40,
+                height: 16,
                 fontFamily: "Inter, sans-serif",
                 fontWeight: 700,
-                fontSize: 12,
+                fontSize: 14,
                 lineHeight: "16px",
                 color: "#566166",
+                whiteSpace: "nowrap",
               }}
             >
               Close
             </span>
           </button>
+
+          {/* Right side — Delete Event, then Edit Details */}
+          <div className="flex items-center" style={{ gap: 12 }}>
+            {onDelete && (
+              <button
+                type="button"
+                onClick={onDelete}
+                className="flex items-center"
+                style={{
+                  boxSizing: "border-box",
+                  padding: "8px 16px",
+                  gap: 8,
+                  width: 146,
+                  height: 32,
+                  background: "#FFFFFF",
+                  border: "0.5px solid #FB2C36",
+                  borderRadius: 4,
+                  cursor: "pointer",
+                }}
+              >
+                <div className="flex items-center justify-center" style={{ width: 14, height: 14, flexShrink: 0 }}>
+                  <Trash2 style={{ width: 14, height: 14, color: "#FB2C36" }} strokeWidth={1.16667} />
+                </div>
+                <span
+                  className="flex items-center justify-center"
+                  style={{
+                    width: 90,
+                    height: 16,
+                    fontFamily: "Inter, sans-serif",
+                    fontWeight: 700,
+                    fontSize: 14,
+                    lineHeight: "16px",
+                    color: "#FB2C36",
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  Delete Event
+                </span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={onEdit}
+              className="flex items-center"
+              style={{
+                boxSizing: "border-box",
+                padding: "8px 16px",
+                gap: 8,
+                width: 132,
+                height: 34,
+                background: "rgba(255,255,255,0.002)",
+                border: "1px solid rgba(0,91,196,0.2)",
+                boxShadow: "0px 1px 2px rgba(0,0,0,0.05)",
+                borderRadius: 4,
+                cursor: "pointer",
+              }}
+            >
+              <div className="flex items-center justify-center" style={{ width: 12, height: 12, flexShrink: 0 }}>
+                <Edit2 style={{ width: 12, height: 12, color: "#005BC4" }} />
+              </div>
+              <span
+                className="flex items-center justify-center"
+                style={{
+                  width: 78,
+                  height: 16,
+                  fontFamily: "Inter, sans-serif",
+                  fontWeight: 700,
+                  fontSize: 14,
+                  lineHeight: "16px",
+                  color: "#005BC4",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                Edit Details
+              </span>
+            </button>
+          </div>
         </div>
       </DialogContent>
     </Dialog>

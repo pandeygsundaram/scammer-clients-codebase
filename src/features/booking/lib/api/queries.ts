@@ -9,7 +9,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { bookingService } from "./booking";
 import type { OrderRole } from "./orderDetail";
-import { adOrderAPI } from "@/lib/api/ad-order";
+import { adOrderAPI, type CompleteOrderPayload } from "@/lib/api/ad-order";
 import type {
   BookingFilters,
   CallSheetFilters,
@@ -81,12 +81,35 @@ export function useBookingsQuery(projectId: string, filters?: BookingFilters) {
   });
 }
 
+/** Producer order list WITH pagination metadata (rows + `pagination`), for the
+ *  board's server-paginated table. `filters.page` is part of the key so each
+ *  page is cached separately; `placeholderData` keeps the current page visible
+ *  while the next one loads. */
+export function useProducerOrderListQuery(projectId: string, filters?: BookingFilters) {
+  return useQuery({
+    queryKey: ["producer-order-list", projectId, filters ?? {}] as const,
+    queryFn: () => bookingService.getOrders(projectId, filters),
+    enabled: !!projectId,
+    placeholderData: (prev) => prev,
+  });
+}
+
 /** Non-producer "Jobs" list (agency-order endpoint), not scoped to a project. */
 export function useJobsQuery(filters?: BookingFilters, enabled = true) {
   return useQuery({
     queryKey: ["jobs", filters ?? {}] as const,
     queryFn: () => bookingService.getJobs(filters),
     enabled,
+  });
+}
+
+/** Jobs list WITH pagination metadata, mirroring `useProducerOrderListQuery`. */
+export function useJobsListQuery(filters?: BookingFilters, enabled = true) {
+  return useQuery({
+    queryKey: ["jobs-list", filters ?? {}] as const,
+    queryFn: () => bookingService.getJobsList(filters),
+    enabled,
+    placeholderData: (prev) => prev,
   });
 }
 
@@ -159,10 +182,27 @@ export function useRescheduleBookingItem() {
 export function useCloseBookingItem() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ orderItemId, otp }: { orderItemId: string; otp: string }) =>
-      adOrderAPI.verifyCompletionOtp(orderItemId, otp),
+    mutationFn: ({
+      orderItemId,
+      otp,
+      details,
+      proofFile,
+      variant = "producer",
+    }: {
+      orderItemId: string;
+      otp: string;
+      details?: CompleteOrderPayload;
+      proofFile?: File | null;
+      /** "jobs" = the non-producer fulfiller (agency / vendor / cast-crew);
+       *  hits the shared non-producer completion endpoint (order_item array). */
+      variant?: "producer" | "jobs";
+    }) =>
+      variant === "jobs"
+        ? adOrderAPI.verifyNonProducerCompletionOtp([orderItemId], otp, details, proofFile)
+        : adOrderAPI.verifyCompletionOtp(orderItemId, otp, details, proofFile),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["bookings"] });
+      qc.invalidateQueries({ queryKey: ["jobs"] });
       qc.invalidateQueries({ queryKey: ["order-detail"] });
     },
   });
