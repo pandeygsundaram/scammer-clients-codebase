@@ -590,7 +590,7 @@ export function getStudioDisplayServiceRates(assetsDetails: any): any[] {
       const code =
         rateTypeCode === "daily_rental" || rateTypeCode === "daily_rate" || rateTypeName === "Daily Rental"
           ? "daily_rental"
-          : rateTypeCode === "movie_package" || rateTypeCode === "movie_pkg" || rateTypeName === "Movie Package"
+          : rateTypeCode === "movie_package" || rateTypeCode === "movie_pkg" || rateTypeName === "Movie Package" || rateTypeName === "Complete Movie Package"
           ? "movie_pkg"
           : rateTypeCode === "replacement_value" || rateTypeName === "Replacement Value"
           ? "replacement_value"
@@ -615,7 +615,7 @@ export function getStudioDisplayServiceRates(assetsDetails: any): any[] {
     const movieRate = assetsDetails.equipment_pricing.find((p: any) => {
       const name = typeof p.rate_type === "object" ? p.rate_type?.name : p.rate_type;
       const code = typeof p.rate_type === "object" ? p.rate_type?.code : undefined;
-      return code === "movie_package" || code === "movie_pkg" || name === "Movie Package";
+      return code === "movie_package" || code === "movie_pkg" || name === "Movie Package" || name === "Complete Movie Package";
     });
 
     return [

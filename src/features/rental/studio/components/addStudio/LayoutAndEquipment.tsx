@@ -415,7 +415,7 @@ export const LayoutAndEquipment = ({
                         return (
                           <div
                             key={field.id}
-                            className="flex items-center gap-3 px-4 py-2.5 group hover:bg-zinc-50/50 transition-colors"
+                            className={cn("flex h-[46px] items-center gap-3 group pr-4 hover:bg-zinc-50/50 transition-colors", isFieldEditing ? "pl-2" : "pl-4")}
                           >
                             {isFieldEditing ? (
                               <>
@@ -450,7 +450,7 @@ export const LayoutAndEquipment = ({
                                 </span>
                               </>
                             )}
-                            <div className="flex items-center gap-0.5 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <div className={cn("flex items-center gap-1 shrink-0 transition-opacity", isFieldEditing ? "opacity-100" : "opacity-0 group-hover:opacity-100")}>
                               <button
                                 type="button"
                                 onClick={() =>
@@ -497,12 +497,12 @@ export const LayoutAndEquipment = ({
 
                       {/* Add new field inline form */}
                       {newFieldSectionId === section.id ? (
-                        <div className="flex items-center gap-2 px-4 py-3 bg-[#007FFF]/5 border-t border-[#007FFF]/10">
+                        <div className="flex h-[46px] items-center gap-3 px-4 bg-white border-t border-zinc-100">
                           <Input
                             value={newFieldLabel}
                             onChange={(e) => setNewFieldLabel(e.target.value)}
                             placeholder="Field label (e.g. Microphones)"
-                            className="h-8 text-[13px] w-[160px] shrink-0 focus-visible:ring-[#007FFF]"
+                            className="h-8 text-[14px] font-normal w-[160px] shrink-0 focus-visible:ring-[#007FFF]"
                             autoFocus
                             onKeyDown={(e) => {
                               if (e.key === "Enter") {
@@ -515,7 +515,7 @@ export const LayoutAndEquipment = ({
                             value={newFieldValue}
                             onChange={(e) => setNewFieldValue(e.target.value)}
                             placeholder="Value (e.g. Neumann U87, Sennheiser MKH 416)"
-                            className="h-8 text-[13px] flex-1 focus-visible:ring-[#007FFF]"
+                            className="h-8 text-[14px] font-medium flex-1 focus-visible:ring-[#007FFF]"
                             onKeyDown={(e) => {
                               if (e.key === "Enter") {
                                 e.preventDefault();
@@ -523,30 +523,29 @@ export const LayoutAndEquipment = ({
                               }
                             }}
                           />
-                          <Button
-                            type="button"
-                            size="sm"
-                            className="h-8 text-[12px] bg-[#007FFF] hover:bg-[#0066CC] px-3 shrink-0"
-                            onClick={() => addFieldToSection(section.id)}
-                          >
-                            <Check className="h-3.5 w-3.5 mr-1" /> Add
-                          </Button>
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="ghost"
-                            className="h-8 text-[12px] px-2 shrink-0"
-                            onClick={() => {
-                              setNewFieldSectionId(null);
-                              setNewFieldLabel("");
-                              setNewFieldValue("");
-                            }}
-                          >
-                            <X className="h-3.5 w-3.5" />
-                          </Button>
+                          <div className="flex items-center gap-1 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => addFieldToSection(section.id)}
+                              className="flex h-7 w-7 items-center justify-center rounded-md bg-[#007FFF] text-white transition-colors shrink-0"
+                            >
+                              <Check className="h-3 w-3" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setNewFieldSectionId(null);
+                                setNewFieldLabel("");
+                                setNewFieldValue("");
+                              }}
+                              className="flex h-7 w-7 items-center justify-center rounded-md hover:bg-red-50 text-zinc-400 hover:text-red-500 transition-colors"
+                            >
+                              <Trash2 className="h-3 w-3" />
+                            </button>
+                          </div>
                         </div>
                       ) : (
-                        <div className="px-4 py-2.5 border-t border-zinc-100">
+                        <div className="px-4 h-[46px] flex items-center border-t border-zinc-100">
                           <button
                             onClick={() => {
                               setNewFieldSectionId(section.id);

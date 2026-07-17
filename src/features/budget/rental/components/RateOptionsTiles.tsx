@@ -498,7 +498,21 @@ export const RateOptionsTiles = ({
           (() => {
             const isOperatorIncluded = assetsDetails?.is_operator_charge_included !== false;
             const numOperators = assetsDetails?.num_of_operator ?? 0;
-            const operatorRate = parseFloat(assetsDetails?.rate_per_shift || assetsDetails?.rate_per_hour || "0");
+            const pricingOperatorRate = assetsDetails?.equipment_pricing?.find((p: any) => {
+              const code = typeof p.rate_type === "object" ? p.rate_type?.code : p.rate_type;
+              return code === "operator" || code === "operator_rate" || code === "operator_charges";
+            })?.price;
+            const operatorRate = parseFloat(
+              assetsDetails?.rate_per_shift ||
+              assetsDetails?.rate_per_hour ||
+              assetsDetails?.rental_item?.rate_per_hour ||
+              assetsDetails?.rental_item?.rate_per_shift ||
+              productDetails?.details?.rate_per_hour ||
+              productDetails?.details?.assets_details?.rate_per_hour ||
+              productDetails?.details?.assets_details?.rental_item?.rate_per_hour ||
+              pricingOperatorRate ||
+              "0"
+            );
             const selectedShifts = Array.isArray(operatorShift)
               ? operatorShift
               : (operatorShift ? [operatorShift] : []);
@@ -506,7 +520,7 @@ export const RateOptionsTiles = ({
             const movieRate = assetsDetails?.equipment_pricing?.find((p: any) => {
               const name = typeof p.rate_type === "object" ? p.rate_type?.name : p.rate_type;
               const code = typeof p.rate_type === "object" ? p.rate_type?.code : undefined;
-              return code === "movie_package" || code === "movie_pkg" || name === "Movie Package";
+              return code === "movie_package" || code === "movie_pkg" || name === "Movie Package" || name === "Complete Movie Package";
             });
             const movieDays = movieRate ? Number(movieRate.duration) : 30;
             const callSheets = billingMode === "movie_pkg" ? movieDays : quantity;
@@ -894,7 +908,7 @@ export const RateOptionsTiles = ({
                     id="movie_pkg"
                     label="Full Movie Package"
                     price={fullMoviePrice}
-                    unit={isBulkHourlyMoviePkg ? "/ hr (bulk)" : "fixed"}
+                    unit={isBulkHourlyMoviePkg ? "/ hr (bulk)" : (serviceType === "equipment_rental" ? `fixed (${movieDays} days)` : "fixed")}
                     selected={billingMode}
                     onSelect={setBillingMode}
                     showInput={isBulkHourlyMoviePkg}
@@ -1057,7 +1071,7 @@ export const RateOptionsTiles = ({
                               setDateRange((prev) => ({
                                 ...prev,
                                 from: e.target.value
-                                  ? new Date(e.target.value)
+                                  ? new Date(e.target.value + "T00:00:00")
                                   : undefined,
                               }))
                             }
@@ -1083,7 +1097,7 @@ export const RateOptionsTiles = ({
                                 ...prev,
                                 from: prev?.from ?? undefined,
                                 to: e.target.value
-                                  ? new Date(e.target.value)
+                                  ? new Date(e.target.value + "T00:00:00")
                                   : undefined,
                               }))
                             }
@@ -1177,7 +1191,7 @@ export const RateOptionsTiles = ({
                           }
                           onChange={(e) => {
                             const d = e.target.value
-                              ? new Date(e.target.value)
+                              ? new Date(e.target.value + "T00:00:00")
                               : undefined;
                             setDateRange({ from: d, to: d });
                           }}
@@ -1650,7 +1664,7 @@ export const RateOptionsTiles = ({
                               setDateRange((prev) => ({
                                 ...prev,
                                 from: e.target.value
-                                  ? new Date(e.target.value)
+                                  ? new Date(e.target.value + "T00:00:00")
                                   : undefined,
                               }))
                             }
@@ -1676,7 +1690,7 @@ export const RateOptionsTiles = ({
                                 ...prev,
                                 from: prev?.from ?? undefined,
                                 to: e.target.value
-                                  ? new Date(e.target.value)
+                                  ? new Date(e.target.value + "T00:00:00")
                                   : undefined,
                               }))
                             }
@@ -1768,7 +1782,7 @@ export const RateOptionsTiles = ({
                           }
                           onChange={(e) => {
                             const d = e.target.value
-                              ? new Date(e.target.value)
+                              ? new Date(e.target.value + "T00:00:00")
                               : undefined;
                             setDateRange({ from: d, to: d });
                           }}

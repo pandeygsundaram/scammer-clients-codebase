@@ -38,11 +38,11 @@ export default function AuditionsPage({ user }: AuditionsPageProps) {
 
   const activeTab: AuditionTab = useMemo(() => {
     try {
-      if (!searchParams) return "projectsetup";
+      if (!searchParams) return "dashboard";
       const tab = searchParams.get("tab");
-      return (tab as AuditionTab) || "projectsetup";
+      return (tab as AuditionTab) || "dashboard";
     } catch (e) {
-      return "projectsetup";
+      return "dashboard";
     }
   }, [searchParams]);
 
@@ -59,7 +59,6 @@ export default function AuditionsPage({ user }: AuditionsPageProps) {
           <div className="w-full mx-auto p-6 h-full">
             <AuditionWelcomeScreen
               onPostJob={() => router?.push?.("?tab=projectsetup")}
-              onFindTalent={() => router?.push?.("?tab=talent")}
             />
           </div>
         )}

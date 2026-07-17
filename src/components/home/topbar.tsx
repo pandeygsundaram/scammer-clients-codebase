@@ -29,36 +29,41 @@ export default function Topbar({
 }: TopbarProps) {
   const { selectedMovie } = useAuditionStore();
   // Movie can be stored either flat ({ title }) or nested ({ movie: { title } })
-  // depending on which payload set it — match the resolution used elsewhere.
+  // depending on which payload set it - match the resolution used elsewhere.
   const projectName =
     (selectedMovie as any)?.movie?.title || (selectedMovie as any)?.title;
   const inProject = useIsInProject();
   const showProject = inProject && !!projectName;
 
   return (
-    <header className="sticky top-0 z-30 flex justify-between items-center px-6 h-14 bg-white border-b border-gray-100">
-      {/* LEFT — persistent project header (V2 + movie name) + page-injected
+    <header className="sticky top-0 z-30 flex justify-between items-center gap-3 px-4 sm:px-6 h-14 bg-white border-b border-gray-100">
+      {/* LEFT - persistent project header (V2 + movie name) + page-injected
           content. The header is rendered here (not in each page's slot) so it
           stays consistent across every movie menu and does NOT re-mount when
-          switching menus — only the page-specific slot content swaps. */}
-      <div className="flex items-center gap-3 min-w-0">
+          switching menus - only the page-specific slot content swaps.
+          `flex-1 min-w-0` lets this side yield space to the fixed right
+          controls, and the tab strip scrolls horizontally rather than
+          overlapping the controls when width is tight. */}
+      <div className="flex items-center gap-3 min-w-0 flex-1">
         {showProject && (
-          <>
+          <div className="flex items-center gap-3 shrink-0">
             <span className="bg-blue-50 text-blue-500 text-xs font-semibold px-2.5 py-1 rounded-full">
               V2
             </span>
-            <span className="text-gray-900 font-semibold text-sm truncate max-w-[200px]">
+            <span className="text-gray-900 font-semibold text-sm truncate max-w-[120px] lg:max-w-[200px]">
               {projectName}
             </span>
             <div className="h-5 w-px bg-gray-300" />
-          </>
+          </div>
         )}
-        {leftSlot}
+        <div className="flex items-center flex-1 min-w-0 overflow-x-auto scrollbar-hide">
+          {leftSlot}
+        </div>
       </div>
 
-      {/* RIGHT — page extras + standardized controls. The trial status now
-          lives in the sidebar (SidebarTrialCard), not here. */}
-      <div className="flex items-center gap-2">
+      {/* RIGHT - page extras + standardized controls. `shrink-0` so the
+          controls keep their size and the left side yields instead. */}
+      <div className="flex items-center gap-2 shrink-0">
         {rightSlot}
 
         <TopbarRightControls fallbackName={name ?? undefined} />

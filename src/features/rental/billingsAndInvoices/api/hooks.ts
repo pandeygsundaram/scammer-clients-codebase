@@ -6,6 +6,7 @@ import {
 import { toast } from "sonner";
 import { invoiceService } from "./service";
 import { mapApiInvoice, mapStats } from "./mappers";
+import type { Invoice } from "../types";
 import type {
   CreateInvoicePayload,
   InvoiceRole,
@@ -34,6 +35,33 @@ export function useInvoices(role: InvoiceRole) {
           : await invoiceService.listReceived();
       return raw.map(mapApiInvoice);
     },
+    staleTime: 30_000,
+  });
+}
+
+/**
+ * Single invoice for the detail page. Reads from the already-loaded list cache
+ * first (the common case: navigating from the list), and only falls back to a
+ * network fetch on a hard load / deep link. The list objects are full records
+ * (items, instalments, totals, parties), so no separate detail endpoint is
+ * needed - the fallback just re-fetches the role's list and picks the id (this
+ * also covers the issuer side, which has no single-invoice endpoint).
+ */
+export function useInvoice(id: string, role: InvoiceRole) {
+  const qc = useQueryClient();
+  return useQuery({
+    queryKey: [...invoiceKeys.all, "detail", role, id] as const,
+    queryFn: async (): Promise<Invoice | null> => {
+      const cached = qc.getQueryData<Invoice[]>(invoiceKeys.list(role));
+      const hit = cached?.find((i) => i.id === id);
+      if (hit) return hit;
+      const raw =
+        role === "issuer"
+          ? await invoiceService.listIssued()
+          : await invoiceService.listReceived();
+      return raw.map(mapApiInvoice).find((i) => i.id === id) ?? null;
+    },
+    enabled: !!id,
     staleTime: 30_000,
   });
 }

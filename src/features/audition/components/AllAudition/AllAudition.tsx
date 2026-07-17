@@ -2,6 +2,7 @@
 
 import { JSX, useCallback, useEffect, useRef, useState, useMemo } from "react";
 import { useAuditionTab } from "@/hooks/audition";
+import { useSelectedMovieId } from "@/hooks/useSelectedMovieId";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -16,10 +17,12 @@ import {
   XCircle,
   FileText,
   Pause,
+  Loader2,
 } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api/client";
 import { AllAuditionFilters } from "./sections/AllAuditionFilters";
+import AuditionWelcomeScreen from "../Dashboard/AuditionWelcomeScreen";
 import AuditionCardGrid from "./components/AuditionCardGrid";
 import AuditionCardDetailed from "./components/AuditionCardDetailed";
 import { ConfirmModal } from "@/components/docs/ConfirmModal";
@@ -113,6 +116,13 @@ export default function AllAuditionsExpert({
 
   const { setAuditionTab } = useAuditionTab();
   const queryClient = useQueryClient();
+
+  // Scope the list to the currently-selected movie. `useSelectedMovieId`
+  // resolves the movie id from either selectedMovie shape (flat movie pick vs
+  // nested project-setup), so this stays correct whether or not project setup
+  // is complete. Without it the endpoint returns every audition across all the
+  // user's projects, so switching movies never changed the results.
+  const movieId = useSelectedMovieId();
 
   // URL-synced parameters. Read once per render, then used directly - no
   // local shadow copies so there's a single source of truth.
@@ -218,6 +228,7 @@ export default function AllAuditionsExpert({
   } = useQuery({
     queryKey: [
       "all-auditions",
+      movieId,
       debouncedSearch,
       statusFilter,
       selectedType,
@@ -229,6 +240,7 @@ export default function AllAuditionsExpert({
       const res: any = await api.get("/audition-projects/all-auditions/", {
         params: {
           page: currentPage,
+          movie: movieId || undefined,
           search: debouncedSearch || undefined,
           status: statusFilter !== "all" ? statusFilter : undefined,
           user_type:
@@ -426,6 +438,32 @@ export default function AllAuditionsExpert({
       ))}
     </div>
   );
+
+  // Initial load with no filters: we don't yet know whether this movie has
+  // auditions (-> list) or none (-> welcome screen), so render a neutral
+  // loader rather than the list chrome. Otherwise the full "All Auditions"
+  // header + card skeletons flash in for a moment and are then replaced by the
+  // welcome screen once the empty response arrives. Filtered loads keep the
+  // list chrome + skeletons below, since filtering implies auditions exist.
+  if (isFetching && audits.length === 0 && !filtersApplied) {
+    return (
+      <div className="flex items-center justify-center min-h-[60vh]">
+        <Loader2 className="w-8 h-8 animate-spin text-blue-500" />
+      </div>
+    );
+  }
+
+  // First-run entry point: the producer has no auditions at all (and hasn't
+  // filtered the list down to empty). Show the welcome/onboarding screen
+  // instead of the bare "no auditions" card. The filtered-empty case keeps the
+  // header + filters below so the user can adjust or clear their filters.
+  if (!isFetching && !auditionsError && audits.length === 0 && !filtersApplied) {
+    return (
+      <AuditionWelcomeScreen
+        onPostJob={() => setAuditionTab("projectsetup")}
+      />
+    );
+  }
 
   return (
     <div className="space-y-6">

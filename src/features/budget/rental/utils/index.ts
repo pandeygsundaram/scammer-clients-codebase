@@ -233,7 +233,7 @@ export function parseRentalListingResponse(response: unknown): {
   const envelope =
     data && Array.isArray(data.results) ? data : res;
 
-  const countRaw = envelope?.count ?? envelope?.total_count;
+  const countRaw = envelope?.total_count ?? envelope?.count;
   const count = typeof countRaw === "number" ? countRaw : null;
 
   return {
@@ -273,7 +273,9 @@ export function countBookingDays(
 
   let count = 0;
   let curr = new Date(dateRange.from);
+  curr.setHours(0, 0, 0, 0);
   const end = new Date(dateRange.to);
+  end.setHours(0, 0, 0, 0);
 
   while (curr <= end) {
     const dayIndex = (curr.getDay() + 6) % 7;
@@ -472,7 +474,11 @@ export const calculateCommercials = (
     // 3. Additional Cost (Add-ons)
     let additionalCost = 0;
     if (Array.isArray(addOnlineConform)) {
-      const movieRate = assetsDetails?.equipment_pricing?.find((p: any) => p.rate_type === "Movie Package" || p.rate_type?.code === "movie_pkg");
+      const movieRate = assetsDetails?.equipment_pricing?.find((p: any) => {
+        const name = typeof p.rate_type === "object" ? p.rate_type?.name : p.rate_type;
+        const code = typeof p.rate_type === "object" ? p.rate_type?.code : undefined;
+        return code === "movie_package" || code === "movie_pkg" || name === "Movie Package" || name === "Complete Movie Package";
+      });
       const movieDays = movieRate ? Number(movieRate.duration) : 30;
       const daysCount = billingMode === "movie_pkg" ? movieDays : quantity;
 
@@ -494,7 +500,21 @@ export const calculateCommercials = (
       const isOperatorIncluded = assetsDetails?.is_operator_charge_included !== false;
       if (!isOperatorIncluded) {
         const numOperators = assetsDetails?.num_of_operator ?? 0;
-        const operatorRate = parseFloat(assetsDetails?.rate_per_shift || assetsDetails?.rate_per_hour || "0");
+        const pricingOperatorRate = assetsDetails?.equipment_pricing?.find((p: any) => {
+          const code = typeof p.rate_type === "object" ? p.rate_type?.code : p.rate_type;
+          return code === "operator" || code === "operator_rate" || code === "operator_charges";
+        })?.price;
+        const operatorRate = parseFloat(
+          assetsDetails?.rate_per_shift ||
+          assetsDetails?.rate_per_hour ||
+          assetsDetails?.rental_item?.rate_per_hour ||
+          assetsDetails?.rental_item?.rate_per_shift ||
+          productDetails?.details?.rate_per_hour ||
+          productDetails?.details?.assets_details?.rate_per_hour ||
+          productDetails?.details?.assets_details?.rental_item?.rate_per_hour ||
+          pricingOperatorRate ||
+          "0"
+        );
         const selectedShifts = Array.isArray(operatorShift)
           ? operatorShift
           : (operatorShift ? [operatorShift] : []);
@@ -502,7 +522,7 @@ export const calculateCommercials = (
         const movieRate = assetsDetails?.equipment_pricing?.find((p: any) => {
           const name = typeof p.rate_type === "object" ? p.rate_type?.name : p.rate_type;
           const code = typeof p.rate_type === "object" ? p.rate_type?.code : undefined;
-          return code === "movie_package" || code === "movie_pkg" || name === "Movie Package";
+          return code === "movie_package" || code === "movie_pkg" || name === "Movie Package" || name === "Complete Movie Package";
         });
         const movieDays = movieRate ? Number(movieRate.duration) : 30;
         const callSheets = billingMode === "movie_pkg" ? movieDays : quantity;
@@ -709,7 +729,11 @@ export const calculateCommercials = (
   // Additional Services (e.g. Online Conform)
   let additionalCost = 0;
   if (Array.isArray(addOnlineConform)) {
-    const movieRate = assetsDetails?.equipment_pricing?.find((p: any) => p.rate_type === "Movie Package" || p.rate_type?.code === "movie_pkg");
+    const movieRate = assetsDetails?.equipment_pricing?.find((p: any) => {
+      const name = typeof p.rate_type === "object" ? p.rate_type?.name : p.rate_type;
+      const code = typeof p.rate_type === "object" ? p.rate_type?.code : undefined;
+      return code === "movie_package" || code === "movie_pkg" || name === "Movie Package" || name === "Complete Movie Package";
+    });
     const movieDays = movieRate ? Number(movieRate.duration) : 30;
     const daysCount = billingMode === "movie_pkg" ? movieDays : quantity;
 

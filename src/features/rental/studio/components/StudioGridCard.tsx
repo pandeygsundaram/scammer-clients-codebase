@@ -163,7 +163,7 @@ export function StudioGridCard({
   };
 
   const utilization = Number(studio.utilization || 0);
-  const hourlyPrice = getHourlyPrice();
+  const hourlyPrice = studio.min_rate !== undefined && studio.min_rate !== null ? Number(studio.min_rate) : 0;
   const studioName = String(rentalItem?.name || "Studio");
   const studioCode = String(rentalItem?.code || "");
   const cityName = (rentalItem?.city as { name?: string } | undefined)?.name;

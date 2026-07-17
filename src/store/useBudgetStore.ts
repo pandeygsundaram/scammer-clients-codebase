@@ -48,6 +48,7 @@ export interface RentalCartConfig {
   start_time?: string;
   end_time?: string;
   quantity?: number;
+  callsheet?: string[];
 }
 
 interface BudgetStore {

@@ -14,7 +14,7 @@ import { ProfileAccordionSection } from "@/features/cast-crew/custom-ui/ProfileA
 import { LanguagesSection } from "./profile/LanguagesSection";
 import { UnionMembershipSection } from "./profile/UnionMembership";
 import { SocialLinksSection } from "./profile/SocialLinksSection";
-import CrewProfilePhotoCard from "./profile/CrewProfilePhotoCard";
+import ProfilePhotoCard from "./profile/ProfilePhotoCard";
 import ProfileStrengthCard from "./profile/ProfileStrengthCard";
 
 // Crew-specific sections
@@ -41,12 +41,9 @@ import { CastProfileFormData } from "@/features/cast-crew/types/castProfile";
 import { ManagerDetailsSection } from "./profile/ManagerDetailsSection";
 
 export function CrewProfile({
-  // `projects` is still passed by the Settings parent but the Crew
-  // profile right column no longer uses it (CrewProfilePhotoCard doesn't
-  // surface a project count like the cast variant does). Underscore
-  // prefix marks it intentionally unread to silence the lint hint
-  // without changing the public prop contract.
-  projects: _projects,
+  // Crew now uses the SAME profile photo card as Cast (empty + filled states
+  // identical), so the project count is surfaced just like the cast variant.
+  projects,
   initialProfile,
   setInitialProfile,
   onRegisterSave,
@@ -247,8 +244,9 @@ export function CrewProfile({
           the long left form. */}
       <div className="min-w-0">
         <div className="lg:sticky lg:top-20 flex flex-col gap-5">
-          <CrewProfilePhotoCard
+          <ProfilePhotoCard
             initialProfile={initialProfile}
+            projects={projects?.length ?? 0}
             formData={formData}
             onFormDataChange={handleFormDataChange}
           />

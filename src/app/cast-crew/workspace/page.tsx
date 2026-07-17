@@ -1,8 +1,12 @@
 "use client";
 
-import Workspace from "@/features/cast-crew/components/Workspace/Workspace";
+import { WorkspaceProjects } from "@/features/collaboration/workspace/WorkspaceProjects";
 import React from "react";
 
 export default function page() {
-  return <Workspace />;
+  return (
+    <div className="p-6">
+      <WorkspaceProjects />
+    </div>
+  );
 }

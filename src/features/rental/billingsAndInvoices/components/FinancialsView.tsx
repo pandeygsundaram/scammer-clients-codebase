@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import {
   Search,
   IndianRupee,
@@ -43,7 +44,6 @@ import { invoiceStatusConfig } from "../config";
 import { useCrossViewStore } from "@/store/useCrossView";
 import { KpiCard } from "../../ordersAndBookings/components/KpiCard";
 import { InvoiceRow } from "./InvoiceRow";
-import { ViewDetailInvoiceModal } from "./ViewInvoiceDetailModal";
 import type { InvoiceRole } from "../api/types";
 import {
   useInvoices,
@@ -98,28 +98,23 @@ export function FinancialsView({
   const [sortBy, setSortBy] = useState<SortKey>("date_desc");
   const [invoicePage, setInvoicePage] = useState(1);
   const [expandedInvoice, setExpandedInvoice] = useState<string | null>(null);
-  const [viewingInvoice, setViewingInvoice] = useState<Invoice | null>(null);
-  const [detailTab, setDetailTab] = useState<"details" | "dispute">("details");
   const pageSize = 8;
-
-  // Keep the open detail modal in sync with fresh query data.
-  React.useEffect(() => {
-    if (!viewingInvoice) return;
-    const fresh = invoices.find((i) => i.id === viewingInvoice.id);
-    if (fresh && fresh !== viewingInvoice) setViewingInvoice(fresh);
-  }, [invoices]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // -- Actions (server-backed) ------------------------------
 
+  // "View Invoice" now routes to the full detail page (nested under the current
+  // billing base path, e.g. /billing/<id>, /cast-crew/billing/<id>) instead of
+  // opening a modal.
+  const router = useRouter();
+  const pathname = usePathname();
+
   const handleViewInvoice = (invoice: Invoice) => {
-    setDetailTab("details");
-    setViewingInvoice(invoice);
+    router.push(`${pathname}/${invoice.id}`);
   };
 
-  // Recipient action - open the detail modal directly on the dispute tab.
+  // Recipient action - open the detail page directly on the dispute tab.
   const handleRaiseDispute = (invoice: Invoice) => {
-    setDetailTab("dispute");
-    setViewingInvoice(invoice);
+    router.push(`${pathname}/${invoice.id}?tab=dispute`);
   };
 
   // Mark a single instalment paid (server is mark-only; no un-mark).
@@ -330,6 +325,7 @@ export function FinancialsView({
           </p>
         </div>
         <div className="flex items-center gap-3">
+          {/* Export and New Invoice hidden for now - re-enable later.
           <Button
             variant="outline"
             className="gap-2"
@@ -354,6 +350,7 @@ export function FinancialsView({
               <Plus className="h-4 w-4" /> New Invoice
             </Button>
           )}
+          */}
         </div>
       </div>
 
@@ -635,16 +632,6 @@ export function FinancialsView({
           </Pagination>
         </div>
       )}
-
-      {/* -- View Invoice Detail Modal --------------------- */}
-      <ViewDetailInvoiceModal
-        viewingInvoice={viewingInvoice}
-        setViewingInvoice={setViewingInvoice}
-        handleToggleInstalmentPaid={handleToggleInstalmentPaid}
-        handleMarkAsPaid={handleMarkAsPaid}
-        role={role}
-        initialTab={detailTab}
-      />
     </div>
   );
 }

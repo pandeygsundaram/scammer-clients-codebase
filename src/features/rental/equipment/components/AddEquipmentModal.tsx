@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
   X, Check, Camera, Disc, Sun, Send, Zap, Mic, Move, Pencil,
   Layers, CheckSquare, Plus, Trash, Info, FileText, Cpu, Package, Star, Wrench, IndianRupee,
-  Upload, Percent, Trash2, HelpCircle, AlertCircle, Image as ImageIcon, Users
+  Upload, Percent, Trash2, HelpCircle, AlertCircle, Image as ImageIcon, Users,
+  Wind, Gauge, Shield, ChevronRight, Headphones, Volume2
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -73,6 +74,9 @@ const initialFormState: EquipmentForm = {
   totalRunningHours: "",
   lastServiceDate: "",
   serviceHistoryNotes: "",
+  dgcaRegistrationNo: "",
+  uinNo: "",
+  insuranceProviderPolicy: "",
   dailyRateShift: "12hrs",
   moviePackageRate: "",
   moviePackageDays: "30 days",
@@ -109,6 +113,14 @@ const categoryDisplayLabels: Record<string, string> = {
   stabilizer_movement: "Stabilizers & Movement",
 };
 
+const equipmentTabs: { id: string; label: string; icon: React.ElementType }[] = [
+  { id: "specs", label: "Specs", icon: FileText },
+  { id: "kit", label: "Kit List", icon: Package },
+  { id: "inclusions", label: "Media & Free Inclusions", icon: Star },
+  { id: "condition", label: "Condition", icon: Wrench },
+  { id: "pricing", label: "Pricing", icon: IndianRupee },
+];
+
 const equipmentConditionOptions: { value: EquipmentCondition; label: string }[] = [
   { value: "new", label: "New" },
   { value: "excellent", label: "Excellent" },
@@ -135,6 +147,52 @@ function chunkFormFieldRows<T>(fields: T[]): T[][] {
     fields.slice(i * 2, i * 2 + 2),
   );
   return [...pairRows, fields.slice(count - 3)];
+}
+
+interface CategoryUIConfig {
+  hiddenTabs?: string[];
+  sidebarLabelOverrides?: Record<string, string>;
+  sectionHeadingOverrides?: Record<string, { title: string; subtitle: string }>;
+  subcategoryLayout?: "pills" | "radio-cards";
+  specsLayout?: "dropdowns" | "pills";
+}
+
+const CATEGORY_UI_CONFIGS: Record<string, CategoryUIConfig> = {
+  drone: {
+    hiddenTabs: [],
+    sidebarLabelOverrides: {
+      details: "Brand & Model",
+      specs: "Aircraft Specs",
+    },
+    sectionHeadingOverrides: {
+      details: {
+        title: "Brand & Model",
+        subtitle: "Suggested based on Weight Category",
+      },
+      specs: {
+        title: "Aircraft Specs",
+        subtitle: "Flight performance and camera specifications",
+      },
+    },
+    subcategoryLayout: "radio-cards",
+    specsLayout: "pills",
+  },
+};
+
+const droneSubcategoryDescriptions: Record<string, string> = {
+  nano: "Social media / basic shots",
+  micro: "Small cinema / indie films",
+  small: "Most cinema drones (inspire class)\n\nThe sweet spot for professional cinema, includes DJI Inspire 3, Freefly Astro, and similar platforms capable of carrying dedicated cinema cameras and gimbals.",
+  medium: "Heavy-lift cinema rigs",
+  large: "Rare / special applications",
+};
+
+function parseSubcategoryName(name: string): { title: string; badge?: string } {
+  const match = name.match(/^(.*?)\s*\((.*?)\)$/);
+  if (match) {
+    return { title: match[1].trim(), badge: match[2].trim() };
+  }
+  return { title: name };
 }
 
 export const AddEquipmentModal = ({
@@ -168,6 +226,8 @@ export const AddEquipmentModal = ({
   const deleteKitItemMutation = useDeleteKitItem();
   const deleteKitGroupMutation = useDeleteKitGroup();
 
+  const [deletedPredefinedKitGroupIds, setDeletedPredefinedKitGroupIds] = useState<string[]>([]);
+
   // Maps predefined item ID -> backend saved kit-item ID, and group name -> backend saved kit-group ID
   const backendKitItemIdsRef = useRef<Record<string, string>>({});
   const backendKitGroupIdsRef = useRef<Record<string, string>>({});
@@ -181,6 +241,7 @@ export const AddEquipmentModal = ({
       detailsLoadedRef.current = null;
       backendKitItemIdsRef.current = {};
       backendKitGroupIdsRef.current = {};
+      setDeletedPredefinedKitGroupIds([]);
     }
   }, [open]);
 
@@ -195,11 +256,11 @@ export const AddEquipmentModal = ({
     const wasOpen = lastOpenedRef.current.open;
     const prevId = lastOpenedRef.current.id;
 
-    // Check if we need to initialize
     const needsInitialization = !wasOpen || prevId !== editingId;
 
     if (needsInitialization) {
       lastOpenedRef.current = { open: true, id: editingId };
+      setDeletedPredefinedKitGroupIds([]);
       if (!editingEquipment) {
         // Reset form for "Add" mode
         setForm(initialFormState);
@@ -238,6 +299,9 @@ export const AddEquipmentModal = ({
           policies: [],
           handlerOwner: editingEquipment.owner || "",
           sensorChange: "",
+          dgcaRegistrationNo: editingEquipment.compliance?.registration_number || "",
+          uinNo: editingEquipment.compliance?.uin || "",
+          insuranceProviderPolicy: editingEquipment.compliance?.insurance_provider || "",
           purchaseMonthYear: "",
           totalRunningHours: "",
           lastServiceDate: "",
@@ -280,8 +344,21 @@ export const AddEquipmentModal = ({
     detailsLoadedRef.current = editingId;
 
     // Detailed data loaded from API! Map to form elements
-    const dailyRate = detailsData.equipment_pricing?.find((p: any) => p.rate_type?.code === "daily_rental");
-    const movieRate = detailsData.equipment_pricing?.find((p: any) => p.rate_type?.code === "movie_package");
+    const dailyRate = detailsData.equipment_pricing?.find(
+      (p: any) =>
+        p.rate_type?.code === "daily_rental" ||
+        p.rate_type?.code === "daily_rate" ||
+        p.rate_type?.code === "daily_rental_with_diesel" ||
+        p.rate_type?.code === "daily_rental_without_diesel"
+    );
+    const movieRate = detailsData.equipment_pricing?.find(
+      (p: any) =>
+        p.rate_type?.code === "movie_package" ||
+        p.rate_type?.code === "complete_movie_package" ||
+        p.rate_type?.code === "movie_package_with_diesel" ||
+        p.rate_type?.code === "movie_package_without_diesel" ||
+        p.rate_type?.code === "full-schedule"
+    );
 
     const parseAPIDateToMonthYear = (dateStr?: string | null): string => {
       if (!dateStr) return "";
@@ -311,11 +388,22 @@ export const AddEquipmentModal = ({
     const flatApiSpecs: any[] = [];
     if (Array.isArray(apiSpecs)) {
       apiSpecs.forEach((group: any) => {
-        const items = group.items || [];
-        if (Array.isArray(items)) {
-          flatApiSpecs.push(...items);
+        if (Array.isArray(group.categories) && group.categories.length > 0) {
+          group.categories.forEach((subgroup: any) => {
+            const items = subgroup.items || [];
+            if (Array.isArray(items)) {
+              flatApiSpecs.push(...items);
+            } else {
+              flatApiSpecs.push(subgroup);
+            }
+          });
         } else {
-          flatApiSpecs.push(group);
+          const items = group.items || [];
+          if (Array.isArray(items)) {
+            flatApiSpecs.push(...items);
+          } else {
+            flatApiSpecs.push(group);
+          }
         }
       });
     }
@@ -394,9 +482,20 @@ export const AddEquipmentModal = ({
     });
     const uniqueDiscounts = Array.from(uniqueDiscountsMap.values());
 
-    const otherRate = detailsData.equipment_pricing?.find(
-      (p: any) => p.rate_type?.code !== "daily_rental" && p.rate_type?.code !== "movie_package"
-    );
+    const otherRate = detailsData.equipment_pricing?.find((p: any) => {
+      const c = p.rate_type?.code;
+      return (
+        c !== "daily_rental" &&
+        c !== "daily_rate" &&
+        c !== "daily_rental_with_diesel" &&
+        c !== "daily_rental_without_diesel" &&
+        c !== "movie_package" &&
+        c !== "complete_movie_package" &&
+        c !== "movie_package_with_diesel" &&
+        c !== "movie_package_without_diesel" &&
+        c !== "full-schedule"
+      );
+    });
 
     setForm({
       name: detailsData.rental_item?.name || "",
@@ -440,6 +539,9 @@ export const AddEquipmentModal = ({
       totalRunningHours: detailsData.running_hours ? detailsData.running_hours.toString() : "",
       lastServiceDate: detailsData.last_service_date || "",
       serviceHistoryNotes: detailsData.note || "",
+      dgcaRegistrationNo: detailsData.compliance?.registration_number || "",
+      uinNo: detailsData.compliance?.uin || "",
+      insuranceProviderPolicy: detailsData.compliance?.insurance_provider || "",
       dailyRateShift: dailyRate ? `${dailyRate.duration}hrs` : "12hrs",
       moviePackageRate: movieRate ? Math.round(parseFloat(movieRate.price)).toString() : "",
       moviePackageDays: movieRate ? `${movieRate.duration} days` : "30 days",
@@ -496,15 +598,15 @@ export const AddEquipmentModal = ({
 
   const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
-    const remainingSlots = 10 - photos.length;
+    const remainingSlots = 8 - photos.length;
 
     if (remainingSlots <= 0) {
-      toast.error("Gallery is full - limit is 10 photos.");
+      toast.error("Gallery is full - limit is 8 photos.");
       return;
     }
 
     if (files.length > remainingSlots) {
-      toast.error(`${files.length - remainingSlots} image(s) skipped - gallery is limited to 10 photos.`);
+      toast.error(`${files.length - remainingSlots} image(s) skipped - gallery is limited to 8 photos.`);
     }
 
     const allowedFiles = files.slice(0, remainingSlots);
@@ -591,15 +693,54 @@ export const AddEquipmentModal = ({
     }
   };
 
+  const handleDeletePredefinedGroup = async (groupId: string, items: any[]) => {
+    const equipmentId = detailsData?.id;
+    const backendGroupId = backendKitGroupIdsRef.current[groupId];
+
+    if (backendGroupId && equipmentId) {
+      try {
+        await toast.promise(
+          deleteKitGroupMutation.mutateAsync({ equipmentId, groupId: backendGroupId }),
+          {
+            loading: "Removing kit group...",
+            success: "Kit group removed!",
+            error: "Failed to remove kit group.",
+          }
+        );
+        delete backendKitGroupIdsRef.current[groupId];
+      } catch (err) {
+        console.error("Failed to delete kit group from backend:", err);
+        return;
+      }
+    }
+
+    // Clean up items from the group
+    const itemIds = items.map((item) => item.id);
+    setForm((prev) => ({
+      ...prev,
+      kitIds: (prev.kitIds || []).filter((id) => !itemIds.includes(id)),
+    }));
+
+    setCustomGroupItems((prev) => {
+      const next = { ...prev };
+      delete next[groupId];
+      return next;
+    });
+
+    setDeletedPredefinedKitGroupIds((prev) => [...prev, groupId]);
+  };
+
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const selectedCategory = categories.find((c) => c.id === form.categoryId);
   const selectedSubcategory = selectedCategory?.children?.find((sc) => sc.id === form.subcategoryId);
   const subcategoryCode = selectedSubcategory?.code || "";
 
-
-
   // Fetch dynamic pricing service fields
-  const { data: serviceFieldsData, isLoading: isServiceFieldsLoading } = useRentalServiceFields(subcategoryCode);
+  const { data: serviceFieldsData, isLoading: isServiceFieldsLoading } = useRentalServiceFields(
+    selectedCategory?.code === "drone" || selectedCategory?.code === "generator" || selectedCategory?.code === "light" || selectedCategory?.code === "stabilizer_movement"
+      ? selectedCategory.code
+      : subcategoryCode
+  );
 
   // Sync category ID in form once loaded
   useEffect(() => {
@@ -633,22 +774,37 @@ export const AddEquipmentModal = ({
     category: !!form.categoryId && !!form.subcategoryId,
     details: !!form.brand && !!form.model,
     specs: !!form.sensorSize || Object.keys(form.specifications || {}).length > 0,
-    pricing: !!form.ratePerDay && !!form.purchasePrice,
+    pricing: !!form.ratePerDay,
   };
 
   const completedCount = Object.values(checklist).filter(Boolean).length;
   const completionPercentage = completedCount * 25;
 
-  // Sidebar sections matching the Figma
-  const sections = [
+  const categoryCode = selectedCategory?.code || "";
+  const categoryUIConfig = CATEGORY_UI_CONFIGS[categoryCode] || {};
+
+  // Sidebar sections matching the Figma, dynamically filtered/renamed based on category
+  const rawSections = [
     { id: "category", label: "Category", icon: Layers, targetId: "section-category" },
-    { id: "details", label: "Camera Body", icon: Camera, targetId: "section-details" },
+    { id: "details", label: "Camera Body", icon: categoryCode === "camera" ? Camera : Package, targetId: "section-details" },
     { id: "specs", label: "Specifications", icon: Camera, targetId: "section-tabs", tab: "specs" },
     { id: "kit", label: "Kit List", icon: CheckSquare, targetId: "section-tabs", tab: "kit" },
     { id: "inclusions", label: "Free Inclusions", icon: CheckSquare, targetId: "section-tabs", tab: "inclusions" },
     { id: "condition", label: "Condition", icon: CheckSquare, targetId: "section-tabs", tab: "condition" },
     { id: "pricing", label: "Rental Pricing", icon: CheckSquare, targetId: "section-tabs", tab: "pricing" },
   ];
+
+  const sections = rawSections
+    .map((sec) => {
+      const overrideLabel = categoryUIConfig.sidebarLabelOverrides?.[sec.id];
+      if (overrideLabel === "") return null; // hidden
+      return {
+        ...sec,
+        label: overrideLabel || sec.label,
+      };
+    })
+    .filter((sec): sec is NonNullable<typeof sec> => sec !== null);
+
 
   const scrollToSection = (secId: string, targetId: string, tabId?: string) => {
     setActiveSection(secId);
@@ -996,43 +1152,115 @@ export const AddEquipmentModal = ({
                 )}
               </div>
 
-              {/* SUBCATEGORY label + pills */}
-              {selectedCategory && selectedCategory.children && selectedCategory.children.length > 0 && (
-                <div className="space-y-2">
-                  <span className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider">Subcategory</span>
-                  <div className="flex flex-wrap gap-2">
-                    {selectedCategory.children.map((subcat) => {
-                      const isSelected = form.subcategoryId === subcat.id;
+              {/* SUBCATEGORY label + pills/radio-cards */}
+              {selectedCategory && selectedCategory.children && selectedCategory.children.length > 0 && categoryCode !== "audio" && (
+                <div className="space-y-3">
+                  {categoryUIConfig.subcategoryLayout === "radio-cards" ? (
+                    <>
+                      <div>
+                        <h4 className="text-[15px] font-bold text-zinc-800">Weight Category</h4>
+                        <p className="text-[12px] text-zinc-400 mt-0.5">Classification based on DGCA weight regulations</p>
+                      </div>
+                      <span className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider block mt-2">
+                        Select Weight Category <span className="text-red-500">*</span>
+                      </span>
+                      <div className="space-y-3 mt-2">
+                        {selectedCategory.children.map((subcat) => {
+                          const isSelected = form.subcategoryId === subcat.id;
+                          const { title, badge } = parseSubcategoryName(subcat.name);
+                          const desc = droneSubcategoryDescriptions[subcat.code] || subcat.description || "";
 
-                      let cleanLabel = subcat.name;
-                      // if (subcat.code === "mirrorless") cleanLabel = "Mirrorless";
-                      // if (subcat.code === "cinema_lens") cleanLabel = "Cinema";
-                      // if (subcat.code === "mirrorless_lens") cleanLabel = "Mirrorless";
-                      // if (subcat.code === "cinema_camera") cleanLabel = "Cinema";
-
-                      return (
-                        <button
-                          key={subcat.id}
-                          type="button"
-                          onClick={() => {
-                            setForm((prev) => ({
-                              ...prev,
-                              subcategoryId: subcat.id,
-                              subSubcategoryId: "",
-                            }));
-                          }}
-                          className={cn(
-                            "px-6 py-2 text-[13px] font-semibold rounded-lg border transition-all duration-150",
-                            isSelected
-                              ? "bg-sky-50 border-[#007FFF]"
-                              : "bg-white text-zinc-500 border-zinc-200 hover:bg-zinc-50 hover:text-zinc-600"
-                          )}
-                        >
-                          {cleanLabel}
-                        </button>
-                      );
-                    })}
-                  </div>
+                          return (
+                            <div
+                              key={subcat.id}
+                              onClick={() => {
+                                setForm((prev) => ({
+                                  ...prev,
+                                  subcategoryId: subcat.id,
+                                  subSubcategoryId: "",
+                                }));
+                              }}
+                              className={cn(
+                                "flex items-start gap-4 p-4 rounded-xl border cursor-pointer transition-all duration-200 select-none",
+                                isSelected
+                                  ? "bg-[#F4F9FF] border-[#007FFF] ring-1 ring-[#007FFF]/10"
+                                  : "bg-white border-zinc-200 hover:border-zinc-300"
+                              )}
+                            >
+                              <div className="mt-1 flex items-center justify-center shrink-0">
+                                <div className={cn(
+                                  "h-[18px] w-[18px] rounded-full border flex items-center justify-center transition-all duration-200",
+                                  isSelected
+                                    ? "border-[#007FFF] bg-white"
+                                    : "border-zinc-300 bg-white"
+                                )}>
+                                  {isSelected && (
+                                    <div className="h-2.5 w-2.5 rounded-full bg-[#007FFF]" />
+                                  )}
+                                </div>
+                              </div>
+                              <div className="space-y-1">
+                                <div className="flex items-center gap-2">
+                                  <span className={cn(
+                                    "text-[14px] font-bold transition-colors duration-150",
+                                    isSelected ? "text-[#007FFF]" : "text-zinc-800"
+                                  )}>{title}</span>
+                                  {badge && (
+                                    <span className={cn(
+                                      "px-2 py-0.5 text-[10px] font-semibold rounded-md border transition-all duration-150",
+                                      isSelected
+                                        ? "bg-sky-50 text-[#007FFF] border-[#007FFF]/25"
+                                        : "text-zinc-500 bg-zinc-100 border-zinc-200/50"
+                                    )}>
+                                      {badge}
+                                    </span>
+                                  )}
+                                </div>
+                                {desc && (
+                                  <p className={cn(
+                                    "text-[12px] leading-relaxed whitespace-pre-line transition-colors duration-150",
+                                    isSelected ? "text-zinc-650" : "text-zinc-500"
+                                  )}>
+                                    {desc}
+                                  </p>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <span className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider">Subcategory</span>
+                      <div className="flex flex-wrap gap-2">
+                        {selectedCategory.children.map((subcat) => {
+                          const isSelected = form.subcategoryId === subcat.id;
+                          return (
+                            <button
+                              key={subcat.id}
+                              type="button"
+                              onClick={() => {
+                                setForm((prev) => ({
+                                  ...prev,
+                                  subcategoryId: subcat.id,
+                                  subSubcategoryId: "",
+                                }));
+                              }}
+                              className={cn(
+                                "px-6 py-2 text-[13px] font-semibold rounded-lg border transition-all duration-150",
+                                isSelected
+                                  ? "bg-sky-50 border-[#007FFF]"
+                                  : "bg-white text-zinc-500 border-zinc-200 hover:bg-zinc-50 hover:text-zinc-600"
+                              )}
+                            >
+                              {subcat.name}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </>
+                  )}
                 </div>
               )}
             </div>
@@ -1040,15 +1268,19 @@ export const AddEquipmentModal = ({
             <Separator className="my-4 bg-zinc-200" />
 
             {/* ── Waiting Placeholder or Form Cards ── */}
-            {!form.subcategoryId ? (
+            {!form.subcategoryId && categoryCode !== "audio" ? (
               <div className="py-20 flex flex-col items-center justify-center text-center space-y-4">
                 <div className="h-16 w-16 rounded-2xl bg-sky-50 flex items-center justify-center">
                   <Camera className="h-7 w-7 text-[#007FFF]" />
                 </div>
                 <div className="space-y-1.5 max-w-[320px]">
-                  <h4 className="text-[15px] font-bold text-zinc-800">Select a camera type</h4>
+                  <h4 className="text-[15px] font-bold text-zinc-800">
+                    {categoryCode === "drone" ? "Select a weight category" : "Select a camera type"}
+                  </h4>
                   <p className="text-[12px] text-zinc-400 leading-relaxed">
-                    Choose Cinema or Mirrorless above to load the specialized form with all the right fields for that camera type.
+                    {categoryCode === "drone"
+                      ? "Choose a weight class above to load the specialized form with all the right fields for that drone type."
+                      : "Choose Cinema or Mirrorless above to load the specialized form with all the right fields for that camera type."}
                   </p>
                 </div>
                 <span className="text-[10px] font-bold text-zinc-300 tracking-widest">
@@ -1064,241 +1296,541 @@ export const AddEquipmentModal = ({
               </div>
             ) : (
               <div className="space-y-5">
-
-                {/* ── CARD 2: Camera Body Selection ── */}
-                <div id="section-details" className="space-y-3">
-                  <div className="flex items-start gap-3">
-                    <div className="h-8 w-8 rounded-lg bg-sky-50 flex items-center justify-center">
-                      <Camera className="h-4 w-4 text-[#007FFF]" />
+                {/* ── CARD 2: Camera Body Selection or Audio Type ── */}
+                {categoryCode === "audio" ? (
+                  <div id="section-details" className="space-y-6">
+                    <div className="flex items-start gap-3">
+                      <div className="h-8 w-8 rounded-lg bg-violet-50 flex items-center justify-center shrink-0">
+                        <Mic className="h-4 w-4 text-violet-600" />
+                      </div>
+                      <div>
+                        <h3 className="text-[15px] font-bold text-zinc-800">Section 1 — Audio Type</h3>
+                        <p className="text-[12px] text-zinc-400 mt-0.5">Select the type of audio equipment</p>
+                      </div>
                     </div>
-                    <div>
-                      <h3 className="text-[15px] font-bold text-zinc-800">Camera Body Selection</h3>
-                      <p className="text-[12px] text-zinc-400 mt-0.5">Choose brand and model — forms the basis of your listing</p>
-                    </div>
-                  </div>
 
-                  {/* Brand pills */}
-                  <div className="space-y-2">
-                    <span className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider">Brand <span className="text-red-500">*</span></span>
-                    <div className="flex flex-wrap gap-2">
-                      {visibleBrands.map((b: any) => {
-                        const isSelected = form.brand === b.name || form.brand === b.id;
-                        return (
-                          <button
-                            key={b.id}
-                            type="button"
-                            onClick={() => {
-                              setCustomBrandMode(false);
-                              setCustomBrandInput("");
-                              handleInputChange("brand", b.name);
-                              const models = b.models || [];
-                              if (models.length > 0) {
-                                handleInputChange("model", models[0].name);
-                              } else {
-                                handleInputChange("model", "");
-                              }
-                              setCustomModelMode(false);
-                              setCustomModelInput("");
-                            }}
-                            className={cn(
-                              "px-4 py-1.5 text-[13px] font-semibold rounded-lg border transition-all duration-150",
-                              isSelected
-                                ? "bg-sky-50 border-[#007FFF] text-[#007FFF]"
-                                : "bg-white text-zinc-500 border-zinc-200 hover:bg-zinc-50 hover:text-zinc-600"
+                    <div className="space-y-3">
+                      <span className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider block">
+                        EQUIPMENT TYPE <span className="text-red-500">*</span>
+                      </span>
+                      <div className="grid grid-cols-2 gap-3">
+                        {selectedCategory?.children?.map((subcat: any) => {
+                          const isSelected = form.subcategoryId === subcat.id;
+                          const SubcatIcon = (() => {
+                            const code = subcat.code;
+                            if (code.includes("microphone")) return Mic;
+                            if (code.includes("wireless")) return Wind;
+                            if (code.includes("monitoring")) return Headphones;
+                            if (code.includes("boom") || code.includes("grip")) return Move;
+                            return Star;
+                          })();
+
+                          return (
+                            <div
+                              key={subcat.id}
+                              onClick={() => {
+                                setForm((prev) => ({
+                                  ...prev,
+                                  subcategoryId: subcat.id,
+                                  subSubcategoryId: "",
+                                }));
+                              }}
+                              className={cn(
+                                "relative px-4 py-4 rounded-xl border flex items-center gap-3 cursor-pointer transition-all duration-200 select-none min-h-[56px]",
+                                isSelected
+                                  ? "bg-violet-50/50 border-[#4F46E5] ring-1 ring-[#4F46E5]/10"
+                                  : "bg-white border-zinc-200 hover:border-zinc-300"
+                              )}
+                            >
+                              <div className={cn(
+                                "h-8 w-8 rounded-full flex items-center justify-center shrink-0",
+                                isSelected ? "bg-violet-100/50" : "bg-zinc-100"
+                              )}>
+                                <SubcatIcon className={cn("h-4 w-4", isSelected ? "text-violet-600" : "text-zinc-500")} />
+                              </div>
+                              <span className={cn(
+                                "text-[13px] font-semibold",
+                                isSelected ? "text-violet-700 font-bold" : "text-zinc-700"
+                              )}>
+                                {subcat.name}
+                              </span>
+
+                              {isSelected && (
+                                <div className="absolute -top-1.5 -right-1.5 h-[18px] w-[18px] rounded-full bg-[#4F46E5] border-2 border-white flex items-center justify-center text-white shadow-sm">
+                                  <Check className="h-2.5 w-2.5 stroke-[3]" />
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {selectedSubcategory && selectedSubcategory.children && selectedSubcategory.children.length > 0 && (
+                      <div className="space-y-3 pt-2">
+                        <span className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider block">
+                          {(() => {
+                            const upper = selectedSubcategory.name.toUpperCase();
+                            if (upper.includes("WIRELESS AUDIO SYSTEM")) return "SYSTEM TYPE *";
+                            if (upper.includes("MICROPHONE")) return "MICROPHONE TYPE *";
+                            if (upper.includes("MONITORING")) return "MONITORING TYPE *";
+                            if (upper.includes("SPECIALITY")) return "SPECIALITY TYPE *";
+                            return `${upper} TYPE *`;
+                          })()}
+                        </span>
+                        <div className="flex flex-wrap gap-2">
+                          {selectedSubcategory.children.map((child: any) => {
+                            const isSelected = form.subSubcategoryId === child.id;
+                            return (
+                              <button
+                                key={child.id}
+                                type="button"
+                                onClick={() => {
+                                  setForm((prev) => ({
+                                    ...prev,
+                                    subSubcategoryId: child.id,
+                                  }));
+                                }}
+                                className={cn(
+                                  "px-4 py-2 text-[12px] font-semibold rounded-lg border transition-all duration-150",
+                                  isSelected
+                                    ? "bg-violet-50 border-violet-600 text-violet-755 font-bold"
+                                    : "bg-white text-zinc-500 border-zinc-200 hover:bg-zinc-50 hover:text-zinc-650"
+                                )}
+                              >
+                                {child.name}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+
+                    {selectedSubcategory && (
+                      <div className="space-y-4 pt-4 border-t border-zinc-100">
+                        <div className="space-y-2">
+                          <span className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider block">Brand <span className="text-red-500">*</span></span>
+                          <div className="flex flex-wrap gap-2">
+                            {visibleBrands.map((b: any) => {
+                              const isSelected = form.brand === b.name || form.brand === b.id;
+                              return (
+                                <button
+                                  key={b.id}
+                                  type="button"
+                                  onClick={() => {
+                                    setCustomBrandMode(false);
+                                    setCustomBrandInput("");
+                                    handleInputChange("brand", b.name);
+                                    const models = b.models || [];
+                                    if (models.length > 0) {
+                                      handleInputChange("model", models[0].name);
+                                    } else {
+                                      handleInputChange("model", "");
+                                    }
+                                    setCustomModelMode(false);
+                                    setCustomModelInput("");
+                                  }}
+                                  className={cn(
+                                    "px-4 py-1.5 text-[13px] font-semibold rounded-lg border transition-all duration-150",
+                                    isSelected
+                                      ? "bg-sky-50 border-[#007FFF] text-[#007FFF]"
+                                      : "bg-white text-zinc-500 border-zinc-200 hover:bg-zinc-50 hover:text-zinc-650"
+                                  )}
+                                >
+                                  {b.name}
+                                </button>
+                              );
+                            })}
+                            {customBrandMode ? (
+                              <div className="px-3 py-1 text-[13px] font-semibold rounded-lg border transition-all duration-150 flex items-center gap-1.5 border-[#007FFF] bg-sky-50 text-[#007FFF] shadow-sm ring-1 ring-sky-200/60">
+                                <Plus className="h-3 w-3 shrink-0 text-[#007FFF]" />
+                                <input
+                                  autoFocus
+                                  type="text"
+                                  placeholder="e.g. RED"
+                                  value={customBrandInput}
+                                  onChange={(e) => {
+                                    setCustomBrandInput(e.target.value);
+                                    handleInputChange("brand", e.target.value);
+                                  }}
+                                  className="h-6 w-[80px] border-none bg-transparent p-0 text-[13px] font-semibold text-[#007FFF] placeholder:text-sky-350 focus:outline-none focus:ring-0 shadow-none"
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setCustomBrandMode(false);
+                                    setCustomBrandInput("");
+                                    handleInputChange("brand", "");
+                                    handleInputChange("model", "");
+                                    setCustomModelMode(false);
+                                    setCustomModelInput("");
+                                  }}
+                                  className="h-4 w-4 p-0 flex items-center justify-center text-[#007FFF]/60 hover:text-[#007FFF]"
+                                >
+                                  <X className="h-3 w-3" />
+                                </button>
+                              </div>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setCustomBrandMode(true);
+                                  handleInputChange("brand", "");
+                                  handleInputChange("model", "");
+                                  setCustomModelMode(false);
+                                  setCustomModelInput("");
+                                }}
+                                className="px-4 py-1.5 text-[13px] font-semibold rounded-lg border border-dashed bg-white text-[#007FFF] border-[#007FFF]/40 hover:border-[#007FFF] transition-all duration-150"
+                              >
+                                + Custom
+                              </button>
                             )}
-                          >
-                            {b.name}
-                          </button>
-                        );
-                      })}
-                      {customBrandMode ? (
-                        <div className="px-3 py-1 text-[13px] font-semibold rounded-lg border transition-all duration-150 flex items-center gap-1.5 border-[#007FFF] bg-sky-50 text-[#007FFF] shadow-sm ring-1 ring-sky-200/60">
-                          <Plus className="h-3 w-3 shrink-0 text-[#007FFF]" />
-                          <input
-                            autoFocus
-                            type="text"
-                            placeholder="e.g. RED"
-                            value={customBrandInput}
-                            onChange={(e) => {
-                              setCustomBrandInput(e.target.value);
-                              handleInputChange("brand", e.target.value);
-                            }}
-                            className="h-6 w-[80px] border-none bg-transparent p-0 text-[13px] font-semibold text-[#007FFF] placeholder:text-sky-350 focus:outline-none focus:ring-0 shadow-none"
-                          />
+                          </div>
+                        </div>
+
+                        {form.brand && (
+                          (() => {
+                            const brandObj = visibleBrands.find((b: any) => b.name === form.brand || b.id === form.brand);
+                            const desc = brandObj?.description;
+                            if (!desc) return null;
+                            return (
+                              <div className="p-3 bg-sky-50/60 rounded-xl border border-sky-100 flex items-start gap-2.5 animate-in fade-in duration-150">
+                                <Info className="h-4 w-4 text-[#007FFF] shrink-0 mt-0.5" />
+                                <div>
+                                  <p className="text-[12px] font-bold text-[#007FFF]">{brandObj?.name || form.brand}</p>
+                                  <p className="text-[11.5px] text-zinc-500 mt-0.5 leading-relaxed">{desc}</p>
+                                </div>
+                              </div>
+                            );
+                          })()
+                        )}
+
+                        {(form.brand || customBrandMode) && (
+                          (() => {
+                            const brandObj = visibleBrands.find((b: any) => b.name === form.brand || b.id === form.brand);
+                            const modelsList = brandObj?.models || [];
+                            return (
+                              <div className="space-y-2">
+                                <span className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider block">Model / Series <span className="text-red-500">*</span></span>
+                                <div className="flex flex-wrap gap-2">
+                                  {modelsList.map((m: any) => {
+                                    const isSelected = form.model === m.name || form.model === m.id;
+                                    return (
+                                      <button
+                                        key={m.id}
+                                        type="button"
+                                        onClick={() => {
+                                          setCustomModelMode(false);
+                                          setCustomModelInput("");
+                                          handleInputChange("model", m.name);
+                                        }}
+                                        className={cn(
+                                          "px-4 py-1.5 text-[13px] font-semibold rounded-lg border transition-all duration-150",
+                                          isSelected
+                                            ? "bg-sky-50 border-[#007FFF] text-[#007FFF]"
+                                            : "bg-white text-zinc-500 border-zinc-200 hover:bg-zinc-50 hover:text-zinc-650"
+                                        )}
+                                      >
+                                        {m.name}
+                                      </button>
+                                    );
+                                  })}
+
+                                  {customModelMode ? (
+                                    <div className="px-3 py-1 text-[13px] font-semibold rounded-lg border transition-all duration-150 flex items-center gap-1.5 border-[#007FFF] bg-sky-50 text-[#007FFF] shadow-sm ring-1 ring-sky-200/60">
+                                      <Plus className="h-3 w-3 shrink-0 text-[#007FFF]" />
+                                      <input
+                                        autoFocus
+                                        type="text"
+                                        placeholder="e.g. Wireless GO II"
+                                        value={customModelInput}
+                                        onChange={(e) => {
+                                          setCustomModelInput(e.target.value);
+                                          handleInputChange("model", e.target.value);
+                                        }}
+                                        className="h-6 w-[120px] border-none bg-transparent p-0 text-[13px] font-semibold text-[#007FFF] placeholder:text-sky-350 focus:outline-none focus:ring-0 shadow-none"
+                                      />
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setCustomModelMode(false);
+                                          setCustomModelInput("");
+                                          handleInputChange("model", "");
+                                        }}
+                                        className="h-4 w-4 p-0 flex items-center justify-center text-[#007FFF]/60 hover:text-[#007FFF]"
+                                      >
+                                        <X className="h-3 w-3" />
+                                      </button>
+                                    </div>
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setCustomModelMode(true);
+                                        handleInputChange("model", "");
+                                      }}
+                                      className="px-4 py-1.5 text-[13px] font-semibold rounded-lg border border-dashed bg-white text-[#007FFF] border-[#007FFF]/40 hover:border-[#007FFF] transition-all duration-150"
+                                    >
+                                      + Custom
+                                    </button>
+                                  )}
+                                </div>
+                              </div>
+                            );
+                          })()
+                        )}
+
+                        {form.brand && form.model && (
+                          <div className="p-3.5 bg-sky-50/20 rounded-xl border border-sky-100 flex items-center gap-2.5 animate-in fade-in duration-150 w-full">
+                            <Check className="h-4 w-4 text-[#007FFF]" />
+                            <span className="text-[13px] text-zinc-650">
+                              Equipment: <strong className="text-zinc-800 font-semibold">{form.brand.toUpperCase()} {form.model.toUpperCase()}</strong>
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div id="section-details" className="space-y-3">
+                    <div className="flex items-start gap-3">
+                      <div className="h-8 w-8 rounded-lg bg-sky-50 flex items-center justify-center">
+                        {(() => {
+                          const DetailsIcon = categoryCode === "camera" ? Camera : Package;
+                          return <DetailsIcon className="h-4 w-4 text-[#007FFF]" />;
+                        })()}
+                      </div>
+                      <div>
+                        <h3 className="text-[15px] font-bold text-zinc-800">
+                          {categoryUIConfig.sectionHeadingOverrides?.details?.title || "Camera Body Selection"}
+                        </h3>
+                        <p className="text-[12px] text-zinc-400 mt-0.5">
+                          {categoryUIConfig.sectionHeadingOverrides?.details?.subtitle || "Choose brand and model — forms the basis of your listing"}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Brand pills */}
+                    <div className="space-y-2">
+                      <span className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider">Brand <span className="text-red-500">*</span></span>
+                      <div className="flex flex-wrap gap-2">
+                        {visibleBrands.map((b: any) => {
+                          const isSelected = form.brand === b.name || form.brand === b.id;
+                          return (
+                            <button
+                              key={b.id}
+                              type="button"
+                              onClick={() => {
+                                setCustomBrandMode(false);
+                                setCustomBrandInput("");
+                                handleInputChange("brand", b.name);
+                                const models = b.models || [];
+                                if (models.length > 0) {
+                                  handleInputChange("model", models[0].name);
+                                } else {
+                                  handleInputChange("model", "");
+                                }
+                                setCustomModelMode(false);
+                                setCustomModelInput("");
+                              }}
+                              className={cn(
+                                "px-4 py-1.5 text-[13px] font-semibold rounded-lg border transition-all duration-150",
+                                isSelected
+                                  ? "bg-sky-50 border-[#007FFF] text-[#007FFF]"
+                                  : "bg-white text-zinc-500 border-zinc-200 hover:bg-zinc-50 hover:text-zinc-650"
+                              )}
+                            >
+                              {b.name}
+                            </button>
+                          );
+                        })}
+                        {customBrandMode ? (
+                          <div className="px-3 py-1 text-[13px] font-semibold rounded-lg border transition-all duration-150 flex items-center gap-1.5 border-[#007FFF] bg-sky-50 text-[#007FFF] shadow-sm ring-1 ring-sky-200/60">
+                            <Plus className="h-3 w-3 shrink-0 text-[#007FFF]" />
+                            <input
+                              autoFocus
+                              type="text"
+                              placeholder="e.g. RED"
+                              value={customBrandInput}
+                              onChange={(e) => {
+                                setCustomBrandInput(e.target.value);
+                                handleInputChange("brand", e.target.value);
+                              }}
+                              className="h-6 w-[80px] border-none bg-transparent p-0 text-[13px] font-semibold text-[#007FFF] placeholder:text-sky-350 focus:outline-none focus:ring-0 shadow-none"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setCustomBrandMode(false);
+                                setCustomBrandInput("");
+                                handleInputChange("brand", "");
+                                handleInputChange("model", "");
+                                setCustomModelMode(false);
+                                setCustomModelInput("");
+                              }}
+                              className="h-4 w-4 p-0 flex items-center justify-center text-[#007FFF]/60 hover:text-[#007FFF]"
+                            >
+                              <X className="h-3 w-3" />
+                            </button>
+                          </div>
+                        ) : (
                           <button
                             type="button"
                             onClick={() => {
-                              setCustomBrandMode(false);
-                              setCustomBrandInput("");
+                              setCustomBrandMode(true);
                               handleInputChange("brand", "");
                               handleInputChange("model", "");
                               setCustomModelMode(false);
                               setCustomModelInput("");
                             }}
-                            className="h-4 w-4 p-0 flex items-center justify-center text-[#007FFF]/60 hover:text-[#007FFF]"
+                            className="px-4 py-1.5 text-[13px] font-semibold rounded-lg border border-dashed bg-white text-[#007FFF] border-[#007FFF]/40 hover:border-[#007FFF] transition-all duration-150"
                           >
-                            <X className="h-3 w-3" />
+                            + Custom
                           </button>
-                        </div>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setCustomBrandMode(true);
-                            handleInputChange("brand", "");
-                            handleInputChange("model", "");
-                            setCustomModelMode(false);
-                            setCustomModelInput("");
-                          }}
-                          className="px-4 py-1.5 text-[13px] font-semibold rounded-lg border border-dashed bg-white text-[#007FFF] border-[#007FFF]/40 hover:border-[#007FFF] transition-all duration-150"
-                        >
-                          + Custom
-                        </button>
-                      )}
-                    </div>
+                        )}
+                      </div>
 
-                    {/* Brand Info Alert box */}
-                    {form.brand && (
-                      (() => {
-                        const brandObj = visibleBrands.find((b: any) => b.name === form.brand || b.id === form.brand);
-                        // const desc = brandObj?.description || brandDescriptions[form.brand];
-                        const desc = brandObj?.description;
-                        if (!desc) return null;
-                        return (
-                          <div className="p-3 bg-sky-50/60 rounded-xl border border-sky-100 flex items-start gap-2.5 animate-in fade-in duration-150">
-                            <Info className="h-4 w-4 text-[#007FFF] shrink-0 mt-0.5" />
-                            <div>
-                              <p className="text-[12px] font-bold text-[#007FFF]">{brandObj?.name || form.brand}</p>
-                              <p className="text-[11.5px] text-zinc-500 mt-0.5 leading-relaxed">{desc}</p>
+                      {/* Brand Info Alert box */}
+                      {form.brand && (
+                        (() => {
+                          const brandObj = visibleBrands.find((b: any) => b.name === form.brand || b.id === form.brand);
+                          const desc = brandObj?.description;
+                          if (!desc) return null;
+                          return (
+                            <div className="p-3 bg-sky-50/60 rounded-xl border border-sky-100 flex items-start gap-2.5 animate-in fade-in duration-150">
+                              <Info className="h-4 w-4 text-[#007FFF] shrink-0 mt-0.5" />
+                              <div>
+                                <p className="text-[12px] font-bold text-[#007FFF]">{brandObj?.name || form.brand}</p>
+                                <p className="text-[11.5px] text-zinc-500 mt-0.5 leading-relaxed">{desc}</p>
+                              </div>
                             </div>
-                          </div>
-                        );
-                      })()
-                    )}
+                          );
+                        })()
+                      )}
 
-                    {/* Model / Series pills */}
-                    {(form.brand || customBrandMode) && (
-                      (() => {
-                        const brandObj = visibleBrands.find((b: any) => b.name === form.brand || b.id === form.brand);
-                        const modelsList = brandObj?.models || [];
-                        return (
-                          <div className="space-y-2">
-                            <span className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider">Model / Series <span className="text-red-500">*</span></span>
-                            <div className="flex flex-wrap gap-2">
-                              {modelsList.map((m: any) => {
-                                const isSelected = form.model === m.name || form.model === m.id;
-                                return (
+                      {/* Model / Series pills */}
+                      {(form.brand || customBrandMode) && (
+                        (() => {
+                          const brandObj = visibleBrands.find((b: any) => b.name === form.brand || b.id === form.brand);
+                          const modelsList = brandObj?.models || [];
+                          return (
+                            <div className="space-y-2">
+                              <span className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider block">Model / Series <span className="text-red-500">*</span></span>
+                              <div className="flex flex-wrap gap-2">
+                                {modelsList.map((m: any) => {
+                                  const isSelected = form.model === m.name || form.model === m.id;
+                                  return (
+                                    <button
+                                      key={m.id}
+                                      type="button"
+                                      onClick={() => {
+                                        setCustomModelMode(false);
+                                        setCustomModelInput("");
+                                        handleInputChange("model", m.name);
+                                      }}
+                                      className={cn(
+                                        "px-4 py-1.5 text-[13px] font-semibold rounded-lg border transition-all duration-150",
+                                        isSelected
+                                          ? "bg-sky-50 border-[#007FFF] text-[#007FFF]"
+                                          : "bg-white text-zinc-500 border-zinc-200 hover:bg-zinc-50 hover:text-zinc-650"
+                                      )}
+                                    >
+                                      {m.name}
+                                    </button>
+                                  );
+                                })}
+
+                                {customModelMode ? (
+                                  <div className="px-3 py-1 text-[13px] font-semibold rounded-lg border transition-all duration-150 flex items-center gap-1.5 border-[#007FFF] bg-sky-50 text-[#007FFF] shadow-sm ring-1 ring-sky-200/60">
+                                    <Plus className="h-3 w-3 shrink-0 text-[#007FFF]" />
+                                    <input
+                                      autoFocus
+                                      type="text"
+                                      placeholder={categoryCode === "drone" ? "e.g. Inspire 3" : "e.g. Alexa Mini LF"}
+                                      value={customModelInput}
+                                      onChange={(e) => {
+                                        setCustomModelInput(e.target.value);
+                                        handleInputChange("model", e.target.value);
+                                      }}
+                                      className="h-6 w-[120px] border-none bg-transparent p-0 text-[13px] font-semibold text-[#007FFF] placeholder:text-sky-300 focus:outline-none focus:ring-0 shadow-none"
+                                    />
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setCustomModelMode(false);
+                                        setCustomModelInput("");
+                                        handleInputChange("model", "");
+                                      }}
+                                      className="h-4 w-4 p-0 flex items-center justify-center text-[#007FFF]/60 hover:text-[#007FFF]"
+                                    >
+                                      <X className="h-3 w-3" />
+                                    </button>
+                                  </div>
+                                ) : (
                                   <button
-                                    key={m.id}
                                     type="button"
                                     onClick={() => {
-                                      setCustomModelMode(false);
-                                      setCustomModelInput("");
-                                      handleInputChange("model", m.name);
-                                    }}
-                                    className={cn(
-                                      "px-4 py-1.5 text-[13px] font-semibold rounded-lg border transition-all duration-150",
-                                      isSelected
-                                        ? "bg-sky-50 border-[#007FFF] text-[#007FFF]"
-                                        : "bg-white text-zinc-500 border-zinc-200 hover:bg-zinc-50 hover:text-zinc-600"
-                                    )}
-                                  >
-                                    {m.name}
-                                  </button>
-                                );
-                              })}
-
-                              {customModelMode ? (
-                                <div className="px-3 py-1 text-[13px] font-semibold rounded-lg border transition-all duration-150 flex items-center gap-1.5 border-[#007FFF] bg-sky-50 text-[#007FFF] shadow-sm ring-1 ring-sky-200/60">
-                                  <Plus className="h-3 w-3 shrink-0 text-[#007FFF]" />
-                                  <input
-                                    autoFocus
-                                    type="text"
-                                    placeholder="e.g. Alexa Mini LF"
-                                    value={customModelInput}
-                                    onChange={(e) => {
-                                      setCustomModelInput(e.target.value);
-                                      handleInputChange("model", e.target.value);
-                                    }}
-                                    className="h-6 w-[120px] border-none bg-transparent p-0 text-[13px] font-semibold text-[#007FFF] placeholder:text-sky-300 focus:outline-none focus:ring-0 shadow-none"
-                                  />
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      setCustomModelMode(false);
-                                      setCustomModelInput("");
+                                      setCustomModelMode(true);
                                       handleInputChange("model", "");
                                     }}
-                                    className="h-4 w-4 p-0 flex items-center justify-center text-[#007FFF]/60 hover:text-[#007FFF]"
+                                    className="px-4 py-1.5 text-[13px] font-semibold rounded-lg border border-dashed bg-white text-[#007FFF] border-[#007FFF]/40 hover:border-[#007FFF] transition-all duration-150"
                                   >
-                                    <X className="h-3 w-3" />
+                                    + Custom
                                   </button>
-                                </div>
-                              ) : (
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setCustomModelMode(true);
-                                    handleInputChange("model", "");
-                                  }}
-                                  className="px-4 py-1.5 text-[13px] font-semibold rounded-lg border border-dashed bg-white text-[#007FFF] border-[#007FFF]/40 hover:border-[#007FFF] transition-all duration-150"
-                                >
-                                  + Custom
-                                </button>
-                              )}
+                                )}
+                              </div>
                             </div>
-                          </div>
-                        );
-                      })()
-                    )}
+                          );
+                        })()
+                      )}
 
-                    {/* Camera Name check summary */}
-                    {form.brand && form.model && (
-                      <div className="p-3.5 bg-sky-50/20 rounded-xl border border-sky-100 flex items-center gap-2.5 animate-in fade-in duration-150 w-full">
-                        <Check className="h-4 w-4 text-[#007FFF]" />
-                        <span className="text-[13px] text-zinc-650">
-                          Camera: <strong className="text-zinc-800 font-semibold">{form.brand.toUpperCase()} {form.model.toUpperCase()}</strong>
-                        </span>
-                      </div>
-                    )}
-
-                    {/* Input fields removed as per request */}
+                      {/* Camera Name check summary */}
+                      {form.brand && form.model && (
+                        <div className="p-3.5 bg-sky-50/20 rounded-xl border border-sky-100 flex items-center gap-2.5 animate-in fade-in duration-150 w-full">
+                          <Check className="h-4 w-4 text-[#007FFF]" />
+                          <span className="text-[13px] text-zinc-650">
+                            {categoryCode === "drone" ? "Drone:" : "Camera:"} <strong className="text-zinc-800 font-semibold">{form.brand.toUpperCase()} {form.model.toUpperCase()}</strong>
+                          </span>
+                        </div>
+                      )}
+                    </div>
                   </div>
-                </div>
+                )}
 
                 <Separator className="my-4 bg-zinc-200" />
 
                 {/* ── CARD 3: Specs Tabs & Forms ── */}
                 <div id="section-tabs" className="space-y-4">
-                  <div className="border-b border-zinc-200 bg-white flex items-center gap-5 px-1">
-                    {[
-                      { id: "specs", label: "Specs", icon: FileText },
-                      { id: "kit", label: "Kit List", icon: Package },
-                      { id: "inclusions", label: "Media & Free Inclusions", icon: Star },
-                      { id: "condition", label: "Condition", icon: Wrench },
-                      { id: "pricing", label: "Pricing", icon: IndianRupee },
-                    ].map((tab) => {
-                      const Icon = tab.icon;
-                      const isActive = activeBottomTab === tab.id;
-                      return (
-                        <button
-                          key={tab.id}
-                          onClick={() => {
-                            setActiveBottomTab(tab.id);
-                            setActiveSection(tab.id === "inclusions" ? "inclusions" : tab.id);
-                          }}
-                          className={cn(
-                            "flex items-center gap-1.5 pb-2.5 pt-2 text-[12px] font-semibold transition-all border-b-2 outline-none whitespace-nowrap",
-                            isActive
-                              ? "border-[#007FFF] text-[#007FFF]"
-                              : "border-transparent text-zinc-400 hover:text-zinc-600"
-                          )}
-                        >
-                          <Icon className="h-3.5 w-3.5" />
-                          {tab.label}
-                        </button>
+                  <div className="border-b border-zinc-200 bg-white flex items-center gap-2 px-1">
+                    {(() => {
+                      const filteredTabs = equipmentTabs.filter(
+                        (tab) => !(categoryUIConfig.hiddenTabs || []).includes(tab.id)
                       );
-                    })}
+                      return filteredTabs.map((tab, index) => {
+                        const Icon = tab.icon;
+                        const isActive = activeBottomTab === tab.id;
+                        return (
+                          <React.Fragment key={tab.id}>
+                            <button
+                              onClick={() => {
+                                setActiveBottomTab(tab.id);
+                                setActiveSection(tab.id === "inclusions" ? "inclusions" : tab.id);
+                              }}
+                              className={cn(
+                                "flex items-center justify-center gap-1.5 pb-2.5 pt-2 text-[12px] grow font-semibold transition-all border-b-2 outline-none whitespace-nowrap",
+                                isActive
+                                  ? "border-[#007FFF] text-[#007FFF]"
+                                  : "border-transparent text-zinc-400 hover:text-zinc-600"
+                              )}
+                            >
+                              <Icon className="h-3.5 w-3.5" />
+                              {tab.label}
+                            </button>
+                            {index < filteredTabs.length - 1 && <div className="h-3 w-px bg-zinc-200" />}
+                          </React.Fragment>
+                        );
+                      });
+                    })()}
                   </div>
 
                   {/* ── Specs tab ── */}
@@ -1306,9 +1838,135 @@ export const AddEquipmentModal = ({
                     <div className="space-y-5">
                       {fieldsData?.specifications && fieldsData.specifications.length > 0 ? (
                         (() => {
-                          const isGrouped = Array.isArray(fieldsData.specifications[0]?.items);
+                           const firstSpec = fieldsData.specifications[0];
+                           const hasCategories = !!(firstSpec && Array.isArray(firstSpec.categories) && firstSpec.categories.length > 0);
+                           const isGrouped = Array.isArray(fieldsData.specifications[0]?.items);
+                           
+                           const specGroups = (() => {
+                             if (!fieldsData?.specifications) return [];
+                             if (hasCategories) return firstSpec.categories;
+                             return fieldsData.specifications;
+                           })();
 
                           const renderSpecInput = (spec: any, val: string, isCustomActive: boolean) => {
+                            if (categoryUIConfig.specsLayout === "pills") {
+                              return (
+                                <div key={spec.id} className="space-y-2 col-span-2">
+                                  <label className="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider block">{spec.name}</label>
+                                  <div className="flex flex-wrap gap-2">
+                                    {spec.options?.map((opt: any) => {
+                                      const isSelected = val === opt.value;
+                                      return (
+                                        <button
+                                          key={opt.id}
+                                          type="button"
+                                          onClick={() => {
+                                            setCustomSpecs((prev) => ({
+                                              ...prev,
+                                              [spec.code]: false,
+                                            }));
+                                            setForm((prev) => ({
+                                              ...prev,
+                                              ...(spec.code === "sensor_type" && { sensorSize: opt.value }),
+                                              ...(spec.code === "recording_format" && { videoFormat: opt.value }),
+                                              ...(spec.code === "max_resolution" && { maxResolution: opt.value }),
+                                              ...(spec.code === "auto_focus" && { autofocus: opt.value }),
+                                              ...(spec.code === "image_stabilization" && { stabilization: opt.value }),
+                                              ...(spec.code === "color_profile" && { colorProfile: opt.value }),
+                                              ...(spec.code === "lens_mount" && { lensMount: opt.value }),
+                                              specifications: {
+                                                ...prev.specifications,
+                                                [spec.code]: opt.value,
+                                              },
+                                            }));
+                                          }}
+                                          className={cn(
+                                            "px-3 py-1 text-[12px] h-7 font-semibold rounded-lg border transition-all duration-150 whitespace-nowrap",
+                                            isSelected
+                                              ? "bg-sky-50 border-[#007FFF] text-[#007FFF]"
+                                              : "bg-white text-zinc-500 border-zinc-200 hover:bg-zinc-50 hover:text-zinc-650"
+                                          )}
+                                        >
+                                          {opt.value}
+                                        </button>
+                                      );
+                                    })}
+                                    
+                                    {/* <button
+                                      type="button"
+                                      onClick={() => {
+                                        setCustomSpecs((prev) => ({
+                                          ...prev,
+                                          [spec.code]: true,
+                                        }));
+                                        setForm((prev) => ({
+                                          ...prev,
+                                          specifications: {
+                                            ...prev.specifications,
+                                            [spec.code]: "",
+                                          },
+                                        }));
+                                      }}
+                                      className={cn(
+                                        "px-4 py-2 text-[12px] font-semibold rounded-lg border border-dashed transition-all duration-150",
+                                        isCustomActive
+                                          ? "bg-sky-50 border-[#007FFF] text-[#007FFF]"
+                                          : "bg-white text-[#007FFF] border-[#007FFF]/40 hover:border-[#007FFF]"
+                                      )}
+                                    >
+                                      + Custom
+                                    </button> */}
+                                  </div>
+
+                                  {isCustomActive && (
+                                    <div className="pl-3 border-l-2 border-sky-100 mt-2 animate-in slide-in-from-top-1 duration-150 relative max-w-xs">
+                                      <div className="relative flex items-center">
+                                        <Input
+                                          placeholder={`Enter custom ${spec.name.toLowerCase()}...`}
+                                          value={val === "Custom" || val === "custom" ? "" : val}
+                                          onChange={(e) => {
+                                            const typedVal = e.target.value;
+                                            setForm((prev) => ({
+                                              ...prev,
+                                              ...(spec.code === "sensor_type" && { sensorSize: typedVal }),
+                                              ...(spec.code === "recording_format" && { videoFormat: typedVal }),
+                                              ...(spec.code === "max_resolution" && { maxResolution: typedVal }),
+                                              ...(spec.code === "auto_focus" && { autofocus: typedVal }),
+                                              ...(spec.code === "image_stabilization" && { stabilization: typedVal }),
+                                              ...(spec.code === "color_profile" && { colorProfile: typedVal }),
+                                              ...(spec.code === "lens_mount" && { lensMount: typedVal }),
+                                              specifications: {
+                                                ...prev.specifications,
+                                                [spec.code]: typedVal,
+                                              },
+                                            }));
+                                          }}
+                                          className="h-9 pr-8 text-[13px] border-zinc-200 bg-white focus:ring-[#007FFF]"
+                                        />
+                                        {(val !== "" && val !== "Custom" && val !== "custom") && (
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              setForm((prev) => ({
+                                                ...prev,
+                                                specifications: {
+                                                  ...prev.specifications,
+                                                  [spec.code]: "",
+                                                },
+                                              }));
+                                            }}
+                                            className="absolute right-2.5 text-zinc-400 hover:text-zinc-655"
+                                          >
+                                            <X className="h-3.5 w-3.5" />
+                                          </button>
+                                        )}
+                                      </div>
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            }
+
                             return (
                               <div key={spec.id} className="space-y-1.5">
                                 <label className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider">{spec.name}</label>
@@ -1402,10 +2060,73 @@ export const AddEquipmentModal = ({
 
                           const subtitleLabel = `Technical specs that define the capabilities of the ${selectedSubcategory?.name?.toLowerCase() || selectedCategory?.name?.toLowerCase() || "equipment"}`;
 
+                          if (hasCategories) {
+                            const parentTitle = firstSpec.name || "Specifications";
+                            const parentSubtitle = firstSpec.description || "";
+                            
+                            return (
+                              <div className="p-5 border border-zinc-100 rounded-2xl bg-white space-y-6">
+                                <div className="flex items-start gap-3 m-0">
+                                  <div className="h-8 w-8 rounded-lg bg-sky-50 flex items-center justify-center shrink-0">
+                                    <Gauge className="h-4 w-4 text-[#007FFF]" />
+                                  </div>
+                                  <div>
+                                    <h3 className="text-[15px] font-bold text-zinc-800">
+                                      {parentTitle}
+                                    </h3>
+                                    <p className="text-[12px] text-zinc-400 mt-0.5">
+                                      {parentSubtitle}
+                                    </p>
+                                  </div>
+                                </div>
+
+                                <Separator className="my-3 bg-zinc-200" />
+
+                                <div className="space-y-4">
+                                  {firstSpec.categories.map((group: any) => {
+                                    const groupName = group.name || "Specifications";
+                                    const groupItems = group.items || [];
+                                    if (groupItems.length === 0) return null;
+
+                                    const isCameraPayload = group.code === "camera-payload";
+                                    const GroupIcon = isCameraPayload ? Camera : Wind;
+
+                                    return (
+                                      <div key={group.id} className="p-5 border border-zinc-100 rounded-2xl bg-[#FAFAFA80] space-y-4">
+                                        <div className="flex items-center gap-2 text-xs font-bold text-zinc-400 uppercase tracking-wider">
+                                          <GroupIcon className="h-3.5 w-3.5 text-[#007FFF]" />
+                                          {groupName}
+                                        </div>
+                                        <div className={cn(
+                                          categoryUIConfig.specsLayout === "pills"
+                                            ? "flex flex-col gap-4"
+                                            : "grid grid-cols-2 gap-x-5 gap-y-4"
+                                        )}>
+                                          {groupItems.map((item: any) => {
+                                            const spec = item.spec_type ? {
+                                              ...item.spec_type,
+                                              options: item.spec_type.options || item.options
+                                            } : item;
+
+                                            const val = form.specifications?.[spec.code] || "";
+                                            const isPredefined = spec.options?.some((opt: any) => opt.value === val && opt.value !== "Custom" && opt.value !== "custom");
+                                            const isCustomActive = customSpecs[spec.code] || (val !== "" && val !== undefined && !isPredefined);
+
+                                            return renderSpecInput(spec, val, isCustomActive);
+                                          })}
+                                        </div>
+                                      </div>
+                                    );
+                                  })}
+                                </div>
+                              </div>
+                            );
+                          }
+
                           if (isGrouped) {
                             return (
                               <div className="space-y-6">
-                                {fieldsData.specifications.map((group: any) => {
+                                {specGroups.map((group: any) => {
                                   const groupName = group.name || "Specifications";
                                   const groupItems = group.items || [];
                                   if (groupItems.length === 0) return null;
@@ -1417,7 +2138,7 @@ export const AddEquipmentModal = ({
                                     >
                                       <div className="flex items-start gap-3 m-0">
                                         <div className="h-8 w-8 rounded-lg bg-sky-50 flex items-center justify-center shrink-0">
-                                          <Cpu className="h-4 w-4 text-[#007FFF]" />
+                                          <Gauge className="h-4 w-4 text-[#007FFF]" />
                                         </div>
                                         <div>
                                           <h3 className="text-[15px] font-bold text-zinc-800 capitalize leading-tight">
@@ -1431,7 +2152,11 @@ export const AddEquipmentModal = ({
 
                                       <Separator className="my-3 bg-zinc-200" />
 
-                                      <div className="grid grid-cols-2 gap-x-5 gap-y-4">
+                                      <div className={cn(
+                                        categoryUIConfig.specsLayout === "pills"
+                                          ? "flex flex-col gap-6"
+                                          : "grid grid-cols-2 gap-x-5 gap-y-4"
+                                      )}>
                                         {groupItems.map((item: any) => {
                                           const spec = item.spec_type ? {
                                             ...item.spec_type,
@@ -1470,8 +2195,12 @@ export const AddEquipmentModal = ({
 
                                 <Separator className="my-3 bg-zinc-200" />
 
-                                <div className="grid grid-cols-2 gap-x-5 gap-y-4">
-                                  {fieldsData.specifications.map((spec: any) => {
+                                <div className={cn(
+                                  categoryUIConfig.specsLayout === "pills"
+                                    ? "flex flex-col gap-6"
+                                    : "grid grid-cols-2 gap-x-5 gap-y-4"
+                                )}>
+                                  {specGroups.map((spec: any) => {
                                     const val = form.specifications?.[spec.code] || "";
                                     const isPredefined = spec.options?.some((opt: any) => opt.value === val && opt.value !== "Custom" && opt.value !== "custom");
                                     const isCustomActive = customSpecs[spec.code] || (val !== "" && val !== undefined && !isPredefined);
@@ -1548,16 +2277,18 @@ export const AddEquipmentModal = ({
                         <div>
                           <h3 className="text-[15px] font-bold text-zinc-800">Complete Kit List</h3>
                           <p className="text-[12px] text-zinc-400 mt-0.5">
-                            Build your kit — add items freely, or pick from suggestions below
+                            {editingEquipment
+                              ? "Build your kit — add items freely"
+                              : "Build your kit — add items freely, or pick from suggestions below"}
                           </p>
                         </div>
                       </div>
 
                       {/* Display Kit Categories dynamically */}
-                      {((fieldsData?.kit && fieldsData.kit.length > 0) || customKitCategories.length > 0) ? (
+                      {(((fieldsData?.kit || []).filter((g: any) => !deletedPredefinedKitGroupIds.includes(g.id)).length > 0) || customKitCategories.length > 0) ? (
                         <div className="space-y-4">
                           {/* Predefined Categories */}
-                          {(fieldsData?.kit || []).map((group: any) => {
+                          {(fieldsData?.kit || []).filter((group: any) => !deletedPredefinedKitGroupIds.includes(group.id)).map((group: any) => {
                             const groupCustomInput = kitInputs[group.id] || "";
 
                             const selectedPredefined = group.items?.filter((item: any) =>
@@ -1570,11 +2301,20 @@ export const AddEquipmentModal = ({
                               <div key={group.id} className="p-[17px] border border-[#E4E4E7] bg-white shadow-[0_1px_3px_rgba(0,0,0,0.05),0_1px_2px_-1px_rgba(0,0,0,0.05)] rounded-[14px] space-y-3">
                                 <div className="flex items-center justify-between">
                                   <h4 className="text-[13px] font-semibold text-[#27272A]">{group.name}</h4>
-                                  {addedCount > 0 && (
-                                    <span className="text-[10px] font-semibold bg-[#F4F4F5] border border-[#E4E4E7] text-[#52525C] px-2.5 py-0.5 rounded-full shrink-0">
-                                      {addedCount} added
-                                    </span>
-                                  )}
+                                  <div className="flex items-center gap-2">
+                                    {addedCount > 0 && (
+                                      <span className="text-[10px] font-semibold bg-[#F4F4F5] border border-[#E4E4E7] text-[#52525C] px-2.5 py-0.5 rounded-full shrink-0">
+                                        {addedCount} added
+                                      </span>
+                                    )}
+                                    <button
+                                      type="button"
+                                      onClick={() => handleDeletePredefinedGroup(group.id, group.items || [])}
+                                      className="text-zinc-400 hover:text-red-500 hover:bg-red-50 p-1.5 rounded-md transition-all"
+                                    >
+                                      <Trash2 className="h-3.5 w-3.5" />
+                                    </button>
+                                  </div>
                                 </div>
 
                                 {/* Active tags displays */}
@@ -1654,39 +2394,41 @@ export const AddEquipmentModal = ({
                                 </div>
 
                                 {/* Suggestions pills section */}
-                                <div className="space-y-2.5">
-                                  <div className="flex items-center justify-center gap-3 pt-1">
-                                    <div className="flex-1 h-[1px] bg-[#F4F4F5]" />
-                                    <span className="text-[11px] font-medium text-[#9F9FA9] tracking-[0.275px] uppercase shrink-0">Suggestions — click to add</span>
-                                    <div className="flex-1 h-[1px] bg-[#F4F4F5]" />
+                                {!editingEquipment && (
+                                  <div className="space-y-2.5">
+                                    <div className="flex items-center justify-center gap-3 pt-1">
+                                      <div className="flex-1 h-[1px] bg-[#F4F4F5]" />
+                                      <span className="text-[11px] font-medium text-[#9F9FA9] tracking-[0.275px] uppercase shrink-0">Suggestions — click to add</span>
+                                      <div className="flex-1 h-[1px] bg-[#F4F4F5]" />
+                                    </div>
+                                    <div className="flex flex-wrap gap-2">
+                                      {group.items?.map((item: any) => {
+                                        const isSelected = form.kitIds?.includes(item.id) || form.kitList?.includes(item.name) || (customGroupItems[group.id] || []).includes(item.name);
+                                        return (
+                                          <button
+                                            key={item.id}
+                                            type="button"
+                                            disabled={isSelected}
+                                            onClick={() => {
+                                              setKitInputs({
+                                                ...kitInputs,
+                                                [group.id]: item.name,
+                                              });
+                                            }}
+                                            className={cn(
+                                              "h-[26.5px] px-3 text-[11px] font-medium rounded-[8px] border transition-all duration-150 shrink-0",
+                                              isSelected
+                                                ? "bg-[#FAFAFA] opacity-50 border-[#E4E4E7] text-[#9F9FA9] cursor-not-allowed"
+                                                : "bg-white border-[#E4E4E7] text-[#9F9FA9] hover:border-zinc-300"
+                                            )}
+                                          >
+                                            + {item.name}
+                                          </button>
+                                        );
+                                      })}
+                                    </div>
                                   </div>
-                                  <div className="flex flex-wrap gap-2">
-                                    {group.items?.map((item: any) => {
-                                      const isSelected = form.kitIds?.includes(item.id) || form.kitList?.includes(item.name) || (customGroupItems[group.id] || []).includes(item.name);
-                                      return (
-                                        <button
-                                          key={item.id}
-                                          type="button"
-                                          disabled={isSelected}
-                                          onClick={() => {
-                                            setKitInputs({
-                                              ...kitInputs,
-                                              [group.id]: item.name,
-                                            });
-                                          }}
-                                          className={cn(
-                                            "h-[26.5px] px-3 text-[11px] font-medium rounded-[8px] border transition-all duration-150 shrink-0",
-                                            isSelected
-                                              ? "bg-[#FAFAFA] opacity-50 border-[#E4E4E7] text-[#9F9FA9] cursor-not-allowed"
-                                              : "bg-white border-[#E4E4E7] text-[#9F9FA9] hover:border-zinc-300"
-                                          )}
-                                        >
-                                          + {item.name}
-                                        </button>
-                                      );
-                                    })}
-                                  </div>
-                                </div>
+                                )}
                               </div>
                             );
                           })}
@@ -1855,6 +2597,16 @@ export const AddEquipmentModal = ({
                               <p className="text-[12px] text-zinc-400 mt-0.5">Upload images of your generator set</p>
                             </div>
                           </div>
+
+                          <div className="flex items-center gap-3">
+                            <span className="text-[11px] font-semibold text-slate-500 tracking-wider uppercase">
+                              COUNT
+                            </span>
+                            <div className="flex items-center gap-1 text-[13px] font-medium text-slate-500 bg-[#F3F4F6] px-3 py-1.5 rounded-full">
+                              <span className="text-[#1B242D] font-bold text-[15px]">{photos.length}</span>
+                              <span>/ 8</span>
+                            </div>
+                          </div>
                         </div>
 
                         {/* File input uploader trigger */}
@@ -1865,23 +2617,23 @@ export const AddEquipmentModal = ({
                           accept="image/*"
                           onChange={handlePhotoUpload}
                           className="hidden"
-                          disabled={photos.length >= 10}
+                          disabled={photos.length >= 8}
                         />
 
                         <button
                           type="button"
-                          disabled={photos.length >= 10}
+                          disabled={photos.length >= 8}
                           onClick={() => document.getElementById("gallery-upload")?.click()}
                           className={cn(
                             "border border-dashed border-[#D4D4D8] bg-white rounded-2xl p-8 flex flex-col items-center justify-center text-center cursor-pointer hover:bg-zinc-50/70 hover:border-zinc-400 transition-all select-none w-full",
-                            photos.length >= 10 ? "opacity-50 cursor-not-allowed pointer-events-none" : ""
+                            photos.length >= 8 ? "opacity-50 cursor-not-allowed pointer-events-none" : ""
                           )}
                         >
                           <div className="h-8 w-8 bg-[#F4F4F5] border border-transparent rounded-[10px] flex items-center justify-center mb-3">
                             <Upload className="h-4 w-4 text-[#71717B]" />
                           </div>
                           <span className="text-[13px] font-bold text-[#27272A]">Click or drag photos to upload</span>
-                          <span className="text-[11px] text-[#71717B] mt-1">JPG, PNG, WebP — max 10 photos • Recommended 1200×800px</span>
+                          <span className="text-[11px] text-[#71717B] mt-1">JPG, PNG, WebP — max 8 photos • Recommended 1200×800px</span>
                         </button>
 
                         {/* Thumbnail gallery grid */}
@@ -2138,7 +2890,8 @@ export const AddEquipmentModal = ({
 
                   {/* ── Condition tab ── */}
                   {activeBottomTab === "condition" && (
-                    <div className="p-5 border border-zinc-100 rounded-2xl bg-white space-y-5">
+                    <div className="space-y-6">
+                      <div className="p-5 border border-zinc-100 rounded-2xl bg-white space-y-5">
                       <div className="flex items-start gap-3">
                         <div className="h-8 w-8 rounded-lg bg-sky-50 flex items-center justify-center">
                           <Wrench className="h-4 w-4 text-[#007FFF]" />
@@ -2268,11 +3021,70 @@ export const AddEquipmentModal = ({
                           value={form.serviceHistoryNotes || ""}
                           onChange={(e) => handleInputChange("serviceHistoryNotes", e.target.value)}
                           rows={4}
-                          className="w-full p-3.5 rounded-xl border border-zinc-200 bg-[#F3F3F5] text-[13px] text-zinc-700 outline-none focus:border-[#007FFF] transition-colors"
+                          className="w-full p-3.5 rounded-xl border border-zinc-200 bg-white text-[13px] text-zinc-700 outline-none focus:border-[#007FFF] transition-colors"
                         />
                       </div>
                     </div>
-                  )}
+
+                    {categoryCode === "drone" && (
+                      <div className="p-5 border border-zinc-100 rounded-2xl bg-white space-y-5">
+                        <div className="flex items-start gap-3">
+                          <div className="h-8 w-8 rounded-lg bg-orange-50 flex items-center justify-center">
+                            <Shield className="h-4 w-4 text-[#F97316]" />
+                          </div>
+                          <div>
+                            <h3 className="text-[15px] font-bold text-zinc-800">Compliance & Registration</h3>
+                            <p className="text-[12px] text-zinc-400 mt-0.5">DGCA registration and insurance details</p>
+                          </div>
+                        </div>
+
+                        <div className="bg-[#FFFDF6] border border-amber-200/60 border-l-4 border-l-[#D97706] rounded-xl p-4 flex gap-3.5 items-start">
+                          <div className="h-8 w-8 rounded-lg bg-amber-100/50 flex items-center justify-center shrink-0">
+                            <AlertCircle className="h-4 w-4 text-[#D97706]" />
+                          </div>
+                          <div className="space-y-0.5 mt-0.5">
+                            <h4 className="text-[13px] font-bold text-[#B45309] leading-snug">DGCA Compliance Required</h4>
+                            <p className="text-[12px] text-zinc-550 leading-relaxed">
+                              Small category drones require DGCA Type Certificate, Remote Pilot License (RPL), UAS Operator Permit (UAOP), and flight permission via Digital Sky platform.
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="space-y-4">
+                          <div className="space-y-1.5">
+                            <label className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider">DGCA Registration No.</label>
+                            <Input
+                              placeholder="e.g. UA-XXXXXXXX"
+                              value={form.dgcaRegistrationNo || ""}
+                              onChange={(e) => handleInputChange("dgcaRegistrationNo", e.target.value)}
+                              className="h-10 text-[13px] border-zinc-200 bg-white focus:ring-[#007FFF]"
+                            />
+                          </div>
+
+                          <div className="space-y-1.5">
+                            <label className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider">UIN (Unique Identification No.)</label>
+                            <Input
+                              placeholder="e.g. UIN-XXXXXXXX"
+                              value={form.uinNo || ""}
+                              onChange={(e) => handleInputChange("uinNo", e.target.value)}
+                              className="h-10 text-[13px] border-zinc-200 bg-white focus:ring-[#007FFF]"
+                            />
+                          </div>
+
+                          <div className="space-y-1.5">
+                            <label className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider">Insurance Provider & Policy</label>
+                            <Input
+                              placeholder="e.g. New India Assurance - Policy #12345"
+                              value={form.insuranceProviderPolicy || ""}
+                              onChange={(e) => handleInputChange("insuranceProviderPolicy", e.target.value)}
+                              className="h-10 text-[13px] border-zinc-200 bg-white focus:ring-[#007FFF]"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
 
                   {/* ── Pricing tab ── */}
                   {activeBottomTab === "pricing" && (
@@ -2289,7 +3101,6 @@ export const AddEquipmentModal = ({
                             <p className="text-[12px] text-zinc-400 mt-0.5">Vehicle-attached generator rental rates</p>
                           </div>
                         </div>
-
                         <div className="grid grid-cols-2 gap-5">
                           {isServiceFieldsLoading ? (
                             <div className="col-span-2 py-10 flex flex-col items-center justify-center gap-2">
@@ -2297,7 +3108,15 @@ export const AddEquipmentModal = ({
                               <span className="text-[12px] text-zinc-400">Loading pricing models...</span>
                             </div>
                           ) : (() => {
-                            const commercialRatesResult = serviceFieldsData?.data?.results?.find((r: any) => r.code === "commercial_rate");
+                            const commercialRatesResult = serviceFieldsData?.data?.results?.find(
+                              (r: any) =>
+                                r.code === "commercial_rate" ||
+                                r.code === "rental_rate" ||
+                                r.code === "rental_rate_light" ||
+                                r.code === "rental_rate_stabilizer" ||
+                                r.code === "with_diesel" ||
+                                r.code === "with_out_diesel"
+                            );
                             const rateTypes = commercialRatesResult?.rate_type || [];
                             const hasServiceRates = rateTypes.length > 0;
 
@@ -2401,8 +3220,17 @@ export const AddEquipmentModal = ({
                             }
 
                             return rateTypes.map((rateType: any) => {
-                              const isDaily = rateType.code === "daily_rental" || rateType.code === "daily_rate";
-                              const isMovie = rateType.code === "movie_package";
+                              const isDaily =
+                                rateType.code === "daily_rental" ||
+                                rateType.code === "daily_rate" ||
+                                rateType.code === "daily_rental_with_diesel" ||
+                                rateType.code === "daily_rental_without_diesel";
+                              const isMovie =
+                                rateType.code === "movie_package" ||
+                                rateType.code === "complete_movie_package" ||
+                                rateType.code === "movie_package_with_diesel" ||
+                                rateType.code === "movie_package_without_diesel" ||
+                                rateType.code === "full-schedule";
 
                               if (isDaily) {
                                 return (
@@ -2749,8 +3577,10 @@ export const AddEquipmentModal = ({
                         {(form.volumeDiscounts || []).length > 0 ? (
                           <div className="space-y-3">
                             {(form.volumeDiscounts || []).map((tier, idx) => (
-                              <div key={tier.id} className="flex items-center gap-3 p-3 bg-zinc-50 border border-zinc-150/60 rounded-xl animate-in slide-in-from-top-1">
-                                <span className="text-[11.5px] font-bold text-zinc-400 uppercase tracking-wider shrink-0 w-8">BUY</span>
+                              <div key={tier.id} className="flex items-center gap-3 rounded-lg bg-zinc-50 border border-zinc-100 px-4 py-3 animate-in slide-in-from-top-1">
+                                <span className="text-[13px] font-medium text-zinc-500 uppercase shrink-0">
+                                  Buy
+                                </span>
                                 <Input
                                   type="number"
                                   placeholder="0"
@@ -2760,13 +3590,15 @@ export const AddEquipmentModal = ({
                                     nextTiers[idx].days = e.target.value;
                                     handleInputChange("volumeDiscounts", nextTiers);
                                   }}
-                                  className="w-20 h-8 text-[12.5px] border-zinc-200 text-center bg-white"
+                                  className="h-9 w-20 text-[14px] text-center focus-visible:ring-[#007FFF] bg-white"
                                 />
-                                <span className="text-[12px] text-zinc-500 font-semibold shrink-0">days</span>
+                                <span className="text-[13px] text-zinc-500 shrink-0">days</span>
 
-                                <span className="text-[12px] text-zinc-400 font-bold shrink-0 mx-2">➔</span>
+                                <ChevronRight className="h-4 w-4 text-zinc-300 shrink-0 mx-2" />
 
-                                <span className="text-[11.5px] font-bold text-zinc-400 uppercase tracking-wider shrink-0 w-8">GET</span>
+                                <span className="text-[13px] font-medium text-zinc-500 uppercase shrink-0">
+                                  Get
+                                </span>
                                 <Input
                                   type="number"
                                   placeholder="0"
@@ -2776,20 +3608,20 @@ export const AddEquipmentModal = ({
                                     nextTiers[idx].discount = e.target.value;
                                     handleInputChange("volumeDiscounts", nextTiers);
                                   }}
-                                  className="w-20 h-8 text-[12.5px] border-zinc-200 text-center bg-white"
+                                  className="h-9 w-20 text-[14px] text-center focus-visible:ring-[#007FFF] bg-white"
                                 />
-                                <span className="text-[12px] text-zinc-500 font-semibold shrink-0">% Off</span>
+                                <span className="text-[13px] text-zinc-500 shrink-0">% Off</span>
 
-                                <button
+                                <Button
                                   type="button"
                                   onClick={() => {
                                     const nextTiers = (form.volumeDiscounts || []).filter((t) => t.id !== tier.id);
                                     handleInputChange("volumeDiscounts", nextTiers);
                                   }}
-                                  className="ml-auto text-zinc-400 hover:text-red-500 p-1 rounded-full transition-colors"
+                                  className="ml-auto h-8 w-8 rounded-lg flex items-center justify-center text-red-500 bg-red-50 hover:bg-red-50 hover:text-red-500 shrink-0"
                                 >
                                   <X className="h-4 w-4" />
-                                </button>
+                                </Button>
                               </div>
                             ))}
                           </div>

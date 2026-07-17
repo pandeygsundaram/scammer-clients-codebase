@@ -45,9 +45,11 @@ export const EquipmentListingSection = ({ onEdit }: EquipmentListingSectionProps
   const [sortBy, setSortBy] = useState<EquipmentSortKey>("name");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
 
-  const { data, isLoading } = useEquipmentList();
+  const { data: allData } = useEquipmentList();
+  const { data: filteredData, isLoading } = useEquipmentList(activeTab === "all" ? undefined : activeTab);
+  
   const deleteMutation = useDeleteEquipment();
-
+ 
   const handleDelete = async (id: string) => {
     try {
       await deleteMutation.mutateAsync(id);
@@ -56,15 +58,20 @@ export const EquipmentListingSection = ({ onEdit }: EquipmentListingSectionProps
       toast.error(error?.message || "Failed to delete equipment. Please try again.");
     }
   };
-
+ 
   const allEquipment: EquipmentDetail[] = useMemo(
-    () => data?.data?.results ?? [],
-    [data],
+    () => allData?.data?.results ?? [],
+    [allData],
   );
 
-  const totalCount = data?.data?.total_count ?? allEquipment.length;
-
-  // Compute counts per category from the data
+  const filteredEquipmentList: EquipmentDetail[] = useMemo(
+    () => filteredData?.data?.results ?? [],
+    [filteredData],
+  );
+ 
+  const totalCount = allData?.data?.total_count ?? allEquipment.length;
+ 
+  // Compute counts per category from the unfiltered data
   const counts = useMemo(() => {
     const map: Record<string, number> = { all: allEquipment.length };
     for (const item of allEquipment) {
@@ -76,20 +83,11 @@ export const EquipmentListingSection = ({ onEdit }: EquipmentListingSectionProps
     }
     return map;
   }, [allEquipment]);
-
+ 
   // Filter by tab + search
   const filteredEquipment = useMemo(() => {
-    let items = allEquipment;
-
-    // Category filter
-    if (activeTab !== "all") {
-      items = items.filter((eq) => {
-        const code = eq.rental_item?.main_category?.code?.toLowerCase() ?? "";
-        const tab = categoryCodeToTab[code] ?? code;
-        return tab === activeTab;
-      });
-    }
-
+    let items = filteredEquipmentList;
+ 
     // Search filter
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
@@ -108,7 +106,7 @@ export const EquipmentListingSection = ({ onEdit }: EquipmentListingSectionProps
         );
       });
     }
-
+ 
     // Sort
     items = [...items].sort((a, b) => {
       switch (sortBy) {
@@ -120,9 +118,9 @@ export const EquipmentListingSection = ({ onEdit }: EquipmentListingSectionProps
           return 0;
       }
     });
-
+ 
     return items;
-  }, [allEquipment, activeTab, searchQuery, sortBy]);
+  }, [filteredEquipmentList, searchQuery, sortBy]);
 
   const activeSort = equipmentSortOptions.find((o) => o.value === sortBy);
 
