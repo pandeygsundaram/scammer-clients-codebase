@@ -24,7 +24,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { producerPlansAPI } from "@/lib/api/produderPlan";
-
+import { useRouter } from "next/navigation";
 interface ApplyJobDialogProps {
   role: any;
   job?: any;
@@ -53,7 +53,7 @@ export function ApplyJobDialog({
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [isProfileLoading, setIsProfileLoading] = useState(true);
   const [profileError, setProfileError] = useState("");
-
+const router = useRouter();
   useEffect(() => {
     let isMounted = true;
 
@@ -206,31 +206,49 @@ export function ApplyJobDialog({
       </DialogHeader>
 
       <div className="space-y-4 px-4 pb-5 ">
-        <section className="rounded-xl border border-zinc-200 bg-[#F8FAFCCC] p-3 shadow-sm">
-          <div className="flex items-center gap-2">
-            <h3 className="text-sm font-bold text-zinc-900">{roleTitle}</h3>
-            {roleCategory && (
-              <span className="rounded-full border border-zinc-200 bg-white px-2 py-0.5 text-[8px] font-bold uppercase tracking-wide text-zinc-500">
-                {roleCategory}
-              </span>
-            )}
-          </div>
+<section className="relative rounded-xl border border-zinc-200 bg-[#F8FAFCCC] p-3 shadow-sm">
+  <button
+    type="button"
+    onClick={() => {
+      if (!role.agency_details) return;
 
-          <div className="mt-2 space-y-1 text-[11px] text-zinc-500">
-            {projectName && (
-              <div className="flex items-center gap-2 font-semibold text-zinc-800">
-                <Clapperboard className="h-3 w-3 text-zinc-400" />
-                <span>{projectName}</span>
-              </div>
-            )}
-            {producerName && (
-              <div className="flex items-center gap-2">
-                <BriefcaseBusiness className="h-3 w-3 text-zinc-400" />
-                <span>{producerName}</span>
-              </div>
-            )}
-          </div>
-        </section>
+      router.push(`/portfolio/${role.agency_details}`);
+    }}
+    disabled={!role.agency_details}
+    aria-label={`View portfolio for ${roleTitle}`}
+    className="absolute right-3 top-3 z-10 inline-flex h-7 items-center justify-center rounded-md border border-[#4880FF] bg-white px-2 text-[11px] font-semibold text-[#2563EB] transition-colors hover:bg-[#EFF6FF] disabled:cursor-not-allowed disabled:opacity-50"
+  >
+    View Profile
+  </button>
+
+  <div className="pr-24">
+    <div className="flex items-center gap-2">
+      <h3 className="text-sm font-bold text-zinc-900">{roleTitle}</h3>
+
+      {roleCategory && (
+        <span className="rounded-full border border-zinc-200 bg-white px-2 py-0.5 text-[8px] font-bold uppercase tracking-wide text-zinc-500">
+          {roleCategory}
+        </span>
+      )}
+    </div>
+
+    <div className="mt-2 space-y-1 text-[11px] text-zinc-500">
+      {projectName && (
+        <div className="flex items-center gap-2 font-semibold text-zinc-800">
+          <Clapperboard className="h-3 w-3 text-zinc-400" />
+          <span>{projectName}</span>
+        </div>
+      )}
+
+      {producerName && (
+        <div className="flex items-center gap-2">
+          <BriefcaseBusiness className="h-3 w-3 text-zinc-400" />
+          <span>{producerName}</span>
+        </div>
+      )}
+    </div>
+  </div>
+</section>
 
         <section className="flex min-h-[74px] items-center gap-3 rounded-xl border border-zinc-200 bg-white p-3 shadow-sm">
           {isProfileLoading ? (
