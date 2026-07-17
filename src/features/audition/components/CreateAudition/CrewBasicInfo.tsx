@@ -69,9 +69,13 @@ export default function CrewBasicInfo({
 }: any) {
   // Queries
   const { data: departments = [] } = useQuery({
-    queryKey: ["department-list"],
+    // is_crew=true excludes the cast-only "Actor (Cast)" department, which
+    // should never be selectable on the crew role form.
+    queryKey: ["department-list", "crew"],
     queryFn: async () => {
-      const { data } = await apiClient.get("/department-list?paginate=false");
+      const { data } = await apiClient.get(
+        "/department-list?paginate=false&is_crew=true",
+      );
       return data.results || [];
     },
     staleTime: 15 * 60 * 1000,
@@ -248,6 +252,19 @@ export default function CrewBasicInfo({
             </Select>
           </div>
         </div>
+        <div className="mt-4">
+          <Label htmlFor="jobTitle" className="font-semibold">
+            Role Name <span className="text-red-500">*</span>
+          </Label>
+          <Input
+            id="jobTitle"
+            className="mt-2"
+            placeholder="e.g., Lead Cinematographer, Sound Designer"
+            value={formData.jobTitle || ""}
+            onChange={(e) => updateField("jobTitle", e.target.value)}
+          />
+        </div>
+
         {(isOtherDepartment || isOtherSubDepartment) && (
           <div className="grid grid-cols-2 gap-4">
             {isOtherDepartment && (

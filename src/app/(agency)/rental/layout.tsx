@@ -2,6 +2,7 @@ import { ReactNode } from "react";
 import { Sidebar } from "@/components/layout/nav/Sidebar";
 import { TopbarWithSlots } from "@/components/home/TopbarWithSlots";
 import SidebarLayoutWrapper from "@/components/layout/sidebars/SidebarLayoutWrapper";
+import { BookingChatDock } from "@/components/booking/BookingChatDock";
 
 export default function RentalLayout({ children }: { children: ReactNode }) {
   return (
@@ -12,6 +13,8 @@ export default function RentalLayout({ children }: { children: ReactNode }) {
         <TopbarWithSlots />
         {children}
       </div>
+      {/* Docked chat panels (e.g. "Message about Payment" on invoices). */}
+      <BookingChatDock />
     </SidebarLayoutWrapper>
   );
 }

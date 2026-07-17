@@ -2,6 +2,7 @@ import { Sidebar } from "@/components/layout/nav/Sidebar";
 import { TopbarWithSlots } from "@/components/home/TopbarWithSlots";
 import { auth } from "@/lib/auth/authConfig";
 import SidebarLayoutWrapper from "@/components/layout/sidebars/SidebarLayoutWrapper";
+import { BookingChatDock } from "@/components/booking/BookingChatDock";
 
 export default async function CastCrew({
   children,
@@ -19,6 +20,8 @@ export default async function CastCrew({
         <TopbarWithSlots name={user?.name} />
         <main className="flex-1 p-6 grid grid-cols-1 gap-6">{children}</main>
       </div>
+      {/* Docked chat panels (e.g. "Message about Payment" on invoices). */}
+      <BookingChatDock />
     </SidebarLayoutWrapper>
   );
 }

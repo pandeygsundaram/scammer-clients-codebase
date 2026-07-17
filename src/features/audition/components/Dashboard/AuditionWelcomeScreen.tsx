@@ -2,54 +2,67 @@
 
 import WelcomeScreen from "@/components/shared/WelcomeScreen";
 import React from "react";
-import { IoAdd, IoSearch, IoShareOutline, IoCalendarOutline } from "react-icons/io5";
+import {
+  IoSearch,
+  IoAddOutline,
+  IoPlayCircleOutline,
+  IoMegaphoneOutline,
+  IoFilterOutline,
+  IoPeopleOutline,
+  IoShareSocialOutline,
+} from "react-icons/io5";
 
 interface AuditionWelcomeScreenProps {
   onPostJob?: () => void;
-  onFindTalent?: () => void;
+  onTutorial?: () => void;
 }
 
 export default function AuditionWelcomeScreen({
   onPostJob,
-  onFindTalent,
+  onTutorial,
 }: AuditionWelcomeScreenProps) {
   return (
     <WelcomeScreen
       mainIcon={<IoSearch className="w-7 h-7 text-blue-500" />}
       badgeText="Audition"
-      title="Discover Your Next Star"
-      description="Post your casting call and discover amazing talent today."
+      title="Discover & Build Team"
+      description="Create and manage auditions roles, evaluate & track every stage of application, with a centralized workspace designed for film productions."
       illustrationSrc="/sidebar-producer/audition-banner.png"
       primaryButton={{
-        label: "Post A Job",
+        label: "Set-Up Project",
         onClick: onPostJob || (() => {}),
-        icon: <IoAdd />,
+        icon: <IoAddOutline />,
       }}
       secondaryButton={{
-        label: "Find Talent",
-        onClick: onFindTalent || (() => {}),
-        icon: <IoSearch />,
+        label: "Tutorial",
+        onClick: onTutorial || (() => {}),
+        icon: <IoPlayCircleOutline />,
       }}
       features={[
         {
           id: "f1",
-          title: "Create Jobs",
-          desc: "Select and customise your call sheets",
-          icon: <IoAdd className="w-10 h-10 text-blue-500" />,
+          title: "Manage Audition",
+          desc: "Create and publish opportunities for cast and crew roles.",
+          icon: <IoMegaphoneOutline className="w-10 h-10 text-blue-500" />,
         },
         {
           id: "f2",
-          title: "Find Talents",
-          desc: "Uncover hidden stars waiting to shine.",
-          icon: <IoSearch className="w-10 h-10 text-blue-500" />,
+          title: "Audition Pipeline",
+          desc: "Monitor every application through review, shortlist, callback, and selection stages.",
+          icon: <IoFilterOutline className="w-10 h-10 text-blue-500" />,
         },
         {
           id: "f3",
-          title: "Collaborate",
-          desc: "Collaborate effortlessly by adding team members.",
-          icon: <IoShareOutline className="w-10 h-10 text-blue-500" />,
+          title: "Talent Database",
+          desc: "Access a curated network of industry verified professionals and emerging talent.",
+          icon: <IoPeopleOutline className="w-10 h-10 text-blue-500" />,
         },
-       
+        {
+          id: "f4",
+          title: "Team Collaboration",
+          desc: "Review, share feedback, and coordinate across departments for hiring decisions.",
+          icon: <IoShareSocialOutline className="w-10 h-10 text-blue-500" />,
+        },
       ]}
     />
   );

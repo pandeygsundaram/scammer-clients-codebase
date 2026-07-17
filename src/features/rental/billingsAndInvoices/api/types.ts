@@ -8,6 +8,7 @@ export interface ApiParty {
     full_name?: string | null;
     email?: string | null;
     phone?: string | null;
+    user_id?: string | null;
   };
   company?: {
     name?: string | null;
@@ -86,6 +87,7 @@ export interface ApiInvoice {
   note?: string | null;
   invoice_type?: string;
   order?: {
+    id?: string | null;
     order_number?: string | null;
     movie_name?: string | null;
     subtotal?: number | string | null;

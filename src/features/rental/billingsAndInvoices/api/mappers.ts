@@ -89,6 +89,10 @@ export function mapApiInvoice(api: ApiInvoice): Invoice {
     })),
     linkedBookingId: api.order?.order_number || null,
     orderNo: api.order?.order_number || api.order_number || null,
+    orderId: api.order?.id || null,
+    toUserId: api.invoice_to?.basic?.user_id || null,
+    fromUserId: api.invoice_from?.basic?.user_id || null,
+    fromName: api.invoice_from?.basic?.full_name || null,
     payMethod: mapPaymentMethod(api.payment?.method),
     payMethodLabel: paymentMethodLabel(
       api.payment?.method || api.order?.payment_method,

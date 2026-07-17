@@ -54,6 +54,14 @@ export interface Invoice {
   linkedBookingId?: string | null;
   // Populated from the API mapper (BE-backed lists).
   orderNo?: string | null;
+  /** Linked order UUID - used to deep-link to the order detail page. */
+  orderId?: string | null;
+  /** Auth user ids of the two parties - used to open the chat panel with the
+   *  counterparty (issuer messages `toUserId`; recipient messages `fromUserId`). */
+  toUserId?: string | null;
+  fromUserId?: string | null;
+  /** Display name of the issuing party (the "from" side), for the chat target. */
+  fromName?: string | null;
   payMethod?: PaymentMethod | null;
   /** Human-readable payment method (e.g. "Online") - covers values outside the
    *  PaymentMethod enum like "online"/"offline". */

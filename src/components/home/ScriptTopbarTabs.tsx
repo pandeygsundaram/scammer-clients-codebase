@@ -94,34 +94,29 @@ export function ScriptTopbarTabs({
         {mode === "audition" && (
           <>
             <Tab
-              label="Create"
+              label="Create Aud."
               active={activeAuditionTab === "create"}
               onClick={() => setAuditionTab("create")}
             />
             <Tab
-              label="Setup"
-              active={activeAuditionTab === "projectsetup"}
-              onClick={() => setAuditionTab("projectsetup")}
-            />
-            <Tab
-              label="Auditions"
+              label="All Auditions"
               active={activeAuditionTab === "all"}
               onClick={() => setAuditionTab("all")}
             />
             <Tab
-              label="Pipeline"
+              label="Aud. Pipeline"
               active={activeAuditionTab === "pipeline"}
               onClick={() => setAuditionTab("pipeline")}
             />
             <Tab
-              label="Talent"
-              active={activeAuditionTab === "talent"}
-              onClick={() => setAuditionTab("talent")}
+              label="Proj. SetUp"
+              active={activeAuditionTab === "projectsetup"}
+              onClick={() => setAuditionTab("projectsetup")}
             />
             <Tab
-              label="Collab"
-              active={activeAuditionTab === "collaboration"}
-              onClick={() => setAuditionTab("collaboration")}
+              label="Talent DB"
+              active={activeAuditionTab === "talent"}
+              onClick={() => setAuditionTab("talent")}
             />
           </>
         )}

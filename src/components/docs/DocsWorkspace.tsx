@@ -10,6 +10,9 @@ import {
   Save,
   Loader2,
   ChevronDown,
+  FileText,
+  GraduationCap,
+  Sparkles,
 } from "lucide-react";
 import type { ScreenplayDoc, ScreenplayDocFolder } from "@/types/screenplay";
 import {
@@ -28,6 +31,8 @@ import { DocsEditor } from "./DocsEditor";
 import { CreateDocModal } from "./CreateDocModal";
 import { ConfirmModal } from "./ConfirmModal";
 import { LockConfirmModal } from "./LockConfirmModal";
+import { DocsWelcome } from "./DocsWelcome";
+import { useCanEditModule } from "@/features/collaboration/useProjectAccess";
 
 const AUTOSAVE_INTERVAL = 30_000;
 
@@ -44,6 +49,9 @@ type ConfirmState =
   | { kind: "delete-folder"; folder: ScreenplayDocFolder };
 
 export function DocsWorkspace({ screenplayId }: { screenplayId: string }) {
+  // Read-only collaborators (project "view" permission on the screenplay scope)
+  // cannot create, edit, or delete docs. Owners / "edit" collaborators can.
+  const canEdit = useCanEditModule("screenplay");
   const [folders, setFolders] = useState<ScreenplayDocFolder[]>([]);
   const [docs, setDocs] = useState<ScreenplayDoc[]>([]);
   const [selectedDocId, setSelectedDocId] = useState<string | null>(null);
@@ -288,12 +296,21 @@ export function DocsWorkspace({ screenplayId }: { screenplayId: string }) {
       selectedDocId={selectedDocId}
       onToggleCollapsed={() => setCollapsed((c) => !c)}
       onSelectDoc={(id) => void openDoc(id)}
-      onAddFolder={(parentId) => setModal({ kind: "create-folder", parentId })}
-      onRenameFolder={(folder) => setModal({ kind: "rename-folder", folder })}
-      onDeleteFolder={(folder) => setConfirm({ kind: "delete-folder", folder })}
-      onAddDoc={(folderId) => setModal({ kind: "create-doc", folderId })}
-      onRenameDoc={(doc) => setModal({ kind: "rename-doc", doc })}
-      onDeleteDoc={(doc) => setConfirm({ kind: "delete-doc", doc })}
+      // Write actions are gated for read-only ("view") collaborators.
+      onAddFolder={(parentId) =>
+        canEdit && setModal({ kind: "create-folder", parentId })
+      }
+      onRenameFolder={(folder) =>
+        canEdit && setModal({ kind: "rename-folder", folder })
+      }
+      onDeleteFolder={(folder) =>
+        canEdit && setConfirm({ kind: "delete-folder", folder })
+      }
+      onAddDoc={(folderId) =>
+        canEdit && setModal({ kind: "create-doc", folderId })
+      }
+      onRenameDoc={(doc) => canEdit && setModal({ kind: "rename-doc", doc })}
+      onDeleteDoc={(doc) => canEdit && setConfirm({ kind: "delete-doc", doc })}
     />
   );
 
@@ -336,7 +353,7 @@ export function DocsWorkspace({ screenplayId }: { screenplayId: string }) {
         >
           <FilePlus2 size={18} />
         </HeaderBtn>
-        <HeaderBtn label="Duplicate document" onClick={handleDuplicate} disabled={!selectedDoc}>
+        <HeaderBtn label="Duplicate document" onClick={handleDuplicate} disabled={!selectedDoc || !canEdit}>
           <Copy size={18} />
         </HeaderBtn>
         <HeaderBtn
@@ -345,41 +362,93 @@ export function DocsWorkspace({ screenplayId }: { screenplayId: string }) {
         >
           {locked ? <Lock size={18} /> : <Unlock size={18} />}
         </HeaderBtn>
-        <HeaderBtn label="Save document" onClick={() => void flushSave()} disabled={!selectedDoc}>
+        <HeaderBtn label="Save document" onClick={() => void flushSave()} disabled={!selectedDoc || !canEdit}>
           <Save size={18} />
         </HeaderBtn>
       </div>
     </div>
   );
 
-  const emptyState = (
-    <div className="flex flex-col items-center justify-center gap-4 text-gray-400">
-      <p className="text-sm">No documents yet.</p>
-      <button
-        onClick={() => setModal({ kind: "create-doc", folderId: null })}
-        className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
-      >
-        Create Document
-      </button>
-    </div>
-  );
+  // First-run welcome (no documents at all) vs. the lighter "pick a doc" prompt
+  // shown when documents exist but none is selected.
+  const emptyState =
+    docs.length === 0 ? (
+      <div className="mx-auto flex max-w-md flex-col items-center justify-center gap-6 px-6 py-12 text-center">
+        <div className="relative">
+          <div className="absolute -inset-3 rounded-[28px] bg-blue-500/10 blur-xl" />
+          <div className="relative flex h-20 w-20 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-500 to-blue-600 shadow-lg shadow-blue-600/25">
+            <FileText className="h-9 w-9 text-white" strokeWidth={1.75} />
+            <span className="absolute -right-1.5 -top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-white shadow ring-1 ring-blue-100">
+              <Sparkles className="h-3.5 w-3.5 text-blue-600" />
+            </span>
+          </div>
+        </div>
+        <div className="space-y-2">
+          <h2 className="text-xl font-bold text-gray-900">
+            {canEdit ? "Start your first document" : "No documents yet"}
+          </h2>
+          <p className="text-sm leading-relaxed text-gray-500">
+            {canEdit
+              ? "Keep your scripts, notes, and production docs together in one place. Create a document to begin, or take a quick tour first."
+              : "No documents have been shared here yet. You have view-only access to this project."}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center justify-center gap-3">
+          {canEdit && (
+            <button
+              onClick={() => setModal({ kind: "create-doc", folderId: null })}
+              className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-blue-700"
+            >
+              <FilePlus2 className="h-4 w-4" /> Create Document
+            </button>
+          )}
+          <button
+            onClick={() =>
+              toast("A guided tour of Docs is on the way.", { icon: "🎬" })
+            }
+            className="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-5 py-2.5 text-sm font-semibold text-gray-700 transition-colors hover:bg-gray-50"
+          >
+            <GraduationCap className="h-4 w-4" /> Tutorial
+          </button>
+        </div>
+      </div>
+    ) : (
+      <div className="flex flex-col items-center justify-center gap-3 text-gray-400">
+        <FileText className="h-8 w-8 text-gray-300" strokeWidth={1.5} />
+        <p className="text-sm">Select a document to start editing.</p>
+      </div>
+    );
 
   return (
     <div className="h-[calc(100vh-64px)] w-full">
-      <DocsEditor
-        docId={selectedDoc?.id ?? null}
-        content={content}
-        editable={!!selectedDoc && !locked}
-        loading={loading}
-        onChange={handleChange}
-        collapsed={collapsed}
-        onToggleCollapsed={() => setCollapsed((c) => !c)}
-        sidebar={sidebar}
-        header={header}
-        emptyState={emptyState}
-        search={search}
-        onSearchChange={setSearch}
-      />
+      {loading ? (
+        // Resolve the doc list BEFORE choosing a view, so the editor chrome
+        // never flashes before the first-run welcome screen.
+        <div className="flex h-full items-center justify-center text-gray-400">
+          <Loader2 className="h-6 w-6 animate-spin" />
+        </div>
+      ) : docs.length === 0 ? (
+        // First run (no documents): full-page welcome matching the other intros.
+        <DocsWelcome
+          canEdit={canEdit}
+          onCreate={() => setModal({ kind: "create-doc", folderId: null })}
+        />
+      ) : (
+        <DocsEditor
+          docId={selectedDoc?.id ?? null}
+          content={content}
+          editable={!!selectedDoc && !locked && canEdit}
+          loading={loading}
+          onChange={handleChange}
+          collapsed={collapsed}
+          onToggleCollapsed={() => setCollapsed((c) => !c)}
+          sidebar={sidebar}
+          header={header}
+          emptyState={emptyState}
+          search={search}
+          onSearchChange={setSearch}
+        />
+      )}
 
       <CreateDocModal
         open={modal.kind !== "none"}
