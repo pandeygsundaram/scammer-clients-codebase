@@ -79,7 +79,8 @@ export default function Sidebar({ active = "Dashboard" }: SidebarProps) {
   const pages = [
     // { icon: "/icons/price.svg", label: "Pricing" },
     { icon: "/icons/cal.svg", label: "Calendar" },
-    { icon: "/icons/contact.svg", label: "Contacts" },
+    // Contacts hidden for now - re-enable later.
+    // { icon: "/icons/contact.svg", label: "Contacts" },
     { icon: "/icons/settings.svg", label: "Settings" },
     // { icon: "/icons/logout.svg", label: "Logout" },
   ];

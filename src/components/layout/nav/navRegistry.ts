@@ -169,7 +169,8 @@ function producerNav(ctx: NavContext): CategoryNav {
             pathname === "/messages" || pathname.startsWith("/messages/"),
         },
         { icon: "/icons/cal.svg", label: "Calendar", href: "/calendar", capability: "calendar" },
-        { icon: "/icons/contact.svg", label: "Contacts", href: "/contacts", capability: "contacts" },
+        // Contacts hidden for now - re-enable later.
+        // { icon: "/icons/contact.svg", label: "Contacts", href: "/contacts", capability: "contacts" },
       ],
     };
   }
@@ -182,7 +183,8 @@ function producerNav(ctx: NavContext): CategoryNav {
     pages: [
       { icon: MessageSquare, label: "Messages", href: "/messages", capability: "messages" },
       { icon: "/icons/cal.svg", label: "Calendar", href: "/calendar", capability: "calendar" },
-      { icon: "/icons/contact.svg", label: "Contacts", href: "/contacts", capability: "contacts" },
+      // Contacts hidden for now - re-enable later.
+      // { icon: "/icons/contact.svg", label: "Contacts", href: "/contacts", capability: "contacts" },
       { icon: "/icons/settings.svg", label: "Settings", href: "/settings", capability: "settings" },
     ],
   };

@@ -41,6 +41,30 @@ export function useProjectCapabilities(): Capability[] {
   return capabilitiesFromScopes(data.scopes);
 }
 
+/**
+ * Whether the current user may perform WRITE operations in the current route's
+ * module. Owner or an "edit" grant -> true; a "view"-only collaborator -> false.
+ *
+ * Fail-open outside a project, while loading, or on error (the server remains
+ * the real authority). Gate write UI with this - e.g.
+ *   const canEdit = useCanEditModule();
+ *   <Button disabled={!canEdit}>Save</Button>
+ *
+ * Pass an explicit `scope` for modules whose route doesn't map cleanly via
+ * `scopeForPath` (e.g. nested `/script/[id]/docs` -> "screenplay").
+ */
+export function useCanEditModule(explicitScope?: string): boolean {
+  const pathname = usePathname();
+  const movieId = useSelectedMovieId();
+  const scope = explicitScope ?? scopeForPath(pathname)?.scope;
+  const { data, isLoading, isError } = useMyAccess(movieId || null);
+
+  if (!movieId || !scope) return true;
+  if (isLoading || isError || !data) return true;
+  if (data.is_owner) return true;
+  return data.scopes[scope] === "edit";
+}
+
 export type ProjectAccessState =
   | { status: "loading" }
   | { status: "allowed" }

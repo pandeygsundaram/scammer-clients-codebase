@@ -504,6 +504,9 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
     compensationType: "",
 
     characterName: "",
+    // Crew role title (free text) -> backend `title`. Cast uses characterName
+    // for the same key; crew captures it via this dedicated field.
+    jobTitle: "",
     roleType: "cast_actor",
     role_category: null,
 
@@ -781,7 +784,7 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
         formData.characterDescription
       );
     }
-    return !!(formData.department && formData.position);
+    return !!(formData.department && formData.position && formData.jobTitle);
   }, [formData]);
 
   useEffect(() => {
@@ -969,6 +972,10 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
       }
       if (!formData.position) {
         if (!silent) toast.error("Position is required");
+        return false;
+      }
+      if (!formData.jobTitle) {
+        if (!silent) toast.error("Role Name is required");
         return false;
       }
     }

@@ -28,9 +28,12 @@ import {
   Mail,
 } from "lucide-react";
 
+import { toast } from "sonner";
+
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useCrossViewStore } from "@/store/useCrossView";
+import { useBookingChatStore } from "@/store/useBookingChatStore";
 import { useInvoice } from "../api/hooks";
 import type { InvoiceRole } from "../api/types";
 import type { Invoice, InvoiceStatus } from "../types";
@@ -72,6 +75,7 @@ export function InvoiceDetailView({
 
   const router = useRouter();
   const viewBookingById = useCrossViewStore((s) => s.viewBookingById);
+  const openChat = useBookingChatStore((s) => s.open);
   const [tab, setTab] = useState<DetailTab>(initialTab);
   const { data: invoice, isLoading, isError } = useInvoice(invoiceId, role);
 
@@ -111,7 +115,31 @@ export function InvoiceDetailView({
       tab={tab}
       setTab={setTab}
       onBack={() => router.back()}
-      onViewBooking={viewBookingById}
+      onViewBooking={() => {
+        // Deep-link to the real order detail page. Issuer (producer) opens the
+        // producer order view; recipient opens it as a job. Falls back to the
+        // cross-view highlight when the order UUID isn't available.
+        if (invoice.orderId) {
+          router.push(
+            `/booking/order/${invoice.orderId}?role=${isRecipient ? "jobs" : "producer"}`,
+          );
+        } else if (invoice.linkedBookingId) {
+          viewBookingById(invoice.linkedBookingId);
+        }
+      }}
+      onMessage={() => {
+        // Open the same docked chat panel used by orders/booking "Message
+        // Vendor". Issuer messages the billed-to party; recipient messages the
+        // issuer. The party ids are already auth user ids -> preResolved.
+        const userId = isRecipient ? invoice.fromUserId : invoice.toUserId;
+        const name =
+          (isRecipient ? invoice.fromName : invoice.clientName) || "Contact";
+        if (userId) {
+          openChat({ userId, name, preResolved: true });
+        } else {
+          toast.error("This contact isn't available for messaging yet.");
+        }
+      }}
     />
   );
 }
@@ -123,13 +151,15 @@ function InvoiceDetailContent({
   setTab,
   onBack,
   onViewBooking,
+  onMessage,
 }: {
   invoice: Invoice;
   isRecipient: boolean;
   tab: DetailTab;
   setTab: (t: DetailTab) => void;
   onBack: () => void;
-  onViewBooking: (bookingId: string) => void;
+  onViewBooking: () => void;
+  onMessage: () => void;
 }) {
   const subtotal = inv.amount - inv.taxAmount;
   const gst = inv.taxAmount;
@@ -177,7 +207,7 @@ function InvoiceDetailContent({
                 {" "}
                 &middot; Linked to Booking{" "}
                 <button
-                  onClick={() => onViewBooking(inv.linkedBookingId as string)}
+                  onClick={onViewBooking}
                   className="font-semibold text-[#007FFF] hover:underline"
                 >
                   {inv.orderNo ?? inv.linkedBookingId}
@@ -419,19 +449,13 @@ function InvoiceDetailContent({
                   </p>
                 )}
               </div>
-              {inv.clientEmail && (
-                <Button
-                  variant="outline"
-                  className="mt-4 w-full gap-2"
-                  onClick={() => {
-                    window.location.href = `mailto:${inv.clientEmail}?subject=${encodeURIComponent(
-                      `Payment: ${inv.invoiceNo}`,
-                    )}`;
-                  }}
-                >
-                  <MessageSquare className="h-4 w-4" /> Message about Payment
-                </Button>
-              )}
+              <Button
+                variant="outline"
+                className="mt-4 w-full gap-2"
+                onClick={onMessage}
+              >
+                <MessageSquare className="h-4 w-4" /> Message about Payment
+              </Button>
             </div>
 
             {/* Payment method - real invoice/payment data only */}
@@ -469,10 +493,8 @@ function InvoiceDetailContent({
                 <Button
                   variant="outline"
                   className="w-full justify-center gap-2"
-                  disabled={!inv.linkedBookingId}
-                  onClick={() =>
-                    inv.linkedBookingId && onViewBooking(inv.linkedBookingId)
-                  }
+                  disabled={!inv.orderId && !inv.linkedBookingId}
+                  onClick={onViewBooking}
                 >
                   <Link2 className="h-4 w-4" /> View Linked Booking
                 </Button>
