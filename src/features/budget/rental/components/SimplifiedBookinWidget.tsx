@@ -25,7 +25,6 @@ import {
   Zap,
 } from "lucide-react";
 import { Dispatch, SetStateAction, useEffect, useMemo, useState } from "react";
-import { useBudgetStore } from "@/store/useBudgetStore";
 import { RateOptionsTiles } from "./RateOptionsTiles";
 import { DeliverablesMasteringList } from "./DeliverablesMasteringList";
 import { DateRange } from "react-day-picker";
@@ -735,15 +734,20 @@ export const SimplifiedBookingBudget = ({
                             setSelectedBudgetList(list);
                             setIsBudgetPopoverOpen(false);
                             setIsBudgetSuccessOpen(true);
-                            mutate({
-                              cartitem: productDetails?.id,
-                              budget: list?.id,
-                              callsheet: selectedBudgetCallsheetIds.length > 0
-                                ? selectedBudgetCallsheetIds
-                                : callSheets.map((cs) => cs.id),
-                              call_sheet: selectedBudgetCallsheetIds.length > 0
-                                ? selectedBudgetCallsheetIds
-                                : callSheets.map((cs) => cs.id),
+                            const addPromise = addRentalToBudget(
+                              product?.id,
+                              {
+                                ...rentalConfig,
+                                callsheet: selectedBudgetCallsheetIds.length > 0
+                                  ? selectedBudgetCallsheetIds
+                                  : callSheets.map((cs) => cs.id),
+                              },
+                              list?.id
+                            );
+                            toast.promise(addPromise, {
+                              loading: "Adding to budget...",
+                              success: "Added to budget successfully!",
+                              error: "Failed to add to budget",
                             });
                           }}
                           className={cn(
