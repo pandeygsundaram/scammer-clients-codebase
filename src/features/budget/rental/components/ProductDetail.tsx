@@ -82,6 +82,7 @@ import {
   resolveVariantCode,
 } from "@/lib/rental/mixMastering";
 import { ProducerAndProjectInfo } from "./ProduceAndProjectInfo";
+import { useBudgetStore } from "@/store/useBudgetStore";
 import { DynamicServicesRequired } from "./DynamicServicesRequired";
 import { StudioRateReference } from "./StudioRateReference";
 import { Deliverables } from "./Deliverables";
@@ -343,6 +344,33 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
   const [discountAmount, setDiscountAmount] = useState(0);
   const [operatorShift, setOperatorShift] = useState<string[]>(["regular"]);
 
+  const { lists, activeListId, shootingDays, callSheets, fetchCallSheets } = useBudgetStore();
+
+  useEffect(() => {
+    if (callSheets.length === 0) {
+      fetchCallSheets();
+    }
+  }, [callSheets.length, fetchCallSheets]);
+
+  const selectedCallSheetIds = useMemo(() => {
+    const list: string[] = [];
+    const activeShifts = Array.isArray(operatorShift)
+      ? operatorShift
+      : (operatorShift ? [operatorShift] : []);
+      
+    activeShifts.forEach((shiftKey) => {
+      const match = callSheets.find((cs) => {
+        const csName = String(cs.name || "").toLowerCase().replace(/\s+/g, "_");
+        const csCode = String(cs.code || "").toLowerCase().replace(/\s+/g, "_");
+        return csName === shiftKey || csCode === shiftKey || csName.includes(shiftKey) || csCode.includes(shiftKey);
+      });
+      if (match?.id) {
+        list.push(match.id);
+      }
+    });
+    return list.length > 0 ? list : undefined;
+  }, [operatorShift, callSheets]);
+
   const isAudio = product.subType === "Recording" || product.subType === "Audio";
   const isDI = product.subType === "DI/Color" || product.subType === "DI";
   const isVideoStudio =
@@ -431,6 +459,7 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
       outputFormats,
       bundleItems,
       fullSuiteMixType,
+      add_ons: addOnlineConform,
     }),
     [
       productDetails,
@@ -442,6 +471,7 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
       outputFormats,
       bundleItems,
       fullSuiteMixType,
+      addOnlineConform,
     ],
   );
 
@@ -456,23 +486,58 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
     [rentalSelectionState],
   );
 
+  const selectedEquipmentPricingId = useMemo(() => {
+    if (isAudio || isPost || isVFX) return undefined;
+    const serviceRates = getStudioDisplayServiceRates(productDetails?.details?.assets_details);
+    const equipmentService = serviceRates?.[0];
+    
+    let activeRate = equipmentService?.rates?.find(
+      (r: any) => r.rate_type?.code === billingMode
+    );
+    
+    if (!activeRate && billingMode === "movie_pkg") {
+      const rawPricing = productDetails?.details?.assets_details?.equipment_pricing;
+      const movieRate = rawPricing?.find((p: any) => {
+        const name = typeof p.rate_type === "object" ? p.rate_type?.name : p.rate_type;
+        const code = typeof p.rate_type === "object" ? p.rate_type?.code : undefined;
+        return code === "movie_package" || code === "movie_pkg" || name === "Movie Package" || name === "Complete Movie Package";
+      });
+      return movieRate?.id;
+    }
+    
+    return activeRate?.id;
+  }, [productDetails, billingMode, isAudio, isPost, isVFX]);
+
   // BE-driven pricing. The rental payload already resolves every pricing PK, so
   // the pricing query params map straight off `rentalConfig` (Full Suite: the
   // component rates as `rate_type[]` + the mix `service_variant` as `variant`;
   // Direct Variant: `variant_type` as `variant`; simple: the single rate tier).
   const pricingParams = useMemo<RentalPricingParams>(
-    () => ({
-      service: rentalConfig.service_rate,
-      rate_type: rentalConfig.service_rate_type,
-      variant: rentalConfig.variant_type ?? rentalConfig.service_variant,
-      rate_type_quantity: rentalConfig.quantity,
-      deliverable: rentalConfig.deliverable,
-    }),
-    [rentalConfig],
+    () => {
+      const isEquipment = !isAudio && !isPost && !isVFX;
+      if (isEquipment) {
+        return {
+          equipment_pricing: selectedEquipmentPricingId,
+          equipment_quantity: quantity,
+          add_ons: rentalConfig.add_ons,
+          callsheet: selectedCallSheetIds,
+        };
+      }
+      return {
+        service: rentalConfig.service_rate,
+        rate_type: rentalConfig.service_rate_type,
+        variant: rentalConfig.variant_type ?? rentalConfig.service_variant,
+        rate_type_quantity: rentalConfig.quantity,
+        deliverable: rentalConfig.deliverable,
+        add_ons: rentalConfig.add_ons,
+        callsheet: selectedCallSheetIds,
+      };
+    },
+    [rentalConfig, isAudio, isPost, isVFX, selectedEquipmentPricingId, quantity, selectedCallSheetIds],
   );
 
   const pricingEnabled = Boolean(
-    product?.id && (pricingParams.service || pricingParams.variant),
+    product?.id && (pricingParams.service || pricingParams.variant || pricingParams.equipment_pricing),
   );
   const { data: rentalPricing } = useRentalPricing(
     String(product?.id ?? ""),
@@ -491,17 +556,17 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
       return Number.isFinite(n) ? n : 0;
     };
 
-    const baseCost = num(rentalPricing.base_cost);
+    const isEquipment = !isAudio && !isPost && !isVFX;
+    const baseCost = isEquipment ? num(rentalPricing.base_cost) : num(rentalPricing.rate_type_price);
     const platformFee = num(rentalPricing.platform_fee);
     const subTotal = num(rentalPricing.sub_total);
     const gst = num(rentalPricing.tax_amount);
     const grossTotal = num(rentalPricing.total);
-    const labCost = num(rentalPricing.rate_type_price);
+    const labCost = num(rentalPricing.deliverable_price);
     const additionalCost =
       num(rentalPricing.additional_service_price) +
       num(rentalPricing.add_ons_price) +
-      num(rentalPricing.equipment_price) +
-      num(rentalPricing.deliverable_price);
+      (isEquipment ? 0 : num(rentalPricing.equipment_price));
 
     // TDS is a producer-side withholding the backend does not compute; keep it
     // frontend-driven, applied to the taxable value (sub total + platform fee).

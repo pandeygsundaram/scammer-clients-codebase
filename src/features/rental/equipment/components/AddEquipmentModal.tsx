@@ -2277,7 +2277,9 @@ export const AddEquipmentModal = ({
                         <div>
                           <h3 className="text-[15px] font-bold text-zinc-800">Complete Kit List</h3>
                           <p className="text-[12px] text-zinc-400 mt-0.5">
-                            Build your kit — add items freely, or pick from suggestions below
+                            {editingEquipment
+                              ? "Build your kit — add items freely"
+                              : "Build your kit — add items freely, or pick from suggestions below"}
                           </p>
                         </div>
                       </div>
@@ -2392,39 +2394,41 @@ export const AddEquipmentModal = ({
                                 </div>
 
                                 {/* Suggestions pills section */}
-                                <div className="space-y-2.5">
-                                  <div className="flex items-center justify-center gap-3 pt-1">
-                                    <div className="flex-1 h-[1px] bg-[#F4F4F5]" />
-                                    <span className="text-[11px] font-medium text-[#9F9FA9] tracking-[0.275px] uppercase shrink-0">Suggestions — click to add</span>
-                                    <div className="flex-1 h-[1px] bg-[#F4F4F5]" />
+                                {!editingEquipment && (
+                                  <div className="space-y-2.5">
+                                    <div className="flex items-center justify-center gap-3 pt-1">
+                                      <div className="flex-1 h-[1px] bg-[#F4F4F5]" />
+                                      <span className="text-[11px] font-medium text-[#9F9FA9] tracking-[0.275px] uppercase shrink-0">Suggestions — click to add</span>
+                                      <div className="flex-1 h-[1px] bg-[#F4F4F5]" />
+                                    </div>
+                                    <div className="flex flex-wrap gap-2">
+                                      {group.items?.map((item: any) => {
+                                        const isSelected = form.kitIds?.includes(item.id) || form.kitList?.includes(item.name) || (customGroupItems[group.id] || []).includes(item.name);
+                                        return (
+                                          <button
+                                            key={item.id}
+                                            type="button"
+                                            disabled={isSelected}
+                                            onClick={() => {
+                                              setKitInputs({
+                                                ...kitInputs,
+                                                [group.id]: item.name,
+                                              });
+                                            }}
+                                            className={cn(
+                                              "h-[26.5px] px-3 text-[11px] font-medium rounded-[8px] border transition-all duration-150 shrink-0",
+                                              isSelected
+                                                ? "bg-[#FAFAFA] opacity-50 border-[#E4E4E7] text-[#9F9FA9] cursor-not-allowed"
+                                                : "bg-white border-[#E4E4E7] text-[#9F9FA9] hover:border-zinc-300"
+                                            )}
+                                          >
+                                            + {item.name}
+                                          </button>
+                                        );
+                                      })}
+                                    </div>
                                   </div>
-                                  <div className="flex flex-wrap gap-2">
-                                    {group.items?.map((item: any) => {
-                                      const isSelected = form.kitIds?.includes(item.id) || form.kitList?.includes(item.name) || (customGroupItems[group.id] || []).includes(item.name);
-                                      return (
-                                        <button
-                                          key={item.id}
-                                          type="button"
-                                          disabled={isSelected}
-                                          onClick={() => {
-                                            setKitInputs({
-                                              ...kitInputs,
-                                              [group.id]: item.name,
-                                            });
-                                          }}
-                                          className={cn(
-                                            "h-[26.5px] px-3 text-[11px] font-medium rounded-[8px] border transition-all duration-150 shrink-0",
-                                            isSelected
-                                              ? "bg-[#FAFAFA] opacity-50 border-[#E4E4E7] text-[#9F9FA9] cursor-not-allowed"
-                                              : "bg-white border-[#E4E4E7] text-[#9F9FA9] hover:border-zinc-300"
-                                          )}
-                                        >
-                                          + {item.name}
-                                        </button>
-                                      );
-                                    })}
-                                  </div>
-                                </div>
+                                )}
                               </div>
                             );
                           })}

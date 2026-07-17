@@ -474,7 +474,11 @@ export const calculateCommercials = (
     // 3. Additional Cost (Add-ons)
     let additionalCost = 0;
     if (Array.isArray(addOnlineConform)) {
-      const movieRate = assetsDetails?.equipment_pricing?.find((p: any) => p.rate_type === "Movie Package" || p.rate_type?.code === "movie_pkg");
+      const movieRate = assetsDetails?.equipment_pricing?.find((p: any) => {
+        const name = typeof p.rate_type === "object" ? p.rate_type?.name : p.rate_type;
+        const code = typeof p.rate_type === "object" ? p.rate_type?.code : undefined;
+        return code === "movie_package" || code === "movie_pkg" || name === "Movie Package" || name === "Complete Movie Package";
+      });
       const movieDays = movieRate ? Number(movieRate.duration) : 30;
       const daysCount = billingMode === "movie_pkg" ? movieDays : quantity;
 
@@ -518,7 +522,7 @@ export const calculateCommercials = (
         const movieRate = assetsDetails?.equipment_pricing?.find((p: any) => {
           const name = typeof p.rate_type === "object" ? p.rate_type?.name : p.rate_type;
           const code = typeof p.rate_type === "object" ? p.rate_type?.code : undefined;
-          return code === "movie_package" || code === "movie_pkg" || name === "Movie Package";
+          return code === "movie_package" || code === "movie_pkg" || name === "Movie Package" || name === "Complete Movie Package";
         });
         const movieDays = movieRate ? Number(movieRate.duration) : 30;
         const callSheets = billingMode === "movie_pkg" ? movieDays : quantity;
@@ -725,7 +729,11 @@ export const calculateCommercials = (
   // Additional Services (e.g. Online Conform)
   let additionalCost = 0;
   if (Array.isArray(addOnlineConform)) {
-    const movieRate = assetsDetails?.equipment_pricing?.find((p: any) => p.rate_type === "Movie Package" || p.rate_type?.code === "movie_pkg");
+    const movieRate = assetsDetails?.equipment_pricing?.find((p: any) => {
+      const name = typeof p.rate_type === "object" ? p.rate_type?.name : p.rate_type;
+      const code = typeof p.rate_type === "object" ? p.rate_type?.code : undefined;
+      return code === "movie_package" || code === "movie_pkg" || name === "Movie Package" || name === "Complete Movie Package";
+    });
     const movieDays = movieRate ? Number(movieRate.duration) : 30;
     const daysCount = billingMode === "movie_pkg" ? movieDays : quantity;
 
