@@ -79,6 +79,7 @@ export interface RentalPricingParams {
   add_ons?: string[];
   equipment_pricing?: string;
   equipment_quantity?: number | string;
+  callsheet?: string[];
 }
 
 /**
@@ -113,6 +114,7 @@ export const getRentalPricing = async (
   if (params.equipment_quantity != null) {
     search.append("equipment_quantity", String(params.equipment_quantity));
   }
+  (params.callsheet ?? []).forEach((v) => v && search.append("callsheet", v));
 
   const res = await axios.get(
     `${process.env.NEXT_PUBLIC_DJANGO_BASE_URL}/api/rental/producer/rental/${id}/?${search.toString()}`,

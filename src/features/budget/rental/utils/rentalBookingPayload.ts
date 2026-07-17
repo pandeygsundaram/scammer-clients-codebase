@@ -36,6 +36,7 @@ export interface RentalSelectionState {
   bundleItems?: Record<string, boolean>;
   /** Selected mix format id for the Full Suite mixing component. */
   fullSuiteMixType?: string;
+  add_ons?: string[];
 }
 
 /**
@@ -57,6 +58,7 @@ export interface RentalItemPayload {
   /** StudioServiceVariant PK - the selected variant (Direct Variant + Full Suite mixing). */
   service_variant?: string;
   deliverable?: string[];
+  add_ons?: string[];
   from_date?: string;
   to_date?: string;
   start_time?: string;
@@ -105,12 +107,15 @@ export function buildRentalItemPayload(
     outputFormats,
     bundleItems,
     fullSuiteMixType,
+    add_ons,
   } = state;
 
   const payload: RentalItemPayload = {
     rental_item: resolveRentalItemId(productDetails),
     quantity: quantity > 0 ? quantity : 1,
   };
+
+  if (add_ons?.length) payload.add_ons = add_ons;
 
   const fromDate = toDateStr(dateRange?.from);
   const toDate = toDateStr(dateRange?.to ?? dateRange?.from);

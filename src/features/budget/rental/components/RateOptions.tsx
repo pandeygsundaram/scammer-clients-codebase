@@ -51,7 +51,15 @@ export function RateOption({
   const nextTier = [...activeTiers].reverse().find((t) => effectiveQuantity < t.value); // The closest tier not yet reached
 
   const isBulk = !!appliedTier;
-  const rawTotal = numericPrice * (effectiveQuantity || 0);
+  const isMoviePackage =
+    id === "movie_pkg" ||
+    id === "movie_package" ||
+    id === "complete_movie_package" ||
+    id === "movie_package_with_diesel" ||
+    id === "movie_package_without_diesel" ||
+    id === "full-schedule" ||
+    String(id || "").includes("movie");
+  const rawTotal = isMoviePackage ? numericPrice : numericPrice * (effectiveQuantity || 0);
   const discountPercent = appliedTier ? appliedTier.discount_percent : 0;
   const finalTotal = isBulk ? rawTotal * (1 - discountPercent / 100) : rawTotal;
 
@@ -69,6 +77,34 @@ export function RateOption({
   }
 
   const showDiscountBadge = activeTiers.length > 0 && badgeText;
+
+  const packageLabel = useMemo(() => {
+    const isMoviePackage =
+      id === "movie_pkg" ||
+      id === "movie_package" ||
+      id === "complete_movie_package" ||
+      id === "movie_package_with_diesel" ||
+      id === "movie_package_without_diesel" ||
+      id === "full-schedule";
+
+    const isEquipmentMoviePackage =
+      isMoviePackage &&
+      String(unit || "").includes("fixed") &&
+      String(unit || "").includes("days");
+
+    if (isMoviePackage && !isEquipmentMoviePackage) {
+      return `Upto ${maxDuration || ""} (Max)`;
+    }
+
+    if (isSelected && showInput && quantity) {
+      if (inputLabel === "Minutes" || inputLabel === "Mins") {
+        return `${quantity} Mins`;
+      }
+      return "Total Amt";
+    }
+
+    return unit;
+  }, [id, unit, maxDuration, isSelected, showInput, quantity, inputLabel]);
 
   return (
     <div
@@ -138,18 +174,7 @@ export function RateOption({
             )}
           </span>
           <span className="text-[12px] text-zinc-500 font-bold">
-            {id === "movie_pkg" ||
-            id === "movie_package" ||
-            id === "complete_movie_package" ||
-            id === "movie_package_with_diesel" ||
-            id === "movie_package_without_diesel" ||
-            id === "full-schedule"
-              ? `Upto ${maxDuration} (Max)`
-              : isSelected && showInput && quantity
-                ? inputLabel === "Minutes" || inputLabel === "Mins"
-                  ? `${quantity} Mins`
-                  : "Total Amt"
-                : unit}
+            {packageLabel}
           </span>
         </div>
         {isSelected && showInput && (
