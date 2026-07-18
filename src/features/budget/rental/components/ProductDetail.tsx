@@ -1343,10 +1343,10 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
                               key={item.id || `${label}-${iIdx}`}
                               className="flex justify-between items-center text-sm border-b border-zinc-100/50 pb-2 last:border-0 last:pb-0"
                             >
-                              <span className="text-zinc-500 font-medium font-[Inter] capitalize">
+                              <span className="text-zinc-500 font-medium font-sans capitalize">
                                 {label}
                               </span>
-                              <span className="font-semibold text-zinc-900 text-right font-[Inter]">
+                              <span className="font-semibold text-zinc-900 text-right font-sans">
                                 {value}
                               </span>
                             </div>
@@ -1404,10 +1404,10 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
                             key={idx}
                             className="flex justify-between items-center text-sm border-b border-zinc-50 pb-2 last:border-0 last:pb-0"
                           >
-                            <span className="text-zinc-500 font-[Inter]">
+                            <span className="text-zinc-500 font-sans">
                               {field.label}
                             </span>
-                            <span className="font-medium text-zinc-900 text-right font-[Inter]">
+                            <span className="font-medium text-zinc-900 text-right font-sans">
                               {field.value || "-"}
                             </span>
                           </div>
