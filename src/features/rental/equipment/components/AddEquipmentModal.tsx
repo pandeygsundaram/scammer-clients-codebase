@@ -195,6 +195,32 @@ function parseSubcategoryName(name: string): { title: string; badge?: string } {
   return { title: name };
 }
 
+function resolveCategoryHierarchy(categories: EquipmentCategory[], targetId: string) {
+  if (!targetId) return null;
+
+  for (const cat of categories) {
+    if (cat.id === targetId) {
+      return { categoryId: cat.id, subcategoryId: "", subSubcategoryId: "" };
+    }
+    if (cat.children) {
+      for (const subcat of cat.children) {
+        if (subcat.id === targetId) {
+          return { categoryId: cat.id, subcategoryId: subcat.id, subSubcategoryId: "" };
+        }
+        if (subcat.children) {
+          for (const subSubcat of subcat.children) {
+            if (subSubcat.id === targetId) {
+              return { categoryId: cat.id, subcategoryId: subcat.id, subSubcategoryId: subSubcat.id };
+            }
+          }
+        }
+      }
+    }
+  }
+
+  return null;
+}
+
 export const AddEquipmentModal = ({
   open,
   onClose,
@@ -234,11 +260,13 @@ export const AddEquipmentModal = ({
 
   const lastOpenedRef = useRef<{ open: boolean; id: string | null }>({ open: false, id: null });
   const detailsLoadedRef = useRef<string | null>(null);
+  const resolvedCategoryRef = useRef<string | null>(null);
 
   // Sync detailsLoadedRef on open changes
   useEffect(() => {
     if (!open) {
       detailsLoadedRef.current = null;
+      resolvedCategoryRef.current = null;
       backendKitItemIdsRef.current = {};
       backendKitGroupIdsRef.current = {};
       setDeletedPredefinedKitGroupIds([]);
@@ -271,14 +299,17 @@ export const AddEquipmentModal = ({
         setCustomGroupItems({});
       } else {
         // In "Edit" mode, pre-populate thinned data first
+        const savedCatId = editingEquipment.rental_item?.category?.id || "";
+        const resolved = categories.length ? resolveCategoryHierarchy(categories, savedCatId) : null;
+
         setForm({
           name: editingEquipment.name || "",
           brand: editingEquipment.brand || "",
           model: editingEquipment.model || "",
           serialNo: editingEquipment.serial_number || "",
-          categoryId: editingEquipment.rental_item?.main_category?.id || "",
-          subcategoryId: editingEquipment.rental_item?.category?.id || "",
-          subSubcategoryId: "",
+          categoryId: resolved ? resolved.categoryId : (editingEquipment.rental_item?.main_category?.id || ""),
+          subcategoryId: resolved ? resolved.subcategoryId : savedCatId,
+          subSubcategoryId: resolved ? resolved.subSubcategoryId : "",
           condition: "excellent",
           ratePerDay: "",
           weeklyRate: "",
@@ -329,6 +360,32 @@ export const AddEquipmentModal = ({
       }
     }
   }, [open, editingEquipment]);
+
+  // Resolve category hierarchy as soon as categories list is available
+  useEffect(() => {
+    if (!open || !categories.length) return;
+
+    // Choose the best source of category id: detailsData first, fallback to editingEquipment
+    const targetCatId = detailsData?.rental_item?.category?.id || editingEquipment?.rental_item?.category?.id;
+    if (!targetCatId) return;
+
+    const equipmentId = detailsData?.id || editingEquipment?.id;
+    if (!equipmentId) return;
+
+    const resolutionKey = `${equipmentId}-${targetCatId}`;
+    if (resolvedCategoryRef.current === resolutionKey) return;
+
+    const resolved = resolveCategoryHierarchy(categories, targetCatId);
+    if (resolved) {
+      setForm((prev) => ({
+        ...prev,
+        categoryId: resolved.categoryId,
+        subcategoryId: resolved.subcategoryId,
+        subSubcategoryId: resolved.subSubcategoryId,
+      }));
+      resolvedCategoryRef.current = resolutionKey;
+    }
+  }, [open, categories, detailsData, editingEquipment]);
 
   // Load detailed data from API when editing
   useEffect(() => {
@@ -497,14 +554,17 @@ export const AddEquipmentModal = ({
       );
     });
 
+    const savedCatId = detailsData.rental_item?.category?.id || "";
+    const resolved = categories.length ? resolveCategoryHierarchy(categories, savedCatId) : null;
+
     setForm({
       name: detailsData.rental_item?.name || "",
       brand: detailsData.brand?.name || detailsData.brand?.id || "",
       model: detailsData.model?.name || detailsData.model?.id || "",
       serialNo: detailsData.serial_number || "",
-      categoryId: detailsData.rental_item?.main_category?.id || "",
-      subcategoryId: detailsData.rental_item?.category?.id || "",
-      subSubcategoryId: "",
+      categoryId: resolved ? resolved.categoryId : (detailsData.rental_item?.main_category?.id || ""),
+      subcategoryId: resolved ? resolved.subcategoryId : savedCatId,
+      subSubcategoryId: resolved ? resolved.subSubcategoryId : "",
       condition: mapConditionValue(detailsData.condition),
       ratePerDay: dailyRate ? Math.round(parseFloat(dailyRate.price)).toString() : "",
       weeklyRate: dailyRate ? Math.round(parseFloat(dailyRate.price) * 3.5).toString() : "",

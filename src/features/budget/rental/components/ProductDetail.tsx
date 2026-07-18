@@ -557,7 +557,7 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
     };
 
     const isEquipment = !isAudio && !isPost && !isVFX;
-    const baseCost = isEquipment ? num(rentalPricing.base_cost) : num(rentalPricing.rate_type_price);
+    const baseCost = num(rentalPricing.base_cost);
     const platformFee = num(rentalPricing.platform_fee);
     const subTotal = num(rentalPricing.sub_total);
     const gst = num(rentalPricing.tax_amount);

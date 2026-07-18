@@ -128,9 +128,11 @@ export const StudiosView = ({
 
   const filteredStudios = allStudios.filter((s: any) => {
     const categoryName = s?.rental_item?.category?.name || "";
+    const categoryCode = s?.rental_item?.category?.code || "";
     const matchesTab =
       activeTab === "all" ||
-      categoryName.toLowerCase().includes(activeTab.toLowerCase());
+      categoryCode.toLowerCase() === activeTab.toLowerCase() ||
+      categoryName.toLowerCase().includes(activeTab.toLowerCase().replace(/_/g, " "));
 
     const name = s?.rental_item?.name || "";
     const cityName = s?.rental_item?.city?.name || "";
