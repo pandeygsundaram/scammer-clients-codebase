@@ -68,6 +68,9 @@ export function buildEquipmentFormData({
   const brands = (fieldsData?.brands as any[]) || [];
 
   appendIf(formData, "rental_item[category]", form.subSubcategoryId || form.subcategoryId || form.categoryId);
+  appendIf(formData, "rental_item[main_category]", form.categoryId);
+  appendIf(formData, "rental_item[name]", form.name);
+  appendIf(formData, "name", form.name);
 
   const isCustomBrand = !!customBrandMode;
   const isCustomModel = !!customModelMode || isCustomBrand;
