@@ -13,7 +13,7 @@ import {
   Users,
   X,
 } from "lucide-react";
-
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import type { NewsAgency, NewspaperDetails } from "@/types/newspaper";
@@ -34,6 +34,7 @@ export function DetailsDrawerHeader({
   onSave: () => void;
   mediaType: MediaType;
 }) {
+  const router = useRouter();
   const lang =
     newspaperDetails?.language || (newspaper as any).languages[0]?.name;
   const format = newspaperDetails?.format || (newspaper as any).schedule;
@@ -77,7 +78,13 @@ export function DetailsDrawerHeader({
 
             <button
               type="button"
-              className=" rounded-[4px] inline-flex items-center gap-1 border  border-[#4880FF] bg-white px-[6px] py-[4px] text-[12px] font-semibold text-[#2563EB] hover:bg-[#EFF6FF]"
+              onClick={() => {
+                if (!newspaper.agency_details) return;
+
+                router.push(`/portfolio/${newspaper.agency_details}`);
+              }}
+              disabled={!newspaper.agency_details}
+              className="inline-flex items-center gap-1 rounded-[4px] border border-[#4880FF] bg-white px-[6px] py-[4px] text-[12px] font-semibold text-[#2563EB] hover:bg-[#EFF6FF] disabled:cursor-not-allowed disabled:opacity-50"
             >
               <UserRound size={14} strokeWidth={2} />
               <span>View Profile</span>

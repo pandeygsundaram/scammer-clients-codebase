@@ -77,6 +77,7 @@ export interface NewsAgency {
   ad_formats?: Record<string, AdFormat[]> | string;
   ad_position?: AdPosition[] | string;
   ad_day_pricing?: AdDay[] | string;
+  agency_details?:string;
 }
 
 export interface NewspaperDetails {

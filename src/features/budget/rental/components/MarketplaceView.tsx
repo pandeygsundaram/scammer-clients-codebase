@@ -133,6 +133,7 @@ const transformData = (data: any[]): Item[] => {
 
     return {
       id: item.id,
+      agency_details_id: item.agency_details?.id || "",
 
       // Main classification
       type,
