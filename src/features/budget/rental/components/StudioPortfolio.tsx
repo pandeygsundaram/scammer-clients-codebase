@@ -26,6 +26,13 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { ImageWithFallback } from "./ImageWithFallback";
@@ -93,12 +100,9 @@ export function StudioPortfolio({
     }
   }, [productId, isPortfolioError]);
 
-  const coverImage = portfolioData?.image || FALLBACK_IMAGE;
+  const coverImage = portfolioData?.image || "";
 
-  const title =
-    portfolioData?.brand_name ||
-    portfolioData?.registered_name ||
-    "Not provided";
+  const title = portfolioData?.registered_name || "Not provided";
 
   const website = portfolioData?.website || "";
 
@@ -106,9 +110,9 @@ export function StudioPortfolio({
 
   const estYear = portfolioData?.established_year;
 
-  const gstNumber = "Not provided";
+  const gstNumber = portfolioData?.gstin || "Not provided";
 
-  const tanNumber = "Not provided";
+  const panNumber = portfolioData?.pan_number || "Not provided";
 
   const aboutText = portfolioData?.about_company;
 
@@ -128,7 +132,10 @@ export function StudioPortfolio({
       ? `${portfolioData.city}, ${portfolioData.state}`
       : portfolioData?.city || portfolioData?.state || "";
 
-  const address = portfolioData?.address || cityState || "Address not provided";
+  const address =
+    portfolioData?.address && cityState
+      ? `${portfolioData?.address}, ${portfolioData.cityState}`
+      : portfolioData?.address || cityState || "Address not provided";
 
   const locationLink =
     address !== "Address not provided"
@@ -158,48 +165,33 @@ export function StudioPortfolio({
 
     return fleet.filter(Boolean).map((item: any, index: number) => ({
       num: String(index + 1).padStart(2, "0"),
-      category: item.title || "Category",
-      value: item.description || "",
-      desc: "",
+      title: item.title || "Title not provided",
+      description: item.description || "",
+      subtitle: item.subtitle || "",
     }));
   }, [portfolioData?.profile_outline?.fleet_inventory]);
 
-  const workWithUs = Array.isArray(
-    portfolioData?.profile_outline?.work_with_us,
-  )
+  const workWithUs = Array.isArray(portfolioData?.profile_outline?.work_with_us)
     ? portfolioData.profile_outline.work_with_us
     : [];
 
-const apiFilmography = portfolioData?.filmography || [];
+  const apiFilmography = portfolioData?.filmography || [];
 
-const projects = useMemo(() => {
-  if (!Array.isArray(apiFilmography)) return [];
+  const projects = useMemo(() => {
+    if (!Array.isArray(apiFilmography)) return [];
 
-  return apiFilmography.map((project: any) => ({
-    title: project.project_title || "Untitled Project",
-    month: project.month || "Unknown",
-    year: project.year != null ? String(project.year) : "Unknown",
-    services: project.stats || "Services not provided",
-    client: project.production || "Production not provided",
-    status: project.status || "Status not provided",
-    image: project.image || FALLBACK_IMAGE,
-    watchUrl: project.project_link || "#",
-    award: project.awards || "",
-  }));
-}, [apiFilmography]);
-
-  const filteredProjects = useMemo(() => {
-    const query = projectSearchQuery.trim().toLowerCase();
-    if (!query) return projects;
-
-    return projects.filter((project: any) =>
-      [project.title, project.services, project.client].some((value) =>
-        String(value || "")
-          .toLowerCase()
-          .includes(query),
-      ),
-    );
-  }, [projectSearchQuery, projects]);
+    return apiFilmography.map((project: any) => ({
+      title: project.project_title || "Untitled Project",
+      month: project.month || "Unknown",
+      year: project.year != null ? String(project.year) : "Unknown",
+      services: project.stats || "Services not provided",
+      client: project.production || "Production not provided",
+      status: project.status || "Status not provided",
+      image: project.image || FALLBACK_IMAGE,
+      watchUrl: project.project_link || "#",
+      award: project.awards || "",
+    }));
+  }, [apiFilmography]);
 
   const apiTeam = portfolioData?.team_management || [];
 
@@ -228,6 +220,42 @@ const projects = useMemo(() => {
   const handleMessage = () => {
     toast.info(`Connecting you with ${title}...`);
   };
+
+  const [selectedProjectYear, setSelectedProjectYear] = useState("all");
+
+  const availableProjectYears = useMemo(() => {
+    if (!Array.isArray(projects)) return [];
+
+    return Array.from(
+      new Set(
+        projects
+          .map((project: any) => project.year)
+          .filter(
+            (year) => year && year !== "Unknown" && year !== "Date not added",
+          ),
+      ),
+    ).sort((a, b) => Number(b) - Number(a));
+  }, [projects]);
+
+  const filteredProjects = useMemo(() => {
+    const query = projectSearchQuery.trim().toLowerCase();
+
+    return projects.filter((project: any) => {
+      const matchesSearch =
+        !query ||
+        [project.title, project.services, project.client].some((value) =>
+          String(value || "")
+            .toLowerCase()
+            .includes(query),
+        );
+
+      const matchesYear =
+        selectedProjectYear === "all" ||
+        String(project.year) === selectedProjectYear;
+
+      return matchesSearch && matchesYear;
+    });
+  }, [projectSearchQuery, projects, selectedProjectYear]);
 
   if (isPortfolioLoading && productId) {
     return (
@@ -259,16 +287,14 @@ const projects = useMemo(() => {
   return (
     <div className="min-h-screen w-full bg-white font-sans text-zinc-950">
       <div className="border-b border-[#F4F4F5]">
-        <div className="mx-auto flex py-[14px] px-[10px] max-w-[1440px] items-center justify-between ">
+        <div className="mx-auto flex py-[14px] px-[36px] max-w-[1440px] items-center justify-between ">
           {showBackButton && onBack ? (
             <button
               type="button"
               onClick={onBack}
-              className="group flex items-center gap-2.5 text-[14px] leading-[20px] font-[500] text-[#52525C] transition-colors hover:text-zinc-950"
+              className="group flex items-center gap-2.5 h-9 text-[14px] leading-[20px] cursor-pointer font-[500] text-[#52525C] transition-colors hover:text-zinc-950 flex  px-[17px] p-2 items-center justify-center rounded-[10px] border border-[#E4E4E7] shadow-[0px_1px_2px_-1px_#0000001A,0px_1px_3px_0px_#0000001A] bg-white"
             >
-              <span className="flex h-[32px] w-[32px] px-[7px ] items-center justify-center rounded-full border border-[#E4E4E7] shadow-[0px_1px_2px_-1px_#0000001A,0px_1px_3px_0px_#0000001A] bg-white">
-                <ArrowLeft className="h-3.5 w-3.5 transition-transform group-hover:-translate-x-0.5" />
-              </span>
+              <ArrowLeft className="h-3.5 w-3.5 transition-transform group-hover:-translate-x-0.5" />
               {backLabel}
             </button>
           ) : (
@@ -281,14 +307,14 @@ const projects = useMemo(() => {
             onClick={handleShare}
             className="h-9 rounded-full border-[#E4E4E7] px-3.5 text-[14px] leading-[20px] text-[#52525C] font-medium shadow-none"
           >
-            <ExternalLink  className=" h-3.5 w-3.5" />
+            <ExternalLink className=" h-3.5 w-3.5" />
             Share
           </Button>
         </div>
       </div>
 
       <div className="mx-auto max-w-[1440px] px-4 pb-12 pt-7 md:px-8 lg:px-12">
-        <section className="grid gap-[32px] lg:grid-cols-[270px_minmax(0,1fr)] lg:gap-[32px]">
+        <section className="grid gap-[24px] lg:grid-cols-[270px_minmax(0,1fr)] lg:gap-[24px]">
           <div className="min-w-0">
             <div className="w-[258px] h-[193px] overflow-hidden rounded-[16px] border border-[#0000000D] bg-zinc-100">
               <ImageWithFallback
@@ -337,7 +363,9 @@ const projects = useMemo(() => {
                     className="flex items-center gap-1.5 text-zinc-700 font-[600] underline hover:underline"
                   >
                     <Globe className="h-3.5 w-3.5 text-zinc-400" />
-                    {website.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, "")}
+                    {website
+                      .replace(/^https?:\/\/(www\.)?/i, "")
+                      .replace(/\/$/, "")}
                   </a>
                 )}
               </div>
@@ -363,10 +391,10 @@ const projects = useMemo(() => {
 
                   <div className="pl-6">
                     <p className="text-[10px] font-bold uppercase leading-[15px] tracking-[1.12px] text-[#9F9FA9]">
-                      TAN Number
+                      PAN Number
                     </p>
                     <p className="mt-1.5 text-[14px] font-bold tracking-[0.7px] text-[#52525C]">
-                      {tanNumber}
+                      {panNumber}
                     </p>
                   </div>
                 </div>
@@ -451,10 +479,13 @@ const projects = useMemo(() => {
             </TabsList>
           </div>
 
-          <TabsContent value="about" className="mt-[10px] focus-visible:outline-none">
+          <TabsContent
+            value="about"
+            className="mt-[10px] focus-visible:outline-none"
+          >
             <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_290px]">
-              <div className="space-y-5">
-                <section className="rounded-[12px] border border-[#E4E4E7] bg-white p-[32px] shadow-sm">
+              <div className="space-y-[24px]">
+                <section className="rounded-[12px] border border-[#E4E4E7] bg-white p-[24px] shadow-sm">
                   <div className="flex items-center gap-2">
                     <span className="h-5 w-1 rounded-full bg-[#155DFC]" />
                     <h2 className="text-[20px] leading-[28px] tracking-[-0.45px]  font-bold text-zinc-950">
@@ -462,7 +493,7 @@ const projects = useMemo(() => {
                     </h2>
                   </div>
 
-                  <div className="mt-[32px] max-w-[90%] space-y-[32px] pl-3 text-[16px] leading-[26px] tracking-[-0.31px] text-[#52525C]">
+                  <div className="mt-[24px] max-w-[90%] space-y-[24px] pl-3 text-[16px] leading-[26px] tracking-[-0.31px] text-[#52525C]">
                     {aboutText ? (
                       <p className="whitespace-pre-line">{aboutText}</p>
                     ) : (
@@ -486,7 +517,7 @@ const projects = useMemo(() => {
                 </section>
 
                 {fleetItems.length > 0 && (
-                  <section className="rounded-[12px] border border-[#E4E4E7] bg-white p-[32px] shadow-sm">
+                  <section className="rounded-[16px] border border-[#E4E4E7] bg-white p-[24px] shadow-sm">
                     <div className="flex items-center gap-2">
                       <span className="h-5 w-1 rounded-full bg-[#155DFC]" />
                       <h2 className="text-[20px] leading-[28px] tracking-[-0.45px]  font-bold text-zinc-950">
@@ -497,26 +528,26 @@ const projects = useMemo(() => {
                       Comprehensive production support infrastructure.
                     </p>
 
-                    <div className="mt-[32px] grid gap-3 sm:grid-cols-2">
+                    <div className="mt-[24px] grid gap-3 sm:grid-cols-2">
                       {fleetItems.map((item: any, index: number) => (
                         <article
                           key={`${item.category}-${index}`}
-                          className="relative min-h-[98px] overflow-hidden rounded-[10px] bg-[#FAFAFA80] p-[24px] border border-[#F4F4F5] "
+                          className="relative min-h-[98px] overflow-hidden rounded-[16px] bg-[#FAFAFA80] p-[24px] border border-[#F4F4F5] "
                         >
                           <div className="absolute -right-1 -top-5 text-[100px] font-black leading-none tracking-[-0.08em] text-[#F4F4F5]">
                             {item.num}
                           </div>
                           <div className="relative z-10">
-                            <div className="mb-3 h-0.5 w-5 rounded-full bg-[#155DFC]" />
-                            <div className="text-[12px] font-bold uppercase leading-[16px] text-[#9F9FA9]">
-                              {item.category}
+                            <div className="mb-4 h-1 w-5 rounded-full bg-[#155DFC]" />
+                            <div className="text-[12px] font-bold uppercase leading-[16px] tracking-[1.2px] text-[#9F9FA9]">
+                              {item.title}
                             </div>
-                            <div className="mt-1 text-[20px] font-bold leading-[28px] text-[#18181B]">
-                              {item.value}
+                            <div className="mt-1 text-[20px] font-bold leading-[28px] tracking-[-0.95px] text-[#18181B]">
+                              {item.description}
                             </div>
-                            {item.desc && (
-                              <div className="mt-1 text-[14px] font-[500] leading-[22px] text-[#71717B]">
-                                {item.desc}
+                            {item.subtitle && (
+                              <div className="mt-1 text-[14px] font-[500] leading-[22px] tracking-[-0.15px] text-[#71717B]">
+                                {item.subtitle}
                               </div>
                             )}
                           </div>
@@ -529,7 +560,6 @@ const projects = useMemo(() => {
                 {workWithUs.length > 0 && (
                   <section className="pt-2">
                     <div>
-                      
                       <h2 className=" text-[20px] leading-[28px] font-bold text-[#0F172B]">
                         Why Partner With Us?
                       </h2>
@@ -540,10 +570,10 @@ const projects = useMemo(() => {
 
                     <div className="mt-5 grid gap-3 sm:grid-cols-2">
                       {workWithUs.map((item: any, index: number) => (
-                        <article
-                          key={`${item.title}-${index}`}
-                          className="relative min-h-[108px] overflow-hidden rounded-[16px] border border-[#F1F5F9] bg-white p-[32px] pl-5 shadow-sm"
-                        >
+<article
+  key={`${item.title}-${index}`}
+  className="group relative min-h-[108px] overflow-hidden rounded-[16px] border border-[#F1F5F9] bg-white p-[24px] pl-5 shadow-sm transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-[5px_7px_16px_rgba(15,23,42,0.10)]"
+>
                           <span
                             className={cn(
                               "absolute inset-y-0 left-0 w-1",
@@ -577,7 +607,9 @@ const projects = useMemo(() => {
               </div>
 
               <aside className="rounded-[16px] border border-[#E4E4E7] bg-white p-[25px] shadow-sm">
-                <h2 className="text-[18px]  font-bold text-[#18181B]">Rental Desk</h2>
+                <h2 className="text-[18px]  font-bold text-[#18181B]">
+                  Rental Desk
+                </h2>
 
                 <div className="mt-5 space-y-5">
                   <div className="flex items-start gap-3">
@@ -652,138 +684,283 @@ const projects = useMemo(() => {
             </div>
           </TabsContent>
 
-          <TabsContent value="projects" className="mt-[10px] focus-visible:outline-none">
-            <section className="overflow-hidden rounded-[14px] border border-zinc-200 bg-white shadow-sm">
-              <div className="flex flex-col gap-4 border-b border-zinc-200 p-[24px] md:flex-row md:items-center md:justify-between">
-                <div>
-                  <h2 className="text-[18px] font-semibold text-zinc-950">
-                    Active Productions
-                  </h2>
-                  <p className="mt text-[14px] leading-[20px] text-zinc-500">
-                    Manage and track the films currently serviced by the agency.
-                  </p>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <div className="relative">
-                    <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-400" />
-                    <input
-                      value={projectSearchQuery}
-                      onChange={(event) =>
-                        setProjectSearchQuery(event.target.value)
-                      }
-                      placeholder="Search projects..."
-                      className="h-9 w-[200px] rounded-[14px] border border-zinc-200 bg-white pl-9 pr-3 text-[14px] outline-none transition placeholder:text-[14px] focus:border-zinc-300"
-                    />
+          <TabsContent
+            value="projects"
+            className="mt-[10px] focus-visible:outline-none"
+          >
+            <section className="overflow-hidden rounded-[12px] border border-[#E4E4E7] bg-white shadow-[0_2px_8px_rgba(0,0,0,0.04),0_1px_2px_rgba(0,0,0,0.06)]">
+              {/* Header */}
+              <div className="border-b border-[#E4E4E7] p-5 md:p-6">
+                <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between md:gap-6">
+                  <div className="space-y-1">
+                    <h2 className="text-[18px] font-bold leading-[28px] text-[#18181B]">
+                      Active Productions
+                    </h2>
+                    <p className="text-[14px] leading-[20px] text-[#71717B]">
+                      Manage and track the films currently serviced by the
+                      agency.
+                    </p>
                   </div>
 
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="h-9 rounded-lg border-zinc-200 px-3 text-[12px] font-medium shadow-sm"
-                    onClick={() => toast.info("Filter clicked")}
-                  >
-                    <Filter className="mr-1.5 h-3.5 w-3.5" />
-                    Filter
-                  </Button>
+                  <div className="flex w-full flex-col gap-3 sm:flex-row md:w-auto md:shrink-0">
+                    <div className="relative w-full sm:flex-1 md:w-[230px]">
+                      <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A1A1AA]" />
+                      <input
+                        type="text"
+                        placeholder="Search projects..."
+                        value={projectSearchQuery}
+                        onChange={(event) =>
+                          setProjectSearchQuery(event.target.value)
+                        }
+                        className="h-10 w-full rounded-xl border border-[#E4E4E7] bg-[#F4F4F5]/80 pl-11 pr-4 text-[14px] text-[#18181B] shadow-sm outline-none transition placeholder:text-[#A1A1AA] focus:border-[#007FFF] focus:ring-1 focus:ring-[#007FFF]"
+                      />
+                    </div>
+
+                    <Select
+                      value={selectedProjectYear}
+                      onValueChange={setSelectedProjectYear}
+                    >
+                      <SelectTrigger className="h-10 w-full rounded-xl border border-[#E4E4E7] bg-white px-3 text-[13px] font-medium text-[#52525C] shadow-[0_2px_8px_rgba(0,0,0,0.06)] transition hover:bg-[#FAFAFA] focus:ring-1 focus:ring-[#007FFF] sm:w-[145px]">
+                        <div className="flex min-w-0 items-center gap-2">
+                          <Filter className="h-3.5 w-3.5 shrink-0 text-[#52525C]" />
+                          <SelectValue placeholder="All Years" />
+                        </div>
+                      </SelectTrigger>
+
+                      <SelectContent
+                        position="popper"
+                        sideOffset={8}
+                        className="min-w-[145px] overflow-hidden rounded-xl border border-[#E4E4E7] bg-white p-1.5 shadow-[0_12px_32px_rgba(0,0,0,0.14),0_3px_10px_rgba(0,0,0,0.08)]"
+                      >
+                        <SelectItem
+                          value="all"
+                          className="cursor-pointer rounded-lg px-3 py-2 text-[13px] font-medium text-[#52525C] focus:bg-[#F4F7FF] focus:text-[#155DFC]"
+                        >
+                          All Years
+                        </SelectItem>
+
+                        {availableProjectYears.map((year) => (
+                          <SelectItem
+                            key={year}
+                            value={String(year)}
+                            className="cursor-pointer rounded-lg px-3 py-2 text-[13px] font-medium text-[#52525C] focus:bg-[#F4F7FF] focus:text-[#155DFC]"
+                          >
+                            {year}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
                 </div>
               </div>
 
-              
-              
-                 <div className="space-y-4 p-[24px]">
-  {filteredProjects.length > 0 ? (
-    filteredProjects.map((project: any, index: number) => (
-      <article
-        key={`${project.title}-${index}`}
-        className="grid items-center gap-4 rounded-[16px] border border-[#E4E4E7] bg-white p-4 shadow-sm md:grid-cols-[72px_1px_minmax(0,1fr)_120px_98px]"
-      >
-        <div className="text-center ">
-          {project.month !== "Unknown" && (
-            <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#9F9FA9]">
-              {project.month}
-            </div>
-          )}
+              {/* Project list */}
+              <div className="space-y-4 p-4 md:p-6">
+                {filteredProjects.length > 0 ? (
+                  filteredProjects.map((project: any, index: number) => (
+                    <article
+                      key={`${project.title}-${index}`}
+                      className="group rounded-[12px] border border-[#E4E4E7] bg-white shadow-[0_2px_8px_rgba(0,0,0,0.04),0_1px_2px_rgba(0,0,0,0.06)] transition-shadow duration-200 hover:shadow-[0_8px_24px_rgba(0,0,0,0.12),0_2px_8px_rgba(0,0,0,0.08)]"
+                    >
+                      <div className="p-4 md:px-5 md:py-3.5">
+                        {/* Mobile layout */}
+                        <div className="space-y-4 md:hidden">
+                          <div className="flex items-start justify-between gap-4">
+                            {/* Date */}
+                            <div className="flex h-16 w-16 shrink-0 flex-col items-center justify-center">
+                              {project.month !== "Unknown" && (
+                                <span className="text-[10px] font-bold uppercase tracking-wider text-[#9F9FA9]">
+                                  {project.month}
+                                </span>
+                              )}
 
-          {project.year !== "Unknown" && (
-            <div className="mt-1 text-[24px] font-bold leading-none text-[#18181B]">
-              {project.year}
-            </div>
-          )}
+                              {project.year !== "Unknown" && (
+                                <span className="mt-1 text-xl font-bold leading-none text-[#18181B]">
+                                  {project.year}
+                                </span>
+                              )}
 
-          {project.month === "Unknown" &&
-            project.year === "Unknown" && (
-              <div className="text-[10px] text-[#9F9FA9]">
-                Date not added
-              </div>
-            )}
-        </div>
+                              {project.month === "Unknown" &&
+                                project.year === "Unknown" && (
+                                  <span className="text-center text-[10px] leading-4 text-[#9F9FA9]">
+                                    Date not added
+                                  </span>
+                                )}
+                            </div>
 
-        <div className="hidden h-10 bg-[#E4E4E7] md:block" />
+                            {/* Image */}
+                            <div className="h-16 w-16 shrink-0 overflow-hidden rounded-lg border border-[#E4E4E7] bg-[#F4F4F5]">
+                              <ImageWithFallback
+                                src={project.image}
+                                alt={project.title}
+                                className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
+                              />
+                            </div>
+                          </div>
 
-        <div className="min-w-0">
-          <h3 className="truncate text-[18px] leading-[28px] font-bold text-[#18181B]">
-            {project.title}
-          </h3>
+                          {/* Details */}
+                          <div className="space-y-2">
+                            <h3 className="text-[16px] font-bold text-[#18181B] transition-colors group-hover:text-[#007FFF]">
+                              {project.title}
+                            </h3>
 
-          <div className="mt-2 flex flex-wrap items-center gap-2">
-            {project.services !== "Services not provided" && (
-              <span className="text-[14px] font-[500] leading-[20px] text-[#71717B]">
-                {project.services}
-              </span>
-            )}
+                            {project.client !== "Production not provided" && (
+                              <p className="text-[14px] font-semibold text-[#3F3F46]">
+                                {project.client}
+                              </p>
+                            )}
 
-            {project.award && (
-              <span className="inline-flex items-center gap-1 rounded-full border border-[#E4E4E7] bg-[#F4F4F5] px-2 py-1 text-[12px] leading-[16px] tracking-[-0.3px] font-[400] text-[#18181B]">
-                <Award className="h-3 w-3" />
-                {project.award}
-              </span>
-            )}
-          </div>
-        </div>
+                            {project.status !== "Status not provided" && (
+                              <p className="text-[10px] font-medium uppercase tracking-wider text-[#71717B]">
+                                {String(project.status).replaceAll("_", " ")}
+                              </p>
+                            )}
 
-        <div className="text-left md:text-right">
-          <div className="text-[14px] font-bold leading-[17.5px] text-[#18181B]">
-            {project.client}
-          </div>
+                            <div className="flex flex-wrap items-center gap-2">
+                              {project.services !== "Services not provided" && (
+                                <span className="rounded border border-[#E4E4E7] bg-[#FAFAFA] px-2 py-1 text-[12px] text-[#52525C]">
+                                  {project.services}
+                                </span>
+                              )}
 
-          <div className=" text-[10px] uppercase leading-[15px] text-[#9F9FA9]">
-            {String(project.status).replaceAll("_", " ")}
-          </div>
+                              {project.award && (
+                                <span className="inline-flex items-center gap-1.5 rounded border border-[#E4E4E7] bg-[#F4F4F5] px-2 py-1 text-[12px] font-medium text-[#18181B]">
+                                  <Award className="h-3 w-3" />
+                                  {project.award}
+                                </span>
+                              )}
+                            </div>
+                          </div>
 
-          {project.watchUrl !== "#" && (
-            <a
-              href={project.watchUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className=" inline-flex items-center gap-1 text-[12px] font-[500] text-[#155DFC] leading-[16px] hover:underline"
-            >
-              Watch
-              <ExternalLink className="h-3 w-3" />
-            </a>
-          )}
-        </div>
+                          {project.watchUrl !== "#" && (
+                            <div className="border-t border-[#F4F4F5] pt-3">
+                              <a
+                                href={project.watchUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="flex h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-[#007FFF] text-[12px] font-medium text-[#007FFF] transition-colors hover:bg-[#007FFF] hover:text-white"
+                              >
+                                Watch
+                                <ExternalLink className="h-3 w-3" />
+                              </a>
+                            </div>
+                          )}
+                        </div>
 
-        <div className="h-[64px] w-[96px] overflow-hidden rounded-[10px] bg-[#F4F4F5]">
-          <ImageWithFallback
-            src={project.image}
-            alt={project.title}
-            className="h-full w-full object-cover"
-          />
-        </div>
-      </article>
-    ))
-  ) : (
-    <div className="py-12 text-center text-sm text-zinc-400">
-      No active productions match your search.
-    </div>
-  )}
+                        {/* Desktop layout */}
+                        <div className="hidden items-center gap-6 py-1 md:flex">
+                          {/* Date */}
+                          <div className="flex h-[72px] w-[72px] shrink-0 flex-col items-start justify-center">
+                            {project.month !== "Unknown" && (
+                              <span className="pl-0.5 text-[10px] font-bold uppercase tracking-wider text-[#9F9FA9]">
+                                {project.month}
+                              </span>
+                            )}
 
+                            {project.year !== "Unknown" && (
+                              <span className="text-2xl font-bold leading-none text-[#18181B]">
+                                {project.year}
+                              </span>
+                            )}
+
+                            {project.month === "Unknown" &&
+                              project.year === "Unknown" && (
+                                <span className="text-[10px] leading-4 text-[#9F9FA9]">
+                                  Date not added
+                                </span>
+                              )}
+                          </div>
+
+                          <div className="h-14 w-px shrink-0 bg-[#E4E4E7]" />
+
+                          {/* Project details */}
+                          <div className="min-w-0 flex-1 space-y-1">
+                            <h3 className="truncate text-[18px] font-bold text-[#18181B] transition-colors group-hover:text-[#007FFF]">
+                              {project.title}
+                            </h3>
+
+                            <div className="flex flex-wrap items-center gap-3">
+                              {project.services !== "Services not provided" && (
+                                <span className="text-[14px] font-medium text-[#52525C]">
+                                  {project.services}
+                                </span>
+                              )}
+
+                              {project.award && (
+                                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E4E4E7] bg-[#F4F4F5] px-2.5 py-0.5 text-[12px] font-normal text-[#18181B]">
+                                  <Award className="h-3 w-3" />
+                                  {project.award}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+
+                          {/* Production details */}
+                          <div className="flex shrink-0 items-center gap-4">
+                            <div className="space-y-1 text-right">
+                              {project.client !== "Production not provided" && (
+                                <p className="max-w-[180px] truncate text-[14px] font-bold text-[#18181B]">
+                                  {project.client}
+                                </p>
+                              )}
+
+                              {project.status !== "Status not provided" && (
+                                <p className="text-[10px] font-medium uppercase tracking-wider text-[#71717B]">
+                                  {String(project.status).replaceAll("_", " ")}
+                                </p>
+                              )}
+
+                              {project.watchUrl !== "#" && (
+                                <a
+                                  href={project.watchUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#007FFF] transition-colors hover:text-[#0066CC]"
+                                >
+                                  Watch
+                                  <ExternalLink className="h-3.5 w-3.5" />
+                                </a>
+                              )}
+                            </div>
+
+                            {/* Image */}
+                            <div className="h-[62px] w-[92px] shrink-0 overflow-hidden rounded-xl border border-[#E4E4E7] bg-[#F4F4F5] shadow-sm">
+                              <ImageWithFallback
+                                src={project.image}
+                                alt={project.title}
+                                className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
+                              />
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </article>
+                  ))
+                ) : (
+                  <div className="flex flex-col items-center gap-2 rounded-[12px] border border-[#E4E4E7] bg-white px-4 py-16 text-center shadow-sm">
+                    <Film className="h-8 w-8 text-[#D4D4D8]" />
+
+                    <p className="text-[14px] font-medium text-[#52525C]">
+                      {projectSearchQuery || selectedProjectYear !== "all"
+                        ? "No projects found matching your filters."
+                        : "No active productions available."}
+                    </p>
+
+                    {(projectSearchQuery || selectedProjectYear !== "all") && (
+                      <p className="text-[12px] text-[#A1A1AA]">
+                        Try adjusting the search text or selected year.
+                      </p>
+                    )}
+                  </div>
+                )}
               </div>
             </section>
           </TabsContent>
 
-          <TabsContent value="team" className="mt-[10px] focus-visible:outline-none">
+          <TabsContent
+            value="team"
+            className="mt-[10px] focus-visible:outline-none"
+          >
             <section>
               <div className="flex items-center gap-2">
                 <span className="h-5 w-1 rounded-full bg-blue-600" />
@@ -803,11 +980,11 @@ const projects = useMemo(() => {
                         key={`${member.name}-${index}`}
                         className="overflow-hidden rounded-[16px] border border-[#E4E4E7] bg-white shadow-sm"
                       >
-                        <div className="h-[256px] w-[256px] overflow-hidden bg-zinc-100">
+                        <div className="mx-auto h-[256px] w-[256px] overflow-hidden bg-zinc-100">
                           <ImageWithFallback
                             src={member.image}
                             alt={member.name}
-                            className="h-full w-full object-cover transition-transform duration-300 hover:scale-[1.02]"
+                            className="h-full w-full object-cover object-center transition-transform duration-300 hover:scale-[1.02]"
                           />
                         </div>
 

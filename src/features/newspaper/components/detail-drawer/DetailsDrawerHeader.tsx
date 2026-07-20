@@ -13,7 +13,6 @@ import {
   Users,
   X,
 } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import type { NewsAgency, NewspaperDetails } from "@/types/newspaper";
@@ -25,6 +24,7 @@ export function DetailsDrawerHeader({
   onClose,
   onCompare,
   onSave,
+  onViewProfile,
   mediaType,
 }: {
   newspaper: NewsAgency;
@@ -32,9 +32,9 @@ export function DetailsDrawerHeader({
   onClose: () => void;
   onCompare: () => void;
   onSave: () => void;
+  onViewProfile: () => void;
   mediaType: MediaType;
 }) {
-  const router = useRouter();
   const lang =
     newspaperDetails?.language || (newspaper as any).languages[0]?.name;
   const format = newspaperDetails?.format || (newspaper as any).schedule;
@@ -55,8 +55,8 @@ export function DetailsDrawerHeader({
   const label = "text-[12px] font-semibold text-[#314158]";
 
   return (
-    <div className="p-4  border-b border-border bg-white flex-shrink-0">
-      <SheetTitle className="sr-only ">
+    <div className="p-4 border-b border-border bg-white flex-shrink-0">
+      <SheetTitle className="sr-only">
         {newspaperDetails?.name || newspaper.name}
       </SheetTitle>
       <SheetDescription className="sr-only">
@@ -71,25 +71,21 @@ export function DetailsDrawerHeader({
               {newspaperDetails?.name || newspaper.name}
             </h2>
 
-            <span className=" border-l-[3px] border-l-[#FE9A00] bg-[#FEF3C6] px-[6px] py-[4px] text-[12px] font-semibold text-[#BB4D00]">
+            <span className="border-l-[3px] border-l-[#FE9A00] bg-[#FEF3C6] px-[6px] py-[4px] text-[12px] font-semibold text-[#BB4D00]">
               {mediaType === "magazine" ? "Magazine" : "Newspaper"}
             </span>
             <div className="h-5 w-px bg-[#62748E]" />
 
-            <button
-              type="button"
-              onClick={() => {
-                if (!newspaper.agency_details) return;
-
-                router.push(`/portfolio/${newspaper.agency_details}`);
-              }}
-              disabled={!newspaper.agency_details}
-              className="inline-flex items-center gap-1 rounded-[4px] border border-[#4880FF] bg-white px-[6px] py-[4px] text-[12px] font-semibold text-[#2563EB] hover:bg-[#EFF6FF] disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <UserRound size={14} strokeWidth={2} />
-              <span>View Profile</span>
-              <span className="text-[14px] leading-none">→</span>
-            </button>
+<button
+  type="button"
+  onClick={onViewProfile}
+  disabled={!newspaper.agency_details}
+  className="inline-flex items-center gap-1 rounded-[4px] border border-[#4880FF] bg-white px-[6px] py-[4px] text-[12px] font-semibold text-[#2563EB] hover:bg-[#EFF6FF] disabled:cursor-not-allowed disabled:opacity-50"
+>
+  <UserRound size={14} strokeWidth={2} />
+  <span>View Profile</span>
+  <span className="text-[14px] leading-none">→</span>
+</button>
           </div>
 
           {(newspaperDetails?.description ||
@@ -155,7 +151,7 @@ export function DetailsDrawerHeader({
                 <div className={icon}>
                   <Calendar className={iconClass} />
                 </div>
-                <span className={label}> Est.{establishedYear}</span>
+                <span className={label}>Est. {establishedYear}</span>
               </div>
             )}
           </div>
