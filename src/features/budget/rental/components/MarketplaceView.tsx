@@ -1340,7 +1340,13 @@ export function MarketplaceView({ onProductSelect }: MarketplaceViewProps) {
                               onClick={() => {
                                 const tabId = GROUP_TO_CATEGORY_TAB[groupName];
                                 if (tabId) {
-                                  handleCategoryChange(tabId);
+                                  const matchedCat = displayCategories.find(
+                                    (cat) =>
+                                      cat.id.toLowerCase() === tabId.toLowerCase() ||
+                                      cat.label.toLowerCase() === tabId.toLowerCase() ||
+                                      (tabId === "Production Vehicle" && cat.id.toLowerCase() === "vehicle")
+                                  );
+                                  handleCategoryChange(matchedCat ? matchedCat.id : tabId);
                                 }
                               }}
                             >

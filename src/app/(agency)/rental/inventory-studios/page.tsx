@@ -2,11 +2,11 @@
 
 import { FilterAndViewToggle } from "@/features/rental/studio/components/FilterAndViewToggle";
 import { InventoryHeaderCard } from "@/features/rental/studio/components/InventoryHeaderCard";
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { StudiosView } from "@/features/rental/studio/components/StudiosView";
-import { filterTabsStudio } from "@/features/rental/studio/config/rental";
 import { Button } from "@/components/ui/button";
-import { Plus, TrendingUp } from "lucide-react";
+import { Plus, TrendingUp, Mic2, Video } from "lucide-react";
+import { useRentalCategories } from "@/features/rental/studio/api/queries";
 import { useStudiosListAgency } from "@/features/rental/studio/api/queries";
 import { parseStudiosListPage } from "@/features/rental/studio/api";
 
@@ -27,17 +27,33 @@ export default function RentalPage() {
   });
   const [panelOpen, setPanelOpen] = useState(false);
 
-  const counts = {
-    all: totalCount ?? firstPageResults.length,
-    Audio:
-      firstPageResults.filter((studio: any) =>
-        studio.rental_item.category.name.includes("Audio"),
-      ).length ?? 0,
-    Video:
-      firstPageResults.filter((studio: any) =>
-        studio.rental_item.category.name.includes("Video"),
-      ).length ?? 0,
-  };
+  const { data: categoriesData, isLoading: isCategoriesLoading } = useRentalCategories("studio");
+  const categories = categoriesData?.data?.results || [];
+
+  const filterTabs = useMemo(() => {
+    return categories.map((cat: any) => ({
+      value: cat.code,
+      label: cat.name,
+      icon: cat.code.toLowerCase().includes("audio") ? Mic2 : Video,
+    }));
+  }, [categories]);
+
+  const counts = useMemo(() => {
+    const map: Record<string, number> = {
+      all: totalCount ?? firstPageResults.length,
+    };
+    categories.forEach((cat: any) => {
+      map[cat.code] = firstPageResults.filter((studio: any) => {
+        const catCode = studio?.rental_item?.category?.code || "";
+        const catName = studio?.rental_item?.category?.name || "";
+        return (
+          catCode.toLowerCase() === cat.code.toLowerCase() ||
+          catName.toLowerCase().includes(cat.name.toLowerCase())
+        );
+      }).length ?? 0;
+    });
+    return map;
+  }, [categories, totalCount, firstPageResults]);
 
   return (
     <main className="flex-1 overflow-y-auto bg-gray-50 dark:bg-gray-950">
@@ -75,7 +91,8 @@ export default function RentalPage() {
             setSearchQuery={setSearchQuery}
             viewMode={viewMode}
             setViewMode={setViewMode}
-            filterTabs={filterTabsStudio}
+            filterTabs={filterTabs}
+            isLoading={isCategoriesLoading}
           />
           <StudiosView
             panelOpen={panelOpen}

@@ -15,6 +15,12 @@ import {
   Camera,
   Check,
   ArrowUpDown,
+  Aperture,
+  Sun,
+  Plane,
+  Zap,
+  Mic2,
+  Move,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -24,6 +30,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { useEquipmentList, useDeleteEquipment } from "../api/queries";
+import { useRentalCategories } from "@/features/rental/studio/api/queries";
 import { toast } from "react-hot-toast";
 import type { EquipmentDetail } from "../types";
 import { EquipmentGridCard } from "./EquipmentGridCard";
@@ -34,6 +41,7 @@ import {
   categoryCodeToTab,
   type EquipmentSortKey,
 } from "../config";
+import { resolveMainCategoryDynamic } from "../utils/resolveCategory";
 
 interface EquipmentListingSectionProps {
   onEdit?: (equipment: EquipmentDetail) => void;
@@ -47,9 +55,11 @@ export const EquipmentListingSection = ({ onEdit }: EquipmentListingSectionProps
 
   const { data: allData } = useEquipmentList();
   const { data: filteredData, isLoading } = useEquipmentList(activeTab === "all" ? undefined : activeTab);
+  const { data: categoriesData, isLoading: isCategoriesLoading } = useRentalCategories("equipment");
+  const categories = categoriesData?.data?.results || [];
   
   const deleteMutation = useDeleteEquipment();
- 
+  
   const handleDelete = async (id: string) => {
     try {
       await deleteMutation.mutateAsync(id);
@@ -75,14 +85,25 @@ export const EquipmentListingSection = ({ onEdit }: EquipmentListingSectionProps
   const counts = useMemo(() => {
     const map: Record<string, number> = { all: allEquipment.length };
     for (const item of allEquipment) {
-      const code = item.rental_item?.main_category?.code?.toLowerCase() ?? "";
-      const tab = categoryCodeToTab[code] ?? code;
-      if (tab) {
-        map[tab] = (map[tab] ?? 0) + 1;
+      const rawMainCategoryCode = item.rental_item?.main_category?.code;
+      const leafCategoryId = item.rental_item?.category?.id;
+
+      // Prioritize resolving root main category from the loaded categories tree
+      const resolvedTree = leafCategoryId && categories.length
+        ? resolveMainCategoryDynamic(categories, leafCategoryId)
+        : null;
+
+      const resolvedMain = resolvedTree || (rawMainCategoryCode
+        ? { code: rawMainCategoryCode.toLowerCase() }
+        : null);
+
+      const code = resolvedMain?.code ?? "";
+      if (code) {
+        map[code] = (map[code] ?? 0) + 1;
       }
     }
     return map;
-  }, [allEquipment]);
+  }, [allEquipment, categories]);
  
   // Filter by tab + search
   const filteredEquipment = useMemo(() => {
@@ -157,32 +178,50 @@ export const EquipmentListingSection = ({ onEdit }: EquipmentListingSectionProps
                     {counts.all ?? 0}
                   </Badge>
                 </TabsTrigger>
-                {equipmentFilterTabs.map((tab) => {
-                  const Icon = tab.icon;
-                  return (
-                    <TabsTrigger
-                      value={tab.value}
-                      key={tab.value}
-                      className={cn(
-                        "text-[12px] px-3 rounded-md transition-all duration-200 shrink-0",
-                        "data-[state=active]:bg-[#007FFF] data-[state=active]:text-white data-[state=active]:shadow-sm",
-                      )}
-                    >
-                      <Icon className="h-3 w-3 mr-1" /> {tab.label}
-                      <Badge
-                        variant="secondary"
+                {isCategoriesLoading ? (
+                  <>
+                    <div className="h-8 w-20 bg-zinc-200/80 rounded-md animate-pulse shrink-0 ml-1" />
+                    <div className="h-8 w-24 bg-zinc-200/80 rounded-md animate-pulse shrink-0 ml-1" />
+                    <div className="h-8 w-16 bg-zinc-200/80 rounded-md animate-pulse shrink-0 ml-1" />
+                  </>
+                ) : (
+                  categories.map((cat: any) => {
+                    const getCategoryIcon = (code: string) => {
+                      const key = code.toLowerCase();
+                      if (key.includes("camera")) return Camera;
+                      if (key.includes("lens")) return Aperture;
+                      if (key.includes("light")) return Sun;
+                      if (key.includes("drone")) return Plane;
+                      if (key.includes("generator")) return Zap;
+                      if (key.includes("audio")) return Mic2;
+                      return Move;
+                    };
+                    const Icon = getCategoryIcon(cat.code);
+                    return (
+                      <TabsTrigger
+                        value={cat.code}
+                        key={cat.code}
                         className={cn(
-                          "ml-1.5 text-[10px] px-1.5 py-0 h-4 rounded-full transition-colors",
-                          activeTab === tab.value
-                            ? "bg-white/20 text-white border border-transparent"
-                            : "bg-zinc-200/60 text-zinc-500",
+                          "text-[12px] px-3 rounded-md transition-all duration-200 shrink-0",
+                          "data-[state=active]:bg-[#007FFF] data-[state=active]:text-white data-[state=active]:shadow-sm",
                         )}
                       >
-                        {counts[tab.value] ?? 0}
-                      </Badge>
-                    </TabsTrigger>
-                  );
-                })}
+                        <Icon className="h-3 w-3 mr-1" /> {cat.name}
+                        <Badge
+                          variant="secondary"
+                          className={cn(
+                            "ml-1.5 text-[10px] px-1.5 py-0 h-4 rounded-full transition-colors",
+                            activeTab === cat.code
+                              ? "bg-white/20 text-white border border-transparent"
+                              : "bg-zinc-200/60 text-zinc-500",
+                          )}
+                        >
+                          {counts[cat.code] ?? 0}
+                        </Badge>
+                      </TabsTrigger>
+                    );
+                  })
+                )}
               </TabsList>
             </Tabs>
 

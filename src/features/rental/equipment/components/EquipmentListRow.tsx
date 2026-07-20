@@ -35,6 +35,8 @@ import {
   conditionColors,
   equipmentStatusConfig,
 } from "../config";
+import { useRentalCategories } from "@/features/rental/studio/api/queries";
+import { resolveMainCategoryDynamic } from "../utils/resolveCategory";
 
 interface EquipmentListRowProps {
   equipment: EquipmentDetail;
@@ -46,9 +48,25 @@ interface EquipmentListRowProps {
 export function EquipmentListRow({ equipment, index = 0, onDelete, onEdit }: EquipmentListRowProps) {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
 
-  const mainCategoryCode = equipment.rental_item?.main_category?.code?.toLowerCase() ?? "";
+  const { data: categoriesData } = useRentalCategories("equipment");
+  const categories = categoriesData?.data?.results || [];
+
+  const rawMainCategoryCode = equipment.rental_item?.main_category?.code;
+  const rawMainCategoryName = equipment.rental_item?.main_category?.name;
+  const leafCategoryId = equipment.rental_item?.category?.id;
+
+  // Prioritize resolving root main category from the loaded categories tree
+  const resolvedTree = leafCategoryId && categories.length
+    ? resolveMainCategoryDynamic(categories, leafCategoryId)
+    : null;
+
+  const resolvedMain = resolvedTree || (rawMainCategoryCode
+    ? { code: rawMainCategoryCode.toLowerCase(), name: rawMainCategoryName }
+    : null);
+
+  const mainCategoryCode = resolvedMain?.code ?? "";
+  const mainCategoryName = resolvedMain?.name ?? "";
   const subCategoryName = equipment.rental_item?.category?.name ?? "";
-  const mainCategoryName = equipment.rental_item?.main_category?.name ?? "";
   const categoryConf = categoryBadgeConfig[categoryCodeToTab[mainCategoryCode] ?? mainCategoryCode];
 
   const images = equipment.images?.length
