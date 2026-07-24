@@ -22,7 +22,7 @@ export function CrewEducationTrainingSection({
   formData,
   onFormDataChange,
 }: CrewEducationTrainingSectionProps) {
-  const [isOpen, setIsOpen] = useState(true);
+  const [isOpen, setIsOpen] = useState(false);
 
   const filmInstitution = ((formData as any).film_institution ?? "") as string;
   const degree = ((formData as any).degree ?? "") as string;

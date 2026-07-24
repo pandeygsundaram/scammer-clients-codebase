@@ -49,7 +49,7 @@ export function CrewLocationAvailabilitySection({
   formData,
   onFormDataChange,
 }: CrewLocationAvailabilitySectionProps) {
-  const [isOpen, setIsOpen] = useState(true);
+  const [isOpen, setIsOpen] = useState(false);
   const [cityOptions, setCityOptions] = useState<
     { id: string; name: string }[]
   >([]);

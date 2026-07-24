@@ -33,7 +33,7 @@ export function getHomeRoute(
         const serviceRoute = getAgencyServiceRoute(firstServiceName);
         if (serviceRoute) return serviceRoute;
       }
-      return "/marketing/dashboard";
+      return "/marketing/overview";
 
     case "cast-crew":
       return "/cast-crew/settings";
@@ -51,7 +51,7 @@ export function getHomeRoute(
       return "/";
 
     case "rentals":
-      return "/";
+      return "/rental/overview";
 
     default:
       return "/";
@@ -129,6 +129,10 @@ function isValidSavedRoute(route: string, accountTypeKey: string): boolean {
 
   // Cast & Crew routes must start with /cast-crew
   if (accountTypeKey === "cast-crew" && !route.startsWith("/cast-crew"))
+    return false;
+
+  // Rental vendors must stay inside /rental
+  if (accountTypeKey === "rentals" && !route.startsWith("/rental"))
     return false;
 
   return true;

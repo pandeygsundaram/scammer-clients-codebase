@@ -530,15 +530,17 @@ export default function TalentProfile({
                     </div>
                   )}
 
-                  {/* View All */}
-                  <button
-                    onClick={() => setIsLightboxOpen(true)}
-                    className="text-sm text-[#5B8DEF] hover:underline text-left font-medium"
-                  >
-                    View All Photos
-                  </button>
                 </div>
               </div>
+
+              {/* View All — sits below the whole photo row so it doesn't
+                  float beside the featured photo when the gallery is empty. */}
+              <button
+                onClick={() => setIsLightboxOpen(true)}
+                className="mt-3 text-sm text-[#5B8DEF] hover:underline text-left font-medium"
+              >
+                View All Photos
+              </button>
             </div>
 
             {/* Header Section */}

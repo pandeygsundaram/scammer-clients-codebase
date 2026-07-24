@@ -230,7 +230,7 @@ export default function SpecialSkills({
     updates: Partial<CastProfileFormData> | Partial<CrewProfileFormData>,
   ) => void;
 }) {
-  const [isOpen, setIsOpen] = useState(true);
+  const [isOpen, setIsOpen] = useState(false);
   const specialSkills = formData.other_skills.special_skills || {};
   const dances = specialSkills["Dance Style"] || [];
   const instruments = specialSkills["Musical Instrument"] || [];

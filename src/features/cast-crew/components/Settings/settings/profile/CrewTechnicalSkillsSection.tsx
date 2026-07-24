@@ -43,7 +43,7 @@ export function CrewTechnicalSkillsSection({
   formData,
   onFormDataChange,
 }: CrewTechnicalSkillsSectionProps) {
-  const [isOpen, setIsOpen] = useState(true);
+  const [isOpen, setIsOpen] = useState(false);
   const [categories, setCategories] = useState<SoftwareCategory[]>(
     softwareCache ?? [],
   );

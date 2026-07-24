@@ -1,6 +1,8 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
+import { useAuditionStore } from "@/store/useAuditionStore";
+import { isProjectSetupComplete } from "@/hooks/useProjectSetupComplete";
 
 type AuditionTopbarTab =
   | "dashboard"
@@ -33,6 +35,13 @@ export function ScriptTopbarTabs({
 }: ScriptTopbarTabsProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { selectedMovie } = useAuditionStore();
+
+  // The audition tab strip stays hidden until project setup is complete; the
+  // user is funnelled through the welcome screen -> Project Setup first.
+  // Derived from the actual setup fields - the API's `is_completed` is
+  // hardcoded to true server-side and can't be used to gate this.
+  const setupComplete = isProjectSetupComplete(selectedMovie);
 
   const urlAuditionTab = searchParams.get("tab") as
     | "all"
@@ -48,7 +57,7 @@ export function ScriptTopbarTabs({
       ? "dashboard"
       : urlAuditionTab
         ? urlAuditionTab
-        : "dashboard";
+        : "all";
 
   const isActive = (label?: string) => !!pageName && pageName === label;
 
@@ -91,7 +100,7 @@ export function ScriptTopbarTabs({
           </>
         )}
 
-        {mode === "audition" && (
+        {mode === "audition" && setupComplete && (
           <>
             <Tab
               label="Create Aud."

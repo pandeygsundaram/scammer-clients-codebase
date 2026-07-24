@@ -284,6 +284,7 @@ export function normalizeAuditionResponse(apiData: any): RoleData {
     positionName: apiData.subdepartment?.name ?? (typeof apiData.subdepartment === "string" ? apiData.subdepartment : apiData.position ?? ""),
     other_department: apiData.other_department ?? "",
     other_subdepartment: apiData.other_subdepartment ?? "",
+    other_role_category: apiData.other_role_category ?? "",
     subdepartment: apiData.subdepartment?.id ?? apiData.subdepartment ?? null,
     internship_category: apiData.payment?.internship_category ?? "",
 
@@ -300,8 +301,20 @@ export function normalizeAuditionResponse(apiData: any): RoleData {
     })(),
     softwareGearRequirements: apiData.software_gear_requirements ?? "",
 
+    // `equipment_gear` comes back GROUPED BY CATEGORY - each entry is
+    // { id: <category id>, name, code, equipments: [{ id: <equipment id> }] }.
+    // Mapping the group's `id` grabbed the CATEGORY id, which then got PATCHed
+    // back as equipment_gear and the API rejected it with
+    // 'Invalid pk "..." - object does not exist'. Flatten to the nested
+    // equipment ids, still tolerating a flat list / bare id array.
     equipmentTools: Array.isArray(apiData.equipment_gear)
-      ? apiData.equipment_gear.map((e: any) => e.id ?? e)
+      ? apiData.equipment_gear
+          .flatMap((e: any) =>
+            Array.isArray(e?.equipments)
+              ? e.equipments.map((eq: any) => eq?.id ?? eq)
+              : [e?.id ?? e],
+          )
+          .filter(Boolean)
       : [],
     otherEquipments: (() => {
       const raw = apiData.other_equipments;
@@ -549,5 +562,12 @@ export function normalizeAuditionResponse(apiData: any): RoleData {
       backgroundType: apiData.background_type ?? "",
       uploadPlatform: apiData.upload_platform ?? "",
     },
+    // `work_sample_types` comes back as a comma-separated code list.
+    workSampleTypes: String(apiData.work_sample_types ?? "")
+      .split(",")
+      .map((code: string) => code.trim())
+      .filter(Boolean),
+    showreelInstructions: apiData.showreel_instructions ?? "",
+    submissionNotes: apiData.submission_notes ?? "",
   } as RoleData;
 }

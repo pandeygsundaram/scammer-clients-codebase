@@ -26,7 +26,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_RE = /^\+?\d{10,13}$/;
 
 export function ManagerDetailsSection({ formData, onFormDataChange }: Props) {
-  const [isOpen, setIsOpen] = useState(true);
+  const [isOpen, setIsOpen] = useState(false);
   const [states, setStates] = useState<RawState[]>([]);
 
   const update = (key: keyof BaseProfileFormData, value: string) =>
@@ -105,22 +105,25 @@ export function ManagerDetailsSection({ formData, onFormDataChange }: Props) {
       ? "Enter a valid email address"
       : undefined;
 
+  // Stored without the dial code - the field renders a static "+91" prefix and
+  // accepts exactly 10 digits.
   const phoneVal: string = formData?.contact_person_phone ?? "";
   const phoneError =
-    phoneVal && !PHONE_RE.test(phoneVal.replace(/[\s\-()]/g, ""))
-      ? "Enter a valid phone number"
+    phoneVal && phoneVal.replace(/\D/g, "").length !== 10
+      ? "Enter a valid 10-digit phone number"
       : undefined;
 
-  // Section is "Completed" once the user fills any contact field.
+  // Section is "Completed" once the user fills an actual manager/agent detail.
+  // State + city are deliberately EXCLUDED: they're auto-prefilled from the
+  // user's own profile location above, so counting them would mark the section
+  // complete before anything was entered.
   const isCompleted = useMemo(() => {
     return (
       !!formData?.contact_person?.trim() ||
       !!formData?.contact_person_designation?.trim() ||
       !!formData?.contact_person_email?.trim() ||
       !!formData?.contact_person_phone?.trim() ||
-      !!formData?.contact_person_agency?.trim() ||
-      !!formData?.contact_person_state ||
-      !!formData?.contact_person_city?.trim()
+      !!formData?.contact_person_agency?.trim()
     );
   }, [
     formData?.contact_person,
@@ -128,8 +131,6 @@ export function ManagerDetailsSection({ formData, onFormDataChange }: Props) {
     formData?.contact_person_email,
     formData?.contact_person_phone,
     formData?.contact_person_agency,
-    formData?.contact_person_state,
-    formData?.contact_person_city,
   ]);
 
   return (
@@ -190,9 +191,18 @@ export function ManagerDetailsSection({ formData, onFormDataChange }: Props) {
               <TextField
                 label="Phone Number"
                 type="tel"
-                placeholder="+91 XXXXX XXXXX"
+                inputMode="numeric"
+                prefix="+91"
+                maxLength={10}
+                placeholder="XXXXX XXXXX"
                 value={formData?.contact_person_phone ?? ""}
-                onChange={(e) => update("contact_person_phone", e.target.value)}
+                // Digits only, hard-capped at 10 (Indian mobile number).
+                onChange={(e) =>
+                  update(
+                    "contact_person_phone",
+                    e.target.value.replace(/\D/g, "").slice(0, 10),
+                  )
+                }
                 error={phoneError}
               />
 

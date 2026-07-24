@@ -15,6 +15,7 @@ import { Separator } from "@/components/ui/separator";
 import { FileText, Info } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import apiClient from "@/lib/api-client";
+import { isOtherOption } from "./isOtherOption";
 import {
   Accordion,
   AccordionContent,
@@ -157,6 +158,25 @@ export default function CastBasicInfo({
           </Select>
         </div>
 
+        {/* Other Role Category free-text - shown when the "Others" category is
+            picked (detected by name, same as crew's Other Department). */}
+        {isOtherOption(selectedParentRole?.name) && (
+          <div>
+            <Label htmlFor="otherRoleCategory" className="font-semibold">
+              Specify Role Category <span className="text-red-500">*</span>
+            </Label>
+            <Input
+              id="otherRoleCategory"
+              className="mt-2"
+              placeholder="Enter role category"
+              value={formData.other_role_category || ""}
+              onChange={(e) =>
+                updateField("other_role_category", e.target.value)
+              }
+            />
+          </div>
+        )}
+
         {/* Character Name */}
         <div>
           <Label htmlFor="characterName" className="font-semibold">
@@ -282,20 +302,15 @@ export default function CastBasicInfo({
       <Accordion type="single" collapsible className="w-full mt-6 mb-1">
         <AccordionItem
           value="indepth"
-          className="border border-zinc-300 rounded-xl shadow-sm overflow-hidden bg-white transition-all"
+          className="border rounded-lg px-0 shadow-sm border-b-4 last:border-b-4 border-b-teal-500 overflow-hidden bg-white"
         >
-          <AccordionTrigger className="hover:no-underline px-5 py-4 bg-zinc-50/50 border-b border-zinc-200">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-full bg-teal-50 flex items-center justify-center">
+          <AccordionTrigger className="hover:no-underline px-4 py-3 bg-slate-50/50 border-b border-slate-200 shadow-sm">
+            <div className="flex flex-1 items-center justify-between mr-4">
+              <div className="flex items-center gap-2">
                 <FileText className="w-5 h-5 text-teal-600" />
-              </div>
-              <div className="text-left">
-                <span className="text-base font-bold text-slate-900 block">
+                <span className="text-base font-semibold text-slate-800 text-[20px]">
                   In-depth Role (Character) Info
                 </span>
-                <p className="text-[11px] text-zinc-500 font-normal">
-                  Optional details about character arc, relationships, and type
-                </p>
               </div>
             </div>
           </AccordionTrigger>

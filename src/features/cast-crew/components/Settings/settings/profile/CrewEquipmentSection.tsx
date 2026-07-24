@@ -41,7 +41,7 @@ export function CrewEquipmentSection({
   formData,
   onFormDataChange,
 }: CrewEquipmentSectionProps) {
-  const [isOpen, setIsOpen] = useState(true);
+  const [isOpen, setIsOpen] = useState(false);
   const [categories, setCategories] = useState<EquipmentCategory[]>(
     equipmentCache ?? [],
   );

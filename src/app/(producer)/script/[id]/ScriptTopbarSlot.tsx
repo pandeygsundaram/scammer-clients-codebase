@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { useTopbarSlot } from "@/hooks/useTopbarSlot";
 import { ScriptTopbarTabs } from "@/components/home/ScriptTopbarTabs";
+import { useSyncSelectedProject } from "@/hooks/useSyncSelectedProject";
 
 interface Props {
   projectName?: string;
@@ -22,6 +23,11 @@ export function ScriptTopbarSlot({
   scriptId,
   pageName,
 }: Props) {
+  // Keep the globally-selected project in sync with the project whose script
+  // route we're on, so the audition surface (which has no project id in its
+  // own URL) scopes to the right movie instead of a stale persisted one.
+  useSyncSelectedProject(movieId);
+
   const left = useMemo(
     () => (
       <ScriptTopbarTabs

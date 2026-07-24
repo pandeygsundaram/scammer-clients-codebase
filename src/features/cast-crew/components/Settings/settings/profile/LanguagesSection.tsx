@@ -38,7 +38,7 @@ export function LanguagesSection({
   formData,
   onFormDataChange,
 }: LanguagesSectionProps) {
-  const [isOpen, setIsOpen] = useState(true);
+  const [isOpen, setIsOpen] = useState(false);
 
   const languages = formData.other_skills.language_skill ?? [];
 

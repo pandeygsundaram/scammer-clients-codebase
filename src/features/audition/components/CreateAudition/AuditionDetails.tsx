@@ -1,7 +1,7 @@
 "use client";
 
 import toast from "react-hot-toast";
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { format } from "date-fns";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -14,10 +14,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
-import { FileText, Video } from "lucide-react";
+import { FileText, Info, Video, Upload, X } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import apiClient from "@/lib/api-client";
-import { AUDITION_FORMAT_CHOICES } from "./CreateAudition";
+import { AUDITION_FORMAT_CHOICES, WORK_SAMPLE_TYPES } from "./CreateAudition";
 import {
   AccordionContent,
   AccordionItem,
@@ -48,6 +49,22 @@ export default function AuditionDetails({
   roleFor,
 }: any) {
   const isCast = roleFor === "Cast";
+
+  // Sides / Script Excerpt PDF upload. Shared handler validates PDF + 3MB for
+  // both the file input and drag-and-drop so the box can advertise both.
+  const slidesInputRef = useRef<HTMLInputElement>(null);
+  const acceptSlidesFile = (file?: File | null) => {
+    if (!file) return;
+    if (!file.name.toLowerCase().endsWith(".pdf")) {
+      toast.error("Only PDF files are allowed");
+      return;
+    }
+    if (file.size > MAX_PDF_BYTES) {
+      toast.error("File size must be 3MB or less");
+      return;
+    }
+    updateField("auditionSlides", file);
+  };
 
   const { data: stateList = [] } = useQuery({
     queryKey: ["state-list"],
@@ -93,6 +110,21 @@ export default function AuditionDetails({
     [formData.selfTapeSpecs, updateField],
   );
 
+  // Work sample types are a fixed catalogue; the role stores the selected
+  // codes, which the payload builder joins into `work_sample_types`.
+  const toggleWorkSampleType = useCallback(
+    (id: string) => {
+      const current: string[] = formData.workSampleTypes || [];
+      updateField(
+        "workSampleTypes",
+        current.includes(id)
+          ? current.filter((code) => code !== id)
+          : [...current, id],
+      );
+    },
+    [formData.workSampleTypes, updateField],
+  );
+
   // Finding #69: end-date bounded by start-date only inside the picker;
   // if the user raises start past an already-picked end, the end
   // silently becomes invalid. Clear it so the user re-picks explicitly.
@@ -123,7 +155,7 @@ export default function AuditionDetails({
   return (
     <AccordionItem
       value="audition-section"
-      className="border rounded-lg px-0 shadow-sm border-b-4 border-b-emerald-500 overflow-hidden bg-white"
+      className="border rounded-lg px-0 shadow-sm border-b-4 last:border-b-4 border-b-emerald-500 overflow-hidden bg-white"
     >
       <AccordionTrigger className="hover:no-underline px-4 py-3 bg-slate-50/50 border-b border-slate-200 shadow-sm">
         <div className="flex flex-1 items-center justify-between mr-4">
@@ -196,42 +228,46 @@ export default function AuditionDetails({
 
         {["in_person", "hybrid", "interview_only"].includes(formData.auditionFormat) && (
           <div className="space-y-6">
-            <div className="space-y-3">
-              <h4 className="text-[13px] font-bold text-[#111827]">Audition Timing</h4>
-              <div className="flex items-center gap-2 mb-3">
-                <Checkbox
-                  id="hasAuditionTime"
-                  checked={!!formData.has_audition_timing}
-                  onCheckedChange={(c) => updateField("has_audition_timing", !!c)}
-                  className="data-[state=checked]:bg-[#10B981] border-zinc-300"
-                />
-                <Label htmlFor="hasAuditionTime" className="text-[13px] font-medium text-zinc-600 cursor-pointer">
-                  Specific audition time is scheduled
-                </Label>
-              </div>
+            <div>
+              <h4 className="font-semibold text-[#111827] mb-3">Audition Timing</h4>
+              <div className="p-3 bg-slate-50 rounded-lg border border-slate-200">
+                <label
+                  htmlFor="hasAuditionTime"
+                  className="flex items-center space-x-2 cursor-pointer transition-all duration-150 text-sm font-medium"
+                >
+                  <Checkbox
+                    id="hasAuditionTime"
+                    checked={!!formData.has_audition_timing}
+                    onCheckedChange={(c) => updateField("has_audition_timing", !!c)}
+                  />
+                  <span className="text-slate-700">
+                    Specific audition time is scheduled
+                  </span>
+                </label>
 
-              {formData.has_audition_timing && (
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-1.5">
-                    <Label className="text-[12px] font-bold text-zinc-500 uppercase tracking-wider">From</Label>
-                    <TimePicker
-                      value={formData.audition_start_time}
-                      onChange={(time: string) => updateField("audition_start_time", time)}
-                    />
+                {formData.has_audition_timing && (
+                  <div className="mt-3 grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label>Start Time</Label>
+                      <TimePicker
+                        value={formData.audition_start_time}
+                        onChange={(time: string) => updateField("audition_start_time", time)}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>End Time</Label>
+                      <TimePicker
+                        value={formData.audition_end_time}
+                        onChange={(time: string) => updateField("audition_end_time", time)}
+                      />
+                    </div>
                   </div>
-                  <div className="space-y-1.5">
-                    <Label className="text-[12px] font-bold text-zinc-500 uppercase tracking-wider">To</Label>
-                    <TimePicker
-                      value={formData.audition_end_time}
-                      onChange={(time: string) => updateField("audition_end_time", time)}
-                    />
-                  </div>
-                </div>
-              )}
+                )}
+              </div>
             </div>
 
-            <div className="space-y-4">
-              <h4 className="text-[13px] font-bold text-[#111827]">Audition Location</h4>
+            <div className="border p-4 rounded-lg space-y-4">
+              <h4 className="font-semibold text-[#111827]">Audition Location</h4>
               <div className="space-y-2">
                 <Label htmlFor="auditionAddress" className="text-[12px] font-bold text-zinc-500 uppercase tracking-wider">Address</Label>
                 <DebouncedInput
@@ -326,17 +362,54 @@ export default function AuditionDetails({
               </div>
             </div>
             <div className="p-5 space-y-4">
-              <label className="flex items-center gap-3 p-3 border border-zinc-100 rounded-xl hover:bg-slate-50 transition-colors cursor-pointer">
-                <Checkbox
-                  checked={!!formData.selfTapeSpecs?.videoFormat}
-                  onCheckedChange={(c) => updateSelfTapeSpec("videoFormat", !!c)}
-                  className="data-[state=checked]:bg-[#10B981]"
-                />
-                <div>
-                  <span className="text-[13px] font-bold text-zinc-900 block">Audition Video Required</span>
-                  <span className="text-[11px] text-zinc-500">Talent must upload a video based on script (MP4, MOV)</span>
+              {/* Video Format - selectable card that lights up blue when
+                  enabled and reveals the upload-link note. */}
+              <div className="space-y-2">
+                <p className="text-[12px] font-bold text-zinc-500">Video Format</p>
+                <div
+                  className={cn(
+                    "rounded-xl border transition-all",
+                    formData.selfTapeSpecs?.videoFormat
+                      ? "border-[#4880FF] bg-blue-50/40"
+                      : "border-zinc-200 bg-white",
+                  )}
+                >
+                  <label className="flex items-start gap-3 p-4 cursor-pointer">
+                    <Checkbox
+                      checked={!!formData.selfTapeSpecs?.videoFormat}
+                      onCheckedChange={(c) => updateSelfTapeSpec("videoFormat", !!c)}
+                      className="mt-0.5 data-[state=checked]:bg-[#4880FF] data-[state=checked]:border-[#4880FF]"
+                    />
+                    <div className="flex-1 min-w-0">
+                      <span className="text-sm font-bold text-zinc-900 block">Audition Video</span>
+                      <span className="text-xs text-zinc-500">Talent must upload a video based on script</span>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {["MP4", "MOV"].map((fmt) => (
+                        <span
+                          key={fmt}
+                          className={cn(
+                            "text-[10px] font-semibold px-1.5 py-0.5 rounded",
+                            formData.selfTapeSpecs?.videoFormat
+                              ? "bg-blue-100 text-[#4880FF]"
+                              : "bg-zinc-100 text-zinc-500",
+                          )}
+                        >
+                          {fmt}
+                        </span>
+                      ))}
+                    </div>
+                  </label>
+                  {formData.selfTapeSpecs?.videoFormat && (
+                    <div className="flex items-start gap-2 px-4 pb-4">
+                      <Info className="w-4 h-4 text-[#4880FF] shrink-0 mt-0.5" />
+                      <p className="text-xs text-[#4880FF] leading-relaxed">
+                        Cast &amp; Crew will share upload link of MP4 or MOV format directly on the platform.
+                      </p>
+                    </div>
+                  )}
                 </div>
-              </label>
+              </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1.5">
@@ -359,17 +432,166 @@ export default function AuditionDetails({
                 </div>
               </div>
 
-              <label className="flex items-center gap-3 p-3 border border-zinc-100 rounded-xl hover:bg-slate-50 transition-colors cursor-pointer">
-                <Checkbox
-                  checked={!!formData.selfTapeSpecs?.slateRequired}
-                  onCheckedChange={(c) => updateSelfTapeSpec("slateRequired", !!c)}
-                  className="data-[state=checked]:bg-[#10B981]"
-                />
-                <div>
-                  <span className="text-[13px] font-bold text-zinc-900 block">Slate Required (10-20 sec intro)</span>
-                  <span className="text-[11px] text-zinc-500">Name, Age, Height, and Profile turns</span>
+              {/* Slate - selectable card that lights up blue and reveals the
+                  slate-intro requirement note. */}
+              <div className="space-y-2">
+                <p className="text-[12px] font-bold text-zinc-500">Slate</p>
+                <div
+                  className={cn(
+                    "rounded-xl border transition-all",
+                    formData.selfTapeSpecs?.slateRequired
+                      ? "border-[#4880FF] bg-blue-50/40"
+                      : "border-zinc-200 bg-white",
+                  )}
+                >
+                  <label className="flex items-start gap-3 p-4 cursor-pointer">
+                    <Checkbox
+                      checked={!!formData.selfTapeSpecs?.slateRequired}
+                      onCheckedChange={(c) => updateSelfTapeSpec("slateRequired", !!c)}
+                      className="mt-0.5 data-[state=checked]:bg-[#4880FF] data-[state=checked]:border-[#4880FF]"
+                    />
+                    <div className="flex-1 min-w-0">
+                      <span className="text-sm font-bold text-zinc-900 block">Slate Audition</span>
+                      <span className="text-xs text-zinc-500">Brief of 10-20 Second, video Introduction</span>
+                    </div>
+                  </label>
+                  {formData.selfTapeSpecs?.slateRequired && (
+                    <div className="flex items-start gap-2 px-4 pb-4">
+                      <Info className="w-4 h-4 text-[#4880FF] shrink-0 mt-0.5" />
+                      <p className="text-xs text-[#4880FF] leading-relaxed">
+                        Brief intro of Cast Name, Age or Age range, Height, location, Profile turns (left/right) must appear before start/performing.
+                      </p>
+                    </div>
+                  )}
                 </div>
-              </label>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {formData.auditionFormat === "portfolio_only" && (
+          <div className="border border-zinc-100 rounded-2xl bg-white shadow-sm overflow-hidden">
+            <div className="flex items-center gap-3 px-5 py-3.5 bg-zinc-50/50 border-b border-zinc-100">
+              <div className="p-2 bg-blue-100 rounded-lg">
+                <Video className="w-4 h-4 text-blue-600" />
+              </div>
+              <div>
+                <h4 className="font-semibold text-zinc-900">
+                  Portfolio / Work Sample Specifications
+                </h4>
+                <p className="text-xs text-zinc-500">
+                  Define what {isCast ? "talent" : "crew members"} must submit to
+                  be considered
+                </p>
+              </div>
+            </div>
+
+            <div className="p-5 space-y-5">
+              <div className="space-y-1">
+                <Label className="text-[13px] font-bold text-[#111827]">
+                  Required Work Sample Types
+                </Label>
+                <p className="text-xs text-zinc-500">
+                  Select all that apply for this position
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {WORK_SAMPLE_TYPES.map((type) => {
+                  const selected = (formData.workSampleTypes || []).includes(
+                    type.id,
+                  );
+                  return (
+                    <label
+                      key={type.id}
+                      className={`flex items-start gap-3 p-3.5 rounded-xl border cursor-pointer transition-all ${
+                        selected
+                          ? "border-blue-400 bg-blue-50/60 shadow-sm"
+                          : "border-zinc-200 bg-white hover:border-zinc-300"
+                      }`}
+                    >
+                      <Checkbox
+                        checked={selected}
+                        onCheckedChange={() => toggleWorkSampleType(type.id)}
+                        className="mt-0.5 data-[state=checked]:bg-[#2563EB] data-[state=checked]:border-[#2563EB]"
+                      />
+                      <div className="flex-1 min-w-0">
+                        <span className="text-[13px] font-bold text-zinc-900 block">
+                          {type.title}
+                        </span>
+                        <span className="text-[11px] text-zinc-500">
+                          {type.desc}
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap gap-1 shrink-0">
+                        {type.formats.map((fmt) => (
+                          <span
+                            key={fmt}
+                            className="px-1.5 py-0.5 rounded bg-blue-50 text-[10px] font-bold text-blue-600"
+                          >
+                            {fmt}
+                          </span>
+                        ))}
+                      </div>
+                    </label>
+                  );
+                })}
+              </div>
+
+              {(formData.workSampleTypes || []).length > 0 && (
+                <div className="flex gap-2 rounded-xl border border-blue-100 bg-blue-50/50 px-4 py-3">
+                  <Info className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
+                  <p className="text-xs text-blue-700 leading-relaxed">
+                    {isCast ? "Talent" : "Crew members"} will upload their work
+                    samples directly through the platform. No external upload
+                    link is required.
+                  </p>
+                </div>
+              )}
+
+              <div className="space-y-1.5">
+                <Label className="text-[13px] font-bold text-[#111827]">
+                  Showreel / Portfolio Link Instructions
+                </Label>
+                <p className="text-xs text-zinc-500">
+                  Tell {isCast ? "talent" : "crew"} what to include in their
+                  Vimeo, YouTube, or personal site link
+                </p>
+                <DebouncedTextarea
+                  rows={2}
+                  placeholder="e.g., Share a Vimeo link to your 2-3 min cinematography reel"
+                  value={formData.showreelInstructions || ""}
+                  onChange={(val) => updateField("showreelInstructions", val)}
+                  className="rounded-xl border-zinc-200"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <Label className="text-[13px] font-bold text-[#111827]">
+                    Max Reel / Demo Duration
+                  </Label>
+                  {/* Shares the BE `max_length` column with the self-tape
+                      block; only one of the two renders per audition format. */}
+                  <DebouncedInput
+                    placeholder="e.g., 5 minutes"
+                    value={formData.selfTapeSpecs?.maxLength || ""}
+                    onChange={(val) => updateSelfTapeSpec("maxLength", val)}
+                    className="rounded-xl border-zinc-200"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-[13px] font-bold text-[#111827]">
+                    Additional Submission Notes
+                  </Label>
+                  <DebouncedInput
+                    placeholder="e.g., Label files with your name"
+                    value={formData.submissionNotes || ""}
+                    onChange={(val) => updateField("submissionNotes", val)}
+                    className="rounded-xl border-zinc-200"
+                  />
+                </div>
+              </div>
             </div>
           </div>
         )}
@@ -380,63 +602,109 @@ export default function AuditionDetails({
               <Label htmlFor="auditionSlides" className="text-[13px] font-bold text-[#111827]">
                 Sides / Script Excerpt (if available)
               </Label>
-              {/* Finding #60: use a <label htmlFor> so keyboard users and
-                  screen readers get the native "activate to browse" affordance.
-                  Finding #61: the "View PDF" link is now a sibling of the
-                  label instead of being nested inside a clickable div. */}
-              <label
-                htmlFor="auditionSlides"
-                className="border-2 border-dashed border-zinc-200 rounded-2xl p-4 flex flex-col items-center justify-center gap-3 bg-zinc-50/30 hover:bg-zinc-50 hover:border-blue-400 transition-all cursor-pointer group focus-within:ring-2 focus-within:ring-blue-400"
+              {/* PDF uploader styled to the project standard (matches the crew
+                  settings SingleFileUpload): dashed drop zone when empty, an
+                  emerald file pill with View / Replace / Remove once set. */}
+              <div
+                className={cn(
+                  "relative rounded-2xl border-2 border-dashed transition-all p-6 text-center",
+                  formData.auditionSlides
+                    ? "border-emerald-200 bg-emerald-50/40"
+                    : "border-zinc-200 bg-zinc-50/40 hover:border-[#007FFF] hover:bg-blue-50/30 cursor-pointer",
+                )}
+                onClick={() =>
+                  !formData.auditionSlides && slidesInputRef.current?.click()
+                }
+                onDragOver={(e) => {
+                  if (!formData.auditionSlides) e.preventDefault();
+                }}
+                onDrop={(e) => {
+                  if (formData.auditionSlides) return;
+                  e.preventDefault();
+                  acceptSlidesFile(e.dataTransfer.files?.[0]);
+                }}
+                role={!formData.auditionSlides ? "button" : undefined}
               >
-                <div className="rounded-full bg-blue-50 flex items-center justify-center group-hover:bg-blue-100 transition-colors">
-                  <FileText className="w-6 h-6 text-[#4880FF]" />
-                </div>
-                <div className="text-center">
-                  <p className="text-sm font-bold text-zinc-900">
-                    {formData.auditionSlides
-                      ? typeof formData.auditionSlides === "string"
-                        ? (
-                          <span className="text-emerald-600 font-bold">
-                            Script Uploaded
-                          </span>
-                        )
-                        : formData.auditionSlides.name
-                      : "Click to Upload Script (Only PDF Format)"}
-                  </p>
-                  <p className="text-[12px] text-zinc-500">Max file size 3MB</p>
-                </div>
-                <Input
+                <input
+                  ref={slidesInputRef}
                   id="auditionSlides"
                   type="file"
                   accept=".pdf,application/pdf"
-                  className="sr-only"
+                  className="hidden"
                   onChange={(e) => {
                     const file = e.target.files?.[0];
-                    if (!file) return;
-                    if (!file.name.toLowerCase().endsWith(".pdf")) {
-                      toast.error("Only PDF files are allowed");
-                      return;
-                    }
-                    if (file.size > MAX_PDF_BYTES) {
-                      toast.error("File size must be 3MB or less");
-                      return;
-                    }
-                    updateField("auditionSlides", file);
+                    // Reset so re-picking the same file still fires onChange.
+                    e.target.value = "";
+                    acceptSlidesFile(file);
                   }}
                 />
-              </label>
-              {typeof formData.auditionSlides === "string" && (
-                <a
-                  href={formData.auditionSlides}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-[13px] text-[#4880FF] hover:underline inline-block"
-                >
-                  {/* Finding #121: strip query string so signed-URL tokens
-                      don't leak into the visible filename. */}
-                  {fileNameFromUrl(formData.auditionSlides)}
-                </a>
-              )}
+
+                {formData.auditionSlides ? (
+                  <div className="flex items-center justify-between gap-3 max-w-md mx-auto">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-10 h-10 shrink-0 rounded-full bg-white border border-emerald-200 flex items-center justify-center text-emerald-600">
+                        <FileText className="w-5 h-5" />
+                      </div>
+                      <div className="min-w-0 text-left">
+                        <p className="text-sm font-semibold text-zinc-900 truncate">
+                          {typeof formData.auditionSlides === "string"
+                            ? // Finding #121: strip query string so signed-URL
+                              // tokens don't leak into the visible filename.
+                              fileNameFromUrl(formData.auditionSlides)
+                            : formData.auditionSlides.name}
+                        </p>
+                        <div className="flex items-center gap-3">
+                          {typeof formData.auditionSlides === "string" && (
+                            <a
+                              href={formData.auditionSlides}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              onClick={(e) => e.stopPropagation()}
+                              className="text-xs text-[#007FFF] hover:text-[#0066CC] font-medium"
+                            >
+                              View File
+                            </a>
+                          )}
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              slidesInputRef.current?.click();
+                            }}
+                            className="text-xs text-[#007FFF] hover:text-[#0066CC] font-medium"
+                          >
+                            Replace file
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        updateField("auditionSlides", null);
+                      }}
+                      className="p-1.5 text-zinc-400 hover:text-red-600 hover:bg-red-50 rounded-full transition-colors"
+                      aria-label="Remove file"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    <Upload className="w-6 h-6 mx-auto text-zinc-500 mb-3" />
+                    <p className="text-base font-bold text-zinc-900">
+                      Click to upload{" "}
+                      <span className="text-zinc-500 font-medium">
+                        or drag and drop
+                      </span>
+                    </p>
+                    <p className="text-xs text-zinc-500 mt-1">
+                      PDF file only (max 3MB)
+                    </p>
+                  </>
+                )}
+              </div>
             </div>
 
             <div className="space-y-2">

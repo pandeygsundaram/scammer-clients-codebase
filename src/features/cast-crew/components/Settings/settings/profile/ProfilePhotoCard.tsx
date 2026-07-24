@@ -110,7 +110,7 @@ export default function ProfilePhotoCard({
   // ── Pre-upload (welcome) state ─────────────────────────────────────────────
   if (showUploadCard) {
     return (
-      <Card className="rounded-2xl border border-zinc-200 shadow-sm bg-white p-8 flex flex-col items-center text-center">
+      <Card className="w-full rounded-2xl border border-zinc-200 shadow-sm bg-white p-8 flex flex-col items-center text-center">
         <input
           type="file"
           accept="image/png,image/jpeg"
@@ -136,13 +136,13 @@ export default function ProfilePhotoCard({
           </span>
         </button>
 
-        <h2 className="text-2xl font-bold text-zinc-900 mt-8 tracking-tight">
+        <h2 className="text-lg font-bold text-zinc-900 mt-8 tracking-tight">
           Welcome, {firstName}!
         </h2>
-        <p className="text-[15px] font-normal text-zinc-600 mt-4 leading-snug max-w-65">
+        <p className="text-sm font-normal text-zinc-600 mt-4 leading-snug max-w-65">
           Complete your profile to increase your visibility.
         </p>
-        <p className="text-[15px] font-normal text-zinc-500 mt-6 leading-snug max-w-65">
+        <p className="text-sm font-normal text-zinc-500 mt-6 leading-snug max-w-65">
           A professional headshot is your first impression. Make it count!
         </p>
 
@@ -152,7 +152,7 @@ export default function ProfilePhotoCard({
             document.getElementById("profile-photo-input")?.click()
           }
           disabled={isUploading}
-          className="w-full h-12 bg-[#2D6BE3] hover:bg-[#245AC4] text-white rounded-2xl text-[15px] font-bold shadow-md mt-8 transition disabled:opacity-50"
+          className="w-full h-12 bg-[#2D6BE3] hover:bg-[#245AC4] text-white rounded-2xl text-sm font-semibold shadow-md mt-8 transition disabled:opacity-50"
         >
           {isUploading ? "Uploading..." : "Complete Profile Setup"}
         </Button>
@@ -167,7 +167,7 @@ export default function ProfilePhotoCard({
 
   // ── View mode (photo exists) ───────────────────────────────────────────────
   return (
-    <Card className="shadow-sm border-zinc-200 rounded-2xl overflow-hidden bg-white">
+    <Card className="w-full shadow-sm border-zinc-200 rounded-2xl overflow-hidden bg-white">
       <CardContent className="flex flex-col items-center py-8 px-10">
         {/* Avatar */}
         <div className="relative mb-4">
@@ -192,26 +192,26 @@ export default function ProfilePhotoCard({
         {/* Name & role */}
         <div className="text-center mb-6">
           <div className="flex items-center justify-center gap-2">
-            <h3 className="text-[28px] leading-tight font-bold text-zinc-900 tracking-tight">
+            <h3 className="text-xl leading-tight font-bold text-zinc-900 tracking-tight">
               {displayName}
             </h3>
             {isVerified && (
               <CheckCircle className="w-5 h-5 text-white fill-[#007FFF]" />
             )}
           </div>
-          <p className="text-base font-bold text-zinc-500 mt-1">{roleLabel}</p>
+          <p className="text-sm font-semibold text-zinc-600 mt-1">{roleLabel}</p>
 
           <div className="flex items-center justify-center gap-3 mt-4">
-            <Badge className="rounded-full hover:bg-white px-4 py-1 text-sm font-bold bg-white text-zinc-900 border border-zinc-900">
+            <Badge className="rounded-full hover:bg-white px-4 py-1 text-xs font-bold bg-white text-zinc-900 border border-zinc-900">
               {userType}
             </Badge>
             {(profile as any)?.hasActiveSubscription ? (
-              <span className="flex items-center gap-1.5 text-[13px] text-zinc-600 font-bold uppercase tracking-wider">
+              <span className="flex items-center gap-1.5 text-xs text-zinc-600 font-bold uppercase tracking-wider">
                 <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />
                 Active
               </span>
             ) : (
-              <span className="flex items-center gap-1.5 text-[13px] text-zinc-600 font-bold uppercase tracking-wider">
+              <span className="flex items-center gap-1.5 text-xs text-zinc-600 font-bold uppercase tracking-wider">
                 <span className="h-2.5 w-2.5 rounded-full bg-zinc-300" />
                 Inactive
               </span>
@@ -231,28 +231,28 @@ export default function ProfilePhotoCard({
         )}
 
         {/* Stats - soft gray rounded panel, evenly spaced columns. */}
-        <div className="grid grid-cols-3 w-full rounded-2xl bg-zinc-50 border border-zinc-100 py-5 mb-6">
+        <div className="grid grid-cols-3 divide-x divide-zinc-200 w-full rounded-2xl bg-zinc-50 border border-zinc-100 py-5 mb-6">
           <div className="flex flex-col items-center gap-1">
-            <span className="text-2xl font-bold text-zinc-900">
+            <span className="text-lg font-bold text-zinc-900">
               {projects || 0}
             </span>
-            <span className="text-[11px] text-zinc-400 uppercase font-semibold tracking-wide">
+            <span className="text-[10px] text-zinc-500 uppercase font-semibold tracking-wide">
               Projects
             </span>
           </div>
           <div className="flex flex-col items-center gap-1">
-            <span className="text-2xl font-bold text-zinc-900">
+            <span className="text-lg font-bold text-zinc-900">
               {formData?.experience?.acting_level?.length || 0}
             </span>
-            <span className="text-[11px] text-zinc-400 uppercase font-semibold tracking-wide">
+            <span className="text-[10px] text-zinc-500 uppercase font-semibold tracking-wide">
               Rating
             </span>
           </div>
           <div className="flex flex-col items-center gap-1">
-            <span className="text-2xl font-bold text-zinc-900">
+            <span className="text-lg font-bold text-zinc-900">
               {formData?.experience?.total_experience || 0}
             </span>
-            <span className="text-[11px] text-zinc-400 uppercase font-semibold tracking-wide">
+            <span className="text-[10px] text-zinc-500 uppercase font-semibold tracking-wide">
               Exp
             </span>
           </div>
@@ -261,7 +261,7 @@ export default function ProfilePhotoCard({
         <div className="flex flex-col gap-3 w-full">
           <Button
             variant="outline"
-            className="w-full border-zinc-200 hover:bg-zinc-50 text-zinc-700 rounded-2xl h-12 text-[15px] font-semibold shadow-sm"
+            className="w-full border-zinc-200 hover:bg-zinc-50 text-zinc-700 rounded-2xl h-12 text-sm font-semibold shadow-sm"
           >
             View Public Profile
           </Button>

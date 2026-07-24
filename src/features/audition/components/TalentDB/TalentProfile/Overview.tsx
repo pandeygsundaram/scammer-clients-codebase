@@ -276,7 +276,7 @@ export default function Overview({ userData }: any) {
                   <span className="text-[11px] font-bold uppercase tracking-wide text-slate-400 block mb-1">
                     Playing Age Range
                   </span>
-                  <span className="text-base font-bold text-slate-900" suppressHydrationWarning>
+                  <span className="text-base font-semibold text-slate-900" suppressHydrationWarning>
                     {playingAge} Years
                   </span>
                 </div>
@@ -288,7 +288,7 @@ export default function Overview({ userData }: any) {
                   <span className="text-[11px] font-bold uppercase tracking-wide text-slate-400 block mb-1">
                     Year of Exp.
                   </span>
-                  <span className="text-base font-bold text-slate-900" suppressHydrationWarning>
+                  <span className="text-base font-semibold text-slate-900" suppressHydrationWarning>
                     {yearsOfExperience} Years
                   </span>
                 </div>
@@ -300,7 +300,7 @@ export default function Overview({ userData }: any) {
                   <span className="text-[11px] font-bold uppercase tracking-wide text-slate-400 block mb-1">
                     Exp. Level
                   </span>
-                  <span className="text-base font-bold text-slate-900">
+                  <span className="text-base font-semibold text-slate-900">
                     {experienceLevel}
                   </span>
                 </div>
@@ -312,7 +312,7 @@ export default function Overview({ userData }: any) {
                   <span className="text-[11px] font-bold uppercase tracking-wide text-slate-400 block mb-1">
                     Ethnicity
                   </span>
-                  <span className="text-base font-bold text-slate-900">
+                  <span className="text-base font-semibold text-slate-900">
                     {ethnicity}
                   </span>
                 </div>
@@ -381,7 +381,7 @@ export default function Overview({ userData }: any) {
                       {field.label}
                     </span>
 
-                    <span className="font-bold text-slate-900 text-base">
+                    <span className="font-semibold text-slate-900 text-base">
                       {value}
                     </span>
                   </div>

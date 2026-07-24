@@ -31,7 +31,7 @@ export function SocialLinksSection({
   formData,
   onFormDataChange,
 }: SocialLinksSectionProps) {
-  const [isOpen, setIsOpen] = useState(true);
+  const [isOpen, setIsOpen] = useState(false);
 
   const handleChange = (field: string, value: string) => {
     onFormDataChange({ [field]: value });
