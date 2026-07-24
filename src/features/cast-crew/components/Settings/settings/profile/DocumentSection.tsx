@@ -35,7 +35,7 @@ export function DocumentsSection({
   formData,
   onFormDataChange,
 }: DocumentsSectionProps) {
-  const [isOpen, setIsOpen] = useState(true);
+  const [isOpen, setIsOpen] = useState(false);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState<number>(0);
 

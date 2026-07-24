@@ -60,7 +60,7 @@ export function SkillsSection({
   userType,
   onFormDataChange,
 }: SkillsSectionProps) {
-  const [isOpen, setIsOpen] = useState(true);
+  const [isOpen, setIsOpen] = useState(false);
   const [educationType, setEducationType] = useState("film_institute");
   const [eduSchool, setEduSchool] = useState("");
   const [eduYear, setEduYear] = useState("");

@@ -87,22 +87,38 @@ const MONTH_FULL: Record<string, string> = {
 const monthFull = (m?: string): string =>
   m ? (MONTH_FULL[m.toUpperCase()] ?? m.toUpperCase()) : "";
 
+// Category (role) options. Mirrors the `filmography_data` seeder on the BE -
+// these are only a fallback for when the lookup call fails; the real rows
+// (with their UUIDs) come from `?context=filmography`.
 const ROLE_FALLBACK: LookupOption[] = [
-  { id: "Lead", name: "Lead" },
-  { id: "Supporting", name: "Supporting" },
-  { id: "Antagonist", name: "Antagonist" },
-  { id: "Cameo", name: "Cameo" },
-  { id: "Voice", name: "Voice" },
-  { id: "Background", name: "Background" },
-];
+  "Lead Role",
+  "Parallel Lead",
+  "Hero",
+  "Heroine",
+  "Supporting Role",
+  "Character Role",
+  "Villain / Antagonist",
+  "Comedian",
+  "Master Child Artist",
+  "Junior Artist",
+  "Featured Extra",
+  "Special Appearance",
+  "Voice Artist",
+  "Action Performer",
+  "Dancer",
+  "Body Double / Stand in",
+  "Others",
+].map((name) => ({ id: name, name }));
 
+// Project Type options - also mirrors the BE seeder.
 const CATEGORY_FALLBACK: LookupOption[] = [
-  { id: "Film", name: "Film" },
-  { id: "Television", name: "Television" },
-  { id: "Short Film", name: "Short Film" },
-  { id: "Theater", name: "Theater" },
-  { id: "Web Series", name: "Web Series" },
-];
+  "Feature Film",
+  "Web Series",
+  "Short Film",
+  "Commercial",
+  "Documentary",
+  "Television",
+].map((name) => ({ id: name, name }));
 
 // Maps a category display name to a lucide icon. Falls back to Film so
 // unknown categories still render a chip rather than blanking.
@@ -145,7 +161,7 @@ export function CastFilmographyTab({
   const loadCategories = async () => {
     try {
       const res: any = await api.get(
-        "/audition-projects/project-type/?paginate=False",
+        "/audition-projects/project-type/?paginate=False&context=filmography",
       );
       const list = unwrap(res);
       if (list.length > 0) {
@@ -161,7 +177,7 @@ export function CastFilmographyTab({
   const loadRoles = async () => {
     try {
       const res: any = await api.get(
-        "/audition-projects/role-category/?paginate=False",
+        "/audition-projects/role-category/?paginate=False&context=filmography",
       );
       const list = unwrap(res);
       if (list.length > 0) {
@@ -441,12 +457,12 @@ export function CastFilmographyTab({
             <div className="grid grid-cols-1 sm:grid-cols-12 gap-x-6 gap-y-5">
               <div className="sm:col-span-6">
                 <SelectField
-                  label="Category"
+                  label="Project Type"
                   required
                   options={categories}
                   value={form.category}
                   onValueChange={(v) => setForm((s) => ({ ...s, category: v }))}
-                  placeholder="Select category"
+                  placeholder="Select project type"
                 />
               </div>
               <div className="sm:col-span-3">
@@ -484,15 +500,15 @@ export function CastFilmographyTab({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-5">
               <SelectField
-                label="Role"
+                label="Category"
                 required
                 options={roles}
                 value={form.role}
                 onValueChange={(v) => setForm((s) => ({ ...s, role: v }))}
-                placeholder="Select role"
+                placeholder="Select category"
               />
               <TextField
-                label="Character Name"
+                label="Role / Character Name"
                 required
                 placeholder="e.g. Joker"
                 value={form.characterName}
@@ -501,8 +517,8 @@ export function CastFilmographyTab({
                 }
               />
               <TextField
-                label="Production / Venue / Director"
-                placeholder="e.g. Warner Bros / Christopher Nolan"
+                label="Production House"
+                placeholder="e.g. Warner Bros"
                 value={form.productionVenueDirector}
                 onChange={(e) =>
                   setForm((s) => ({
@@ -753,25 +769,28 @@ function ListRow({
                 <ImageIcon className="w-5 h-5" />
               </div>
             )}
-            <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-colors" />
-            <div className="absolute inset-0 flex items-center justify-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-              <button
-                type="button"
-                onClick={onEdit}
-                className="w-6 h-6 rounded-full bg-white text-zinc-700 hover:text-[#2D6BE3] flex items-center justify-center shadow"
-                aria-label="Edit credit"
-              >
-                <Pencil className="w-3 h-3" />
-              </button>
-              <button
-                type="button"
-                onClick={onDelete}
-                className="w-6 h-6 rounded-full bg-white text-red-500 hover:text-red-600 flex items-center justify-center shadow"
-                aria-label="Delete credit"
-              >
-                <Trash2 className="w-3 h-3" />
-              </button>
-            </div>
+          </div>
+
+          {/* Edit / delete column - revealed on row hover. Kept focusable so
+              keyboard users can still reach the actions while the row is not
+              hovered. */}
+          <div className="shrink-0 flex items-center gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+            <button
+              type="button"
+              onClick={onEdit}
+              className="w-8 h-8 rounded-lg border border-zinc-200 bg-white text-zinc-600 hover:text-[#2D6BE3] hover:border-[#2D6BE3]/40 flex items-center justify-center transition-colors"
+              aria-label="Edit credit"
+            >
+              <Pencil className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={onDelete}
+              className="w-8 h-8 rounded-lg border border-zinc-200 bg-white text-red-500 hover:text-red-600 hover:border-red-300 flex items-center justify-center transition-colors"
+              aria-label="Delete credit"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+            </button>
           </div>
         </div>
       </Card>

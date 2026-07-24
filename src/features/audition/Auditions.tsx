@@ -1,20 +1,17 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
-import { useMemo } from "react";
+import { useSearchParams, useRouter } from "next/navigation";
 import { AuditionPipeline } from "./components/AuditionPipeline/AuditionPipeline";
 import TalentDatabase from "./components/TalentDB/TalentDatabase";
 import Collaboration from "./components/Collaboration/Collaboration";
 import CreateAudition from "./components/CreateAudition/CreateAudition";
-import AuditionDashboard from "./components/Dashboard/AuditionDashboard";
 import AllAudition from "./components/AllAudition/AllAudition";
 import { ProjectSetup } from "./components/ProjectSetup/ProjectSetup";
-import { useAuditionStore } from "@/store/useAuditionStore";
 import AuditionWelcomeScreen from "./components/Dashboard/AuditionWelcomeScreen";
-import { useRouter } from "next/navigation";
+import { useAuditionStore } from "@/store/useAuditionStore";
+import { isProjectSetupComplete } from "@/hooks/useProjectSetupComplete";
 
 type AuditionTab =
-  | "dashboard"
   | "create"
   | "projectsetup"
   | "all"
@@ -36,33 +33,41 @@ export default function AuditionsPage({ user }: AuditionsPageProps) {
   const router = useRouter();
   const { selectedAuditionId, selectedMovie } = useAuditionStore();
 
-  const activeTab: AuditionTab = useMemo(() => {
-    try {
-      if (!searchParams) return "dashboard";
-      const tab = searchParams.get("tab");
-      return (tab as AuditionTab) || "dashboard";
-    } catch (e) {
-      return "dashboard";
-    }
-  }, [searchParams]);
+  // Derived from the actual setup fields - the API's `is_completed` is
+  // hardcoded to true server-side, so it can't gate this.
+  const setupComplete = isProjectSetupComplete(selectedMovie);
+  const tab = searchParams?.get("tab") || null;
 
-  const showWelcome = useMemo(() => {
-    return activeTab === "dashboard" && (!selectedMovie || !selectedMovie.is_completed);
-  }, [activeTab, selectedMovie]);
-
-  return (
-    <div
-      className="h-full font-semibold bg-indigo-50/10"
-    >
-      <div className="h-full">
-        {showWelcome && (
+  // Until project setup is complete the audition surface is gated behind the
+  // welcome screen (the tab strip is hidden too - see ScriptTopbarTabs). The
+  // welcome screen's primary action routes into Project Setup, which is the
+  // only other page reachable in this state.
+  if (!setupComplete) {
+    return (
+      <div className="h-full font-semibold bg-indigo-50/10">
+        {tab === "projectsetup" ? (
+          <div className="p-6">
+            <ProjectSetup />
+          </div>
+        ) : (
           <div className="w-full mx-auto p-6 h-full">
             <AuditionWelcomeScreen
               onPostJob={() => router?.push?.("?tab=projectsetup")}
             />
           </div>
         )}
-        {activeTab === "dashboard" && !showWelcome && <div className="p-6 h-"><AuditionDashboard /></div>}
+      </div>
+    );
+  }
+
+  // Setup complete: default landing is All Auditions - never the old stats
+  // dashboard, which is retired (any lingering ?tab=dashboard maps to All).
+  const activeTab: AuditionTab =
+    !tab || tab === "dashboard" ? "all" : (tab as AuditionTab);
+
+  return (
+    <div className="h-full font-semibold bg-indigo-50/10">
+      <div className="h-full">
         {activeTab === "create" && <div className="p-6"><CreateAudition /></div>}
         {activeTab === "all" && <div className="p-6"><AllAudition /></div>}
         {activeTab === "projectsetup" && <div className="p-6"><ProjectSetup /></div>}
@@ -77,4 +82,3 @@ export default function AuditionsPage({ user }: AuditionsPageProps) {
     </div>
   );
 }
-

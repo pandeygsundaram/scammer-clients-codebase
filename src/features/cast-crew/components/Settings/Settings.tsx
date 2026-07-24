@@ -10,6 +10,10 @@ import { CastFilmographyTab } from "./settings/CastFilmographyTab";
 import { PaymentDetailsTab } from "./settings/PaymentDetailsTab";
 import { AccountSecurity } from "./settings/AccountSecurity";
 import { Notifications } from "./settings/Notifications";
+// Billing + Help reuse the agency (Rental / Marketing) settings tabs so the
+// experience is identical across account types.
+import BillingTab from "@/components/workspace/settings/tabs/BillingTab";
+import HelpTab from "@/components/workspace/settings/tabs/HelpTab";
 import { CastProfile } from "./settings/CastProfile";
 import { CrewProfile } from "./settings/CrewProfile";
 import { ApiUserAccountResponse } from "@/features/cast-crew/types/apiProfile";
@@ -60,6 +64,9 @@ export function Settings() {
         projectTypeId: item.category?.id ?? "",
         roleCategory: item.role_category?.name ?? "",
         roleCategoryId: item.role_category?.id ?? "",
+        // Crew uses Department; cast uses Category (role_category above).
+        department: item.department?.name ?? "",
+        departmentId: item.department?.id ?? "",
         month: item.month,
         year: String(item.year),
         productionHouse: item.production,
@@ -107,17 +114,13 @@ export function Settings() {
         <div className="bg-white border border-zinc-200 shadow-sm rounded-xl px-4 sm:px-6">
           <TabsList className="w-full justify-start overflow-x-auto bg-transparent h-auto p-0 flex gap-6 sm:gap-8 rounded-none scrollbar-hide">
             {[
-              { id: "profile", label: "Professional Profile" },
-              {
-                id: "projects",
-                // Cast users see "Filmography" (matches the credits grid
-                // UI), crew users see "Projects" (matches the work
-                // experience cards).
-                label: profileType === "crew" ? "Projects" : "Filmography",
-              },
-              { id: "payment", label: "Payment Details" },
-              { id: "account-security", label: "Account & Security" },
+              { id: "profile", label: "Profile" },
+              { id: "payment", label: "Payment info" },
+              { id: "projects", label: "My Project" },
+              { id: "billing", label: "Billing" },
+              { id: "account-security", label: "Security" },
               { id: "notifications", label: "Notifications" },
+              { id: "help", label: "Help & Support" },
             ].map((tab) => (
               <TabsTrigger
                 key={tab.id}
@@ -176,12 +179,23 @@ export function Settings() {
             <PaymentDetailsTab onRegisterSave={setSaveConfig} />
           </TabsContent>
 
+          {/* Billing reuses the same tab the Rental / Marketing agency
+              settings use, so the billing experience is identical. */}
+          <TabsContent value="billing" className="mt-0 animate-in fade-in slide-in-from-bottom-2 duration-300">
+            <BillingTab />
+          </TabsContent>
+
           <TabsContent value="account-security" className="mt-0 animate-in fade-in slide-in-from-bottom-2 duration-300">
             <AccountSecurity />
           </TabsContent>
 
           <TabsContent value="notifications" className="mt-0 animate-in fade-in slide-in-from-bottom-2 duration-300">
             <Notifications />
+          </TabsContent>
+
+          {/* Help & Support — same component as the agency settings. */}
+          <TabsContent value="help" className="mt-0 animate-in fade-in slide-in-from-bottom-2 duration-300">
+            <HelpTab />
           </TabsContent>
         </div>
       </Tabs>

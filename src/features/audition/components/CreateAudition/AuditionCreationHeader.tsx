@@ -140,11 +140,13 @@ function AuditionCreationHeader({ projectData, roles }: any) {
                    </div>
                 </div>
 
-                {/* Details */}
+                {/* Details. Right padding on the header block reserves room for
+                    the absolute ROLES box + collapse control so the title and
+                    genre/language chips never slide underneath them. */}
                 <div className="flex-1 min-w-0">
-                   <div className="mb-2">
+                   <div className="mb-2 pr-24 sm:pr-28">
                       <div className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-1">Project Overview</div>
-                      <h1 className="text-2xl font-black text-slate-900 tracking-tight leading-tight mb-2">
+                      <h1 className="text-2xl font-black text-slate-900 tracking-tight leading-tight mb-2 break-words">
                         {filmTitle || "Untitled Project"}
                       </h1>
                       <div className="flex flex-wrap gap-1.5">
@@ -165,7 +167,7 @@ function AuditionCreationHeader({ projectData, roles }: any) {
                       {projectDescription || "No description provided."}
                    </p>
 
-                   <div className="grid grid-cols-4 gap-x-4 mb-0">
+                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-1 mb-0">
                       <div className="py-1.5">
                          <div className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-0.5">Project</div>
                          <div className="text-sm font-semibold text-slate-800 truncate">{projectType || "-"}</div>

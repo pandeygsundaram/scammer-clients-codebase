@@ -42,7 +42,7 @@ export function PhysicalAttributesSection({
   const [attributesMap, setAttributesMap] = useState<
     Record<string, AttributeOption[]>
   >({});
-  const [isOpen, setIsOpen] = useState(true);
+  const [isOpen, setIsOpen] = useState(false);
 
   const physical = formData.physical_attribute;
 

@@ -61,6 +61,10 @@ export interface CrewProject {
   // the Add/Edit dialog binds Select fields to UUIDs instead of names.
   projectTypeId?: string;
   roleCategoryId?: string;
+  // Crew projects carry a Department instead of a cast Category. This is a
+  // separate FK on the BE (`department`), not the `role_category` one.
+  department?: string;
+  departmentId?: string;
   month: string;
   year: string;
   productionHouse: string;

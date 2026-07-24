@@ -19,9 +19,16 @@
 
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { isAgencyRole, isProducerRole, isCastCrewRole } from "./roleMiddleware";
+import {
+  isAgencyRole,
+  isProducerRole,
+  isCastCrewRole,
+  isRentalRole,
+} from "./roleMiddleware";
 
 const AGENCY_ROUTES = ["/marketing"];
+
+const RENTAL_ROUTES = ["/rental"];
 
 const PRODUCER_ROUTES = [
   // "/movies",
@@ -47,6 +54,11 @@ export function routeMiddleware(
 
   // Agency routes — block non-agency users
   if (startsWithAny(pathname, AGENCY_ROUTES) && !isAgencyRole(role)) {
+    return NextResponse.redirect(new URL("/", req.nextUrl));
+  }
+
+  // Rental workspace - only rental vendors
+  if (startsWithAny(pathname, RENTAL_ROUTES) && !isRentalRole(role)) {
     return NextResponse.redirect(new URL("/", req.nextUrl));
   }
 

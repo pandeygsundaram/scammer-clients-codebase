@@ -66,7 +66,7 @@ export function CrewPortfolioOnlineSection({
   formData,
   onFormDataChange,
 }: CrewPortfolioOnlineSectionProps) {
-  const [isOpen, setIsOpen] = useState(true);
+  const [isOpen, setIsOpen] = useState(false);
 
   const handleChange = (field: string, value: string) => {
     onFormDataChange({ [field]: value } as any);

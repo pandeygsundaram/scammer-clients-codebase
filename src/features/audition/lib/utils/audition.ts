@@ -45,15 +45,15 @@ export function prepareAuditionFormData(
     if (role.technicalRequirements !== undefined)
       formData.append("description", (role.technicalRequirements || "").slice(0, 800));
 
-    // Software requirements - UUID array
-    if (role.softwareTools !== undefined) {
-      if (role.softwareTools.length === 0) {
-        formData.append("software_requirements", "");
-      } else {
-        role.softwareTools.forEach((tool, index) => {
-          formData.append(`software_requirements[${index}]`, tool);
-        });
-      }
+    // Software requirements - UUID array.
+    // When empty we omit the key entirely rather than sending "". This is a
+    // DRF PrimaryKeyRelatedField(many=True, required=False): a bare string is
+    // rejected with `Expected a list of items but got type "str"` (422). On
+    // create the serializer defaults the field to [], which is what we want.
+    if (role.softwareTools !== undefined && role.softwareTools.length > 0) {
+      role.softwareTools.forEach((tool, index) => {
+        formData.append(`software_requirements[${index}]`, tool);
+      });
     }
     if (role.otherSoftwares !== undefined) {
       formData.append("other_softwares", role.otherSoftwares.join(", "));
@@ -63,14 +63,11 @@ export function prepareAuditionFormData(
 
     // Equipment gear - UUID array from checklist (equipmentTools).
     // equipmentAccess is a FREE-TEXT textarea note, NOT UUIDs - do NOT send as equipment_gear.
-    if (role.equipmentTools !== undefined) {
-      if (role.equipmentTools.length === 0) {
-        formData.append("equipment_gear", "");
-      } else {
-        (role.equipmentTools as string[]).forEach((tool, index) => {
-          formData.append(`equipment_gear[${index}]`, tool);
-        });
-      }
+    // Omitted when empty for the same reason as software_requirements above.
+    if (role.equipmentTools !== undefined && role.equipmentTools.length > 0) {
+      (role.equipmentTools as string[]).forEach((tool, index) => {
+        formData.append(`equipment_gear[${index}]`, tool);
+      });
     }
     // Equipment gear requirements - the free-text note field
     if (role.equipmentAccess !== undefined)
@@ -137,14 +134,10 @@ export function prepareAuditionFormData(
     // empty arrays is the current agreed "clear this list" sentinel with BE.
     // If BE ever accepts an explicit null / empty string, replace this magic
     // literal with a shared constant. Tracked in docs/nilesh-pr-followup.md #77.
-    if (role.languageFluency !== undefined) {
-      if (role.languageFluency.length === 0) {
-        formData.append("skill_requirements[language_skills]", "");
-      } else {
-        role.languageFluency.forEach((lang, index) => {
-          formData.append(`skill_requirements[language_skills][${index}]`, lang);
-        });
-      }
+    if (role.languageFluency !== undefined && role.languageFluency.length > 0) {
+      role.languageFluency.forEach((lang, index) => {
+        formData.append(`skill_requirements[language_skills][${index}]`, lang);
+      });
     }
     if (role.customLanguages !== undefined) {
       if (role.customLanguages.length === 0) {
@@ -156,13 +149,9 @@ export function prepareAuditionFormData(
       }
     }
     if (role.keySkills !== undefined) {
-      if (role.keySkills.length === 0) {
-        formData.append("skill_requirements[key_skills]", "");
-      } else {
-        role.keySkills.filter(isUuid).forEach((skill, index) => {
-          formData.append(`skill_requirements[key_skills][${index}]`, skill);
-        });
-      }
+      role.keySkills.filter(isUuid).forEach((skill, index) => {
+        formData.append(`skill_requirements[key_skills][${index}]`, skill);
+      });
     }
     if (role.customKeySkills !== undefined) {
       if (role.customKeySkills.length === 0) {
@@ -184,6 +173,10 @@ export function prepareAuditionFormData(
   } else {
     // ===== CAST SPECIFIC FIELDS =====
     if (role.role_category !== undefined) formData.append("role_category", role.role_category || "");
+    // Custom name for the cast "Others" role category (crew counterpart of
+    // other_department/other_subdepartment).
+    if (role.other_role_category !== undefined)
+      formData.append("other_role_category", role.other_role_category || "");
     const isJuniorArtist = role.role_category === JUNIOR_ARTIST_ROLE_CATEGORY_ID;
 
     if (!isJuniorArtist) {
@@ -635,6 +628,21 @@ export function appendPaymentData(
       formData.append("slate_required", s.slateRequired ? "true" : "false");
     if (s.backgroundType !== undefined) formData.append("background_type", s.backgroundType || "");
     if (s.uploadPlatform !== undefined) formData.append("upload_platform", s.uploadPlatform || "");
+  }
+
+  // Portfolio / Work Sample Submission (audition_format = portfolio_only).
+  // `work_sample_types` is a comma-separated code list on the BE - same
+  // convention as other_softwares - so it survives the multipart post.
+  // "Max Reel / Demo Duration" reuses `max_length` (appended above from
+  // selfTapeSpecs), keeping a single source for that column.
+  if (role.workSampleTypes !== undefined) {
+    formData.append("work_sample_types", (role.workSampleTypes || []).join(","));
+  }
+  if (role.showreelInstructions !== undefined) {
+    formData.append("showreel_instructions", role.showreelInstructions || "");
+  }
+  if (role.submissionNotes !== undefined) {
+    formData.append("submission_notes", role.submissionNotes || "");
   }
 
   // Per Diem / Travel Allowance

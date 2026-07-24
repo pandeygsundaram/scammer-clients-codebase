@@ -7,7 +7,6 @@ import { Separator } from "@/components/ui/separator";
 import { StatusBadge } from "@/features/cast-crew/custom-ui/StatusBadge";
 import { TextField } from "@/features/cast-crew/custom-ui/TextField";
 import { SelectField } from "@/features/cast-crew/custom-ui/SelectField";
-import { TextareaField } from "@/features/cast-crew/custom-ui/TextareaField";
 import { CastProfileFormData } from "@/features/cast-crew/types/castProfile";
 import { CrewProfileFormData } from "@/features/cast-crew/types/crewProfile";
 import { cn } from "@/lib/utils";
@@ -27,7 +26,7 @@ export function UnionMembershipSection({
   formData,
   onFormDataChange,
 }: UnionMembershipSectionProps) {
-  const [isOpen, setIsOpen] = useState(true);
+  const [isOpen, setIsOpen] = useState(false);
 
   const union = formData.union_membership;
 
@@ -112,16 +111,6 @@ export function UnionMembershipSection({
                 onChange={(e) => handleUnionChange("role", e.target.value)}
               />
 
-              <div className="md:col-span-2">
-                <TextareaField
-                  label="Note Details"
-                  placeholder="Name, agency, contact information..."
-                  value={union?.agent_details || ""}
-                  onChange={(e) =>
-                    handleUnionChange("agent_details", e.target.value)
-                  }
-                />
-              </div>
             </div>
           </div>
         </>

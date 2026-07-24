@@ -49,6 +49,16 @@ export function isAgencyRole(role: string): boolean {
   );
 }
 
+/**
+ * Rental vendors are a subset of agency roles, but they have their own
+ * workspace at /rental. isAgencyRole stays broad so existing /marketing
+ * access is unchanged; this narrower check is what decides where a rental
+ * vendor lands and which routes they may open.
+ */
+export function isRentalRole(role: string): boolean {
+  return (role || "").toLowerCase().includes("rental");
+}
+
 export function isProducerRole(role: string): boolean {
   const r = (role || "").toLowerCase();
   return r === "producer" || r === "production";
@@ -123,6 +133,9 @@ export function roleMiddleware(
 
   // ── 4. Root redirect by role ──────────────────────────────────────────────
   if (pathname === "/") {
+    // Rental is checked before the broader agency check, otherwise rental
+    // vendors get sent to the marketing workspace.
+    if (isRentalRole(role))   return NextResponse.redirect(new URL("/rental/overview", req.nextUrl));
     if (isAgencyRole(role))   return NextResponse.redirect(new URL("/marketing",  req.nextUrl));
     if (isCastCrewRole(role)) return NextResponse.redirect(new URL("/cast-crew",  req.nextUrl));
     if (isProducerRole(role)) return null; // producer dashboard is at root

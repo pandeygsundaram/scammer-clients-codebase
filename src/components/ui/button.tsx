@@ -57,8 +57,20 @@ const Button = React.forwardRef<
       disabled={loading || disabled}
       {...props}
     >
-      {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-      {children}
+      {/*
+        Slot requires exactly one child, so with asChild we must forward
+        `children` untouched. Emitting the `{loading && ...}` sibling here
+        would hand Slot a two-entry array and trip React.Children.only.
+        A caller that needs a spinner should not use asChild.
+      */}
+      {asChild ? (
+        children
+      ) : (
+        <>
+          {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+          {children}
+        </>
+      )}
     </Comp>
   );
 });

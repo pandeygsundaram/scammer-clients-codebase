@@ -1,3 +1,7 @@
+// app/(agency)/rental/page.tsx
+
+import { redirect } from "next/navigation";
+
 export default function RentalPage() {
-  return <></>;
+  redirect("/rental/overview");
 }

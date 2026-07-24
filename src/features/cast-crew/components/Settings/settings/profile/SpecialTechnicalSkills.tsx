@@ -27,7 +27,7 @@ export default function SpecialTechnicalSkills({
     updates: Partial<CastProfileFormData> | Partial<CrewProfileFormData>,
   ) => void;
 }) {
-  const [isOpen, setIsOpen] = useState(true);
+  const [isOpen, setIsOpen] = useState(false);
 
   const experiences = (formData as any).experience ?? {
     id: "",

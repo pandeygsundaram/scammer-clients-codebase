@@ -11,7 +11,10 @@ export default defineConfig({
   plugins: [react()],
   resolve: {
     alias: {
-      '@': path.resolve(__dirname, './')
+      // Must mirror tsconfig.json paths ("@/*": ["./src/*"]). Pointing this at
+      // the repo root made every component import fail to resolve under vitest.
+      '@/public': path.resolve(__dirname, './public'),
+      '@': path.resolve(__dirname, './src')
     }
   },
   test: {

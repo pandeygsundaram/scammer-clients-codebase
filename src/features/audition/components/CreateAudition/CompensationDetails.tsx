@@ -338,11 +338,15 @@ export default function CompensationDetails({ formData, updateField, toggleArray
 
       <Accordion type="multiple" defaultValue={['payment-structure', 'benefits']} className="space-y-4">
         {isPaid && (
-          <AccordionItem value="payment-structure" className="border border-slate-200 rounded-lg bg-white shadow-sm">
-            <AccordionTrigger className="px-5 py-4 hover:no-underline">
-              <div className="flex items-center gap-2">
-                <DollarSign className="w-5 h-5 text-emerald-600" />
-                <span className="font-semibold text-slate-800 text-[20px]">Payment Structure</span>
+          <AccordionItem value="payment-structure" className="border rounded-lg px-0 shadow-sm border-b-4 last:border-b-4 border-b-emerald-500 overflow-hidden bg-white">
+            <AccordionTrigger className="hover:no-underline px-4 py-3 bg-slate-50/50 border-b border-slate-200 shadow-sm">
+              <div className="flex flex-1 items-center justify-between mr-4">
+                <div className="flex items-center gap-2">
+                  <DollarSign className="w-5 h-5 text-emerald-600" />
+                  <span className="text-base font-semibold text-slate-800 text-[20px]">
+                    Payment Structure
+                  </span>
+                </div>
               </div>
             </AccordionTrigger>
             <AccordionContent className="px-5 pb-5">
@@ -775,11 +779,15 @@ export default function CompensationDetails({ formData, updateField, toggleArray
 
         {/* Internship Section */}
         {isInternship && (
-          <AccordionItem value="internship" className="border border-slate-200 rounded-lg bg-white shadow-sm">
-            <AccordionTrigger className="px-5 py-4 hover:no-underline">
-              <div className="flex items-center gap-2">
-                <Heart className="w-5 h-5 text-rose-500" />
-                <span className="font-semibold text-slate-800 text-[20px]">Internship / Learning Opportunity Details</span>
+          <AccordionItem value="internship" className="border rounded-lg px-0 shadow-sm border-b-4 last:border-b-4 border-b-rose-500 overflow-hidden bg-white">
+            <AccordionTrigger className="hover:no-underline px-4 py-3 bg-slate-50/50 border-b border-slate-200 shadow-sm">
+              <div className="flex flex-1 items-center justify-between mr-4">
+                <div className="flex items-center gap-2">
+                  <Heart className="w-5 h-5 text-rose-500" />
+                  <span className="text-base font-semibold text-slate-800 text-[20px]">
+                    Internship / Learning Opportunity Details
+                  </span>
+                </div>
               </div>
             </AccordionTrigger>
             <AccordionContent className="px-5 pb-5">
@@ -927,11 +935,15 @@ export default function CompensationDetails({ formData, updateField, toggleArray
           </AccordionItem>
         )}
 
-        <AccordionItem value="benefits" className="border border-slate-200 rounded-lg bg-white shadow-sm">
-          <AccordionTrigger className="px-5 py-4 hover:no-underline">
-            <div className="flex items-center gap-2">
-              <Award className="w-5 h-5 text-blue-600" />
-              <span className="font-semibold text-slate-800 text-[20px]">Essential Benefits (As per Standard)</span>
+        <AccordionItem value="benefits" className="border rounded-lg px-0 shadow-sm border-b-4 last:border-b-4 border-b-blue-500 overflow-hidden bg-white">
+          <AccordionTrigger className="hover:no-underline px-4 py-3 bg-slate-50/50 border-b border-slate-200 shadow-sm">
+            <div className="flex flex-1 items-center justify-between mr-4">
+              <div className="flex items-center gap-2">
+                <Award className="w-5 h-5 text-blue-600" />
+                <span className="text-base font-semibold text-slate-800 text-[20px]">
+                  Essential Benefits (As per Standard)
+                </span>
+              </div>
             </div>
           </AccordionTrigger>
           <AccordionContent className="px-5 pb-5">
