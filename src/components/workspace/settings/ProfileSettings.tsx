@@ -4,6 +4,12 @@
 
 import React, { useState } from 'react';
 import dynamic from 'next/dynamic';
+import { notFound, useSearchParams } from 'next/navigation';
+
+// Temporarily disabled tabs. Kept in the codebase (components and content are
+// intact) but hidden from the tab bar, and any attempt to open one - including
+// directly via ?tab=<id> - returns 404. Remove an id here to re-enable it.
+const HIDDEN_TAB_IDS = ['team', 'notifications'] as const;
 
 // Dynamic imports keep the initial bundle small
 const ProfileTab       = dynamic(() => import('./tabs/ProfileTab'));
@@ -100,11 +106,23 @@ export default function ProfileSettings({
   accountType?: AccountType;
 }) {
 
-  const tabs = TAB_CONFIG[accountType];
+  const allTabs = TAB_CONFIG[accountType];
+  // Hidden tabs never appear in the bar and cannot be selected.
+  const tabs = allTabs.filter((t) => !HIDDEN_TAB_IDS.includes(t.id as (typeof HIDDEN_TAB_IDS)[number]));
 
-  const [activeTab, setActiveTab] = useState<TabId>(
-    tabs[0]?.id ?? 'profile'
-  );
+  // Direct URL access to a hidden tab (?tab=team) returns the 404 page.
+  const searchParams = useSearchParams();
+  const requestedTab = searchParams.get('tab');
+  if (requestedTab && HIDDEN_TAB_IDS.includes(requestedTab as (typeof HIDDEN_TAB_IDS)[number])) {
+    notFound();
+  }
+
+  const initialTab =
+    requestedTab && tabs.some((t) => t.id === requestedTab)
+      ? (requestedTab as TabId)
+      : tabs[0]?.id ?? 'profile';
+
+  const [activeTab, setActiveTab] = useState<TabId>(initialTab);
 
   // Shared save trigger
   const saveRef = React.useRef<(() => Promise<void>) | null>(null);
