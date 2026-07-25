@@ -236,6 +236,8 @@ export interface TransactionItem {
   status: string;
   created_at: string;
   payment_type: string;
+  /** Optional context note (e.g. payment method setup / validation charge). */
+  note?: string | null;
 }
 export interface TransactionDetails {
   count: number;

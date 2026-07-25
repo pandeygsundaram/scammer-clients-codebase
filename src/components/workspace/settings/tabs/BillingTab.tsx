@@ -770,7 +770,12 @@ export default function BillingTab() {
               {transactions.map(tx => (
                 <tr key={tx.id} className="hover:bg-zinc-50/50 transition-colors">
                   <td className="py-3.5 px-6 font-medium text-zinc-700 text-sm">{formatDate(tx.created_at)}</td>
-                  <td className="py-3.5 px-2 text-zinc-600 capitalize">{tx.payment_type.replace(/_/g, ' ')}</td>
+                  <td className="py-3.5 px-2 text-zinc-600">
+                    <span className="capitalize">{tx.payment_type.replace(/_/g, ' ')}</span>
+                    {tx.note && (
+                      <span className="block text-[11px] text-zinc-400 mt-0.5 normal-case">{tx.note}</span>
+                    )}
+                  </td>
                   <td className="py-3.5 px-2">
                     <span className="text-zinc-700 font-medium text-sm capitalize">{tx.status}</span>
                   </td>

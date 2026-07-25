@@ -19,6 +19,7 @@ export function PaymentMethodsCard() {
   const [error, setError] = useState<string | null>(null);
   const [promptDefaultFor, setPromptDefaultFor] = useState<PaymentMethod | null>(null);
   const [adding, setAdding] = useState(false);
+  const [confirmAdd, setConfirmAdd] = useState(false);
 
   const load = () => {
     setLoading(true);
@@ -45,7 +46,9 @@ export function PaymentMethodsCard() {
 
   // Add a card ahead of time: a nominal validation charge tokenizes the card
   // (Razorpay has no zero-amount setup), captured on verify and auto-refunded.
-  const handleAddCard = async () => {
+  // Confirmed via a dialog first so the user knows about the Rs 2 charge.
+  const startAddCard = async () => {
+    setConfirmAdd(false);
     setAdding(true);
     setError(null);
     try {
@@ -126,7 +129,7 @@ export function PaymentMethodsCard() {
             <p className="settings-section-subheading">Add a card once and reuse it at checkout and renewal.</p>
           </div>
           <button
-            onClick={handleAddCard}
+            onClick={() => setConfirmAdd(true)}
             disabled={adding}
             className="shrink-0 inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg bg-[#007FFF] text-white text-xs font-semibold hover:bg-[#0066CC] transition-colors disabled:opacity-60"
           >
@@ -150,7 +153,7 @@ export function PaymentMethodsCard() {
               Add a card now, or choose &quot;save this card&quot; on your next payment.
             </p>
             <button
-              onClick={handleAddCard}
+              onClick={() => setConfirmAdd(true)}
               disabled={adding}
               className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-[#007FFF] text-white text-xs font-semibold hover:bg-[#0066CC] transition-colors disabled:opacity-60"
             >
@@ -211,6 +214,42 @@ export function PaymentMethodsCard() {
 
         {error && <p className="text-xs text-red-600">{error}</p>}
       </CardContent>
+
+      {/* Confirm the nominal validation charge before opening the popup, so the
+          user understands why Rs 2 is charged and that it is refunded. */}
+      {confirmAdd && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onMouseDown={() => setConfirmAdd(false)}>
+          <div className="bg-white rounded-2xl shadow-2xl w-[440px] max-w-[calc(100vw-2rem)] p-6" onMouseDown={(e) => e.stopPropagation()}>
+            <div className="flex items-center gap-3">
+              <div className="h-10 w-10 rounded-full bg-blue-50 flex items-center justify-center shrink-0">
+                <ShieldCheck className="h-5 w-5 text-[#007FFF]" />
+              </div>
+              <h3 className="text-lg font-bold text-zinc-900">Add a payment method</h3>
+            </div>
+            <p className="text-sm text-zinc-600 mt-3 leading-relaxed">
+              To securely save your card, a small verification charge of{" "}
+              <span className="font-semibold text-zinc-900">&#8377;2</span> will be made. This is{" "}
+              <span className="font-semibold text-zinc-900">automatically refunded</span> once your card is
+              saved successfully. If for any reason it is not refunded instantly, it will be reversed to your
+              account shortly. This charge will appear in your transaction history.
+            </p>
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                onClick={() => setConfirmAdd(false)}
+                className="h-9 px-4 rounded-lg border border-zinc-200 text-sm font-medium text-zinc-700 hover:bg-zinc-50"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={startAddCard}
+                className="h-9 px-5 rounded-lg bg-[#007FFF] text-white text-sm font-semibold hover:bg-[#0066CC] transition-colors"
+              >
+                Continue
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Promote-another-default prompt: shown when removing the default while
           other methods exist. */}
