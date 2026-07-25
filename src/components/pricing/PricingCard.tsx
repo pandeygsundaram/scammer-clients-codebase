@@ -15,6 +15,9 @@ interface PricingCardProps {
         isTrial: boolean;
         isExpired: boolean;
         daysLeft: number;
+        planName?: string | null;
+        status?: string;
+        currentAmount?: number;
     } | null;
     index: number;
 }
@@ -43,7 +46,47 @@ export const PricingCard = ({
         return Check;
     };
 
-    const showBuyNow = subStatus?.isExpired || (subStatus?.isActive && !subStatus?.isTrial);
+    // Resolve the CTA from the user's subscription state and how this card's
+    // plan compares to their current one. The matrix:
+    //   new user                -> Start a trial (every card)
+    //   trial (active/expired)  -> Upgrade (every card; the trial is spent, so
+    //                              it is never re-offered)
+    //   paid & active   same    -> Current plan (disabled)
+    //                   higher  -> Upgrade      lower -> Downgrade
+    //   paid & expired  same    -> Renew
+    //                   higher  -> Upgrade      lower -> Downgrade
+    const status = subStatus?.status ?? "";
+    const isNewUser = !subStatus || status === "NEW";
+    const isTrialState =
+        status === "TRIAL_ACTIVE" || status === "TRIAL_EXPIRED" || !!subStatus?.isTrial;
+    const isPaid = !!subStatus && !isNewUser && !isTrialState;
+    const paidActive = isPaid && subStatus?.isActive === true;
+    const paidExpired = isPaid && subStatus?.isActive === false;
+
+    const isCurrentPlan = isPaid && subStatus?.planName === plan?.name;
+
+    // Compare this card's price to the plan the user pays for today.
+    const thisAmount = Number(priceData?.amount ?? 0);
+    const currentAmount = Number(subStatus?.currentAmount ?? 0);
+    const isHigher = thisAmount > currentAmount;
+
+    let ctaLabel: string;
+    if (isNewUser) {
+        ctaLabel = "Start a trial";
+    } else if (isTrialState) {
+        ctaLabel = "Upgrade";
+    } else if (isCurrentPlan) {
+        ctaLabel = paidExpired ? "Renew" : "Current plan";
+    } else {
+        ctaLabel = isHigher ? "Upgrade" : "Downgrade";
+    }
+
+    // Only a new user starts a trial; everyone else goes through checkout
+    // (fresh subscribe, renew, or prorated change). The current active plan is
+    // the one non-actionable state.
+    const canStartTrial = isNewUser;
+    const isDisabled = isCurrentPlan && paidActive;
+    const showBuyNow = !canStartTrial && !isDisabled;
 
     return (
         <motion.div
@@ -113,23 +156,36 @@ export const PricingCard = ({
 
                 <button
                     onClick={() => {
+                        if (isDisabled) return;
                         if (showBuyNow) {
                             onSelect();
                         } else {
                             onStartTrial();
                         }
                     }}
-                    className="w-full h-12 text-sm tracking-wide mb-6 transition-all duration-300 bg-white text-blue-600 border border-zinc-300 hover:border-blue-400 hover:bg-blue-50 shadow-sm rounded-lg flex items-center justify-center cursor-pointer"
+                    disabled={isDisabled}
+                    className="w-full h-12 text-sm tracking-wide mb-6 transition-all duration-300 bg-white text-blue-600 border border-zinc-300 hover:border-blue-400 hover:bg-blue-50 shadow-sm rounded-lg flex items-center justify-center cursor-pointer disabled:cursor-default disabled:text-zinc-400 disabled:hover:bg-white disabled:hover:border-zinc-300"
                     style={{ borderRadius: "10px" }}
                 >
-                    {showBuyNow ? "Start a trial" : "Start a trial"}
+                    {ctaLabel}
                 </button>
 
                 <div className="border-t mb-6 border-zinc-200" />
 
                 <div className="space-y-3 flex-1">
                     <p className="tracking-wide text-zinc-500 text-[10px] font-bold">EVERYTHING INCLUDED:</p>
-                    {plan.limits.map((item, i) => (
+                    {/* Some capacities are modelled as both a limit and a feature
+                        (e.g. the audition cap is `audition_limit` and the
+                        `apply_for_auditions_upto_N` feature). Skip a limit whose
+                        label already appears as a feature so it is listed once. */}
+                    {plan.limits
+                        .filter(
+                            (item) =>
+                                !plan.features.some(
+                                    (f) => f.enabled && f.feature === item.label,
+                                ),
+                        )
+                        .map((item, i) => (
                         <div key={i} className="flex items-start gap-3">
                             <div className="h-5 w-5 rounded-full flex items-center justify-center shrink-0 mt-0.5 bg-zinc-100">
                                 {React.createElement(getLimitsIcon(item.key), { className: "h-3 w-3 text-black" })}

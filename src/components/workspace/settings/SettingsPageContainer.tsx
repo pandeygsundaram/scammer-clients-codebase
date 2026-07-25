@@ -6,6 +6,7 @@ import { useState, useEffect, useRef } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { apiClient } from "@/lib/api-client";
+import { upgradeRouteForRole } from "@/lib/middleware/roleMiddleware";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -113,16 +114,11 @@ export default function SettingsPageContainer({ accountType, defaultRoute }: Set
           // 2. Route to pricing — user must pay to continue.
           console.log("⏰ Subscription/trial expired — redirecting to pricing");
           setShouldShowSettings(false);
-          const accountTypeName = (
-            (session as any)?.profile?.account_type?.[0]?.name ?? ""
-          ).toLowerCase();
-          if (accountTypeName.includes("rental")) {
-            router.replace("/pricing/rental");
-          } else if (accountTypeName.includes("cast") || accountTypeName.includes("crew")) {
-            router.replace("/pricing/crew");
-          } else {
-            router.replace("/pricing/marketing");
-          }
+          // Route by stakeholder group, not the account type name - a producer
+          // ("Film Production House") matched none of the name tests and fell
+          // through to marketing.
+          const at = (session as any)?.profile?.account_type?.[0];
+          router.replace(upgradeRouteForRole(at?.name ?? "", at?.group_name ?? undefined));
           return;
         }
 
@@ -139,14 +135,8 @@ export default function SettingsPageContainer({ accountType, defaultRoute }: Set
 
         if (!fromPayment && !hasActiveSub) {
           setShouldShowSettings(false);
-          const accountTypeName = (profile?.account_type?.[0]?.name ?? "").toLowerCase();
-          if (accountTypeName.includes("rental")) {
-            router.replace("/pricing/rental");
-          } else if (accountTypeName.includes("cast") || accountTypeName.includes("crew")) {
-            router.replace("/pricing/crew");
-          } else {
-            router.replace("/pricing/marketing");
-          }
+          const at = profile?.account_type?.[0];
+          router.replace(upgradeRouteForRole(at?.name ?? "", at?.group_name ?? undefined));
           return;
         }
 

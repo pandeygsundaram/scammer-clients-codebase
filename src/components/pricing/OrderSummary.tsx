@@ -19,7 +19,7 @@ import {
   listSubscriptionPlansAPI,
   PlanDataById,
 } from "@/lib/api/listSubscriptionPlans";
-import { loadRazorpay } from "@/lib/scripts/razorPay";
+import { loadRazorpay, resolveRazorpayKey } from "@/lib/scripts/razorPay";
 import { ErrorAlert } from "@/features/audition/components/Shared";
 import { ProcessingScreen } from "../payment/ProcessingScreen";
 import { SuccessScreen } from "../payment/SuccessScreen";
@@ -134,11 +134,15 @@ export function PaymentCheckout({
         JSON.stringify(data, null, 2),
       );
 
-      if (!data?.status) {
+      // Treat as failed only when the backend says so explicitly. Accept both
+      // the enveloped shape ({status, data}) and any flat payload that still
+      // carries a subscription/order id, so a reused subscription is not read
+      // as an error.
+      if (data?.status === false) {
         throw new Error(data?.message || "Failed to create subscription");
       }
 
-      const subscriptionData = data.data;
+      const subscriptionData = data?.data ?? data;
       console.log("📡 subscriptionData keys:", Object.keys(subscriptionData));
 
       const loaded = await loadRazorpay();
@@ -159,26 +163,8 @@ export function PaymentCheckout({
         return null;
       };
 
-      // Dynamic key discovery with additional common field names
-      const razorpayKey =
-        findInObject(
-          data,
-          (val) => typeof val === "string" && val.startsWith("rzp_"),
-        ) ||
-        findInObject(
-          selectedPlan,
-          (val) => typeof val === "string" && val.startsWith("rzp_"),
-        ) ||
-        data?.key ||
-        data?.razorpay_key_id ||
-        data?.key_id ||
-        subscriptionData?.key ||
-        subscriptionData?.razorpay_key ||
-        subscriptionData?.razorpay_key_id ||
-        subscriptionData?.key_id ||
-        process.env.NEXT_PUBLIC_RAZORPAY_KEY ||
-        process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID ||
-        "";
+      // Backend-first, env fallback - one shared resolver for every screen.
+      const razorpayKey = resolveRazorpayKey(data, subscriptionData, selectedPlan);
 
       const razorpaySubscriptionId = findInObject(
         data,

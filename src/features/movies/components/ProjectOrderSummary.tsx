@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
+import { resolveRazorpayKey } from "@/lib/scripts/razorPay";
 import { Lock, ArrowLeft, Building2, CheckCircle2, Loader } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { motion } from "motion/react";
@@ -186,6 +187,13 @@ export function PaymentCheckout({
         return;
       }
 
+      // Per-film plan: without a movie the order is rejected server-side. Guard
+      // here so the user gets a clear message rather than an opaque 400.
+      if (!movie_id) {
+        setError("No project selected. Open a film to subscribe for it.");
+        return;
+      }
+
       await producerPlansAPI.saveBillingAddress(billing);
       console.log("ORDER");
       const order = await producerPlansAPI.createOrder({
@@ -206,7 +214,7 @@ export function PaymentCheckout({
       }
 
       const options = {
-        key: order.key,
+        key: resolveRazorpayKey(order),
         amount: order.amount,
         currency: order.currency,
         order_id: order.order_id,

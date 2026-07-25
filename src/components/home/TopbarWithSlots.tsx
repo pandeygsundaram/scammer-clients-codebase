@@ -27,6 +27,9 @@ const MIGRATED_PREFIXES = [
   "/budget",
   "/schedule",
   "/censor",
+  // Producer Calendar & Schedule. The rental / marketing / cast-crew calendars
+  // are already covered by their own role prefixes below.
+  "/calendar",
   "/cast-crew",
   "/marketing",
   "/rental",

@@ -1,7 +1,6 @@
 'use client';
 
 import Link from 'next/link';
-import Image from 'next/image';
 import { useState, useMemo, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { MapPin, ChevronLeft, ChevronRight, ChevronDown } from 'lucide-react';
@@ -22,8 +21,6 @@ interface SceneHeaderProps {
   location?: string | null;
   castMembers?: Array<{ castName: string; characterName: string | null }>;
   allBreakdowns?: SceneItem[];
-  sidebarCollapsed?: boolean;
-  onToggleSidebar?: () => void;
 }
 
 export default function SceneHeader({
@@ -36,8 +33,6 @@ export default function SceneHeader({
   location,
   castMembers,
   allBreakdowns = [],
-  sidebarCollapsed = false,
-  onToggleSidebar,
 }: SceneHeaderProps) {
   const router = useRouter();
   const [tooltip, setTooltip] = useState<{ visible: boolean; text: string; x: number; y: number }>({
@@ -52,7 +47,7 @@ export default function SceneHeader({
 
     // Extract INT/EXT prefix (handles INT, EXT, INT/EXT, EXT/INT)
     const prefixMatch = sceneLabel.match(/^((?:INT|EXT)(?:\.)?(?:\/(?:INT|EXT)(?:\.)?)?)\s*(.*)$/i);
-    if (!prefixMatch) return { typeTag: null, description: sceneLabel };
+    if (!prefixMatch) return { typeTag: null, intExt: null, time: null, description: sceneLabel };
 
     const intExt = prefixMatch[1].replace(/\./g, '').trim().toUpperCase();
     const rest = prefixMatch[2];
@@ -62,12 +57,12 @@ export default function SceneHeader({
     if (timeMatch) {
       const time = timeMatch[1].toUpperCase();
       const description = timeMatch[2]?.trim() || null;
-      return { typeTag: `${intExt} - ${time}`, description };
+      return { typeTag: `${intExt} - ${time}`, intExt, time, description };
     }
 
     // No time of day — strip leading separator and show rest as description
     const descMatch = rest.match(/^[.||\s\-]+(.+)$/);
-    return { typeTag: intExt, description: descMatch ? descMatch[1].trim() : rest.trim() || null };
+    return { typeTag: intExt, intExt, time: null, description: descMatch ? descMatch[1].trim() : rest.trim() || null };
   }, [sceneLabel]);
 
   useEffect(() => {
@@ -109,26 +104,13 @@ export default function SceneHeader({
   );
 
   return (
-    <div className="sticky top-14 z-50 border-b border-gray-200 shadow-sm flex h-12">
+    // z-40 keeps this above the scene content but below the app sidebar (z-50),
+    // whose collapse toggle overhangs 12px into this strip and was being covered.
+    <div className="sticky top-14 z-40 bg-white border-b border-gray-200 shadow-sm flex h-12">
 
-      {/* ── Left section: aligns with sidebar ── */}
-      <div
-        className={`flex items-center gap-2 px-3 border-r border-gray-200 shrink-0 transition-all duration-200 ${
-          sidebarCollapsed ? 'w-14' : 'w-[280px]'
-        }`}
-      >
-        {onToggleSidebar && (
-          <button
-            onClick={onToggleSidebar}
-            className="p-1.5 hover:bg-gray-100 rounded transition-colors shrink-0"
-            title="Toggle sidebar"
-          >
-            <Image src="/script/toggle.svg" alt="Toggle sidebar" width={20} height={20} className="opacity-60" />
-          </button>
-        )}
-
-        {/* Scene List dropdown — hidden when sidebar is collapsed */}
-        {!sidebarCollapsed && (
+      {/* ── Left section: fixed width so collapsing the sidebar never shifts
+             the header. The Scene List stays reachable in both states. ── */}
+      <div className="flex items-center gap-2 pl-8 pr-3 border-r border-gray-200 shrink-0 w-[280px]">
           <div className="relative flex-1" ref={dropdownRef}>
             <button
               onClick={() => setSceneListOpen(o => !o)}
@@ -148,22 +130,34 @@ export default function SceneHeader({
                 <div className="max-h-[340px] overflow-y-auto py-1">
                   {allBreakdowns.map((scene) => {
                     const isCurrent = scene.sceneNumber === currentSceneNumber;
+                    // The current scene splits its heading: the INT/EXT + time of
+                    // day moves into the badge on the right, leaving the location
+                    // as the row label.
+                    const label = isCurrent
+                      ? (parsed.description || scene.sceneLabel || `Scene ${scene.sceneNumber}`)
+                      : (scene.sceneLabel || `Scene ${scene.sceneNumber}`);
                     return (
                       <button
                         key={scene.id}
                         onClick={() => { setSceneListOpen(false); router.push(`/breakdown/${scene.id}/tag`); }}
-                        className={`w-full flex items-center gap-3 px-5 py-2.5 text-left transition-colors hover:bg-gray-50 ${isCurrent ? 'bg-blue-50/50' : ''}`}
+                        className={`w-full flex items-center gap-2.5 px-5 py-2.5 text-left transition-colors ${isCurrent ? 'bg-blue-50/60' : 'hover:bg-gray-50'}`}
                       >
-                        <span className={`text-sm font-bold shrink-0 w-6 text-right ${isCurrent ? 'text-blue-600' : 'text-gray-400'}`}>
+                        <span className={`text-sm font-bold shrink-0 w-5 text-left ${isCurrent ? 'text-blue-600' : 'text-gray-900'}`}>
                           {scene.sceneNumber}
                         </span>
-                        <span className="text-gray-300 shrink-0">-</span>
-                        <span className={`flex-1 text-sm truncate ${isCurrent ? 'font-semibold text-blue-600' : 'text-gray-700'}`}>
-                          {scene.sceneLabel || `Scene ${scene.sceneNumber}`}
+                        <span className={`w-[3px] h-[3px] rounded-full shrink-0 ${isCurrent ? 'bg-blue-300' : 'bg-gray-300'}`} />
+                        <span className={`flex-1 text-sm truncate ${isCurrent ? 'font-semibold text-blue-600' : 'text-gray-800'}`}>
+                          {label}
                         </span>
-                        {isCurrent && (
-                          <span className="text-[10px] font-bold text-blue-500 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-full shrink-0">
-                            CURRENT
+                        {isCurrent && parsed.intExt && (
+                          <span className="inline-flex items-center gap-1.5 text-[10px] font-bold text-gray-600 bg-gray-100 rounded px-2 py-1 uppercase tracking-wide whitespace-nowrap shrink-0">
+                            {parsed.intExt}
+                            {parsed.time && (
+                              <>
+                                <span className="w-[3px] h-[3px] rounded-full bg-gray-400" />
+                                {parsed.time}
+                              </>
+                            )}
                           </span>
                         )}
                       </button>
@@ -181,7 +175,6 @@ export default function SceneHeader({
               </div>
             )}
           </div>
-        )}
       </div>
 
       {/* ── Right section: aligns with editor ── */}

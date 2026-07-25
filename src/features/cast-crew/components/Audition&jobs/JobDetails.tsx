@@ -23,6 +23,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { getLocation } from "@/hooks/cast-crew/hooks";
 import toast from "react-hot-toast";
 import { api } from "@/lib/api/client";
+import { useEntitlementChecks } from "@/hooks/useEntitlements";
+import { LimitMeter } from "@/components/subscription/FeatureGate";
 
 interface Payment {
   id: string;
@@ -93,6 +95,14 @@ export function JobDetailsPage({
   const router = useRouter();
   const searchParams = useSearchParams();
   const [isDrawerMounted, setIsDrawerMounted] = useState(false);
+
+  // Plan cap on audition applications (Starter 25, Professional 50, Premium
+  // unlimited). `applied_count` comes back with the job payload; when it is
+  // absent we let the backend be the judge rather than blocking optimistically.
+  const { withinLimit, loading: entitlementsLoading } = useEntitlementChecks();
+  const applicationsUsed = Number((job as { applied_count?: number })?.applied_count ?? 0);
+  const auditionCapReached =
+    !entitlementsLoading && !withinLimit("audition_limit", applicationsUsed);
 
   // Cancels the previous role-detail fetch when a new one starts, so a late
   // response from Click A can't overwrite the state Click B just set.
@@ -569,10 +579,15 @@ export function JobDetailsPage({
                           <Button
                             className="h-10 rounded-full bg-zinc-800 hover:bg-zinc-700 text-white font-bold px-6 shadow-sm disabled:opacity-70"
                             onClick={() => openDrawerWithRole(role.id)}
-                            disabled={isLoadingRole === role.id}
+                            // The backend enforces the plan's audition cap; this
+                            // stops the user filling in a form only to be refused.
+                            disabled={isLoadingRole === role.id || auditionCapReached}
+                            title={auditionCapReached ? "You have used every audition application on your plan" : undefined}
                           >
                             {isLoadingRole === role.id ? (
                               <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Loading...</>
+                            ) : auditionCapReached ? (
+                              "Limit reached"
                             ) : (
                               "Apply Now"
                             )}

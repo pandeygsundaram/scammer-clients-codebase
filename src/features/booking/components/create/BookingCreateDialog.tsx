@@ -36,6 +36,7 @@ import {
   type CheckoutPurpose,
   type CreatePaymentResult,
 } from "../../lib/api/checkout";
+import { resolveRazorpayKey } from "@/lib/scripts/razorPay";
 
 const ALL_TYPES: BookingResourceType[] = [
   "cast", "crew", "location", "equipment", "vehicle", "prop", "costume", "studio", "agency", "marketing",
@@ -177,7 +178,7 @@ export function BookingCreateDialog({
   };
 
   const openRazorpay = (pay: CreatePaymentResult, onPaid: (resp: Record<string, string>) => void) => {
-    const key = pay.key || process.env.NEXT_PUBLIC_RAZORPAY_KEY || "rzp_test_vIgLtuGbYTrRnc";
+    const key = resolveRazorpayKey(pay);
     const options = {
       key,
       amount: pay.amount,

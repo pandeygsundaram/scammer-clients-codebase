@@ -213,8 +213,13 @@ export interface SubscriptionData {
   plan?: SubscriptionPlan;
   price?: SubscriptionPrice;
   features: string[][];
+  /** Feature codes on the current plan, e.g. "workspace_access". */
+  feature_codes?: string[];
   included?: SubscriptionIncludedItem[];
-  plan_limit: { inventory_limit?: number; user_limit?: number };
+  /** Human labels for each limit, for display. */
+  plan_limit: { inventory_limit?: number; user_limit?: number } & Record<string, unknown>;
+  /** Numeric caps keyed the same way; null means uncapped. */
+  plan_limit_values?: Record<string, number | null>;
 }
 export interface SubscriptionDetails {
   subscription: SubscriptionData;

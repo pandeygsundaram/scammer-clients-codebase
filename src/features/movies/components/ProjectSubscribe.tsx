@@ -388,6 +388,9 @@ export default function ProjectSubscribe({ movieId }: any) {
 
   const [inTrial, setInTrial] = useState(false);
   const [trialDaysLeft, setTrialDaysLeft] = useState(0);
+  // A trial is once per account. Only a genuinely new user may start one;
+  // an expired trial must never re-offer it.
+  const [canStartTrial, setCanStartTrial] = useState(false);
   const [trialLoading, setTrialLoading] = useState(false);
   const [showTrialSuccess, setShowTrialSuccess] = useState(false);
   const router = useRouter();
@@ -424,26 +427,24 @@ export default function ProjectSubscribe({ movieId }: any) {
       // endpoint still returning the old shape.
       const sub = profile?.subscription;
       const status: string | undefined = profile?.status ?? sub?.status;
-      const active =
-        profile?.is_active === true ||
-        sub?.is_active === true ||
-        status === "TRIAL_ACTIVE" ||
-        status === "TRIAL ACTIVE" ||
-        status === "ACTIVE" ||
-        profile?.in_trial_period ||
-        profile?.in_trail_period ||
-        sub?.in_trial_period ||
-        sub?.in_trail_period ||
-        false;
-      
-      const daysLeft = 
-        profile?.subscription?.trial_days_left || 
-        profile?.trial_days_left || 
+      const normalized = String(status ?? "").toUpperCase().replace(/[\s-]/g, "_");
+      const inActiveTrial =
+        normalized === "TRIAL_ACTIVE" ||
+        profile?.in_trial_period === true ||
+        sub?.in_trial_period === true;
+
+      // Start-trial is offered only to a user who has never had one. NEW (no
+      // subscription/trial yet) qualifies; TRIAL_EXPIRED / ACTIVE / EXPIRED do
+      // not - the trial is spent or superseded.
+      const neverTrialed = normalized === "NEW" || normalized === "";
+
+      const daysLeft =
+        profile?.subscription?.trial_days_left ||
+        profile?.trial_days_left ||
         0;
 
-      console.log(`📡 DEBUG - Trial Status: Active=${active}, DaysLeft=${daysLeft}`);
-      
-      setInTrial(!!active);
+      setInTrial(inActiveTrial);
+      setCanStartTrial(neverTrialed);
       setTrialDaysLeft(daysLeft);
     } catch (error) {
       console.error("Failed to check trial status:", error);
@@ -558,6 +559,33 @@ export default function ProjectSubscribe({ movieId }: any) {
     );
   }
 
+  // The producer plan is billed per film, so a purchase needs a chosen movie.
+  // Opening this page without one (e.g. a generic "upgrade" link) cannot start
+  // a valid order - guide the user to pick a project instead of letting the
+  // request 400 with "movie is required".
+  if (!movieId) {
+    return (
+      <div className="min-h-[70vh] flex items-center justify-center px-4">
+        <div className="max-w-md w-full text-center">
+          <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-50">
+            <FolderOpen className="h-7 w-7 text-blue-500" />
+          </div>
+          <h2 className="text-xl font-bold text-gray-900">Choose a project to subscribe</h2>
+          <p className="mt-2 text-sm text-gray-500">
+            The Ultimate Production Suite is purchased per film. Open the film you
+            want to subscribe for and start from there.
+          </p>
+          <button
+            onClick={() => router.push("/movies")}
+            className="mt-6 inline-flex items-center gap-2 rounded-xl bg-blue-500 px-6 h-11 text-sm font-semibold text-white hover:bg-blue-600 transition-colors"
+          >
+            Go to My Movies <ArrowRight className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   // Show loader while fetching plans
   if (loading) {
     return (
@@ -625,7 +653,7 @@ export default function ProjectSubscribe({ movieId }: any) {
                   })()}
                 </span>
               </span>
-            ) : (
+            ) : canStartTrial ? (
               <>
                 Try the full Ultimate Production Suite free for 15 days.{" "}
                 <button
@@ -640,6 +668,10 @@ export default function ProjectSubscribe({ movieId }: any) {
                   {!trialLoading && <ArrowRight className="h-5 w-5" />}
                 </button>
               </>
+            ) : (
+              <span className="text-zinc-500">
+                Choose a plan to subscribe for this film.
+              </span>
             )}
           </p>
         </motion.div>

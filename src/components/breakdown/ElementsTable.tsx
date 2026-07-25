@@ -3,8 +3,10 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ElementsSidebar } from './elements/ElementsSidebar';
+import { ElementsToolbar } from './elements/ElementsToolbar';
 import { ElementsDataTable } from './elements/ElementsDataTable';
-import { CUSTOM_ID_CATEGORIES, type CustomIdCategory } from '@/lib/breakdown/constants';
+import { CUSTOM_ID_CATEGORIES, GROUPED_CATEGORIES, GROUP_LABELS, type CustomIdCategory } from '@/lib/breakdown/constants';
+import { AddGroupParentModal, AddGroupChildModal } from './elements/modals/GroupElementModals';
 import { NotesModal } from './elements/modals/NotesModal';
 import { MediaAssetsModal } from './elements/modals/MediaAssetsModal';
 import { DeleteElementsModal } from './elements/modals/DeleteElementsModal';
@@ -36,7 +38,15 @@ type ElementRow = {
   notes?: string;
   element_number?: string | null;
   element_unique?: string | null;
+  image?: string | null;
   linked?: { id: string; screen_name: string | null; image: string | null; sub_department: string | null } | null;
+  /** Set on crew members / rental items - the Department or Agency they sit under. */
+  parentId?: string | null;
+  parentName?: string | null;
+  /** True for the Department / Agency rows themselves. */
+  isParent?: boolean;
+  default_qty?: number | null;
+  sub_category?: string | null;
 };
 
 type CategoryItem = {
@@ -51,9 +61,22 @@ interface ElementsTableProps {
   categories: CategoryItem[];
   movieId: string;
   screenplayId: string;
+  /** Master department list, for the Add Department picker. */
+  departmentOptions?: Array<{ id: string; name: string }>;
+  /** Sub-department names, offered as role suggestions. */
+  roleSuggestions?: string[];
+  /** Known rental agencies, offered as suggestions when adding one. */
+  agencyOptions?: Array<{ id: string; name: string }>;
 }
 
-export default function ElementsTable({ elements, categories, screenplayId }: ElementsTableProps) {
+export default function ElementsTable({
+  elements,
+  categories,
+  screenplayId,
+  departmentOptions = [],
+  roleSuggestions = [],
+  agencyOptions = [],
+}: ElementsTableProps) {
   const router = useRouter();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
@@ -66,6 +89,9 @@ export default function ElementsTable({ elements, categories, screenplayId }: El
   const [isMerging, setIsMerging] = useState(false);
   const [moveElementId, setMoveElementId] = useState<string | null>(null);
   const [isMoving, setIsMoving] = useState(false);
+  const [showAddDepartment, setShowAddDepartment] = useState(false);
+  // string = preselected department, '' = none preselected, null = closed
+  const [addCrewToDept, setAddCrewToDept] = useState<string | null>(null);
   const [showElementModal, setShowElementModal] = useState(false);
   const [modalMode, setModalMode] = useState<'edit' | 'add' | 'delete'>('add');
   const [modalTarget, setModalTarget] = useState<'element' | 'category'>('element');
@@ -117,6 +143,11 @@ export default function ElementsTable({ elements, categories, screenplayId }: El
     })
     .map((el, idx) => ({ ...el, displayIndex: idx + 1 }));
 
+  const activeCategory = categories.find((c) => c.id === selectedCategory) ?? null;
+  // Crew / Rental are two levels deep: parent rows are Departments / Agencies.
+  const isGroupedView = !!activeCategory && GROUPED_CATEGORIES.includes(activeCategory.name.toLowerCase());
+  const groupConfig = GROUP_LABELS[activeCategory?.name.toLowerCase() ?? ''] ?? GROUP_LABELS['crew member'];
+
   const groupedElements: Map<string, ElementRow[]> | null = selectedCategory
     ? null
     : (() => {
@@ -129,9 +160,105 @@ export default function ElementsTable({ elements, categories, screenplayId }: El
         return map;
       })();
 
+  // Department (or Agency) groups for the crew / rental view. Parents are the
+  // group headers, so they are not listed as rows of their own.
+  const parentRows = elements.filter((el) => el.categoryId === selectedCategory && el.isParent);
+  const departmentGroups = isGroupedView
+    ? (() => {
+        const byParent = new Map<string, ElementRow[]>();
+        filteredElements.forEach((el) => {
+          if (el.isParent || !el.parentId) return;
+          if (!byParent.has(el.parentId)) byParent.set(el.parentId, []);
+          byParent.get(el.parentId)!.push(el);
+        });
+        return parentRows.map((p) => ({
+          id: p.id,
+          name: p.name,
+          elementUnique: p.element_unique ?? null,
+          color: p.color,
+          rows: byParent.get(p.id) ?? [],
+        }));
+      })()
+    : null;
+
+  // Categories already used on this project, offered as suggestions.
+  const equipmentCategoryOptions = Array.from(
+    new Set(
+      elements
+        .filter((el) => el.categoryId === selectedCategory && el.sub_category)
+        .map((el) => el.sub_category as string)
+        .concat(departmentOptions.map((d) => d.name)),
+    ),
+  );
+
+  // Next id the backend will hand out, shown read-only in the Add modals. It
+  // numbers parents and children in separate sequences, same as Element.save().
+  const nextIdFor = (kind: 'parent' | 'child') => {
+    const prefix = kind === 'parent' ? groupConfig.parentIdPrefix : groupConfig.childIdPrefix;
+    const numbers = elements
+      .filter((el) => el.categoryId === selectedCategory && !!el.isParent === (kind === 'parent'))
+      .map((el) => Number((el.element_unique ?? '').replace(/\D/g, '')))
+      .filter((n) => Number.isFinite(n) && n > 0);
+    const next = (numbers.length ? Math.max(...numbers) : 0) + 1;
+    return `${prefix}${String(next).padStart(2, '0')}`;
+  };
+
   const getCategoryCount = (id: string) => elements.filter((el) => el.categoryId === id).length;
 
   // -- Handlers --------------------------------------------------------------
+
+  // Parents (Department / Agency) and children (Crew Member / Equipment) are
+  // both plain elements - the backend derives DPT##/CR## and AGY##/ITM## from
+  // whether parent_id is set.
+  const handleAddParent = async (name: string) => {
+    if (!selectedCategory) return;
+    try {
+      const { getOrCreateElement } = await import('@/lib/breakdown/breakdown');
+      await getOrCreateElement(selectedCategory, name, screenplayId, undefined, undefined, undefined, undefined, null);
+      setShowAddDepartment(false);
+      router.refresh();
+    } catch (error) {
+      console.error(`Failed to add ${groupConfig.parent.toLowerCase()}:`, error);
+      alert(`Failed to add ${groupConfig.parent.toLowerCase()}. Please try again.`);
+    }
+  };
+
+  const handleAddChild = async (parentId: string, name: string, quantity: number, subCategory: string) => {
+    if (!selectedCategory) return;
+    try {
+      const { getOrCreateElement } = await import('@/lib/breakdown/breakdown');
+      await getOrCreateElement(selectedCategory, name, screenplayId, undefined, undefined, quantity, undefined, parentId, subCategory);
+      setAddCrewToDept(null);
+      router.refresh();
+    } catch (error) {
+      console.error(`Failed to add ${groupConfig.child.toLowerCase()}:`, error);
+      alert(`Failed to add ${groupConfig.child.toLowerCase()}. Please try again.`);
+    }
+  };
+
+  // Group headers reuse the element edit / delete modals - a Department or
+  // Agency is just the parent element.
+  const handleEditGroup = (parentId: string, currentName: string) => {
+    openElementModal('edit', 'element', parentId, selectedCategory ?? undefined, currentName);
+    const row = elements.find((e) => e.id === parentId);
+    setModalElementNumber(row?.element_unique ?? '');
+  };
+
+  const handleDeleteGroup = (parentId: string, currentName: string) => {
+    openElementModal('delete', 'element', parentId, undefined, currentName);
+  };
+
+  const handleMoveToDepartment = async (ids: string[], departmentId: string) => {
+    try {
+      const { moveElementsToParent } = await import('@/lib/breakdown/breakdown');
+      await moveElementsToParent(ids, departmentId);
+      setSelectedRows(new Set());
+      router.refresh();
+    } catch (error) {
+      console.error('Failed to move to department:', error);
+      alert('Failed to move. Please try again.');
+    }
+  };
 
   const handleSelectRow = (id: string) => {
     const next = new Set(selectedRows);
@@ -322,24 +449,44 @@ export default function ElementsTable({ elements, categories, screenplayId }: El
 
   // â”€â”€ Render â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
+  const activeCategoryName = selectedCategory
+    ? categories.find((c) => c.id === selectedCategory)?.name || 'All Elements'
+    : 'All Elements';
+
   return (
-    <div className="flex h-full">
+    // Secondary top nav spans the full width; the category sidebar sits under it.
+    <div className="flex flex-col flex-1 min-h-0">
+      <ElementsToolbar
+        categoryName={activeCategoryName}
+        visibleCount={filteredElements.length}
+        totalElements={elements.length}
+        selectedCount={selectedRows.size}
+        hasCategorySelected={!!selectedCategory}
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        onAddElement={() => openElementModal('add', 'element', undefined, selectedCategory ?? undefined)}
+        onAddCategory={() => openElementModal('add', 'category')}
+        onMergeElements={() => setShowMergeModal(true)}
+        onClearSelection={() => setSelectedRows(new Set())}
+        onOpenDeleteConfirm={() => setShowDeleteConfirm(true)}
+        groupedActions={isGroupedView ? {
+          parentLabel: groupConfig.parent,
+          childLabel: groupConfig.toolbarChild,
+          onAddParent: () => setShowAddDepartment(true),
+          onAddChild: () => setAddCrewToDept(''),
+          canAddChild: parentRows.length > 0,
+        } : null}
+      />
+
+      <div className="flex flex-1 min-h-0">
       <ElementsSidebar
         collapsed={sidebarCollapsed}
         categories={categories}
-        elements={elements.map(el => ({ id: el.id, name: el.name, color: el.color, categoryId: el.categoryId }))}
         selectedCategory={selectedCategory}
         onSelectCategory={setSelectedCategory}
         onOpenAddCategory={() => openElementModal('add', 'category')}
-        onAddElement={(categoryId) => openElementModal('add', 'element', undefined, categoryId)}
         getCategoryCount={getCategoryCount}
         totalCount={elements.length}
-        onEditElement={(id, name) => {
-          const el = elements.find(e => e.id === id);
-          openElementModal('edit', 'element', id, el?.categoryId, name);
-          setModalElementNumber(el?.element_unique ?? '');
-        }}
-        onDeleteElement={(id, name) => openElementModal('delete', 'element', id, undefined, name)}
         onToggleSidebar={() => setSidebarCollapsed((v) => !v)}
       />
 
@@ -365,16 +512,7 @@ export default function ElementsTable({ elements, categories, screenplayId }: El
             setMediaAssetsElement({ id, name });
           }
         }}
-        onOpenDeleteConfirm={() => setShowDeleteConfirm(true)}
         searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
-        sidebarCollapsed={sidebarCollapsed}
-        onToggleSidebar={() => setSidebarCollapsed((v) => !v)}
-        onAddElement={() => openElementModal('add', 'element', undefined, selectedCategory ?? undefined)}
-        onAddCategory={() => openElementModal('add', 'category')}
-        onMergeElements={() => setShowMergeModal(true)}
-        onClearSelection={() => setSelectedRows(new Set())}
-        totalElements={elements.length}
         onInlineEditSave={async (id, newName) => {
           try {
             const { updateElement } = await import('@/lib/breakdown/breakdown');
@@ -385,7 +523,26 @@ export default function ElementsTable({ elements, categories, screenplayId }: El
             alert('Failed to save. Please try again.');
           }
         }}
+        departmentGroups={departmentGroups}
+        onMoveElementsToParent={handleMoveToDepartment}
+        onAddToGroup={(parentId) => setAddCrewToDept(parentId)}
+        groupChildLabel={groupConfig.toolbarChild}
+        onEditGroup={handleEditGroup}
+        onDeleteGroup={handleDeleteGroup}
+        showQuantityColumn={isGroupedView && groupConfig.childQuantity}
+        showSubCategoryColumn={isGroupedView && groupConfig.childQuantity}
         onMoveElement={(id) => setMoveElementId(id)}
+        onMoveElementsToCategory={async (ids, categoryId) => {
+          try {
+            const { moveElements } = await import('@/lib/breakdown/breakdown');
+            await moveElements(ids, categoryId);
+            setSelectedRows(new Set());
+            router.refresh();
+          } catch (error) {
+            console.error('Failed to move elements:', error);
+            alert('Failed to move. Please try again.');
+          }
+        }}
         onRemoveFromScript={async (id) => {
           try {
             const { deleteElement } = await import('@/lib/breakdown/breakdown');
@@ -397,6 +554,41 @@ export default function ElementsTable({ elements, categories, screenplayId }: El
           }
         }}
       />
+      </div>
+
+      {showAddDepartment && (
+        <AddGroupParentModal
+          title={groupConfig.addParentTitle}
+          idLabel={groupConfig.parentIdLabel}
+          nextId={nextIdFor('parent')}
+          fieldLabel={groupConfig.addParentField}
+          submitLabel={groupConfig.addParentSubmit}
+          options={groupConfig.parentFreeText ? agencyOptions : departmentOptions}
+          existingNames={parentRows.map((p) => p.name)}
+          allowFreeText={groupConfig.parentFreeText}
+          onClose={() => setShowAddDepartment(false)}
+          onSave={handleAddParent}
+        />
+      )}
+
+      {addCrewToDept !== null && (
+        <AddGroupChildModal
+          title={groupConfig.addChildTitle}
+          idLabel={groupConfig.childIdLabel}
+          nextId={nextIdFor('child')}
+          parentLabel={groupConfig.parent}
+          nameLabel={groupConfig.childNameLabel}
+          namePlaceholder={groupConfig.childNamePlaceholder}
+          submitLabel={groupConfig.addChildSubmit}
+          parents={parentRows.map((p) => ({ id: p.id, name: p.name }))}
+          defaultParentId={addCrewToDept || null}
+          nameSuggestions={groupConfig.childQuantity ? [] : roleSuggestions}
+          withQuantity={groupConfig.childQuantity}
+          categoryOptions={groupConfig.childQuantity ? equipmentCategoryOptions : []}
+          onClose={() => setAddCrewToDept(null)}
+          onSave={handleAddChild}
+        />
+      )}
 
       {mediaAssetsElement && (
         <MediaAssetsModal

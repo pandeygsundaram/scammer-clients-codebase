@@ -14,7 +14,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
-import { FileText, Info, Video, Upload, X } from "lucide-react";
+import { FileText, Info, Video, Upload, Eye, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import apiClient from "@/lib/api-client";
@@ -607,10 +607,10 @@ export default function AuditionDetails({
                   emerald file pill with View / Replace / Remove once set. */}
               <div
                 className={cn(
-                  "relative rounded-2xl border-2 border-dashed transition-all p-6 text-center",
+                  "flex items-center gap-4 rounded-2xl border bg-white p-4 transition-all",
                   formData.auditionSlides
-                    ? "border-emerald-200 bg-emerald-50/40"
-                    : "border-zinc-200 bg-zinc-50/40 hover:border-[#007FFF] hover:bg-blue-50/30 cursor-pointer",
+                    ? "border-zinc-200"
+                    : "border-zinc-200 hover:border-[#007FFF] hover:bg-blue-50/20 cursor-pointer",
                 )}
                 onClick={() =>
                   !formData.auditionSlides && slidesInputRef.current?.click()
@@ -639,71 +639,76 @@ export default function AuditionDetails({
                   }}
                 />
 
-                {formData.auditionSlides ? (
-                  <div className="flex items-center justify-between gap-3 max-w-md mx-auto">
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-10 h-10 shrink-0 rounded-full bg-white border border-emerald-200 flex items-center justify-center text-emerald-600">
-                        <FileText className="w-5 h-5" />
-                      </div>
-                      <div className="min-w-0 text-left">
-                        <p className="text-sm font-semibold text-zinc-900 truncate">
-                          {typeof formData.auditionSlides === "string"
-                            ? // Finding #121: strip query string so signed-URL
-                              // tokens don't leak into the visible filename.
-                              fileNameFromUrl(formData.auditionSlides)
-                            : formData.auditionSlides.name}
-                        </p>
-                        <div className="flex items-center gap-3">
-                          {typeof formData.auditionSlides === "string" && (
-                            <a
-                              href={formData.auditionSlides}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              onClick={(e) => e.stopPropagation()}
-                              className="text-xs text-[#007FFF] hover:text-[#0066CC] font-medium"
-                            >
-                              View File
-                            </a>
-                          )}
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              slidesInputRef.current?.click();
-                            }}
-                            className="text-xs text-[#007FFF] hover:text-[#0066CC] font-medium"
-                          >
-                            Replace file
-                          </button>
-                        </div>
-                      </div>
-                    </div>
+                {/* Icon badge */}
+                <div className="w-12 h-12 shrink-0 rounded-xl bg-blue-50 flex items-center justify-center">
+                  <FileText className="w-6 h-6 text-[#2563EB]" />
+                </div>
+
+                {/* Primary + helper text */}
+                <div className="flex-1 min-w-0">
+                  {formData.auditionSlides ? (
+                    <p className="text-sm font-bold text-zinc-900 truncate">
+                      {typeof formData.auditionSlides === "string"
+                        ? // Finding #121: strip query string so signed-URL
+                          // tokens don't leak into the visible filename.
+                          fileNameFromUrl(formData.auditionSlides)
+                        : formData.auditionSlides.name}
+                    </p>
+                  ) : (
+                    <p className="text-sm">
+                      <span className="text-[#2563EB] font-semibold">
+                        Click to upload
+                      </span>{" "}
+                      <span className="text-zinc-500">or drag and drop</span>
+                    </p>
+                  )}
+                  <p className="text-xs text-zinc-500 mt-0.5">
+                    PDF file only{formData.auditionSlides ? "" : " (max 3MB)"}
+                  </p>
+                </div>
+
+                {/* Right-side actions */}
+                <div className="flex items-center gap-2 shrink-0">
+                  {formData.auditionSlides &&
+                    typeof formData.auditionSlides === "string" && (
+                      <a
+                        href={formData.auditionSlides}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={(e) => e.stopPropagation()}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 px-3 py-1.5 text-sm font-medium text-zinc-700 hover:bg-zinc-50 transition-colors"
+                      >
+                        <Eye className="w-4 h-4" />
+                        View File
+                      </a>
+                    )}
+                  {formData.auditionSlides && (
                     <button
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation();
                         updateField("auditionSlides", null);
                       }}
-                      className="p-1.5 text-zinc-400 hover:text-red-600 hover:bg-red-50 rounded-full transition-colors"
-                      aria-label="Remove file"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 px-3 py-1.5 text-sm font-medium text-red-500 hover:bg-red-50 transition-colors"
                     >
-                      <X className="w-4 h-4" />
+                      <Trash2 className="w-4 h-4" />
+                      Remove
                     </button>
-                  </div>
-                ) : (
-                  <>
-                    <Upload className="w-6 h-6 mx-auto text-zinc-500 mb-3" />
-                    <p className="text-base font-bold text-zinc-900">
-                      Click to upload{" "}
-                      <span className="text-zinc-500 font-medium">
-                        or drag and drop
-                      </span>
-                    </p>
-                    <p className="text-xs text-zinc-500 mt-1">
-                      PDF file only (max 3MB)
-                    </p>
-                  </>
-                )}
+                  )}
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      slidesInputRef.current?.click();
+                    }}
+                    className="w-9 h-9 shrink-0 rounded-full bg-zinc-100 hover:bg-zinc-200 flex items-center justify-center text-zinc-600 transition-colors"
+                    aria-label={
+                      formData.auditionSlides ? "Replace file" : "Upload file"
+                    }
+                  >
+                    <Upload className="w-4 h-4" />
+                  </button>
+                </div>
               </div>
             </div>
 

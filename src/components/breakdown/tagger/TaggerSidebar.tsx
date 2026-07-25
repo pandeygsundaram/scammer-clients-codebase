@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -15,7 +15,7 @@ import { deleteBreakdownTag } from '@/lib/breakdown/breakdown';
 import type { ElementItem, TagItem, BreakdownTag } from '@/types/breakdown';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { ChevronDown, ChevronRight, MoreVertical, Plus, PanelLeftOpen, Pencil, MinusCircle, Trash2, User, Check } from 'lucide-react';
+import { ChevronDown, ChevronsLeft, ChevronsRight, MoreVertical, Plus, Pencil, MinusCircle, Trash2, User, Check } from 'lucide-react';
 import { CATEGORY_ICON_MAP, ElementCategoryModal } from '@/components/breakdown/elements/modals/ElementCategoryModal';
 import { TEXT_COLORS } from '@/lib/textEditorColors';
 
@@ -62,7 +62,34 @@ export const TaggerSidebar = ({
   const [editTagDialog, setEditTagDialog] = useState<{ tagId: string; tagName: string } | null>(null);
   const [editTagNameValue, setEditTagNameValue] = useState('');
   const [deleting, setDeleting] = useState(false);
+  const [showAllCategories, setShowAllCategories] = useState(false);
   const [toast, setToast] = useState<{ visible: boolean; message: string; type: 'success' | 'error' }>({ visible: false, message: '', type: 'error' });
+
+  // Rows that genuinely belong to this scene. A row counts when it is anchored
+  // to text in this scene, or when it was attached deliberately from the
+  // sidebar (no context text - e.g. a prop that is never named in the
+  // dialogue). What this drops are rows left behind by a "tag all mentions"
+  // pass that matched nothing here: they claim a piece of text (context_text)
+  // but have no position, so nothing is highlighted and the element is not
+  // actually in the scene.
+  const sceneTags = useMemo(
+    () => breakdownTags.filter(
+      t => (t.anchorStart !== null && t.anchorEnd !== null) || !t.contextText
+    ),
+    [breakdownTags]
+  );
+
+  // Counts are per distinct element, not per occurrence: PRIYA tagged three
+  // times is one element in this scene. The per-row "(xN)" still shows the
+  // occurrences.
+  const distinctCount = (rows: BreakdownTag[]) => new Set(rows.map(t => t.tagId)).size;
+
+  // Categories with nothing tagged here are hidden by default, but stay one
+  // click away - they are the only route to "Add <category>" for a prop or
+  // vehicle that is not named in the script.
+  const usedElements = elements.filter(el => sceneTags.some(bt => bt.elementId === el.id));
+  const emptyCount = elements.length - usedElements.length;
+  const visibleElements = showAllCategories ? elements : usedElements;
 
   const showToast = (message: string, type: 'success' | 'error' = 'error') => {
     setToast({ visible: true, message, type });
@@ -160,15 +187,19 @@ export const TaggerSidebar = ({
   };
 
   if (collapsed) {
+    // Collapsed: a thin left rail stays in place with an expand arrow, so the
+    // scene elements are always one click away (never fully gone) — matches Docs.
     return (
-      <Button
-        variant="outline"
-        onClick={onToggleSidebar}
-        className="absolute left-0 top-4 z-20 rounded-l-none shadow-sm h-10 px-3 bg-white"
-      >
-        <PanelLeftOpen className="w-4 h-4 mr-2" />
-        Scene Elements
-      </Button>
+      <div className="flex h-full w-10 shrink-0 flex-col items-center border-r border-gray-200 bg-white pt-3">
+        <button
+          type="button"
+          aria-label="Show scene elements"
+          onClick={onToggleSidebar}
+          className="rounded-md p-1.5 text-gray-500 transition-colors hover:bg-gray-100"
+        >
+          <ChevronsRight size={18} />
+        </button>
+      </div>
     );
   }
 
@@ -178,23 +209,28 @@ export const TaggerSidebar = ({
         {/* Header */}
         <div className="px-3 py-3 flex items-center justify-between border-b " style={{ backgroundColor: '#F2F4F6', borderBottomColor: '#C6C6CD' }}>
           <h2 className="text-sm font-black text-slate-800 uppercase tracking-wide">
-            Scene Elements ({breakdownTags.length})
+            Scene Elements ({distinctCount(sceneTags)})
           </h2>
           <div className="flex items-center gap-1">
             <Button variant="ghost" size="icon" onClick={() => setAddElementOpen(true)} className="h-7 w-7">
               <Plus className="w-4 h-4" />
             </Button>
-            <Button variant="ghost" size="icon" onClick={onToggleSidebar} className="h-7 w-7">
-              <ChevronRight className="w-4 h-4" />
+            <Button variant="ghost" size="icon" aria-label="Collapse scene elements" onClick={onToggleSidebar} className="h-7 w-7">
+              <ChevronsLeft className="w-4 h-4" />
             </Button>
           </div>
         </div>
 
         {/* Body */}
         <div className="flex-1 overflow-y-auto py-2 space-y-1">
-          {elements.map(element => {
-            const tags = elementTags[element.id] || [];
-            const categoryCount = breakdownTags.filter(bt => bt.elementId === element.id).length;
+          {visibleElements.map(element => {
+            // Only what is actually tagged in this scene belongs in the scene
+            // list. `elementTags` holds the whole project library for the
+            // category, which is reachable through "Add <category>" below.
+            const tags = (elementTags[element.id] || []).filter(
+              tag => sceneTags.some(bt => bt.tagId === tag.id)
+            );
+            const categoryCount = distinctCount(sceneTags.filter(bt => bt.elementId === element.id));
             const expanded = expandedElements[element.id] ?? false;
             const color = element.default_color || '#94a3b8';
             const IconComp = element.icon ? CATEGORY_ICON_MAP[element.icon] : null;
@@ -228,14 +264,13 @@ export const TaggerSidebar = ({
                   <div className="pb-1 px-1">
                     <div className="space-y-0.5">
                       {tags.length > 0 ? tags.map(tag => {
-                        const count = breakdownTags.filter(bt => bt.tagId === tag.id).length;
-                        const active = count > 0;
+                        const count = sceneTags.filter(bt => bt.tagId === tag.id).length;
                         return (
                           <div key={tag.id} className="flex items-center gap-1.5 pl-5 pr-1 py-1 rounded hover:bg-slate-50 group">
                             <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: color }} />
                             <button
                               onClick={() => onTagClick(tag, element)}
-                              className={`flex-1 text-left text-[14px] truncate ${active ? 'text-slate-900 font-medium' : 'text-slate-500'}`}
+                              className="flex-1 text-left text-[14px] truncate text-slate-900 font-medium"
                             >
                               {tag.name}
                             </button>
@@ -258,7 +293,7 @@ export const TaggerSidebar = ({
                           </div>
                         );
                       }) : (
-                        <p className="text-xs text-slate-400 px-1 py-1 italic">No tags yet</p>
+                        <p className="text-xs text-slate-400 px-1 py-1 italic">Nothing tagged in this scene yet</p>
                       )}
                     </div>
 
@@ -328,6 +363,19 @@ export const TaggerSidebar = ({
               </div>
             );
           })}
+
+          {emptyCount > 0 && (
+            <div className="px-3 pt-1">
+              <button
+                onClick={() => setShowAllCategories(v => !v)}
+                className="w-full py-1.5 text-xs font-semibold text-slate-500 hover:text-slate-800 transition-colors"
+              >
+                {showAllCategories
+                  ? 'Hide empty categories'
+                  : `Show ${emptyCount} empty categor${emptyCount === 1 ? 'y' : 'ies'}`}
+              </button>
+            </div>
+          )}
 
           {/* Footer */}
           <div className="px-3 pb-3 pt-2">

@@ -1662,7 +1662,7 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
                     <TabsList className="flex w-full border-b rounded-none border-slate-200 bg-transparent p-0 mb-8 h-12 overflow-x-auto overflow-y-hidden scrollbar-hide">
                       <TabsTrigger
                         value="basic"
-                        className="flex-1 min-w-fit whitespace-nowrap inline-flex items-center justify-center border-b-2 border-transparent bg-transparent px-4 py-0 h-full text-sm font-semibold text-slate-600 transition-all hover:text-slate-900 data-[state=active]:border-[#4880FF] data-[state=active]:text-[#4880FF] data-[state=active]:bg-transparent data-[state=active]:shadow-none rounded-none focus-visible:ring-0 focus-visible:ring-offset-0 focus:outline-none ring-0 border-t-0 border-x-0"
+                        className="flex-1 min-w-fit whitespace-nowrap inline-flex items-center justify-center border-b-2 border-transparent bg-transparent px-2.5 lg:px-4 py-0 h-full text-sm font-semibold text-slate-600 transition-all hover:text-slate-900 data-[state=active]:border-[#4880FF] data-[state=active]:text-[#4880FF] data-[state=active]:bg-transparent data-[state=active]:shadow-none rounded-none focus-visible:ring-0 focus-visible:ring-offset-0 focus:outline-none ring-0 border-t-0 border-x-0"
                       >
                         <Users className="w-4 h-4 mr-2 hidden lg:inline-block" />
                         Basic info
@@ -1674,7 +1674,7 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
                             <div className="flex-1 flex h-full min-w-fit">
                               <TabsTrigger
                                 value="details"
-                                className={`w-full min-w-fit whitespace-nowrap inline-flex items-center justify-center border-b-2 border-transparent bg-transparent px-4 py-0 h-full text-sm font-semibold text-slate-600 transition-all hover:text-slate-900 data-[state=active]:border-[#4880FF] data-[state=active]:text-[#4880FF] data-[state=active]:bg-transparent data-[state=active]:shadow-none rounded-none focus-visible:ring-0 focus-visible:ring-offset-0 focus:outline-none ring-0 border-t-0 border-x-0 ${!isBasicValid ? 'opacity-50 cursor-not-allowed' : ''}`}
+                                className={`w-full min-w-fit whitespace-nowrap inline-flex items-center justify-center border-b-2 border-transparent bg-transparent px-2.5 lg:px-4 py-0 h-full text-sm font-semibold text-slate-600 transition-all hover:text-slate-900 data-[state=active]:border-[#4880FF] data-[state=active]:text-[#4880FF] data-[state=active]:bg-transparent data-[state=active]:shadow-none rounded-none focus-visible:ring-0 focus-visible:ring-offset-0 focus:outline-none ring-0 border-t-0 border-x-0 ${!isBasicValid ? 'opacity-50 cursor-not-allowed' : ''}`}
                                 disabled={!isBasicValid}
                               >
                                 <FileText className="w-4 h-4 mr-2 hidden lg:inline-block" />
@@ -1695,7 +1695,7 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
                           <div className="flex-1 flex h-full min-w-fit">
                             <TabsTrigger
                               value="audition"
-                              className={`w-full min-w-fit whitespace-nowrap inline-flex items-center justify-center border-b-2 border-transparent bg-transparent px-4 py-0 h-full text-sm font-semibold text-slate-600 transition-all hover:text-slate-900 data-[state=active]:border-[#4880FF] data-[state=active]:text-[#4880FF] data-[state=active]:bg-transparent data-[state=active]:shadow-none rounded-none focus-visible:ring-0 focus-visible:ring-offset-0 focus:outline-none ring-0 border-t-0 border-x-0 ${!isBasicValid ? 'opacity-50 cursor-not-allowed' : ''}`}
+                              className={`w-full min-w-fit whitespace-nowrap inline-flex items-center justify-center border-b-2 border-transparent bg-transparent px-2.5 lg:px-4 py-0 h-full text-sm font-semibold text-slate-600 transition-all hover:text-slate-900 data-[state=active]:border-[#4880FF] data-[state=active]:text-[#4880FF] data-[state=active]:bg-transparent data-[state=active]:shadow-none rounded-none focus-visible:ring-0 focus-visible:ring-offset-0 focus:outline-none ring-0 border-t-0 border-x-0 ${!isBasicValid ? 'opacity-50 cursor-not-allowed' : ''}`}
                               disabled={!isBasicValid}
                             >
                               <Video className="w-4 h-4 mr-2 hidden lg:inline-block" />
@@ -1715,7 +1715,7 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
                           <div className="flex-1 flex h-full min-w-fit">
                             <TabsTrigger
                               value="compensation"
-                              className={`w-full min-w-fit whitespace-nowrap inline-flex items-center justify-center border-b-2 border-transparent bg-transparent px-4 py-0 h-full text-sm font-semibold text-slate-600 transition-all hover:text-slate-900 data-[state=active]:border-[#4880FF] data-[state=active]:text-[#4880FF] data-[state=active]:bg-transparent data-[state=active]:shadow-none rounded-none focus-visible:ring-0 focus-visible:ring-offset-0 focus:outline-none ring-0 border-t-0 border-x-0 ${!isBasicValid ? 'opacity-50 cursor-not-allowed' : ''}`}
+                              className={`w-full min-w-fit whitespace-nowrap inline-flex items-center justify-center border-b-2 border-transparent bg-transparent px-2.5 lg:px-4 py-0 h-full text-sm font-semibold text-slate-600 transition-all hover:text-slate-900 data-[state=active]:border-[#4880FF] data-[state=active]:text-[#4880FF] data-[state=active]:bg-transparent data-[state=active]:shadow-none rounded-none focus-visible:ring-0 focus-visible:ring-offset-0 focus:outline-none ring-0 border-t-0 border-x-0 ${!isBasicValid ? 'opacity-50 cursor-not-allowed' : ''}`}
                               disabled={!isBasicValid}
                             >
                               <DollarSign className="w-4 h-4 mr-2 hidden lg:inline-block" />
