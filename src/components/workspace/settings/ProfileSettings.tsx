@@ -48,6 +48,23 @@ type TabConfig = {
 // CONFIG-DRIVEN TABS
 // ─────────────────────────────────────────────────────────────────────────────
 
+// Header title + subtitle per account type, so the settings page reads
+// correctly for every role instead of always saying "Agency Settings".
+const SETTINGS_HEADER: Record<AccountType, { title: string; subtitle: string }> = {
+  market: {
+    title: 'Agency Settings',
+    subtitle: 'Manage your agency profile, security preferences, and operational configurations.',
+  },
+  rental: {
+    title: 'Rental Settings',
+    subtitle: 'Manage your rental profile, security preferences, and operational configurations.',
+  },
+  producer: {
+    title: 'Account Settings',
+    subtitle: 'Manage your profile, security preferences, and account configurations.',
+  },
+};
+
 const TAB_CONFIG: Record<AccountType, TabConfig[]> = {
   market: [
     { id: 'profile',       label: 'Profile' },
@@ -107,6 +124,7 @@ export default function ProfileSettings({
 }) {
 
   const allTabs = TAB_CONFIG[accountType];
+  const settingsHeader = SETTINGS_HEADER[accountType] ?? SETTINGS_HEADER.market;
   // Hidden tabs never appear in the bar and cannot be selected.
   const tabs = allTabs.filter((t) => !HIDDEN_TAB_IDS.includes(t.id as (typeof HIDDEN_TAB_IDS)[number]));
 
@@ -157,11 +175,11 @@ export default function ProfileSettings({
 
           <div className="space-y-1">
             <h1 className="text-3xl font-bold tracking-tight text-zinc-900">
-              Agency Settings
+              {settingsHeader.title}
             </h1>
 
             <p className="text-zinc-500">
-              Manage your agency profile, security preferences, and operational configurations.
+              {settingsHeader.subtitle}
             </p>
           </div>
 
