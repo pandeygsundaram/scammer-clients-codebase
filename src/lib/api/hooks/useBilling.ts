@@ -16,7 +16,8 @@ import {
 export const billingKeys = {
   all: ['billing'] as const,
   subscription: () => [...billingKeys.all, 'subscription'] as const,
-  transactions: () => [...billingKeys.all, 'transactions'] as const,
+  transactions: (page = 1, limit = 10) =>
+    [...billingKeys.all, 'transactions', page, limit] as const,
   billingDetails: () => [...billingKeys.all, 'billing-details'] as const,
 };
 
@@ -36,13 +37,16 @@ export function useSubscriptionDetails() {
 
 // ─── useTransactionDetails ────────────────────────────────────────────────────
 // Fetches transaction history
-export function useTransactionDetails() {
+export function useTransactionDetails(page = 1, limit = 10) {
   return useQuery({
-    queryKey: billingKeys.transactions(),
+    queryKey: billingKeys.transactions(page, limit),
     queryFn: async () => {
-      const data = await getTransactionDetails();
+      const data = await getTransactionDetails(page, limit);
       return data;
     },
+    // Keep the previous page visible while the next one loads, so paging
+    // doesn't flash an empty table.
+    placeholderData: (prev) => prev,
     staleTime: 2 * 60 * 1000, // 2 minutes
     gcTime: 5 * 60 * 1000,    // 5 minutes
   });

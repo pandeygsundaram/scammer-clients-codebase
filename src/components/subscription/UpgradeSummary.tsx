@@ -65,11 +65,20 @@ export function UpgradeSummary({
         return;
       }
 
+      // Offer "save this card" when the backend provisioned a customer; the
+      // token is captured on verify (VerifyUpgradePaymentAPI).
+      const startedWithCustomer = started as { customer_id?: string; save_card?: boolean };
+      const saveCardOpts =
+        startedWithCustomer.customer_id && startedWithCustomer.save_card
+          ? { customer_id: startedWithCustomer.customer_id, save: 1 }
+          : {};
+
       const checkout = new window.Razorpay({
         key: resolveRazorpayKey(started),
         amount: started.amount,
         currency: started.currency,
         order_id: started.order_id,
+        ...saveCardOpts,
         name: "CineArtery",
         description: planName ? `Upgrade to ${planName}` : "Plan upgrade",
         handler: async (response: Record<string, string>) => {

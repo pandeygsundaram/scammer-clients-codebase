@@ -248,6 +248,16 @@ export function PaymentCheckout({
           subscriptionData?.currency || data?.currency || "INR";
       }
 
+      // If the backend provisioned a Razorpay customer, pass it so the user's
+      // saved cards appear pre-listed in the popup (reuse at renewal without
+      // re-entering details) and a new card can be saved.
+      const customerId =
+        subscriptionData?.customer_id || data?.customer_id;
+      if (customerId) {
+        razorpayOptions.customer_id = customerId;
+        razorpayOptions.save = 1;
+      }
+
       const rzp = new (window as any).Razorpay(razorpayOptions);
       rzp.on("payment.failed", function (response: any) {
         console.error("Razorpay payment.failed:", response?.error);

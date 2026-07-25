@@ -16,7 +16,7 @@ import { useSession } from 'next-auth/react';
 import { upgradeRouteForRole } from '@/lib/middleware/roleMiddleware';
 import {
   Loader2, AlertTriangle, CheckCircle2,
-  CreditCard, FileText, Download, Plus,
+  CreditCard, FileText, Download,
 } from 'lucide-react';
 import {
   useSubscriptionDetails,
@@ -26,7 +26,9 @@ import {
 } from '@/lib/api/hooks';
 import {
   buildBillingDetailsFormData,
+  downloadTransactionInvoice,
 } from '@/lib/api/services/accountService';
+import { PaymentMethodsCard } from './PaymentMethodsCard';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 function cn(...c: (string | boolean | undefined | null)[]) {
@@ -119,9 +121,13 @@ function IncludedList({ items }: { items: import('@/lib/api/services/accountServ
         <li key={i} className="flex items-start gap-2.5 text-sm text-zinc-600">
           <CheckCircle2 className="w-4 h-4 text-[#007FFF] shrink-0 mt-0.5" />
           <span className="leading-tight">
-            {item.type === 'limit'
-              ? `${limitLabel(item.key)}: ${item.value}`
-              : featureLabel(item.code)}
+            {/* The API already sends a display-ready `name`; fall back to the
+                local label maps only for older payloads that omit it. */}
+            {item.name
+              ? item.name
+              : item.type === 'limit'
+                ? `${limitLabel(item.key ?? '')}${item.value != null ? `: ${item.value}` : ''}`
+                : featureLabel(item.code ?? '')}
           </span>
         </li>
       ))}
@@ -139,7 +145,9 @@ export default function BillingTab() {
 
   // Use TanStack Query hooks for data fetching
   const { data: subscriptionData, isLoading: isLoadingSubscription, error: subscriptionError } = useSubscriptionDetails();
-  const { data: transactionData, isLoading: isLoadingTransactions, error: transactionError } = useTransactionDetails();
+  const TX_PAGE_SIZE = 10;
+  const [txPage, setTxPage] = useState(1);
+  const { data: transactionData, isLoading: isLoadingTransactions, isFetching: isFetchingTransactions, error: transactionError } = useTransactionDetails(txPage, TX_PAGE_SIZE);
   const { data: billingData, isLoading: isLoadingBilling } = useBillingDetails();
   const { mutate: updateBillingDetails, isPending: isSaving } = useUpdateBillingDetails();
 
@@ -151,6 +159,62 @@ export default function BillingTab() {
   const subscription = subscriptionData?.subscription ?? null;
   const transactions = transactionData?.results ?? [];
   const txTotal = transactionData?.total_count ?? 0;
+
+  // Download the current page of transactions as a CSV. Quotes any field that
+  // could contain a comma so the file parses cleanly.
+  const exportTransactionsCsv = () => {
+    if (transactions.length === 0) return;
+    const csvCell = (v: unknown) => {
+      const s = String(v ?? '');
+      return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    };
+    const header = ['Transaction ID', 'Date', 'Type', 'Amount', 'Currency', 'Status'];
+    const rows = transactions.map((t) => [
+      t.id,
+      new Date(t.created_at).toLocaleString('en-IN'),
+      t.payment_type ?? '',
+      t.amount,
+      t.currency ?? 'INR',
+      t.status ?? '',
+    ]);
+    const csv = [header, ...rows].map((r) => r.map(csvCell).join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `transactions-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  // Per-row invoice PDF download (subscription/billing transactions).
+  const [invoiceBusyId, setInvoiceBusyId] = useState<string | null>(null);
+  const [invoiceError, setInvoiceError] = useState<string | null>(null);
+  const handleDownloadInvoice = async (transactionId: string) => {
+    setInvoiceBusyId(transactionId);
+    setInvoiceError(null);
+    try {
+      await downloadTransactionInvoice(transactionId);
+    } catch (e) {
+      setInvoiceError((e as Error).message);
+    } finally {
+      setInvoiceBusyId(null);
+    }
+  };
+
+  // Producers buy per film - these are their active film purchases, shown
+  // alongside (or instead of) a recurring plan.
+  type MoviePlan = {
+    movie?: { id?: string; title?: string };
+    plan?: string;
+    price?: number;
+    days_left?: number;
+    is_lifetime?: boolean;
+    is_active?: boolean;
+    dates?: { valid_until?: string };
+  };
+  const moviePlans = ((subscriptionData as { active_movie_plans?: MoviePlan[] } | null)
+    ?.active_movie_plans ?? []) as MoviePlan[];
 
   // ── Section 3: Billing Details ────────────────────────────────────────────
   // Form fields for billing details
@@ -333,7 +397,11 @@ export default function BillingTab() {
         <div className="p-0">
           {subscription ? (
             (() => {
-              const isTrial   = subscription.is_active && subscription.status === 'TRIAL ACTIVE';
+              // Normalize the status - the API returns TRIAL_ACTIVE (underscore),
+              // not "TRIAL ACTIVE". A trial carries no plan/price, so treating it
+              // as paid crashed on `subscription.plan.name`.
+              const status = String(subscription.status ?? '').toUpperCase().replace(/[\s-]/g, '_');
+              const isTrial   = subscription.is_active && (status === 'TRIAL_ACTIVE' || !subscription.plan);
               const isExpired = !subscription.is_active;
 
               if (isTrial) {
@@ -357,7 +425,7 @@ export default function BillingTab() {
                             onClick={() => { window.location.href = upgradeHref; }}
                             className="h-9 px-5 bg-[#007FFF] hover:bg-[#0066CC] text-white text-sm font-medium rounded-lg shadow-sm transition-colors"
                           >
-                            Upgrade Plan
+                            Change Plan
                           </button>
                         </div>
                       </div>
@@ -394,7 +462,10 @@ export default function BillingTab() {
                 );
               }
 
-              // Paid
+              // Paid (recurring plan). plan/price are guaranteed here because
+              // isTrial captured the no-plan case above, but keep optional
+              // access so a malformed payload degrades instead of crashing.
+              const planName = subscription.plan?.name ?? 'Your Plan';
               return (
                 <div className="flex flex-col md:flex-row">
                   <div className="p-6 md:p-8 flex-1 flex flex-col justify-center">
@@ -407,12 +478,16 @@ export default function BillingTab() {
                           </span>
                         </div>
                         <div className="flex items-baseline gap-1.5">
-                          <h2 className="text-3xl font-bold text-zinc-900">{subscription.plan!.name}</h2>
-                          <span className="text-2xl text-zinc-300 font-light mx-2">|</span>
-                          <div className="flex items-baseline gap-0.5">
-                            <span className="text-2xl font-bold text-zinc-900">₹{subscription.price!.amount.toLocaleString('en-IN')}</span>
-                            <span className="text-sm text-zinc-500 font-medium">/mo</span>
-                          </div>
+                          <h2 className="text-3xl font-bold text-zinc-900">{planName}</h2>
+                          {subscription.price?.amount != null && (
+                            <>
+                              <span className="text-2xl text-zinc-300 font-light mx-2">|</span>
+                              <div className="flex items-baseline gap-0.5">
+                                <span className="text-2xl font-bold text-zinc-900">₹{subscription.price.amount.toLocaleString('en-IN')}</span>
+                                <span className="text-sm text-zinc-500 font-medium">/mo</span>
+                              </div>
+                            </>
+                          )}
                         </div>
                       </div>
                       <div className="flex flex-wrap gap-3">
@@ -430,7 +505,7 @@ export default function BillingTab() {
                   </div>
                   <div className="p-6 md:py-8 w-full md:w-[380px] bg-zinc-50/80 border-t md:border-t-0 md:border-l border-zinc-100 flex flex-col justify-center">
                     <div className="flex items-center justify-between mb-4">
-                      <h4 className="text-sm font-semibold text-zinc-900">Included in {subscription.plan!.name}</h4>
+                      <h4 className="text-sm font-semibold text-zinc-900">Included in {planName}</h4>
                       <button className="text-xs text-[#007FFF] hover:text-[#0066CC] font-medium">Full comparison</button>
                     </div>
                     <IncludedList items={subscription.included ?? []} />
@@ -444,56 +519,57 @@ export default function BillingTab() {
         </div>
       </Card>
 
+      {/* ── Film subscriptions (producers buy per film) ── */}
+      {moviePlans.length > 0 && (
+        <Card className="overflow-hidden">
+          <div className="border-b border-zinc-100 bg-zinc-50/30 px-6 py-5">
+            <h3 className="settings-section-heading">Film Subscriptions</h3>
+            <p className="settings-section-subheading">Per-film plans you have purchased.</p>
+          </div>
+          <CardContent className="pt-5 space-y-3">
+            {moviePlans.map((mp, i) => (
+              <div
+                key={mp.movie?.id ?? i}
+                className="flex items-center justify-between p-4 rounded-lg border border-zinc-200 bg-white shadow-sm"
+              >
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-semibold text-zinc-900 truncate">
+                      {mp.movie?.title ?? 'Untitled film'}
+                    </span>
+                    {mp.is_active && (
+                      <span className="text-[10px] font-bold uppercase tracking-wide text-emerald-600 bg-emerald-50 border border-emerald-100 rounded-full px-2 py-0.5">
+                        Active
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs text-zinc-500 mt-0.5">
+                    {mp.plan ?? 'Plan'}
+                    {mp.is_lifetime
+                      ? ' · Lifetime access'
+                      : mp.dates?.valid_until
+                        ? ` · Valid until ${new Date(mp.dates.valid_until).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}`
+                        : mp.days_left != null
+                          ? ` · ${mp.days_left} days left`
+                          : ''}
+                  </p>
+                </div>
+                {mp.price != null && (
+                  <span className="text-sm font-bold text-zinc-900 shrink-0">
+                    ₹{mp.price.toLocaleString('en-IN')}
+                  </span>
+                )}
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      )}
+
       {/* ── 2 & 3. Payment Methods + Billing Details — side by side ── */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
-        {/* Payment Methods */}
-        <Card className="overflow-hidden h-full flex flex-col">
-          <div className="border-b border-zinc-100 bg-zinc-50/30 px-6 py-5">
-            <div className="flex items-center justify-between">
-              <div className="space-y-1">
-                <h3 className="settings-section-heading">Payment Methods</h3>
-                <p className="settings-section-subheading">Manage your saved cards and billing options.</p>
-              </div>
-              <button className="h-8 px-3 border border-zinc-200 bg-white text-zinc-700 text-xs font-medium rounded-lg hover:bg-zinc-50 transition-colors flex items-center gap-1.5 shadow-sm">
-                <Plus className="h-3.5 w-3.5" /> Add New
-              </button>
-            </div>
-          </div>
-          <CardContent className="pt-5 space-y-3 flex-1">
-            <div className="flex items-center justify-between p-4 rounded-lg border border-zinc-200 bg-white shadow-sm hover:border-zinc-300 transition-all group">
-              <div className="flex items-center gap-4">
-                <div className="h-10 w-16 bg-zinc-100 border border-zinc-200 rounded flex items-center justify-center">
-                  <CreditCard className="h-5 w-5 text-zinc-500" />
-                </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <p className="font-medium text-sm text-zinc-900">Visa ending in 4242</p>
-                    <span className="text-[10px] font-medium bg-zinc-100 text-zinc-600 border border-zinc-200 px-2 h-5 inline-flex items-center rounded-full">Default</span>
-                  </div>
-                  <p className="text-xs text-zinc-500 mt-0.5">Expires 12/2025</p>
-                </div>
-              </div>
-              <button className="text-xs font-medium text-zinc-400 hover:text-red-600 hover:bg-red-50 px-3 py-1.5 rounded-lg transition-colors">Remove</button>
-            </div>
-            <div className="flex items-center justify-between p-4 rounded-lg border border-zinc-200 bg-white hover:border-zinc-300 transition-all group">
-              <div className="flex items-center gap-4">
-                <div className="h-10 w-16 bg-zinc-100 border border-zinc-200 rounded flex items-center justify-center">
-                  <CreditCard className="h-5 w-5 text-zinc-500" />
-                </div>
-                <div>
-                  <p className="font-medium text-sm text-zinc-900">UPI</p>
-                  <p className="text-xs text-zinc-500 mt-0.5">jane@upi</p>
-                </div>
-              </div>
-              <div className="flex items-center gap-2">
-                <button className="text-xs font-medium text-zinc-500 hover:text-zinc-900 px-3 py-1.5 rounded-lg hover:bg-zinc-50 transition-colors">Set as Default</button>
-                <div className="h-4 w-px bg-zinc-200" />
-                <button className="text-xs font-medium text-zinc-400 hover:text-red-600 hover:bg-red-50 px-3 py-1.5 rounded-lg transition-colors">Remove</button>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+        {/* Payment Methods - fetched from the API, with default / remove management */}
+        <PaymentMethodsCard />
 
         {/* Billing Details */}
         <Card className="h-full flex flex-col">
@@ -664,12 +740,19 @@ export default function BillingTab() {
               <h3 className="settings-section-heading">Transaction History</h3>
               <p className="settings-section-subheading">View and manage your recent billing activity.</p>
             </div>
-            <button className="h-8 px-3 border border-zinc-200 bg-white text-zinc-700 text-xs font-medium rounded-lg hover:bg-zinc-50 flex items-center gap-1.5 shadow-sm transition-all">
+            <button
+              onClick={exportTransactionsCsv}
+              disabled={transactions.length === 0}
+              className="h-8 px-3 border border-zinc-200 bg-white text-zinc-700 text-xs font-medium rounded-lg hover:bg-zinc-50 flex items-center gap-1.5 shadow-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+            >
               <Download className="h-3.5 w-3.5" /> Export CSV
             </button>
           </div>
         </div>
         <CardContent className="p-0">
+          {invoiceError && (
+            <p className="px-6 py-2 text-xs text-red-600 border-b border-red-100 bg-red-50/50">{invoiceError}</p>
+          )}
           <table className="w-full text-sm">
             <thead>
               <tr className="bg-white border-b border-zinc-100">
@@ -693,19 +776,55 @@ export default function BillingTab() {
                   </td>
                   <td className="py-3.5 px-2 text-right font-bold text-zinc-900 text-sm">{formatAmount(tx.amount, tx.currency)}</td>
                   <td className="py-3.5 px-6 text-right">
-                    <button className="text-xs font-medium text-[#007FFF] hover:text-[#0066CC] flex items-center gap-1 ml-auto">
-                      <Download className="h-3.5 w-3.5" /> Download
-                    </button>
+                    {['captured', 'success'].includes(String(tx.status).toLowerCase()) ? (
+                      <button
+                        onClick={() => handleDownloadInvoice(tx.id)}
+                        disabled={invoiceBusyId === tx.id}
+                        className="text-xs font-medium text-[#007FFF] hover:text-[#0066CC] flex items-center gap-1 ml-auto disabled:opacity-50"
+                      >
+                        {invoiceBusyId === tx.id
+                          ? <><Loader2 className="h-3.5 w-3.5 animate-spin" /> Preparing…</>
+                          : <><Download className="h-3.5 w-3.5" /> Download</>}
+                      </button>
+                    ) : (
+                      <span className="text-xs text-zinc-300">-</span>
+                    )}
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
-          {txTotal > transactions.length && (
-            <div className="border-t border-zinc-100 p-4 flex justify-center">
-              <button className="text-xs text-zinc-400 hover:text-zinc-900 font-normal transition-colors">View all transactions</button>
-            </div>
-          )}
+          {txTotal > TX_PAGE_SIZE && (() => {
+            const totalPages = Math.max(1, Math.ceil(txTotal / TX_PAGE_SIZE));
+            const start = txTotal === 0 ? 0 : (txPage - 1) * TX_PAGE_SIZE + 1;
+            const end = (txPage - 1) * TX_PAGE_SIZE + transactions.length;
+            return (
+              <div className="border-t border-zinc-100 p-4 flex items-center justify-between gap-3">
+                <span className="text-xs text-zinc-400">
+                  Showing {start}-{end} of {txTotal}
+                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => setTxPage((p) => Math.max(1, p - 1))}
+                    disabled={txPage <= 1 || isFetchingTransactions}
+                    className="text-xs font-medium text-zinc-600 border border-zinc-200 rounded-lg px-3 py-1.5 hover:bg-zinc-50 disabled:opacity-40 disabled:hover:bg-transparent transition-colors"
+                  >
+                    Previous
+                  </button>
+                  <span className="text-xs text-zinc-500 tabular-nums">
+                    {txPage} / {totalPages}
+                  </span>
+                  <button
+                    onClick={() => setTxPage((p) => Math.min(totalPages, p + 1))}
+                    disabled={txPage >= totalPages || isFetchingTransactions}
+                    className="text-xs font-medium text-zinc-600 border border-zinc-200 rounded-lg px-3 py-1.5 hover:bg-zinc-50 disabled:opacity-40 disabled:hover:bg-transparent transition-colors"
+                  >
+                    Next
+                  </button>
+                </div>
+              </div>
+            );
+          })()}
         </CardContent>
       </Card>
 

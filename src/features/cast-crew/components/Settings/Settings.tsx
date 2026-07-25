@@ -1,7 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import { notFound, useSearchParams } from "next/navigation";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+
+// Temporarily hidden settings tabs - kept in code, hidden from the bar, and
+// 404 on direct ?tab= access. Remove an id here to re-enable it.
+const HIDDEN_SETTINGS_TABS = ["notifications", "team"];
 import { Button } from "@/components/ui/button";
 import { Save, Loader2 } from "lucide-react";
 import { CrewProject, CrewProjects } from "./settings/ProjectFilmography";
@@ -21,6 +26,13 @@ import apiClient from "@/lib/api-client";
 import { useCastCrewStore } from "@/store/useCastCrewStore";
 import { useQuery } from "@tanstack/react-query";
 export function Settings() {
+  // Direct URL access to a hidden tab (?tab=notifications) returns 404.
+  const searchParams = useSearchParams();
+  const requestedTab = searchParams.get("tab");
+  if (requestedTab && HIDDEN_SETTINGS_TABS.includes(requestedTab)) {
+    notFound();
+  }
+
   const [activeTab, setActiveTab] = useState("profile");
   const { profile, setProfile } = useCastCrewStore();
   const [profileType, setProfileType] = useState<"cast" | "crew">("cast");
@@ -119,7 +131,8 @@ export function Settings() {
               { id: "projects", label: "My Project" },
               { id: "billing", label: "Billing" },
               { id: "account-security", label: "Security" },
-              { id: "notifications", label: "Notifications" },
+              // Notifications temporarily hidden - re-enable by restoring this row.
+              // { id: "notifications", label: "Notifications" },
               { id: "help", label: "Help & Support" },
             ].map((tab) => (
               <TabsTrigger

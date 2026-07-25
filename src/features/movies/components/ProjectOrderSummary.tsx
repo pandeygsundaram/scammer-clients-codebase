@@ -213,7 +213,7 @@ export function PaymentCheckout({
         return;
       }
 
-      const options = {
+      const options: Record<string, unknown> = {
         key: resolveRazorpayKey(order),
         amount: order.amount,
         currency: order.currency,
@@ -226,7 +226,17 @@ export function PaymentCheckout({
         theme: {
           color: "#6366f1",
         },
+      };
 
+      // Offer "save this card": Razorpay tokenizes it and the backend captures
+      // the token on verify. Only when the backend provisioned a customer.
+      const orderWithCustomer = order as { customer_id?: string; save_card?: boolean };
+      if (orderWithCustomer.customer_id && orderWithCustomer.save_card) {
+        options.customer_id = orderWithCustomer.customer_id;
+        options.save = 1;
+      }
+
+      Object.assign(options, {
         handler: async function (response: any) {
           setStep("processing");
 
@@ -254,7 +264,7 @@ export function PaymentCheckout({
             setStep("processing");
           },
         },
-      };
+      });
 
       const rzp = new (window as any).Razorpay(options);
 
