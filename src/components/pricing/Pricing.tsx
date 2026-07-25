@@ -19,9 +19,19 @@ import {
   User,
   Boxes,
   Building2,
+  UserPlus,
+  Sparkles,
+  FolderOpen,
+  Clapperboard,
+  ListChecks,
+  BadgeCheck,
+  Network,
+  Eye,
+  CircleCheck,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { PaymentCheckout } from "./OrderSummary";
+import { UpgradeSummary } from "@/components/subscription/UpgradeSummary";
 import {
   ListAllPlans,
   listSubscriptionPlansAPI,
@@ -85,7 +95,17 @@ export function Pricing({ type }: PricingProps) {
     isTrial: boolean;
     isExpired: boolean;
     daysLeft: number;
+    planName: string | null;
+    // Raw status (NEW / TRIAL_ACTIVE / TRIAL_EXPIRED / ACTIVE / EXPIRED /
+    // CANCELLED) and the current plan's amount, so a card can decide between
+    // Renew / Upgrade / Downgrade / Current plan.
+    status: string;
+    currentAmount: number;
   } | null>(null);
+
+  // A paying subscriber changing plan is an upgrade/downgrade, priced pro rata.
+  // Trial and expired users are buying for the first time.
+  const hasPaidPlan = !!subStatus?.isActive && !subStatus.isTrial;
 
   const activePlans = planList?.[billingCycle] ?? [];
   const content = pricingContent[type as keyof typeof pricingContent];
@@ -115,11 +135,15 @@ export function Pricing({ type }: PricingProps) {
       )) as any;
       const sub = data?.data?.subscription;
       if (!sub) return;
+      const status = String(sub.status ?? "").toUpperCase().replace(/[\s-]/g, "_");
       setSubStatus({
         isActive: sub.is_active === true,
-        isTrial: sub.is_active === true && sub.status === "TRIAL ACTIVE",
+        isTrial: sub.is_active === true && status === "TRIAL_ACTIVE",
         isExpired: sub.is_active === false,
         daysLeft: sub.trial_days_left ?? 0,
+        planName: sub.plan?.name ?? null,
+        status,
+        currentAmount: Number(sub.price?.amount ?? 0),
       });
     } catch {
       /* ignore — buttons just default to "Start a trial" */
@@ -150,7 +174,22 @@ export function Pricing({ type }: PricingProps) {
     "Audition Access": Mic,
     "Profile Update": User,
     "Inventory Management": Boxes,
+    // Cast & Crew
+    "Profile Creation": UserPlus,
+    "Talent Showcase": Sparkles,
+    "Portfolio Upload": FolderOpen,
+    "Apply for Auditions upto 25": Clapperboard,
+    "Apply for Auditions upto 50": Clapperboard,
+    "Apply for Auditions Unlimited": Clapperboard,
+    "Auditions Timeline Status": ListChecks,
+    "Verified Badge": BadgeCheck,
+    "Project Collaboration": Network,
+    "Top Spotlight Visibility": Eye,
   };
+
+  // Any feature not explicitly mapped still gets an icon, so no row is blank.
+  // Audition tiers whose number differs from the map keys fall through here.
+  const defaultFeatureIcon = CircleCheck;
 
   const showLimits = type ? ["marketing", "rental"].includes(type) : false;
   const limitRows = showLimits
@@ -189,6 +228,38 @@ export function Pricing({ type }: PricingProps) {
     const selectedPrice = selectedPlan.prices.find(
       (price) => price.period === billingCycle,
     );
+
+    // Already on a paid plan: this is a change of plan, so it is priced pro
+    // rata against the time they have already paid for rather than sold as a
+    // brand new subscription.
+    if (hasPaidPlan && selectedPrice?.id) {
+      return (
+        <div className="max-w-lg mx-auto px-4 py-12">
+          <button
+            onClick={() => setSelectedPlanId(null)}
+            className="text-sm text-gray-500 hover:text-gray-800 mb-6"
+          >
+            &larr; Back to plans
+          </button>
+          <h2 className="text-xl font-bold text-gray-900 mb-1">
+            Change to {selectedPlan.name}
+          </h2>
+          <p className="text-sm text-gray-500 mb-6">
+            You are on {subStatus?.planName ?? "a paid plan"} today.
+          </p>
+          <UpgradeSummary
+            priceId={selectedPrice.id}
+            planName={selectedPlan.name}
+            onDone={() => {
+              setSelectedPlanId(null);
+              loadSubscriptionStatus();
+              router.push(settingsRouteForType(type));
+            }}
+          />
+        </div>
+      );
+    }
+
     return (
       <PaymentCheckout
         selectedPlanId={selectedPlanId || ""}
@@ -269,6 +340,7 @@ export function Pricing({ type }: PricingProps) {
           activePlans={activePlans}
           comparisonRows={comparisonRows}
           featureIconMap={featureIconMap}
+          defaultFeatureIcon={defaultFeatureIcon}
         />
 
         <PricingTrustBar

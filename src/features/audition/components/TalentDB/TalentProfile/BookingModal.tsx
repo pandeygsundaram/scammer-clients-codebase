@@ -40,7 +40,7 @@ import { toast } from "sonner";
 import Image from "next/image";
 import { DateRange } from "react-day-picker";
 import { Calendar } from "@/components/ui/calendar";
-import { loadRazorpay } from "@/lib/scripts/razorPay";
+import { loadRazorpay, resolveRazorpayKey } from "@/lib/scripts/razorPay";
 import { useAuditionStore } from "@/store/useAuditionStore";
 import AddLocationDialog, { type LocationDraft } from "@/components/schedule/stripboard/AddLocationDialog";
 
@@ -664,7 +664,7 @@ export default function BookingModal({
       const transactionId = orderData.transaction_id || orderData.id;
       const razorpayOrderId = orderData.razorpay_order_id || orderData.order_id;
       const amount = orderData.amount || Math.round((paymentMethod === "online" ? pricing.total : pricing.platformFee) * 100);
-      const razorpayKey = process.env.NEXT_PUBLIC_RAZORPAY_KEY || orderData?.key || "rzp_test_vIgLtuGbYTrRnc";
+      const razorpayKey = resolveRazorpayKey(orderData);
 
       if (!razorpayOrderId) throw new Error("Razorpay order ID missing from backend response.");
 

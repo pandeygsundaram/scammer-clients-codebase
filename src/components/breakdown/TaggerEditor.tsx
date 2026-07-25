@@ -24,8 +24,6 @@ export const TaggerEditor = ({
   initialSceneNote,
   initialElementCategories,
   initialBreakdownTags,
-  onMountToggle,
-  onSidebarCollapsedChange,
 }: {
   screenplayId: string;
   breakdownId: string;
@@ -33,8 +31,6 @@ export const TaggerEditor = ({
   initialSceneNote?: string;
   initialElementCategories?: ElementItem[];
   initialBreakdownTags?: BreakdownTag[];
-  onMountToggle?: (toggleFn: () => void) => void;
-  onSidebarCollapsedChange?: (collapsed: boolean) => void;
 }) => {
   // --- Data from TanStack Query ---
   const { data: sceneContent, isLoading: loadingScene } = useSceneContent(breakdownId, initialSceneContent);
@@ -90,14 +86,8 @@ export const TaggerEditor = ({
     setExpandedElements(state);
   }, [breakdownId]);
 
-  // Sidebar toggle exposed to parent
+  // Collapse/expand is driven entirely from the sidebar itself.
   const handleToggleSidebar = useCallback(() => setSidebarCollapsed(prev => !prev), []);
-  useEffect(() => {
-    onMountToggle?.(handleToggleSidebar);
-  }, [onMountToggle, handleToggleSidebar]);
-  useEffect(() => {
-    onSidebarCollapsedChange?.(sidebarCollapsed);
-  }, [sidebarCollapsed, onSidebarCollapsedChange]);
 
   // --- Mutations ---
   const saveNoteMutation = useSaveSceneNote(breakdownId);
@@ -145,7 +135,7 @@ export const TaggerEditor = ({
   );
 
   const autoTagCharacters = async (
-    content: { characters?: string[] },
+    content: { nodes?: CustomElement[]; characters?: string[] },
     elementItems: ElementItem[],
     existingTags: BreakdownTag[]
   ) => {
@@ -153,11 +143,20 @@ export const TaggerEditor = ({
     if (!castElement) return;
     const castTags = castElement.elements || [];
 
+    // `characters` is not always scene-accurate, and tagging a name that never
+    // occurs here leaves an unanchored row that shows in the sidebar with no
+    // highlight to match. Only tag what this scene's text actually contains.
+    const sceneText = (content.nodes || [])
+      .map(node => node.children.map((c: { text: string }) => c.text).join('\n'))
+      .join('\n')
+      .toLowerCase();
+
     for (const character of content.characters || []) {
       const matchingTag = castTags.find((tag: TagItem) => tag.name.toLowerCase() === character.toLowerCase());
-      if (matchingTag && !existingTags.some(t => t.tagId === matchingTag.id)) {
-        await tagAllOccurrencesAsync(character, castElement.id, matchingTag.id);
-      }
+      if (!matchingTag) continue;
+      if (existingTags.some(t => t.tagId === matchingTag.id)) continue;
+      if (!sceneText.includes(character.toLowerCase())) continue;
+      await tagAllOccurrencesAsync(character, castElement.id, matchingTag.id);
     }
   };
 
@@ -248,24 +247,28 @@ export const TaggerEditor = ({
 
   return (
     <div className="flex h-full relative">
-      <TaggerSidebar
-        screenplayId={screenplayId}
-        breakdownId={breakdownId}
-        elements={elements}
-        elementTags={elementTags}
-        breakdownTags={breakdownTags}
-        expandedElements={expandedElements}
-        collapsed={sidebarCollapsed}
-        onToggleSidebar={handleToggleSidebar}
-        onExpandToggle={id => setExpandedElements(prev => {
-          const isOpen = prev[id];
-          const next: Record<string, boolean> = {};
-          for (const key of Object.keys(prev)) next[key] = false;
-          next[id] = !isOpen;
-          return next;
-        })}
-        onTagClick={(tag, element) => tagAllOccurrencesAsync(tag.name, element.id, tag.id)}
-      />
+      {/* The sidebar OVERLAYS the left gutter in both states, so expanding or
+          collapsing it never reflows or recenters the scene content. */}
+      <div className="absolute inset-y-0 left-0 z-20">
+        <TaggerSidebar
+          screenplayId={screenplayId}
+          breakdownId={breakdownId}
+          elements={elements}
+          elementTags={elementTags}
+          breakdownTags={breakdownTags}
+          expandedElements={expandedElements}
+          collapsed={sidebarCollapsed}
+          onToggleSidebar={handleToggleSidebar}
+          onExpandToggle={id => setExpandedElements(prev => {
+            const isOpen = prev[id];
+            const next: Record<string, boolean> = {};
+            for (const key of Object.keys(prev)) next[key] = false;
+            next[id] = !isOpen;
+            return next;
+          })}
+          onTagClick={(tag, element) => tagAllOccurrencesAsync(tag.name, element.id, tag.id)}
+        />
+      </div>
 
       {/* Main content */}
       <div ref={scrollContainerRef} className="flex-1 flex flex-col overflow-y-auto relative">

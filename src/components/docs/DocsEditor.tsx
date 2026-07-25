@@ -11,8 +11,8 @@ import { FontFamily } from "@tiptap/extension-font-family";
 import TiptapImage from "@tiptap/extension-image";
 import Placeholder from "@tiptap/extension-placeholder";
 import { FontSize } from "./fontSize";
-import { TextAlign } from "./textAlign";
-import { DocsToolbar } from "./DocsToolbar";
+import { TextAlign } from "@/components/common/richtext/textAlign";
+import { RichTextToolbar } from "@/components/common/richtext/RichTextToolbar";
 
 interface DocsEditorProps {
   /** Document id - switching it resets the editor content. Null = no doc. */
@@ -78,7 +78,7 @@ export function DocsEditor({
     content: content || "",
     editorProps: {
       attributes: {
-        class: "docs-content max-w-none min-h-full flex-1 focus:outline-none",
+        class: "richtext-content max-w-none min-h-full flex-1 focus:outline-none",
       },
     },
     onUpdate: ({ editor }) => onChange(editor.getHTML()),
@@ -129,7 +129,7 @@ export function DocsEditor({
             absolutely positioned and were being cut off by an earlier
             `overflow-x-auto`. The toolbar wraps instead. */}
         <div className="min-w-0 flex-1">
-          <DocsToolbar
+          <RichTextToolbar
             editor={editor}
             disabled={!editable}
             lineHeight={lineHeight}

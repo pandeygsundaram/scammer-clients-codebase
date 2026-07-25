@@ -2,6 +2,7 @@
   'use client';
 
   import { useState } from 'react';
+  import { SidebarTrialCard } from '@/components/layout/nav/SidebarTrialCard';
   import Link from 'next/link';
   import { usePathname } from 'next/navigation';
   import {
@@ -123,23 +124,8 @@
             </div>
           </div>
 
-          {/* CineArtery Pro Card */}
-          <div className="p-4 border-t border-gray-200">
-            <div className="bg-gradient-to-br from-blue-600 to-blue-700 rounded-xl p-4 text-white">
-              <div className="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center mb-3">
-                <div className="w-6 h-6 bg-white/30 rounded-full flex items-center justify-center">
-                  <div className="w-3.5 h-3.5 bg-white rounded-full" />
-                </div>
-              </div>
-              <div className="font-bold text-sm mb-1">CineArtery</div>
-              <div className="text-xs text-white/90 mb-3 leading-relaxed">
-                Get access to all features on cileartery
-              </div>
-              <button className="w-full bg-white text-blue-600 rounded-lg py-2 text-xs font-semibold hover:bg-white/90 transition-colors">
-                Get Pro
-              </button>
-            </div>
-          </div>
+          {/* Trial / upgrade card - shared with the producer sidebar. */}
+          <SidebarTrialCard collapsed={false} />
         </div>
       </>
     );

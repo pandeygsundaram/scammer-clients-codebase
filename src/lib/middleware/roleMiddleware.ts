@@ -26,8 +26,12 @@ const SUBSCRIPTION_FREE_ROUTES = [
   "/onboarding",
   "/pricing",
   "/api",
-  "/subscription-success",   // post-payment confirmation page
-  "/order-summary",          // payment page itself
+  "/subscription-success",       // post-payment confirmation page
+  "/order-summary",              // payment page itself
+  "/movies/producer-subscribe",  // producers pay per film here - must be
+                                  // reachable while gated, and it is where the
+                                  // gate sends producers, so exclude it to
+                                  // avoid a redirect loop.
 ];
 
 const NEW_USER_ALLOWED = ["/onboarding", "/auth", "/pricing"];
@@ -37,6 +41,63 @@ function startsWithAny(pathname: string, prefixes: string[]): boolean {
 }
 
 // ─── Role classifiers ─────────────────────────────────────────────────────────
+
+/** The four canonical stakeholders every user belongs to exactly one of. */
+export type Stakeholder = "producer" | "cast_crew" | "rental" | "marketing";
+
+/**
+ * Account type names cannot be pattern-matched: the producer type is literally
+ * "Film/ Ad/ Corporate Companies" (no "production" substring at all), while a
+ * rental sub-type is "Production Vehicles". So classification uses, in order:
+ *
+ *   1. `code`  - "production" | "cast_crew" | "rental" | "marketing" (stable,
+ *                already on the account type, unambiguous)
+ *   2. `group` - the stakeholder Group name (what Plan.stakeholder points at)
+ *   3. the exact seeded account-type *name*, mapped - not substring-matched -
+ *      so a current session (which only carries the name) still resolves
+ *      without re-login.
+ */
+const CODE_TO_STAKEHOLDER: Record<string, Stakeholder> = {
+  production: "producer",
+  cast_crew: "cast_crew",
+  rental: "rental",
+  marketing: "marketing",
+};
+
+const GROUP_TO_STAKEHOLDER: Record<string, Stakeholder> = {
+  "production house": "producer",
+  "cast and crew": "cast_crew",
+  rental: "rental",
+  marketing: "marketing",
+};
+
+const NAME_TO_STAKEHOLDER: Record<string, Stakeholder> = {
+  "film/ ad/ corporate companies": "producer",
+  "cast & crew talents": "cast_crew",
+  "rental vendors": "rental",
+  "marketing & publicity platform": "marketing",
+};
+
+/**
+ * Resolve the stakeholder from whatever the session carries. `hint` is the
+ * account type `code` or stakeholder `group`; `role` is the account type name.
+ */
+export function resolveStakeholder(role?: string, hint?: string): Stakeholder | null {
+  const h = (hint || "").trim().toLowerCase();
+  if (h && CODE_TO_STAKEHOLDER[h]) return CODE_TO_STAKEHOLDER[h];
+  if (h && GROUP_TO_STAKEHOLDER[h]) return GROUP_TO_STAKEHOLDER[h];
+
+  const n = (role || "").trim().toLowerCase();
+  if (NAME_TO_STAKEHOLDER[n]) return NAME_TO_STAKEHOLDER[n];
+
+  // Last resort for anything unseeded: cautious substring matching, rental
+  // before producer so "Production Vehicles" is not misread.
+  if (n.includes("rental")) return "rental";
+  if (n.includes("cast") || n.includes("crew")) return "cast_crew";
+  if (n.includes("marketing")) return "marketing";
+  if (n === "producer" || n === "production" || n.includes("production house")) return "producer";
+  return null;
+}
 
 export function isAgencyRole(role: string): boolean {
   const r = (role || "").toLowerCase();
@@ -49,43 +110,25 @@ export function isAgencyRole(role: string): boolean {
   );
 }
 
-/**
- * Rental vendors are a subset of agency roles, but they have their own
- * workspace at /rental. isAgencyRole stays broad so existing /marketing
- * access is unchanged; this narrower check is what decides where a rental
- * vendor lands and which routes they may open.
- */
-export function isRentalRole(role: string): boolean {
-  return (role || "").toLowerCase().includes("rental");
+export function isRentalRole(role: string, hint?: string): boolean {
+  return resolveStakeholder(role, hint) === "rental";
 }
 
-export function isProducerRole(role: string): boolean {
-  const r = (role || "").toLowerCase();
-  return r === "producer" || r === "production";
+export function isProducerRole(role: string, hint?: string): boolean {
+  return resolveStakeholder(role, hint) === "producer";
 }
 
-export function isCastCrewRole(role: string): boolean {
-  const r = (role || "").toLowerCase();
-  return r.includes("cast") || r.includes("crew");
+export function isCastCrewRole(role: string, hint?: string): boolean {
+  return resolveStakeholder(role, hint) === "cast_crew";
 }
 
 export function isNewUserRole(role: string): boolean {
   return (role || "").toLowerCase().trim() === "new_user";
 }
 
-// ─── Resolve pricing route by role ───────────────────────────────────────────
-// When locking out a user, we send them to the right pricing page for their
-// account type so they see the correct plans.
-function pricingRouteForRole(role: string): string {
-  if (isCastCrewRole(role)) return "/pricing/crew";
-  // production companies use the crew pricing page
-  if (isProducerRole(role)) return "/pricing/crew";
-  // rental vendors have their own pricing page
-  const r = (role || "").toLowerCase();
-  if (r.includes("rental")) return "/pricing/rental";
-  // default: marketing pricing covers marketing + distribution + acquisition
-  return "/pricing/marketing";
-}
+// Locking a user out sends them to the same place an upgrade would, so there is
+// one destination per stakeholder rather than two that can disagree. This used
+// to send producers to /pricing/crew, which lists Cast & Crew plans.
 
 // ─── Main export ──────────────────────────────────────────────────────────────
 
@@ -93,6 +136,7 @@ export function roleMiddleware(
   req: NextRequest,
   role: string,
   isNewUser: boolean,
+  stakeholder?: string,
 ): NextResponse | null {
   const { pathname } = req.nextUrl;
   const user = (req as any).auth?.user ?? {};
@@ -117,7 +161,7 @@ export function roleMiddleware(
     !hasActiveSubscription &&
     !startsWithAny(pathname, SUBSCRIPTION_FREE_ROUTES)
   ) {
-    const pricingRoute = pricingRouteForRole(role);
+    const pricingRoute = upgradeRouteForRole(role, stakeholder);
     console.log(
       `🔒 Subscription inactive — blocking ${pathname} → ${pricingRoute}`,
       { role, hasActiveSubscription },
@@ -143,4 +187,24 @@ export function roleMiddleware(
   }
 
   return null;
+}
+
+/**
+ * Where a user goes to subscribe or upgrade. Producers buy per film, so they
+ * get the project purchase page; everyone else has recurring plans on the
+ * pricing page for their stakeholder.
+ *
+ * There is no /subscription/upgrade route - anything linking there 404s.
+ */
+export function upgradeRouteForRole(role: string, hint?: string): string {
+  switch (resolveStakeholder(role, hint)) {
+    case "rental":
+      return "/pricing/rental";
+    case "producer":
+      return "/movies/producer-subscribe";
+    case "cast_crew":
+      return "/pricing/crew";
+    default:
+      return "/pricing/marketing";
+  }
 }

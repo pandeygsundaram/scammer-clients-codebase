@@ -3,9 +3,12 @@
 import React from 'react';
 import { X } from 'lucide-react';
 
+const SCRIPT_FONT = '"Courier Prime", Courier, monospace';
+
 export type SceneNode = {
   type: string;
   id?: string;
+  sceneLabel?: string;
   children?: Array<{ text: string }>;
 };
 
@@ -19,88 +22,59 @@ export type ScenePreviewModalProps = {
 };
 
 function getText(node: SceneNode): string {
-  return (node.children || []).map(c => c.text).join('');
+  return (node.children || []).map(c => c.text).join('\n');
 }
 
-function SceneBlock({ node, idx }: { node: SceneNode; idx: number }) {
+// Mirrors the Script Writing editor's renderElement (ScreenplayEditor.tsx) so
+// the breakdown preview reads exactly like the script: bold scene headings and
+// ch-based indents that map to true industry proportions.
+function SceneBlock({ node, hideSceneLabel }: { node: SceneNode; hideSceneLabel?: boolean }) {
+  const baseStyle = { fontFamily: SCRIPT_FONT, color: '#000', lineHeight: '1' } as React.CSSProperties;
   const text = getText(node);
 
   switch (node.type) {
-    case 'scene':
+    case 'scene': {
+      const label = node.sceneLabel || '';
       return (
-        <div
-          key={idx}
-          className="font-bold uppercase tracking-widest text-sm mt-8 mb-2 text-gray-900"
-        >
-          {text}
+        <div className="relative flex items-start mt-8 mb-4 tracking-wider" style={{ minHeight: 32, ...baseStyle }}>
+          {!hideSceneLabel && (
+            <>
+              <span className="absolute left-[-48px] top-0 text-black w-12 text-right select-none font-bold" style={{ ...baseStyle, fontWeight: 700 }}>{label}</span>
+              <span className="absolute right-[-48px] top-0 text-black w-12 text-left select-none font-bold" style={{ ...baseStyle, fontWeight: 700 }}>{label}</span>
+            </>
+          )}
+          <div className="flex-1 uppercase font-bold text-black px-2" style={{ minHeight: 32, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
+            {text}
+          </div>
         </div>
       );
-
-    case 'action':
-    case 'general':
-      return (
-        <div
-          key={idx}
-          className="text-sm mb-3 text-gray-800 leading-relaxed"
-          style={{ fontFamily: 'Courier Prime, Courier New, monospace', whiteSpace: 'pre-wrap' }}
-        >
-          {text}
-        </div>
-      );
+    }
 
     case 'character':
       return (
-        <div
-          key={idx}
-          className="uppercase text-sm font-semibold text-gray-900 mt-5 mb-0 text-center tracking-wide"
-          style={{ fontFamily: 'Courier Prime, Courier New, monospace', marginLeft: '40%' }}
-        >
-          {text}
-        </div>
+        <div className="uppercase mt-3 mb-0.5 tracking-wide" style={{ ...baseStyle, paddingLeft: '22ch' }}>{text}</div>
       );
 
     case 'parenthetical':
       return (
-        <div
-          key={idx}
-          className="text-sm italic text-gray-700 mb-0 text-center"
-          style={{ fontFamily: 'Courier Prime, Courier New, monospace', marginLeft: '30%', marginRight: '30%' }}
-        >
-          ({text})
-        </div>
+        <div className="mb-0.5" style={{ ...baseStyle, paddingLeft: '16ch', paddingRight: '20ch', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>({text})</div>
       );
 
     case 'dialogue':
       return (
-        <div
-          key={idx}
-          className="text-sm text-gray-800 mb-4 leading-relaxed"
-          style={{ fontFamily: 'Courier Prime, Courier New, monospace', marginLeft: '25%', marginRight: '25%', whiteSpace: 'pre-wrap' }}
-        >
-          {text}
-        </div>
+        <div className="text-left mb-3 whitespace-pre-wrap" style={{ ...baseStyle, paddingLeft: '10ch', paddingRight: '16ch' }}>{text}</div>
       );
 
     case 'transition':
       return (
-        <div
-          key={idx}
-          className="uppercase text-sm font-semibold text-gray-900 mt-5 mb-2 text-right tracking-wide"
-        >
-          {text}
-        </div>
+        <div className="uppercase text-right mb-3 mt-2 tracking-wide" style={{ ...baseStyle }}>{text}</div>
       );
 
+    // action, general and anything unrecognised sit at the left margin.
     default:
-      return text ? (
-        <div
-          key={idx}
-          className="text-sm mb-3 text-gray-800 leading-relaxed"
-          style={{ fontFamily: 'Courier Prime, Courier New, monospace', whiteSpace: 'pre-wrap' }}
-        >
-          {text}
-        </div>
-      ) : null;
+      return (
+        <div className="mb-3 whitespace-pre-wrap" style={{ ...baseStyle }}>{text}</div>
+      );
   }
 }
 
@@ -133,9 +107,14 @@ export default function ScenePreviewModal({ open, onClose, heading, sceneNumber,
         {/* Screenplay content */}
         <div className="flex-1 overflow-y-auto px-10 py-6 bg-white">
           {/* Paper effect */}
-          <div className="mx-auto max-w-xl bg-white">
+          {/* Same fixed-width screenplay "page" column as the editor: width in ch
+              so the ch-based element indents keep true industry proportions. */}
+          <div
+            className="mx-auto bg-white text-[13px] sm:text-[15px] md:text-[16px] leading-tight box-border"
+            style={{ width: '62ch', maxWidth: '100%', fontFamily: SCRIPT_FONT }}
+          >
             {nodes.length > 0 ? (
-              nodes.map((node, idx) => <SceneBlock key={`${node.id ?? 'node'}-${idx}`} node={node} idx={idx} />)
+              nodes.map((node, idx) => <SceneBlock key={`${node.id ?? 'node'}-${idx}`} node={node} hideSceneLabel />)
             ) : (
               <div className="flex flex-col items-center justify-center py-20 text-gray-400">
                 <p className="text-sm">No scene content available</p>

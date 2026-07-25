@@ -61,10 +61,23 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           const trialExpired = topLevelSubscription?.trial_expired === true;
 
           let role = "USER";
+          // The stakeholder group (Production House / Cast and Crew / Rental /
+          // Marketing) is what the backend filters plans by. Carrying it on the
+          // session lets routing agree with the server instead of guessing from
+          // the account type name.
+          let stakeholder = "";
           if (profile?.is_superuser) {
             role = "ADMIN";
           } else if (profile?.account_type?.length) {
             role = profile.account_type[0].name;
+            // `code` ("production"/"cast_crew"/"rental"/"marketing") is the
+            // stable classifier and is already in the API response;
+            // `group_name` is the same signal by another name. Either resolves
+            // the stakeholder without pattern-matching the display name.
+            stakeholder =
+              profile.account_type[0].code ||
+              profile.account_type[0].group_name ||
+              "";
           }
           if (isNewUser) role = "NEW_USER";
 
@@ -89,6 +102,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
             profile,
             isNewUser,
             role,
+            stakeholder,
             hasActiveSubscription,
             trialExpired,
           } as any;
@@ -110,6 +124,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         token.profile              = (user as any).profile;
         token.isNewUser            = (user as any).isNewUser ?? false;
         token.role                 = (user as any).role ?? "USER";
+        token.stakeholder          = (user as any).stakeholder ?? "";
         token.hasActiveSubscription = (user as any).hasActiveSubscription ?? false;
         token.trialExpired         = (user as any).trialExpired ?? false;
 
@@ -162,6 +177,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       if (session.user) {
         session.user.id                              = token.id as string;
         session.user.role                            = token.role as string;
+        (session.user as any).stakeholder            = (token.stakeholder as string) ?? "";
         (session.user as any).isNewUser              = token.isNewUser === true;
         (session.user as any).hasActiveSubscription  = token.hasActiveSubscription === true;
         (session.user as any).trialExpired           = token.trialExpired === true;

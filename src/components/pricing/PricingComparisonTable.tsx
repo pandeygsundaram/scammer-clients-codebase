@@ -14,12 +14,14 @@ interface PricingComparisonTableProps {
     activePlans: SinglePlan[];
     comparisonRows: ComparisonRow[];
     featureIconMap: Record<string, any>;
+    defaultFeatureIcon?: React.ComponentType<{ className?: string }>;
 }
 
 export const PricingComparisonTable = ({
     activePlans,
     comparisonRows,
     featureIconMap,
+    defaultFeatureIcon,
 }: PricingComparisonTableProps) => {
     return (
         <motion.div
@@ -59,7 +61,16 @@ export const PricingComparisonTable = ({
 
                 <div>
                     {comparisonRows.map((row, i) => {
-                        const Icon = featureIconMap[row.label];
+                        // Exact map hit, then a keyword fallback for tiered
+                        // labels ("Apply for Auditions upto 25/50"), then a
+                        // generic icon so a row is never left blank.
+                        const matchKey = Object.keys(featureIconMap).find(
+                            (k) => row.label === k || row.label.startsWith(k.replace(/ upto.*$/, "")),
+                        );
+                        const Icon =
+                            featureIconMap[row.label] ||
+                            (matchKey ? featureIconMap[matchKey] : undefined) ||
+                            defaultFeatureIcon;
                         return (
                             <div key={`row-${i}`} className="grid grid-cols-4 border-b border-zinc-100 last:border-b-0 bg-white hover:bg-zinc-50/50 transition-colors duration-150">
                                 <div className="px-6 py-4 flex items-center gap-3">

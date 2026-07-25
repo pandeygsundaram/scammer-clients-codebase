@@ -2,6 +2,7 @@
 'use client';
 
 import Link from 'next/link';
+import { SidebarTrialCard } from "@/components/layout/nav/SidebarTrialCard";
 import { usePathname } from 'next/navigation';
 import { Home, Briefcase, FileText, CreditCard, BarChart3, Settings, Crown } from 'lucide-react';
 
@@ -73,19 +74,8 @@ export function RadioSidebar() {
         </div>
       </nav>
 
-      {/* Pro Banner */}
-      <div className="p-4">
-        <div className="bg-gradient-to-br from-blue-600 to-blue-700 rounded-xl p-4 text-white text-center">
-          <div className="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center mx-auto mb-3">
-            <Crown className="w-6 h-6" />
-          </div>
-          <p className="text-sm font-medium mb-1">Get access to all</p>
-          <p className="text-xs mb-4 opacity-90">features on letunidex</p>
-          <button className="w-full bg-white text-blue-600 text-sm font-semibold py-2.5 rounded-lg hover:bg-gray-50 transition-colors">
-            Get Pro
-          </button>
-        </div>
-      </div>
+      {/* Trial / upgrade card - shared with the producer sidebar. */}
+      <SidebarTrialCard collapsed={false} />
     </aside>
   );
 }

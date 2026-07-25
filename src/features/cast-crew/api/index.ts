@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api/client";
 
 type AuditionParams = {
@@ -44,18 +44,63 @@ export const useGetAuditionsQuery = (params: AuditionParams) => {
   });
 };
 
-// Replace useGetOfferListingsQuery
-export const useGetOfferListingsQuery = (params: any) => {
+export const OFFER_LISTINGS_KEY = "offerListings";
+
+/**
+ * Offers the signed-in talent has received - the "Interested in you" tab.
+ *
+ * Scope comes from the token (`Offer.receiver = request.user`), so there is no
+ * user param.
+ */
+export const useGetOfferListingsQuery = (params: OfferListingParams) => {
   return useQuery({
-    queryKey: ["offerListings", params],
+    queryKey: [OFFER_LISTINGS_KEY, params],
     queryFn: async () => {
-      const url =
-        params?.status === "roles"
-          ? "/audition-projects/audition-role-listing/"
-          : "/audition-projects/audition-listing/";
-      const res = await api.getWithParams(url, { page: params?.page || 1 });
+      const query: Record<string, unknown> = { page: params?.page || 1 };
+      if (params?.status && params.status !== "all") query.status = params.status;
+
+      const res = await api.getWithParams(
+        "/audition-projects/offer-listing/",
+        query,
+      );
       return res.data;
     },
   });
+};
+
+/**
+ * Accept / counter / reject an offer.
+ *
+ * `PATCH /api/audition-projects/offer-listing/<id>/status/`, multipart because
+ * the serializer takes an optional file and nested `counter_offer[...]` keys.
+ *
+ * Returns the RTK Query tuple shape - `[trigger, { isLoading }]`, with
+ * `trigger(...).unwrap()` - because that is what the call sites were written
+ * against before this app moved to react-query.
+ */
+export const useUpdateOfferStatusMutation = (): [
+  (payload: UpdateOfferStatusPayload) => { unwrap: () => Promise<any> },
+  { isLoading: boolean },
+] => {
+  const queryClient = useQueryClient();
+
+  const mutation = useMutation({
+    mutationFn: async ({ id, formData }: UpdateOfferStatusPayload) => {
+      const res = await api.patch(
+        `/audition-projects/offer-listing/${id}/status/`,
+        formData,
+      );
+      return res.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [OFFER_LISTINGS_KEY] });
+    },
+  });
+
+  const trigger = (payload: UpdateOfferStatusPayload) => ({
+    unwrap: () => mutation.mutateAsync(payload),
+  });
+
+  return [trigger, { isLoading: mutation.isPending }];
 };
 

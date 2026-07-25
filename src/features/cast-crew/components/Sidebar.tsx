@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { SidebarTrialCard } from "@/components/layout/nav/SidebarTrialCard";
 import { usePathname, useRouter } from "next/navigation";
 import {
   House,
@@ -97,42 +98,9 @@ export default function CastCrewSidebar() {
         </nav>
       </div>
 
-      {/* === BOTTOM CARD (UNCHANGED DESIGN) === */}
-      <div className="px-2 pb-2 m-3 mt-auto">
-        <div
-          className="relative rounded-2xl p-4 text-center bg-[#4D7DF9] overflow-hidden flex flex-col items-center justify-center"
-          style={{
-            backgroundImage: "url('/bg.svg')",
-            backgroundSize: "cover",
-            backgroundPosition: "center",
-          }}
-        >
-          <div className="absolute inset-0 bg-blue-500/20 rounded-2xl" />
-
-          <div className="relative z-10 flex flex-col items-center space-y-1">
-            <div className="bg-white/20 rounded-2xl p-3">
-              <Image
-                src="/mlogo.jpeg"
-                alt="CineArtery Logo"
-                width={24}
-                height={24}
-              />
-            </div>
-
-            <h2 className="text-white font-semibold">CineArtery</h2>
-
-            <p className="text-blue-100 text-xs leading-tight">
-              Get access to all features on CineArtery
-            </p>
-
-            <button
-              onClick={() => router.push("/pricing/cast")}
-              className="cursor-pointer mt-2 bg-white text-blue-600 px-5 py-1 rounded-xl text-sm font-semibold hover:bg-blue-50 transition"
-            >
-              Get Pro
-            </button>
-          </div>
-        </div>
+      {/* Trial / upgrade card - shared with the producer sidebar. */}
+      <div className="mt-auto p-3">
+        <SidebarTrialCard collapsed={false} />
       </div>
     </aside>
   );

@@ -8,6 +8,14 @@ import Image from 'next/image';
 import { Lock, Unlock, Plus, X, Pencil, Info } from 'lucide-react';
 import { v4 as uuidv4 } from 'uuid';
 import { EditorShell } from './EditorShell';
+import {
+  SCENE_HEADINGS,
+  TIME_OF_DAY,
+  SCENE_HEADING_RE,
+  TIME_PARTIAL_RE,
+  filterTimeOfDay,
+  SearchableSuggestionDropdown,
+} from './sceneSuggestions';
 import { PROJECT_COLORS } from '@/lib/constants/projectColors';
 
 function escapeHtml(str: string) {
@@ -342,8 +350,6 @@ const LOCK_KEY_POINTS = [
   'Re-syncing applies all updates-new scenes, omitted scenes, and other changes-across your entire project.',
 ];
 
-const SCENE_HEADINGS = ['INT', 'EXT', 'INT/EXT', 'EXT/INT'];
-const TIME_OF_DAY = ['DAY', 'NIGHT', 'DAY/NIGHT', 'NIGHT/DAY', 'DAWN', 'DUSK', 'CONTINUOUS', 'LATER', 'MOMENTS LATER'];
 const CHARACTER_EXTENSIONS = ['(V.O.)', '(O.S.)', '(O.C.)', "(CONT'D)", '(PRE-LAP)', '(FILTER)'];
 
 // Split a scene heading like "INT. SEPPALA CABIN - NOME - NIGHT" into the
@@ -577,162 +583,6 @@ function BlockTypeDropdown({ position, visible, onSelect, highlightedIndex, onHo
   );
 }
 
-// Reusable searchable, vertical suggestion dropdown.
-// Renders a compact search box on top of a scrollable vertical list so it stays
-// usable on small screens (the old horizontal layouts overflowed off-screen).
-// The search box is intentionally NOT auto-focused so the user can keep typing
-// in the editor; it's an opt-in filter for mouse/touch users. Keyboard nav
-// (Arrow Up/Down, Enter, Escape) works while the search box is focused.
-function SearchableSuggestionDropdown({
-  position,
-  onSelect,
-  visible,
-  onClose,
-  items,
-  placeholder = 'Search…',
-  searchable = true,
-}: {
-  position: { top: number; left: number } | null;
-  onSelect: (value: string) => void;
-  visible: boolean;
-  onClose?: () => void;
-  items: string[];
-  placeholder?: string;
-  searchable?: boolean;
-}) {
-  const ref = React.useRef<HTMLDivElement | null>(null);
-  const listRef = React.useRef<HTMLDivElement | null>(null);
-  const [query, setQuery] = React.useState('');
-  const [highlighted, setHighlighted] = React.useState(0);
-  const [top, setTop] = React.useState<number | null>(position ? position.top : null);
-
-  // reset query/highlight whenever the dropdown re-opens
-  React.useEffect(() => {
-    if (visible) {
-      setQuery('');
-      setHighlighted(0);
-    }
-  }, [visible]);
-
-  // filter items: start-matches first, then contains, preserving original order
-  const filtered = React.useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return items;
-    const starts: string[] = [];
-    const contains: string[] = [];
-    for (const it of items) {
-      const lower = it.toLowerCase();
-      if (lower.startsWith(q)) starts.push(it);
-      else if (lower.includes(q)) contains.push(it);
-    }
-    return [...starts, ...contains];
-  }, [items, query]);
-
-  // keep highlight within range as the filtered list changes
-  React.useEffect(() => {
-    setHighlighted(h => (h >= filtered.length ? 0 : h));
-  }, [filtered.length]);
-
-  // compute vertical placement (flip above if it would overflow bottom)
-  React.useEffect(() => {
-    if (!visible || !position) return;
-    const el = ref.current;
-    const compute = () => {
-      if (!el) return;
-      const h = el.clientHeight || 0;
-      const padding = 8;
-      let desiredTop = position.top;
-      if (position.top + h + padding > window.innerHeight) {
-        desiredTop = Math.max(padding, position.top - h - padding);
-      }
-      if (desiredTop < padding) desiredTop = padding;
-      setTop(desiredTop);
-    };
-    const raf = requestAnimationFrame(() => compute());
-    window.addEventListener('resize', compute);
-    return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', compute); };
-  }, [position, visible, filtered.length]);
-
-  // outside click -> close
-  React.useEffect(() => {
-    if (!visible) return;
-    function onDocDown(e: MouseEvent) {
-      const el = ref.current;
-      if (!el) return;
-      if (!el.contains(e.target as Node)) {
-        onClose?.();
-      }
-    }
-    document.addEventListener('mousedown', onDocDown);
-    return () => document.removeEventListener('mousedown', onDocDown);
-  }, [visible, onClose]);
-
-  // keep the highlighted item scrolled into view
-  React.useEffect(() => {
-    const list = listRef.current;
-    if (!list) return;
-    const node = list.children[highlighted] as HTMLElement | undefined;
-    node?.scrollIntoView({ block: 'nearest' });
-  }, [highlighted]);
-
-  if (!visible || !position) return null;
-
-  const handleSearchKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'ArrowDown') {
-      e.preventDefault();
-      setHighlighted(i => (filtered.length ? (i + 1) % filtered.length : 0));
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      setHighlighted(i => (filtered.length ? (i - 1 + filtered.length) % filtered.length : 0));
-    } else if (e.key === 'Enter') {
-      e.preventDefault();
-      const value = filtered[highlighted];
-      if (value) onSelect(value);
-    } else if (e.key === 'Escape') {
-      e.preventDefault();
-      onClose?.();
-    }
-  };
-
-  return (
-    <div
-      ref={ref}
-      style={{ position: 'fixed', top: top ?? position.top, left: position.left, zIndex: 1000 }}
-      className="bg-white border border-gray-200 rounded-lg shadow-lg p-1.5 w-52 max-w-[calc(100vw-1.5rem)] animate-fade-in"
-    >
-      {searchable && (
-        <input
-          type="text"
-          value={query}
-          onChange={e => { setQuery(e.target.value); setHighlighted(0); }}
-          onKeyDown={handleSearchKeyDown}
-          onMouseDown={e => e.stopPropagation()}
-          placeholder={placeholder}
-          className="w-full mb-1.5 px-2 py-1.5 text-xs border border-gray-200 rounded outline-none focus:border-blue-400"
-        />
-      )}
-      <div ref={listRef} className="max-h-56 overflow-y-auto">
-        {filtered.length === 0 ? (
-          <div className="px-2 py-2 text-xs text-gray-400">No matches</div>
-        ) : (
-          filtered.map((value, idx) => (
-            <button
-              key={value}
-              onMouseEnter={() => setHighlighted(idx)}
-              onMouseDown={e => { e.preventDefault(); onSelect(value); }}
-              className={`block w-full text-left px-2 py-1.5 rounded text-xs font-mono cursor-pointer ${
-                highlighted === idx ? 'bg-blue-100 text-blue-900' : 'hover:bg-blue-50'
-              }`}
-            >
-              {value}
-            </button>
-          ))
-        )}
-      </div>
-    </div>
-  );
-}
-
 function TransitionDropdown({ position, visible, onSelect, highlightedIndex, onHover, onClose, filteredList = TRANSITIONS }: { position: { top: number; left: number } | null; visible: boolean; onSelect: (t: string) => void; highlightedIndex?: number; onHover?: (i: number) => void; onClose?: () => void; filteredList?: string[] }) {
   const ref = React.useRef<HTMLDivElement | null>(null);
   const [top, setTop] = React.useState<number | null>(position ? position.top : null);
@@ -911,29 +761,6 @@ function filterTransitions(input: string): string[] {
   });
   
   return scored.map(item => item.transition);
-}
-
-// Helper: filter time of day options by input text, with best matches first
-function filterTimeOfDay(input: string): string[] {
-  const trimmed = input.trim().toUpperCase();
-  if (!trimmed || trimmed.length < 2) return [];
-  
-  const scored = TIME_OF_DAY.map(t => {
-    const upper = t.toUpperCase();
-    // Exact start match scores highest
-    if (upper.startsWith(trimmed)) return { time: t, score: 2 };
-    // Contains anywhere scores lower
-    if (upper.includes(trimmed)) return { time: t, score: 1 };
-    return { time: t, score: 0 };
-  }).filter(item => item.score > 0);
-  
-  // Sort by score (descending), then alphabetically
-  scored.sort((a, b) => {
-    if (b.score !== a.score) return b.score - a.score;
-    return a.time.localeCompare(b.time);
-  });
-  
-  return scored.map(item => item.time);
 }
 
 // Helper: extract unique character names from the script
@@ -2536,7 +2363,7 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
         const blockText = blockNode.children?.map((c: any) => c.text).join('') || '';
         // Match a partial typed after the pipe separator. We also accept
         // a dash for backward compatibility with old `INT. - DAY` rows.
-        const sepMatch = blockText.match(/[-|]\s+(\w*)$/);
+        const sepMatch = blockText.match(TIME_PARTIAL_RE);
         if (sepMatch && sepMatch[1]) {
           // Delete the partial text and insert the full time + scene-name separator
           for (let i = 0; i < sepMatch[1].length; i++) {
@@ -2812,12 +2639,12 @@ export const ScreenplayEditor = ({ screenplayId, screenName }: { screenplayId?: 
               // Check if there's a scene heading (INT., EXT., etc.) followed by text.
               // After the heading we look for text typed after the separator -
               // `| ` per the new spec, with `- ` accepted for back-compat.
-              const sceneHeadingMatch = blockText.match(/^(INT\/EXT|EXT\/INT|INT|EXT)\.?\s+/i);
+              const sceneHeadingMatch = blockText.match(SCENE_HEADING_RE);
               if (sceneHeadingMatch) {
                 // Get text after the scene heading
                 const afterHeading = blockText.substring(sceneHeadingMatch[0].length);
                 // Look for the partial after either `| ` (preferred) or `- ` (legacy)
-                const dashMatch = afterHeading.match(/[-|]\s+(\w*)$/);
+                const dashMatch = afterHeading.match(TIME_PARTIAL_RE);
 
                 if (dashMatch && dashMatch[1] && dashMatch[1].length >= 2) {
                   const inputToMatch = dashMatch[1];

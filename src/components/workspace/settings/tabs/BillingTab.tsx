@@ -12,6 +12,8 @@
 // - business_billing_details (ProfileTab) = comprehensive business info (GST, PAN, Bank, UPI, QR)
 
 import React, { useState, useEffect } from 'react';
+import { useSession } from 'next-auth/react';
+import { upgradeRouteForRole } from '@/lib/middleware/roleMiddleware';
 import {
   Loader2, AlertTriangle, CheckCircle2,
   CreditCard, FileText, Download, Plus,
@@ -129,6 +131,12 @@ function IncludedList({ items }: { items: import('@/lib/api/services/accountServ
 
 // ─── BillingTab ───────────────────────────────────────────────────────────────
 export default function BillingTab() {
+  // Producers buy per film, other stakeholders have recurring plans - so where
+  // "upgrade" goes depends on the role rather than being a fixed path.
+  const { data: session } = useSession();
+  const sessionUser = session?.user as { role?: string; stakeholder?: string } | undefined;
+  const upgradeHref = upgradeRouteForRole(sessionUser?.role ?? '', sessionUser?.stakeholder);
+
   // Use TanStack Query hooks for data fetching
   const { data: subscriptionData, isLoading: isLoadingSubscription, error: subscriptionError } = useSubscriptionDetails();
   const { data: transactionData, isLoading: isLoadingTransactions, error: transactionError } = useTransactionDetails();
@@ -346,7 +354,7 @@ export default function BillingTab() {
                         </div>
                         <div className="flex flex-wrap gap-3">
                           <button
-                            onClick={() => window.location.href = '/pricing/marketing'}
+                            onClick={() => { window.location.href = upgradeHref; }}
                             className="h-9 px-5 bg-[#007FFF] hover:bg-[#0066CC] text-white text-sm font-medium rounded-lg shadow-sm transition-colors"
                           >
                             Upgrade Plan
@@ -375,7 +383,7 @@ export default function BillingTab() {
                           <p className="text-sm text-zinc-500">Your trial has ended. Subscribe to continue using all features.</p>
                         </div>
                         <button
-                          onClick={() => window.location.href = '/pricing/marketing'}
+                          onClick={() => { window.location.href = upgradeHref; }}
                           className="w-fit h-9 px-5 bg-[#007FFF] hover:bg-[#0066CC] text-white text-sm font-medium rounded-lg shadow-sm transition-colors"
                         >
                           Choose a Plan
@@ -408,8 +416,11 @@ export default function BillingTab() {
                         </div>
                       </div>
                       <div className="flex flex-wrap gap-3">
-                        <button className="h-9 px-5 bg-[#007FFF] hover:bg-[#0066CC] text-white text-sm font-medium rounded-lg shadow-sm transition-colors">
-                          Upgrade Plan
+                        <button
+                          onClick={() => { window.location.href = upgradeHref; }}
+                          className="h-9 px-5 bg-[#007FFF] hover:bg-[#0066CC] text-white text-sm font-medium rounded-lg shadow-sm transition-colors"
+                        >
+                          Change Plan
                         </button>
                         <button className="h-9 px-5 border border-zinc-200 text-zinc-700 hover:bg-zinc-50 text-sm font-medium rounded-lg transition-colors flex items-center gap-2">
                           <FileText className="w-4 h-4 text-zinc-400" /> Invoices

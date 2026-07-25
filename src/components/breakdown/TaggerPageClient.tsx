@@ -1,6 +1,5 @@
 'use client';
 
-import { useRef, useState } from 'react';
 import SceneHeader from './SceneHeader';
 import { TaggerEditor } from './TaggerEditor';
 import type { ElementItem, BreakdownTag, CustomElement } from '@/types/breakdown';
@@ -40,9 +39,6 @@ export default function TaggerPageClient({
   initialElementCategories,
   initialBreakdownTags,
 }: TaggerPageClientProps) {
-  const toggleSidebarRef = useRef<(() => void) | null>(null);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-
   return (
     <>
       <SceneHeader
@@ -55,8 +51,6 @@ export default function TaggerPageClient({
         location={location}
         castMembers={castMembers}
         allBreakdowns={allBreakdowns}
-        sidebarCollapsed={sidebarCollapsed}
-        onToggleSidebar={() => toggleSidebarRef.current?.()}
       />
 
       <div className="flex-1 overflow-hidden">
@@ -67,8 +61,6 @@ export default function TaggerPageClient({
           initialSceneNote={initialSceneNote}
           initialElementCategories={initialElementCategories}
           initialBreakdownTags={initialBreakdownTags}
-          onMountToggle={(toggleFn: () => void) => { toggleSidebarRef.current = toggleFn; }}
-          onSidebarCollapsedChange={setSidebarCollapsed}
         />
       </div>
     </>

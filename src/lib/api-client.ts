@@ -1,5 +1,6 @@
 import axios from "axios";
 import { getAuthToken } from "./api/auth-utils";
+import type { UnwrappedAxiosInstance } from "./unwrapped-axios";
 
 const apiClient = axios.create({
   baseURL: process.env.NEXT_PUBLIC_DJANGO_BASE_URL || "",
@@ -46,5 +47,9 @@ apiClient.interceptors.response.use(
   }
 );
 
-export { apiClient };
-export default apiClient;
+// Re-typed at the export boundary: the interceptor already changed the runtime
+// shape, this just makes the types agree with it.
+const client = apiClient as unknown as UnwrappedAxiosInstance;
+
+export { client as apiClient };
+export default client;

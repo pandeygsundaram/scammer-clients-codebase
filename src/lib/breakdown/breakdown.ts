@@ -23,6 +23,7 @@ async function ensureAuth() {
 export async function getLocations(): Promise<Array<{
   id: string;
   name: string;
+  set_name?: string | null;
   city?: string | null;
   state?: string | null;
   address?: string | null;
@@ -243,6 +244,23 @@ export async function getAgencyListing(): Promise<AgencyItem[]> {
   }
 }
 
+export type DepartmentItem = {
+  id: string;
+  name: string;
+};
+
+/** Master department list, used to populate the Add Department picker. */
+export async function getDepartmentOptions(): Promise<DepartmentItem[]> {
+  try {
+    const data = await serverApiClient.get(DJANGO_STRIPBOARD.departmentList());
+    const results = (data as { results?: unknown })?.results ?? data;
+    return Array.isArray(results) ? results as DepartmentItem[] : [];
+  } catch (error) {
+    console.error('Error fetching department list:', error);
+    return [];
+  }
+}
+
 export type SubdepartmentItem = {
   id: string;
   name: string;
@@ -294,41 +312,51 @@ export async function getAllElementListing(
   }
 }
 
+/**
+ * One row of the element listing. Crew and Rental are two levels deep: the
+ * top-level rows are Departments (DPT##) / Agencies (AGY##) and their members
+ * (CR##) / items (ITM##) come back nested in `children`.
+ */
+export type AllElementListingItem = {
+  id: string;
+  name: string;
+  image: string | null;
+  element_number: number | null;
+  element_unique: string | null;
+  notes: string | null;
+  linked: {
+    id: string;
+    screen_name: string | null;
+    image: string | null;
+    sub_department: string | null;
+  } | null;
+  images: Array<{ id: string; image: string }>;
+  tags: Array<{
+    id: string;
+    breakdown: {
+      id: string;
+      scene_number: number;
+      scene_heading: string;
+      time_of_day: string;
+      scene_description: string;
+    };
+  }>;
+  script: Array<{
+    breakdown_id: string;
+    heading: string;
+    nodes: unknown[];
+    characters: string[];
+  }>;
+  children?: AllElementListingItem[];
+  default_qty?: number | null;
+  sub_category?: string | null;
+};
+
 export type AllElementListingCategory = {
   id: string;
   name: string;
   icon: string | null;
-  elements: Array<{
-    id: string;
-    name: string;
-    image: string | null;
-    element_number: number | null;
-    element_unique: string | null;
-    notes: string | null;
-    linked: {
-      id: string;
-      screen_name: string | null;
-      image: string | null;
-      sub_department: string | null;
-    } | null;
-    images: Array<{ id: string; image: string }>;
-    tags: Array<{
-      id: string;
-      breakdown: {
-        id: string;
-        scene_number: number;
-        scene_heading: string;
-        time_of_day: string;
-        scene_description: string;
-      };
-    }>;
-    script: Array<{
-      breakdown_id: string;
-      heading: string;
-      nodes: unknown[];
-      characters: string[];
-    }>;
-  }>;
+  elements: AllElementListingItem[];
 };
 
 export async function getAllElementListingV2(screenplayId: string): Promise<AllElementListingCategory[]> {
@@ -386,6 +414,19 @@ export async function moveElements(elementIds: string[], categoryId: string): Pr
   await serverApiClient.patch(DJANGO_BREAKDOWN.moveElement(), {
     elements: elementIds,
     element_category: categoryId,
+  });
+}
+
+/**
+ * Re-parent elements: move crew members into another department (or rental
+ * items into another agency). Pass `null` to move them back up to the root.
+ * The element_unique (CR##/DPT##) is renumbered server-side.
+ */
+export async function moveElementsToParent(elementIds: string[], parentId: string | null): Promise<void> {
+  await ensureAuth();
+  await serverApiClient.patch(DJANGO_BREAKDOWN.moveElement(), {
+    elements: elementIds,
+    parent: parentId,
   });
 }
 
@@ -586,24 +627,33 @@ export async function getBreakdownByScreenplayV2(screenplayId: string, omitted?:
   try {
     let url = DJANGO_BREAKDOWN.byScreenplayV2(screenplayId);
     if (omitted !== undefined) url += `?omitted=${omitted}`;
-    const result = await serverApiClient.get(url) as { columns?: string[]; results?: unknown[] };
+    const result = await serverApiClient.get(url) as {
+      columns?: string[];
+      has_column_preference?: boolean;
+      results?: unknown[];
+    };
     return {
       columns: Array.isArray(result?.columns) ? result.columns as string[] : [],
+      // Distinguishes "hid every column" from "never set a preference" - both
+      // arrive as an empty `columns` list.
+      hasColumnPreference: result?.has_column_preference === true,
       results: Array.isArray(result?.results) ? result.results : [],
     };
   } catch (error) {
     console.error('Error fetching breakdown v2:', error);
-    return { columns: [], results: [] };
+    return { columns: [], hasColumnPreference: false, results: [] };
   }
 }
 
 /**
- * Save column preferences for a screenplay
+ * Save column preferences for a screenplay.
+ * The endpoint exposes GET + PATCH only (see docs/swagger.json) - a POST here
+ * comes back 405 and the preference is never stored.
  */
 export async function saveColumnPreferences(screenplayId: string, columns: string[]) {
   await ensureAuth();
   try {
-    return await serverApiClient.post(DJANGO_BREAKDOWN.columnPreferences(screenplayId), { columns });
+    return await serverApiClient.patch(DJANGO_BREAKDOWN.columnPreferences(screenplayId), { columns });
   } catch (error) {
     throw new Error(`Failed to save column preferences: ${error instanceof Error ? error.message : String(error)}`);
   }
@@ -724,6 +774,33 @@ export async function getSceneNote(breakdownId: string) {
   }
 }
 
+export type SceneNoteMeta = {
+  notes: string;
+  updatedAt: string | null;
+  updatedBy: string | null;
+};
+
+/** Note plus who last edited it, for the modal's history line. */
+export async function getSceneNoteMeta(breakdownId: string): Promise<SceneNoteMeta> {
+  await ensureAuth();
+
+  try {
+    const data = await serverApiClient.get(DJANGO_BREAKDOWN.getNote(breakdownId)) as {
+      notes?: string;
+      notes_updated_at?: string | null;
+      notes_updated_by?: string | null;
+    };
+    return {
+      notes: data?.notes || '',
+      updatedAt: data?.notes_updated_at ?? null,
+      updatedBy: data?.notes_updated_by ?? null,
+    };
+  } catch (error) {
+    console.error('Error fetching scene note meta:', error);
+    return { notes: '', updatedAt: null, updatedBy: null };
+  }
+}
+
 // ============ ELEMENT CATEGORY OPERATIONS ============
 
 /**
@@ -814,10 +891,13 @@ export async function getElementsByCategory(categoryId: string, breakdownId?: st
 /**
  * Get existing element or create a new one
  */
-export async function getOrCreateElement(categoryId: string, name: string, screenplayId?: string, icon?: string, defaultColor?: string, defaultQty?: number, elementUnique?: string): Promise<TagItem> {
+export async function getOrCreateElement(categoryId: string, name: string, screenplayId?: string, icon?: string, defaultColor?: string, defaultQty?: number, elementUnique?: string, parentId?: string | null, subCategory?: string): Promise<TagItem> {
   await ensureAuth();
 
-  const payload = { category_id: categoryId, name, screenplay_id: screenplayId, icon, default_color: defaultColor, default_qty: defaultQty, element_unique: elementUnique };
+  // parent_id nests the element one level down: a crew member under a
+  // department, a rental item under an agency. Omitted => a top-level element.
+  // sub_category is the badge shown in the table (Camera, Sound, G&E ...).
+  const payload = { category_id: categoryId, name, screenplay_id: screenplayId, icon, default_color: defaultColor, default_qty: defaultQty, element_unique: elementUnique, parent_id: parentId ?? undefined, sub_category: subCategory || undefined };
   try {
     const data = await serverApiClient.post(DJANGO_BREAKDOWN.getOrCreateElement(), payload) as unknown as TagItem;
     return data;

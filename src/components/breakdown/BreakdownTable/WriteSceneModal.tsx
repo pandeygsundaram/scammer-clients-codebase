@@ -7,6 +7,14 @@ import { withHistory } from 'slate-history';
 import Image from 'next/image';
 import { X, Pencil, ChevronsRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import {
+  SCENE_HEADINGS,
+  TIME_OF_DAY,
+  SCENE_HEADING_RE,
+  TIME_PARTIAL_RE,
+  filterTimeOfDay,
+  SearchableSuggestionDropdown,
+} from '@/components/scriptwriting/sceneSuggestions';
 import { v4 as uuidv4 } from 'uuid';
 
 type BlockType = 'scene' | 'action' | 'character' | 'parenthetical' | 'dialogue' | 'transition' | 'general';
@@ -144,6 +152,20 @@ export default function WriteSceneModal({ sceneNumber, onClose, onSave }: WriteS
   const [saving, setSaving] = useState(false);
   const [activeType, setActiveType] = useState<BlockType>('scene');
 
+  // Scene heading (INT./EXT.) suggestion state
+  const [headingDropdownPos, setHeadingDropdownPos] = useState<{ top: number; left: number } | null>(null);
+  const [headingDropdownVisible, setHeadingDropdownVisible] = useState(false);
+  // Time of day (DAY/NIGHT/…) suggestion state
+  const [timeDropdownPos, setTimeDropdownPos] = useState<{ top: number; left: number } | null>(null);
+  const [timeDropdownVisible, setTimeDropdownVisible] = useState(false);
+  const [timeFilteredList, setTimeFilteredList] = useState<string[]>(TIME_OF_DAY);
+  // Mirrors timeDropdownVisible so the change handler can read it without
+  // re-creating itself on every toggle.
+  const timeVisibleRef = useRef(false);
+  useEffect(() => { timeVisibleRef.current = timeDropdownVisible; }, [timeDropdownVisible]);
+
+  const anySuggestionOpen = headingDropdownVisible || timeDropdownVisible;
+
   const initialValue: Descendant[] = useMemo(() => [
     { type: 'scene', id: uuidv4(), sceneLabel: String(sceneNumber), children: [{ text: '' }] } as Descendant,
   ], [sceneNumber]);
@@ -153,9 +175,122 @@ export default function WriteSceneModal({ sceneNumber, onClose, onSave }: WriteS
     []
   );
 
+  // Place a dropdown just under the caret. Deferred a tick so Slate has flushed
+  // the DOM for the change that triggered it.
+  const positionAtCaret = useCallback((setPos: (p: { top: number; left: number }) => void, show: () => void) => {
+    setTimeout(() => {
+      const { selection } = editor;
+      if (!selection) return;
+      try {
+        const domRange = ReactEditor.toDOMRange(editor, selection);
+        const rect = domRange.getBoundingClientRect();
+        setPos({ top: rect.bottom + 4, left: rect.left });
+        show();
+      } catch {
+        // selection may be stale or not mounted yet - ignore
+      }
+    }, 0);
+  }, [editor]);
+
+  // Show INT./EXT. on an empty scene line, then time-of-day once a heading is
+  // there - mirrors the behaviour of the full ScreenplayEditor.
+  const syncSceneSuggestions = useCallback(() => {
+    const { selection } = editor;
+    const hideAll = () => { setHeadingDropdownVisible(false); setTimeDropdownVisible(false); };
+
+    if (!selection || !Range.isCollapsed(selection)) { hideAll(); return; }
+
+    const [blockNode] = Editor.above(editor, {
+      match: n => SlateElement.isElement(n) && Editor.isBlock(editor, n),
+    }) || [];
+
+    if (!blockNode || !SlateElement.isElement(blockNode) || blockNode.type !== 'scene') { hideAll(); return; }
+
+    if (Editor.isEmpty(editor, blockNode)) {
+      setTimeDropdownVisible(false);
+      positionAtCaret(setHeadingDropdownPos, () => setHeadingDropdownVisible(true));
+      return;
+    }
+    setHeadingDropdownVisible(false);
+
+    const blockText = blockNode.children?.map((c: { text?: string }) => c.text ?? '').join('') || '';
+    const headingMatch = blockText.match(SCENE_HEADING_RE);
+    if (!headingMatch) { setTimeDropdownVisible(false); return; }
+
+    // Partial time-of-day typed after the `| ` separator (`- ` for legacy rows)
+    const partial = blockText.slice(headingMatch[0].length).match(TIME_PARTIAL_RE);
+    if (partial && partial[1] && partial[1].length >= 2) {
+      const filtered = filterTimeOfDay(partial[1]);
+      const exactMatch = TIME_OF_DAY.some(t => t === partial[1].toUpperCase());
+      if (filtered.length > 0 && !exactMatch) {
+        setTimeFilteredList(filtered);
+        positionAtCaret(setTimeDropdownPos, () => setTimeDropdownVisible(true));
+      } else {
+        setTimeDropdownVisible(false);
+      }
+      return;
+    }
+    // No partial yet. Keep the list open when it was just opened by picking a
+    // heading; otherwise there is nothing to suggest.
+    if (!timeVisibleRef.current) setTimeDropdownVisible(false);
+  }, [editor, positionAtCaret]);
+
+  // Insert `INT | ` at the caret and follow up with the time-of-day list, so the
+  // finished line reads `INT | DAY - <Scene Name>`.
+  const handleHeadingSelect = useCallback((heading: string) => {
+    editor.insertText(heading + ' | ');
+    setHeadingDropdownVisible(false);
+    setTimeFilteredList(TIME_OF_DAY);
+    positionAtCaret(setTimeDropdownPos, () => setTimeDropdownVisible(true));
+    ReactEditor.focus(editor);
+  }, [editor, positionAtCaret]);
+
+  // Replace any partially typed time with the picked one and append ` - ` so the
+  // caret lands where the scene name is typed.
+  const handleTimeOfDaySelect = useCallback((time: string) => {
+    const [blockNode] = Editor.above(editor, {
+      match: n => SlateElement.isElement(n) && Editor.isBlock(editor, n),
+    }) || [];
+
+    if (blockNode && SlateElement.isElement(blockNode) && blockNode.type === 'scene') {
+      const blockText = blockNode.children?.map((c: { text?: string }) => c.text ?? '').join('') || '';
+      const partial = blockText.match(TIME_PARTIAL_RE);
+      if (partial && partial[1]) {
+        for (let i = 0; i < partial[1].length; i++) editor.deleteBackward('character');
+      }
+    }
+    editor.insertText(time + ' - ');
+    setTimeDropdownVisible(false);
+    ReactEditor.focus(editor);
+  }, [editor]);
+
+  // Land the caret on the empty scene line when the modal opens so the
+  // INT./EXT. list is offered straight away.
+  useEffect(() => {
+    const t = setTimeout(() => {
+      try {
+        const start = Editor.start(editor, [0]);
+        Transforms.select(editor, { anchor: start, focus: start });
+        ReactEditor.focus(editor);
+        syncSceneSuggestions();
+      } catch {
+        // editor not mounted yet - the first click will open the list instead
+      }
+    }, 50);
+    return () => clearTimeout(t);
+  }, [editor, syncSceneSuggestions]);
+
   const handleKeyDown = useCallback((event: React.KeyboardEvent) => {
+    // Escape dismisses an open suggestion list before anything else
+    if (event.key === 'Escape' && anySuggestionOpen) {
+      event.preventDefault();
+      setHeadingDropdownVisible(false);
+      setTimeDropdownVisible(false);
+      return;
+    }
+
     // Tab: cycle block type of current block
-    if (event.key === 'Tab') {
+    if (event.key === 'Tab' && !anySuggestionOpen) {
       event.preventDefault();
       const current = getActiveBlockType(editor);
       const idx = TAB_CYCLE.indexOf(current);
@@ -206,7 +341,7 @@ export default function WriteSceneModal({ sceneNumber, onClose, onSave }: WriteS
       ReactEditor.focus(editor);
       setActiveType(nextType);
     }
-  }, [editor]);
+  }, [editor, anySuggestionOpen]);
 
   const handleSave = async () => {
     setSaving(true);
@@ -256,7 +391,10 @@ export default function WriteSceneModal({ sceneNumber, onClose, onSave }: WriteS
               <Slate
                 editor={editor}
                 initialValue={initialValue}
-                onChange={() => setActiveType(getActiveBlockType(editor))}
+                onChange={() => {
+                  setActiveType(getActiveBlockType(editor));
+                  syncSceneSuggestions();
+                }}
               >
                 <Editable
                   renderElement={renderElement}
@@ -264,6 +402,22 @@ export default function WriteSceneModal({ sceneNumber, onClose, onSave }: WriteS
                   className="outline-none min-h-[400px]"
                   style={{ fontFamily: SCRIPT_FONT }}
                   onKeyDown={handleKeyDown}
+                />
+                <SearchableSuggestionDropdown
+                  position={headingDropdownPos}
+                  visible={headingDropdownVisible}
+                  items={SCENE_HEADINGS}
+                  onSelect={handleHeadingSelect}
+                  onClose={() => setHeadingDropdownVisible(false)}
+                  searchable={false}
+                />
+                <SearchableSuggestionDropdown
+                  position={timeDropdownPos}
+                  visible={timeDropdownVisible}
+                  items={timeFilteredList}
+                  onSelect={handleTimeOfDaySelect}
+                  onClose={() => setTimeDropdownVisible(false)}
+                  searchable={false}
                 />
               </Slate>
             </div>

@@ -26,7 +26,7 @@ export function NotesModal({ elementName, value: initialValue, onChange, onSave,
     <RichTextModal
       title={elementName}
       subtitle="Detail Note"
-      icon={<FolderOpen className="w-4 h-4 text-gray-500" />}
+      icon={<FolderOpen className="w-5 h-5 text-gray-500" />}
       initialValue={initialValue}
       placeholder="Enter production notes, requirements, and updates here..."
       onClose={onClose}
