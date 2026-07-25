@@ -488,24 +488,28 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
 
   const selectedEquipmentPricingId = useMemo(() => {
     if (isAudio || isPost || isVFX) return undefined;
-    const serviceRates = getStudioDisplayServiceRates(productDetails?.details?.assets_details);
-    const equipmentService = serviceRates?.[0];
-    
-    let activeRate = equipmentService?.rates?.find(
-      (r: any) => r.rate_type?.code === billingMode
-    );
-    
-    if (!activeRate && billingMode === "movie_pkg") {
-      const rawPricing = productDetails?.details?.assets_details?.equipment_pricing;
-      const movieRate = rawPricing?.find((p: any) => {
-        const name = typeof p.rate_type === "object" ? p.rate_type?.name : p.rate_type;
-        const code = typeof p.rate_type === "object" ? p.rate_type?.code : undefined;
-        return code === "movie_package" || code === "movie_pkg" || name === "Movie Package" || name === "Complete Movie Package";
-      });
-      return movieRate?.id;
+    const rawPricing = productDetails?.details?.assets_details?.equipment_pricing;
+    if (!rawPricing) return undefined;
+
+    let foundRateId: string | undefined;
+
+    if (Array.isArray(rawPricing)) {
+      for (const item of rawPricing) {
+        if (item.id && (item.price || item.rate_type)) {
+          if (!foundRateId) foundRateId = item.id;
+          const code = typeof item.rate_type === "object" ? item.rate_type?.code : item.rate_type;
+          if (code === billingMode) return item.id;
+        }
+        if (Array.isArray(item.rates)) {
+          for (const r of item.rates) {
+            if (!foundRateId && r.id) foundRateId = r.id;
+            const code = typeof r.rate_type === "object" ? r.rate_type?.code : r.rate_type;
+            if (code === billingMode) return r.id;
+          }
+        }
+      }
     }
-    
-    return activeRate?.id;
+    return foundRateId;
   }, [productDetails, billingMode, isAudio, isPost, isVFX]);
 
   // BE-driven pricing. The rental payload already resolves every pricing PK, so

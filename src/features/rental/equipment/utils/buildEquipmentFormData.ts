@@ -10,6 +10,7 @@ export type BuildEquipmentFormDataInput = {
   customModelMode?: boolean;
   customSpecs?: Record<string, boolean>;
   editingEquipment?: any;
+  categories?: any[];
 };
 
 
@@ -53,6 +54,32 @@ function findModel(brand: any, modelRef: string) {
   return (brand?.models || []).find((m: any) => m.id === modelRef || m.name === modelRef);
 }
 
+function findCategoryHierarchy(categories: any[], targetId: string): { rootId: string; leafId: string } | null {
+  if (!targetId) return null;
+
+  for (const cat of categories) {
+    if (cat.id === targetId) {
+      return { rootId: cat.id, leafId: cat.id };
+    }
+    if (cat.children) {
+      for (const subcat of cat.children) {
+        if (subcat.id === targetId) {
+          return { rootId: cat.id, leafId: subcat.id };
+        }
+        if (subcat.children) {
+          for (const subSubcat of subcat.children) {
+            if (subSubcat.id === targetId) {
+              return { rootId: cat.id, leafId: subSubcat.id };
+            }
+          }
+        }
+      }
+    }
+  }
+
+  return null;
+}
+
 export function buildEquipmentFormData({
   form,
   fieldsData,
@@ -63,12 +90,25 @@ export function buildEquipmentFormData({
   customModelMode,
   customSpecs,
   editingEquipment,
+  categories,
 }: BuildEquipmentFormDataInput): FormData {
   const formData = new FormData();
   const brands = (fieldsData?.brands as any[]) || [];
 
-  appendIf(formData, "rental_item[category]", form.subSubcategoryId || form.subcategoryId || form.categoryId);
-  appendIf(formData, "rental_item[main_category]", form.categoryId);
+  const targetId = form.subSubcategoryId || form.subcategoryId || form.categoryId;
+  let finalCategory = targetId;
+  let finalMainCategory = form.categoryId;
+
+  if (categories && categories.length > 0 && targetId) {
+    const resolved = findCategoryHierarchy(categories, targetId);
+    if (resolved) {
+      finalCategory = resolved.leafId;
+      finalMainCategory = resolved.rootId;
+    }
+  }
+
+  appendIf(formData, "rental_item[category]", finalCategory);
+  appendIf(formData, "rental_item[main_category]", finalMainCategory);
   appendIf(formData, "rental_item[name]", form.name);
   appendIf(formData, "name", form.name);
 
@@ -337,86 +377,109 @@ export function buildEquipmentFormData({
   }
 
   const serviceResults = (serviceFieldsData as any)?.data?.results as any[] | undefined;
-  const commercialRates = serviceResults?.find(
+  const services = serviceResults?.filter(
     (r) =>
       r.code === "commercial_rate" ||
       r.code === "rental_rate" ||
       r.code === "rental_rate_light" ||
       r.code === "rental_rate_stabilizer" ||
+      r.code === "rental_rate_lens" ||
+      (typeof r.code === "string" && r.code.startsWith("rental_rate")) ||
       r.code === "with_diesel" ||
       r.code === "with_out_diesel"
-  );
-  const rateTypes = commercialRates?.rate_type || [];
+  ) || [];
 
   let pricingIndex = 0;
   const originalPricing = editingEquipment?.equipment_pricing || [];
 
-  for (const rateType of rateTypes) {
-    const code = rateType.code as string;
-    const isDaily =
-      code === "daily_rental" ||
-      code === "daily_rate" ||
-      code === "daily_rental_with_diesel" ||
-      code === "daily_rental_without_diesel";
-    const isMovie =
-      code === "movie_package" ||
-      code === "complete_movie_package" ||
-      code === "movie_package_with_diesel" ||
-      code === "movie_package_without_diesel" ||
-      code === "full-schedule";
-    const isOther = !isDaily && !isMovie;
+  for (const service of services) {
+    const rateTypes = service.rate_type || [];
+    for (const rateType of rateTypes) {
+      const code = rateType.code as string;
+      const isDaily =
+        code === "daily_rental" ||
+        code === "daily_rate" ||
+        code === "daily_rental_with_diesel" ||
+        code === "daily_rental_without_diesel";
+      const isMovie =
+        code === "movie_package" ||
+        code === "complete_movie_package" ||
+        code === "movie_package_with_diesel" ||
+        code === "movie_package_without_diesel" ||
+        code === "movie_package_lenss" ||
+        (typeof code === "string" && code.startsWith("movie_package")) ||
+        code === "full-schedule";
+      const isOther = !isDaily && !isMovie;
 
-    if (isDaily && form.ratePerDay) {
-      const existing = originalPricing.find((p: any) => p.rate_type === rateType.id || p.rate_type?.id === rateType.id || p.rate_type?.code === "daily_rental" || p.rate_type?.code === "daily_rate" || p.rate_type?.code === "daily_rental_with_diesel" || p.rate_type?.code === "daily_rental_without_diesel");
-      if (existing?.id) {
-        formData.append(`pricing[${pricingIndex}][id]`, existing.id);
-      }
-      formData.append(`pricing[${pricingIndex}][rate_type]`, rateType.id);
-      if (commercialRates?.id) {
-        formData.append(`pricing[${pricingIndex}][service]`, commercialRates.id);
-      }
-      formData.append(`pricing[${pricingIndex}][duration]`, parseShiftHours(form.dailyRateShift));
-      formData.append(`pricing[${pricingIndex}][price]`, form.ratePerDay);
-      pricingIndex += 1;
-    }
+      let price = "";
+      let duration = "12";
 
-    if (isMovie && form.moviePackageRate) {
-      const existing = originalPricing.find((p: any) => p.rate_type === rateType.id || p.rate_type?.id === rateType.id || p.rate_type?.code === "movie_package" || p.rate_type?.code === "complete_movie_package" || p.rate_type?.code === "movie_package_with_diesel" || p.rate_type?.code === "movie_package_without_diesel" || p.rate_type?.code === "full-schedule");
-      if (existing?.id) {
-        formData.append(`pricing[${pricingIndex}][id]`, existing.id);
+      if (code === "daily_rental_with_diesel") {
+        price = form.ratePerDay_with_diesel || "";
+        duration = parseShiftHours(form.dailyRateShift_with_diesel || "24hrs");
+      } else if (code === "daily_rental_without_diesel") {
+        price = form.ratePerDay_with_out_diesel || "";
+        duration = parseShiftHours(form.dailyRateShift_with_out_diesel || "24hrs");
+      } else if (code === "movie_package_with_diesel") {
+        price = form.moviePackageRate_with_diesel || "";
+        duration = parsePackageDays(form.moviePackageDays_with_diesel || "45 days");
+      } else if (code === "movie_package_without_diesel") {
+        price = form.moviePackageRate_with_out_diesel || "";
+        duration = parsePackageDays(form.moviePackageDays_with_out_diesel || "45 days");
+      } else if (isDaily && form.ratePerDay) {
+        price = form.ratePerDay;
+        duration = parseShiftHours(form.dailyRateShift);
+      } else if (isMovie && form.moviePackageRate) {
+        price = form.moviePackageRate;
+        duration = parsePackageDays(form.moviePackageDays);
+      } else if (isOther && form.purchasePrice) {
+        price = form.purchasePrice;
+        duration = "1";
       }
-      formData.append(`pricing[${pricingIndex}][rate_type]`, rateType.id);
-      if (commercialRates?.id) {
-        formData.append(`pricing[${pricingIndex}][service]`, commercialRates.id);
-      }
-      formData.append(`pricing[${pricingIndex}][duration]`, parsePackageDays(form.moviePackageDays));
-      formData.append(`pricing[${pricingIndex}][price]`, form.moviePackageRate);
-      pricingIndex += 1;
-    }
 
-    if (isOther && form.purchasePrice) {
-      const existing = originalPricing.find((p: any) => {
-        const pRateTypeId = typeof p.rate_type === "object" ? p.rate_type?.id : p.rate_type;
-        const pRateTypeCode = typeof p.rate_type === "object" ? p.rate_type?.code : undefined;
-        return pRateTypeId === rateType.id || (pRateTypeCode && pRateTypeCode === rateType.code);
-      });
-      if (existing?.id) {
-        formData.append(`pricing[${pricingIndex}][id]`, existing.id);
+      if (price) {
+        const existing = originalPricing.find(
+          (p: any) =>
+            p.rate_type === rateType.id ||
+            p.rate_type?.id === rateType.id ||
+            p.rate_type?.code === code
+        );
+        if (existing?.id) {
+          formData.append(`pricing[${pricingIndex}][id]`, existing.id);
+        }
+        formData.append(`pricing[${pricingIndex}][rate_type]`, rateType.id);
+        formData.append(`pricing[${pricingIndex}][service]`, service.id);
+        formData.append(`pricing[${pricingIndex}][duration]`, duration);
+        formData.append(`pricing[${pricingIndex}][price]`, price);
+        pricingIndex += 1;
       }
-      formData.append(`pricing[${pricingIndex}][rate_type]`, rateType.id);
-      if (commercialRates?.id) {
-        formData.append(`pricing[${pricingIndex}][service]`, commercialRates.id);
-      }
-      formData.append(`pricing[${pricingIndex}][duration]`, "1");
-      formData.append(`pricing[${pricingIndex}][price]`, form.purchasePrice);
-      pricingIndex += 1;
     }
   }
 
   appendIf(formData, "num_of_operator", form.operatorCount);
-  formData.append("is_operator_charge_included", String(!!form.operatorChargesIncluded));
+  formData.append("has_operator_included", String(!!form.operatorChargesIncluded));
   if (form.ratePerOperator) {
     formData.append("rate_per_hour", form.ratePerOperator);
+  }
+
+  // Top-level kva_rating for generator equipment
+  if (form.specifications?.kva_rating) {
+    formData.append("kva_rating", form.specifications.kva_rating);
+  }
+
+  // Generator pricing fields matching backend API payload format (genarator_pricing[...])
+  if (form.runningChargesLitres) {
+    formData.append("genarator_pricing[running_charge]", form.runningChargesLitres);
+    formData.append("genarator_pricing[unit]", "liter");
+  }
+  if (form.extraOilCharges) {
+    formData.append("genarator_pricing[extra_oil_charge]", form.extraOilCharges);
+  }
+  if (form.travelCharges) {
+    formData.append("genarator_pricing[travel_charge]", form.travelCharges);
+  }
+  if (form.journeyBata) {
+    formData.append("genarator_pricing[journey_bata]", form.journeyBata);
   }
 
   (form.volumeDiscounts || []).forEach((tier, index) => {

@@ -150,6 +150,8 @@ interface SimplifiedBookingBudgetProps {
   setOperatorShift?: Dispatch<SetStateAction<string[]>>;
 }
 
+import { GeneratorProducerBookingWidget } from "./GeneratorProducerBookingWidget";
+
 export const SimplifiedBookingBudget = ({
   serviceType,
   isAudio,
@@ -224,6 +226,29 @@ export const SimplifiedBookingBudget = ({
     });
     return Array.from(ids);
   }, [shootingDays, selectedBudgetList?.id]);
+
+  const isGenerator =
+    details?.category?.toLowerCase().includes("kva") ||
+    details?.category?.toLowerCase().includes("generator") ||
+    assetsDetails?.equipment_specification?.some(
+      (s: any) =>
+        s.code?.includes("generator") ||
+        s.name?.toLowerCase().includes("generator")
+    ) || false;
+
+  if (isGenerator) {
+    return (
+      <GeneratorProducerBookingWidget
+        details={details}
+        assetsDetails={assetsDetails}
+        product={product}
+        setIsBookingOpen={setIsBookingOpen}
+        financials={financials}
+        addOnlineConform={addOnlineConform}
+        setAddOnlineConform={setAddOnlineConform}
+      />
+    );
+  }
 
   return (
     <div className="w-full lg:row-span-3 lg:col-start-2 lg:row-start-1">

@@ -1,6 +1,6 @@
 import axios from "axios";
 import apiClient from "@/lib/api-client";
-import type { EquipmentListResponse } from "../types";
+import type { EquipmentListResponse, EquipmentDetail } from "../types";
 
 export interface CategoryConfigAddon {
   name: string;
@@ -44,6 +44,30 @@ export const saveCategoryConfig = async (payload: SaveCategoryConfigPayload) => 
 export const createEquipment = async (body: FormData) => {
   return apiClient.post("/rental/equipment-details/", body);
 };
+
+export type EquipmentListPage = {
+  results: EquipmentDetail[];
+  next: string | null;
+  count: number | null;
+};
+
+/** Normalize DRF pagination envelope (`{ results, next, count }` or nested `{ data: … }`). */
+export function parseEquipmentListPage(response: unknown): EquipmentListPage {
+  const res = response as Record<string, unknown>;
+  const data = res?.data as Record<string, unknown> | undefined;
+  const envelope = data && Array.isArray(data.results) ? data : res;
+
+  const countRaw = envelope?.total_count ?? envelope?.count;
+  const count = typeof countRaw === "number" ? countRaw : null;
+
+  return {
+    results: (Array.isArray(envelope?.results) ? envelope.results : []) as EquipmentDetail[],
+    next:
+      (envelope?.links as { next?: string } | undefined)?.next ??
+      (typeof envelope?.next === "string" ? envelope.next : null),
+    count,
+  };
+}
 
 export const getEquipmentList = async (
   params: { page?: number; category?: string } = {},

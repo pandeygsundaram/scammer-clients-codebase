@@ -1,12 +1,18 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createEquipment, getEquipmentList, deleteEquipment, updateEquipment, getEquipmentDetails, deleteIncludedItem, deleteKitItem, deleteKitGroup, saveCategoryConfig, SaveCategoryConfigPayload, getCategoryConfigs, deleteCategoryAddon, deleteCategoryPolicy } from "./index";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { createEquipment, getEquipmentList, parseEquipmentListPage, deleteEquipment, updateEquipment, getEquipmentDetails, deleteIncludedItem, deleteKitItem, deleteKitGroup, saveCategoryConfig, SaveCategoryConfigPayload, getCategoryConfigs, deleteCategoryAddon, deleteCategoryPolicy } from "./index";
 
 export const EQUIPMENT_LIST_KEY = ["equipment-list"];
 
 export const useEquipmentList = (category?: string) => {
-  return useQuery({
+  return useInfiniteQuery({
     queryKey: category ? [...EQUIPMENT_LIST_KEY, category] : EQUIPMENT_LIST_KEY,
-    queryFn: () => getEquipmentList({ category }),
+    queryFn: ({ pageParam }) =>
+      getEquipmentList({ page: pageParam as number, category }),
+    initialPageParam: 1,
+    getNextPageParam: (lastPage, _allPages, lastPageParam) => {
+      const { next } = parseEquipmentListPage(lastPage);
+      return next ? (lastPageParam as number) + 1 : undefined;
+    },
   });
 };
 

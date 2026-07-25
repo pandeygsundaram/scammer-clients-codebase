@@ -18,6 +18,7 @@ import { cn } from "@/lib/utils";
 import { DateRange } from "react-day-picker";
 import { SetStateAction, useMemo } from "react";
 import { countBookingDays, DEFAULT_REEL_DISCOUNT_TIERS, normalizeRateDiscounts } from "../utils";
+import { useBudgetStore } from "@/store/useBudgetStore";
 import {
   findServiceRate,
   getStudioDisplayServiceRates,
@@ -122,6 +123,18 @@ export const RateOptionsTiles = ({
   operatorShift = ["regular"],
   setOperatorShift,
 }: RateOptionsTilesProps) => {
+  const { lists, activeListId, shootingDays } = useBudgetStore();
+  const selectedBudgetCallsheetIds = useMemo(() => {
+    const selectedBudgetList = lists.find((l) => l.id === activeListId) || null;
+    if (!selectedBudgetList?.id) return [];
+    const days = shootingDays.filter((d) => d.listId === selectedBudgetList.id);
+    const ids = new Set<string>();
+    days.forEach((d) => {
+      d.callSheetIds.forEach((id) => ids.add(id));
+    });
+    return Array.from(ids);
+  }, [lists, activeListId, shootingDays]);
+
   const details = useMemo(
     () => ({
       ...rawDetails,
@@ -523,7 +536,10 @@ export const RateOptionsTiles = ({
               return code === "movie_package" || code === "movie_pkg" || name === "Movie Package" || name === "Complete Movie Package";
             });
             const movieDays = movieRate ? Number(movieRate.duration) : 30;
-            const callSheets = billingMode === "movie_pkg" ? movieDays : quantity;
+            const selectedCallsheetsCount = selectedBudgetCallsheetIds.length > 0
+              ? selectedBudgetCallsheetIds.length
+              : 1;
+            const callSheets = billingMode === "movie_pkg" ? selectedCallsheetsCount : quantity;
             const operatorCost = callSheets * numOperators * operatorRate * shiftsCount;
 
             const renderOperatorSection = (currentBillingMode: string) => {

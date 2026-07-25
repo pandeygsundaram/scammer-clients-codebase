@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -29,6 +29,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
+import { parseEquipmentListPage } from "../api";
 import { useEquipmentList, useDeleteEquipment } from "../api/queries";
 import { useRentalCategories } from "@/features/rental/studio/api/queries";
 import { toast } from "react-hot-toast";
@@ -53,10 +54,35 @@ export const EquipmentListingSection = ({ onEdit }: EquipmentListingSectionProps
   const [sortBy, setSortBy] = useState<EquipmentSortKey>("name");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
 
+  const sentinelRef = useRef<HTMLDivElement | null>(null);
+
   const { data: allData } = useEquipmentList();
-  const { data: filteredData, isLoading } = useEquipmentList(activeTab === "all" ? undefined : activeTab);
+  const {
+    data: filteredData,
+    isLoading,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = useEquipmentList(activeTab === "all" ? undefined : activeTab);
   const { data: categoriesData, isLoading: isCategoriesLoading } = useRentalCategories("equipment");
   const categories = categoriesData?.data?.results || [];
+
+  useEffect(() => {
+    const el = sentinelRef.current;
+    if (!el || !hasNextPage) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting && !isFetchingNextPage) {
+          fetchNextPage();
+        }
+      },
+      { rootMargin: "200px" },
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [fetchNextPage, hasNextPage, isFetchingNextPage]);
   
   const deleteMutation = useDeleteEquipment();
   
@@ -70,16 +96,20 @@ export const EquipmentListingSection = ({ onEdit }: EquipmentListingSectionProps
   };
  
   const allEquipment: EquipmentDetail[] = useMemo(
-    () => allData?.data?.results ?? [],
-    [allData],
+    () => allData?.pages.flatMap((page) => parseEquipmentListPage(page).results) ?? [],
+    [allData?.pages],
   );
 
   const filteredEquipmentList: EquipmentDetail[] = useMemo(
-    () => filteredData?.data?.results ?? [],
-    [filteredData],
+    () => filteredData?.pages.flatMap((page) => parseEquipmentListPage(page).results) ?? [],
+    [filteredData?.pages],
   );
  
-  const totalCount = allData?.data?.total_count ?? allEquipment.length;
+  const totalCount = useMemo(() => {
+    const firstPage = (activeTab === "all" ? allData : filteredData)?.pages?.[0];
+    if (!firstPage) return filteredEquipmentList.length;
+    return parseEquipmentListPage(firstPage).count ?? filteredEquipmentList.length;
+  }, [activeTab, allData, filteredData, filteredEquipmentList.length]);
  
   // Compute counts per category from the unfiltered data
   const counts = useMemo(() => {
@@ -351,6 +381,20 @@ export const EquipmentListingSection = ({ onEdit }: EquipmentListingSectionProps
           {filteredEquipment.map((eq, i) => (
             <EquipmentListRow key={eq.id} equipment={eq} index={i} onDelete={handleDelete} onEdit={onEdit} />
           ))}
+        </div>
+      )}
+
+      {hasNextPage && (
+        <div
+          ref={sentinelRef}
+          className="flex items-center justify-center py-10"
+        >
+          {isFetchingNextPage && (
+            <div className="flex items-center gap-3 text-sm text-zinc-500">
+              <div className="w-5 h-5 rounded-full border-2 border-zinc-200 border-t-zinc-500 animate-spin" />
+              Loading more equipment...
+            </div>
+          )}
         </div>
       )}
     </div>
