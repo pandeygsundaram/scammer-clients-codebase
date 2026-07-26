@@ -108,6 +108,16 @@ export async function getAuthTokenSilent(): Promise<string | null> {
 }
 
 /**
+ * Drop the cached access token so the next getAuthToken() re-reads the session
+ * (which triggers the server-side silent refresh in the NextAuth jwt callback).
+ * Used by the 401 retry path.
+ */
+export function invalidateAuthTokenCache(): void {
+  cachedAuthToken = null;
+  cachedAuthTokenAt = 0;
+}
+
+/**
  * Clear all auth data (logout)
  */
 export function clearAuthData(): void {

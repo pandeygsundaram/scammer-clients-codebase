@@ -5,6 +5,47 @@ import axios from "axios";
 const AUTH_SECRET = process.env.AUTH_SECRET!;
 const DJANGO_BASE_URL = process.env.DJANGO_BASE_URL!;
 
+/** Read the `exp` (ms) from an access JWT; fall back to ~55 min if unreadable. */
+function decodeJwtExp(jwtToken: string): number {
+  try {
+    const part = jwtToken.split(".")[1];
+    const json = Buffer.from(part.replace(/-/g, "+").replace(/_/g, "/"), "base64").toString();
+    const payload = JSON.parse(json);
+    return payload?.exp ? payload.exp * 1000 : Date.now() + 55 * 60 * 1000;
+  } catch {
+    return Date.now() + 55 * 60 * 1000;
+  }
+}
+
+/**
+ * Exchange the refresh token for a fresh access + refresh pair (backend rotates
+ * and blacklists the old refresh). On failure the token is flagged so the
+ * client can send the user to login. Runs inside the NextAuth jwt callback, so
+ * a re-read of the session transparently returns a valid access token.
+ */
+async function refreshAccessToken(token: any) {
+  try {
+    const res = await axios.post(
+      `${DJANGO_BASE_URL.replace(/\/$/, "")}/api/auth/token/refresh/`,
+      { refresh: token.refreshToken },
+      { headers: { "Content-Type": "application/json" }, timeout: 15000 }
+    );
+    const data = res.data?.data ?? res.data;
+    const newAccess = data?.token;
+    if (!newAccess) throw new Error("No token in refresh response");
+    return {
+      ...token,
+      accessToken: newAccess,
+      refreshToken: data?.refresh_token ?? token.refreshToken,
+      accessTokenExpires: decodeJwtExp(newAccess),
+      error: undefined,
+    };
+  } catch (error) {
+    console.error("Failed to refresh access token:", error);
+    return { ...token, error: "RefreshAccessTokenError" };
+  }
+}
+
 export const { handlers, signIn, signOut, auth } = NextAuth({
   trustHost: true,
   secret: AUTH_SECRET,
@@ -99,6 +140,9 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
             mobile:               profile.mobile || credentials.mobile,
             accessToken:          payload.data.token,
             refreshToken:         payload.data.refresh_token,
+            accessTokenExpires:   decodeJwtExp(payload.data.token),
+            sessionKey:           payload.data.session_key ?? null,
+            reactivated:          payload.data.reactivated === true,
             profile,
             isNewUser,
             role,
@@ -121,6 +165,9 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         token.id                   = (user as any).id;
         token.accessToken          = (user as any).accessToken;
         token.refreshToken         = (user as any).refreshToken;
+        token.accessTokenExpires   = (user as any).accessTokenExpires;
+        token.sessionKey           = (user as any).sessionKey ?? null;
+        token.reactivated          = (user as any).reactivated ?? false;
         token.profile              = (user as any).profile;
         token.isNewUser            = (user as any).isNewUser ?? false;
         token.role                 = (user as any).role ?? "USER";
@@ -168,6 +215,25 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           token.trialExpired          = true;
           console.log("🔄 JWT subscription/trial expired");
         }
+
+        // Reactivation welcome shown once, then cleared so it does not repeat.
+        if (session?.clearReactivated === true) {
+          token.reactivated = false;
+        }
+      }
+
+      // ── Silent refresh ─────────────────────────────────────────────────
+      // On any session read that is not the initial login or an explicit
+      // update, refresh the access token if it is at/near expiry (or if we
+      // have no expiry recorded - e.g. a session from before this tracking).
+      // A re-read of get-token then returns a valid token, so requests never
+      // bounce to login while the refresh token (7d) is still alive. Stop once
+      // a refresh has already failed so we don't loop on a dead refresh token.
+      if (!user && trigger !== "update" && token.refreshToken && !token.error) {
+        const exp = token.accessTokenExpires as number | undefined;
+        if (!exp || Date.now() >= exp - 60_000) {
+          return await refreshAccessToken(token);
+        }
       }
 
       return token;
@@ -185,7 +251,10 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
 
       (session as any).accessToken   = token.accessToken;
       (session as any).refreshToken  = token.refreshToken;
+      (session as any).sessionKey    = token.sessionKey ?? null;
+      (session as any).reactivated   = token.reactivated === true;
       (session as any).profile       = token.profile;
+      (session as any).error         = token.error ?? null;
 
       return session;
     },

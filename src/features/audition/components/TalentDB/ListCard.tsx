@@ -11,17 +11,18 @@ import {
   MessageSquare,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { toast } from "sonner";
 import { ImageWithFallback } from "@/features/budget/rental/components/ImageWithFallback";
 
 export default function ListCard({
   talents,
   setSelectedTalent,
   isLoading,
+  onAddBudget,
 }: {
   talents: any[];
   setSelectedTalent: any;
   isLoading: boolean;
+  onAddBudget?: (talent: any) => void;
 }) {
   return (
     <Card>
@@ -134,7 +135,7 @@ export default function ListCard({
                         className="text-[14px] h-7 px-2.5 border-zinc-300 hover:bg-zinc-50"
                         onClick={(e) => {
                           e.stopPropagation();
-                          toast.success(`${name} added to budget`);
+                          onAddBudget?.(talent);
                         }}
                       >
                         Add Budget

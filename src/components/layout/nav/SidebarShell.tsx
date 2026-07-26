@@ -7,7 +7,7 @@ import { usePathname } from "next/navigation";
 import { ChevronLeft, ChevronRight, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
-import { handleSignOut } from "@/lib/auth/signOutServerAction";
+import { signOutAndReset } from "@/lib/auth/signOutClient";
 import { useLayoutStore } from "@/store/useLayoutStore";
 import {
   isNavGroup,
@@ -298,7 +298,7 @@ export function SidebarShell({ menu, pages }: SidebarShellProps) {
                 onClick={async () => {
                   try {
                     setSigningOut(true);
-                    await handleSignOut();
+                    await signOutAndReset();
                   } catch (err) {
                     console.error("Sign out failed", err);
                     setSigningOut(false);

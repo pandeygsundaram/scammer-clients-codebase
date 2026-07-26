@@ -333,6 +333,10 @@ export const DJANGO_STRIPBOARD = {
 
   // Rentals, attachments, notes, and departments
   agencyListing: () => `${DJANGO_BASE}/api/accounts/agency-listing/`,
+  // Master rent categories for a rental type (e.g. `equipment` -> Camera,
+  // Lighting, Sound...). Used to populate the breakdown Rental grouping.
+  rentCategory: (category: string) =>
+    `${DJANGO_BASE}/api/rental/rent-category/?category=${encodeURIComponent(category)}`,
   stripboardRental: () => `${DJANGO_BASE}/api/stripboard/striboard-rental/`,
   stripboardRentalDelete: (id: string) => `${DJANGO_BASE}/api/stripboard/striboard-rental/?id=${id}`,
   stripboardRentalItemDelete: (id: string) => `${DJANGO_BASE}/api/stripboard/rental/item/delete/?id=${id}`,

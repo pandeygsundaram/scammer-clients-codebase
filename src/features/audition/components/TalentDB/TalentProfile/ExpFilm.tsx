@@ -146,7 +146,7 @@ export default function ExpFilm({ userData }: any) {
     const dots = levelToDots(level);
 
     return (
-      <div className="inline-flex items-center gap-2.5 px-4 py-2.5 border border-slate-200 rounded-[10px] max-h-8 bg-white shadow-sm">
+      <div className="inline-flex items-center gap-2.5 p-1.5 border border-slate-200 rounded-[10px] max-h-8 bg-white shadow-sm">
         <span className="text-[14px] text-slate-900 font-semibold">{name}</span>
         <div className="flex items-center gap-0.5">
           {dots.map((color, i) => (

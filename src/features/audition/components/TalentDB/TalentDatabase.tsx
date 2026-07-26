@@ -164,6 +164,13 @@ export default function TalentDatabase({
   // Initialize selectedTalent with enhanced persistence
   const [selectedTalent, setSelectedTalent] = useState<any>(null);
 
+  // "Add Budget" on a card opens the profile with its budget dialog already up.
+  const [openBudgetOnOpen, setOpenBudgetOnOpen] = useState(false);
+  const handleAddBudget = (talent: any) => {
+    setOpenBudgetOnOpen(true);
+    setSelectedTalent(talent);
+  };
+
   const [showContactedOnly, setShowContactedOnly] = useState(() => {
     if (typeof window === "undefined") return false;
     const session = sessionStorage.getItem("filmcast_showContactedOnly");
@@ -706,7 +713,7 @@ export default function TalentDatabase({
 
   return (
     <div className="space-y-6 w-full min-w-0 overflow-x-hidden">
-      <Sheet open={!!selectedTalent} onOpenChange={(open) => !open && setSelectedTalent(null)}>
+      <Sheet open={!!selectedTalent} onOpenChange={(open) => { if (!open) { setSelectedTalent(null); setOpenBudgetOnOpen(false); } }}>
         <SheetContent className="w-full sm:max-w-3xl p-0 h-full overflow-hidden flex flex-col border-none shadow-2xl">
           <SheetHeader className="sr-only">
             <SheetTitle>Talent Profile</SheetTitle>
@@ -716,6 +723,7 @@ export default function TalentDatabase({
             <TalentProfile
               setSelectedTalent={setSelectedTalent}
               selectedTalent={selectedTalent}
+              openBudgetOnMount={openBudgetOnOpen}
             />
           )}
         </SheetContent>
@@ -752,12 +760,14 @@ export default function TalentDatabase({
               talents={filteredTalents}
               setSelectedTalent={setSelectedTalent}
               isLoading={isLoading}
+              onAddBudget={handleAddBudget}
             />
           ) : (
             <ListCard
               talents={filteredTalents}
               setSelectedTalent={setSelectedTalent}
               isLoading={isLoading}
+              onAddBudget={handleAddBudget}
             />
           )}
 

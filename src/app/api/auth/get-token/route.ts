@@ -5,10 +5,19 @@ import { NextResponse } from "next/server";
 export async function GET() {
   try {
     const session = await auth();
-    
+
     if (!session) {
       return NextResponse.json(
         { error: "Not authenticated" },
+        { status: 401 }
+      );
+    }
+
+    // The silent-refresh in the jwt callback flags this when the refresh token
+    // is exhausted/invalid - the user must log in again.
+    if ((session as any).error === "RefreshAccessTokenError") {
+      return NextResponse.json(
+        { error: "Session expired" },
         { status: 401 }
       );
     }
@@ -24,7 +33,7 @@ export async function GET() {
       );
     }
 
-    return NextResponse.json({ token });
+    return NextResponse.json({ token, sessionKey: (session as any).sessionKey ?? null });
   } catch (error) {
     console.error("Error getting token:", error);
     return NextResponse.json(

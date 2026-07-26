@@ -24,6 +24,7 @@ import {
   useTransactionDetails,
   useBillingDetails,
   useUpdateBillingDetails,
+  useInvalidateBilling,
 } from '@/lib/api/hooks';
 import {
   buildBillingDetailsFormData,
@@ -151,6 +152,7 @@ export default function BillingTab() {
   const { data: transactionData, isLoading: isLoadingTransactions, isFetching: isFetchingTransactions, error: transactionError } = useTransactionDetails(txPage, TX_PAGE_SIZE);
   const { data: billingData, isLoading: isLoadingBilling } = useBillingDetails();
   const { mutate: updateBillingDetails, isPending: isSaving } = useUpdateBillingDetails();
+  const invalidateBilling = useInvalidateBilling();
 
   // Save state
   const [saveSuccess, setSaveSuccess] = useState(false);
@@ -577,7 +579,7 @@ export default function BillingTab() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
         {/* Payment Methods - fetched from the API, with default / remove management */}
-        <PaymentMethodsCard />
+        <PaymentMethodsCard onChange={invalidateBilling} />
 
         {/* Billing Details */}
         <Card className="h-full flex flex-col">

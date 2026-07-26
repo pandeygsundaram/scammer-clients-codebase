@@ -32,6 +32,15 @@ export type GroupConfig = {
   parentFreeText: boolean;
   /** Equipment carries a quantity; a crew role does not. */
   childQuantity: boolean;
+  /**
+   * Whether children carry a free-text sub-category badge. Crew never did.
+   * Rental used to (the equipment type) but that is now the parent grouping,
+   * so the badge/column and its input are dropped.
+   */
+  childSubCategory: boolean;
+  /** Noun for the per-group member counter, e.g. "3 Members" / "3 Items". */
+  childCountSingular: string;
+  childCountPlural: string;
 };
 
 const CREW_GROUP: GroupConfig = {
@@ -51,25 +60,37 @@ const CREW_GROUP: GroupConfig = {
   addChildSubmit: 'Save Element',
   parentFreeText: false,
   childQuantity: false,
+  childSubCategory: false,
+  childCountSingular: 'Member',
+  childCountPlural: 'Members',
 };
 
+// Rental is grouped by EQUIPMENT CATEGORY (Camera, Lighting, ...). The category
+// is the parent row; each piece of equipment nests under it and its supplying
+// agency is a per-item attribute set via the "Link" flow (the `linked` field),
+// shown in the "Linked To" column.
 const RENTAL_GROUP: GroupConfig = {
-  parent: 'Agency',
+  parent: 'Equipment Category',
   child: 'Equipment',
   toolbarChild: 'Equipment',
-  parentIdLabel: 'Rental Agency ID',
+  parentIdLabel: 'Category ID',
   childIdLabel: 'Equipment ID',
   parentIdPrefix: 'AGY',
   childIdPrefix: 'ITM',
   childNameLabel: 'Equipment Name',
   childNamePlaceholder: 'e.g., Arri Alexa 35, Zeiss Prime Set',
-  addParentTitle: 'Add Rental Agency',
-  addParentField: 'Agency Name',
-  addParentSubmit: 'Save Rental Agency',
+  addParentTitle: 'Add Equipment Category',
+  addParentField: 'Equipment Category',
+  addParentSubmit: 'Save Category',
   addChildTitle: 'Add Equipment',
   addChildSubmit: 'Save Element',
+  // Equipment categories are seeded from the BE rental module but can also be
+  // typed, so the picker allows creating a new category (free text).
   parentFreeText: true,
   childQuantity: true,
+  childSubCategory: false,
+  childCountSingular: 'Item',
+  childCountPlural: 'Items',
 };
 
 export const GROUP_LABELS: Record<string, GroupConfig> = {

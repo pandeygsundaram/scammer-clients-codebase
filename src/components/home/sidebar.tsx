@@ -2,7 +2,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { handleSignOut } from "@/lib/auth/signOutServerAction";
+import { signOutAndReset } from "@/lib/auth/signOutClient";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import CastCrewSidebar from "@/components/layout/sidebars/CastCrewSidebar";
@@ -69,7 +69,7 @@ export default function Sidebar({ active = "Dashboard" }: SidebarProps) {
 
   const menuItems = [
     { icon: "/icons/home.svg", label: "Dashboard", href: "/" },
-    { icon: "/icons/cinema.svg", label: "Movies", href: "/movies" },
+    { icon: "/icons/cinema.svg", label: "Projects", href: "/movies" },
     // { icon: "/icons/shop.svg", label: "Seller", href: "/seller" },
     // { icon: "/icons/finance.svg", label: "Finance", href: "/finance" },
     // { icon: "/icons/agreement.svg", label: "Agreements", href: "/agreements" },
@@ -256,7 +256,7 @@ export default function Sidebar({ active = "Dashboard" }: SidebarProps) {
                 onClick={async () => {
                   try {
                     setSigningOut(true);
-                    await handleSignOut();
+                    await signOutAndReset();
                   } catch (err) {
                     console.error("Log out failed", err);
                     setSigningOut(false);

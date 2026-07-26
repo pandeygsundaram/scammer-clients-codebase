@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState, useCallback } from "react";
+import React, { useEffect, useState, useCallback, useRef } from "react";
 import { Loader2, RefreshCw, RotateCcw, CheckCircle2, Clock, Download } from "lucide-react";
 import { paymentMethodsAPI, type SetupChargeStatus } from "@/lib/api/paymentMethods";
 import { downloadTransactionInvoice } from "@/lib/api/services/accountService";
@@ -24,20 +24,27 @@ export function SetupChargeDetails({
   const [downloading, setDownloading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Keep the latest onStatusChange without making it a dependency - the parent
+  // passes a fresh inline function every render, so depending on it would cause
+  // an infinite fetch loop.
+  const onStatusChangeRef = useRef(onStatusChange);
+  useEffect(() => { onStatusChangeRef.current = onStatusChange; }, [onStatusChange]);
+
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
       const res = await paymentMethodsAPI.setupChargeStatus(transactionId);
       setData(res);
-      onStatusChange?.(res.status);
+      onStatusChangeRef.current?.(res.status);
     } catch (e) {
       setError((e as Error).message);
     } finally {
       setLoading(false);
     }
-  }, [transactionId, onStatusChange]);
+  }, [transactionId]);
 
+  // Fetch once when the panel opens (or the transaction changes).
   useEffect(() => { load(); }, [load]);
 
   const handleRefund = async () => {
@@ -46,7 +53,7 @@ export function SetupChargeDetails({
     try {
       const res = await paymentMethodsAPI.refundSetupCharge(transactionId);
       setData(res);
-      onStatusChange?.(res.status);
+      onStatusChangeRef.current?.(res.status);
     } catch (e) {
       setError((e as Error).message);
     } finally {

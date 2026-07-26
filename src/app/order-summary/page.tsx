@@ -12,13 +12,13 @@ export default async function OrderSummary() {
   return (
     <div
       className="flex min-h-screen text-gray-800"
-      style={{
-        backgroundImage: "url('/bg.svg')",
-        backgroundPosition: "center",
-        backgroundSize: "cover",
-        backgroundRepeat: "no-repeat",
-        backgroundAttachment: "fixed",
-      }}
+      // style={{
+      //   backgroundImage: "url('/bg.svg')",
+      //   backgroundPosition: "center",
+      //   backgroundSize: "cover",
+      //   backgroundRepeat: "no-repeat",
+      //   backgroundAttachment: "fixed",
+      // }}
     >
       <Sidebar active="Pricing" />
       <div className="flex-1 flex flex-col md:ml-[216px]">

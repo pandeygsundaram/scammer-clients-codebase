@@ -12,7 +12,7 @@ import { loadRazorpay, resolveRazorpayKey } from "@/lib/scripts/razorPay";
  * card form here. The user can set a default and remove a method - removing the
  * default is blocked until another is promoted.
  */
-export function PaymentMethodsCard() {
+export function PaymentMethodsCard({ onChange }: { onChange?: () => void } = {}) {
   const [methods, setMethods] = useState<PaymentMethod[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -84,6 +84,8 @@ export function PaymentMethodsCard() {
                 razorpay_signature: response.razorpay_signature,
               });
               load();
+              // The setup records a transaction - refresh the billing history.
+              onChange?.();
             } catch (e) {
               setError((e as Error).message);
             } finally {
@@ -275,7 +277,7 @@ export function PaymentMethodsCard() {
                   >
                     <CreditCard className="h-4 w-4 text-zinc-400 shrink-0" />
                     <span className="text-sm text-zinc-800">{m.label}</span>
-                    <span className="ml-auto text-xs font-medium text-blue-600">Make default</span>
+                    <span className="ml-auto text-xs font-medium text-[#007FFF]">Make default</span>
                   </button>
                 ))}
             </div>

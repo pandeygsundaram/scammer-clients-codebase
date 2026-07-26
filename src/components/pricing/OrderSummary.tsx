@@ -217,7 +217,7 @@ export function PaymentCheckout({
           email: user_details?.email || "",
           contact: user_details?.phone || "",
         },
-        theme: { color: "#6366f1" },
+        theme: { color: "#007FFF" },
         handler: async function (response: any) {
           console.log("✅ Razorpay payment success:", response);
           setTransactionId(

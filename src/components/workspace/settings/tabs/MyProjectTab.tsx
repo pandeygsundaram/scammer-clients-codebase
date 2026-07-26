@@ -6,6 +6,7 @@
 import React, { useState, useRef, useMemo, useEffect, useCallback } from 'react';
 import { Search, Plus, ExternalLink, Loader2, AlertTriangle, X, Upload, Check, Edit2, Trash2, CalendarDays } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { useQuery } from '@tanstack/react-query';
 import {
   useFilmography,
   useCreateFilmography,
@@ -13,6 +14,8 @@ import {
   useDeleteFilmography,
   useProjectTypes,
 } from '@/lib/api/hooks';
+import { useDepartmentList } from '@/lib/api/hooks/useTeamManagement';
+import apiClient from '@/lib/api-client';
 import {
   buildFilmographyFormData,
   extractUniqueYears,
@@ -39,6 +42,8 @@ interface FormData {
   awards: string;
   service_type: string;        // Service type (e.g., "Equipment Rental")
   category: string;            // Project type UUID
+  role_category: string;       // Cast Category UUID (e.g. "Lead Role")
+  department: string;          // Crew Department UUID
   image: File | null;
 }
 
@@ -201,15 +206,40 @@ function NewProjectModal({
   onClose,
   onSuccess,
   editProject,
+  variant = 'agency',
 }: {
   isOpen: boolean;
   onClose: () => void;
   onSuccess: () => void;
   editProject?: FilmographyDetail | null;
+  variant?: MyProjectVariant;
 }) {
   const { mutate: createProject, isPending: isCreating } = useCreateFilmography();
   const { mutate: updateProject, isPending: isUpdating } = useUpdateFilmography();
   const { data: projectTypes = [] } = useProjectTypes();
+
+  const isCast = variant === 'cast';
+  const isCrew = variant === 'crew';
+
+  // Cast picks a Category (role_category); crew picks a Department. Only fetch
+  // the lookup the current account type needs.
+  const { data: roleCategories = [] } = useQuery<{ id: string; name: string }[]>({
+    queryKey: ['filmography-role-categories'],
+    enabled: isCast,
+    staleTime: 30 * 60 * 1000,
+    queryFn: async () => {
+      const res: any = await apiClient.get('/api/audition-projects/role-category/', {
+        params: { paginate: 'False' },
+      });
+      const json = res?.data ?? res;
+      const list = json?.results ?? json?.data?.results ?? json ?? [];
+      return Array.isArray(list)
+        ? list.map((r: any) => ({ id: r.id, name: r.name }))
+        : [];
+    },
+  });
+  const { data: departments = [] } = useDepartmentList(isCrew);
+
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
 
@@ -233,6 +263,8 @@ function NewProjectModal({
     awards: '',
     service_type: '',
     category: '',
+    role_category: '',
+    department: '',
     image: null,
   });
 
@@ -252,6 +284,11 @@ function NewProjectModal({
         category: typeof editProject.category === 'object'
           ? (editProject.category?.id ?? defaultCategoryId)
           : (editProject.category ?? defaultCategoryId),
+        role_category: typeof editProject.role_category === 'object'
+          ? (editProject.role_category?.id ?? '')
+          : (editProject.role_category ?? ''),
+        // `department` is returned by the API but not on the type.
+        department: (editProject as any).department?.id ?? '',
         image: null,
       });
       setImagePreview(editProject.image || null);
@@ -268,6 +305,8 @@ function NewProjectModal({
         awards: '',
         service_type: '',
         category: defaultCategoryId,
+        role_category: '',
+        department: '',
         image: null,
       });
       setImagePreview(null);
@@ -312,7 +351,9 @@ function NewProjectModal({
       month: formData.month || null,
       year: formData.year ? parseInt(formData.year) : null,
       project_title: formData.project_title || null,
-      role_category: null,
+      // Cast sends the Category (role_category); crew sends the Department.
+      role_category: isCast ? formData.role_category || null : null,
+      department: isCrew ? formData.department || null : null,
       character_name: formData.character_name || null,
       production: formData.production || null,
       project_link: formData.project_link || null,
@@ -463,20 +504,75 @@ function NewProjectModal({
                 <p className="text-xs text-zinc-400">Your role in this project</p>
               </div>
 
-              {/* Service Type */}
-              <div className="col-span-1 md:col-span-1 space-y-2">
-                <label className="block text-sm font-semibold text-zinc-900">
-                  Service Type
-                </label>
-                <input
-                  type="text"
-                  placeholder="e.g. Newspaper, PR Strategy, Market Advisor"
-                  value={formData.service_type ?? ''}
-                  onChange={(e) => setFormData({ ...formData, service_type: e.target.value })}
-                  className={inputCls}
-                />
-                <p className="text-xs text-zinc-400">Type of service provided</p>
-              </div>
+              {/* Cast: Category (role_category). Crew: Department.
+                  Agency: Service Type. */}
+              {isCast ? (
+                <div className="col-span-1 md:col-span-1 space-y-2">
+                  <label className="block text-sm font-semibold text-zinc-900">
+                    Category
+                  </label>
+                  <div className="relative">
+                    <select
+                      value={formData.role_category}
+                      onChange={(e) => setFormData({ ...formData, role_category: e.target.value })}
+                      className={cn(selectCls, "appearance-none pr-10")}
+                    >
+                      <option value="">
+                        {roleCategories.length === 0 ? 'Loading...' : 'Select category'}
+                      </option>
+                      {roleCategories.map((rc) => (
+                        <option key={rc.id} value={rc.id}>{rc.name}</option>
+                      ))}
+                    </select>
+                    <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
+                      <svg className="h-4 w-4 text-zinc-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                      </svg>
+                    </div>
+                  </div>
+                  <p className="text-xs text-zinc-400">Your casting category</p>
+                </div>
+              ) : isCrew ? (
+                <div className="col-span-1 md:col-span-1 space-y-2">
+                  <label className="block text-sm font-semibold text-zinc-900">
+                    Department
+                  </label>
+                  <div className="relative">
+                    <select
+                      value={formData.department}
+                      onChange={(e) => setFormData({ ...formData, department: e.target.value })}
+                      className={cn(selectCls, "appearance-none pr-10")}
+                    >
+                      <option value="">
+                        {departments.length === 0 ? 'Loading...' : 'Select department'}
+                      </option>
+                      {departments.map((d) => (
+                        <option key={d.id} value={d.id}>{d.name}</option>
+                      ))}
+                    </select>
+                    <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
+                      <svg className="h-4 w-4 text-zinc-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                      </svg>
+                    </div>
+                  </div>
+                  <p className="text-xs text-zinc-400">Your department</p>
+                </div>
+              ) : (
+                <div className="col-span-1 md:col-span-1 space-y-2">
+                  <label className="block text-sm font-semibold text-zinc-900">
+                    Service Type
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Newspaper, PR Strategy, Market Advisor"
+                    value={formData.service_type ?? ''}
+                    onChange={(e) => setFormData({ ...formData, service_type: e.target.value })}
+                    className={inputCls}
+                  />
+                  <p className="text-xs text-zinc-400">Type of service provided</p>
+                </div>
+              )}
 
               {/* Project Type + Production House - side by side */}
               <div className="col-span-1 md:col-span-1 space-y-2">
@@ -645,7 +741,16 @@ function NewProjectModal({
 }
 
 // ─── MyProjectTab ─────────────────────────────────────────────────────────────
-export default function MyProjectTab() {
+// `variant` controls the extra project detail shown on each row:
+//   - "agency" (default): Role - Service Type, and Status below the production
+//     house. Used by the Rental / Marketing / Producer agency settings.
+//   - "cast": Role/Character - Category (role_category), and Project Type below
+//     the production house.
+//   - "crew": Role - Department, and Project Type below the production house.
+type MyProjectVariant = 'agency' | 'cast' | 'crew';
+
+export default function MyProjectTab({ variant = 'agency' }: { variant?: MyProjectVariant } = {}) {
+  const isCastCrew = variant === 'cast' || variant === 'crew';
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedSearchQuery, setDebouncedSearchQuery] = useState('');
   const [filters, setFilters] = useState<FilterState>({ year: 'all' });
@@ -888,7 +993,32 @@ export default function MyProjectTab() {
             </div>
           </Card>
         ) : (
-          projects.map((project) => (
+          projects.map((project) => {
+            // Cast shows the Category (role_category); crew shows the Department.
+            // The API returns `department` as an object but it isn't on the type.
+            const departmentName = (project as any).department?.name as string | undefined;
+            const categoryName = project.role_category?.name; // cast Category, e.g. "Lead Role"
+            const projectTypeName = typeof project.category === 'object'
+              ? project.category?.name
+              : undefined; // project type, e.g. "Feature Film"
+
+            // Line under the title: Role + (Category | Department) for cast/crew;
+            // Role + Service Type for agency accounts.
+            const roleLine = isCastCrew
+              ? [project.character_name, variant === 'crew' ? departmentName : categoryName]
+                  .filter(Boolean)
+                  .join(' • ')
+              : [project.character_name, project.service_type].filter(Boolean).join(' • ');
+
+            // Line under the production house: Project Type for cast/crew;
+            // Status for agency accounts.
+            const secondaryLine = isCastCrew
+              ? projectTypeName
+              : project.status
+                ? formatStatus(project.status)
+                : '';
+
+            return (
             <Card key={project.id} className="group shadow-[0_2px_8px_rgba(0,0,0,0.04),0_1px_2px_rgba(0,0,0,0.06)] hover:shadow-[0_8px_24px_rgba(0,0,0,0.12),0_2px_8px_rgba(0,0,0,0.08)] border-zinc-200 bg-white transition-shadow duration-200">
               <div className="p-4 md:px-5 md:py-3.5">
                 {/* Mobile Layout (< md) */}
@@ -935,18 +1065,18 @@ export default function MyProjectTab() {
                       </p>
                     )}
 
-                    {project.status && (
+                    {secondaryLine && (
                       <p className="text-xs text-zinc-400 uppercase tracking-wider">
-                        {formatStatus(project.status)}
+                        {secondaryLine}
                       </p>
                     )}
 
                     {/* Tags */}
                     <div className="flex items-center gap-2 flex-wrap">
-                      {/* Service Type & Role */}
-                      {(project.character_name || project.service_type) && (
+                      {/* Role + Category / Department (cast/crew) or Service Type (agency) */}
+                      {roleLine && (
                         <span className="text-xs text-zinc-600 bg-zinc-50 px-2 py-1 rounded border border-zinc-200">
-                          {[project.character_name, project.service_type].filter(Boolean).join(' • ')}
+                          {roleLine}
                         </span>
                       )}
 
@@ -1018,10 +1148,10 @@ export default function MyProjectTab() {
 
                     {/* Service Info & Award */}
                     <div className="flex items-center gap-3 flex-wrap">
-                      {/* Service Type & Stats */}
-                      {(project.character_name || project.service_type) && (
+                      {/* Role + Category / Department (cast/crew) or Service Type (agency) */}
+                      {roleLine && (
                         <span className="text-sm font-medium text-zinc-600">
-                          {[project.character_name, project.service_type].filter(Boolean).join(' • ')}
+                          {roleLine}
                         </span>
                       )}
 
@@ -1047,9 +1177,9 @@ export default function MyProjectTab() {
                           {project.production}
                         </p>
                       )}
-                      {project.status && (
+                      {secondaryLine && (
                         <p className="text-[10px] font-medium text-zinc-500 uppercase tracking-wider">
-                          {formatStatus(project.status)}
+                          {secondaryLine}
                         </p>
                       )}
                       {/* Watch Link */}
@@ -1104,7 +1234,8 @@ export default function MyProjectTab() {
                 </div>
               </div>
             </Card>
-          ))
+            );
+          })
         )}
         </div>
       </Card>
@@ -1118,6 +1249,7 @@ export default function MyProjectTab() {
           // Success handled by mutation hook (cache invalidation)
         }}
         editProject={editingProject}
+        variant={variant}
       />
 
       <DeleteConfirmModal

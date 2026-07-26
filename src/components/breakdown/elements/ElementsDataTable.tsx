@@ -2,7 +2,7 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import Image from 'next/image';
-import { User, ChevronRight, MoreHorizontal, Trash2, X, Pencil, Check, Lock, FileText, File, Tag, ImageIcon, Link, UserMinus } from 'lucide-react';
+import { User, ChevronRight, MoreHorizontal, Trash2, X, Pencil, Check, Lock, FileText, File, Tag, ImageIcon, Link, UserMinus, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { CUSTOM_ID_CATEGORIES } from '@/lib/breakdown/constants';
@@ -108,14 +108,22 @@ interface ElementsDataTableProps {
   /** "+ Add crew" on a department header. */
   onAddToGroup?: (parentId: string) => void;
   groupChildLabel?: string;
-  /** Rename a Department / Agency row. */
+  /** Noun for the per-group counter pill, e.g. "3 Members" / "3 Items". */
+  groupCountSingular?: string;
+  groupCountPlural?: string;
+  /** Show the parent's generated code (DPT##) in the group header. Hidden for
+   *  rental, whose equipment-category parents carry a misleading AGY## code. */
+  showGroupCode?: boolean;
+  /** Rename a Department / Equipment Category row. */
   onEditGroup?: (parentId: string, currentName: string) => void;
-  /** Delete a Department / Agency row. */
+  /** Delete a Department / Equipment Category row. */
   onDeleteGroup?: (parentId: string, currentName: string) => void;
   /** Rental shows a Quantity column; crew does not. */
   showQuantityColumn?: boolean;
-  /** Rental shows a Camera / Sound / G&E badge column. */
+  /** A free-text sub-category badge column (unused now - see GroupConfig). */
   showSubCategoryColumn?: boolean;
+  /** Ids being re-parented/re-categorised via drag - shown with a row loader. */
+  movingIds?: Set<string>;
 }
 
 export function ElementsDataTable({
@@ -140,10 +148,14 @@ export function ElementsDataTable({
   onMoveElementsToParent,
   onAddToGroup,
   groupChildLabel = 'Crew',
+  groupCountSingular = 'Member',
+  groupCountPlural = 'Members',
+  showGroupCode = true,
   onEditGroup,
   onDeleteGroup,
   showQuantityColumn = false,
   showSubCategoryColumn = false,
+  movingIds,
 }: ElementsDataTableProps) {
   const categoryName = selectedCategory
     ? categories.find((c) => c.id === selectedCategory)?.name || 'All Elements'
@@ -277,6 +289,8 @@ export function ElementsDataTable({
                       onRowDragStart={startRowDrag(el)}
                       dropTargetProps={dropTargetProps(catId)}
                       isDropTarget={isDropTarget}
+                      isMoving={movingIds?.has(el.id) ?? false}
+                      showParentMeta
                     />
                   ))}
                 </React.Fragment>
@@ -301,14 +315,14 @@ export function ElementsDataTable({
                             {group.name}
                           </span>
                           <span className="text-[11px] font-semibold rounded-full px-2 py-0.5" style={{ color: safeColor, backgroundColor: hexToRgba(safeColor, 0.14) }}>
-                            {group.rows.length} {group.rows.length === 1 ? 'Member' : 'Members'}
+                            {group.rows.length} {group.rows.length === 1 ? groupCountSingular : groupCountPlural}
                           </span>
                           {isDropTarget && (
                             <span className="text-xs font-medium ml-1" style={{ color: safeColor }}>
                               Drop to move here
                             </span>
                           )}
-                          {group.elementUnique && (
+                          {showGroupCode && group.elementUnique && (
                             <span className="text-[11px] font-mono text-gray-500 bg-white border border-gray-200 rounded px-1.5 py-0.5">
                               {group.elementUnique}
                             </span>
@@ -375,6 +389,7 @@ export function ElementsDataTable({
                           onRowDragStart={startRowDrag(el)}
                           dropTargetProps={dropTargetProps(group.id)}
                           isDropTarget={isDropTarget}
+                          isMoving={movingIds?.has(el.id) ?? false}
                         />
                       ))
                     )}
@@ -402,6 +417,7 @@ export function ElementsDataTable({
                   onRemoveFromScript={onRemoveFromScript}
                   showQuantityColumn={showQuantityColumn}
                           showSubCategoryColumn={showSubCategoryColumn}
+                  isMoving={movingIds?.has(el.id) ?? false}
                 />
               ))}
 
@@ -451,6 +467,11 @@ interface ElementRowItemProps {
   isDropTarget?: boolean;
   showQuantityColumn?: boolean;
   showSubCategoryColumn?: boolean;
+  isMoving?: boolean;
+  /** In "All Elements" (grouped by category) there is no department/equipment-
+   *  category header, so crew/rental children show their parent + quantity
+   *  inline under the name. */
+  showParentMeta?: boolean;
 }
 
 function ElementRowItem({
@@ -458,7 +479,8 @@ function ElementRowItem({
   onOpenNotes, onOpenMediaAssets, showIdColumn,
   onInlineEditSave, onMoveElement, onRemoveFromScript,
   draggable = false, onRowDragStart, dropTargetProps, isDropTarget = false,
-  showQuantityColumn = false, showSubCategoryColumn = false,
+  showQuantityColumn = false, showSubCategoryColumn = false, isMoving = false,
+  showParentMeta = false,
 }: ElementRowItemProps) {
   const category = categories.find(c => c.id === el.categoryId);
   const color = el.color || category?.default_color || '#94a3b8';
@@ -514,10 +536,29 @@ function ElementRowItem({
   const isPersonCategory = CUSTOM_ID_CATEGORIES.includes((el.categoryName ?? '') as typeof CUSTOM_ID_CATEGORIES[number]);
   const avatarImage = isPersonCategory ? (el.image || linkedCast?.image || null) : null;
 
+  const isRentalItem = (el.categoryName ?? category?.name ?? '').toLowerCase() === 'rental';
   const isCrewChild = !!el.parentId && (category?.name ?? '').toLowerCase().includes('crew');
   const menuLabels = isCrewChild
     ? { edit: 'Edit Crew Member', remove: 'Remove from Project', hideMove: true }
     : { edit: 'Edit Element', remove: 'Remove from Script', hideMove: false };
+
+  // While a drag-move is in flight the backend reorders and renumbers; the row
+  // is replaced by a non-interactive loader so the user knows why it hasn't
+  // jumped to its new group yet.
+  if (isMoving) {
+    const movingCols =
+      (showIdColumn ? 9 : 8) + (showSubCategoryColumn ? 1 : 0) + (showQuantityColumn ? 1 : 0);
+    return (
+      <tr className="bg-[#007FFF]/5" aria-busy="true">
+        <td colSpan={movingCols} className="px-6 py-3.5">
+          <div className="flex items-center gap-2.5 text-sm font-medium text-[#007FFF]">
+            <Loader2 className="h-4 w-4 animate-spin" />
+            <span className="truncate">Moving &ldquo;{el.name}&rdquo;&hellip;</span>
+          </div>
+        </td>
+      </tr>
+    );
+  }
 
   return (
     <React.Fragment>
@@ -587,7 +628,19 @@ function ElementRowItem({
                 </button>
               </div>
             ) : (
-              <span className="font-medium text-gray-900 truncate">{el.name}</span>
+              <div className="min-w-0">
+                <span className="font-medium text-gray-900 truncate block">{el.name}</span>
+                {showParentMeta && el.parentName && (
+                  <div className="flex items-center gap-1.5 mt-0.5">
+                    <span className="inline-flex items-center rounded px-1.5 py-0.5 text-[11px] font-medium text-gray-600 bg-gray-100 truncate max-w-[150px]">
+                      {el.parentName}
+                    </span>
+                    {isRentalItem && el.default_qty != null && (
+                      <span className="text-[11px] text-gray-400 shrink-0">&times;{el.default_qty}</span>
+                    )}
+                  </div>
+                )}
+              </div>
             )}
           </div>
         </td>
@@ -605,7 +658,7 @@ function ElementRowItem({
                     <Image src={linkedCast.image} alt={linkedCast.screen_name ?? ''} width={32} height={32} className="w-8 h-8 rounded-full object-cover shrink-0" unoptimized />
                   ) : (
                     <div className="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center text-xs font-bold text-gray-600 shrink-0">
-                      {(linkedCast.screen_name ?? '?').charAt(0).toUpperCase()}
+                      {(linkedCast.screen_name || el.name || '').trim().charAt(0).toUpperCase() || <User className="w-4 h-4 text-gray-400" />}
                     </div>
                   )}
                   <div className="min-w-0">
