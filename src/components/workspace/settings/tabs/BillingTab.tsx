@@ -16,8 +16,9 @@ import { useSession } from 'next-auth/react';
 import { upgradeRouteForRole } from '@/lib/middleware/roleMiddleware';
 import {
   Loader2, AlertTriangle, CheckCircle2,
-  CreditCard, FileText, Download,
+  CreditCard, FileText, Download, ChevronRight, ChevronDown,
 } from 'lucide-react';
+import { SetupChargeDetails } from './SetupChargeDetails';
 import {
   useSubscriptionDetails,
   useTransactionDetails,
@@ -190,6 +191,13 @@ export default function BillingTab() {
   // Per-row invoice PDF download (subscription/billing transactions).
   const [invoiceBusyId, setInvoiceBusyId] = useState<string | null>(null);
   const [invoiceError, setInvoiceError] = useState<string | null>(null);
+
+  // Card-setup rows expand inline to show their lifecycle + refresh/refund.
+  const [expandedTx, setExpandedTx] = useState<string | null>(null);
+  const [setupStatusOverride, setSetupStatusOverride] = useState<Record<string, string>>({});
+  const toggleExpand = (id: string) =>
+    setExpandedTx((cur) => (cur === id ? null : id));
+
   const handleDownloadInvoice = async (transactionId: string) => {
     setInvoiceBusyId(transactionId);
     setInvoiceError(null);
@@ -756,7 +764,8 @@ export default function BillingTab() {
           <table className="w-full text-sm">
             <thead>
               <tr className="bg-white border-b border-zinc-100">
-                <th className="text-left py-3 px-6 text-[11px] font-bold text-zinc-500 uppercase tracking-wider">Due Date</th>
+                <th className="w-8 px-2" />
+                <th className="text-left py-3 px-2 text-[11px] font-bold text-zinc-500 uppercase tracking-wider">Due Date</th>
                 <th className="text-left py-3 px-2 text-[11px] font-bold text-zinc-500 uppercase tracking-wider">Description</th>
                 <th className="text-left py-3 px-2 text-[11px] font-bold text-zinc-500 uppercase tracking-wider">Status</th>
                 <th className="text-right py-3 px-2 text-[11px] font-bold text-zinc-500 uppercase tracking-wider">Total Amt</th>
@@ -765,11 +774,22 @@ export default function BillingTab() {
             </thead>
             <tbody className="divide-y divide-zinc-50">
               {transactions.length === 0 && (
-                <tr><td colSpan={5} className="py-10 text-center text-sm text-zinc-400">No transactions yet.</td></tr>
+                <tr><td colSpan={6} className="py-10 text-center text-sm text-zinc-400">No transactions yet.</td></tr>
               )}
-              {transactions.map(tx => (
-                <tr key={tx.id} className="hover:bg-zinc-50/50 transition-colors">
-                  <td className="py-3.5 px-6 font-medium text-zinc-700 text-sm">{formatDate(tx.created_at)}</td>
+              {transactions.map(tx => {
+                const effStatus = setupStatusOverride[tx.id] ?? tx.status;
+                const isSetup = !!tx.is_setup;
+                const isOpen = expandedTx === tx.id;
+                return (
+                <React.Fragment key={tx.id}>
+                <tr
+                  className={`transition-colors ${isSetup ? 'cursor-pointer' : ''} ${isOpen ? 'bg-[#007FFF]/[0.03]' : 'hover:bg-zinc-50/50'}`}
+                  onClick={isSetup ? () => toggleExpand(tx.id) : undefined}
+                >
+                  <td className="w-8 px-2 text-zinc-400 align-middle">
+                    {isSetup && (isOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />)}
+                  </td>
+                  <td className="py-3.5 px-2 font-medium text-zinc-700 text-sm">{formatDate(tx.created_at)}</td>
                   <td className="py-3.5 px-2 text-zinc-600">
                     <span className="capitalize">{tx.payment_type.replace(/_/g, ' ')}</span>
                     {tx.note && (
@@ -777,13 +797,13 @@ export default function BillingTab() {
                     )}
                   </td>
                   <td className="py-3.5 px-2">
-                    <span className="text-zinc-700 font-medium text-sm capitalize">{tx.status}</span>
+                    <span className="text-zinc-700 font-medium text-sm capitalize">{String(effStatus).replace(/_/g, ' ')}</span>
                   </td>
                   <td className="py-3.5 px-2 text-right font-bold text-zinc-900 text-sm">{formatAmount(tx.amount, tx.currency)}</td>
                   <td className="py-3.5 px-6 text-right">
-                    {['captured', 'success'].includes(String(tx.status).toLowerCase()) ? (
+                    {['captured', 'success'].includes(String(effStatus).toLowerCase()) && !isSetup ? (
                       <button
-                        onClick={() => handleDownloadInvoice(tx.id)}
+                        onClick={(e) => { e.stopPropagation(); handleDownloadInvoice(tx.id); }}
                         disabled={invoiceBusyId === tx.id}
                         className="text-xs font-medium text-[#007FFF] hover:text-[#0066CC] flex items-center gap-1 ml-auto disabled:opacity-50"
                       >
@@ -796,7 +816,19 @@ export default function BillingTab() {
                     )}
                   </td>
                 </tr>
-              ))}
+                {isSetup && isOpen && (
+                  <tr>
+                    <td colSpan={6} className="border-b border-zinc-100 bg-zinc-50/60 px-4 py-4">
+                      <SetupChargeDetails
+                        transactionId={tx.id}
+                        onStatusChange={(s) => setSetupStatusOverride((prev) => ({ ...prev, [tx.id]: s }))}
+                      />
+                    </td>
+                  </tr>
+                )}
+                </React.Fragment>
+                );
+              })}
             </tbody>
           </table>
           {txTotal > TX_PAGE_SIZE && (() => {

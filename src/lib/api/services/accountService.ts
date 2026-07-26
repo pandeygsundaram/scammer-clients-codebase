@@ -238,6 +238,8 @@ export interface TransactionItem {
   payment_type: string;
   /** Optional context note (e.g. payment method setup / validation charge). */
   note?: string | null;
+  /** True for the card-setup (Rs 2) charge: gets expandable lifecycle + actions. */
+  is_setup?: boolean;
 }
 export interface TransactionDetails {
   count: number;

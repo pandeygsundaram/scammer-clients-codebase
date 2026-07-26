@@ -37,6 +37,27 @@ export interface SetupVerifyPayload {
   razorpay_signature: string;
 }
 
+/** One event in a setup charge's lifecycle timeline. */
+export interface SetupLifecycleEvent {
+  key: string;
+  label: string;
+  at: string | null;
+  state: "done" | "pending";
+  detail: string;
+}
+
+/** Live status of a card-setup (Rs 2) validation charge, from Razorpay. */
+export interface SetupChargeStatus {
+  id: string;
+  status: string;
+  amount: number;
+  amount_refunded: number;
+  currency: string;
+  can_refund: boolean;
+  note: string | null;
+  lifecycle: SetupLifecycleEvent[];
+}
+
 function messageFrom(error: unknown, fallback: string): string {
   const e = error as { response?: { data?: { message?: string; error?: string } } };
   return e?.response?.data?.message || e?.response?.data?.error || fallback;
@@ -95,6 +116,31 @@ export const paymentMethodsAPI = {
       return res?.data as PaymentMethod;
     } catch (error) {
       throw new Error(messageFrom(error, "Could not save the card."));
+    }
+  },
+
+  /** Refresh a setup charge's status + lifecycle against Razorpay. */
+  async setupChargeStatus(transactionId: string): Promise<SetupChargeStatus> {
+    try {
+      const res = (await apiClient.get(
+        `/api/setup-charge/${transactionId}/status/`
+      )) as { data?: SetupChargeStatus };
+      return res?.data as SetupChargeStatus;
+    } catch (error) {
+      throw new Error(messageFrom(error, "Could not refresh the status."));
+    }
+  },
+
+  /** Manually refund a setup charge that is charged but not yet refunded. */
+  async refundSetupCharge(transactionId: string): Promise<SetupChargeStatus> {
+    try {
+      const res = (await apiClient.post(
+        `/api/setup-charge/${transactionId}/status/`,
+        {}
+      )) as { data?: SetupChargeStatus };
+      return res?.data as SetupChargeStatus;
+    } catch (error) {
+      throw new Error(messageFrom(error, "Could not process the refund."));
     }
   },
 };
