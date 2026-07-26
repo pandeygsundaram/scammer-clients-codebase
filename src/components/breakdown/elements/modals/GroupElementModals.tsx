@@ -3,6 +3,14 @@
 import React, { useEffect, useState } from 'react';
 import { X, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { GroupCombobox } from './GroupCombobox';
 
 type Option = { id: string; name: string };
 
@@ -104,9 +112,6 @@ export function AddGroupParentModal({
   const [name, setName] = useState('');
   const [saving, setSaving] = useState(false);
 
-  const taken = new Set(existingNames.map(n => n.toLowerCase()));
-  const available = options.filter(o => !taken.has(o.name.toLowerCase()));
-
   const submit = async () => {
     if (!name.trim()) return;
     setSaving(true);
@@ -130,34 +135,15 @@ export function AddGroupParentModal({
 
       <div>
         <FieldLabel>{fieldLabel}</FieldLabel>
-        {allowFreeText ? (
-          <>
-            <input
-              value={name}
-              onChange={e => setName(e.target.value)}
-              onKeyDown={e => { if (e.key === 'Enter') submit(); }}
-              list="group-parent-suggestions"
-              placeholder={`Select or type a ${fieldLabel.toLowerCase()}`}
-              className={underlineInput}
-              autoFocus
-            />
-            <datalist id="group-parent-suggestions">
-              {available.map(o => <option key={o.id} value={o.name} />)}
-            </datalist>
-          </>
-        ) : (
-          <select
-            value={name}
-            onChange={e => setName(e.target.value)}
-            className={`${underlineInput} ${name ? 'text-gray-900' : 'text-gray-400'}`}
-          >
-            <option value="">Select {fieldLabel}</option>
-            {available.map(o => <option key={o.id} value={o.name}>{o.name}</option>)}
-          </select>
-        )}
-        {!allowFreeText && available.length === 0 && (
-          <p className="text-xs text-gray-400 mt-2">Everything from the list is already on this project.</p>
-        )}
+        <GroupCombobox
+          value={name}
+          onChange={setName}
+          options={options}
+          disabledNames={existingNames}
+          allowCreate={allowFreeText}
+          placeholder={`Select ${fieldLabel.toLowerCase()}`}
+          searchPlaceholder={`Search ${fieldLabel.toLowerCase()}...`}
+        />
       </div>
     </ModalShell>
   );
@@ -234,14 +220,22 @@ export function AddGroupChildModal({
 
       <div>
         <FieldLabel>{parentLabel}</FieldLabel>
-        <select
+        <Select
           value={parentId}
-          onChange={e => setParentId(e.target.value)}
-          className={`${underlineInput} ${parentId ? 'text-gray-900' : 'text-gray-400'}`}
+          onValueChange={setParentId}
+          disabled={parents.length === 0}
         >
-          <option value="">Select {parentLabel}</option>
-          {parents.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-        </select>
+          <SelectTrigger className="w-full">
+            <SelectValue placeholder={`Select ${parentLabel.toLowerCase()}`} />
+          </SelectTrigger>
+          <SelectContent>
+            {parents.map((p) => (
+              <SelectItem key={p.id} value={p.id}>
+                {p.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
         {parents.length === 0 && (
           <p className="text-xs text-gray-400 mt-2">Add a {parentLabel.toLowerCase()} first.</p>
         )}

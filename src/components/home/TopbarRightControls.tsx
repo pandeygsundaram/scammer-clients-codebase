@@ -13,7 +13,7 @@ import { useRouter } from "next/navigation";
 import { useResolvedUser } from "@/hooks/useResolvedUser";
 import { useIsInProject } from "@/hooks/useIsInProject";
 import { useCastCrewStore } from "@/store/useCastCrewStore";
-import { handleSignOut } from "@/lib/auth/signOutServerAction";
+import { signOutAndReset } from "@/lib/auth/signOutClient";
 import { useCartStore } from "@/store/useCartStore";
 import { useState, useEffect } from "react";
 import { useSelectedMovieId } from "@/hooks/useSelectedMovieId";
@@ -50,7 +50,7 @@ export function TopbarRightControls({ fallbackName }: Props) {
   const displayRole = role || "User";
   const onLogout = async () => {
     try {
-      await handleSignOut();
+      await signOutAndReset();
       setProfile(null);
       router.push("/auth/login");
     } catch (err) {

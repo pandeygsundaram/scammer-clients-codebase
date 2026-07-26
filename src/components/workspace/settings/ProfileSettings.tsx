@@ -4,7 +4,7 @@
 
 import React, { useState } from 'react';
 import dynamic from 'next/dynamic';
-import { notFound, useSearchParams } from 'next/navigation';
+import { notFound, useSearchParams, useRouter, usePathname } from 'next/navigation';
 
 // Temporarily disabled tabs. Kept in the codebase (components and content are
 // intact) but hidden from the tab bar, and any attempt to open one - including
@@ -142,6 +142,17 @@ export default function ProfileSettings({
 
   const [activeTab, setActiveTab] = useState<TabId>(initialTab);
 
+  // Persist the active tab in the URL (?tab=) so a refresh restores it.
+  // Uses replace (not push) and preserves any other query params.
+  const router = useRouter();
+  const pathname = usePathname();
+  const selectTab = (id: TabId) => {
+    setActiveTab(id);
+    const params = new URLSearchParams(searchParams.toString());
+    params.set('tab', id);
+    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+  };
+
   // Shared save trigger
   const saveRef = React.useRef<(() => Promise<void>) | null>(null);
 
@@ -209,14 +220,15 @@ export default function ProfileSettings({
       {/* Tabs */}
       <div className="bg-white border border-zinc-200 shadow-sm rounded-md overflow-hidden">
 
-        <div className="flex overflow-x-auto">
+        <div className="flex w-full overflow-x-auto">
 
           {tabs.map((t) => (
             <button
               key={t.id}
-              onClick={() => setActiveTab(t.id)}
+              onClick={() => selectTab(t.id)}
               className={cn(
-                'whitespace-nowrap px-4 md:px-5 lg:px-7 py-3 text-sm font-medium transition-colors border-b-2 focus:outline-none',
+                // Equal-width segments so the bar fills the full width.
+                'flex-1 whitespace-nowrap px-3 py-3 text-sm font-medium text-center transition-colors border-b-2 focus:outline-none',
                 activeTab === t.id
                   ? 'border-[#007FFF] text-[#007FFF]'
                   : 'border-transparent text-[#71717B] hover:text-zinc-800'

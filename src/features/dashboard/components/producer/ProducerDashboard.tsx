@@ -36,32 +36,21 @@ export function ProducerDashboard() {
 
   return (
     <main className="flex-1 space-y-6 p-6">
-      <DashboardGreeting
-        title={`${greetingPrefix()}, ${greetingName}`}
-        subtitle={data.greeting?.subtitle}
-        action={
-          <Button asChild className="rounded-lg bg-blue-600 hover:bg-blue-700">
-            <Link href="/movies/create">
-              <Plus className="mr-1 h-4 w-4" />
-              New Project
-            </Link>
-          </Button>
-        }
-      />
+      <div className="flexbg-white border border-zinc-200 shadow-sm rounded-xl p-4">
+        <DashboardGreeting
+          title={`${greetingPrefix()}, ${greetingName}`}
+          subtitle={data.greeting?.subtitle}
+          
+        />
+      </div>
 
       <KpiRow kpis={data.kpis} />
 
       <div className="grid gap-6 lg:grid-cols-3">
-        <div className="lg:col-span-2">
-          <RecentProjectsCard
-            projects={data.recent_projects ?? []}
-            footer={
-              <BudgetBreakdownCard
-                breakdown={
-                  data.budget_breakdown ?? { total_spent: 0, segments: [] }
-                }
-              />
-            }
+        <div className="space-y-6 lg:col-span-2">
+          <RecentProjectsCard projects={data.recent_projects ?? []} />
+          <BudgetBreakdownCard
+            breakdown={data.budget_breakdown ?? { total_spent: 0, segments: [] }}
           />
         </div>
 

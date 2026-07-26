@@ -859,7 +859,7 @@ export default function Business({
                                               <Badge
                                                   key={i}
                                                   variant="outline"
-                                                  className="bg-white border-slate-200 text-slate-700 hover:bg-slate-50 px-4 py-1.5 text-[13px] font-semibold rounded-[10px]"
+                                                  className="bg-white border-slate-200 text-slate-700 hover:bg-slate-50 p-1.5 text-[13px] font-semibold rounded-[10px]"
                                               >
                                                   {staff}
                                               </Badge>
@@ -886,7 +886,7 @@ export default function Business({
                                               <Badge
                                                   key={i}
                                                   variant="outline"
-                                                  className="bg-white border-slate-200 text-slate-700 hover:bg-slate-50 px-4 py-1.5 text-[13px] font-semibold rounded-[10px]"
+                                                  className="bg-white border-slate-200 text-slate-700 hover:bg-slate-50 p-1.5 text-[13px] font-semibold rounded-[10px]"
                                               >
                                                   {item}
                                               </Badge>

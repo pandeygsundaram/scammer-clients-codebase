@@ -252,11 +252,43 @@ export type DepartmentItem = {
 /** Master department list, used to populate the Add Department picker. */
 export async function getDepartmentOptions(): Promise<DepartmentItem[]> {
   try {
-    const data = await serverApiClient.get(DJANGO_STRIPBOARD.departmentList());
-    const results = (data as { results?: unknown })?.results ?? data;
-    return Array.isArray(results) ? results as DepartmentItem[] : [];
+    const data: any = await serverApiClient.get(DJANGO_STRIPBOARD.departmentList());
+    // The endpoint may return a plain array, `{ results }`, or `{ data: { results } }`.
+    const results =
+      data?.results ?? data?.data?.results ?? data?.data ?? data;
+    return Array.isArray(results)
+      ? results
+          .map((d: any) => ({ id: String(d.id ?? d.name), name: d.name }))
+          .filter((d: DepartmentItem) => !!d.name)
+      : [];
   } catch (error) {
     console.error('Error fetching department list:', error);
+    return [];
+  }
+}
+
+export type EquipmentCategoryItem = {
+  id: string;
+  name: string;
+};
+
+/**
+ * Master equipment categories (Camera, Lighting, Sound, ...) from the rental
+ * module, used to populate the breakdown Rental "Add Equipment Category" picker.
+ * The endpoint wraps its list in `{ data: { results } }`; fall back to the
+ * other common shapes so a contract tweak doesn't blank the picker.
+ */
+export async function getEquipmentCategoryOptions(): Promise<EquipmentCategoryItem[]> {
+  try {
+    const data: any = await serverApiClient.get(DJANGO_STRIPBOARD.rentCategory('equipment'));
+    const results =
+      data?.data?.results ?? data?.results ?? data?.data ?? data;
+    return Array.isArray(results)
+      ? results.map((c: any) => ({ id: String(c.id ?? c.code ?? c.name), name: c.name }))
+          .filter((c: EquipmentCategoryItem) => !!c.name)
+      : [];
+  } catch (error) {
+    console.error('Error fetching equipment categories:', error);
     return [];
   }
 }

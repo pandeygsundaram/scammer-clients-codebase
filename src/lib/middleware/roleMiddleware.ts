@@ -175,14 +175,14 @@ export function roleMiddleware(
     return NextResponse.redirect(new URL("/", req.nextUrl));
   }
 
-  // ── 4. Root redirect by role ──────────────────────────────────────────────
+  // ── 4. Root ────────────────────────────────────────────────────────────────
+  // `/` is the single dashboard URL for every workspace stakeholder - the page
+  // renders the correct dashboard for the logged-in role (see AdminPage), so
+  // producer / rental / marketing all stay here rather than being redirected to
+  // separate per-role URLs. Cast & Crew is a distinct workspace app, so it is
+  // still routed to /cast-crew.
   if (pathname === "/") {
-    // Rental is checked before the broader agency check, otherwise rental
-    // vendors get sent to the marketing workspace.
-    if (isRentalRole(role))   return NextResponse.redirect(new URL("/rental/overview", req.nextUrl));
-    if (isAgencyRole(role))   return NextResponse.redirect(new URL("/marketing",  req.nextUrl));
-    if (isCastCrewRole(role)) return NextResponse.redirect(new URL("/cast-crew",  req.nextUrl));
-    if (isProducerRole(role)) return null; // producer dashboard is at root
+    if (isCastCrewRole(role)) return NextResponse.redirect(new URL("/cast-crew", req.nextUrl));
     return null;
   }
 

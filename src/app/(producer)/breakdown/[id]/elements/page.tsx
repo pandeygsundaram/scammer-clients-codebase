@@ -9,6 +9,7 @@ import {
   getDepartmentOptions,
   getSubdepartmentList,
   getAgencyListing,
+  getEquipmentCategoryOptions,
   type AllElementListingItem,
 } from "@/lib/breakdown/breakdown";
 import { GROUPED_CATEGORIES } from "@/lib/breakdown/constants";
@@ -22,6 +23,11 @@ export default async function ElementsPage({
 }) {
   const session = await auth();
   if (!session) redirect("/auth/login");
+  // The silent refresh flags the session when the refresh token is dead
+  // (expired or blacklisted after a re-login elsewhere). Without this, the page
+  // would proceed with a stale access token and every data fetch would 401.
+  // Send the user to re-authenticate instead.
+  if ((session as any).error === "RefreshAccessTokenError") redirect("/auth/login");
 
   const { id } = await params;
   const movies = await getMovieById(id);
@@ -51,12 +57,13 @@ export default async function ElementsPage({
     );
   }
 
-  const [rawCategories, rawElements, departmentOptions, subdepartments, agencies] = await Promise.all([
+  const [rawCategories, rawElements, departmentOptions, subdepartments, agencies, equipmentCategories] = await Promise.all([
     getElementCategories(activeScreenplayId ?? undefined),
     getAllElementListingV2(activeScreenplayId),
     getDepartmentOptions(),
     getSubdepartmentList(),
     getAgencyListing(),
+    getEquipmentCategoryOptions(),
   ]);
 
 
@@ -131,6 +138,7 @@ return (
           agencyOptions={agencies
             .map((a) => ({ id: a.id, name: a.brand_name ?? a.registered_name ?? a.screen_name ?? '' }))
             .filter((a) => !!a.name)}
+          equipmentCategories={equipmentCategories}
         />
       </div>
     </>

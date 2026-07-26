@@ -5,7 +5,6 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { CheckCircle2, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { toast } from "sonner";
 import { ImageWithFallback } from "@/features/budget/rental/components/ImageWithFallback";
 import { useTalentLookups, resolveLookupName } from "./useTalentLookups";
 
@@ -13,10 +12,12 @@ export default function GridCard({
   talents,
   setSelectedTalent,
   isLoading,
+  onAddBudget,
 }: {
   talents: any[];
   setSelectedTalent: any;
   isLoading: boolean;
+  onAddBudget?: (talent: any) => void;
 }) {
   // Shared state/city lookups → resolve the talent's state/city ids to names.
   const { stateMap, cityMap } = useTalentLookups();
@@ -226,7 +227,7 @@ export default function GridCard({
                     className="flex-1 text-xs h-9 border-zinc-300 hover:bg-zinc-50"
                     onClick={(e) => {
                       e.stopPropagation();
-                      toast.success(`${name} added to budget`);
+                      onAddBudget?.(talent);
                     }}
                   >
                     Add Budget

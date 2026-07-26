@@ -1,5 +1,5 @@
 import axios from "axios";
-import { getAuthToken } from "./api/auth-utils";
+import { getAuthToken, invalidateAuthTokenCache } from "./api/auth-utils";
 import type { UnwrappedAxiosInstance } from "./unwrapped-axios";
 
 const apiClient = axios.create({
@@ -35,14 +35,68 @@ apiClient.interceptors.request.use(
   }
 );
 
-// Response interceptor to handle global errors (e.g. 401 Unauthorized)
+// ── Silent-refresh on 401 ──────────────────────────────────────────────────
+// A 401 means the short-lived access token lapsed. We refresh once (which the
+// NextAuth jwt callback performs server-side using the 7-day refresh token),
+// then retry the failed request with the new token. Concurrent 401s share a
+// single in-flight refresh so we never fan out N refreshes (which rotation
+// would blacklist). Only if the refresh itself fails do we bounce to login.
+let refreshInFlight: Promise<string | null> | null = null;
+
+function refreshOnce(): Promise<string | null> {
+  if (!refreshInFlight) {
+    refreshInFlight = (async () => {
+      invalidateAuthTokenCache();
+      try {
+        return await getAuthToken(); // re-reads session -> server refreshes
+      } finally {
+        refreshInFlight = null;
+      }
+    })();
+  }
+  return refreshInFlight;
+}
+
+// Session is truly gone: send the user to login once (never on auth pages, and
+// only once even if many requests fail together).
+let redirectingToLogin = false;
+function goToLogin() {
+  if (typeof window === "undefined" || redirectingToLogin) return;
+  if (window.location.pathname.startsWith("/auth")) return;
+  redirectingToLogin = true;
+  window.location.href = "/auth/login";
+}
+
 apiClient.interceptors.response.use(
   (response) => response.data, // By default unwrap the response data
-  (error) => {
-    if (error.response?.status === 401) {
-      // Handle unauthorized (redirect, dispatch logout event in Zustand, etc.)
-      console.error("401 Unauthorized: Triggering cleanup action");
+  async (error) => {
+    const original = error.config;
+    const status = error.response?.status;
+
+    // Don't refresh the auth/refresh calls themselves, or retry more than once.
+    const isAuthEndpoint =
+      typeof original?.url === "string" &&
+      (original.url.includes("/auth/") || original.url.includes("get-token"));
+
+    if (status === 401 && original && !original._retried && !isAuthEndpoint) {
+      original._retried = true;
+      try {
+        const token = await refreshOnce();
+        if (token) {
+          original.headers = original.headers || {};
+          original.headers.Authorization = `Bearer ${token}`;
+          return await apiClient.request(original); // retry with the fresh token
+        }
+      } catch (retryErr: any) {
+        // The retry itself 401'd -> the session ended mid-flight (expired or
+        // revoked). Redirect instead of surfacing a raw AxiosError.
+        if (retryErr?.response?.status === 401) goToLogin();
+        return Promise.reject(retryErr);
+      }
+      // Refresh produced no token -> the refresh token is dead. Redirect.
+      goToLogin();
     }
+
     return Promise.reject(error);
   }
 );

@@ -3,6 +3,7 @@
 import React from "react";
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 import {
+  SectionCard,
   SectionEmpty,
   inrCompact,
   inrFull,
@@ -59,14 +60,7 @@ export function BudgetBreakdownCard({ breakdown }: { breakdown: Breakdown }) {
   );
 
   return (
-    <section aria-labelledby="budget-breakdown-title">
-      <h3
-        id="budget-breakdown-title"
-        className="mb-4 text-[17px] font-semibold text-zinc-900"
-      >
-        Budget Breakdown
-      </h3>
-
+    <SectionCard title="Budget Breakdown">
       {segments.length === 0 ? (
         <SectionEmpty message="No spend recorded across your productions yet." />
       ) : (
@@ -133,6 +127,6 @@ export function BudgetBreakdownCard({ breakdown }: { breakdown: Breakdown }) {
           </ul>
         </div>
       )}
-    </section>
+    </SectionCard>
   );
 }

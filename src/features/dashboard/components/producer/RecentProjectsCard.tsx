@@ -78,16 +78,11 @@ function ProjectRow({ project }: { project: ProducerProject }) {
   );
 }
 
-/**
- * "Recent Projects" card. `footer` receives the Budget Breakdown block, which
- * the approved design shows below a hairline divider inside the same card.
- */
+/** "Recent Projects" card. */
 export function RecentProjectsCard({
   projects,
-  footer,
 }: {
   projects: ProducerProject[];
-  footer?: React.ReactNode;
 }) {
   return (
     <SectionCard
@@ -103,10 +98,6 @@ export function RecentProjectsCard({
       ) : (
         <SectionEmpty message="No projects yet. Create one to get started." />
       )}
-
-      {footer ? (
-        <div className="mt-5 border-t border-zinc-200/80 pt-5">{footer}</div>
-      ) : null}
     </SectionCard>
   );
 }

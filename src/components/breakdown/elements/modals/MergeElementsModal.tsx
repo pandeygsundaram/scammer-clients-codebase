@@ -17,7 +17,7 @@ type ElementToMerge = {
 interface MergeElementsModalProps {
   elements: ElementToMerge[];
   categoryName: string;
-  onMerge: (newName: string, newElementNumber?: string) => void;
+  onMerge: (newName: string) => void;
   onClose: () => void;
   isMerging?: boolean;
 }
@@ -28,12 +28,6 @@ const ID_LABEL: Record<string, string> = {
   'Rental': 'Rental ID',
 };
 
-const ID_PLACEHOLDER: Record<string, string> = {
-  'Cast Members': 'e.g. C001',
-  'Crew Member': 'e.g. CRW001',
-  'Rental': 'e.g. RA001',
-};
-
 export function MergeElementsModal({
   elements,
   categoryName,
@@ -42,12 +36,12 @@ export function MergeElementsModal({
   isMerging = false,
 }: MergeElementsModalProps) {
   const [newName, setNewName] = useState('');
-  const [newElementNumber, setNewElementNumber] = useState('');
 
+  // Cast/Crew/Rental IDs are generated server-side, so the merged element's ID
+  // is assigned by the backend - we only show which IDs are being merged.
   const showIdField = CUSTOM_ID_CATEGORIES.includes(categoryName as typeof CUSTOM_ID_CATEGORIES[number]);
   const count = elements.length;
   const idLabel = ID_LABEL[categoryName] ?? 'ID';
-  const idPlaceholder = ID_PLACEHOLDER[categoryName] ?? 'e.g. ID001';
 
   const selectedIds = elements
     .map((e) => e.element_number)
@@ -55,7 +49,7 @@ export function MergeElementsModal({
 
   const handleMerge = () => {
     if (!newName.trim()) return;
-    onMerge(newName.trim(), showIdField ? newElementNumber.trim() || undefined : undefined);
+    onMerge(newName.trim());
   };
 
   return (
@@ -97,20 +91,6 @@ export function MergeElementsModal({
             </div>
           )}
 
-          {showIdField && (
-            <div className="flex flex-col gap-1">
-              <Label className="text-xs font-bold uppercase tracking-widest text-gray-500">
-                New {idLabel}
-              </Label>
-              <Input
-                value={newElementNumber}
-                onChange={(e) => setNewElementNumber(e.target.value)}
-                placeholder={idPlaceholder}
-                className="border-0 border-b border-gray-200 rounded-none shadow-none px-0.5 pt-3.5 pb-1.5 focus-visible:ring-0"
-              />
-            </div>
-          )}
-
           <div className="flex flex-col gap-1">
             <Label className="text-xs font-bold uppercase tracking-widest text-gray-500">Name</Label>
             <Input
@@ -118,7 +98,7 @@ export function MergeElementsModal({
               onChange={(e) => setNewName(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter') handleMerge(); }}
               placeholder="E.g., New elements name"
-              autoFocus={!showIdField}
+              autoFocus
               className="border-0 border-b border-gray-200 rounded-none shadow-none px-0.5 pt-3.5 pb-1.5 focus-visible:ring-0"
             />
           </div>

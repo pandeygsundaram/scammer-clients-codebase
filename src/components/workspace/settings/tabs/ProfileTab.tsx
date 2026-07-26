@@ -184,7 +184,11 @@ export default function ProfileTab({ onSaved, registerSave }: {
 }) {
   // Use TanStack Query hooks for data fetching
   const { data: userData, isLoading: isLoadingUser, error: userError } = useUserAccount();
-  const { data: statisticOptions = [], isLoading: isLoadingStats } = useStatisticsList();
+  // Stable reference: `= []` in a destructure creates a NEW array every render,
+  // and statisticOptions is a dependency of the data-sync effect below - an
+  // unstable default there caused an infinite setState loop while stats load.
+  const { data: statisticsData, isLoading: isLoadingStats } = useStatisticsList();
+  const statisticOptions = useMemo(() => statisticsData ?? [], [statisticsData]);
   
   const { mutate: updateAccount, isPending: isSaving } = useUpdateUserAccount();
 

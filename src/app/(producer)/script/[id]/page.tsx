@@ -6,6 +6,7 @@ import Link from "next/link";
 import type { Screenplay } from "@/types/screenplay";
 import { notFound, redirect } from "next/navigation";
 import { ScriptTopbarSlot } from "./ScriptTopbarSlot";
+import { EnsureSelectedMovie } from "@/features/movies/components/EnsureSelectedMovie";
 
 export default async function ScriptPage({
   params,
@@ -29,6 +30,7 @@ export default async function ScriptPage({
 
   return (
     <>
+      <EnsureSelectedMovie movieId={movies[0].id} />
       <ScriptTopbarSlot
         projectName={movie.projectName}
         pageName="Screenwrite"
