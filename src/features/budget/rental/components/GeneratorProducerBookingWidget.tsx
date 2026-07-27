@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Label } from "@/components/ui/label";
+import { RateOption } from "./RateOptions";
 
 type GeneratorProducerBookingWidgetProps = {
   details: any;
@@ -244,11 +245,6 @@ export const GeneratorProducerBookingWidget: React.FC<GeneratorProducerBookingWi
                   <span>With Diesel</span>
                 </div>
                 <span className="text-[11px] text-zinc-400 mt-0.5 font-medium">Incl. running charges</span>
-                {dieselSupply === "with_diesel" && (
-                  <div className="absolute top-2.5 right-2.5 h-4 w-4 rounded-full bg-emerald-500 flex items-center justify-center">
-                    <Check className="h-2.5 w-2.5 text-white stroke-[3]" />
-                  </div>
-                )}
               </button>
 
               <button
@@ -266,11 +262,6 @@ export const GeneratorProducerBookingWidget: React.FC<GeneratorProducerBookingWi
                   <span>Without Diesel</span>
                 </div>
                 <span className="text-[11px] text-zinc-400 mt-0.5 font-medium">Dry hire only</span>
-                {dieselSupply === "with_out_diesel" && (
-                  <div className="absolute top-2.5 right-2.5 h-4 w-4 rounded-full bg-emerald-500 flex items-center justify-center">
-                    <Check className="h-2.5 w-2.5 text-white stroke-[3]" />
-                  </div>
-                )}
               </button>
             </div>
           </div>
@@ -412,86 +403,43 @@ export const GeneratorProducerBookingWidget: React.FC<GeneratorProducerBookingWi
           </p>
         </div>
 
-        {/* Card 3: ESTIMATE CALCULATOR */}
+        {/* Card 3: SELECT RATE PLAN */}
         <div className="space-y-3.5">
           <Label className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">
-            Estimate Calculator <span className="text-zinc-300 font-normal">(approx.)</span>
+            SELECT RATE PLAN{" "}
+            <span className="text-zinc-300 font-normal">
+              ({activeRates.length || 1} rate plans)
+            </span>
           </Label>
 
-          {/* Rate Tier Selector */}
+          {/* Rate Tier Selector using standard RateOption */}
           <div className="space-y-2.5">
-            {/* Daily Rate Option */}
-            <div
-              onClick={() => setPricingMode("daily")}
-              className={cn(
-                "p-4 rounded-2xl border cursor-pointer select-none transition-all duration-200 relative",
-                pricingMode === "daily"
-                  ? "bg-white border-zinc-900 ring-1 ring-zinc-900 shadow-sm"
-                  : "bg-zinc-50/60 border-zinc-200 hover:border-zinc-300"
-              )}
-            >
-              <div className="flex items-center justify-between">
-                <div>
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-500 block">
-                    Daily Rate ({equipmentName})
-                  </span>
-                  <div className="flex items-baseline gap-1 mt-1">
-                    <span className="text-[20px] font-extrabold text-zinc-900">
-                      ₹{dailyPrice.toLocaleString("en-IN")}
-                    </span>
-                    <span className="text-[12px] font-medium text-zinc-400">/ shift</span>
-                  </div>
-                </div>
+            <RateOption
+              id="daily"
+              label={`DAILY RENTAL (${equipmentName})`}
+              price={dailyPrice}
+              unit="/ shift"
+              selected={pricingMode}
+              onSelect={setPricingMode}
+              showInput={true}
+              quantity={shiftCount}
+              setQuantity={setShiftCount}
+              inputLabel="SHIFTS"
+              discounts={dailyRateItem?.rate_type_discount}
+              rateUnit="day"
+            />
 
-                {pricingMode === "daily" && (
-                  <div className="flex items-center gap-2 bg-zinc-100 p-1 rounded-xl border border-zinc-200/80">
-                    <input
-                      type="number"
-                      min={1}
-                      value={shiftCount}
-                      onChange={(e) => setShiftCount(Math.max(1, parseInt(e.target.value) || 1))}
-                      className="w-12 h-8 text-[13px] font-extrabold text-center bg-white border border-zinc-300 rounded-lg shadow-inner outline-none focus:border-zinc-900"
-                    />
-                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-zinc-500 pr-1.5">
-                      Shifts
-                    </span>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Movie Package Option */}
             {movieRateItem && (
-              <div
-                onClick={() => setPricingMode("movie")}
-                className={cn(
-                  "p-4 rounded-2xl border cursor-pointer select-none transition-all duration-200 relative",
-                  pricingMode === "movie"
-                    ? "bg-white border-zinc-900 ring-1 ring-zinc-900 shadow-sm"
-                    : "bg-zinc-50/60 border-zinc-200 hover:border-zinc-300"
-                )}
-              >
-                <div className="flex items-center justify-between">
-                  <div>
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-500 block">
-                      Full Schedule ({movieDays}+ Shifts)
-                    </span>
-                    <div className="flex items-baseline gap-1.5 mt-1">
-                      <span className="text-[20px] font-extrabold text-zinc-900">
-                        ₹{moviePrice.toLocaleString("en-IN")}
-                      </span>
-                      <span className="text-[11px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-                        fixed
-                      </span>
-                    </div>
-                  </div>
-                  {pricingMode === "movie" && (
-                    <div className="h-5 w-5 rounded-full bg-zinc-900 flex items-center justify-center">
-                      <Check className="h-3 w-3 text-white stroke-[3]" />
-                    </div>
-                  )}
-                </div>
-              </div>
+              <RateOption
+                id="movie"
+                label="FULL MOVIE PACKAGE"
+                price={moviePrice}
+                unit={`fixed (${movieDays} days)`}
+                selected={pricingMode}
+                onSelect={setPricingMode}
+                showInput={false}
+                rateUnit="movie_pkg"
+              />
             )}
           </div>
 
