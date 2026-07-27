@@ -73,34 +73,59 @@ export const useStripBoardStore = create<StripBoardStore>()(
         set((s) => ({ callSheetForms: { ...s.callSheetForms, [dayId]: data } }));
       },
 
-      async toggleCallSheetOnDay(dayId, sheet) {
-        const state = get();
-        const day = findStripboardDay(state, dayId);
-        if (!day) return false;
+     async toggleCallSheetOnDay(dayId, sheet) {
+  const state = get();
+  const day = findStripboardDay(state, dayId);
 
-        const selected = day.call_sheets ?? [];
-        const isSelected = selected.some((item) => item.id === sheet.id);
-        const masterId = state.activeStripboardId;
-        if (!masterId) return false;
+  if (!day) return false;
 
-        try {
-          if (isSelected) {
-            await apiClient.delete(DJANGO_STRIPBOARD.removeCallSheet(masterId, sheet.id));
-          } else {
-            await apiClient.patch(DJANGO_STRIPBOARD.board(masterId), {
-              boards: [{ id: dayId, call_sheets: [{ call_sheet: sheet.id }] }],
-            });
-          }
-          const nextSelected = isSelected
-            ? selected.filter((item) => item.id !== sheet.id)
-            : [...selected, sheet];
-          set((s) => ({ ...applyDayCallSheets(s, dayId, nextSelected) }));
-          return true;
-        } catch (e: any) {
-          console.warn("[toggleCallSheetOnDay] FAILED:", formatApiErrorDetail(e));
-          return false;
-        }
-      },
+  const masterId = state.activeStripboardId;
+  if (!masterId) return false;
+
+  const selected = day.call_sheets ?? [];
+  const normalizedSheetName = sheet.name.trim().toLowerCase();
+
+  // Selected day sheets contain the stripboard assignment ID,
+  // while catalogue sheets contain the reusable call-sheet ID.
+  const selectedSheet = selected.find(
+    (item) =>
+      item.id === sheet.id ||
+      item.name.trim().toLowerCase() === normalizedSheetName
+  );
+
+  const isSelected = Boolean(selectedSheet);
+
+  try {
+    if (isSelected && selectedSheet) {
+      // Delete must receive the stripboard call-sheet assignment ID.
+      await apiClient.delete(
+        DJANGO_STRIPBOARD.removeCallSheet(masterId, selectedSheet.id)
+      );
+    } else {
+      // Add must receive the catalogue call-sheet ID.
+      await apiClient.patch(DJANGO_STRIPBOARD.board(masterId), {
+        boards: [
+          {
+            id: dayId,
+            call_sheets: [{ call_sheet: sheet.id }],
+          },
+        ],
+      });
+    }
+
+    // PATCH response does not return the newly created assignment ID.
+    // Refetch so call_sheets contains the real backend-generated IDs.
+    await get().fetchStripboardDetail(masterId);
+
+    return true;
+  } catch (e: any) {
+    console.warn(
+      "[toggleCallSheetOnDay] FAILED:",
+      formatApiErrorDetail(e)
+    );
+    return false;
+  }
+},
 
       // ── Stripboard CRUD ────────────────────────────────────────────────────
       async createStripboard(eventId, boards, name) {
@@ -171,8 +196,13 @@ export const useStripBoardStore = create<StripBoardStore>()(
             strip_board: stripBoardDayId,
             order,
           });
-          const placement = res?.data ?? res;
-          const placementId = String(placement?.id ?? `placed-${breakdownId}`);
+          const placement =
+            res?.data?.data ??
+            res?.data ??
+            res;
+          const placementId = placement?.id
+            ? String(placement.id)
+            : `placed-${breakdownId}`;
 
           set((s) => ({
             stripboardMasters: s.stripboardMasters.map((m) =>
@@ -203,6 +233,8 @@ export const useStripBoardStore = create<StripBoardStore>()(
                 : day
             ),
           }));
+
+          return true;
         } catch (e: any) {
           console.error("dragScene error:", e?.message);
           set((s) => {
@@ -233,6 +265,8 @@ export const useStripBoardStore = create<StripBoardStore>()(
               placedSceneMap: nextPlacedSceneMap,
             };
           });
+
+          return false;
         }
       },
 

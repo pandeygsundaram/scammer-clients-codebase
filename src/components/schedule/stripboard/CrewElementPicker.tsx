@@ -1,6 +1,6 @@
 "use client";
 
-import { Circle, CircleCheck, Link2, Search, Trash2 } from "lucide-react";
+import { Circle, CircleCheck, Link2, Search, X } from "lucide-react";
 
 type CrewMember = {
   id: string;
@@ -34,6 +34,7 @@ export default function CrewElementPicker({
   onSearchChange,
   onAdd,
   onRemove,
+  onClose,
 }: CrewElementPickerProps) {
   const normalized = search.toLowerCase();
 
@@ -54,9 +55,19 @@ export default function CrewElementPicker({
 
   return (
     <div
-      className="flex flex-col items-center bg-white border border-[#F3F4F6] rounded-2xl overflow-hidden shadow-[0_20px_40px_-8px_rgba(0,0,0,0.15),0_8px_16px_-4px_rgba(0,0,0,0.08)]"
+      className="relative flex flex-col items-center bg-white border border-[#F3F4F6] rounded-2xl overflow-hidden shadow-[0_20px_40px_-8px_rgba(0,0,0,0.15),0_8px_16px_-4px_rgba(0,0,0,0.08)]"
       style={{ width: "518px", height: "325px", paddingTop: "16px", paddingRight: "8px", paddingBottom: "8px", paddingLeft: "8px", gap: "12px" }}
     >
+      <button
+        type="button"
+        onClick={onClose}
+        className="absolute right-4 top-4 z-10 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[#9CA3AF] transition-colors hover:bg-[#F3F4F6] hover:text-[#111827]"
+        title="Close"
+        aria-label="Close crew element picker"
+      >
+        <X className="h-4 w-4" />
+      </button>
+
       {/* ── Search ── */}
       <div className="relative shrink-0" style={{ width: "484px" }}>
         <Search
@@ -68,7 +79,7 @@ export default function CrewElementPicker({
           onChange={(e) => onSearchChange(e.target.value)}
           placeholder="Search crew..."
           className="w-full bg-[#F3F4F6] border border-[#F3F4F6] rounded-xl outline-none font-[Inter] text-sm text-[#111827] placeholder:text-[#9CA3AF]"
-          style={{ height: "42px", paddingTop: "11px", paddingBottom: "12px", paddingLeft: "40px", paddingRight: "16px" }}
+          style={{ height: "42px", paddingTop: "11px", paddingBottom: "12px", paddingLeft: "40px", paddingRight: "48px" }}
         />
       </div>
 
@@ -129,8 +140,17 @@ function AddedRow({
 }) {
   return (
     <div
-      className="shrink-0 flex flex-row items-center justify-between rounded-xl border-2 border-[#E5E7EB]"
+      className="shrink-0 flex cursor-pointer flex-row items-center justify-between rounded-xl border-2 border-[#E5E7EB] transition-colors hover:bg-[#F9FAFB]"
       style={{ height: "68px", padding: "12px 16px" }}
+      onClick={() => onRemove?.(member.dept, member)}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          onRemove?.(member.dept, member);
+        }
+      }}
     >
       {/* Left group */}
       <div className="flex flex-row items-center">
@@ -174,55 +194,31 @@ function AddedRow({
         </div>
       </div>
 
-      {/* Right group — 141.72×19px */}
-      <div
-        className="flex flex-row items-center"
-        style={{ width: "141.72px", height: "19px", gap: "4px" }}
-      >
-        {/* SELECTED badge */}
-        <div style={{ width: "79.72px", height: "19px", paddingRight: "8px" }}>
-          <div
-            className="flex items-center rounded-[4px] bg-[#F0FDF4]"
-            style={{ width: "71.72px", height: "19px", padding: "2px 8px" }}
+      {/* Right group */}
+      <div className="flex flex-row items-center gap-3">
+        <div
+          className="flex items-center rounded-[4px] bg-[#F0FDF4]"
+          style={{ height: "19px", padding: "2px 8px" }}
+        >
+          <span
+            className="font-[Inter] uppercase text-[#16A34A]"
+            style={{ fontSize: "10px", fontWeight: 900, lineHeight: "15px", letterSpacing: "0.5px" }}
           >
-            <span
-              className="font-[Inter] uppercase text-[#16A34A]"
-              style={{ fontSize: "10px", fontWeight: 900, lineHeight: "15px", letterSpacing: "0.5px" }}
-            >
-              SELECTED
-            </span>
-          </div>
+            SELECTED
+          </span>
         </div>
 
-        {/* CircleCheck */}
-        <div
-          className="flex items-center"
-          style={{ width: "28.67px", height: "16.67px", paddingLeft: "12px" }}
+        <button
+          type="button"
+          title="Deselect"
+          className="flex cursor-pointer items-center transition-opacity hover:opacity-80"
+          onClick={(event) => {
+            event.stopPropagation();
+            onRemove?.(member.dept, member);
+          }}
         >
-          <button
-            type="button"
-            title="Deselect"
-            className="flex items-center hover:opacity-80 transition-opacity"
-            onClick={() => onRemove?.(member.dept, member)}
-          >
-            <CircleCheck style={{ width: "16.67px", height: "16.67px", color: "#2E72D2" }} />
-          </button>
-        </div>
-
-        {/* Trash */}
-        <div
-          className="flex items-center"
-          style={{ width: "25.33px", height: "15px", paddingLeft: "12px" }}
-        >
-          <button
-            type="button"
-            title="Remove"
-            className="flex items-center hover:opacity-80 transition-opacity"
-            onClick={() => onRemove?.(member.dept, member)}
-          >
-            <Trash2 style={{ width: "13.33px", height: "15px", color: "#EF4444" }} />
-          </button>
-        </div>
+          <CircleCheck style={{ width: "16.67px", height: "16.67px", color: "#2E72D2" }} />
+        </button>
       </div>
     </div>
   );
@@ -287,29 +283,17 @@ function AvailableRow({
       </div>
 
       {/* Right group */}
-      <div
-        className="flex flex-row items-center"
-        onClick={(e) => e.stopPropagation()}
+      <button
+        type="button"
+        title="Add"
+        className="flex cursor-pointer items-center transition-opacity hover:opacity-70"
+        onClick={(event) => {
+          event.stopPropagation();
+          onAdd(member.dept, member);
+        }}
       >
-        <button
-          type="button"
-          title="Add"
-          className="flex items-center hover:opacity-70 transition-opacity"
-          onClick={(e) => { e.stopPropagation(); onAdd(member.dept, member); }}
-        >
-          <Circle style={{ width: "16.67px", height: "16.67px", color: "#D1D5DB" }} />
-        </button>
-        <div style={{ paddingLeft: "12px" }}>
-          <button
-            type="button"
-            title="Remove"
-            className="flex items-center hover:opacity-70 transition-opacity"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <Trash2 style={{ width: "13.33px", height: "15px", color: "#D1D5DB" }} />
-          </button>
-        </div>
-      </div>
+        <Circle style={{ width: "16.67px", height: "16.67px", color: "#D1D5DB" }} />
+      </button>
     </div>
   );
 }

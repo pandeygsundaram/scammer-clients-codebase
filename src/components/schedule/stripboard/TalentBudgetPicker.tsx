@@ -116,15 +116,42 @@ export default function TalentBudgetPicker({ open, mode = "talent", movieId, onC
 
   function toggleSelect(talent: any) {
     const id = String(talent.id);
-    const wasSelected = selected.has(id);
     const next = new Set(selected);
-    if (wasSelected) {
+
+    if (next.has(id)) {
       next.delete(id);
     } else {
       next.add(id);
     }
+
     setSelected(next);
-    if (!wasSelected) onConfirm([talent]);
+  }
+
+  function toggleSelectAll() {
+    const filteredIds = filtered.map((talent) => String(talent.id));
+    const allFilteredSelected =
+      filteredIds.length > 0 &&
+      filteredIds.every((id) => selected.has(id));
+
+    const next = new Set(selected);
+
+    if (allFilteredSelected) {
+      filteredIds.forEach((id) => next.delete(id));
+    } else {
+      filteredIds.forEach((id) => next.add(id));
+    }
+
+    setSelected(next);
+  }
+
+  function handleAddSelectedCast() {
+    const selectedTalents = talents.filter((talent) =>
+      selected.has(String(talent.id)),
+    );
+
+    if (selectedTalents.length === 0) return;
+
+    onConfirm(selectedTalents);
   }
 
   if (!open) return null;
@@ -132,6 +159,12 @@ export default function TalentBudgetPicker({ open, mode = "talent", movieId, onC
   const activeCalendarTalent = activeCalendarTalentId
     ? filtered.find((t: any) => String(t.id) === activeCalendarTalentId) ?? null
     : null;
+
+  const allFilteredSelected =
+    filtered.length > 0 &&
+    filtered.every((talent) => selected.has(String(talent.id)));
+
+  const selectedCount = selected.size;
 
   const title = mode === "budget" ? "Approved Budget List" : "Talent Database";
   const subtitle = mode === "budget"
@@ -197,20 +230,26 @@ export default function TalentBudgetPicker({ open, mode = "talent", movieId, onC
           <span className="text-[11px] font-bold text-zinc-500 uppercase tracking-wider">
             {loading ? "Loading…" : `${filtered.length} Results`}
           </span>
-          <button
-            onClick={() => {
-              filtered.forEach((t) => {
-                const id = String(t.id);
-                if (!selected.has(id)) {
-                  setSelected((prev) => new Set([...prev, id]));
-                  onConfirm([t]);
-                }
-              });
-            }}
-            className="text-[11px] font-bold text-blue-600 hover:text-blue-700 uppercase tracking-wider cursor-pointer"
-          >
-            Select All
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={toggleSelectAll}
+              disabled={loading || filtered.length === 0}
+              className="text-[11px] font-bold text-blue-600 hover:text-blue-700 uppercase tracking-wider cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {allFilteredSelected ? "Deselect All" : "Select All"}
+            </button>
+
+            {selectedCount > 0 && (
+              <button
+                type="button"
+                onClick={handleAddSelectedCast}
+                className="rounded-lg bg-blue-600 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-white transition hover:bg-blue-700"
+              >
+                Add {selectedCount} Cast
+              </button>
+            )}
+          </div>
         </div>
 
         <div className="flex-1 overflow-y-auto px-5 py-3 space-y-2">

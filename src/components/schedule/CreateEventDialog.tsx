@@ -20,6 +20,7 @@ interface Props {
   phases?: ApiPhase[];
   onOpenStripboard?: () => void;
   onSaveAndOpenStripboard?: (event: Omit<ScheduleEvent, "id">, files?: File[]) => Promise<void>;
+  stripboardDropMode?: boolean;
 }
 
 interface CustomSelectProps {
@@ -150,12 +151,21 @@ const STATUS_IDLE = "bg-white text-gray-600 border-gray-200 hover:border-blue-30
 const today = format(new Date(), "yyyy-MM-dd");
 const MAX_ATTACHMENT_SIZE_BYTES = 10 * 1024 * 1024; // 10MB per file
 
-export default function CreateEventDialog({ open, onClose, onSave, initial, phases = [], onOpenStripboard, onSaveAndOpenStripboard }: Props) {
+export default function CreateEventDialog({
+  open,
+  onClose,
+  onSave,
+  initial,
+  phases = [],
+  onOpenStripboard,
+  onSaveAndOpenStripboard,
+  stripboardDropMode = false,
+}: Props) {
   const defaultPhase = (initial?.phase ?? phases[0]?.name ?? "Development") as PhaseKey;
   const defaultCategory = initial?.category ?? phases[0]?.categories[0]?.name ?? PHASE_CATEGORIES["Development"]?.[0] ?? "";
 
-  const [name, setName] = useState(initial?.name ?? "");
-  const [status, setStatus] = useState<EventStatus>(initial?.status ?? "In Progress");
+  const [name, setName] = useState(stripboardDropMode ? "" : initial?.name ?? "");
+  const [status, setStatus] = useState<EventStatus>(stripboardDropMode ? "In Progress" : initial?.status ?? "In Progress");
   const [phase, setPhase] = useState<PhaseKey>(defaultPhase);
   const [category, setCategory] = useState(defaultCategory);
   const [startDate, setStartDate] = useState(initial?.startDate ?? today);
@@ -223,34 +233,63 @@ export default function CreateEventDialog({ open, onClose, onSave, initial, phas
     return label && !isApiId(label) ? label : undefined;
   }
 
-  const isEdit = !!initial;
+  const isEdit = !!initial && !stripboardDropMode;
 
   useEffect(() => {
-    if (!initial) return;
+    if (!initial && !stripboardDropMode) return;
 
-    setName(initial.name ?? "");
-    setStatus(initial.status ?? "In Progress");
-    setPhase((initial.phase ?? defaultPhase) as PhaseKey);
-    setCategory(initial.category ?? defaultCategory);
-    setStartDate(initial.startDate ?? today);
-    setEndDate(initial.endDate ?? today);
-    setTasks(initial.tasks ?? []);
-    setMembers(dedupeStringList(initial.assignedMembers ?? []));
-    setNotes(initial.notes ?? "");
+    setName(stripboardDropMode ? "" : initial?.name ?? "");
+    setStatus(
+      stripboardDropMode
+        ? "In Progress"
+        : initial?.status ?? "In Progress"
+    );
+    setPhase((initial?.phase ?? defaultPhase) as PhaseKey);
+    setCategory(initial?.category ?? defaultCategory);
+    setStartDate(initial?.startDate ?? today);
+    setEndDate(initial?.endDate ?? today);
+    setTasks(stripboardDropMode ? [] : initial?.tasks ?? []);
+    setMembers(
+      stripboardDropMode
+        ? []
+        : dedupeStringList(initial?.assignedMembers ?? [])
+    );
+    setNotes(stripboardDropMode ? "" : initial?.notes ?? "");
     setAttachments([]);
-    setExistingAttachments(initial.attachments ?? []);
+    setExistingAttachments(
+      stripboardDropMode ? [] : initial?.attachments ?? []
+    );
     setMemberDetails(() => {
-      const next: Record<string, { avatar: string; role: string; name: string }> = {};
+      if (stripboardDropMode || !initial) return {};
+
+      const next: Record<
+        string,
+        { avatar: string; role: string; name: string }
+      > = {};
+
       dedupeStringList(initial.assignedMembers ?? []).forEach((memberId) => {
-        const index = initial.assignedMembers.findIndex((id) => id === memberId);
+        const index = initial.assignedMembers.findIndex(
+          (id) => id === memberId
+        );
         const label = initial.assignedMemberLabels?.[index]?.trim();
+
         if (label && !isApiId(label)) {
-          next[memberId] = { avatar: "", role: "", name: label };
+          next[memberId] = {
+            avatar: "",
+            role: "",
+            name: label,
+          };
         }
       });
+
       return next;
     });
-  }, [initial, defaultPhase, defaultCategory]);
+  }, [
+    initial,
+    defaultPhase,
+    defaultCategory,
+    stripboardDropMode,
+  ]);
 
   useEffect(() => {
     if (memberResults.length === 0 || members.length === 0) return;
@@ -410,7 +449,17 @@ export default function CreateEventDialog({ open, onClose, onSave, initial, phas
     onClose();
   }
 
-  const dayDiff = Math.max(0, Math.ceil((new Date(endDate).getTime() - new Date(startDate).getTime()) / 86400000));
+  const disableAdditionalFields =
+    stripboardDropMode || hasStripboard;
+
+  const dayDiff = Math.max(
+    0,
+    Math.ceil(
+      (new Date(endDate).getTime() -
+        new Date(startDate).getTime()) /
+        86400000
+    )
+  );
 
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
@@ -487,7 +536,7 @@ export default function CreateEventDialog({ open, onClose, onSave, initial, phas
             />
           </div>
 
-          {hasStripboard && (
+          {hasStripboard && !stripboardDropMode && (
             <div className="bg-green-50 border border-green-200 rounded-xl p-4 flex gap-3">
               <div className="flex-shrink-0 bg-green-100 rounded-lg p-2 h-fit">
                 <svg className="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -501,25 +550,39 @@ export default function CreateEventDialog({ open, onClose, onSave, initial, phas
                 <p className="text-xs text-green-700 mt-0.5 leading-relaxed">
                   Stripboard is specifically for organising your shooting schedule — arrange scenes into shooting days, manage day breaks, and optimise your shoot order.
                 </p>
-                <button
-                  onClick={onSaveAndOpenStripboard ? handleSaveAndOpenStripboard : () => { onClose(); onOpenStripboard?.(); }}
-                  disabled={savingToStripboard || !name.trim()}
-                  className="mt-2 flex items-center gap-1.5 text-xs font-semibold text-green-800 bg-green-200 hover:bg-green-300 disabled:opacity-50 px-3 py-1.5 rounded-lg transition cursor-pointer"
-                >
-                  <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <rect x="3.5" y="4" width="17" height="5" rx="2.5" strokeWidth={2.2} />
-                    <rect x="3.5" y="10" width="15" height="5" rx="2.5" strokeWidth={2.2} />
-                    <rect x="3.5" y="16" width="11" height="4.5" rx="2.25" strokeWidth={2.2} />
-                  </svg>
-                  {savingToStripboard ? "Saving…" : "Save & Open Stripboard →"}
-                </button>
+                {!stripboardDropMode && (
+                  <button
+                    type="button"
+                    onClick={
+                      onSaveAndOpenStripboard
+                        ? handleSaveAndOpenStripboard
+                        : () => {
+                            onClose();
+                            onOpenStripboard?.();
+                          }
+                    }
+                    disabled={savingToStripboard || !name.trim()}
+                    className="mt-2 flex items-center gap-1.5 text-xs font-semibold text-green-800 bg-green-200 hover:bg-green-300 disabled:opacity-50 px-3 py-1.5 rounded-lg transition cursor-pointer"
+                  >
+                    <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <rect x="3.5" y="4" width="17" height="5" rx="2.5" strokeWidth={2.2} />
+                      <rect x="3.5" y="10" width="15" height="5" rx="2.5" strokeWidth={2.2} />
+                      <rect x="3.5" y="16" width="11" height="4.5" rx="2.25" strokeWidth={2.2} />
+                    </svg>
+                    {savingToStripboard ? "Saving…" : "Save & Open Stripboard →"}
+                  </button>
+                )}
               </div>
             </div>
           )}
 
           <fieldset
-            disabled={hasStripboard}
-            className={`space-y-5 border-0 p-0 m-0 min-w-0 ${hasStripboard ? "opacity-50 pointer-events-none" : ""}`}
+            disabled={disableAdditionalFields}
+            className={`space-y-5 border-0 p-0 m-0 min-w-0 ${
+              disableAdditionalFields
+                ? "opacity-50 pointer-events-none"
+                : ""
+            }`}
           >
           <div>
             <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Timeframe</label>
@@ -912,7 +975,7 @@ export default function CreateEventDialog({ open, onClose, onSave, initial, phas
           <button
             type="button"
             onClick={handleSave}
-            disabled={!name.trim() || saving || hasStripboard}
+            disabled={!name.trim() || saving || (hasStripboard && !stripboardDropMode)}
             className="flex items-center justify-center h-[46px] px-10 bg-[#005BC4] shadow-[0px_8px_16px_rgba(0,91,196,0.3)] rounded-xl text-white text-[14px] font-extrabold leading-[18px] tracking-[1.8px] uppercase disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer transition hover:bg-[#004FA8]"
             style={{ fontFamily: "Manrope, sans-serif" }}
           >

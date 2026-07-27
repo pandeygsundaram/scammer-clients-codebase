@@ -16,15 +16,14 @@ import {
   Bold,
   Check,
   ChevronDown,
-  Clock3,
+  CircleAlert,
   Cloud,
   Folder,
-  Image as ImageIcon,
   Italic,
   Link as LinkIcon,
   List,
   ListOrdered,
-  Maximize2,
+  LoaderCircle,
   Strikethrough,
   Underline,
   X,
@@ -135,13 +134,6 @@ function insertLink(editor: Editor, url: string) {
   }
 }
 
-function insertImage(editor: Editor, url: string) {
-  Transforms.insertNodes(editor, {
-    type: "image",
-    url,
-    children: [{ text: "" }],
-  } as any);
-}
 
 // ─── Serialization ────────────────────────────────────────────────────────────
 const EMPTY_DOC: Descendant[] = [
@@ -350,24 +342,6 @@ function LinkBtn({ className }: { className: string }) {
   );
 }
 
-function ImageBtn({ className }: { className: string }) {
-  const editor = useSlate();
-  return (
-    <button
-      type="button"
-      title="Insert image"
-      onMouseDown={(e) => {
-        e.preventDefault();
-        const url = window.prompt("Image URL:");
-        if (url) insertImage(editor, url);
-      }}
-      className={`flex items-center justify-center rounded-sm text-[#1C1B1B] transition-colors hover:bg-[#F6F3F2] ${className}`}
-    >
-      <ImageIcon className="h-[15px] w-[15px]" />
-    </button>
-  );
-}
-
 // Paragraph style dropdown
 const STYLE_OPTIONS: { label: string; type: BlockType; className: string }[] = [
   { label: "Heading 1", type: "heading-one", className: "text-base font-bold" },
@@ -512,9 +486,11 @@ interface CallSheetNoteDialogProps {
   title: string;
   note: string;
   placeholder?: string;
-  onNoteChange: (note: string) => void;
+  onSave: (note: string) => void | Promise<void>;
   onClose: () => void;
 }
+
+type NoteSaveStatus = "idle" | "saving" | "saved" | "failed";
 
 // ─── Main dialog ──────────────────────────────────────────────────────────────
 export default function CallSheetNoteDialog({
@@ -522,7 +498,7 @@ export default function CallSheetNoteDialog({
   title,
   note,
   placeholder = "Enter production notes, requirements, and updates here...",
-  onNoteChange,
+  onSave,
   onClose,
 }: CallSheetNoteDialogProps) {
   const editor = useMemo(
@@ -530,10 +506,38 @@ export default function CallSheetNoteDialog({
     []
   );
 
-  const initialValue = useMemo(() => parseNote(note), []);  // eslint-disable-line react-hooks/exhaustive-deps
+  const initialValue = useMemo(
+    () => parseNote(note),
+    [note],
+  );
+  const [draftValue, setDraftValue] = useState<Descendant[]>(initialValue);
+  const [saveStatus, setSaveStatus] =
+    useState<NoteSaveStatus>("saved");
 
   const renderElement = useCallback((props: any) => <RenderElement {...props} />, []);
   const renderLeaf = useCallback((props: any) => <RenderLeaf {...props} />, []);
+
+  const saving = saveStatus === "saving";
+
+  async function handleDone() {
+    if (saving) return;
+
+    setSaveStatus("saving");
+
+    try {
+      await onSave(JSON.stringify(draftValue));
+      setSaveStatus("saved");
+      onClose();
+    } catch (error) {
+      console.error("Failed to save call-sheet note:", error);
+      setSaveStatus("failed");
+    }
+  }
+
+  function handleDiscard() {
+    if (saving) return;
+    onClose();
+  }
 
   const onKeyDown = useCallback(
     (event: React.KeyboardEvent) => {
@@ -562,7 +566,10 @@ export default function CallSheetNoteDialog({
       <Slate
         editor={editor}
         initialValue={initialValue}
-        onChange={(value) => onNoteChange(JSON.stringify(value))}
+        onChange={(value) => {
+          setDraftValue(value);
+          setSaveStatus("idle");
+        }}
       >
         <div
           role="dialog"
@@ -593,33 +600,44 @@ export default function CallSheetNoteDialog({
             </div>
 
             <div className="flex items-center gap-4">
-              <div className="flex h-[22px] items-center gap-1 rounded-xl bg-[#F6F3F2] px-2.5 py-1">
-                <Cloud
-                  style={{ width: "14.67px", height: "10.67px" }}
-                  className="text-[#424752]"
-                />
-                <span className="font-[Inter] text-xs font-medium leading-[14px] tracking-[0.12px] text-[#424752]">
-                  Saved
-                </span>
-              </div>
+              {saveStatus !== "idle" && (
+                <div
+                  className={`flex h-[22px] items-center gap-1 rounded-xl px-2.5 py-1 ${
+                    saveStatus === "failed"
+                      ? "bg-red-50 text-red-600"
+                      : "bg-[#F6F3F2] text-[#424752]"
+                  }`}
+                >
+                  {saveStatus === "saving" ? (
+                    <LoaderCircle className="h-3.5 w-3.5 animate-spin" />
+                  ) : saveStatus === "failed" ? (
+                    <CircleAlert className="h-3.5 w-3.5" />
+                  ) : (
+                    <Cloud
+                      style={{ width: "14.67px", height: "10.67px" }}
+                    />
+                  )}
+                  <span className="font-[Inter] text-xs font-medium leading-[14px] tracking-[0.12px]">
+                    {saveStatus === "saving"
+                      ? "Saving..."
+                      : saveStatus === "failed"
+                        ? "Failed"
+                        : "Saved"}
+                  </span>
+                </div>
+              )}
+
               <span className="h-6 w-px bg-[#C2C6D4]" />
-              <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  title="Expand"
-                  className="flex h-9 w-9 items-center justify-center rounded-xl text-[#424752] hover:bg-[#F6F3F2]"
-                >
-                  <Maximize2 style={{ width: "18px", height: "18px" }} />
-                </button>
-                <button
-                  type="button"
-                  onClick={onClose}
-                  title="Close"
-                  className="flex h-9 w-9 items-center justify-center rounded-xl text-[#424752] hover:bg-[#F6F3F2]"
-                >
-                  <X style={{ width: "14px", height: "14px" }} />
-                </button>
-              </div>
+
+              <button
+                type="button"
+                onClick={handleDiscard}
+                disabled={saving}
+                title="Close"
+                className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl text-[#424752] hover:bg-[#F6F3F2] disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <X style={{ width: "14px", height: "14px" }} />
+              </button>
             </div>
           </div>
 
@@ -665,7 +683,6 @@ export default function CallSheetNoteDialog({
               <span className="mx-2 h-5 w-px bg-[#C2C6D4]" />
 
               <LinkBtn className="h-[31px] w-[31px]" />
-              <ImageBtn className="h-[31px] w-[31px]" />
             </div>
           </div>
 
@@ -686,25 +703,24 @@ export default function CallSheetNoteDialog({
           </div>
 
           {/* ── FOOTER ── */}
-          <div className="flex h-[81px] shrink-0 items-center justify-between border-t border-[#C2C6D4] bg-white px-8 pb-4 pt-6">
-            <div className="flex items-center gap-2 font-[Inter] text-xs font-semibold italic leading-[14px] tracking-[0.12px] text-[#424752]">
-              <Clock3 style={{ width: "13.5px", height: "13.5px" }} />
-              <span>Last edited 2m ago by Sarah</span>
-            </div>
+          <div className="flex h-[81px] shrink-0 items-center justify-end border-t border-[#C2C6D4] bg-white px-8 pb-4 pt-6">
             <div className="flex items-center gap-4">
               <button
                 type="button"
-                onClick={onClose}
-                className="flex h-10 items-center justify-center rounded-lg border border-[#C2C6D4] px-6 font-[Inter] text-xs font-medium leading-[14px] tracking-[0.12px] text-[#1C1B1B] hover:bg-[#F6F3F2]"
+                onClick={handleDiscard}
+                disabled={saving}
+                className="flex h-10 cursor-pointer items-center justify-center rounded-lg border border-[#C2C6D4] px-6 font-[Inter] text-xs font-medium leading-[14px] tracking-[0.12px] text-[#1C1B1B] hover:bg-[#F6F3F2] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Cancel
               </button>
               <button
                 type="button"
-                onClick={onClose}
-                className="flex h-10 items-center justify-center rounded-lg bg-[#2E72D2] px-6 font-[Inter] text-xs font-medium leading-[14px] tracking-[0.12px] text-[#FBFAFF] hover:bg-[#255fb0]"
+                onClick={handleDone}
+                disabled={saving}
+                className="flex h-10 min-w-[82px] cursor-pointer items-center justify-center gap-2 rounded-lg bg-[#2E72D2] px-6 font-[Inter] text-xs font-medium leading-[14px] tracking-[0.12px] text-[#FBFAFF] hover:bg-[#255fb0] disabled:cursor-not-allowed disabled:opacity-60"
               >
-                Done
+                {saving && <LoaderCircle className="h-3.5 w-3.5 animate-spin" />}
+                {saving ? "Saving..." : "Done"}
               </button>
             </div>
           </div>

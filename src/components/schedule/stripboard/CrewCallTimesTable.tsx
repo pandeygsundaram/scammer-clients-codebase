@@ -97,6 +97,7 @@ export default function CrewCallTimesTable({
               <th className="border-b border-r border-gray-800 px-3 py-2 text-left text-[12px]" style={{ width: "14%" }}>Dept</th>
               <th className="border-b border-r border-gray-800 px-3 py-2 text-left text-[12px]" style={{ width: "16%" }}>Role</th>
               <th className="border-b border-r border-gray-800 px-3 py-2 text-left text-[12px]" style={{ width: "24%" }}>Name</th>
+                            <th className="border-b border-r border-gray-800 px-3 py-2 text-center text-[12px]" style={{ width: "120px" }}>Pickup</th>
               <th className="border-b border-r border-gray-800 px-3 py-2 text-center text-[12px]" style={{ width: "120px" }}>On Set</th>
               <th className="border-b border-r border-gray-800 px-2 py-2 text-center text-[12px]" style={{ width: "44px" }}>Note</th>
               <th className="border-b border-gray-800 px-2 py-2 text-center" style={{ width: "36px" }} />
@@ -153,6 +154,14 @@ export default function CrewCallTimesTable({
                       className="flex-1 min-w-0 py-1 bg-transparent focus:bg-blue-50 focus:outline-none font-medium text-[14px] truncate"
                     />
                   </div>
+                </td>
+                <td className="border-b border-r border-gray-800 px-1 py-1 text-center font-bold text-xs font-mono p-0">
+                  <input
+                    type="time"
+                    value={row.pickup}
+                    onChange={(e) => onUpdateRow(row.id, "pickup", e.target.value)}
+                    className="w-full h-full px-1 py-1 text-center bg-transparent focus:bg-blue-50 focus:outline-none font-mono font-bold text-gray-900 text-[14px]"
+                  />
                 </td>
                 <td className="border-b border-r border-gray-800 px-1 py-1 text-center font-bold text-xs font-mono p-0">
                   <input

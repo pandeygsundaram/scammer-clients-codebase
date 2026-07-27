@@ -72,11 +72,11 @@ export function mergeBreakdownField(incoming?: string, existing?: string): strin
 }
 
 function extractBreakdownListing(res: any): any[] {
-  if (Array.isArray(res)) return res;
+  // if (Array.isArray(res)) return res;
   if (Array.isArray(res?.data)) return res.data;
-  if (Array.isArray(res?.results)) return res.results;
-  if (Array.isArray(res?.data?.results)) return res.data.results;
-  if (Array.isArray(res?.data?.data)) return res.data.data;
+  // if (Array.isArray(res?.results)) return res.results;
+  // if (Array.isArray(res?.data?.results)) return res.data.results;
+  // if (Array.isArray(res?.data?.data)) return res.data.data;
   return asApiList(res);
 }
 
@@ -101,6 +101,7 @@ export function parseBreakdownScene(s: any): BreakdownScene {
       scene_label: "-",
       description: "",
       pages: "",
+      shoot_locations: [],
       shoot_location: null,
       setting: "-",
       location: "-",
@@ -109,6 +110,16 @@ export function parseBreakdownScene(s: any): BreakdownScene {
       characters: [],
       preview: undefined,
       is_present: false,
+      status: "",
+      scene_heading: "",
+      time_of_day: "",
+      scene_description: "",
+      is_completed: false,
+      is_cancelled: false,
+      cancellation_type: null,
+      shooting_day: null,
+      total_shooting_days: null,
+      shooting_days: null,
     };
   }
 
@@ -117,17 +128,24 @@ export function parseBreakdownScene(s: any): BreakdownScene {
   const setting = heading && timeOfDay
     ? `${heading.replace(/\.$/, "")} / ${timeOfDay}`
     : heading || timeOfDay || "-";
-
   return {
     id: String(s.id),
     scene_number: s.scene_number ?? 0,
     scene_label: s.scene_label || s.scene_heading || s.preview?.heading || s.name || "-",
     description: s.scene_description || s.description || "",
     pages: s.pages ?? "",
-    shoot_location: typeof s.shoot_location === "object" ? (s.shoot_location?.name ?? null) : (s.shoot_location ?? null),
+    shoot_locations: Array.isArray(s.shoot_locations)
+      ? s.shoot_locations
+      : s.shoot_location
+        ? [s.shoot_location]
+        : [],
+    shoot_location: s.shoot_location ?? null,
     setting,
     location: Array.isArray(s.shoot_locations) && s.shoot_locations.length > 0
-      ? s.shoot_locations.map((loc: any) => loc?.name).filter(Boolean).join(", ")
+      ? s.shoot_locations
+          .map((loc: any) => loc?.name)
+          .filter(Boolean)
+          .join(", ")
       : (s.shoot_location?.name ?? "-"),
     elements_count: s.elements_count ?? 0,
     notes: s.notes ?? null,
@@ -136,6 +154,29 @@ export function parseBreakdownScene(s: any): BreakdownScene {
       : [],
     preview: s.preview,
     is_present: s.is_completed === true,
+    status: String(s.status ?? ""),
+    scene_heading: s.scene_heading ?? "",
+    time_of_day: s.time_of_day ?? "",
+    scene_description: s.scene_description ?? "",
+    is_completed: s.is_completed === true,
+    is_cancelled: s.is_cancelled === true,
+    cancellation_type: s.cancellation_type ?? null,
+    shooting_day:
+      typeof s.shooting_day === "number"
+        ? s.shooting_day
+        : s.shooting_day == null
+          ? null
+          : Number(s.shooting_day),
+    total_shooting_days:
+      typeof s.total_shooting_days === "number"
+        ? s.total_shooting_days
+        : s.total_shooting_days == null
+          ? null
+          : Number(s.total_shooting_days),
+    shooting_days:
+      typeof s.shooting_days === "string" && s.shooting_days.trim()
+        ? s.shooting_days.trim()
+        : null,
   };
 }
 
