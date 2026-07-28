@@ -58,7 +58,7 @@ export function CrewProfessionalExperienceSection({
   formData,
   onFormDataChange,
 }: CrewProfessionalExperienceSectionProps) {
-  const [isOpen, setIsOpen] = useState(true);
+  const [isOpen, setIsOpen] = useState(false);
 
   const experiences = formData.experience ?? {
     id: "",

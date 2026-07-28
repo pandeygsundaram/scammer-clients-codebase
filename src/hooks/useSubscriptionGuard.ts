@@ -11,13 +11,11 @@ import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import apiClient from "@/lib/api-client";
 
-// Route to redirect to based on account type role
-function pricingRouteForRole(role: string): string {
-  const r = (role || "").toLowerCase();
-  if (r.includes("cast") || r.includes("crew")) return "/pricing/crew";
-  if (r.includes("rental"))                      return "/pricing/rental";
-  return "/pricing/marketing";
-}
+import { upgradeRouteForRole } from "@/lib/middleware/roleMiddleware";
+
+// Producers land on the per-film purchase page, everyone else on their
+// stakeholder's pricing page.
+const pricingRouteForRole = upgradeRouteForRole;
 
 export function useSubscriptionGuard() {
   const { data: session, update: updateSession } = useSession();
@@ -48,8 +46,8 @@ export function useSubscriptionGuard() {
           await updateSession({ subscriptionExpired: true });
 
           // 2. Redirect immediately
-          const role = (session.user as any)?.role ?? "";
-          router.replace(pricingRouteForRole(role));
+          const u = session.user as any;
+          router.replace(pricingRouteForRole(u?.role ?? "", u?.stakeholder));
           return;
         }
 

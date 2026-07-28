@@ -189,6 +189,8 @@ export function buildFilmographyFormData(data: {
   year: number | null;
   project_title: string | null;
   role_category: string | null;
+  // Crew Department FK. Separate table from the cast `role_category`.
+  department?: string | null;
   character_name: string | null;
   production: string | null;
   project_link: string | null;
@@ -203,16 +205,21 @@ export function buildFilmographyFormData(data: {
   if (data.category && isValidUUID(data.category)) {
     fd.append('category', data.category);
   }
-  
+
   if (data.month) fd.append('month', data.month);
   if (data.year !== null) fd.append('year', String(data.year));
   if (data.project_title) fd.append('project_title', data.project_title);
-  
+
   // Only append role_category if it's a valid UUID
   if (data.role_category && isValidUUID(data.role_category)) {
     fd.append('role_category', data.role_category);
   }
-  
+
+  // Only append department if it's a valid UUID (crew accounts)
+  if (data.department && isValidUUID(data.department)) {
+    fd.append('department', data.department);
+  }
+
   if (data.character_name) fd.append('character_name', data.character_name);
   if (data.production) fd.append('production', data.production);
   if (data.project_link) fd.append('project_link', data.project_link);

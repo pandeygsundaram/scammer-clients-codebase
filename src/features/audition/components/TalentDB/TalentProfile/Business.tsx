@@ -41,29 +41,13 @@ function RateTypeText({ negotiable }: { negotiable?: boolean }) {
   );
 }
 
-// Inline Google "G" mark for the GPay UPI-number chip - there's no brand
-// asset in the project and external CDN icons are blocked by CSP.
-function GoogleGIcon({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 48 48" className={className} aria-hidden="true">
-      <path
-        fill="#EA4335"
-        d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"
-      />
-      <path
-        fill="#4285F4"
-        d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"
-      />
-      <path
-        fill="#FBBC05"
-        d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.28-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"
-      />
-      <path
-        fill="#34A853"
-        d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"
-      />
-    </svg>
-  );
+// Large amounts (e.g. ₹1,00,00,000) overflow the fixed-width rate card at
+// the base 4xl size, so step the font down as the digit count grows.
+function amountTextSize(amount?: number): string {
+  const len = (amount || 0).toLocaleString("en-IN").length;
+  if (len <= 7) return "text-4xl";
+  if (len <= 10) return "text-3xl";
+  return "text-2xl";
 }
 
 // Convenience (daily allowance) box. INCLUDED (green) when the talent's
@@ -216,7 +200,10 @@ export default function Business({
         acc.daily = {
           rate: Number(rate.daily_rate || 0),
           allowance: Number(rate.daily_allowance || 0),
-          conveniencesIncluded: !!rate.has_daily_allowance,
+          // `has_daily_allowance` ON means a separate daily allowance is
+          // charged on top of the rate → EXCLUDED. OFF means it's already
+          // baked into the rate → INCLUDED. (Inverse of the flag.)
+          conveniencesIncluded: !rate.has_daily_allowance,
           negotiable: !!rate.rate_is_negotiable,
         };
       }
@@ -226,7 +213,10 @@ export default function Business({
           total: Number(rate.monthly_retainer || 0),
           days: rate.duration_days || 30,
           allowance: Number(rate.monthly_daily_allowance || 0),
-          conveniencesIncluded: !!rate.has_daily_allowance,
+          // `has_daily_allowance` ON means a separate daily allowance is
+          // charged on top of the rate → EXCLUDED. OFF means it's already
+          // baked into the rate → INCLUDED. (Inverse of the flag.)
+          conveniencesIncluded: !rate.has_daily_allowance,
           negotiable: !!rate.retainer_is_negotiable,
         };
       }
@@ -236,7 +226,10 @@ export default function Business({
           total: Number(rate.total_project_fee || 0),
           days: rate.duration_days || 45,
           allowance: Number(rate.daily_allowance || 0),
-          conveniencesIncluded: !!rate.has_daily_allowance,
+          // `has_daily_allowance` ON means a separate daily allowance is
+          // charged on top of the rate → EXCLUDED. OFF means it's already
+          // baked into the rate → INCLUDED. (Inverse of the flag.)
+          conveniencesIncluded: !rate.has_daily_allowance,
           negotiable: !!rate.rate_is_negotiable,
         };
       }
@@ -259,8 +252,12 @@ export default function Business({
   // UPI numbers shown in the Digital Payment column. GPay comes from
   // `gpay_number`; PhonePe has no dedicated BE column yet, so we fall back
   // to `paytm_number` (the only other gateway number today).
-  const gpayNumber = userData?.billing_details?.gpay_number;
-  const phonepeNumber =
+  // Single consolidated UPI number (the settings' PhonePe/GPay/Paytm
+  // gateway fields were merged into one `upi_number`). Legacy per-wallet
+  // columns are still probed as a fallback for older records.
+  const upiNumber =
+    userData?.billing_details?.upi_number ??
+    userData?.billing_details?.gpay_number ??
     userData?.billing_details?.phonepe_number ??
     userData?.billing_details?.paytm_number;
 
@@ -282,8 +279,7 @@ export default function Business({
       bd.ifsc_code ||
       bd.upi_id ||
       bd.gst_number ||
-      gpayNumber ||
-      phonepeNumber ||
+      upiNumber ||
       bd.qr_code)
   );
 
@@ -369,11 +365,18 @@ export default function Business({
                       </div>
 
                       <div className="mb-6">
-                          <div className="flex items-baseline gap-1">
-                              <span className="text-xl font-bold text-zinc-400">
+                          <div className="flex items-baseline gap-1 min-w-0">
+                              <span className="text-xl font-bold text-zinc-400 shrink-0">
                                   ₹
                               </span>
-                              <span className="text-4xl font-bold text-zinc-900">
+                              <span
+                                  className={cn(
+                                      "font-bold text-zinc-900 truncate",
+                                      amountTextSize(
+                                          normalizedRates?.daily?.rate,
+                                      ),
+                                  )}
+                              >
                                   {(
                                       normalizedRates?.daily?.rate || 0
                                   ).toLocaleString("en-IN")}
@@ -510,11 +513,18 @@ export default function Business({
                       </div>
 
                       <div className="mb-6">
-                          <div className="flex items-baseline gap-1">
-                              <span className="text-xl font-bold text-zinc-400">
+                          <div className="flex items-baseline gap-1 min-w-0">
+                              <span className="text-xl font-bold text-zinc-400 shrink-0">
                                   ₹
                               </span>
-                              <span className="text-4xl font-bold text-zinc-900">
+                              <span
+                                  className={cn(
+                                      "font-bold text-zinc-900 truncate",
+                                      amountTextSize(
+                                          normalizedRates?.monthly?.total,
+                                      ),
+                                  )}
+                              >
                                   {(
                                       normalizedRates?.monthly?.total || 0
                                   ).toLocaleString("en-IN")}
@@ -658,11 +668,18 @@ export default function Business({
                       </div>
 
                       <div className="mb-6">
-                          <div className="flex items-baseline gap-1">
-                              <span className="text-xl font-bold text-zinc-400">
+                          <div className="flex items-baseline gap-1 min-w-0">
+                              <span className="text-xl font-bold text-zinc-400 shrink-0">
                                   ₹
                               </span>
-                              <span className="text-4xl font-bold text-zinc-900">
+                              <span
+                                  className={cn(
+                                      "font-bold text-zinc-900 truncate",
+                                      amountTextSize(
+                                          normalizedRates?.project?.total,
+                                      ),
+                                  )}
+                              >
                                   {(
                                       normalizedRates?.project?.total || 0
                                   ).toLocaleString("en-IN")}
@@ -810,7 +827,7 @@ export default function Business({
                               </div>
                           </div>
                           <div className="w-18 h-18 rounded-full flex items-center justify-center flex-shrink-0">
-                              <Briefcase className="w-18 h-18 text-amber-50" />
+                              <Briefcase className="w-18 h-18 text-amber-200" />
                           </div>
                       </div>
                   </div>
@@ -819,7 +836,8 @@ export default function Business({
           )}
 
           {(entourage.personalStaff.length > 0 ||
-              entourage.facilitiesLogistics.length > 0) && (
+              entourage.facilitiesLogistics.length > 0 ||
+              !!userData?.payment_details?.additional_note) && (
               <section id="entourage">
                   <h3 className="text-lg font-bold text-zinc-900 mb-3 flex items-center gap-2">
                       <UserCog className="w-5 h-5 text-zinc-700" />
@@ -841,7 +859,7 @@ export default function Business({
                                               <Badge
                                                   key={i}
                                                   variant="outline"
-                                                  className="bg-white border-slate-200 text-slate-700 hover:bg-slate-50 px-4 py-1.5 text-[13px] font-semibold rounded-[10px]"
+                                                  className="bg-white border-slate-200 text-slate-700 hover:bg-slate-50 p-1.5 text-[13px] font-semibold rounded-[10px]"
                                               >
                                                   {staff}
                                               </Badge>
@@ -868,7 +886,7 @@ export default function Business({
                                               <Badge
                                                   key={i}
                                                   variant="outline"
-                                                  className="bg-white border-slate-200 text-slate-700 hover:bg-slate-50 px-4 py-1.5 text-[13px] font-semibold rounded-[10px]"
+                                                  className="bg-white border-slate-200 text-slate-700 hover:bg-slate-50 p-1.5 text-[13px] font-semibold rounded-[10px]"
                                               >
                                                   {item}
                                               </Badge>
@@ -882,6 +900,19 @@ export default function Business({
                               </div>
                           </div>
                       </div>
+
+                      {/* Additional Notes — free-text from the talent's
+                          payment settings. */}
+                      {userData?.payment_details?.additional_note && (
+                          <div className="px-6 pb-6 pt-0">
+                              <h4 className="text-[15px] font-bold text-slate-600 mb-2">
+                                  Additional Notes
+                              </h4>
+                              <p className="text-sm text-slate-600 leading-relaxed whitespace-pre-line">
+                                  {userData.payment_details.additional_note}
+                              </p>
+                          </div>
+                      )}
                   </Card>
               </section>
           )}
@@ -908,7 +939,7 @@ export default function Business({
                                       <span className="text-[14px] font-medium text-zinc-500">
                                           Account Name
                                       </span>
-                                      <span className="text-[14px] font-bold text-zinc-900">
+                                      <span className="text-[14px] font-semibold text-zinc-900">
                                           {userData?.user?.full_name || "-"}
                                       </span>
                                   </div>
@@ -917,7 +948,7 @@ export default function Business({
                                       <span className="text-[14px] font-medium text-zinc-500">
                                           Bank Name
                                       </span>
-                                      <span className="text-[14px] font-bold text-zinc-900">
+                                      <span className="text-[14px] font-semibold text-zinc-900">
                                           {userData?.billing_details
                                               ?.bank_name || "-"}
                                       </span>
@@ -927,7 +958,7 @@ export default function Business({
                                       <span className="text-[14px] font-medium text-zinc-500">
                                           Account No.
                                       </span>
-                                      <span className="text-[14px] font-bold font-mono bg-zinc-50 px-3 py-1 rounded-lg border border-zinc-100">
+                                      <span className="text-[14px] font-semibold font-mono bg-zinc-50 px-3 py-1 rounded-lg border border-zinc-100">
                                           {userData?.billing_details
                                               ?.account_number
                                               ? String(
@@ -947,7 +978,7 @@ export default function Business({
                                       <span className="text-[14px] font-medium text-zinc-500">
                                           IFSC Code
                                       </span>
-                                      <span className="text-[14px] font-bold text-zinc-900">
+                                      <span className="text-[14px] font-semibold text-zinc-900">
                                           {userData?.billing_details
                                               ?.ifsc_code || "-"}
                                       </span>
@@ -1022,34 +1053,39 @@ export default function Business({
                                       </div>
                                   </div>
 
-                                  {/* UPI Number - GPay (Google) and PhonePe
-                                      numbers as brand chips, matching the ref. */}
+                                  {/* UPI Number — the single consolidated
+                                      PhonePe / GPay / Paytm number. */}
                                   <div>
                                       <span className="text-[13px] text-zinc-500 block mb-2 font-bold uppercase tracking-tight">
                                           UPI Number
                                       </span>
 
-                                      <div className="flex flex-wrap gap-2">
-                                          {gpayNumber && (
-                                              <span className="inline-flex items-center gap-2 bg-zinc-50 border border-zinc-200 rounded-lg px-3 py-1.5 text-[13px] font-semibold text-zinc-900">
-                                                  <GoogleGIcon className="w-4 h-4 shrink-0" />
-                                                  {gpayNumber}
-                                              </span>
-                                          )}
-                                          {phonepeNumber && (
-                                              <span className="inline-flex items-center gap-2 bg-zinc-50 border border-zinc-200 rounded-lg px-3 py-1.5 text-[13px] font-semibold text-zinc-900">
-                                                  <span className="inline-flex items-center justify-center w-4 h-4 shrink-0 rounded-[3px] bg-[#5f259f] text-white text-[7px] font-bold leading-none">
-                                                      Pe
-                                                  </span>
-                                                  {phonepeNumber}
-                                              </span>
-                                          )}
-                                          {!gpayNumber && !phonepeNumber && (
-                                              <span className="text-[13px] text-zinc-400">
-                                                  Not provided
-                                              </span>
-                                          )}
-                                      </div>
+                                      {upiNumber ? (
+                                          <div className="flex items-center gap-2">
+                                              <code className="bg-zinc-50 px-3 py-2 rounded-xl text-sm font-semibold font-mono flex-1 border border-zinc-200 text-zinc-900">
+                                                  {upiNumber}
+                                              </code>
+                                              <Button
+                                                  size="icon"
+                                                  variant="outline"
+                                                  className="h-10 w-10 rounded-xl border-zinc-200 hover:bg-zinc-50 shadow-sm"
+                                                  onClick={() => {
+                                                      navigator.clipboard.writeText(
+                                                          String(upiNumber),
+                                                      );
+                                                      toast.success(
+                                                          "UPI number copied to clipboard!",
+                                                      );
+                                                  }}
+                                              >
+                                                  <Copy className="w-4.5 h-4.5 text-zinc-500" />
+                                              </Button>
+                                          </div>
+                                      ) : (
+                                          <span className="text-[13px] text-zinc-400">
+                                              Not provided
+                                          </span>
+                                      )}
                                   </div>
                               </div>
 

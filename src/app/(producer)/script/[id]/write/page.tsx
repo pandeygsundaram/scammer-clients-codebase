@@ -4,6 +4,7 @@ import { getMovieById } from "@/lib/movies/getMovieById";
 import { getScreenplayById } from "@/lib/screenplay/screenplay";
 import { notFound, redirect } from "next/navigation";
 import { ScriptTopbarSlot } from "../ScriptTopbarSlot";
+import { EnsureSelectedMovie } from "@/features/movies/components/EnsureSelectedMovie";
 
 export default async function ScriptWritePage({
   params,
@@ -23,6 +24,7 @@ export default async function ScriptWritePage({
 
   return (
     <>
+      <EnsureSelectedMovie movieId={movies[0].id} />
       <ScriptTopbarSlot
         projectName={movie.projectName}
         pageName="Screenwrite"

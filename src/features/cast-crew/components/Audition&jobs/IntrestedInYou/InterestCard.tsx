@@ -2,7 +2,6 @@
 
 import {
   AlertTriangle,
-  // Badge,
   Briefcase,
   Calendar,
   Check,
@@ -20,9 +19,14 @@ import {
   X,
   Zap,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import Link from "next/link";
 import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { api } from "@/lib/api/client";
+import { useUpdateOfferStatusMutation } from "@/features/cast-crew/api";
+import { AVAILABLE_STATUS, normalizeInterest } from "./normalizeInterest";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Label } from "@/components/ui/label";
 import {

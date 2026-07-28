@@ -27,7 +27,7 @@ import { cn } from "@/lib/utils";
 import { BookingConfirmation } from "./BookingConfirmation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { CrewSelection } from "./CrewSelection";
-import { loadRazorpay } from "@/lib/scripts/razorPay";
+import { loadRazorpay, resolveRazorpayKey } from "@/lib/scripts/razorPay";
 import { apiClient } from "@/lib/api-client";
 import toast from "react-hot-toast";
 import { useSelectedMovieId } from "@/hooks/useSelectedMovieId";
@@ -298,11 +298,7 @@ export const BookingDialog = ({
             ? financials.netPayable
             : financials.platformFee || 10) * 100,
         );
-      const razorpayKey =
-        process.env.NEXT_PUBLIC_RAZORPAY_KEY ||
-        process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID ||
-        orderData?.key ||
-        "rzp_test_vIgLtuGbYTrRnc";
+      const razorpayKey = resolveRazorpayKey(orderData);
 
       if (!razorpayOrderId) {
         throw new Error("Razorpay order ID missing from backend response.");

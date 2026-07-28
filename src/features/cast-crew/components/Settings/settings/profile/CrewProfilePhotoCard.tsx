@@ -83,7 +83,7 @@ export default function CrewProfilePhotoCard({
   // ── No photo yet → same Welcome / Complete-Profile card as cast ───────────
   if (!photo) {
     return (
-      <Card className="rounded-2xl border border-zinc-200 shadow-sm bg-white p-8 flex flex-col items-center text-center">
+      <Card className="w-full rounded-2xl border border-zinc-200 shadow-sm bg-white p-8 flex flex-col items-center text-center">
         <input
           ref={fileInputRef}
           type="file"
@@ -107,20 +107,20 @@ export default function CrewProfilePhotoCard({
           </span>
         </button>
 
-        <h2 className="text-2xl font-bold text-zinc-900 mt-8 tracking-tight">
+        <h2 className="text-lg font-bold text-zinc-900 mt-8 tracking-tight">
           Welcome, {firstName}!
         </h2>
-        <p className="text-[15px] font-normal text-zinc-600 mt-4 leading-snug max-w-65">
+        <p className="text-sm font-normal text-zinc-600 mt-4 leading-snug max-w-65">
           Complete your profile to increase your visibility.
         </p>
-        <p className="text-[15px] font-normal text-zinc-500 mt-6 leading-snug max-w-65">
+        <p className="text-sm font-normal text-zinc-500 mt-6 leading-snug max-w-65">
           A professional headshot is your first impression. Make it count!
         </p>
 
         <Button
           onClick={() => fileInputRef.current?.click()}
           disabled={isUploading}
-          className="w-full h-12 bg-[#2D6BE3] hover:bg-[#245AC4] text-white rounded-2xl text-[15px] font-bold shadow-md mt-8 transition disabled:opacity-50"
+          className="w-full h-12 bg-[#2D6BE3] hover:bg-[#245AC4] text-white rounded-2xl text-sm font-semibold shadow-md mt-8 transition disabled:opacity-50"
         >
           {isUploading ? "Uploading..." : "Complete Profile Setup"}
         </Button>
@@ -130,7 +130,7 @@ export default function CrewProfilePhotoCard({
 
   // ── Photo present → crew's simpler avatar card ────────────────────────────
   return (
-    <Card className="border-zinc-200 rounded-2xl shadow-sm overflow-hidden bg-white">
+    <Card className="w-full border-zinc-200 rounded-2xl shadow-sm overflow-hidden bg-white">
       <div className="px-5 py-5 space-y-5">
         <h3 className="text-base font-bold text-zinc-900 tracking-tight">
           Profile Photo

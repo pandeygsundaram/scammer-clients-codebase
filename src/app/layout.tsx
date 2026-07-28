@@ -5,6 +5,7 @@ import "./globals.css";
 import SessionProvider from "@/components/SessionProvider";
 import { Toaster } from "react-hot-toast";
 import { RouteTracker } from "@/components/RouteTracker";
+import { ReactivationWelcome } from "@/components/ReactivationWelcome";
 import { QueryProvider } from "@/lib/QueryProvider";
 
 const inter = Inter({
@@ -34,6 +35,7 @@ export default function RootLayout({
           <SessionProvider>
             <Toaster position="top-right" />
             <RouteTracker />
+            <ReactivationWelcome />
             {children}
           </SessionProvider>
         </QueryProvider>

@@ -110,6 +110,12 @@ export type NavContext = {
    * own home (`/cast-crew`), not the producer dashboard (`/`).
    */
   homeHref?: string;
+  /**
+   * The logged-in role's nav category. Used to pick the sidebar for
+   * non-namespaced routes (mainly the shared dashboard "/"), so a rental /
+   * marketing user sees their own nav there instead of the producer default.
+   */
+  role?: NavCategory;
 };
 
 /** Producer navigation - the producer's project workspace. Marketing/media
@@ -147,7 +153,9 @@ function producerNav(ctx: NavContext): CategoryNav {
       {
         icon: "/icons/breakdown.svg",
         label: "Breakdown",
-        href: ctx.movieId ? `/breakdown/${ctx.movieId}` : "/",
+        // Fall back to the projects list (not home) when there's no movie id,
+        // matching Script Writing above.
+        href: ctx.movieId ? `/breakdown/${ctx.movieId}` : "/movies",
         capability: "breakdown",
       },
       { icon: "/icons/budget.svg", label: "Budget", href: "/budget", capability: "budget" },
@@ -178,7 +186,7 @@ function producerNav(ctx: NavContext): CategoryNav {
   return {
     menu: [
       { icon: "/icons/home.svg", label: "Dashboard", href: "/", capability: "dashboard" },
-      { icon: "/icons/cinema.svg", label: "Movies", href: "/movies", capability: "movies" },
+      { icon: "/icons/cinema.svg", label: "Projects", href: "/movies", capability: "movies" },
     ],
     pages: [
       { icon: MessageSquare, label: "Messages", href: "/messages", capability: "messages" },
@@ -266,12 +274,47 @@ function rentalNav(_ctx: NavContext): CategoryNav {
   };
 }
 
-/** Pick the category whose nav applies to the current route. */
-export function categoryForPath(pathname: string): NavCategory {
+/**
+ * Producer *project* workspace routes. A collaborator of any role viewing a
+ * shared producer project sees these, so they always use the producer nav
+ * regardless of the viewer's own role.
+ */
+const PRODUCER_WORKSPACE_PREFIXES = [
+  "/script",
+  "/breakdown",
+  "/audition",
+  "/budget",
+  "/schedule",
+  "/censor",
+  "/booking",
+  "/movies",
+  "/cart",
+  "/billing",
+];
+
+/**
+ * Pick the category whose nav applies to the current route:
+ *   1. namespaced workspaces decide by URL prefix (/rental, /marketing, ...);
+ *   2. shared producer project routes always use the producer nav;
+ *   3. everything else (the shared chrome: "/", "/settings", "/faq", ...) is
+ *      decided by the logged-in role, so every stakeholder sees their own nav.
+ */
+export function categoryForPath(pathname: string, role?: NavCategory): NavCategory {
   if (pathname.startsWith("/cast-crew")) return "cast-crew";
   if (pathname.startsWith("/jobs")) return "cast-crew"; // non-producer bookings view
   if (pathname.startsWith("/marketing")) return "marketing";
   if (pathname.startsWith("/rental")) return "rental";
+  if (PRODUCER_WORKSPACE_PREFIXES.some((p) => pathname.startsWith(p))) return "producer";
+  return role ?? "producer";
+}
+
+/** Map a stakeholder code / role name to its nav category. */
+export function roleToCategory(stakeholder?: string, role?: string): NavCategory {
+  const s = (stakeholder || "").toLowerCase();
+  const r = (role || "").toLowerCase();
+  if (s === "rental" || r.includes("rental")) return "rental";
+  if (s === "marketing" || r.includes("marketing") || r.includes("agency")) return "marketing";
+  if (s === "cast_crew" || r.includes("cast") || r.includes("crew")) return "cast-crew";
   return "producer";
 }
 
@@ -287,7 +330,7 @@ const CATEGORY_BUILDERS: Record<
 
 /** Full nav catalog (pre-filter), chosen by the current route's category. */
 function fullCatalog(ctx: NavContext): CategoryNav {
-  const category = categoryForPath(ctx.pathname);
+  const category = categoryForPath(ctx.pathname, ctx.role);
   return CATEGORY_BUILDERS[category](ctx);
 }
 

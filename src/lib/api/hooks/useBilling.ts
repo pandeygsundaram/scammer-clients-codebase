@@ -16,7 +16,8 @@ import {
 export const billingKeys = {
   all: ['billing'] as const,
   subscription: () => [...billingKeys.all, 'subscription'] as const,
-  transactions: () => [...billingKeys.all, 'transactions'] as const,
+  transactions: (page = 1, limit = 10) =>
+    [...billingKeys.all, 'transactions', page, limit] as const,
   billingDetails: () => [...billingKeys.all, 'billing-details'] as const,
 };
 
@@ -36,16 +37,32 @@ export function useSubscriptionDetails() {
 
 // ─── useTransactionDetails ────────────────────────────────────────────────────
 // Fetches transaction history
-export function useTransactionDetails() {
+export function useTransactionDetails(page = 1, limit = 10) {
   return useQuery({
-    queryKey: billingKeys.transactions(),
+    queryKey: billingKeys.transactions(page, limit),
     queryFn: async () => {
-      const data = await getTransactionDetails();
+      const data = await getTransactionDetails(page, limit);
       return data;
     },
-    staleTime: 2 * 60 * 1000, // 2 minutes
-    gcTime: 5 * 60 * 1000,    // 5 minutes
+    // Keep the previous page visible while the next one loads, so paging
+    // doesn't flash an empty table.
+    placeholderData: (prev) => prev,
+    // Always refetch when the Billing view mounts or the window regains focus
+    // (e.g. returning from a Razorpay popup), so new payments show without a
+    // manual refresh. Explicit invalidation (useInvalidateBilling) covers
+    // payments completed while already on the page.
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: true,
+    staleTime: 30 * 1000,  // 30s
+    gcTime: 5 * 60 * 1000, // 5 minutes
   });
+}
+
+// Invalidate every billing query (subscription, transactions, billing details)
+// after a payment / refund so the UI reflects it immediately.
+export function useInvalidateBilling() {
+  const queryClient = useQueryClient();
+  return () => queryClient.invalidateQueries({ queryKey: billingKeys.all });
 }
 
 // ─── useBillingDetails ────────────────────────────────────────────────────────

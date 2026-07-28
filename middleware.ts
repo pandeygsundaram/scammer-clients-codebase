@@ -28,6 +28,8 @@ export default auth((req) => {
   const isLoggedIn = !!req.auth?.user;
   const role = req.auth?.user?.role ?? "";
   const isNewUser = (req.auth?.user as any)?.isNewUser === true;
+  // Stakeholder group decides which plans a locked-out user is sent to.
+  const stakeholder = (req.auth?.user as any)?.stakeholder ?? "";
   const { pathname } = req.nextUrl;
 
   console.log("🔥 MIDDLEWARE:", { pathname, isLoggedIn, role, isNewUser });
@@ -37,7 +39,7 @@ export default auth((req) => {
   if (authResult) return authResult;
 
   // 2. Role routing — where should this role go?
-  const roleResult = roleMiddleware(req, role, isNewUser);
+  const roleResult = roleMiddleware(req, role, isNewUser, stakeholder);
   if (roleResult) return roleResult;
 
   // 3. Route protection — can this role access this path?

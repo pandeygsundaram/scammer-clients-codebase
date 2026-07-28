@@ -37,7 +37,6 @@ import {
   Eye,
   Loader,
 } from "lucide-react";
-import { ApplicationStatus } from "@/lib/utils/types";
 
 export default function AuditionDashboard() {
   const { selectedMovie } = useAuditionStore();

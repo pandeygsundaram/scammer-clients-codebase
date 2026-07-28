@@ -85,15 +85,18 @@ export const ProductionCard: React.FC<ProductionCardProps> = ({
   const hasCompanyOrLocation = !!(company || location);
 
   return (
-    // Whole card wraps a Link so middle-click / open-in-new-tab work
-    // natively. Inner interactive elements stopPropagation.
-    <Link
-      href={productionHref}
-      target={PRODUCTION_HREF_TARGET}
-      rel={PRODUCTION_HREF_REL}
-      className="block outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:rounded-[24px]"
-      aria-label={`Open production ${title}`}
-    >
+    // Stretched-link pattern: the production link is an absolute overlay, so the
+    // inner role links are siblings rather than nested anchors (nested <a> is
+    // invalid HTML and throws a hydration error). Both still open in a new tab -
+    // role links sit above the overlay via z-10.
+    <div className="relative">
+      <Link
+        href={productionHref}
+        target={PRODUCTION_HREF_TARGET}
+        rel={PRODUCTION_HREF_REL}
+        aria-label={`Open production ${title}`}
+        className="absolute inset-0 z-1 rounded-[24px] outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+      />
       <Card className="overflow-hidden rounded-[24px] border border-zinc-200 bg-white shadow-sm transition-all duration-300 hover:shadow-[0_10px_32px_rgba(0,0,0,0.06)] hover:border-zinc-300">
         <div className="p-5 sm:p-6">
           <div className="flex flex-col items-stretch gap-6 xl:flex-row">
@@ -336,8 +339,7 @@ export const ProductionCard: React.FC<ProductionCardProps> = ({
                       href={roleHref}
                       target={PRODUCTION_HREF_TARGET}
                       rel={PRODUCTION_HREF_REL}
-                      onClick={(event) => event.stopPropagation()}
-                      className="block cursor-pointer rounded-xl border border-zinc-200 bg-white p-3 transition-all hover:border-blue-500 hover:shadow-sm group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                      className="relative z-10 block cursor-pointer rounded-xl border border-zinc-200 bg-white p-3 transition-all hover:border-blue-500 hover:shadow-sm group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                     >
                       <div className="mb-1 flex items-start justify-between">
                         <div className="line-clamp-1 text-sm font-bold text-zinc-800 transition-colors group-hover:text-blue-600">
@@ -361,8 +363,7 @@ export const ProductionCard: React.FC<ProductionCardProps> = ({
                     href={productionHref}
                     target={PRODUCTION_HREF_TARGET}
                     rel={PRODUCTION_HREF_REL}
-                    onClick={(event) => event.stopPropagation()}
-                    className="block w-full rounded-xl border border-dashed border-zinc-200 py-2 text-center text-xs font-semibold text-zinc-500 transition-colors hover:border-blue-500 hover:text-blue-600 hover:bg-zinc-50"
+                    className="relative z-10 block w-full rounded-xl border border-dashed border-zinc-200 py-2 text-center text-xs font-semibold text-zinc-500 transition-colors hover:border-blue-500 hover:text-blue-600 hover:bg-zinc-50"
                   >
                     + {roles.length - 3} more roles
                   </Link>
@@ -372,6 +373,6 @@ export const ProductionCard: React.FC<ProductionCardProps> = ({
           </div>
         </div>
       </Card>
-    </Link>
+    </div>
   );
 };

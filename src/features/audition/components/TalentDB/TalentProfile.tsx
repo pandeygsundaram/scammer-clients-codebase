@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import {
   ArrowLeft,
@@ -81,11 +81,16 @@ import { useTalentLookups, resolveLookupName } from "./useTalentLookups";
 interface TalentProps {
   selectedTalent: any;
   setSelectedTalent: any;
+  /** When true, auto-opens the "Add to Budget List" dialog once the talent's
+   * detail (with billing rates) has loaded. Used by the Talent Database
+   * "Add Budget" CTA so it opens the same modal as the profile's Budget List. */
+  openBudgetOnMount?: boolean;
 }
 
 export default function TalentProfile({
   selectedTalent,
   setSelectedTalent,
+  openBudgetOnMount,
 }: TalentProps) {
   const [userData, setUserData] = useState<any>(null);
   const [isContactOpen, setIsContactOpen] = useState(false);
@@ -118,6 +123,17 @@ export default function TalentProfile({
   // the project's budget lists explicitly.
   const [selectedBudgetListId, setSelectedBudgetListId] = useState<string>("");
   const [isAddingToBudget, setIsAddingToBudget] = useState(false);
+
+  // "Add Budget" from a Talent Database card opens this profile with the budget
+  // dialog already up. Wait for the talent detail (userData) to load so the
+  // billing rates are available, then open once.
+  const budgetAutoOpened = useRef(false);
+  useEffect(() => {
+    if (openBudgetOnMount && userData && !budgetAutoOpened.current) {
+      budgetAutoOpened.current = true;
+      setIsAddToBudgetOpen(true);
+    }
+  }, [openBudgetOnMount, userData]);
 
   // Reset / pre-fill the budget-list selection whenever the dialog opens.
   // Default order: active list first, else the first list returned by
@@ -530,15 +546,17 @@ export default function TalentProfile({
                     </div>
                   )}
 
-                  {/* View All */}
-                  <button
-                    onClick={() => setIsLightboxOpen(true)}
-                    className="text-sm text-[#5B8DEF] hover:underline text-left font-medium"
-                  >
-                    View All Photos
-                  </button>
                 </div>
               </div>
+
+              {/* View All — sits below the whole photo row so it doesn't
+                  float beside the featured photo when the gallery is empty. */}
+              <button
+                onClick={() => setIsLightboxOpen(true)}
+                className="mt-3 text-sm text-[#5B8DEF] hover:underline text-left font-medium"
+              >
+                View All Photos
+              </button>
             </div>
 
             {/* Header Section */}

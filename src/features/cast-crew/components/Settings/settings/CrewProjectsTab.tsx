@@ -41,6 +41,18 @@ interface ProjectFormState {
   isFeatured: boolean;
 }
 
+// Both lists mirror the `filmography_data` seeder on the BE. They are only a
+// fallback for when the lookup call fails - the real rows (with the UUIDs the
+// FKs need) come from `?context=filmography`.
+const PROJECT_TYPE_FALLBACK: LookupOption[] = [
+  "Feature Film",
+  "Web Series",
+  "Short Film",
+  "Commercial",
+  "Documentary",
+  "Television",
+].map((name) => ({ id: name, name }));
+
 const EMPTY_FORM: ProjectFormState = {
   title: "",
   role: "",
@@ -99,7 +111,7 @@ export function CrewProjectsTab({
   const loadProjectTypes = async () => {
     try {
       const res: any = await api.get(
-        "/audition-projects/project-type/?paginate=False",
+        "/audition-projects/project-type/?paginate=False&context=filmography",
       );
       const list = unwrap(res);
       if (list.length > 0) {
@@ -112,15 +124,7 @@ export function CrewProjectsTab({
       // the endpoint isn't available yet. These ids are placeholder
       // strings — they won't round-trip on save, but at least the UI
       // doesn't crash.
-      setProjectTypes([
-        { id: "feature_film", name: "Feature Film" },
-        { id: "web_series", name: "Web Series" },
-        { id: "short_film", name: "Short Film" },
-        { id: "documentary", name: "Documentary" },
-        { id: "tv_show", name: "TV Show" },
-        { id: "music_video", name: "Music Video" },
-        { id: "ad_commercial", name: "Ad / Commercial" },
-      ]);
+      setProjectTypes(PROJECT_TYPE_FALLBACK);
     }
   };
 
@@ -146,8 +150,8 @@ export function CrewProjectsTab({
       // Department + Project Type Selects need UUIDs. Prefer the BE
       // UUID when present, otherwise resolve from the loaded options.
       department:
-        project.roleCategoryId ||
-        resolveId(project.roleCategory ?? "", departments),
+        project.departmentId ||
+        resolveId(project.department ?? "", departments),
       projectType:
         project.projectTypeId ||
         resolveId(project.projectType ?? "", projectTypes),
@@ -169,7 +173,10 @@ export function CrewProjectsTab({
     const fd = new FormData();
     fd.append("project_title", state.title);
     if (state.role) fd.append("character_name", state.role);
-    if (state.department) fd.append("role_category", state.department);
+    // Crew writes the `department` FK. `role_category` is the cast-side
+    // Category field - the two are different tables on the BE, and this
+    // form previously sent Department ids into role_category.
+    if (state.department) fd.append("department", state.department);
     if (state.projectType) fd.append("category", state.projectType);
     if (state.year) fd.append("year", state.year);
     if (state.director) fd.append("director", state.director);
@@ -335,7 +342,7 @@ export function CrewProjectsTab({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-5">
               <TextField
-                label="Your Role / Position"
+                label="Role"
                 required
                 placeholder="e.g., Director of Photography, Sound Designer"
                 value={form.role}
@@ -398,8 +405,9 @@ export function CrewProjectsTab({
             </div>
 
             <TextField
-              label="Platform / Release"
-              placeholder="e.g., Netflix, Theatrical Release, Amazon Prime"
+              label="Project Link (Optional)"
+              type="url"
+              placeholder="https://..."
               value={form.platform}
               onChange={(e) =>
                 setForm((s) => ({ ...s, platform: e.target.value }))
@@ -533,13 +541,11 @@ function ProjectCard({
                   {project.role}
                 </span>
               )}
-              {(project as any).department || project.roleCategory ? (
+              {project.department ? (
                 <>
                   <span className="w-1 h-1 rounded-full bg-zinc-300" />
                   <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-zinc-100 text-[12px] font-medium text-zinc-700">
-                    {departmentLabel(
-                      (project as any).department ?? project.roleCategory,
-                    )}
+                    {departmentLabel(project.department)}
                   </span>
                 </>
               ) : null}

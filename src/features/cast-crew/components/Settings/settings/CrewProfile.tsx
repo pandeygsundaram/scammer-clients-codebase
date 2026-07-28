@@ -137,7 +137,7 @@ export function CrewProfile({
   }, [formData, initialFormData, isSaving]);
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_400px] gap-6">
+    <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] gap-6">
       {/* Left & Middle Columns - Collapsible Sections. On desktop the right
           sidebar is a fixed 400px column pinned to the right edge; this column
           (1fr) fills the remaining space. */}

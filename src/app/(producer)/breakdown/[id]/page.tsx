@@ -4,6 +4,7 @@ import { getMovieById } from "@/lib/movies/getMovieById";
 import { getBreakdownExistsForMovie } from "@/lib/breakdown/breakdown";
 import { notFound, redirect } from "next/navigation";
 import { BreakdownTopbarSlot } from "./BreakdownTopbarSlot";
+import { EnsureSelectedMovie } from "@/features/movies/components/EnsureSelectedMovie";
 
 export default async function BreakdownPage({
   params,
@@ -14,7 +15,14 @@ export default async function BreakdownPage({
   if (!session) redirect("/auth/login");
 
   const { id } = await params;
-  const movies = await getMovieById(id);
+  // getMovieById throws on a 404 (deleted / non-existent movie). Treat that as
+  // a not-found page instead of crashing the route.
+  let movies;
+  try {
+    movies = await getMovieById(id);
+  } catch {
+    return notFound();
+  }
   const movie = Array.isArray(movies) ? movies[0] : movies;
   if (!movie) return notFound();
 
@@ -23,6 +31,7 @@ export default async function BreakdownPage({
 
   return (
     <>
+      <EnsureSelectedMovie movieId={movies[0].id} />
       <BreakdownTopbarSlot
         projectName={movie.projectName}
         pageName="Breakdown"

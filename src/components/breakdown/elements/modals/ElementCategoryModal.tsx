@@ -36,11 +36,6 @@ interface ElementCategoryModalProps {
   onIconChange?: (icon: string | null) => void;
   onSubmit: () => void;
   onClose: () => void;
-  showElementNumber?: boolean;
-  elementNumber?: string;
-  onElementNumberChange?: (value: string) => void;
-  elementNumberPlaceholder?: string;
-  elementNumberLabel?: string;
 }
 
 export function ElementCategoryModal({
@@ -54,11 +49,6 @@ export function ElementCategoryModal({
   onIconChange,
   onSubmit,
   onClose,
-  showElementNumber,
-  elementNumber,
-  onElementNumberChange,
-  elementNumberPlaceholder,
-  elementNumberLabel,
 }: ElementCategoryModalProps) {
   const title = {
     'edit-element': 'Edit Element',
@@ -90,21 +80,8 @@ export function ElementCategoryModal({
           </>
         ) : (
           <>
-            {/* ID field (Cast/Crew/Rental only) */}
-            {showElementNumber && target === 'element' && (
-              <div className="flex flex-col items-end gap-2 self-stretch">
-                <div className="flex w-full flex-col items-start">
-                  <Label className="text-xs font-bold uppercase tracking-widest text-gray-500">{elementNumberLabel ?? 'ID'}</Label>
-                  <Input
-                    value={elementNumber ?? ''}
-                    onChange={(e) => onElementNumberChange?.(e.target.value)}
-                    placeholder={elementNumberPlaceholder ?? 'e.g. C001'}
-                    autoFocus
-                    className="border-0 border-b border-gray-200 rounded-none shadow-none px-[0.125rem] pt-[0.875rem] pb-[0.375rem] focus-visible:ring-0"
-                  />
-                </div>
-              </div>
-            )}
+            {/* Cast / Crew / Rental IDs (e.g. C001, DPT01, RA01) are generated
+                server-side in Element.save(), so no manual ID field is shown. */}
 
             {/* Name field */}
             <div className="flex flex-col gap-2 self-stretch">
@@ -119,7 +96,7 @@ export function ElementCategoryModal({
                   if (e.key === 'Escape') onClose();
                 }}
                 placeholder="E.g., Props, Cast, Extras"
-                autoFocus={!showElementNumber}
+                autoFocus
                 className="border-0 border-b border-gray-200 rounded-none shadow-none px-[0.125rem] pt-[0.875rem] pb-[0.375rem] focus-visible:ring-0"
               />
             </div>

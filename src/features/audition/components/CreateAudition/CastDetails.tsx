@@ -31,6 +31,7 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { CustomTagInput } from "../Shared/CustomTagInput";
+import SkillPickerSection from "./SkillPickerSection";
 import { DebouncedTextarea } from "@/components/ui/DebouncedForm";
 
 // Component: Cast Details
@@ -145,7 +146,7 @@ export default function CastDetails({
       >
         <AccordionItem
           value="physical"
-          className="border rounded-lg px-0 shadow-sm border-b-[6px] border-b-[#0891B2] overflow-hidden bg-white"
+          className="border rounded-lg px-0 shadow-sm border-b-4 last:border-b-4 border-b-[#0891B2] overflow-hidden bg-white"
         >
           <AccordionTrigger className="hover:no-underline px-4 py-3 bg-slate-50/50 border-b border-slate-200 shadow-sm">
             <div className="flex flex-1 items-center justify-between mr-4">
@@ -505,7 +506,7 @@ export default function CastDetails({
         {skills && (
           <AccordionItem
             value="skills"
-            className="border rounded-lg px-0 shadow-sm border-b-[6px] border-b-[#9333EA] overflow-hidden bg-white"
+            className="border rounded-lg px-0 shadow-sm border-b-4 last:border-b-4 border-b-[#9333EA] overflow-hidden bg-white"
           >
             <AccordionTrigger className="hover:no-underline px-4 py-3 bg-slate-50/50 border-b border-slate-200 shadow-sm">
               <div className="flex flex-1 items-center justify-between mr-4">
@@ -693,143 +694,22 @@ export default function CastDetails({
                   </div>
                 </div>
 
-                {/* Acting Skills */}
+                {/* Acting Skills - mirrors the Crew settings profile design:
+                    chips -> input + `+` -> suggested skills. */}
                 <div className="mb-4">
-                  <div className="flex items-center justify-between mb-2">
-                    <Label className="text-sm">
-                      Acting Skills / Techniques
-                    </Label>
-                    {/* 
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="h-7 px-2 text-xs"
-                      onClick={() => {
-                        const actingSkillsItems =
-                          skills["Acting Skills/Techniques"] || [];
-                        const allSelected = areAllSelected(
-                          "actingSkills",
-                          actingSkillsItems,
-                        );
-                        handleSelectAll(
-                          "actingSkills",
-                          actingSkillsItems,
-                          !allSelected,
-                        );
-                      }}
-                    >
-                      {areAllSelected(
-                        "actingSkills",
-                        skills["Acting Skills/Techniques"] || [],
-                      ) ? (
-                        <>
-                          <CheckSquare className="w-3 h-3 mr-1" />
-                          Deselect All
-                        </>
-                      ) : (
-                        <>
-                          <Square className="w-3 h-3 mr-1" />
-                          Select All
-                        </>
-                      )}
-                    </Button>
-                    */}
-                  </div>
-
-                  {/* Custom acting skills tags display */}
-                  {/* Selected acting skills tags display (both standard and custom) */}
-                  {((formData.actingSkills || []).length > 0 || (formData.customActingSkills || []).length > 0) && (
-                    <div className="flex flex-wrap gap-2 mb-3">
-                      {/* Standard checked acting skills */}
-                      {(formData.actingSkills || []).map((skillId: string) => {
-                        const skillObj = (skills["Acting Skills/Techniques"] || []).find((s: any) => s.id === skillId);
-                        if (!skillObj) return null;
-                        return (
-                          <div
-                            key={`std-acting-${skillId}`}
-                            className="inline-flex items-center pl-3 pr-2 py-1.5 bg-blue-50 border border-blue-200 rounded-sm text-sm shadow-sm hover:border-blue-300 transition-colors"
-                          >
-                            <span className="font-medium text-blue-900">{skillObj.name}</span>
-                            <span className="mx-2 w-px h-3 bg-blue-200" />
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.preventDefault();
-                                toggleArrayField("actingSkills", skillId);
-                              }}
-                              className="p-0.5 text-blue-400 hover:text-red-600 hover:bg-red-50 rounded-full transition-colors"
-                            >
-                              <X className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-                        );
-                      })}
-
-                      {/* Custom acting skills */}
-                      {(formData.customActingSkills || []).map((customSkill: string, idx: number) => (
-                        <div
-                          key={`custom-acting-${idx}`}
-                          className="inline-flex items-center pl-3 pr-2 py-1.5 bg-blue-50 border border-blue-200 rounded-sm text-sm shadow-sm hover:border-blue-300 transition-colors"
-                        >
-                          <span className="font-medium text-blue-900">{customSkill}</span>
-                          <span className="mx-2 w-px h-3 bg-blue-200" />
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.preventDefault();
-                              const newArr = (formData.customActingSkills || []).filter((s) => s !== customSkill);
-                              updateField("customActingSkills", newArr);
-                            }}
-                            className="p-0.5 text-blue-400 hover:text-red-600 hover:bg-red-50 rounded-full transition-colors"
-                          >
-                            <X className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-
-                  <div className="border rounded-md p-3 bg-white">
-                    <div className="grid grid-cols-3 gap-2">
-                      {(skills["Acting Skills/Techniques"] || [])
-                        .filter((s: any) => !s.is_custom)
-                        .map((skill: any) => {
-                          const isChecked = formData.actingSkills?.includes(
-                            skill.id,
-                          );
-
-                          return (
-                            <label
-                              key={skill.id}
-                              htmlFor={`acting-${skill.id}`}
-                              className={`
-                                flex items-center text-xs space-x-2 p-2 border rounded 
-                                cursor-pointer transition-colors
-                                ${isChecked ? "bg-blue-50 border-blue-400" : "hover:bg-slate-50"}
-                              `}
-                            >
-                              <Checkbox
-                                id={`acting-${skill.id}`}
-                                checked={isChecked}
-                                onCheckedChange={() =>
-                                  toggleArrayField("actingSkills", skill.id)
-                                }
-                              />
-                              <span>{skill.name}</span>
-                            </label>
-                          );
-                        })}
-                    </div>
-
-                    {/* "Add other" input */}
-                    <div className="mt-2">
-                      <CustomTagInput
-                        values={formData.customActingSkills ?? []}
-                        onChange={(vals) => updateField("customActingSkills", vals)}
-                        placeholder="Add other..."
-                      />
-                    </div>
-                  </div>
+                  <SkillPickerSection
+                    title="Acting Skills / Techniques"
+                    placeholder="e.g., Method Acting, Cold Reading, Improvisation..."
+                    masterSkills={(
+                      skills["Acting Skills/Techniques"] || []
+                    ).filter((s: any) => !s.is_custom)}
+                    selectedIds={formData.actingSkills ?? []}
+                    customValues={formData.customActingSkills ?? []}
+                    onToggleId={(id) => toggleArrayField("actingSkills", id)}
+                    onChangeCustom={(vals) =>
+                      updateField("customActingSkills", vals)
+                    }
+                  />
                 </div>
 
                 {/* Physical Skills */}
@@ -914,7 +794,7 @@ export default function CastDetails({
                             type="button"
                             onClick={(e) => {
                               e.preventDefault();
-                              const newArr = (formData.customPhysicalSkills || []).filter((s) => s !== customSkill);
+                              const newArr = (formData.customPhysicalSkills || []).filter((s: string) => s !== customSkill);
                               updateField("customPhysicalSkills", newArr);
                             }}
                             className="p-0.5 text-blue-400 hover:text-red-600 hover:bg-red-50 rounded-full transition-colors"
@@ -1051,7 +931,7 @@ export default function CastDetails({
                             type="button"
                             onClick={(e) => {
                               e.preventDefault();
-                              const newArr = (formData.customMusicalSkills || []).filter((s) => s !== customSkill);
+                              const newArr = (formData.customMusicalSkills || []).filter((s: string) => s !== customSkill);
                               updateField("customMusicalSkills", newArr);
                             }}
                             className="p-0.5 text-blue-400 hover:text-red-600 hover:bg-red-50 rounded-full transition-colors"
@@ -1130,7 +1010,7 @@ export default function CastDetails({
         {/* Experience & Training */}
         <AccordionItem
           value="experience"
-          className="border rounded-lg px-0 shadow-sm border-b-6 border-b-[#059669] bg-white"
+          className="border rounded-lg px-0 shadow-sm border-b-4 last:border-b-4 border-b-[#059669] overflow-hidden bg-white"
         >
           <AccordionTrigger className="hover:no-underline px-4 py-3 bg-slate-50/50 border-b border-slate-200 shadow-sm">
             <div className="flex flex-1 items-center justify-between mr-4">
@@ -1292,7 +1172,7 @@ export default function CastDetails({
 
         <AccordionItem
           value="union"
-          className="border rounded-lg px-0 shadow-sm border-b-[6px] border-b-[#D97706] overflow-hidden bg-white"
+          className="border rounded-lg px-0 shadow-sm border-b-4 last:border-b-4 border-b-[#D97706] overflow-hidden bg-white"
         >
           <AccordionTrigger className="hover:no-underline px-4 py-3 bg-slate-50/50 border-b border-slate-200 shadow-sm">
             <div className="flex flex-1 items-center justify-between mr-4">
@@ -1395,7 +1275,7 @@ export default function CastDetails({
 
         <AccordionItem
           value="sceneContent"
-          className="border rounded-lg px-0 shadow-sm border-b-[6px] border-b-[#E11D48] overflow-hidden bg-white"
+          className="border rounded-lg px-0 shadow-sm border-b-4 last:border-b-4 border-b-[#E11D48] overflow-hidden bg-white"
         >
           <AccordionTrigger className="hover:no-underline px-4 py-3 bg-slate-50/50 border-b border-slate-200 shadow-sm">
             <div className="flex flex-1 items-center justify-between mr-4">

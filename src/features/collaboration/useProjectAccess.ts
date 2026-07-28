@@ -29,6 +29,9 @@ export function useProjectCapabilities(): Capability[] {
   // the full menu for that category - otherwise this would wrongly strip
   // non-project menus like the cast-crew Workspace.
   const inProject = useIsInProject();
+  // The MOVIE id comes from the store's selectedMovie.movie.id (resolveMovieId).
+  // NOTE: the URL cannot be used here - /script/<id>/write carries the
+  // SCREENPLAY id, not the movie id, so my-access would 404.
   const movieId = useSelectedMovieId();
   const { data, isLoading, isError } = useMyAccess(
     inProject ? movieId || null : null,
@@ -76,6 +79,8 @@ export type ProjectAccessState =
  */
 export function useModuleAccess(): ProjectAccessState {
   const pathname = usePathname();
+  // Movie id from the store (see useProjectCapabilities) - the URL id is the
+  // screenplay id on /script/<id>/write, not the movie id.
   const movieId = useSelectedMovieId();
   const scope = scopeForPath(pathname);
   const { data, isLoading, isError } = useMyAccess(movieId || null);

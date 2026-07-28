@@ -26,7 +26,7 @@ export function CrewDepartmentRoleSection({
   formData,
   onFormDataChange,
 }: CrewDepartmentRoleSectionProps) {
-  const [isOpen, setIsOpen] = useState(true);
+  const [isOpen, setIsOpen] = useState(false);
   const [departments, setDepartments] = useState<Department[]>([]);
 
   // Same `/department` endpoint Cast BasicInfo uses. Defensive unwrap

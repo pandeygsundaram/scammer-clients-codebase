@@ -90,14 +90,41 @@ export const DIALOGUE_AMOUNT_CHOICES = {
   non_speaking: "Non-Speaking Role",
 };
 
+// Only these two formats are offered in the UI. The backend AUDITION_FORMAT
+// keeps the full choice set (virtual / hybrid / interview_only / portfolio_only)
+// for future use - and the conditional blocks for those formats are left in
+// place so re-enabling one only means adding it back to this map.
 export const AUDITION_FORMAT_CHOICES = {
-  in_person: "In-Person Audition",
-  virtual: "Virtual / Online (Zoom, etc.)",
-  self_tape: "Self Tape Submission",
-  hybrid: "Hybrid (In-Person + Self-Tape)",
-  interview_only: "Interview Only",
-  portfolio_only: "Portfolio Review Only",
+  in_person: "In Person Audition - Offline",
+  self_tape: "Self Tape Audition - Online",
 };
+
+export const WORK_SAMPLE_TYPES = [
+  {
+    id: "video_showreel",
+    title: "Video Showreel",
+    desc: "MP4 / MOV reel of past work",
+    formats: ["MP4", "MOV"],
+  },
+  {
+    id: "pdf_portfolio",
+    title: "PDF Portfolio",
+    desc: "Visual portfolio or lookbook",
+    formats: ["PDF"],
+  },
+  {
+    id: "audio_demo_reel",
+    title: "Audio Demo Reel",
+    desc: "Audio samples or mix demo",
+    formats: ["MP3", "WAV"],
+  },
+  {
+    id: "photo_portfolio",
+    title: "Photo Portfolio",
+    desc: "Stills, storyboards or set photos",
+    formats: ["JPG", "PNG"],
+  },
+] as const;
 
 // ======================== END ENUM CONSTANTS ========================
 
@@ -111,6 +138,9 @@ export interface RoleData {
   // BASIC INFORMATION
   characterName?: string;
   jobTitle?: string;
+  workSampleTypes?: string[];
+  showreelInstructions?: string;
+  submissionNotes?: string;
   roleType?: "cast_actor" | "crew_technician";
   gender?: string;
   ageRangeMin?: number;
@@ -218,6 +248,7 @@ export interface RoleData {
   positionName?: string;
   other_department: string;
   other_subdepartment: string;
+  other_role_category?: string;
   numberOfOpenings?: number;
   reportingTo?: string;
   teamSize?: string;
@@ -507,6 +538,9 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
     // Crew role title (free text) -> backend `title`. Cast uses characterName
     // for the same key; crew captures it via this dedicated field.
     jobTitle: "",
+    workSampleTypes: [],
+    showreelInstructions: "",
+    submissionNotes: "",
     roleType: "cast_actor",
     role_category: null,
 
@@ -592,6 +626,7 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
     department: "",
     other_department: "",
     other_subdepartment: "",
+    other_role_category: "",
     numberOfOpenings: 1,
     reportingTo: "",
     teamSize: "",
@@ -1624,25 +1659,25 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
                       setActiveTab(val);
                     }}
                   >
-                    <TabsList className="flex w-full border-b rounded-none border-slate-200 bg-transparent p-0 mb-8 h-12">
+                    <TabsList className="flex w-full border-b rounded-none border-slate-200 bg-transparent p-0 mb-8 h-12 overflow-x-auto overflow-y-hidden scrollbar-hide">
                       <TabsTrigger
                         value="basic"
-                        className="flex-1 inline-flex items-center justify-center border-b-2 border-transparent bg-transparent px-4 py-0 h-full text-sm font-semibold text-slate-600 transition-all hover:text-slate-900 data-[state=active]:border-[#4880FF] data-[state=active]:text-[#4880FF] data-[state=active]:bg-transparent data-[state=active]:shadow-none rounded-none focus-visible:ring-0 focus-visible:ring-offset-0 focus:outline-none ring-0 border-t-0 border-x-0"
+                        className="flex-1 min-w-fit whitespace-nowrap inline-flex items-center justify-center border-b-2 border-transparent bg-transparent px-2.5 lg:px-4 py-0 h-full text-sm font-semibold text-slate-600 transition-all hover:text-slate-900 data-[state=active]:border-[#4880FF] data-[state=active]:text-[#4880FF] data-[state=active]:bg-transparent data-[state=active]:shadow-none rounded-none focus-visible:ring-0 focus-visible:ring-offset-0 focus:outline-none ring-0 border-t-0 border-x-0"
                       >
-                        <Users className="w-4 h-4 mr-2" />
+                        <Users className="w-4 h-4 mr-2 hidden lg:inline-block" />
                         Basic info
                       </TabsTrigger>
 
                       {!isJuniorArtist && (
                         <Tooltip>
                           <TooltipTrigger asChild>
-                            <div className="flex-1 flex h-full">
+                            <div className="flex-1 flex h-full min-w-fit">
                               <TabsTrigger
                                 value="details"
-                                className={`w-full inline-flex items-center justify-center border-b-2 border-transparent bg-transparent px-4 py-0 h-full text-sm font-semibold text-slate-600 transition-all hover:text-slate-900 data-[state=active]:border-[#4880FF] data-[state=active]:text-[#4880FF] data-[state=active]:bg-transparent data-[state=active]:shadow-none rounded-none focus-visible:ring-0 focus-visible:ring-offset-0 focus:outline-none ring-0 border-t-0 border-x-0 ${!isBasicValid ? 'opacity-50 cursor-not-allowed' : ''}`}
+                                className={`w-full min-w-fit whitespace-nowrap inline-flex items-center justify-center border-b-2 border-transparent bg-transparent px-2.5 lg:px-4 py-0 h-full text-sm font-semibold text-slate-600 transition-all hover:text-slate-900 data-[state=active]:border-[#4880FF] data-[state=active]:text-[#4880FF] data-[state=active]:bg-transparent data-[state=active]:shadow-none rounded-none focus-visible:ring-0 focus-visible:ring-offset-0 focus:outline-none ring-0 border-t-0 border-x-0 ${!isBasicValid ? 'opacity-50 cursor-not-allowed' : ''}`}
                                 disabled={!isBasicValid}
                               >
-                                <FileText className="w-4 h-4 mr-2" />
+                                <FileText className="w-4 h-4 mr-2 hidden lg:inline-block" />
                                 {formData.roleFor === "Cast" ? "Character Details" : "Crew Details"}
                               </TabsTrigger>
                             </div>
@@ -1657,13 +1692,13 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
 
                       <Tooltip>
                         <TooltipTrigger asChild>
-                          <div className="flex-1 flex h-full">
+                          <div className="flex-1 flex h-full min-w-fit">
                             <TabsTrigger
                               value="audition"
-                              className={`w-full inline-flex items-center justify-center border-b-2 border-transparent bg-transparent px-4 py-0 h-full text-sm font-semibold text-slate-600 transition-all hover:text-slate-900 data-[state=active]:border-[#4880FF] data-[state=active]:text-[#4880FF] data-[state=active]:bg-transparent data-[state=active]:shadow-none rounded-none focus-visible:ring-0 focus-visible:ring-offset-0 focus:outline-none ring-0 border-t-0 border-x-0 ${!isBasicValid ? 'opacity-50 cursor-not-allowed' : ''}`}
+                              className={`w-full min-w-fit whitespace-nowrap inline-flex items-center justify-center border-b-2 border-transparent bg-transparent px-2.5 lg:px-4 py-0 h-full text-sm font-semibold text-slate-600 transition-all hover:text-slate-900 data-[state=active]:border-[#4880FF] data-[state=active]:text-[#4880FF] data-[state=active]:bg-transparent data-[state=active]:shadow-none rounded-none focus-visible:ring-0 focus-visible:ring-offset-0 focus:outline-none ring-0 border-t-0 border-x-0 ${!isBasicValid ? 'opacity-50 cursor-not-allowed' : ''}`}
                               disabled={!isBasicValid}
                             >
-                              <Video className="w-4 h-4 mr-2" />
+                              <Video className="w-4 h-4 mr-2 hidden lg:inline-block" />
                               Audition & Production
                             </TabsTrigger>
                           </div>
@@ -1677,13 +1712,13 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
 
                       <Tooltip>
                         <TooltipTrigger asChild>
-                          <div className="flex-1 flex h-full">
+                          <div className="flex-1 flex h-full min-w-fit">
                             <TabsTrigger
                               value="compensation"
-                              className={`w-full inline-flex items-center justify-center border-b-2 border-transparent bg-transparent px-4 py-0 h-full text-sm font-semibold text-slate-600 transition-all hover:text-slate-900 data-[state=active]:border-[#4880FF] data-[state=active]:text-[#4880FF] data-[state=active]:bg-transparent data-[state=active]:shadow-none rounded-none focus-visible:ring-0 focus-visible:ring-offset-0 focus:outline-none ring-0 border-t-0 border-x-0 ${!isBasicValid ? 'opacity-50 cursor-not-allowed' : ''}`}
+                              className={`w-full min-w-fit whitespace-nowrap inline-flex items-center justify-center border-b-2 border-transparent bg-transparent px-2.5 lg:px-4 py-0 h-full text-sm font-semibold text-slate-600 transition-all hover:text-slate-900 data-[state=active]:border-[#4880FF] data-[state=active]:text-[#4880FF] data-[state=active]:bg-transparent data-[state=active]:shadow-none rounded-none focus-visible:ring-0 focus-visible:ring-offset-0 focus:outline-none ring-0 border-t-0 border-x-0 ${!isBasicValid ? 'opacity-50 cursor-not-allowed' : ''}`}
                               disabled={!isBasicValid}
                             >
-                              <DollarSign className="w-4 h-4 mr-2" />
+                              <DollarSign className="w-4 h-4 mr-2 hidden lg:inline-block" />
                               Compensation & Benefits
                             </TabsTrigger>
                           </div>

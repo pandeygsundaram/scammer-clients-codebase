@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
+import { resolveRazorpayKey } from "@/lib/scripts/razorPay";
 import { Lock, ArrowLeft, Building2, CheckCircle2, Loader } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { motion } from "motion/react";
@@ -186,6 +187,13 @@ export function PaymentCheckout({
         return;
       }
 
+      // Per-film plan: without a movie the order is rejected server-side. Guard
+      // here so the user gets a clear message rather than an opaque 400.
+      if (!movie_id) {
+        setError("No project selected. Open a film to subscribe for it.");
+        return;
+      }
+
       await producerPlansAPI.saveBillingAddress(billing);
       console.log("ORDER");
       const order = await producerPlansAPI.createOrder({
@@ -205,8 +213,8 @@ export function PaymentCheckout({
         return;
       }
 
-      const options = {
-        key: order.key,
+      const options: Record<string, unknown> = {
+        key: resolveRazorpayKey(order),
         amount: order.amount,
         currency: order.currency,
         order_id: order.order_id,
@@ -218,7 +226,17 @@ export function PaymentCheckout({
         theme: {
           color: "#6366f1",
         },
+      };
 
+      // Offer "save this card": Razorpay tokenizes it and the backend captures
+      // the token on verify. Only when the backend provisioned a customer.
+      const orderWithCustomer = order as { customer_id?: string; save_card?: boolean };
+      if (orderWithCustomer.customer_id && orderWithCustomer.save_card) {
+        options.customer_id = orderWithCustomer.customer_id;
+        options.save = 1;
+      }
+
+      Object.assign(options, {
         handler: async function (response: any) {
           setStep("processing");
 
@@ -246,7 +264,7 @@ export function PaymentCheckout({
             setStep("processing");
           },
         },
-      };
+      });
 
       const rzp = new (window as any).Razorpay(options);
 

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { getScenePreview, getLocations, assignLocations, createLocation, updateLocation, deleteLocation, connectElementsToBreakdowns, omitBreakdown, createBreakdownScene, createSubscene, updateBreakdownScene, duplicateBreakdownScene, saveColumnPreferences, saveSceneNote, createBreakdownFromScreenplay } from '@/lib/breakdown/breakdown';
@@ -14,6 +14,8 @@ import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { VisuallyHidden } from '@radix-ui/react-visually-hidden';
 import { Search, X, Plus, MoreHorizontal, MoreVertical, Printer, Download, Settings, FileText, FilePlus, Pencil, Copy, Layers, Slash, Eye, RefreshCw, StickyNote, Truck } from 'lucide-react';
 import AssignLocationModal from './AssignLocationModal';
+import { LocationIcon } from './locationIcons';
+import { htmlToText } from '@/lib/richText';
 import WriteSceneModal from './WriteSceneModal';
 import EditSceneModal from './EditSceneModal';
 import AssignElementsModal, { type AssignableElement } from './AssignElementsModal';
@@ -53,15 +55,25 @@ const API_TO_COLUMN = Object.fromEntries(
   Object.entries(COLUMN_TO_API).map(([k, v]) => [v, k as ColumnKey])
 ) as Record<string, ColumnKey>;
 
-function columnsFromApi(apiCols: string[]): Record<ColumnKey, boolean> {
-  if (!apiCols.length) return { ...DEFAULT_COLUMNS };
+function columnsFromApi(apiCols: string[], hasPreference = false): Record<ColumnKey, boolean> {
+  // An empty list means "everything hidden" only when a preference row exists;
+  // otherwise the user has never chosen and gets the defaults.
+  if (!apiCols.length) {
+    return hasPreference
+      ? Object.fromEntries((Object.keys(DEFAULT_COLUMNS) as ColumnKey[]).map(k => [k, false])) as Record<ColumnKey, boolean>
+      : { ...DEFAULT_COLUMNS };
+  }
   const result = Object.fromEntries(
     (Object.keys(DEFAULT_COLUMNS) as ColumnKey[]).map(k => [k, false])
   ) as Record<ColumnKey, boolean>;
+  let recognized = 0;
   for (const col of apiCols) {
     const key = API_TO_COLUMN[col];
-    if (key) result[key] = true;
+    if (key) { result[key] = true; recognized++; }
   }
+  // Nothing matched: the stored names use a vocabulary we don't know, so fall
+  // back to the defaults rather than rendering a table with no columns.
+  if (!recognized) return { ...DEFAULT_COLUMNS };
   return result;
 }
 
@@ -71,7 +83,7 @@ function columnsToApi(cols: Record<ColumnKey, boolean>): string[] {
     .map(k => COLUMN_TO_API[k]);
 }
 
-type RowLocationInfo = { id: string; name: string; set_name?: string | null; city?: string | null; state?: string | null };
+type RowLocationInfo = { id: string; name: string; set_name?: string | null; city?: string | null; state?: string | null; icon?: string | null };
 
 type BreakdownRow = {
   id: string;
@@ -81,7 +93,7 @@ type BreakdownRow = {
   description?: string | null;
   shoot_location_id?: string | null;
   shoot_location?: { id: string; name: string; set_name?: string | null; city?: string | null; state?: string | null } | null;
-  shoot_locations?: Array<{ id: string; name: string; set_name?: string | null; city?: string | null; state?: string | null }>;
+  shoot_locations?: Array<{ id: string; name: string; set_name?: string | null; city?: string | null; state?: string | null; icon?: string | null }>;
   pages?: string | null;
   elements_count?: number | null;
   notes?: string | null;
@@ -108,9 +120,10 @@ type Props = {
   movieId: string;
   omittedFilter?: 'all' | 'active' | 'omitted';
   savedColumns?: string[];
+  hasColumnPreference?: boolean;
 };
 
-export default function BreakdownTable({ rows, movieId, omittedFilter = 'all', savedColumns = [] }: Props) {
+export default function BreakdownTable({ rows, movieId, omittedFilter = 'all', savedColumns = [], hasColumnPreference = false }: Props) {
   const router = useRouter();
   const [showWriteScene, setShowWriteScene] = useState(false);
   const [addSceneAfterId, setAddSceneAfterId] = useState<string | null>(null);
@@ -137,6 +150,7 @@ export default function BreakdownTable({ rows, movieId, omittedFilter = 'all', s
   const [locations, setLocations] = useState<Array<{
     id: string;
     name: string;
+    set_name?: string | null;
     city?: string | null;
     state?: string | null;
     address?: string | null;
@@ -192,20 +206,42 @@ const [searchQuery, setSearchQuery] = useState('');
   const [showCustomizeColumns, setShowCustomizeColumns] = useState(false);
   const [notesRow, setNotesRow] = useState<BreakdownRow | null>(null);
   const [rowNotes, setRowNotes] = useState<Record<string, string>>({});
-  const [visibleColumns, setVisibleColumns] = useState<Record<ColumnKey, boolean>>(
-    () => savedColumns.length ? columnsFromApi(savedColumns) : { ...DEFAULT_COLUMNS }
+  const initialColumns = useMemo(
+    () => columnsFromApi(savedColumns, hasColumnPreference),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
   );
+  const [visibleColumns, setVisibleColumns] = useState<Record<ColumnKey, boolean>>(initialColumns);
 
   const handleColumnChange = (key: ColumnKey, value: boolean) => {
-    setVisibleColumns(prev => {
-      const next = { ...prev, [key]: value };
-      if (screenplayId) {
-        saveColumnPreferences(screenplayId, columnsToApi(next)).catch(() => { });
-      }
-      return next;
-    });
+    setVisibleColumns(prev => ({ ...prev, [key]: value }));
   };
+
   const [toast, setToast] = useState<{ visible: boolean; message: string; type: 'success' | 'error' }>({ visible: false, message: '', type: 'success' });
+
+  // Persist column preferences from an effect, never from inside the state
+  // updater: React can replay an updater during render, which fired the server
+  // action mid-render ("Cannot update a component (Router) while rendering…")
+  // and issued the request twice. Comparing against the last persisted set also
+  // keeps StrictMode's double-mounted effect from saving on load, and the delay
+  // collapses several quick toggles into one request.
+  const lastSavedColumnsRef = useRef(columnsToApi(initialColumns).join(','));
+  useEffect(() => {
+    if (!screenplayId) return;
+    const serialized = columnsToApi(visibleColumns).join(',');
+    if (serialized === lastSavedColumnsRef.current) return;
+    const t = setTimeout(() => {
+      lastSavedColumnsRef.current = serialized;
+      saveColumnPreferences(screenplayId, columnsToApi(visibleColumns)).catch(() => {
+        // Let the next change retry, and tell the user it did not stick.
+        lastSavedColumnsRef.current = '';
+        setToast({ visible: true, message: 'Could not save column preferences.', type: 'error' });
+        setTimeout(() => setToast({ visible: false, message: '', type: 'success' }), 3000);
+      });
+    }, 400);
+    return () => clearTimeout(t);
+  }, [visibleColumns, screenplayId]);
+
   const [deleteConfirmDialog, setDeleteConfirmDialog] = useState<{ visible: boolean; count: number; selectedIds: string[] }>({ visible: false, count: 0, selectedIds: [] });
   const [omittedIds, setOmittedIds] = useState<Set<string>>(
     () => new Set(rows.filter(r => r.is_omitted).map(r => r.id))
@@ -303,12 +339,13 @@ const [searchQuery, setSearchQuery] = useState('');
 
   const selectedCount = Object.values(selected).filter(Boolean).length;
 
-  const handleCreateLocation = async (opts: { name: string; address?: string; city?: string; state?: string; pincode?: string; google_map_url?: string; icon?: string }) => {
+  const handleCreateLocation = async (opts: { name: string; set_name?: string; address?: string; city?: string; state?: string; pincode?: string; google_map_url?: string; icon?: string }) => {
     try {
-      const created = await createLocation(opts.name, opts.google_map_url, opts.address, opts.city, opts.state, opts.pincode, undefined, opts.icon) as CreatedLocation;
+      const created = await createLocation(opts.name, opts.google_map_url, opts.address, opts.city, opts.state, opts.pincode, opts.set_name, opts.icon) as CreatedLocation;
       setLocations(prev => [...prev, {
         id: created.id,
         name: created.name,
+        set_name: opts.set_name ?? null,
         city: created.city,
         state: created.state,
         address: opts.address ?? null,
@@ -328,12 +365,13 @@ const [searchQuery, setSearchQuery] = useState('');
 
   const handleUpdateLocation = async (
     locationId: string,
-    opts: { name: string; address?: string; city?: string; state?: string; pincode?: string; google_map_url?: string; icon?: string }
+    opts: { name: string; set_name?: string; address?: string; city?: string; state?: string; pincode?: string; google_map_url?: string; icon?: string }
   ) => {
     try {
       setSavingLocationId(locationId);
       const updated = await updateLocation(locationId, {
         name: opts.name,
+        set_name: opts.set_name,
         address: opts.address,
         city: opts.city,
         state: opts.state,
@@ -346,6 +384,7 @@ const [searchQuery, setSearchQuery] = useState('');
           ? {
             ...location,
             name: updated.name,
+            set_name: opts.set_name ?? null,
             city: updated.city ?? opts.city ?? null,
             state: updated.state ?? opts.state ?? null,
             address: opts.address ?? null,
@@ -398,7 +437,7 @@ const [searchQuery, setSearchQuery] = useState('');
       const selectedLocs: RowLocationInfo[] = selectedLocations
         .map(id => locations.find(l => l.id === id))
         .filter((l): l is NonNullable<typeof l> => !!l)
-        .map(l => ({ id: l.id, name: l.name, city: l.city, state: l.state }));
+        .map(l => ({ id: l.id, name: l.name, set_name: l.set_name, city: l.city, state: l.state, icon: l.icon }));
       setRowLocations(prev => {
         const updated = { ...prev };
         for (const id of assigningRowIds) updated[id] = selectedLocs;
@@ -482,7 +521,7 @@ const [searchQuery, setSearchQuery] = useState('');
         ...(visibleColumns.shootLocation ? [(rowLocations[r.id] ?? []).map(l => l.name).join(', ') || '—'] : []),
         ...(visibleColumns.crewId ? [badgeLabel(r.crew_elements)] : []),
         ...(visibleColumns.rentalId ? [badgeLabel(r.rental_elements)] : []),
-        ...(visibleColumns.notes ? [r.notes || '—'] : []),
+        ...(visibleColumns.notes ? [htmlToText(r.notes) || '—'] : []),
       ].map(v => `<td style="border:1px solid #ddd;padding:8px">${escHtml(v)}</td>`).join('');
       return `<tr>${tds}</tr>`;
     }).join('');
@@ -518,7 +557,7 @@ const [searchQuery, setSearchQuery] = useState('');
         ...(visibleColumns.shootLocation ? [(rowLocations[r.id] ?? []).map(l => l.name).join(', ')] : []),
         ...(visibleColumns.crewId ? [badgeLabel(r.crew_elements)] : []),
         ...(visibleColumns.rentalId ? [badgeLabel(r.rental_elements)] : []),
-        ...(visibleColumns.notes ? [r.notes || ''] : []),
+        ...(visibleColumns.notes ? [htmlToText(r.notes) || ''] : []),
       ].map(esc).join(',')),
     ];
     const blob = new Blob([csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' });
@@ -856,9 +895,11 @@ const [searchQuery, setSearchQuery] = useState('');
                   </div>
                 )}
               </div>
-              <div className="h-[70px] w-px bg-gray-200" />
-              <span className="text-sm text-gray-500">{rows.length} scene{rows.length !== 1 ? 's' : ''}</span>
-              <div className="h-[70px] w-px bg-gray-200" />
+              <div className="flex items-center gap-1.5">
+                <div className="h-[70px] w-px bg-gray-200" />
+                <span className="text-sm text-gray-500">{rows.length} scene{rows.length !== 1 ? 's' : ''}</span>
+                <div className="h-[70px] w-px bg-gray-200" />
+              </div>
               <div className="relative flex items-center">
                 <Search className="absolute left-0 w-4 h-4 text-gray-400" />
                 <input
@@ -940,14 +981,8 @@ const [searchQuery, setSearchQuery] = useState('');
         ) : (
           /* Selection toolbar */
           <div className="flex items-center gap-3 w-full">
-            <button
-              onClick={() => setSelected({})}
-              className="p-1 rounded-full hover:bg-gray-100 text-gray-400"
-              title="Clear selection"
-            >
-              <X className="w-4 h-4" />
-            </button>
-            <span className="text-sm font-medium text-gray-700 mr-2">{selectedCount} of {rows.length} scenes selected</span>
+            <span className="text-sm font-medium text-gray-700">{selectedCount} of {rows.length} scenes selected</span>
+            <div className="h-6 w-px bg-gray-200 -mx-1.5" />
 
             <button
               className="flex items-center gap-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold text-sm px-4 py-2 rounded-full transition-colors disabled:opacity-50"
@@ -1031,6 +1066,13 @@ const [searchQuery, setSearchQuery] = useState('');
               <IoTrash className="w-4 h-4" />
               Omit Scene
             </button>
+            <button
+              onClick={() => setSelected({})}
+              className="ml-auto p-1.5 rounded-full hover:bg-gray-100 text-gray-400"
+              title="Clear selection"
+            >
+              <X className="w-5 h-5" />
+            </button>
           </div>
         )}
       </div>
@@ -1072,7 +1114,9 @@ const [searchQuery, setSearchQuery] = useState('');
                         Omitted
                       </span>
                     ) : (
-                      r.description?.toUpperCase() || '—'
+                      <span className="block max-w-[320px] truncate" title={r.description || undefined}>
+                        {r.description?.toUpperCase() || '—'}
+                      </span>
                     )}
                   </td>
                 )}
@@ -1091,7 +1135,7 @@ const [searchQuery, setSearchQuery] = useState('');
                         return (
                           <div className="flex items-start gap-2">
                             <div className="w-7 h-7 rounded-lg bg-gray-100 flex items-center justify-center shrink-0 mt-0.5">
-                              <IoLocation className="w-3.5 h-3.5 text-gray-500" />
+                              <LocationIcon icon={loc.icon} className="w-3.5 h-3.5 text-gray-500" />
                             </div>
                             <div className="min-w-0">
                               {loc.set_name && (
@@ -1455,7 +1499,7 @@ const [searchQuery, setSearchQuery] = useState('');
               {locationTooltip.locations.map(loc => (
                 <div key={loc.id} className="flex items-start gap-2.5 px-4 py-2.5">
                   <div className="w-7 h-7 rounded-lg bg-gray-100 flex items-center justify-center shrink-0 mt-0.5">
-                    <IoLocation className="w-3.5 h-3.5 text-gray-500" />
+                    <LocationIcon icon={loc.icon} className="w-3.5 h-3.5 text-gray-500" />
                   </div>
                   <div className="min-w-0">
                     {loc.set_name && (

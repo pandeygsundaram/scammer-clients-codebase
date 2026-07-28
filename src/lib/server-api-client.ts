@@ -1,5 +1,6 @@
 import axios from "axios";
 import { auth } from "./auth/authConfig";
+import type { UnwrappedAxiosInstance } from "./unwrapped-axios";
 
 const serverApiClient = axios.create({
   baseURL: process.env.NEXT_PUBLIC_DJANGO_BASE_URL || "/api",
@@ -44,4 +45,6 @@ serverApiClient.interceptors.response.use(
   }
 );
 
-export default serverApiClient;
+// Re-typed at the export boundary: the interceptor above already changed the
+// runtime shape to the unwrapped body, this makes the types agree with it.
+export default serverApiClient as unknown as UnwrappedAxiosInstance;

@@ -75,6 +75,7 @@
     "input-otp": "^1.2.4",
     "ionicons": "^8.0.13",
     "isomorphic-dompurify": "^3.14.0",
+    "jose": "^6.2.4",
     "js-cookie": "^3.0.5",
     "jspdf": "^2.5.1",
     "lucide-react": "^0.546.0",

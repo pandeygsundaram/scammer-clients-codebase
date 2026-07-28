@@ -2,7 +2,7 @@
 import apiClient from "@/lib/api-client";
 
 export interface UserAccountService { id: string; name: string; }
-export interface UserAccountType    { id: string; name: string; }
+export interface UserAccountType    { id: string; name: string; group_name?: string | null; }
 export interface UserDepartment     { id: string; name: string; }
 export interface UserSubDepartment  { id: string; name: string; }
 

@@ -31,6 +31,7 @@ export default async function BreakdownPage({
 
   let breakdownRows: any[] = [];
   let savedColumns: string[] = [];
+  let hasColumnPreference = false;
 
   const omittedParam = omitted === 'true' ? true : omitted === 'false' ? false : undefined;
   const omittedFilter = omitted === 'true' ? 'omitted' : omitted === 'false' ? 'active' : 'all';
@@ -42,6 +43,7 @@ export default async function BreakdownPage({
     const v2 = await getBreakdownByScreenplayV2(spId, omittedParam);
     breakdownRows = v2.results;
     savedColumns = v2.columns;
+    hasColumnPreference = v2.hasColumnPreference;
   }
 
   return (
@@ -52,7 +54,7 @@ export default async function BreakdownPage({
         movieId={movies[0].id}
       />
       {Array.isArray(screenplays) && screenplays.length > 0 ? (
-        <BreakdownTable rows={breakdownRows} movieId={id} omittedFilter={omittedFilter} savedColumns={savedColumns} />
+        <BreakdownTable rows={breakdownRows} movieId={id} omittedFilter={omittedFilter} savedColumns={savedColumns} hasColumnPreference={hasColumnPreference} />
       ) : (
         <div className="p-6 text-sm text-gray-500">
           No screenplay available to create a breakdown. Use the Breakdown intro

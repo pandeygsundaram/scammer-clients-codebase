@@ -200,9 +200,12 @@ export interface SubscriptionPrice {
   id: string;
   amount: number;
 }
+// The API sends a display-ready `name` for both limits and features
+// (e.g. "Apply for Auditions upto 50", "Profile Update"). key/code/value are
+// kept optional for older payloads.
 export type SubscriptionIncludedItem =
-  | { type: 'limit'; key: string; value: number }
-  | { type: 'feature'; code: string };
+  | { type: 'limit'; key?: string; value?: number | string; name?: string }
+  | { type: 'feature'; code?: string; name?: string };
 
 export interface SubscriptionData {
   is_active: boolean;
@@ -213,8 +216,13 @@ export interface SubscriptionData {
   plan?: SubscriptionPlan;
   price?: SubscriptionPrice;
   features: string[][];
+  /** Feature codes on the current plan, e.g. "workspace_access". */
+  feature_codes?: string[];
   included?: SubscriptionIncludedItem[];
-  plan_limit: { inventory_limit?: number; user_limit?: number };
+  /** Human labels for each limit, for display. */
+  plan_limit: { inventory_limit?: number; user_limit?: number } & Record<string, unknown>;
+  /** Numeric caps keyed the same way; null means uncapped. */
+  plan_limit_values?: Record<string, number | null>;
 }
 export interface SubscriptionDetails {
   subscription: SubscriptionData;
@@ -228,6 +236,10 @@ export interface TransactionItem {
   status: string;
   created_at: string;
   payment_type: string;
+  /** Optional context note (e.g. payment method setup / validation charge). */
+  note?: string | null;
+  /** True for the card-setup (Rs 2) charge: gets expandable lifecycle + actions. */
+  is_setup?: boolean;
 }
 export interface TransactionDetails {
   count: number;
@@ -701,13 +713,50 @@ export async function getSubscriptionDetails(): Promise<SubscriptionDetails> {
   return json.data as SubscriptionDetails;
 }
 
-/** GET /api/accounts/transaction-details/ */
-export async function getTransactionDetails(): Promise<TransactionDetails> {
-  const res = await apiClient.get('/api/accounts/transaction-details/') as any;
+/** GET /api/accounts/transaction-details/?page=&limit= (paginated) */
+export async function getTransactionDetails(
+  page = 1,
+  limit = 10,
+): Promise<TransactionDetails> {
+  const res = await apiClient.get(
+    `/api/accounts/transaction-details/?page=${page}&limit=${limit}`,
+  ) as any;
   const json = res;
   if (!json.status) throw new Error(json.message ?? 'Failed to get transaction details');
   const d = json.data;
   return { count: d.count, total_count: d.total_count, results: d.results ?? [] } as TransactionDetails;
+}
+
+/**
+ * Download the tax-invoice PDF for a billing transaction.
+ * GET /api/transaction-invoice/<id>/ -> application/pdf (blob).
+ * The response interceptor unwraps to `response.data`, so we get the Blob
+ * directly and build the filename client-side.
+ */
+export async function downloadTransactionInvoice(transactionId: string): Promise<void> {
+  let blob: Blob;
+  try {
+    blob = (await apiClient.get(`/api/transaction-invoice/${transactionId}/`, {
+      responseType: 'blob',
+    })) as unknown as Blob;
+  } catch {
+    throw new Error('Could not download the invoice. Please try again.');
+  }
+
+  // A JSON error can arrive with a blob responseType; surface its message.
+  if (blob.type && blob.type.includes('application/json')) {
+    const text = await blob.text();
+    let message = 'Invoice is not available for this transaction.';
+    try { message = JSON.parse(text).message ?? message; } catch { /* keep default */ }
+    throw new Error(message);
+  }
+
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `invoice-${transactionId.slice(0, 8)}.pdf`;
+  a.click();
+  URL.revokeObjectURL(url);
 }
 
 // ─── FormData builder ────────────────────────────────────────────────────────

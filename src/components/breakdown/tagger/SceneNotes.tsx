@@ -31,8 +31,9 @@ export const SceneNotes = ({ value, saving, onChange, onBlur }: SceneNotesProps)
   }, [saving]);
 
   return (
+    // Same surface colour as the scene page above it, so the two panels match.
     <div className="border-t border-gray-200 bg-white">
-      <div className="max-w-[820px] mx-auto border border-gray-200 rounded-lg overflow-hidden mt-4 mb-4">
+      <div className="max-w-[820px] mx-auto bg-white border border-gray-200 rounded-lg shadow-sm overflow-hidden mt-4 mb-4">
 
         {/* Header — pt-6 pr-8 pb-4 pl-8 */}
         <div className="flex items-center justify-between pt-6 pr-8 pb-4 pl-8">

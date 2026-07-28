@@ -165,15 +165,11 @@ export function PaymentDetailsTab({
   /* ---- Receiving Details: UPI ---- */
   const [upiEnabled, setUpiEnabled] = useState(true);
   const [upiId, setUpiId] = useState("");
+  const [upiNumber, setUpiNumber] = useState("");
   const [upiQrFile, setUpiQrFile] = useState<File | null>(null);
   const [upiQrPreview, setUpiQrPreview] = useState<string | null>(null);
 
   /* ---- Receiving Details: Gateways ---- */
-  const [gatewaysEnabled, setGatewaysEnabled] = useState(true);
-  const [gatewayForm, setGatewayForm] = useState({
-    phonepe: "",
-    paytm: "",
-  });
 
   /* ---- Invoice & Billing Preferences ---- */
   const [taxEnabled, setTaxEnabled] = useState(true);
@@ -218,6 +214,7 @@ export function PaymentDetailsTab({
       if (payment.preferred_currency) setCurrency(payment.preferred_currency);
       if (payment.cancellation_terms)
         setCancellationTerms(payment.cancellation_terms);
+      if (payment.additional_note) setAdditionalNotes(payment.additional_note);
       if (payment.payment_cycle) setPaymentCycle(payment.payment_cycle);
       if (payment.crew_ot_policy) setOtPolicy(payment.crew_ot_policy);
       if (payment.crew_taxation) setTaxation(payment.crew_taxation);
@@ -301,6 +298,7 @@ export function PaymentDetailsTab({
         branchName: billing.bank_branch ?? "",
       }));
       if (billing.upi_id) setUpiId(billing.upi_id);
+      if (billing.upi_number) setUpiNumber(billing.upi_number);
       if (billing.qr_code) setUpiQrPreview(billing.qr_code);
 
       // Producer-side visibility toggles for the bank / UPI blocks. Reuse
@@ -477,6 +475,9 @@ export function PaymentDetailsTab({
         open_to_unpaid_internship: openToUnpaid === "yes",
         preferred_currency: currency,
         cancellation_terms: cancellationTerms || null,
+        // Free-text note shown on the producer-side Entourage & Logistics
+        // card. Persisted as `additional_note` on payment_details.
+        additional_note: additionalNotes || null,
         payment_cycle: paymentCycle || null,
         crew_ot_policy: otPolicy || null,
         crew_taxation: taxation || null,
@@ -501,6 +502,8 @@ export function PaymentDetailsTab({
         pincode: taxForm.pincode || null,
         state: taxForm.state || null,
         upi_id: upiId || null,
+        // New field — BE needs a `upi_number` column on billing_details.
+        upi_number: upiNumber || null,
         // Producer-side visibility toggles (reused is_preferred_* booleans).
         is_preferred_bank_transfer: bankEnabled,
         is_preferred_upi: upiEnabled,
@@ -582,8 +585,6 @@ export function PaymentDetailsTab({
     upiEnabled,
     upiId,
     upiQrFile,
-    gatewaysEnabled,
-    gatewayForm,
     taxEnabled,
     taxForm,
   ]);
@@ -591,7 +592,7 @@ export function PaymentDetailsTab({
   /* ============================================================== */
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_400px] gap-6">
+    <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] gap-6">
       {/* Left & Middle Columns - main form. On desktop the right sidebar is a
           fixed 400px column pinned to the right edge; this column (1fr) fills
           the remaining space. */}
@@ -768,7 +769,7 @@ export function PaymentDetailsTab({
                       {entourageItems.map((item) => (
                         <span
                           key={item.name}
-                          className="inline-flex items-center pl-4 pr-2.5 py-2 bg-white border border-zinc-200 rounded-full text-sm font-semibold text-zinc-900 shadow-sm"
+                          className="inline-flex items-center pl-3.5 pr-2 py-1.5 bg-white border border-zinc-200 rounded-lg text-sm font-medium text-zinc-900 shadow-sm"
                         >
                           <span>{item.name}</span>
                           <button
@@ -785,7 +786,7 @@ export function PaymentDetailsTab({
                   )}
 
                   {/* Add custom requirement: input + category dropdown + Add */}
-                  <div className="flex flex-col sm:flex-row gap-2.5 mb-5">
+                  <div className="flex flex-col sm:flex-row gap-2 mb-5">
                     <div className="relative flex-1 min-w-0">
                       <Plus className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none" />
                       <input
@@ -805,12 +806,12 @@ export function PaymentDetailsTab({
                         className="w-full h-12 pl-10 pr-3 rounded-2xl border border-zinc-200 bg-white text-sm text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:border-[#007FFF] focus:ring-2 focus:ring-[#007FFF]/10"
                       />
                     </div>
-                    <div className="relative sm:w-60 shrink-0">
+                    <div className="relative sm:w-52 shrink-0">
                       <select
                         value={entourageCategory}
                         onChange={(e) => setEntourageCategory(e.target.value)}
                         aria-label="Requirement category"
-                        className="appearance-none w-full h-12 pl-4 pr-10 rounded-2xl border border-zinc-200 bg-white text-sm font-medium text-zinc-900 focus:outline-none focus:border-[#007FFF] focus:ring-2 focus:ring-[#007FFF]/10"
+                        className="appearance-none w-full h-12 pl-4 pr-9 rounded-2xl border border-zinc-200 bg-white text-sm font-medium text-zinc-900 focus:outline-none focus:border-[#007FFF] focus:ring-2 focus:ring-[#007FFF]/10"
                       >
                         {ENTOURAGE_CATEGORIES.map((opt) => (
                           <option key={opt.id} value={opt.id}>
@@ -818,7 +819,8 @@ export function PaymentDetailsTab({
                           </option>
                         ))}
                       </select>
-                      <Plus className="w-4 h-4 absolute right-3.5 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none" />
+                      {/* Dropdown affordance (was a "+", which read as an add action) */}
+                      <ChevronDown className="w-4 h-4 absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none" />
                     </div>
                     <Button
                       type="button"
@@ -850,7 +852,7 @@ export function PaymentDetailsTab({
                         <p className="text-[11px] font-semibold uppercase tracking-widest text-zinc-500 mb-2">
                           Personal Staff
                         </p>
-                        <div className="flex flex-wrap gap-2">
+                        <div className="flex flex-wrap gap-1.5">
                           {availableStaffSuggestions.map((s) => (
                             <SuggestionPill
                               key={s}
@@ -870,7 +872,7 @@ export function PaymentDetailsTab({
                         <p className="text-[11px] font-semibold uppercase tracking-widest text-zinc-500 mb-2">
                           Facilities &amp; Logistics
                         </p>
-                        <div className="flex flex-wrap gap-2">
+                        <div className="flex flex-wrap gap-1.5">
                           {availableFacilitySuggestions.map((s) => (
                             <SuggestionPill
                               key={s}
@@ -959,7 +961,7 @@ export function PaymentDetailsTab({
                         <AlertCircle className="w-4 h-4 text-[#2D6BE3] shrink-0 mt-0.5" />
                         <p className="text-xs text-zinc-700 leading-relaxed">
                           <span className="font-bold text-[#2D6BE3]">Note: </span>
-                          Selecting "Yes" waives your professional fee.
+                          Selecting &quot;Yes&quot; waives your professional fee.
                           However, standard industry practice requires
                           Production to{" "}
                           <span className="font-semibold">
@@ -997,16 +999,12 @@ export function PaymentDetailsTab({
             setEnabled={setUpiEnabled}
             upiId={upiId}
             setUpiId={setUpiId}
+            upiNumber={upiNumber}
+            setUpiNumber={setUpiNumber}
             qrFile={upiQrFile}
             setQrFile={setUpiQrFile}
             qrPreview={upiQrPreview}
             setQrPreview={setUpiQrPreview}
-          />
-          <PaymentGatewaysCard
-            enabled={gatewaysEnabled}
-            setEnabled={setGatewaysEnabled}
-            form={gatewayForm}
-            setForm={setGatewayForm}
           />
         </Card>
       </div>
@@ -1454,9 +1452,9 @@ function SuggestionPill({
     <button
       type="button"
       onClick={onClick}
-      className="inline-flex items-center px-3.5 py-1.5 text-sm font-medium text-zinc-700 bg-white border border-zinc-200 rounded-full hover:bg-zinc-50 hover:border-zinc-300 transition-colors"
+      className="inline-flex items-center px-2.5 py-1 text-xs font-medium text-zinc-500 bg-white border border-zinc-200 rounded-lg hover:bg-zinc-50 hover:border-zinc-300 hover:text-zinc-700 transition-colors"
     >
-      <Plus className="w-3.5 h-3.5 mr-1.5" />
+      <Plus className="w-3 h-3 mr-1" />
       {label}
     </button>
   );
@@ -1671,6 +1669,8 @@ function UpiQrCard({
   setEnabled,
   upiId,
   setUpiId,
+  upiNumber,
+  setUpiNumber,
   qrFile,
   setQrFile,
   qrPreview,
@@ -1680,6 +1680,8 @@ function UpiQrCard({
   setEnabled: (v: boolean) => void;
   upiId: string;
   setUpiId: (v: string) => void;
+  upiNumber: string;
+  setUpiNumber: (v: string) => void;
   qrFile: File | null;
   setQrFile: (f: File | null) => void;
   qrPreview: string | null;
@@ -1716,6 +1718,27 @@ function UpiQrCard({
               Enter your VPA (Virtual Payment Address) for direct UPI
               transfers.
             </p>
+
+            {/* UPI Number — replaces the old Payment Gateways & Wallets
+                PhonePe / GPay / Paytm number fields. */}
+            <div className="mt-5">
+              <TextField
+                label="UPI Number"
+                type="tel"
+                placeholder="9876543210"
+                value={upiNumber}
+                onChange={(e) => setUpiNumber(e.target.value)}
+                error={
+                  isInvalidPhone(upiNumber)
+                    ? "Enter a valid 10-digit number"
+                    : undefined
+                }
+              />
+              <p className="text-xs text-zinc-500 mt-2 leading-relaxed">
+                Enter your PhonePe / GPay / Paytm number for direct UPI
+                transfers.
+              </p>
+            </div>
           </div>
 
           <div>
@@ -1751,69 +1774,6 @@ function UpiQrCard({
             </label>
           </div>
         </div>
-    </div>
-  );
-}
-
-function PaymentGatewaysCard({
-  enabled,
-  setEnabled,
-  form,
-  setForm,
-}: {
-  enabled: boolean;
-  setEnabled: (v: boolean) => void;
-  form: {
-    phonepe: string;
-    paytm: string;
-  };
-  setForm: React.Dispatch<React.SetStateAction<typeof form>>;
-}) {
-  const upd = <K extends keyof typeof form>(k: K, v: string) =>
-    setForm((prev) => ({ ...prev, [k]: v }));
-
-  return (
-    <div className="p-6 sm:p-8">
-      <ReceivingCardHeader
-        icon={<CreditCard className="w-5 h-5" />}
-        title="Payment Gateways & Wallets"
-        subtitle="Alternative payment methods"
-        enabled={enabled}
-        onToggle={setEnabled}
-      />
-
-      {enabled && (
-        <>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-5">
-            <TextField
-              label="PhonePe / GPay Number"
-              placeholder="+91 98765 43210"
-              value={form.phonepe}
-              onChange={(e) => upd("phonepe", e.target.value)}
-              error={
-                isInvalidPhone(form.phonepe)
-                  ? "Enter a valid phone number"
-                  : undefined
-              }
-            />
-            <TextField
-              label="Paytm Number"
-              placeholder="+91 98765 43210"
-              value={form.paytm}
-              onChange={(e) => upd("paytm", e.target.value)}
-              error={
-                isInvalidPhone(form.paytm)
-                  ? "Enter a valid phone number"
-                  : undefined
-              }
-            />
-          </div>
-          <p className="text-xs text-zinc-500 mt-4">
-            Digital payment options for quick advances or international
-            payments.
-          </p>
-        </>
-      )}
     </div>
   );
 }

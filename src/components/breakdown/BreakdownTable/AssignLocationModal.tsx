@@ -1,14 +1,15 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { Building2, CheckCircle2, Circle, Trash2, Plus, X, MapPin, Map, Pencil } from 'lucide-react';
-import { Film, Home, Wrench, Waves, Mountain, TreePine, Sun, Car, Building, Store, LayoutGrid, ShoppingBag, Factory, DoorOpen, Tent, Landmark, Hotel, Warehouse, Clapperboard } from 'lucide-react';
+import { CheckCircle2, Circle, Trash2, Plus, X, MapPin, Map, Pencil } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { LOCATION_ICONS, LocationIcon } from './locationIcons';
 
 type Location = {
   id: string;
   name: string;
+  set_name?: string | null;
   city?: string | null;
   state?: string | null;
   address?: string | null;
@@ -31,8 +32,8 @@ export type AssignLocationModalProps = {
   onNewLocationNameChange: (value: string) => void;
   newLocationUrl: string;
   onNewLocationUrlChange: (value: string) => void;
-  onCreateLocation: (opts: { name: string; address?: string; city?: string; state?: string; pincode?: string; google_map_url?: string; icon?: string }) => void;
-  onUpdateLocation: (id: string, opts: { name: string; address?: string; city?: string; state?: string; pincode?: string; google_map_url?: string; icon?: string }) => void | Promise<void>;
+  onCreateLocation: (opts: { name: string; set_name?: string; address?: string; city?: string; state?: string; pincode?: string; google_map_url?: string; icon?: string }) => void;
+  onUpdateLocation: (id: string, opts: { name: string; set_name?: string; address?: string; city?: string; state?: string; pincode?: string; google_map_url?: string; icon?: string }) => void | Promise<void>;
   onDeleteLocation: (id: string) => void | Promise<void>;
   replaceExisting: boolean;
   onReplaceExistingChange: (value: boolean) => void;
@@ -41,29 +42,6 @@ export type AssignLocationModalProps = {
   deletingLocationId?: string | null;
   onApply: () => void;
 };
-
-const LOCATION_ICONS: Array<{ key: string; icon: React.ReactNode }> = [
-  { key: 'film',      icon: <Film /> },
-  { key: 'building2', icon: <Building2 /> },
-  { key: 'home',      icon: <Home /> },
-  { key: 'wrench',    icon: <Wrench /> },
-  { key: 'waves',     icon: <Waves /> },
-  { key: 'mountain',  icon: <Mountain /> },
-  { key: 'tree',      icon: <TreePine /> },
-  { key: 'sun',       icon: <Sun /> },
-  { key: 'car',       icon: <Car /> },
-  { key: 'building',  icon: <Building /> },
-  { key: 'store',     icon: <Store /> },
-  { key: 'grid',      icon: <LayoutGrid /> },
-  { key: 'shopping',  icon: <ShoppingBag /> },
-  { key: 'factory',   icon: <Factory /> },
-  { key: 'door',      icon: <DoorOpen /> },
-  { key: 'tent',      icon: <Tent /> },
-  { key: 'landmark',  icon: <Landmark /> },
-  { key: 'hotel',     icon: <Hotel /> },
-  { key: 'warehouse', icon: <Warehouse /> },
-  { key: 'clapper',   icon: <Clapperboard /> },
-];
 
 export default function AssignLocationModal({
   open,
@@ -89,6 +67,7 @@ export default function AssignLocationModal({
   deletingLocationId,
   onApply,
 }: AssignLocationModalProps) {
+  const [newLocSetName, setNewLocSetName] = useState('');
   const [newLocAddress, setNewLocAddress] = useState('');
   const [newLocCity, setNewLocCity] = useState('');
   const [newLocState, setNewLocState] = useState('');
@@ -96,6 +75,7 @@ export default function AssignLocationModal({
   const [newLocIcon, setNewLocIcon] = useState('');
   const [editingLocationId, setEditingLocationId] = useState<string | null>(null);
   const [editName, setEditName] = useState('');
+  const [editSetName, setEditSetName] = useState('');
   const [editAddress, setEditAddress] = useState('');
   const [editCity, setEditCity] = useState('');
   const [editState, setEditState] = useState('');
@@ -117,6 +97,7 @@ export default function AssignLocationModal({
     if (!newLocationName.trim()) return;
     onCreateLocation({
       name: newLocationName,
+      set_name: newLocSetName || undefined,
       address: newLocAddress || undefined,
       city: newLocCity || undefined,
       state: newLocState || undefined,
@@ -124,13 +105,14 @@ export default function AssignLocationModal({
       google_map_url: newLocationUrl || undefined,
       icon: newLocIcon || undefined,
     });
-    setNewLocAddress(''); setNewLocCity(''); setNewLocState(''); setNewLocPincode(''); setNewLocIcon('');
+    setNewLocSetName(''); setNewLocAddress(''); setNewLocCity(''); setNewLocState(''); setNewLocPincode(''); setNewLocIcon('');
     onToggleAddInline(false);
   };
 
   const beginEdit = (location: Location) => {
     setEditingLocationId(location.id);
     setEditName(location.name ?? '');
+    setEditSetName(location.set_name ?? '');
     setEditAddress(location.address ?? '');
     setEditCity(location.city ?? '');
     setEditState(location.state ?? '');
@@ -142,6 +124,7 @@ export default function AssignLocationModal({
   const resetEdit = () => {
     setEditingLocationId(null);
     setEditName('');
+    setEditSetName('');
     setEditAddress('');
     setEditCity('');
     setEditState('');
@@ -155,6 +138,7 @@ export default function AssignLocationModal({
     try {
       await onUpdateLocation(editingLocationId, {
         name: editName.trim(),
+        set_name: editSetName || undefined,
         address: editAddress || undefined,
         city: editCity || undefined,
         state: editState || undefined,
@@ -204,17 +188,29 @@ export default function AssignLocationModal({
 
           {/* Search field — triggers popup dropdown */}
           <div ref={searchRef} className="relative">
-            <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2">Shoot Location</label>
-            <div className="relative">
-              <input
-                type="text"
-                placeholder="Assign Location..."
-                value={locationSearch}
-                onChange={e => { onSearchChange(e.target.value); setDropdownOpen(true); }}
-                onFocus={() => setDropdownOpen(true)}
-                className="w-full border-b border-blue-400 py-2 pr-8 text-sm outline-none placeholder:text-gray-300 bg-transparent"
-              />
-              <MapPin className="absolute right-0 top-2 w-4 h-4 text-blue-400" />
+            <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2">Search Location</label>
+            <div className="flex items-center gap-2">
+              <div className="relative flex-1 min-w-0">
+                <input
+                  type="text"
+                  placeholder="Assign Location..."
+                  value={locationSearch}
+                  onChange={e => { onSearchChange(e.target.value); setDropdownOpen(true); }}
+                  onFocus={() => setDropdownOpen(true)}
+                  className="w-full border-b border-blue-400 py-2 pr-8 text-sm outline-none placeholder:text-gray-300 bg-transparent"
+                />
+                <MapPin className="absolute right-0 top-2 w-4 h-4 text-blue-400" />
+              </div>
+              {/* Close mark sits on the right corner of the search bar */}
+              <button
+                type="button"
+                onClick={() => { setDropdownOpen(false); onSearchChange(''); }}
+                className="flex items-center gap-1 shrink-0 px-1.5 py-1 rounded-lg text-red-500 hover:bg-red-50 transition-colors"
+                title="Close"
+              >
+                <X className="w-4 h-4" />
+                <span className="text-sm font-semibold">Close</span>
+              </button>
             </div>
 
             {/* Dropdown popup */}
@@ -237,11 +233,17 @@ export default function AssignLocationModal({
                           className={`flex items-center gap-3 px-4 py-3 cursor-pointer transition-colors hover:bg-gray-50 ${isSelected ? 'bg-blue-50/50' : ''}`}
                         >
                           <div className="w-8 h-8 rounded-xl bg-gray-100 flex items-center justify-center shrink-0">
-                            <Building2 className="w-3.5 h-3.5 text-gray-500" />
+                            <LocationIcon icon={loc.icon} className="w-3.5 h-3.5 text-gray-500" />
                           </div>
                           <div className="flex-1 min-w-0">
-                            <p className="text-sm font-bold text-gray-900 uppercase truncate">{loc.name}</p>
-                            {subtitle && <p className="text-[10px] text-gray-400 uppercase tracking-wide mt-0.5">{subtitle}</p>}
+                            {loc.set_name && (
+                              <div className="flex items-center gap-1.5">
+                                <span className="text-sm font-bold text-gray-900 truncate">{loc.set_name}</span>
+                                <span className="text-[9px] font-bold text-gray-500 bg-gray-100 rounded px-1.5 py-0.5 uppercase tracking-wide shrink-0">Set Name</span>
+                              </div>
+                            )}
+                            <p className="text-sm text-gray-700 truncate">{loc.name}</p>
+                            {subtitle && <p className="text-[11px] text-gray-400 truncate mt-0.5">{subtitle}</p>}
                           </div>
                           {isSelected
                             ? <CheckCircle2 className="w-5 h-5 text-blue-500 shrink-0" />
@@ -279,42 +281,57 @@ export default function AssignLocationModal({
             <div className="space-y-2">
               {locations.filter(l => selectedLocations.includes(l.id)).map(loc => (
                 <div key={loc.id}>
-                  <div className="flex items-center gap-3 px-3 py-3 rounded-xl bg-gray-50 border border-gray-100">
+                  <div className="group flex items-start gap-3 px-3 py-3 rounded-xl bg-gray-50 border border-gray-100">
                     <div className="w-9 h-9 rounded-xl bg-gray-100 flex items-center justify-center shrink-0">
-                      <Building2 className="w-4 h-4 text-gray-500" />
+                      <LocationIcon icon={loc.icon} className="w-4 h-4 text-gray-500" />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-bold text-gray-900 uppercase truncate">{loc.name}</p>
+                      {loc.set_name && (
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-sm font-bold text-gray-900 truncate">{loc.set_name}</span>
+                          <span className="text-[9px] font-bold text-gray-500 bg-gray-100 rounded px-1.5 py-0.5 uppercase tracking-wide shrink-0">Set Name</span>
+                        </div>
+                      )}
+                      <p className="text-sm text-gray-700 truncate">{loc.name}</p>
                       {[loc.city, loc.state].filter(Boolean).length > 0 && (
-                        <p className="text-[10px] text-gray-400 uppercase tracking-wide mt-0.5">
+                        <p className="text-[11px] text-gray-400 truncate mt-0.5">
                           {[loc.city, loc.state].filter(Boolean).join(', ')}
                         </p>
                       )}
                     </div>
-                    <span className="bg-[#F0FDF4] text-green-600 text-xs font-extrabold uppercase rounded-[4px] px-2 py-0.5 shrink-0">Selected</span>
-                    <button
-                      type="button"
-                      onClick={() => { if (editingLocationId === loc.id) resetEdit(); onToggleLocation(loc.id); }}
-                      title="Unselect"
-                      className="p-0.5 rounded-full text-blue-500 hover:bg-blue-50 transition-colors shrink-0"
-                    >
-                      <CheckCircle2 className="w-5 h-5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => beginEdit(loc)}
-                      className="p-1 rounded-lg text-gray-300 hover:bg-blue-50 hover:text-blue-500 transition-colors shrink-0"
-                    >
-                      <Pencil className="w-4 h-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => { if (editingLocationId === loc.id) resetEdit(); onDeleteLocation(loc.id); }}
-                      disabled={deletingLocationId === loc.id}
-                      className="p-1 rounded-lg text-red-300 hover:bg-red-50 hover:text-red-500 transition-colors shrink-0 disabled:opacity-50"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                    <div className="flex flex-col items-end gap-1 shrink-0">
+                      <div className="flex items-center gap-2">
+                        <span className="bg-[#F0FDF4] text-green-600 text-xs font-extrabold uppercase rounded-[4px] px-2 py-0.5">Selected</span>
+                        <button
+                          type="button"
+                          onClick={() => { if (editingLocationId === loc.id) resetEdit(); onToggleLocation(loc.id); }}
+                          title="Unselect"
+                          className="p-0.5 rounded-full text-blue-500 hover:bg-blue-50 transition-colors"
+                        >
+                          <CheckCircle2 className="w-5 h-5" />
+                        </button>
+                      </div>
+                      {/* Edit / delete reveal on hover */}
+                      <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+                        <button
+                          type="button"
+                          onClick={() => beginEdit(loc)}
+                          title="Edit location"
+                          className="p-1 rounded-lg text-gray-400 hover:bg-blue-50 hover:text-blue-500 transition-colors"
+                        >
+                          <Pencil className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => { if (editingLocationId === loc.id) resetEdit(); onDeleteLocation(loc.id); }}
+                          disabled={deletingLocationId === loc.id}
+                          title="Delete location"
+                          className="p-1 rounded-lg text-gray-400 hover:bg-red-50 hover:text-red-500 transition-colors disabled:opacity-50"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
                   </div>
 
                   {/* Edit inline — same layout as Add New Location, prefilled */}
@@ -330,6 +347,10 @@ export default function AssignLocationModal({
                         <div>
                           <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Location Name</label>
                           <input value={editName} onChange={e => setEditName(e.target.value)} placeholder="e.g., Studio B" className="w-full border-b border-gray-200 py-2 text-sm outline-none placeholder:text-gray-300 bg-transparent" />
+                        </div>
+                        <div>
+                          <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Set Name <span className="normal-case font-normal text-gray-400">(optional)</span></label>
+                          <input value={editSetName} onChange={e => setEditSetName(e.target.value)} placeholder="Assign Set, Studios name..." className="w-full border-b border-gray-200 py-2 text-sm outline-none placeholder:text-gray-300 bg-transparent" />
                         </div>
                         <div>
                           <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Address Line</label>
@@ -396,6 +417,10 @@ export default function AssignLocationModal({
                   </div>
                 </div>
                 <div>
+                  <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Set Name <span className="normal-case font-normal text-gray-400">(optional)</span></label>
+                  <input value={newLocSetName} onChange={e => setNewLocSetName(e.target.value)} placeholder="Assign Set, Studios name..." className="w-full border-b border-gray-200 py-2 text-sm outline-none placeholder:text-gray-300 bg-transparent" />
+                </div>
+                <div>
                   <label className="block text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">Address Line</label>
                   <div className="relative">
                     <input value={newLocAddress} onChange={e => setNewLocAddress(e.target.value)} placeholder="Address..." className="w-full border-b border-gray-200 py-2 text-sm outline-none pr-6 placeholder:text-gray-300 bg-transparent" />
@@ -457,7 +482,7 @@ export default function AssignLocationModal({
               className="flex-1 py-3 border border-gray-200 rounded-full text-sm font-bold uppercase tracking-wider text-gray-600 hover:bg-gray-50 transition-colors">
               Cancel
             </button>
-            <Button variant="brand" className="flex-1 py-3 text-sm font-bold uppercase tracking-wider rounded-full" disabled={selectedLocations.length === 0 || assigning} onClick={onApply}>
+            <Button variant="brand" className="flex-1 py-3 text-sm font-bold uppercase tracking-wider rounded-full bg-blue-500 hover:bg-blue-600" disabled={selectedLocations.length === 0 || assigning} onClick={onApply}>
               {assigning ? 'Applying...' : 'Save Location'}
             </Button>
           </div>

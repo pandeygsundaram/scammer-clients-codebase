@@ -35,7 +35,7 @@ import { adOrderAPI } from "@/lib/api/ad-order";
 import { cartAPI } from "@/lib/api/cart";
 import AssignLocationModal, { type BookingLocation } from "@/components/booking/AssignLocationModal";
 import CallSheetSelectModal, { type CallSheetOption, fmtTime } from "@/components/booking/CallSheetSelectModal";
-import { loadRazorpay } from "@/lib/scripts/razorPay";
+import { loadRazorpay, resolveRazorpayKey } from "@/lib/scripts/razorPay";
 import toast from "react-hot-toast";
 import { format } from "date-fns";
 import CartSuccessModal from "./CartSuccessModal";
@@ -228,7 +228,7 @@ export function CartList() {
       const transactionId = orderData.transaction_id || orderData.id;
       const razorpayOrderId = orderData.razorpay_order_id || orderData.order_id;
       const amount = orderData.amount || Math.round((paymentMethod === "online" ? cart.total : 10) * 100);
-      const razorpayKey = process.env.NEXT_PUBLIC_RAZORPAY_KEY || orderData?.key || "rzp_test_vIgLtuGbYTrRnc";
+      const razorpayKey = resolveRazorpayKey(orderData);
 
       if (!razorpayOrderId) throw new Error("Razorpay order ID missing from backend response.");
 

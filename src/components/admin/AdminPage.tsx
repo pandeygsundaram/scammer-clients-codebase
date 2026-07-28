@@ -1,13 +1,29 @@
 "use client";
 
 import React from "react";
-import DashboardCards from "@/components/home/dashboardcards";
-import MySchedules from "@/components/home/myschedules";
-import RecentActivity from "@/components/home/recentactivity";
-import RecentProjects from "@/components/home/recentprojects";
-import ProjectList from "@/components/home/projectlist";
+import { useSession } from "next-auth/react";
 import { useUserStore } from "@/store/useUserStore";
 import { DefaultTopbarRegistrar } from "@/components/home/DefaultTopbarRegistrar";
+import { ProducerDashboard } from "@/features/dashboard/components/producer/ProducerDashboard";
+import { RentalDashboard } from "@/features/dashboard/components/rental/RentalDashboard";
+import { MarketingDashboard } from "@/features/dashboard/components/marketing/MarketingDashboard";
+
+/**
+ * The home (/) dashboard, rendered for the logged-in role. `/` is the single
+ * dashboard URL for every stakeholder - the correct one is chosen here rather
+ * than via separate per-role routes. (Cast & Crew have their own workspace at
+ * /cast-crew and are routed there by middleware.)
+ */
+function RoleDashboard() {
+  const { data: session } = useSession();
+  const stakeholder = ((session?.user as { stakeholder?: string } | undefined)?.stakeholder ?? "").toLowerCase();
+  const role = ((session?.user as { role?: string } | undefined)?.role ?? "").toLowerCase();
+
+  if (stakeholder === "rental" || role.includes("rental")) return <RentalDashboard />;
+  if (stakeholder === "marketing" || role.includes("marketing") || role.includes("agency")) return <MarketingDashboard />;
+  // production / producer / anything else defaults to the producer dashboard.
+  return <ProducerDashboard />;
+}
 
 export default function AdminPage({ user }: { user: any }) {
   const setInitialProfile = useUserStore((s) => s.setInitialProfile);
@@ -25,24 +41,7 @@ export default function AdminPage({ user }: { user: any }) {
   return (
     <>
       <DefaultTopbarRegistrar />
-
-      <DashboardCards name={user?.name ?? "User"} />
-
-      <main className="flex-1 p-6 grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="flex flex-col gap-6">
-              <RecentProjects />
-              <ProjectList />
-            </div>
-            <MySchedules />
-          </div>
-        </div>
-
-        <div className="h-full flex flex-col">
-          <RecentActivity />
-        </div>
-      </main>
+      <RoleDashboard />
     </>
   );
 }

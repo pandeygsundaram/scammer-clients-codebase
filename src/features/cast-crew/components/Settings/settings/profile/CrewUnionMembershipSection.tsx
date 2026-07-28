@@ -51,7 +51,7 @@ export function CrewUnionMembershipSection({
   formData,
   onFormDataChange,
 }: CrewUnionMembershipSectionProps) {
-  const [isOpen, setIsOpen] = useState(true);
+  const [isOpen, setIsOpen] = useState(false);
 
   const union = formData.union_membership;
   const otherMemberships = ((formData as any).other_memberships ?? "") as string;

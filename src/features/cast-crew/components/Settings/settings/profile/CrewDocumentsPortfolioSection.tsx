@@ -132,7 +132,7 @@ export function CrewDocumentsPortfolioSection({
   formData,
   onFormDataChange,
 }: CrewDocumentsPortfolioSectionProps) {
-  const [isOpen, setIsOpen] = useState(true);
+  const [isOpen, setIsOpen] = useState(false);
 
   const resume = (formData as any).resume_file as FileLike;
   const certificates = ((formData as any).certificate_files ?? []) as Array<

@@ -4,7 +4,7 @@ import { format } from "date-fns";
 import toast from "react-hot-toast";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { DebouncedInput, DebouncedTextarea } from "@/components/ui/DebouncedForm";
+import { DebouncedInput } from "@/components/ui/DebouncedForm";
 import {
   Select,
   SelectContent,
@@ -100,7 +100,7 @@ export default function ProductionDetails({
   return (
     <AccordionItem
       value="production-section"
-      className="border rounded-lg px-0 shadow-sm border-b-4 border-b-orange-500 overflow-hidden bg-white"
+      className="border rounded-lg px-0 shadow-sm border-b-4 last:border-b-4 border-b-orange-500 overflow-hidden bg-white"
     >
       <AccordionTrigger className="hover:no-underline px-4 py-3 bg-slate-50/50 border-b border-slate-200 shadow-sm">
         <div className="flex flex-1 items-center justify-between mr-4">
@@ -264,10 +264,9 @@ export default function ProductionDetails({
                   <Label htmlFor="shootingLocation" className="text-sm">
                     Address / Detailed Location
                   </Label>
-                  <DebouncedTextarea
+                  <DebouncedInput
                     id="shootingLocation"
                     placeholder="Specific studios, outdoor locations, or full address..."
-                    rows={2}
                     value={formData.shootingLocation || ""}
                     onChange={(val) => updateField("shootingLocation", val)}
                     maxLength={400}

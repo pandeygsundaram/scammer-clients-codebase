@@ -18,7 +18,7 @@ export function CrewCertificationsSection({
   formData,
   onFormDataChange,
 }: Props) {
-  const [isOpen, setIsOpen] = useState(true);
+  const [isOpen, setIsOpen] = useState(false);
   const [newCertification, setNewCertification] = useState("");
 
   const certifications = formData.certification?.certification ?? [];

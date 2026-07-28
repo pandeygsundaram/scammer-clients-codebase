@@ -23,20 +23,22 @@ const COLOR_NAME_BY_VALUE: Record<string, string> = Object.fromEntries(
   PROJECT_COLORS.map((c) => [c.value.toLowerCase(), c.name]),
 );
 
-interface DocsToolbarProps {
+interface RichTextToolbarProps {
   editor: Editor | null;
   disabled?: boolean;
+  /** Overrides the container padding so hosts can align it to their own gutter. */
+  className?: string;
   /** Kept for the editor's page line-height (not exposed as a control). */
   lineHeight?: string;
   onLineHeightChange?: (value: string) => void;
 }
 
 /**
- * Document toolbar. Mirrors the shared rich-text toolbar design:
- * text-style (Tt) + colour (A) dropdowns, B/I/U/S, lists, alignment, link,
- * image - every control wired to the TipTap editor.
+ * The single rich-text toolbar used across the app (Docs, Scene Notes and the
+ * note modals): text-style (Tt) + colour (A) dropdowns, B/I/U/S, lists,
+ * alignment, link, image - every control wired to the TipTap editor.
  */
-export function DocsToolbar({ editor, disabled }: DocsToolbarProps) {
+export function RichTextToolbar({ editor, disabled, className }: RichTextToolbarProps) {
   const [urlModal, setUrlModal] = useState<{
     kind: "link" | "image";
     value: string;
@@ -71,9 +73,9 @@ export function DocsToolbar({ editor, disabled }: DocsToolbarProps) {
 
   return (
     <div
-      className={`flex flex-wrap items-center gap-1 border-b border-gray-200 bg-white px-3 py-2 ${
-        disabled ? "pointer-events-none opacity-50" : ""
-      }`}
+      className={`flex items-center gap-0.5 border-b border-gray-200 bg-white ${
+        className ?? "px-3 py-2"
+      } ${disabled ? "pointer-events-none opacity-50" : ""}`}
     >
       <TextStyleDropdown editor={editor} />
       <ColorDropdown editor={editor} />
@@ -247,7 +249,7 @@ function TextStyleDropdown({ editor }: { editor: Editor }) {
   const current = TEXT_STYLES.find((s) => s.isActive(editor))?.label ?? "Body";
 
   return (
-    <div className="relative">
+    <div className="relative shrink-0">
       <button
         type="button"
         aria-label="Text style"
@@ -297,7 +299,7 @@ function ColorDropdown({ editor }: { editor: Editor }) {
   const swatch = current || "#111827";
 
   return (
-    <div className="relative">
+    <div className="relative shrink-0">
       <button
         type="button"
         aria-label="Text colour"
@@ -401,7 +403,7 @@ function ToggleBtn({
       aria-label={label}
       title={label}
       onClick={onClick}
-      className={`flex h-8 w-8 items-center justify-center rounded-md transition ${
+      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-md transition ${
         active ? "bg-blue-100 text-blue-600" : "text-gray-600 hover:bg-gray-100"
       }`}
     >
@@ -411,7 +413,7 @@ function ToggleBtn({
 }
 
 function Divider() {
-  return <span className="mx-1 h-5 w-px bg-gray-200" />;
+  return <span className="mx-1 h-5 w-px shrink-0 bg-gray-200" />;
 }
 
 function Check() {

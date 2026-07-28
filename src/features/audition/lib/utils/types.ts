@@ -206,6 +206,11 @@ export interface Project extends ProjectBase {
   totalRolesCount?: number;
   activeRolesCount?: number;
   totalApplicationsCount?: number;
+  // `selectedMovie` can hold a project-setup-details payload (the nested
+  // shape) which carries the setup-completion flag and the underlying movie
+  // reference. Optional because the flat movie-list shape omits them.
+  is_completed?: boolean;
+  movie?: { id: string; title?: string };
 }
 
 // Legacy interface for backward compatibility - merged from components/type.ts

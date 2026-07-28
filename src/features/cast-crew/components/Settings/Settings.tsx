@@ -1,15 +1,23 @@
 "use client";
 
 import { useState } from "react";
+import { notFound, useSearchParams } from "next/navigation";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+
+// Temporarily hidden settings tabs - kept in code, hidden from the bar, and
+// 404 on direct ?tab= access. Remove an id here to re-enable it.
+const HIDDEN_SETTINGS_TABS = ["notifications", "team"];
 import { Button } from "@/components/ui/button";
 import { Save, Loader2 } from "lucide-react";
-import { CrewProject, CrewProjects } from "./settings/ProjectFilmography";
-import { CrewProjectsTab } from "./settings/CrewProjectsTab";
-import { CastFilmographyTab } from "./settings/CastFilmographyTab";
+import { CrewProject } from "./settings/ProjectFilmography";
 import { PaymentDetailsTab } from "./settings/PaymentDetailsTab";
-import { AccountSecurity } from "./settings/AccountSecurity";
 import { Notifications } from "./settings/Notifications";
+// Billing + Help + My Project reuse the agency (Rental / Marketing) settings
+// tabs so the experience is identical across account types.
+import BillingTab from "@/components/workspace/settings/tabs/BillingTab";
+import HelpTab from "@/components/workspace/settings/tabs/HelpTab";
+import MyProjectTab from "@/components/workspace/settings/tabs/MyProjectTab";
+import SecurityTab from "@/components/workspace/settings/tabs/SecurityTab";
 import { CastProfile } from "./settings/CastProfile";
 import { CrewProfile } from "./settings/CrewProfile";
 import { ApiUserAccountResponse } from "@/features/cast-crew/types/apiProfile";
@@ -17,6 +25,13 @@ import apiClient from "@/lib/api-client";
 import { useCastCrewStore } from "@/store/useCastCrewStore";
 import { useQuery } from "@tanstack/react-query";
 export function Settings() {
+  // Direct URL access to a hidden tab (?tab=notifications) returns 404.
+  const searchParams = useSearchParams();
+  const requestedTab = searchParams.get("tab");
+  if (requestedTab && HIDDEN_SETTINGS_TABS.includes(requestedTab)) {
+    notFound();
+  }
+
   const [activeTab, setActiveTab] = useState("profile");
   const { profile, setProfile } = useCastCrewStore();
   const [profileType, setProfileType] = useState<"cast" | "crew">("cast");
@@ -46,7 +61,9 @@ export function Settings() {
     enabled: !initialProfile,
   });
 
-  const { refetch: fetchProjects } = useQuery({
+  // Populates `projects` for the profile tabs. The My Project tab now uses the
+  // shared MyProjectTab, which fetches its own filmography.
+  useQuery({
     queryKey: ["filmography"],
     queryFn: async () => {
       const { data: res } = await apiClient.get<any>("/accounts/filmography/");
@@ -60,6 +77,9 @@ export function Settings() {
         projectTypeId: item.category?.id ?? "",
         roleCategory: item.role_category?.name ?? "",
         roleCategoryId: item.role_category?.id ?? "",
+        // Crew uses Department; cast uses Category (role_category above).
+        department: item.department?.name ?? "",
+        departmentId: item.department?.id ?? "",
         month: item.month,
         year: String(item.year),
         productionHouse: item.production,
@@ -105,19 +125,16 @@ export function Settings() {
           header card); active item uses a blue bottom-line only. */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full space-y-6">
         <div className="bg-white border border-zinc-200 shadow-sm rounded-xl px-4 sm:px-6">
-          <TabsList className="w-full justify-start overflow-x-auto bg-transparent h-auto p-0 flex gap-6 sm:gap-8 rounded-none scrollbar-hide">
+          <TabsList className="w-full overflow-x-auto bg-transparent h-auto p-0 flex rounded-none scrollbar-hide">
             {[
-              { id: "profile", label: "Professional Profile" },
-              {
-                id: "projects",
-                // Cast users see "Filmography" (matches the credits grid
-                // UI), crew users see "Projects" (matches the work
-                // experience cards).
-                label: profileType === "crew" ? "Projects" : "Filmography",
-              },
-              { id: "payment", label: "Payment Details" },
-              { id: "account-security", label: "Account & Security" },
-              { id: "notifications", label: "Notifications" },
+              { id: "profile", label: "Profile" },
+              { id: "payment", label: "Payment info" },
+              { id: "projects", label: "My Project" },
+              { id: "billing", label: "Billing" },
+              { id: "account-security", label: "Security" },
+              // Notifications temporarily hidden - re-enable by restoring this row.
+              // { id: "notifications", label: "Notifications" },
+              { id: "help", label: "Help & Support" },
             ].map((tab) => (
               <TabsTrigger
                 key={tab.id}
@@ -125,7 +142,7 @@ export function Settings() {
                 // Bottom-line only: a 2px bottom border that turns blue when
                 // active. `py-4` gives the row its height inside the card so
                 // the underline sits at the card's inner bottom edge.
-                className="!rounded-none border-0 !border-b-2 border-transparent bg-transparent px-1 py-4 font-semibold text-xs sm:text-sm text-zinc-500 hover:text-zinc-900 transition-colors shadow-none whitespace-nowrap data-[state=active]:border-[#2D6BE3] data-[state=active]:text-[#2D6BE3] data-[state=active]:bg-transparent data-[state=active]:shadow-none"
+                className="flex-1 justify-center !rounded-none border-0 !border-b-2 border-transparent bg-transparent px-3 py-4 font-semibold text-xs sm:text-sm text-zinc-500 hover:text-zinc-900 transition-colors shadow-none whitespace-nowrap data-[state=active]:border-[#2D6BE3] data-[state=active]:text-[#2D6BE3] data-[state=active]:bg-transparent data-[state=active]:shadow-none"
               >
                 {tab.label}
               </TabsTrigger>
@@ -153,19 +170,11 @@ export function Settings() {
           </TabsContent>
 
           <TabsContent value="projects" className="mt-0 animate-in fade-in slide-in-from-bottom-2 duration-300">
-            {profileType === "crew" ? (
-              <CrewProjectsTab
-                projects={projects}
-                setProjects={setProjects}
-                fetchProjects={fetchProjects}
-              />
-            ) : (
-              <CastFilmographyTab
-                projects={projects}
-                setProjects={setProjects}
-                fetchProjects={fetchProjects}
-              />
-            )}
+            {/* Reuse the agency-style list view so My Project is identical
+                across account types. The bespoke cast/crew grid tabs
+                (CastFilmographyTab / CrewProjectsTab) are kept in the codebase
+                but no longer mounted here. */}
+            <MyProjectTab variant={profileType} />
           </TabsContent>
 
           <TabsContent value="payment" className="mt-0 animate-in fade-in slide-in-from-bottom-2 duration-300">
@@ -176,12 +185,26 @@ export function Settings() {
             <PaymentDetailsTab onRegisterSave={setSaveConfig} />
           </TabsContent>
 
+          {/* Billing reuses the same tab the Rental / Marketing agency
+              settings use, so the billing experience is identical. */}
+          <TabsContent value="billing" className="mt-0 animate-in fade-in slide-in-from-bottom-2 duration-300">
+            <BillingTab />
+          </TabsContent>
+
           <TabsContent value="account-security" className="mt-0 animate-in fade-in slide-in-from-bottom-2 duration-300">
-            <AccountSecurity />
+            {/* Reuse the shared Security tab so the experience (contact
+                verification, active sessions, deactivate/delete) is identical
+                across account types. */}
+            <SecurityTab />
           </TabsContent>
 
           <TabsContent value="notifications" className="mt-0 animate-in fade-in slide-in-from-bottom-2 duration-300">
             <Notifications />
+          </TabsContent>
+
+          {/* Help & Support — same component as the agency settings. */}
+          <TabsContent value="help" className="mt-0 animate-in fade-in slide-in-from-bottom-2 duration-300">
+            <HelpTab />
           </TabsContent>
         </div>
       </Tabs>

@@ -4,6 +4,12 @@
 
 import React, { useState } from 'react';
 import dynamic from 'next/dynamic';
+import { notFound, useSearchParams, useRouter, usePathname } from 'next/navigation';
+
+// Temporarily disabled tabs. Kept in the codebase (components and content are
+// intact) but hidden from the tab bar, and any attempt to open one - including
+// directly via ?tab=<id> - returns 404. Remove an id here to re-enable it.
+const HIDDEN_TAB_IDS = ['team', 'notifications'] as const;
 
 // Dynamic imports keep the initial bundle small
 const ProfileTab       = dynamic(() => import('./tabs/ProfileTab'));
@@ -41,6 +47,23 @@ type TabConfig = {
 // ─────────────────────────────────────────────────────────────────────────────
 // CONFIG-DRIVEN TABS
 // ─────────────────────────────────────────────────────────────────────────────
+
+// Header title + subtitle per account type, so the settings page reads
+// correctly for every role instead of always saying "Agency Settings".
+const SETTINGS_HEADER: Record<AccountType, { title: string; subtitle: string }> = {
+  market: {
+    title: 'Agency Settings',
+    subtitle: 'Manage your agency profile, security preferences, and operational configurations.',
+  },
+  rental: {
+    title: 'Rental Settings',
+    subtitle: 'Manage your rental profile, security preferences, and operational configurations.',
+  },
+  producer: {
+    title: 'Account Settings',
+    subtitle: 'Manage your profile, security preferences, and account configurations.',
+  },
+};
 
 const TAB_CONFIG: Record<AccountType, TabConfig[]> = {
   market: [
@@ -100,11 +123,35 @@ export default function ProfileSettings({
   accountType?: AccountType;
 }) {
 
-  const tabs = TAB_CONFIG[accountType];
+  const allTabs = TAB_CONFIG[accountType];
+  const settingsHeader = SETTINGS_HEADER[accountType] ?? SETTINGS_HEADER.market;
+  // Hidden tabs never appear in the bar and cannot be selected.
+  const tabs = allTabs.filter((t) => !HIDDEN_TAB_IDS.includes(t.id as (typeof HIDDEN_TAB_IDS)[number]));
 
-  const [activeTab, setActiveTab] = useState<TabId>(
-    tabs[0]?.id ?? 'profile'
-  );
+  // Direct URL access to a hidden tab (?tab=team) returns the 404 page.
+  const searchParams = useSearchParams();
+  const requestedTab = searchParams.get('tab');
+  if (requestedTab && HIDDEN_TAB_IDS.includes(requestedTab as (typeof HIDDEN_TAB_IDS)[number])) {
+    notFound();
+  }
+
+  const initialTab =
+    requestedTab && tabs.some((t) => t.id === requestedTab)
+      ? (requestedTab as TabId)
+      : tabs[0]?.id ?? 'profile';
+
+  const [activeTab, setActiveTab] = useState<TabId>(initialTab);
+
+  // Persist the active tab in the URL (?tab=) so a refresh restores it.
+  // Uses replace (not push) and preserves any other query params.
+  const router = useRouter();
+  const pathname = usePathname();
+  const selectTab = (id: TabId) => {
+    setActiveTab(id);
+    const params = new URLSearchParams(searchParams.toString());
+    params.set('tab', id);
+    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+  };
 
   // Shared save trigger
   const saveRef = React.useRef<(() => Promise<void>) | null>(null);
@@ -139,11 +186,11 @@ export default function ProfileSettings({
 
           <div className="space-y-1">
             <h1 className="text-3xl font-bold tracking-tight text-zinc-900">
-              Agency Settings
+              {settingsHeader.title}
             </h1>
 
             <p className="text-zinc-500">
-              Manage your agency profile, security preferences, and operational configurations.
+              {settingsHeader.subtitle}
             </p>
           </div>
 
@@ -173,14 +220,15 @@ export default function ProfileSettings({
       {/* Tabs */}
       <div className="bg-white border border-zinc-200 shadow-sm rounded-md overflow-hidden">
 
-        <div className="flex overflow-x-auto">
+        <div className="flex w-full overflow-x-auto">
 
           {tabs.map((t) => (
             <button
               key={t.id}
-              onClick={() => setActiveTab(t.id)}
+              onClick={() => selectTab(t.id)}
               className={cn(
-                'whitespace-nowrap px-4 md:px-5 lg:px-7 py-3 text-sm font-medium transition-colors border-b-2 focus:outline-none',
+                // Equal-width segments so the bar fills the full width.
+                'flex-1 whitespace-nowrap px-3 py-3 text-sm font-medium text-center transition-colors border-b-2 focus:outline-none',
                 activeTab === t.id
                   ? 'border-[#007FFF] text-[#007FFF]'
                   : 'border-transparent text-[#71717B] hover:text-zinc-800'

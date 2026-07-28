@@ -421,7 +421,7 @@ export default function ViewMovies({
       <div className="flex items-start justify-between gap-4 bg-white p-5 rounded-2xl shadow-sm">
         <div>
           <h1 className="text-xl font-bold text-gray-900">My Workspace</h1>
-          <p className="text-sm text-gray-500 mt-1 max-w-2xl">
+          <p className="text-sm text-gray-500 mt-1">
             Manage all your projects, production workflows from scripts,
             breakdown, budget, schedule and Auditions
           </p>
