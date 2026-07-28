@@ -312,6 +312,7 @@ export const DJANGO_STRIPBOARD = {
   // Shooting days
   shootingDays: () => `${DJANGO_BASE}/api/stripboard/shooting-days/`,
   shootingDaysV2: (movieId: string) => `${DJANGO_BASE}/api/stripboard/shooting-days/v2/?movie=${movieId}`,
+  cancelSchedule: () => `${DJANGO_BASE}/api/stripboard/cancel-schedule/`,
   shootingDay: (id: string) => `${DJANGO_BASE}/api/stripboard/shooting-day/${id}/`,
   shootingDayRemoveRelated: (id: string) => `${DJANGO_BASE}/api/stripboard/shooting-day/${id}/remove-related/`,
 

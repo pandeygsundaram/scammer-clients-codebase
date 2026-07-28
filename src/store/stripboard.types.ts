@@ -91,7 +91,7 @@ export interface ShootingDayPageData {
   castCount: number;
   extras?: number;
   locations: string[];
-  status: "Completed" | "In Progress" | "Planned";
+  status: "Completed" | "In Progress" | "Planned" | "Cancelled";
   callSheet: { type: string; start: string; end: string };
   casts: { name: string; character: string; pickupTime?: string; onsetTime?: string }[];
   crews: { name: string; role: string; dept: string; pickupTime?: string; onsetTime?: string }[];
@@ -105,6 +105,7 @@ export function stripboardDayToPageData(d: StripboardDay): ShootingDayPageData {
   const status: ShootingDayPageData["status"] =
     rawStatus === "completed" ? "Completed"
     : rawStatus.includes("progress") ? "In Progress"
+    : rawStatus === "cancelled" ? "Cancelled"
     : "Planned";
   const cs = d.call_sheets[0];
   const locations = Array.from(

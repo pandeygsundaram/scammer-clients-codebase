@@ -1,21 +1,23 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { parseISO } from "date-fns";
-import { LayoutGrid, List, CheckCircle2, Clock, Clock3, CalendarDays, PlayCircle, ChevronDown, Users, MapPin, Pencil } from "lucide-react";
+import { LayoutGrid, List, CheckCircle2, Clock, Clock3, CalendarDays, PlayCircle, ChevronDown, Users, MapPin, Pencil, MoreHorizontal, Eye, CircleX, Trash2, X } from "lucide-react";
 import ShootingDayDetails from "@/components/schedule/shootingdays/ShootingDayDetails";
+import EditShootingDayDialog from "@/components/schedule/shootingdays/EditShootingDayDialog";
 import { useStripBoardStore, parseBreakdownScene, type ShootingDayPageData, type StripboardDay } from "@/store/useStripBoardStore";
 import { useSelectedMovieId } from "@/hooks/useSelectedMovieId";
 import apiClient from "@/lib/api-client";
 import { DJANGO_STRIPBOARD } from "@/lib/apiRoutes";
 import toast from "react-hot-toast";
 
-type DayStatus = "Completed" | "In Progress" | "Planned";
+type DayStatus = "Completed" | "In Progress" | "Planned" | "Cancelled";
 
 const STATUS_STYLES: Record<DayStatus, { bg: string; borderColor: string; textColor: string; dot: string; icon: React.ReactNode }> = {
   Completed:    { bg: "bg-[#F0FDF4]",  borderColor: "#86EFAC",  textColor: "#16A34A",  dot: "bg-[#16A34A]",  icon: <CheckCircle2 className="w-3.5 h-3.5" /> },
   "In Progress":{ bg: "bg-[#EFF6FF]",  borderColor: "#93C5FD",  textColor: "#2563EB",  dot: "bg-[#2563EB]",  icon: <Clock className="w-3.5 h-3.5" /> },
   Planned:      { bg: "bg-[#F5F3FF]",  borderColor: "#C4B5FD",  textColor: "#7C3AED",  dot: "bg-[#7C3AED]",  icon: <Clock3 className="w-3.5 h-3.5" /> },
+  Cancelled:    { bg: "bg-[#FEF2F2]",  borderColor: "#FCA5A5",  textColor: "#DC2626",  dot: "bg-[#DC2626]",  icon: <CircleX className="w-3.5 h-3.5" /> },
 };
 
 function sceneColor(ie: string, dn: string): string {
@@ -45,6 +47,7 @@ function v2DayToPageData(d: any): ShootingDayPageData {
   const rawStatus = (d.status ?? "planned").toLowerCase();
   const status: ShootingDayPageData["status"] =
     rawStatus === "completed" ? "Completed"
+    : rawStatus === "cancelled" ? "Cancelled"
     : rawStatus.includes("progress") ? "In Progress"
     : "Planned";
   // A shooting day can have multiple call sheets (e.g. a second unit shift) —
@@ -140,6 +143,9 @@ export default function ShootingDaysPage() {
   const [view, setView] = useState<"grid" | "list">("grid");
   const [filterStatus, setFilterStatus] = useState("ALL");
   const [detailDayId, setDetailDayId] = useState<string | null>(null);
+  const [editDay, setEditDay] = useState<ShootingDayPageData | null>(null);
+  const [cancelDayId, setCancelDayId] = useState<string | null>(null);
+  const [cancelling, setCancelling] = useState(false);
   const detailDayRaw = detailDayId ? v2DaysMap[detailDayId] : null;
   const detailDay = detailDayRaw ? v2DayToStripboardDay(detailDayRaw) : null;
   const detailDayIndex = detailDay ? detailDay.day : 0;
@@ -150,57 +156,64 @@ export default function ShootingDaysPage() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [movieId]);
 
-  useEffect(() => {
+  const loadShootingDays = useCallback(async () => {
     if (!movieId) return;
 
-    async function loadShootingDays() {
-      setV2Loading(true);
-      try {
-        const res: any = await apiClient.get(DJANGO_STRIPBOARD.shootingDaysV2(movieId));
-        if (res?.status_code !== 200 || res?.status !== true) {
-          toast.error("Failed to load shooting days. Please try again.");
-          return;
-        }
-        // `data` is `{}` (not an array) when there are no shooting days yet —
-        // that's a legitimate empty state under a 200/success response.
-        const days: any[] = Array.isArray(res?.data) ? res.data : [];
-        // Each entry is its own real, separately-published shooting day — even if
-        // several happen to share the same "day" number label. Keep them as
-        // distinct cards; only aggregate within a single day's own call sheets.
-        const map: Record<string, any> = {};
-        days.forEach((d: any) => { map[String(d.id)] = d; });
-        setV2DaysMap(map);
-      } catch {
+    setV2Loading(true);
+    try {
+      const res: any = await apiClient.get(DJANGO_STRIPBOARD.shootingDaysV2(movieId));
+      if (res?.status_code !== 200 || res?.status !== true) {
         toast.error("Failed to load shooting days. Please try again.");
-      } finally {
-        setV2Loading(false);
+        return;
       }
-    }
 
-    loadShootingDays();
+      const days: any[] = Array.isArray(res?.data) ? res.data : [];
+      const map: Record<string, any> = {};
+      days.forEach((d: any) => {
+        map[String(d.id)] = d;
+      });
+      setV2DaysMap(map);
+    } catch {
+      toast.error("Failed to load shooting days. Please try again.");
+    } finally {
+      setV2Loading(false);
+    }
   }, [movieId]);
 
-  function handleDownloadTrackStatusPDF() {
-    if (!detailDay) return;
-    const content = document.getElementById("track-status-printable");
-    if (!content) return;
+  useEffect(() => {
+    void loadShootingDays();
+  }, [loadShootingDays]);
 
-    const win = window.open("", "_blank", "width=900,height=700");
-    if (!win) return;
 
-    win.document.write(`
-      <html><head><title>Track Status Report - Day ${detailDay.day}</title>
-      <style>
-        body { font-family: Inter, Arial, sans-serif; padding: 24px; color: #111827; font-size: 13px; background: #fff; }
-        table { width: 100%; border-collapse: collapse; margin-bottom: 16px; }
-        th, td { padding: 6px 10px; border-bottom: 1px solid #e5e7eb; text-align: left; }
-        th { font-weight: 700; font-size: 10px; text-transform: uppercase; color: #6b7280; }
-        h1, h2, h3 { color: #111827; }
-      </style></head><body>${content.innerHTML}</body></html>
-    `);
-    win.document.close();
-    win.focus();
-    setTimeout(() => { win.print(); }, 400);
+  async function handleCancelShootDay() {
+    if (!cancelDayId || cancelling) return;
+
+    setCancelling(true);
+    try {
+      const res: any = await apiClient.post(DJANGO_STRIPBOARD.cancelSchedule(), {
+        stripboard: cancelDayId,
+      });
+
+      if (res?.status === false || (res?.status_code && res.status_code >= 400)) {
+        toast.error(res?.message || "Failed to cancel shooting day.");
+        return;
+      }
+
+      if (detailDayId === cancelDayId) setDetailDayId(null);
+      if (editDay?.id === cancelDayId) setEditDay(null);
+      setCancelDayId(null);
+
+      await loadShootingDays();
+      toast.success(res?.message || "Shooting day cancelled successfully.");
+    } catch (error: any) {
+      toast.error(
+        error?.response?.data?.message ||
+          error?.response?.data?.detail ||
+          "Failed to cancel shooting day.",
+      );
+    } finally {
+      setCancelling(false);
+    }
   }
 
   const filtered = allDays.filter((d) => filterStatus === "ALL" || d.status === filterStatus);
@@ -241,6 +254,13 @@ export default function ShootingDaysPage() {
           >
             <Clock3 className="w-3.5 h-3.5 shrink-0" />
             <span className="hidden lg:inline">Planned </span>({counts["Planned"] ?? 0})
+          </button>
+          <button
+            onClick={() => setFilterStatus("Cancelled")}
+            className={`h-[27px] px-3 rounded-lg text-xs font-medium flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap ${filterStatus === "Cancelled" ? "bg-[#101828] text-white shadow-sm" : "border border-[#E5E7EB] bg-white text-[#6B7280] opacity-70 hover:opacity-100"}`}
+          >
+            <CircleX className="w-3.5 h-3.5 shrink-0" />
+            <span className="hidden lg:inline">Shoot Cancel </span>({counts["Cancelled"] ?? 0})
           </button>
         </div>
 
@@ -283,11 +303,11 @@ export default function ShootingDaysPage() {
         ) : view === "grid" ? (
           <div className="grid grid-cols-[repeat(auto-fill,minmax(326px,326px))] justify-start gap-4">
             {filtered.map((day) => (
-              <GridCard key={day.id} day={day} onViewDetails={() => setDetailDayId(day.id)} />
+              <GridCard key={day.id} day={day} onView={() => setDetailDayId(day.id)} onEdit={() => setEditDay(day)} onCancel={() => setCancelDayId(day.id)} />
             ))}
           </div>
         ) : (
-          <ListView days={filtered} onViewDetails={(d) => setDetailDayId(d.id)} onEdit={() => {}} />
+          <ListView days={filtered} onView={(d) => setDetailDayId(d.id)} onEdit={(d) => setEditDay(d)} onCancel={(d) => setCancelDayId(d.id)} />
         )}
       </div>
 
@@ -298,7 +318,28 @@ export default function ShootingDaysPage() {
           location={Array.from(new Set(detailDay.scenes.map((scene) => scene.breakdown?.shoot_location).filter(Boolean))).join(", ") || "Location not set"}
           v2Day={v2DaysMap[String(detailDay.id)] ?? null}
           onClose={() => setDetailDayId(null)}
-          onDownloadPDF={handleDownloadTrackStatusPDF}
+          onEdit={() => {
+            const pageDay = detailDayRaw ? v2DayToPageData(detailDayRaw) : null;
+            setDetailDayId(null);
+            if (pageDay) setEditDay(pageDay);
+          }}
+          onCancelShootDay={() => setCancelDayId(String(detailDay.id))}
+        />
+      )}
+
+      {editDay && (
+        <EditShootingDayDialog
+          day={editDay}
+          onClose={() => setEditDay(null)}
+        />
+      )}
+
+      {cancelDayId && (
+        <CancelShootDayDialog
+          dayNumber={v2DaysMap[cancelDayId]?.day ?? 1}
+          loading={cancelling}
+          onClose={() => !cancelling && setCancelDayId(null)}
+          onConfirm={handleCancelShootDay}
         />
       )}
 
@@ -307,98 +348,84 @@ export default function ShootingDaysPage() {
 }
 
 /* ── Grid Card ── */
-function GridCard({ day, onViewDetails }: { day: ShootingDayPageData; onViewDetails: () => void }) {
-  const st = STATUS_STYLES[day.status];
+function GridCard({ day, onView, onEdit, onCancel }: { day: ShootingDayPageData; onView: () => void; onEdit: () => void; onCancel: () => void }) {
+  const st = STATUS_STYLES[day.status as DayStatus];
   const parsedDate = parseISO(day.date);
-  const dateStr = `${day.weekday}, ${parsedDate.toLocaleString("default", { month: "short" })} ${parsedDate.getDate()}`;
+  const dateStr = `${parsedDate.getDate()}, ${parsedDate.toLocaleString("default", { month: "short" })} ${parsedDate.getFullYear()}`;
 
   return (
-    <div
-      onClick={onViewDetails}
-      className="bg-white border border-[#E5E7EB]/80 rounded-[14px] overflow-hidden w-[326px] h-[265px] flex flex-col cursor-pointer hover:shadow-md transition"
-    >
-      {/* Top section */}
-      <div className="flex h-[64px] items-center justify-between px-4 py-3 border-b border-[#F3F4F6] shrink-0">
-        <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-[10px] bg-[#101828] text-white flex items-center justify-center text-xs font-bold shrink-0">
+    <div className="bg-white border border-[#E5E7EB] rounded-[14px] overflow-visible w-full max-w-[326px] min-h-[318px] flex flex-col hover:shadow-md transition">
+      <div className="flex items-center justify-between px-4 py-4 border-b border-[#EEF0F3]">
+        <div className="flex items-center gap-3">
+          <div className="w-[54px] h-[54px] rounded-[16px] bg-[#344054] text-white flex items-center justify-center text-base font-bold shrink-0">
             {day.dayCode}
           </div>
-          <div className="flex flex-col gap-0">
-            <h3 className="text-sm font-semibold text-[#1E2939] leading-[21px]">Day {day.dayNum}</h3>
-            <p className="text-xs font-normal text-[#99A1AF] leading-[18px]">{dateStr}</p>
+          <div>
+            <h3 className="text-[22px] leading-7 font-semibold text-[#1D2939]">Day {day.dayNum}</h3>
+            <p className="text-[14px] leading-5 text-[#344054]">{dateStr}</p>
           </div>
         </div>
         <div
-          className={`h-[21px] flex items-center gap-1 px-2 rounded-full text-[10px] font-semibold shrink-0 ${st.bg}`}
-          style={{ border: `0.62px solid ${st.borderColor}`, color: st.textColor }}
+          className={`h-[28px] flex items-center gap-1.5 px-3 rounded-[9px] text-[11px] font-semibold shrink-0 ${st.bg}`}
+          style={{ border: `1px solid ${st.borderColor}`, color: st.textColor }}
         >
           {st.icon}
-          {day.status}
+          {day.status === "Cancelled" ? "Shoot Cancel" : day.status}
         </div>
       </div>
 
-      {/* Middle info */}
-      <div className="grid h-[62px] grid-cols-2 border-b border-[#F3F4F6] shrink-0">
-        <div className="px-4 py-[10px] border-r border-[#F3F4F6]">
-          <p className="text-[10px] font-medium text-[#99A1AF]">Scenes</p>
-          <p className="text-[13px] font-bold text-[#1E2939] mt-[5px]">{day.scenes.length}</p>
+      <div className="grid grid-cols-[1fr_1.35fr] border-b border-[#EEF0F3]">
+        <div className="px-4 py-4">
+          <p className="text-[12px] text-[#98A2B3]">Scenes</p>
+          <p className="text-[20px] font-bold text-[#1D2939] mt-1">{day.scenes.length}</p>
         </div>
-        <div className="px-4 py-[10px]">
-          <p className="text-[10px] font-medium text-[#99A1AF]">Call Sheet</p>
-          <div className="mt-[5px] flex flex-col gap-[3px]">
+        <div className="px-4 py-4">
+          <p className="text-[12px] text-[#98A2B3]">Call Sheet</p>
+          <div className="mt-1 space-y-0.5">
             {day.callSheet.type ? (
               <>
-                <p className="text-[10px] font-medium text-[#6B7280] leading-[10px]">{day.callSheet.type}</p>
-                <p className="text-[10px] font-normal text-[#9CA3AF] leading-[10px]">{day.callSheet.start} – {day.callSheet.end}</p>
+                <p className="text-[14px] font-medium text-[#344054] truncate">{day.callSheet.type}</p>
+                <p className="text-[12px] text-[#98A2B3]">{day.callSheet.start} – {day.callSheet.end}</p>
               </>
             ) : (
-              <p className="text-[10px] text-[#9CA3AF]">Not set</p>
+              <p className="text-[12px] text-[#98A2B3]">Not set</p>
             )}
           </div>
         </div>
       </div>
 
-      {/* Scene list */}
-      <div className="px-4 pt-[10px] pb-0 flex flex-1 min-h-0 flex-col gap-1">
+      <div className="px-4 py-4 flex-1 flex flex-col gap-2">
         {day.scenes.slice(0, 4).map((s, i) => {
           const color = sceneColor(s.ie, s.dn);
           return (
-            <div key={i} className="flex h-[18px] items-center gap-2">
-              <span className="text-xs font-bold leading-[18px] w-4 shrink-0" style={{ color }}>{s.num}</span>
-              <div className="w-px h-3 bg-[#E5E7EB] shrink-0" />
-              <p className="text-[11px] font-normal text-[#99A1AF] truncate flex-1 leading-4">{s.desc}</p>
-              <span className="text-[9px] leading-[14px] tracking-[0.18px] shrink-0 opacity-80" style={{ fontFamily: "Menlo, monospace", color }}>
-                {s.ie} · {s.dn}
+            <div key={i} className="flex items-center gap-2 min-w-0">
+              <span className="text-[13px] font-bold w-5 shrink-0" style={{ color }}>{s.num}</span>
+              <div className="w-px h-4 bg-[#E5E7EB] shrink-0" />
+              <p className="text-[12px] text-[#98A2B3] truncate flex-1">{s.desc}</p>
+              <span className="text-[9px] tracking-[0.2px] shrink-0 font-semibold" style={{ fontFamily: "Menlo, monospace", color }}>
+                {s.ie} · {s.dn.toUpperCase()}
               </span>
             </div>
           );
         })}
         {day.scenes.length > 4 && (
-          <p className="text-[10px] text-[#99A1AF] pb-2">+{day.scenes.length - 4} more scenes</p>
+          <p className="text-[10px] text-[#98A2B3]">+{day.scenes.length - 4} more scenes</p>
         )}
       </div>
 
-      {/* Footer */}
-      <div className="flex items-center justify-between px-4 h-[35px] border-t border-[#F3F4F6] bg-[rgba(249,250,251,0.6)] shrink-0">
-        <div className="flex items-center gap-1 text-xs font-medium text-[#6A7282]">
-          <Users className="w-3 h-3 text-[#99A1AF]" />
-          {day.castCount} cast{day.extras ? ` +${day.extras}` : ""}
+      <div className="flex items-center justify-between px-4 h-[48px] border-t border-[#EEF0F3] bg-[#FCFCFD] rounded-b-[14px]">
+        <div className="flex items-center gap-4 text-[12px] font-medium text-[#667085]">
+          <span className="flex items-center gap-1"><MapPin className="w-4 h-4 text-[#98A2B3]" />{day.locations.length} locs</span>
+          <span className="flex items-center gap-1"><Users className="w-4 h-4 text-[#98A2B3]" />{day.castCount} cast</span>
         </div>
-        <div className="flex items-center gap-1 text-xs font-medium text-[#6A7282]">
-          <Users className="w-3 h-3 text-[#99A1AF]" />
-          {day.crews.length} crew
-        </div>
-        <div className="flex items-center gap-1 text-xs font-medium text-[#6A7282]">
-          <MapPin className="w-3 h-3 text-[#99A1AF]" />
-          {day.locations.length} locs
-        </div>
+        <DayActionsMenu onView={onView} onEdit={onEdit} onCancel={onCancel} />
       </div>
     </div>
   );
 }
 
 /* ── List View ── */
-function ListView({ days, onViewDetails, onEdit }: { days: ShootingDayPageData[]; onViewDetails: (d: ShootingDayPageData) => void; onEdit: (d: ShootingDayPageData) => void }) {
+function ListView({ days, onView, onEdit, onCancel }: { days: ShootingDayPageData[]; onView: (d: ShootingDayPageData) => void; onEdit: (d: ShootingDayPageData) => void; onCancel: (d: ShootingDayPageData) => void }) {
   const COLS = "grid-cols-[148px_164px_minmax(300px,1fr)_108px_100px_116px_104px]";
   const VISIBLE = 5;
   const [showAll, setShowAll] = useState(false);
@@ -415,7 +442,7 @@ function ListView({ days, onViewDetails, onEdit }: { days: ShootingDayPageData[]
 
       {/* Rows */}
       {visible.map((day) => {
-        const st = STATUS_STYLES[day.status];
+        const st = STATUS_STYLES[day.status as DayStatus];
         const parsedDate = parseISO(day.date);
         const dateStr = `${day.weekday}, ${parsedDate.toLocaleString("default", { month: "short" })} ${parsedDate.getDate()}`;
         return (
@@ -487,26 +514,13 @@ function ListView({ days, onViewDetails, onEdit }: { days: ShootingDayPageData[]
                 className={`inline-flex items-center gap-[6px] px-2.5 h-[24px] rounded-full text-[10px] font-semibold ${st.bg}`}
                 style={{ border: `0.62px solid ${st.borderColor}`, color: st.textColor }}
               >
-                {st.icon} {day.status}
+                {st.icon} {day.status === "Cancelled" ? "Shoot Cancel" : day.status}
               </div>
             </div>
 
-            {/* Actions — spec: view h-[26.5px], edit h-[27.7px], both radius-10, Inter 500 11px */}
-            <div className="flex flex-col pt-[2px] gap-[6px]">
-              <button
-                onClick={() => onViewDetails(day)}
-                className="flex items-center justify-center rounded-[10px] bg-[#101828] text-white hover:bg-[#1a2535] transition cursor-pointer"
-                style={{ height: 26.5, fontSize: 11, fontWeight: 500 }}
-              >
-                View Details
-              </button>
-              <button
-                onClick={() => onEdit(day)}
-                className="flex items-center justify-center gap-[6px] rounded-[10px] bg-white text-[#4A5565] hover:bg-[#F9FAFB] transition cursor-pointer"
-                style={{ height: 27.7, fontSize: 11, fontWeight: 500, border: "0.62px solid #E5E7EB" }}
-              >
-                <Pencil className="w-3 h-3 text-[#4A5565]" /> Edit
-              </button>
+            {/* Actions */}
+            <div className="flex justify-end pt-[2px]">
+              <DayActionsMenu onView={() => onView(day)} onEdit={() => onEdit(day)} onCancel={() => onCancel(day)} align="right" />
             </div>
 
           </div>
@@ -523,6 +537,120 @@ function ListView({ days, onViewDetails, onEdit }: { days: ShootingDayPageData[]
           </button>
         </div>
       )}
+    </div>
+  );
+}
+
+function DayActionsMenu({ onView, onEdit, onCancel, align = "right" }: { onView: () => void; onEdit: () => void; onCancel: () => void; align?: "left" | "right" }) {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <div className="relative">
+      <button
+        type="button"
+        onClick={(e) => { e.stopPropagation(); setOpen((prev) => !prev); }}
+        className="w-8 h-8 rounded-full flex items-center justify-center text-[#101828] hover:bg-[#F2F4F7] transition cursor-pointer"
+        aria-label="Shooting day actions"
+      >
+        <MoreHorizontal className="w-5 h-5" />
+      </button>
+
+      {open && (
+        <>
+          <button className="fixed inset-0 z-40 cursor-default" onClick={() => setOpen(false)} aria-label="Close actions menu" />
+          <div
+            className={`absolute z-50 bottom-10 ${align === "right" ? "right-0" : "left-0"} w-[184px] rounded-[14px] border border-[#E4E7EC] bg-white p-2 shadow-[0_14px_30px_rgba(16,24,40,0.16)]`}
+          >
+            <button
+              type="button"
+              onClick={() => { setOpen(false); onView(); }}
+              className="w-full flex items-center gap-3 rounded-lg px-3 py-2.5 text-[14px] text-[#344054] hover:bg-[#F9FAFB] transition cursor-pointer"
+            >
+              <Eye className="w-[18px] h-[18px]" /> View
+            </button>
+            <button
+              type="button"
+              onClick={() => { setOpen(false); onEdit(); }}
+              className="w-full flex items-center gap-3 rounded-lg px-3 py-2.5 text-[14px] text-[#344054] hover:bg-[#F9FAFB] transition cursor-pointer"
+            >
+              <Pencil className="w-[18px] h-[18px]" /> Edit
+            </button>
+            <div className="my-1 border-t border-[#EAECF0]" />
+            <button
+              type="button"
+              onClick={() => { setOpen(false); onCancel(); }}
+              className="w-full flex items-center gap-3 rounded-lg px-3 py-2.5 text-[14px] text-[#D92D20] hover:bg-[#FEF3F2] transition cursor-pointer"
+            >
+              <CircleX className="w-[18px] h-[18px]" /> Cancel Shoot Day
+            </button>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+
+function CancelShootDayDialog({
+  dayNumber,
+  loading,
+  onClose,
+  onConfirm,
+}: {
+  dayNumber: number;
+  loading: boolean;
+  onClose: () => void;
+  onConfirm: () => void;
+}) {
+  return (
+    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/35 p-4">
+      <div className="w-full max-w-[440px] overflow-hidden rounded-xl border border-[#E4E7EC] bg-white shadow-[0_20px_45px_rgba(16,24,40,0.22)]">
+        <div className="flex items-start gap-4 px-6 pb-5 pt-6">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#FEF3F2]">
+            <CircleX className="h-5 w-5 text-[#F04438]" />
+          </div>
+
+          <div className="min-w-0 flex-1">
+            <h2 className="text-[18px] font-semibold leading-6 text-[#101828]">Cancel Shooting Day</h2>
+            <p className="mt-2 text-[13px] leading-5 text-[#667085]">
+              Are you sure you want to cancel this Shooting Day {dayNumber}?
+            </p>
+            <p className="text-[12px] leading-5 text-[#98A2B3]">
+              All associated data will be permanently removed.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={loading}
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#667085] transition hover:bg-[#F2F4F7] disabled:cursor-not-allowed disabled:opacity-50"
+            aria-label="Close cancel confirmation"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        <div className="flex items-center justify-end gap-3 border-t border-[#EAECF0] bg-[#FCFCFD] px-6 py-4">
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={loading}
+            className="h-9 rounded-lg border border-[#D0D5DD] bg-white px-4 text-[13px] font-semibold text-[#344054] shadow-sm transition hover:bg-[#F9FAFB] disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            Back
+          </button>
+          <button
+            type="button"
+            onClick={onConfirm}
+            disabled={loading}
+            className="flex h-9 items-center gap-2 rounded-lg bg-[#F04438] px-4 text-[13px] font-semibold text-white shadow-sm transition hover:bg-[#D92D20] disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            <Trash2 className="h-4 w-4" />
+            {loading ? "Cancelling..." : "Cancel Shoot Day"}
+          </button>
+        </div>
+      </div>
     </div>
   );
 }
