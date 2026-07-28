@@ -6,6 +6,7 @@ import { useSelectedMovieId } from "@/hooks/useSelectedMovieId";
 import CallSheetHeader from "@/components/schedule/stripboard/CallSheetHeader";
 import CallSheetFooter from "@/components/schedule/stripboard/CallSheetFooter";
 import CallSheetSuccessView from "@/components/schedule/stripboard/CallSheetSuccessView";
+import CallSheetPublishLoader from "@/components/schedule/stripboard/CallSheetPublishLoader";
 import CallSheetDocument from "./call-sheet-overlay/components/CallSheetDocument";
 import CallSheetOverlayDialogs from "./call-sheet-overlay/components/CallSheetOverlayDialogs";
 import { useCallSheetPreview } from "./call-sheet-overlay/hooks/useCallSheetPreview";
@@ -219,6 +220,13 @@ export default function CallSheetOverlay({
           </>
         )}
       </div>
+
+      {actions.publishing && (
+        <CallSheetPublishLoader
+          stage={actions.publishStage}
+          dayNumber={currentDay.day}
+        />
+      )}
     </div>
   );
 }

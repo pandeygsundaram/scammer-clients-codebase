@@ -10,6 +10,8 @@ import type {
 import type { CallSheetOption, DeptCard } from "../types";
 import { isRealCallSheet, toApiTime } from "../utils";
 
+export type PublishCallSheetStage = "preparing" | "publishing" | "finalizing";
+
 interface UseCallSheetActionsParams {
   currentDay: StripboardDay;
   activeStripboardId?: string | null;
@@ -40,6 +42,8 @@ export function useCallSheetActions({
   publishStripboard,
 }: UseCallSheetActionsParams) {
   const [publishing, setPublishing] = useState(false);
+  const [publishStage, setPublishStage] =
+    useState<PublishCallSheetStage | null>(null);
   const [published, setPublished] = useState(
     showSuccessOnPublished && currentDay.status === "completed",
   );
@@ -77,10 +81,12 @@ export function useCallSheetActions({
   }
 
   async function publish() {
-    setPublishing(true);
-    const dayPublished = await publishDay(currentDay.id);
+    if (publishing) return;
 
-    if (activeStripboardId && isRealCallSheet(activeCallSheetId)) {
+    setPublishing(true);
+    setPublishStage("preparing");
+
+    try {
       const payload = [
         {
           id: currentDay.id,
@@ -116,19 +122,39 @@ export function useCallSheetActions({
         },
       ];
 
-      void publishStripboard(activeStripboardId, payload);
-    }
+      setPublishStage("publishing");
 
-    setPublishing(false);
-    if (dayPublished) {
+      const dayPublished = await publishDay(currentDay.id);
+      if (!dayPublished) {
+        throw new Error("Shooting day publish failed");
+      }
+
+      setPublishStage("finalizing");
+
+      if (activeStripboardId && isRealCallSheet(activeCallSheetId)) {
+        const stripboardPublished = await publishStripboard(
+          activeStripboardId,
+          payload,
+        );
+
+        if (stripboardPublished === false) {
+          throw new Error("Call sheet details publish failed");
+        }
+      }
+
       setPublished(true);
-    } else {
+    } catch (error) {
+      console.error("Failed to publish call sheet:", error);
       toast.error("Failed to publish call sheet. Please try again.");
+    } finally {
+      setPublishing(false);
+      setPublishStage(null);
     }
   }
 
   return {
     publishing,
+    publishStage,
     published,
     totalPages,
     downloadPDF,

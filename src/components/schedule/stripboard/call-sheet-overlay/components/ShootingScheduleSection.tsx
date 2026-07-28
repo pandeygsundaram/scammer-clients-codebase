@@ -1,9 +1,10 @@
 "use client";
 
-import { ArrowRight, ChevronDown } from "lucide-react";
+import { ArrowRight, ChevronDown, Clock } from "lucide-react";
 import type { StripboardDay } from "@/store/useStripBoardStore";
 import {
   callSheetAfterButtonsClass,
+  formatCompactCallTimeRange,
   interFontStyle,
   parseDayNight,
   parseIntExt,
@@ -152,20 +153,38 @@ export default function ShootingScheduleSection({
                         </span>
                       </button>
 
-                      {switchMenuPlacementId === placement.id && totalCallSheets > 2 && (
-                        <div className="absolute right-0 top-full z-20 min-w-36 bg-white border border-gray-200 shadow-lg rounded-md py-1 text-left">
-                          {inactiveCallSheets.map((callSheet) => (
-                            <button
-                              key={callSheet.id}
-                              type="button"
-                              onClick={() => onSwitchScene(placement.id, callSheet.id)}
-                              className="w-full px-3 py-2 text-[11px] font-[900] uppercase text-gray-600 hover:bg-gray-50 hover:text-[#4880FF] text-left"
-                            >
-                              {callSheet.name}
-                            </button>
-                          ))}
-                        </div>
-                      )}
+{switchMenuPlacementId === placement.id && totalCallSheets > 2 && (
+  <div className="absolute right-0 top-full z-20 mt-1 min-w-[230px] rounded-lg border border-gray-200 bg-white px-3 py-2 shadow-lg">
+    <div className="flex flex-col gap-2">
+      {inactiveCallSheets.map((callSheet) => (
+        <button
+          key={callSheet.id}
+          type="button"
+          onClick={() => onSwitchScene(placement.id, callSheet.id)}
+          className="group flex w-full cursor-pointer items-center gap-2 text-left"
+        >
+          <Clock
+            className="h-2.5 w-2.5 shrink-0 text-[#4880FF] transition-colors group-hover:text-blue-700"
+            strokeWidth={2}
+          />
+
+          <span className="min-w-[105px] truncate text-[10px] font-semibold tracking-[0.25px] uppercase leading-none text-[#101828]">
+            {callSheet.name}
+          </span>
+
+          {callSheet.from_time && callSheet.to_time && (
+            <span className="shrink-0 rounded-md bg-[#F3F4F6] px-2 py-1 text-[9px] font-medium leading-none text-[#6A7282]">
+              {formatCompactCallTimeRange(
+                callSheet.from_time,
+                callSheet.to_time,
+              )}
+            </span>
+          )}
+        </button>
+      ))}
+    </div>
+  </div>
+)}
                     </td>
                   </tr>
                 );
