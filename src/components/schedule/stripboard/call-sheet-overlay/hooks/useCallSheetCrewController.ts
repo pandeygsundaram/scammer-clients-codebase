@@ -39,6 +39,9 @@ export function useCallSheetCrewController({
   const [noteRowId, setNoteRowId] = useState<string | null>(null);
   const [elementOpen, setElementOpen] = useState(false);
   const [elementSearch, setElementSearch] = useState("");
+  const [pendingDeleteRow, setPendingDeleteRow] =
+    useState<CrewRow | null>(null);
+  const [deletingRow, setDeletingRow] = useState(false);
 
   const rowsRef = useRef(rows);
   const savedIds = useRef(new Set<string>());
@@ -234,28 +237,65 @@ export function useCallSheetCrewController({
   }
 
   function removeRow(id: string) {
-    const row = rows.find((item) => item.id === id);
+    const row = rowsRef.current.find((item) => item.id === id);
+    if (row) setPendingDeleteRow(row);
+  }
 
-    setRows((current) => current.filter((item) => item.id !== id));
-    if (!savedIds.current.has(id)) return;
+  function cancelRemoveRow() {
+    if (!deletingRow) setPendingDeleteRow(null);
+  }
 
-    apiClient
-      .delete(DJANGO_STRIPBOARD.stripboardCrew(), {
-        params: {
-          id,
-          source: row?.source ?? "scene",
-          callsheet_id: activeCallSheetId,
-        },
-      })
-      .then(() => {
-        toast.success("Crew member removed");
-        void refreshCrewAndBreakdown();
-      })
-      .catch(() => toast.error("Failed to remove crew member"));
+  async function confirmRemoveRow() {
+    const row = pendingDeleteRow;
+    if (!row || deletingRow) return;
+
+    setDeletingRow(true);
+
+    try {
+      if (savedIds.current.has(row.id)) {
+        await apiClient.delete(DJANGO_STRIPBOARD.stripboardCrew(), {
+          params: {
+            id: row.id,
+            source: row.source ?? "scene",
+            callsheet_id: activeCallSheetId,
+          },
+        });
+      }
+
+      clearTimeout(rowDebounces.current[row.id]);
+      savedIds.current.delete(row.id);
+
+      const localIds =
+        locallyCreatedIdsByCallSheet.current[activeCallSheetId];
+      localIds?.delete(row.id);
+
+      setRows((current) =>
+        current.filter((item) => item.id !== row.id),
+      );
+      setNotes((current) => {
+        const next = { ...current };
+        delete next[row.id];
+        return next;
+      });
+      setPendingDeleteRow(null);
+      toast.success("Crew member removed");
+
+      if (isRealCallSheet(activeCallSheetId)) {
+        await refreshCrewAndBreakdown();
+      }
+    } catch (error: any) {
+      console.error(
+        "Failed to remove crew member:",
+        error?.response?.data ?? error?.message ?? error,
+      );
+      toast.error("Failed to remove crew member");
+    } finally {
+      setDeletingRow(false);
+    }
   }
 
   function removeElement(_department: string, member: { id: string }) {
-    const row = rows.find(
+    const row = rowsRef.current.find(
       (item) => item.elementId === member.id || item.id === member.id,
     );
     if (row) removeRow(row.id);
@@ -362,6 +402,10 @@ export function useCallSheetCrewController({
     addElement,
     removeRow,
     removeElement,
+    pendingDeleteRow,
+    deletingRow,
+    cancelRemoveRow,
+    confirmRemoveRow,
     updateRow,
   };
 }

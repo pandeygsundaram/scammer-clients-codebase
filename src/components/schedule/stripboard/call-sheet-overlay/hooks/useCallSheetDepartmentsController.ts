@@ -5,12 +5,34 @@ import toast from "react-hot-toast";
 import apiClient from "@/lib/api-client";
 import { api } from "@/lib/api/client";
 import { DJANGO_STRIPBOARD } from "@/lib/apiRoutes";
-import type { AttachmentFile, DepartmentOption, DeptCard } from "../types";
+import type {
+  AttachmentFile,
+  DepartmentDraftSlot,
+  DepartmentOption,
+  DeptCard,
+} from "../types";
 import {
   asApiList,
   isRealCallSheet,
   normalizeAttachmentFile,
 } from "../utils";
+
+const DEFAULT_DEPARTMENT_SLOT_COUNT = 2;
+
+function createDepartmentDraftSlot(): DepartmentDraftSlot {
+  return {
+    id: `department-slot-${Date.now()}-${Math.random()
+      .toString(36)
+      .slice(2, 9)}`,
+  };
+}
+
+function createDefaultDepartmentSlots(): DepartmentDraftSlot[] {
+  return Array.from(
+    { length: DEFAULT_DEPARTMENT_SLOT_COUNT },
+    createDepartmentDraftSlot,
+  );
+}
 
 interface UseCallSheetDepartmentsControllerParams {
   activeCallSheetId: string;
@@ -28,8 +50,10 @@ export function useCallSheetDepartmentsController({
   refreshPreviewDay,
 }: UseCallSheetDepartmentsControllerParams) {
   const [cards, setCards] = useState<DeptCard[]>([]);
-  const [addingDepartment, setAddingDepartment] = useState(false);
-  const [pickerOpen, setPickerOpen] = useState(false);
+  const [addingDepartment, setAddingDepartment] = useState<
+    DepartmentDraftSlot[]
+  >(createDefaultDepartmentSlots);
+  const [pickerOpen, setPickerOpen] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const debounceMap = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
 
@@ -47,6 +71,12 @@ export function useCallSheetDepartmentsController({
     );
   }, [activePreviewCallSheet]);
 
+  useEffect(() => {
+    setAddingDepartment(createDefaultDepartmentSlots());
+    setPickerOpen(null);
+    setSearch("");
+  }, [activeCallSheetId]);
+
   useEffect(
     () => () => {
       Object.values(debounceMap.current).forEach(clearTimeout);
@@ -57,13 +87,41 @@ export function useCallSheetDepartmentsController({
   async function startAddingDepartment() {
     const loaded = await loadDepartmentOptions();
     if (!loaded) return;
-    setAddingDepartment(true);
+
+    setAddingDepartment((current) => [
+      ...current,
+      createDepartmentDraftSlot(),
+    ]);
     setSearch("");
   }
 
-  function cancelAddingDepartment() {
-    setAddingDepartment(false);
-    setPickerOpen(false);
+  function cancelAddingDepartment(slotId: string) {
+    setAddingDepartment((current) =>
+      current.filter((slot) => slot.id !== slotId),
+    );
+    setPickerOpen((current) =>
+      current === slotId ? null : current,
+    );
+    setSearch("");
+  }
+
+  async function togglePicker(slotId: string) {
+    if (pickerOpen === slotId) {
+      setPickerOpen(null);
+      setSearch("");
+      return;
+    }
+
+    const loaded = await loadDepartmentOptions();
+    if (!loaded) return;
+
+    setPickerOpen(slotId);
+    setSearch("");
+  }
+
+  function closePicker() {
+    setPickerOpen(null);
+    setSearch("");
   }
 
   function updateName(
@@ -167,7 +225,10 @@ export function useCallSheetDepartmentsController({
     void removeDepartment(card?.id, name);
   }
 
-  function selectDepartment(selectedDepartmentId: string) {
+  function selectDepartment(
+    slotId: string,
+    selectedDepartmentId: string,
+  ) {
     const department = departmentOptions.find(
       (item) => item.id === selectedDepartmentId,
     );
@@ -183,7 +244,7 @@ export function useCallSheetDepartmentsController({
     };
 
     setCards((current) => [...current, temporaryCard]);
-    cancelAddingDepartment();
+    cancelAddingDepartment(slotId);
 
     if (!isRealCallSheet(activeCallSheetId)) return;
 
@@ -323,8 +384,8 @@ export function useCallSheetDepartmentsController({
     setSearch,
     startAddingDepartment,
     cancelAddingDepartment,
-    togglePicker: () => setPickerOpen((current) => !current),
-    closePicker: cancelAddingDepartment,
+    togglePicker,
+    closePicker,
     selectDepartment,
     removeDepartmentByName,
     updateName,

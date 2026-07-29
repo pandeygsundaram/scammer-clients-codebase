@@ -28,9 +28,16 @@ interface CustomSelectProps {
   value: string;
   options: Array<{ value: string; label: string }>;
   onChange: (value: string) => void;
+  disabled?: boolean;
 }
 
-function CustomSelect({ label, value, options, onChange }: CustomSelectProps) {
+function CustomSelect({
+  label,
+  value,
+  options,
+  onChange,
+  disabled = false,
+}: CustomSelectProps) {
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
 
@@ -63,14 +70,27 @@ function CustomSelect({ label, value, options, onChange }: CustomSelectProps) {
       <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">{label}</label>
       <button
         type="button"
-        onClick={() => setIsOpen((v) => !v)}
-        className="w-full h-11 rounded-[6px] border border-[#D9E0EA] bg-white px-3.5 text-sm text-[#1F2937] flex items-center justify-between shadow-[0_1px_2px_rgba(15,23,42,0.03)] hover:border-[#C5D0E0] hover:bg-[#FCFDFE] transition"
+        disabled={disabled}
+        onClick={() => {
+          if (!disabled) setIsOpen((current) => !current);
+        }}
+        className={`w-full h-11 rounded-[6px] border px-3.5 text-sm flex items-center justify-between shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition ${
+          disabled
+            ? "cursor-not-allowed border-[#E1E7EF] bg-[#F4F6F8] text-[#64748B]"
+            : "cursor-pointer border-[#D9E0EA] bg-white text-[#1F2937] hover:border-[#C5D0E0] hover:bg-[#FCFDFE]"
+        }`}
       >
         <span className="truncate text-left">{selectedLabel}</span>
-        <ChevronDown className={`h-4 w-4 text-[#64748B] transition-transform ${isOpen ? "rotate-180" : ""}`} />
+        {!disabled && (
+          <ChevronDown
+            className={`h-4 w-4 text-[#64748B] transition-transform ${
+              isOpen ? "rotate-180" : ""
+            }`}
+          />
+        )}
       </button>
 
-      {isOpen && (
+      {isOpen && !disabled && (
         <div className="absolute z-50 mt-2 w-full rounded-2xl border border-white/70 bg-white/90 backdrop-blur-md p-1.5 shadow-[0_12px_32px_rgba(15,23,42,0.12)]">
           <div className="max-h-64 overflow-auto">
             {options.map((option) => {
@@ -151,6 +171,47 @@ const STATUS_IDLE = "bg-white text-gray-600 border-gray-200 hover:border-blue-30
 const today = format(new Date(), "yyyy-MM-dd");
 const MAX_ATTACHMENT_SIZE_BYTES = 10 * 1024 * 1024; // 10MB per file
 
+function normalizePhaseName(value: string | undefined | null): string {
+  return String(value ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, "");
+}
+
+function resolveStripboardProductionPhase(
+  phases: ApiPhase[],
+  initial?: ScheduleEvent | null,
+): ApiPhase | undefined {
+  if (initial?.phaseId) {
+    const byId = phases.find((phase) => phase.id === initial.phaseId);
+    if (byId) return byId;
+  }
+
+  if (initial?.phase) {
+    const normalizedInitialPhase = normalizePhaseName(initial.phase);
+    const byName = phases.find(
+      (phase) => normalizePhaseName(phase.name) === normalizedInitialPhase,
+    );
+    if (byName) return byName;
+  }
+
+  return (
+    phases.find((phase) => {
+      const normalizedName = normalizePhaseName(phase.name);
+      return (
+        normalizedName === "production/shooting" ||
+        normalizedName === "production-shooting" ||
+        (normalizedName.includes("production") &&
+          normalizedName.includes("shooting"))
+      );
+    }) ??
+    phases.find((phase) => phase.has_stripboard === true) ??
+    phases.find((phase) =>
+      normalizePhaseName(phase.name).includes("production"),
+    )
+  );
+}
+
 export default function CreateEventDialog({
   open,
   onClose,
@@ -161,8 +222,31 @@ export default function CreateEventDialog({
   onSaveAndOpenStripboard,
   stripboardDropMode = false,
 }: Props) {
-  const defaultPhase = (initial?.phase ?? phases[0]?.name ?? "Development") as PhaseKey;
-  const defaultCategory = initial?.category ?? phases[0]?.categories[0]?.name ?? PHASE_CATEGORIES["Development"]?.[0] ?? "";
+  const stripboardProductionPhase = useMemo(
+    () => resolveStripboardProductionPhase(phases, initial),
+    [phases, initial],
+  );
+
+  const defaultPhase = (
+    stripboardDropMode
+      ? stripboardProductionPhase?.name ??
+        initial?.phase ??
+        "Production/Shooting"
+      : initial?.phase ?? phases[0]?.name ?? "Development"
+  ) as PhaseKey;
+
+  const defaultPhaseRecord = stripboardDropMode
+    ? stripboardProductionPhase
+    : phases.find(
+        (apiPhase) =>
+          apiPhase.name.toLowerCase() === defaultPhase.toLowerCase(),
+      ) ?? phases[0];
+
+  const defaultCategory =
+    initial?.category ??
+    defaultPhaseRecord?.categories[0]?.name ??
+    PHASE_CATEGORIES[defaultPhase]?.[0] ??
+    "";
 
   const [name, setName] = useState(stripboardDropMode ? "" : initial?.name ?? "");
   const [status, setStatus] = useState<EventStatus>(stripboardDropMode ? "In Progress" : initial?.status ?? "In Progress");
@@ -244,8 +328,25 @@ export default function CreateEventDialog({
         ? "In Progress"
         : initial?.status ?? "In Progress"
     );
-    setPhase((initial?.phase ?? defaultPhase) as PhaseKey);
-    setCategory(initial?.category ?? defaultCategory);
+    const nextPhase = (
+      stripboardDropMode
+        ? stripboardProductionPhase?.name ?? defaultPhase
+        : initial?.phase ?? defaultPhase
+    ) as PhaseKey;
+
+    setPhase(nextPhase);
+
+    const nextPhaseCategories = categoriesForPhase(nextPhase);
+    const requestedCategory = initial?.category ?? defaultCategory;
+
+    setCategory(
+      nextPhaseCategories.some(
+        (categoryName) =>
+          categoryName.toLowerCase() === requestedCategory.toLowerCase(),
+      )
+        ? requestedCategory
+        : nextPhaseCategories[0] ?? "",
+    );
     setStartDate(initial?.startDate ?? today);
     setEndDate(initial?.endDate ?? today);
     setTasks(stripboardDropMode ? [] : initial?.tasks ?? []);
@@ -289,6 +390,7 @@ export default function CreateEventDialog({
     defaultPhase,
     defaultCategory,
     stripboardDropMode,
+    stripboardProductionPhase,
   ]);
 
   useEffect(() => {
@@ -527,6 +629,7 @@ export default function CreateEventDialog({
               value={phase}
               options={phaseOptions}
               onChange={(next) => handlePhaseChange(next as PhaseKey)}
+              disabled={stripboardDropMode}
             />
             <CustomSelect
               label="Category"

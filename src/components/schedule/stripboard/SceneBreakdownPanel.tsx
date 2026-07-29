@@ -347,7 +347,7 @@ type SceneCardState =
 
 function getSceneCardState(scene: BreakdownScene): SceneCardState {
   const cancellationType = String(
-    scene.cancellation_type ?? ""
+    scene.cancellation_type ?? "",
   )
     .trim()
     .toLowerCase();
@@ -367,8 +367,8 @@ function getSceneCardState(scene: BreakdownScene): SceneCardState {
     .toLowerCase();
 
   if (
-    scene.is_present ||
-    Boolean(scene.shooting_days) ||
+    
+  
     normalizedStatus === "planned" ||
     normalizedStatus === "scheduled"
   ) {
@@ -637,10 +637,11 @@ export function SceneBreakdownPanel({
               : [];
             const displayDescription = scene.description || "";
             const sceneCardState = getSceneCardState(scene);
+            console.log(sceneCardState,scene.status)
             const compactCardClasses =
               getCompactCardClasses(sceneCardState);
-            const isPendingCard =
-              String(scene.status ?? "").trim().toLowerCase() === "pending";
+            const isPendingCard =scene.status  == "pending";
+           // console.log( isPendingCard,displayDescription );
 
             return previewExpanded ? (
               <div
@@ -652,7 +653,7 @@ export function SceneBreakdownPanel({
                   }
                 }}
                 className={`grid grid-cols-[60px_2fr_1fr_1fr_140px] gap-4 items-center p-3 border-b border-gray-100 cursor-pointer group transition-colors ${
-                  scene.is_present
+                  isPendingCard
                     ? "hover:bg-gray-50 bg-gray-50"
                     : "hover:bg-gray-50 bg-white"
                 }`}
@@ -739,7 +740,7 @@ export function SceneBreakdownPanel({
                       <span
                         className={`min-w-0 flex-1 truncate text-sm font-bold leading-none ${compactCardClasses.title}`}
                       >
-                        {displayDescription}
+                        {displayDescription || scene.scene_description}
                       </span>
 
                       {(sceneCardState === "scheduled" ||

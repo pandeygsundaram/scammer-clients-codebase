@@ -39,6 +39,7 @@ interface CastCallTimesTableProps {
     value: string,
   ) => void;
   onOpenNote: (id: string) => void;
+  onOpenArtistPicker: (id: string) => void;
 }
 
 export default function CastCallTimesTable({
@@ -55,9 +56,9 @@ export default function CastCallTimesTable({
   onRemoveRow,
   onUpdateRow,
   onOpenNote,
+  onOpenArtistPicker,
 }: CastCallTimesTableProps) {
 
-  console.log("CastCallTimesTable rows:", rows);
   return (
     <div className="w-full">
       <div className="flex w-full items-end justify-between mb-2 pb-1 border-b border-gray-800">
@@ -218,13 +219,22 @@ export default function CastCallTimesTable({
                             initials(row.artist)
                           )}
                         </div>
-                        <input
-                          value={row.artist}
-                          onChange={(e) =>
-                            onUpdateRow(row.id, "artist", e.target.value)
+                        <button
+                          type="button"
+                          onClick={() => onOpenArtistPicker(row.id)}
+                          className={`flex-1 min-w-0 h-full rounded px-1 py-1 text-left text-[14px] font-medium truncate transition ${
+                            row.artist
+                              ? "text-gray-900 hover:bg-blue-50"
+                              : "text-gray-400 hover:bg-blue-50 hover:text-[#4880FF]"
+                          }`}
+                          title={
+                            row.artist
+                              ? `Change artist: ${row.artist}`
+                              : "Select artist from Talent Database"
                           }
-                          className="flex-1 min-w-0 h-full px-1 py-1 bg-transparent focus:bg-blue-50 focus:outline-none font-medium text-[14px] truncate"
-                        />
+                        >
+                          {row.artist || "Select artist..."}
+                        </button>
                       </div>
                     </td>
                     <td className="border-b border-r border-gray-800 px-1 py-1 text-center text-xs text-gray-500 font-mono p-0">

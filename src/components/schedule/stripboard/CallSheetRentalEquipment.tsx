@@ -7,6 +7,7 @@ import apiClient from "@/lib/api-client";
 import { DJANGO_STRIPBOARD } from "@/lib/apiRoutes";
 import { useSelectedMovieId } from "@/hooks/useSelectedMovieId";
 import { callSheetActionButtonClass, interFontStyle } from "@/components/schedule/stripboard/callSheetUtils";
+import DeleteConfirmationDialog from "@/components/schedule/stripboard/call-sheet-overlay/components/DeleteConfirmationDialog";
 
 type ApiAgency = {
   agencyId: string;
@@ -227,6 +228,9 @@ export default function CallSheetRentalEquipment({
 
   const [addedAgencyIds, setAddedAgencyIds] = useState<Set<string>>(new Set());
   const [manualRentalAgencies, setManualRentalAgencies] = useState<ManualRentalAgency[]>([]);
+  const [pendingDeleteAgency, setPendingDeleteAgency] =
+    useState<ManualRentalAgency | null>(null);
+  const [deletingAgency, setDeletingAgency] = useState(false);
   const [storageMounted, setStorageMounted] = useState(false);
   const [seededFromServer, setSeededFromServer] = useState(false);
   const rentalPatchDebounceMap = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
@@ -451,69 +455,73 @@ export default function CallSheetRentalEquipment({
     }).catch(() => toast.error("Failed to add agency"));
   }
 
-  function removeAgencyFromPicker(agency: ApiAgency) {
-    const existing = manualRentalAgencies.find((a) => a.agencyId === agency.agencyId);
-    if (!existing) return;
-    if (callSheetId) {
-      apiClient.delete(
-        DJANGO_STRIPBOARD.stripboardRentalDelete(existing.id),
-        {
-          params: {
-            source: existing.source,
-            callsheet_id: callSheetId,
+  function requestRemoveRentalAgency(id: string) {
+    const agency = manualRentalAgencies.find(
+      (candidate) => candidate.id === id,
+    );
+    if (agency) setPendingDeleteAgency(agency);
+  }
+
+  function cancelRemoveRentalAgency() {
+    if (!deletingAgency) setPendingDeleteAgency(null);
+  }
+
+  async function confirmRemoveRentalAgency() {
+    const agency = pendingDeleteAgency;
+    if (!agency || deletingAgency) return;
+
+    setDeletingAgency(true);
+
+    try {
+      if (callSheetId) {
+        await apiClient.delete(
+          DJANGO_STRIPBOARD.stripboardRentalDelete(agency.id),
+          {
+            params: {
+              source: agency.source,
+              callsheet_id: callSheetId,
+            },
           },
-        }
-      )
-        .then(() => {
-          setAddedAgencyIds((prev) => {
-            const next = new Set(prev);
-            next.delete(agency.agencyId);
-            return next;
-          });
-          setManualRentalAgencies((prev) =>
-            prev.filter((a) => a.agencyId !== agency.agencyId)
-          );
-          onRentalsChanged?.();
-          toast.success(`${agency.name} removed`);
-        })
-        .catch(() => toast.error("Failed to remove agency"));
-    } else {
-      setAddedAgencyIds((prev) => { const next = new Set(prev); next.delete(agency.agencyId); return next; });
-      setManualRentalAgencies((prev) => prev.filter((a) => a.agencyId !== agency.agencyId));
+        );
+      }
+
+      if (agency.agencyId) {
+        setAddedAgencyIds((current) => {
+          const next = new Set(current);
+          next.delete(agency.agencyId!);
+          return next;
+        });
+      }
+
+      setManualRentalAgencies((current) =>
+        current.filter((item) => item.id !== agency.id),
+      );
+      setPendingDeleteAgency(null);
+      toast.success(`${agency.name || "Rental vendor"} removed`);
+
+      if (callSheetId) {
+        await onRentalsChanged?.();
+      }
+    } catch (error: any) {
+      console.error(
+        "Failed to remove rental vendor:",
+        error?.response?.data ?? error?.message ?? error,
+      );
+      toast.error("Failed to remove rental vendor");
+    } finally {
+      setDeletingAgency(false);
     }
   }
 
+  function removeAgencyFromPicker(agency: ApiAgency) {
+    const existing = manualRentalAgencies.find(
+      (item) => item.agencyId === agency.agencyId,
+    );
+    if (existing) requestRemoveRentalAgency(existing.id);
+  }
+
   function removeManualRentalAgency(id: string) {
-    const agency = manualRentalAgencies.find((a) => a.id === id);
-    if (callSheetId) {
-      apiClient.delete(
-        DJANGO_STRIPBOARD.stripboardRentalDelete(id),
-        {
-          params: {
-            source: agency?.source,
-            callsheet_id: callSheetId,
-          },
-        }
-      )
-        .then(() => {
-          if (agency?.agencyId) {
-            setAddedAgencyIds((prev) => {
-              const next = new Set(prev);
-              next.delete(agency.agencyId!);
-              return next;
-            });
-          }
-          setManualRentalAgencies((prev) =>
-            prev.filter((a) => a.id !== id)
-          );
-          onRentalsChanged?.();
-          toast.success("Agency removed");
-        })
-        .catch(() => toast.error("Failed to remove agency"));
-    } else {
-      if (agency?.agencyId) setAddedAgencyIds((prev) => { const next = new Set(prev); next.delete(agency.agencyId!); return next; });
-      setManualRentalAgencies((prev) => prev.filter((a) => a.id !== id));
-    }
+    requestRemoveRentalAgency(id);
   }
 
   function addManualRentalItem(agencyId: string) {
@@ -630,6 +638,16 @@ export default function CallSheetRentalEquipment({
           </div>
         </div>
       )}
+
+      <DeleteConfirmationDialog
+        open={Boolean(pendingDeleteAgency)}
+        title="Delete Rental Vendor"
+        itemLabel={pendingDeleteAgency?.name || "Rental Vendor"}
+        confirmLabel="Delete Vendor"
+        deleting={deletingAgency}
+        onCancel={cancelRemoveRentalAgency}
+        onConfirm={confirmRemoveRentalAgency}
+      />
     </div>
   );
 }

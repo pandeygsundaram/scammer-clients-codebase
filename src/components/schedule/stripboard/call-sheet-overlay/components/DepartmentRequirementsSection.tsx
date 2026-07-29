@@ -11,6 +11,7 @@ import {
 } from "@/components/schedule/stripboard/callSheetUtils";
 import type {
   AttachmentFile,
+  DepartmentDraftSlot,
   DepartmentOption,
   DeptCard,
 } from "../types";
@@ -141,15 +142,18 @@ function DepartmentPicker({
 interface Props {
   cards: DeptCard[];
   departmentOptions: DepartmentOption[];
-  addingDepartment: boolean;
-  pickerOpen: boolean;
+  addingDepartment: DepartmentDraftSlot[];
+  pickerOpen: string | null;
   search: string;
   onAddDepartment: () => void;
-  onCancelAdding: () => void;
-  onTogglePicker: () => void;
+  onCancelAdding: (slotId: string) => void;
+  onTogglePicker: (slotId: string) => void;
   onClosePicker: () => void;
   onSearchChange: (value: string) => void;
-  onSelectDepartment: (id: string) => void;
+  onSelectDepartment: (
+    slotId: string,
+    departmentId: string,
+  ) => void;
   onRemoveDepartmentByName: (name: string) => void;
   onUpdateName: (id: string | undefined, oldName: string, newName: string) => void;
   onUpdateDescription: (
@@ -190,6 +194,20 @@ export default function DepartmentRequirementsSection({
   onDeleteAttachment,
 }: Props) {
   const fileRefs = useRef<Record<string, HTMLInputElement | null>>({});
+  const totalGridCells = cards.length + addingDepartment.length;
+
+  function getGridCellClasses(index: number): string {
+    const lastRowStart =
+      totalGridCells - (totalGridCells % 2 === 0 ? 2 : 1);
+    const leftColumn = index % 2 === 0;
+    const showBottomBorder = index < lastRowStart;
+
+    return [
+      "box-border flex min-h-[10rem] flex-col bg-white",
+      showBottomBorder ? "border-b border-[#1E2939]" : "",
+      leftColumn ? "md:border-r md:border-[#1E2939]" : "",
+    ].join(" ");
+  }
 
   return (
     <div className={callSheetTableSectionClass}>
@@ -209,20 +227,12 @@ export default function DepartmentRequirementsSection({
 
       <div className="box-border grid w-full grid-cols-1 gap-0 rounded-none border border-[#1E2939] bg-white md:grid-cols-2">
         {cards.map((card, index) => {
-          const lastRowStart =
-            cards.length - (cards.length % 2 === 0 ? 2 : 1);
-          const leftColumn = index % 2 === 0;
-          const showBottomBorder = index < lastRowStart;
           const key = card.id ?? card.name;
 
           return (
             <div
               key={key}
-              className={[
-                "box-border flex min-h-[10rem] flex-col bg-white",
-                showBottomBorder ? "border-b border-[#1E2939]" : "",
-                leftColumn ? "md:border-r md:border-[#1E2939]" : "",
-              ].join(" ")}
+              className={getGridCellClasses(index)}
             >
               <div className="flex shrink-0 items-center justify-between px-5 pb-2 pt-4">
                 <input
@@ -325,60 +335,75 @@ export default function DepartmentRequirementsSection({
           );
         })}
 
-        {addingDepartment && (
-          <div className="box-border flex min-h-[10rem] flex-col border-b border-[#1E2939] bg-blue-50/30 md:border-r-0">
-            <div className="relative flex shrink-0 items-center gap-1.5 px-5 pb-2 pt-4">
-              <button
-                type="button"
-                onClick={onTogglePicker}
-                className={`flex-1 cursor-pointer border-0 bg-transparent text-left outline-none ring-0 ${deptTitleClass}`}
-                style={interFontStyle}
-              >
-                Select department...
-              </button>
-              <button
-                type="button"
-                onMouseDown={(event) => {
-                  event.preventDefault();
-                  onCancelAdding();
-                }}
-                className="shrink-0 cursor-pointer text-gray-300 transition hover:text-gray-500"
-                title="Cancel"
-              >
-                <Plus className="h-3 w-3 rotate-45" />
-              </button>
+        {addingDepartment.map((slot, slotIndex) => {
+          const gridIndex = cards.length + slotIndex;
+          const isPickerOpen = pickerOpen === slot.id;
 
-              {pickerOpen && (
-                <>
-                  <div className="fixed inset-0 z-40" onClick={onClosePicker} />
-                  <div className="absolute bottom-full left-0 z-50 mb-2">
-                    <DepartmentPicker
-                      departments={departmentOptions}
-                      search={search}
-                      addedNames={new Set(cards.map((card) => card.name))}
-                      onSearchChange={onSearchChange}
-                      onClose={onClosePicker}
-                      onAdd={(department) => onSelectDepartment(department.id)}
-                      onRemove={onRemoveDepartmentByName}
+          return (
+            <div
+              key={slot.id}
+              className={`${getGridCellClasses(gridIndex)} bg-blue-50/30`}
+            >
+              <div className="relative flex shrink-0 items-center gap-1.5 px-5 pb-2 pt-4">
+                <button
+                  type="button"
+                  onClick={() => onTogglePicker(slot.id)}
+                  className={`flex-1 cursor-pointer border-0 bg-transparent text-left outline-none ring-0 ${deptTitleClass}`}
+                  style={interFontStyle}
+                >
+                  Select department...
+                </button>
+                <button
+                  type="button"
+                  onMouseDown={(event) => {
+                    event.preventDefault();
+                    onCancelAdding(slot.id);
+                  }}
+                  className="shrink-0 cursor-pointer text-gray-300 transition hover:text-gray-500"
+                  title="Remove empty department box"
+                >
+                  <Plus className="h-3 w-3 rotate-45" />
+                </button>
+
+                {isPickerOpen && (
+                  <>
+                    <div
+                      className="fixed inset-0 z-40"
+                      onClick={onClosePicker}
                     />
-                  </div>
-                </>
-              )}
-            </div>
+                    <div className="absolute bottom-full left-0 z-50 mb-2">
+                      <DepartmentPicker
+                        departments={departmentOptions}
+                        search={search}
+                        addedNames={new Set(
+                          cards.map((card) => card.name),
+                        )}
+                        onSearchChange={onSearchChange}
+                        onClose={onClosePicker}
+                        onAdd={(department) =>
+                          onSelectDepartment(slot.id, department.id)
+                        }
+                        onRemove={onRemoveDepartmentByName}
+                      />
+                    </div>
+                  </>
+                )}
+              </div>
 
-            <div className="flex shrink-0 flex-col self-stretch px-5">
-              <div className="h-px w-full shrink-0 border-b border-[#F3F4F6]" />
+              <div className="flex shrink-0 flex-col self-stretch px-5">
+                <div className="h-px w-full shrink-0 border-b border-[#F3F4F6]" />
+              </div>
+              <div className="px-5 py-3">
+                <textarea
+                  placeholder="Notes for this department..."
+                  disabled
+                  className={`m-0 w-full resize-none border-0 bg-transparent p-0 outline-none ring-0 focus:outline-none focus:ring-0 ${deptNotesTextClass}`}
+                  style={interFontStyle}
+                />
+              </div>
             </div>
-            <div className="px-5 py-3">
-              <textarea
-                placeholder="Notes for this department..."
-                disabled
-                className={`m-0 w-full resize-none border-0 bg-transparent p-0 outline-none ring-0 focus:outline-none focus:ring-0 ${deptNotesTextClass}`}
-                style={interFontStyle}
-              />
-            </div>
-          </div>
-        )}
+          );
+        })}
       </div>
     </div>
   );

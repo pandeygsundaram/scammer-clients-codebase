@@ -92,7 +92,7 @@ export default function CrewCallTimesTable({
         <table className="w-full table-fixed text-sm border-collapse border border-gray-800">
           <thead className="bg-gray-50 text-[10px] uppercase font-bold text-gray-600 tracking-wider">
             <tr>
-              <th className="border-b border-r border-gray-800 px-1 py-2 text-center text-[10px]" style={{ width: "28px" }}>#</th>
+              <th className="border-b border-r border-gray-800 px-1 py-2 text-center text-[10px]" style={{ width: "30px" }}>#</th>
               <th className="border-b border-r border-gray-800 px-2 py-2 text-left text-[10px]" style={{ width: "64px" }}>ID</th>
               <th className="border-b border-r border-gray-800 px-3 py-2 text-left text-[12px]" style={{ width: "14%" }}>Dept</th>
               <th className="border-b border-r border-gray-800 px-3 py-2 text-left text-[12px]" style={{ width: "16%" }}>Role</th>

@@ -227,13 +227,13 @@ export function parseDayCallSheet(cs: any): ApiCallSheet {
 }
 
 export function parseStripboardDay(d: any): StripboardDay {
-  const status = normalizeStripboardDayStatus(d.status ?? d.day_progress ?? d.progress);
+ 
   return {
     id: String(d.id),
     day: d.day ?? 0,
     day_progress: d.day_progress ?? status ?? "",
     date: d.shoot_date ?? d.shootDate ?? d.date ?? "",
-    status,
+    status: d.status ,
     call_sheets: (d.call_sheets ?? []).map(parseDayCallSheet),
     scenes: (d.scenes ?? []).map((sc: any) => {
       const breakdownSource =

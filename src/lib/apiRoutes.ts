@@ -299,7 +299,11 @@ export const DJANGO_STRIPBOARD = {
     `${DJANGO_BASE}/api/stripboard/reset-master-breakdowns/`,
   // Scene drag-drop
   dragScene: () => `${DJANGO_BASE}/api/stripboard/drag-scene/`,
-  dragSceneDelete: (id: string) => `${DJANGO_BASE}/api/stripboard/drag-scene/${id}/`,
+  dragSceneDelete: (id: string, fromPlanned = false) => {
+  const query = fromPlanned ? "?from_planned=true" : "";
+
+  return `${DJANGO_BASE}/api/stripboard/drag-scene/${id}/${query}`;
+},
   switchScene: () => `${DJANGO_BASE}/api/stripboard/switch-scene/`,
 
   // Preview / publish

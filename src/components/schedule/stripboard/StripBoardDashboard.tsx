@@ -558,9 +558,26 @@ export default function StripBoardDashboard() {
     }
   }
 
-  const shootingPhase = activeTimeline?.phases?.find((phase) =>
-    phase.name.toLowerCase().includes("production"),
-  );
+  const shootingPhase =
+    activeTimeline?.phases?.find((phase) => {
+      const normalizedName = phase.name
+        .trim()
+        .toLowerCase()
+        .replace(/\s+/g, "");
+
+      return (
+        normalizedName === "production/shooting" ||
+        normalizedName === "production-shooting" ||
+        (normalizedName.includes("production") &&
+          normalizedName.includes("shooting"))
+      );
+    }) ??
+    activeTimeline?.phases?.find(
+      (phase) => phase.has_stripboard === true,
+    ) ??
+    activeTimeline?.phases?.find((phase) =>
+      phase.name.toLowerCase().includes("production"),
+    );
 
   const shootingCategory =
     shootingPhase?.categories.find((category) =>
@@ -988,7 +1005,9 @@ export default function StripBoardDashboard() {
                 )?.day ?? 1
               }`,
             status: "In Progress",
-            phase: (shootingPhase?.name ?? "Production") as PhaseKey,
+            phase: (
+              shootingPhase?.name ?? "Production/Shooting"
+            ) as PhaseKey,
             phaseId: shootingPhase?.id,
             category: shootingCategory?.name ?? "Shooting Days",
             categoryId: shootingCategory?.id,

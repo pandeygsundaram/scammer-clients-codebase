@@ -15,6 +15,10 @@ export type DeptCard = {
   files: AttachmentFile[];
 };
 
+export type DepartmentDraftSlot = {
+  id: string;
+};
+
 export type CallSheetOption = {
   id: string;
   name: string;

@@ -6,6 +6,7 @@ import {
   Camera,
   CheckCircle2,
   CircleX,
+  Clock3,
   FileText,
   Mail,
   MapPin,
@@ -21,15 +22,37 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { StripboardDay } from "@/store/useStripBoardStore";
+import apiClient from "@/lib/api-client";
+import { DJANGO_STRIPBOARD } from "@/lib/apiRoutes";
+import toast from "react-hot-toast";
+interface ActivityLogItem {
+  message: string;
+  description: string;
+  created_at: string;
+}
 
+interface AcknowledgementOrder {
+  status?: string | null;
+  activity_log?: ActivityLogItem[];
+}
+
+interface ActivityLogMember {
+  artist?: string | null;
+  name?: string | null;
+  user_name?: string | null;
+  department?: string | null;
+  role?: string | null;
+  order?: AcknowledgementOrder | null;
+}
 interface Props {
   day: StripboardDay;
   dayIndex: number;
   location: string;
   v2Day?: any;
   onClose: () => void;
-  onEdit: () => void;
+  onEdit?: () => void;
   onCancelShootDay?: () => void;
+  onSceneMarkedNotShot?: () => Promise<void> | void;
 }
 
 type MemberFilter = "ALL" | "CONFIRMED" | "PENDING";
@@ -42,6 +65,7 @@ type MemberRow = {
   status: string;
   activity: string;
   via: "app" | "email" | "sms";
+  source: ActivityLogMember;
 };
 
 const DEFAULT_CALL_SHEETS = [
@@ -62,9 +86,9 @@ function fmtTime(value?: string): string {
 function statusConfig(status?: string) {
   const normalized = (status ?? "planned").toLowerCase().replaceAll("_", " ");
   if (normalized === "completed") return { label: "Completed", bg: "#16A34A" };
-  if (normalized === "cancelled") return { label: "Shoot Cancel", bg: "#DC2626" };
-  if (normalized.includes("progress")) return { label: "In Progress", bg: "#2563EB" };
-  return { label: "Planned", bg: "#7C3AED" };
+  if (normalized === "cancelled") return { label: "Cancelled", bg: "#E7000B" };
+  if (normalized.includes("progress")) return { label: "In Progress", bg: "#FE9A00" };
+  return { label: "Planned", bg: "#4880FF" };
 }
 
 function memberStatus(row: any): string {
@@ -131,6 +155,171 @@ function attachmentName(file: any, index: number): string {
   return file?.name ?? file?.filename ?? url.split("/").pop() ?? `Attachment ${index + 1}`;
 }
 
+function formatActivityDate(value?: string | null): string {
+  if (!value) return "-";
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return "-";
+  }
+
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(date);
+}
+
+function getMemberName(member?: ActivityLogMember | null): string {
+  return (
+    member?.artist ||
+    member?.name ||
+    member?.user_name ||
+    "Cast/Crew Member"
+  );
+}
+
+function formatStatus(status?: string | null): string {
+  if (!status) return "Pending";
+
+  return status
+    .replace(/_/g, " ")
+    .replace(/\b\w/g, (letter) => letter.toUpperCase());
+}
+
+function getStatusClasses(status?: string | null): string {
+  switch (status?.toLowerCase()) {
+    case "accepted":
+    case "confirmed":
+    case "completed":
+      return "bg-emerald-50 text-emerald-700";
+
+    case "declined":
+    case "cancelled":
+    case "rejected":
+      return "bg-red-50 text-red-700";
+
+    case "pending":
+    default:
+      return "bg-blue-50 text-blue-700";
+  }
+}
+interface ActivityLogDialogProps {
+  open: boolean;
+  member: ActivityLogMember | null;
+  onClose: () => void;
+}
+
+function ActivityLogDialog({
+  open,
+  member,
+  onClose,
+}: ActivityLogDialogProps) {
+  if (!open || !member) return null;
+
+  const activityLog = member.order?.activity_log ?? [];
+  const status = member.order?.status;
+
+  return (
+    <div
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 px-4 py-6"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) {
+          onClose();
+        }
+      }}
+    >
+      <div className="flex max-h-[88vh] w-full max-w-[620px] flex-col overflow-hidden rounded-[8px] border border-zinc-200 bg-white shadow-2xl">
+        <div className="flex items-start justify-between  px-6 pt-6">
+          <div>
+            <h2 className="text-xl font-bold text-zinc-900">
+              {getMemberName(member)}
+            </h2>
+
+            <div className="mt-2 flex items-center gap-2">
+              <span
+                className={`rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide ${getStatusClasses(
+                  status,
+                )}`}
+              >
+                {formatStatus(status)}
+              </span>
+
+              {(member.role || member.department) && (
+                <span className="text-xs font-medium text-zinc-500">
+                  {member.role || member.department}
+                </span>
+              )}
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-full p-2 text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-900"
+            aria-label="Close activity log"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        <div className="overflow-y-auto py-2 px-2">
+          <p className=" text-[10px] font-bold uppercase tracking-[0.16em] text-zinc-400 mb-3">
+            Booking Activity Log
+          </p>
+
+          {activityLog.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-zinc-200 px-4 py-10 text-center text-sm font-medium text-zinc-500">
+              No booking activity available.
+            </div>
+          ) : (
+            <div className="rounded-[20px] border border-zinc-200 px-5 py-5">
+              {activityLog.map((activity, index) => {
+                const isLast = index === activityLog.length - 1;
+
+                return (
+                  <div
+                    key={`${activity.created_at}-${index}`}
+                    className="relative flex gap-4"
+                  >
+                    <div className="flex w-8 shrink-0 flex-col items-center">
+                      <div className="relative z-10 flex h-8 w-8 items-center justify-center rounded-full bg-blue-50 text-blue-600">
+                        <Clock3 className="h-4 w-4" />
+                      </div>
+
+                      {!isLast && (
+                        <div className="min-h-8 w-px flex-1 bg-zinc-200" />
+                      )}
+                    </div>
+
+                    <div className={`min-w-0 flex-1 ${isLast ? "" : "pb-6"}`}>
+                      <h3 className="text-sm font-semibold text-zinc-900">
+                        {activity.message || "Activity updated"}
+                      </h3>
+
+                      <p className="mt-1 text-xs text-zinc-400">
+                        {formatActivityDate(activity.created_at)}
+                      </p>
+
+                      {activity.description && (
+                        <div className="mt-2 inline-block max-w-full rounded-lg bg-zinc-50 px-3 py-2 text-xs leading-5 text-zinc-600">
+                          {activity.description}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
 export default function ShootingDayDetails({
   day,
   dayIndex,
@@ -139,6 +328,7 @@ export default function ShootingDayDetails({
   onClose,
   onEdit,
   onCancelShootDay,
+  onSceneMarkedNotShot,
 }: Props) {
   const callSheetOptions =
     (v2Day?.call_sheets?.length ? v2Day.call_sheets : null) ??
@@ -147,6 +337,10 @@ export default function ShootingDayDetails({
   const [activeCallSheetId, setActiveCallSheetId] = useState(String(callSheetOptions[0]?.id ?? "regular-call"));
   const [filter, setFilter] = useState<MemberFilter>("ALL");
   const [search, setSearch] = useState("");
+  const [sceneToRemove, setSceneToRemove] = useState<{ id: string; number: string } | null>(null);
+  const [removingScene, setRemovingScene] = useState(false);
+  const [selectedAcknowledgement, setSelectedAcknowledgement] =
+    useState<ActivityLogMember | null>(null);
 
   useEffect(() => {
     setActiveCallSheetId(String(callSheetOptions[0]?.id ?? "regular-call"));
@@ -172,6 +366,7 @@ export default function ShootingDayDetails({
       status: memberStatus(cast),
       activity: memberActivity(cast),
       via: index % 3 === 0 ? "app" : index % 3 === 1 ? "email" : "sms",
+      source: cast,
     }));
 
     const crews = (activeCallSheet?.crews ?? []).map((crew: any, index: number) => ({
@@ -182,6 +377,7 @@ export default function ShootingDayDetails({
       status: memberStatus(crew),
       activity: memberActivity(crew),
       via: index % 3 === 0 ? "app" : index % 3 === 1 ? "email" : "sms",
+      source: crew,
     }));
 
     return [...casts, ...crews] as MemberRow[];
@@ -200,21 +396,49 @@ export default function ShootingDayDetails({
   const status = statusConfig(day.status);
   const dateLabel = day.date ? format(parseISO(day.date), "dd MMMM yyyy") : `Day ${dayIndex}`;
 
+  async function handleMarkSceneNotShot() {
+    if (!sceneToRemove || removingScene) return;
+
+    setRemovingScene(true);
+    try {
+      const res: any = await apiClient.delete(
+        DJANGO_STRIPBOARD.dragSceneDelete(sceneToRemove.id,true),
+      );
+
+      if (res?.status === false || (res?.status_code && res.status_code >= 400)) {
+        toast.error(res?.message || "Failed to mark scene as not shot.");
+        return;
+      }
+
+      setSceneToRemove(null);
+      await onSceneMarkedNotShot?.();
+      toast.success(res?.message || "Scene marked as not shot successfully.");
+    } catch (error: any) {
+      toast.error(
+        error?.response?.data?.message ||
+          error?.response?.data?.detail ||
+          "Failed to mark scene as not shot.",
+      );
+    } finally {
+      setRemovingScene(false);
+    }
+  }
+
   return (
     <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/35 p-4">
-      <div className="flex max-h-[96vh] w-full max-w-[1120px] flex-col overflow-hidden bg-white shadow-[0_24px_70px_rgba(15,23,42,0.24)]">
-        <header className="shrink-0 border-b border-[#E4E7EC] px-7 py-6">
-          <div className="flex items-start justify-between gap-6">
+      <div className="flex max-h-[96vh] w-full max-w-[960px] flex-col overflow-hidden bg-white shadow-[0_24px_70px_rgba(15,23,42,0.24)]">
+        <header className="shrink-0 border-b border-[#E4E7EC] px-6 py-5">
+          <div className="flex items-start justify-between gap-3">
             <div>
               <div className="flex flex-wrap items-center gap-3">
                 <h2 className="text-[30px] font-extrabold leading-9 tracking-[-0.8px] text-[#2B3437]">Shooting Day {dayIndex}</h2>
-                <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase text-white" style={{ background: status.bg }}>
+                <span className="inline-flex items-center gap-1 rounded-[6px] px-2.5 py-[2px] text-[10px] font-bold leading-[15px] tracking-[0.5px] uppercase text-white" style={{ background: status.bg }}>
                   <CheckCircle2 className="h-3 w-3" /> {status.label}
                 </span>
               </div>
-              <p className="mt-1 text-[20px] font-bold text-[#2B3437]">{dateLabel}</p>
+              <p className="mt-1 text-[20px] font-semibold text-[#2B3437]">{dateLabel}</p>
 
-              <div className="mt-3 flex max-w-full flex-wrap items-center gap-1 rounded-[10px] bg-[#F2F4F7] p-1">
+              <div className="mt-1 flex max-w-full flex-wrap items-center gap-1 rounded-[10px] bg-[#F2F4F7] p-1">
                 {callSheetOptions.map((callSheet: any) => {
                   const active = String(callSheet.id) === activeCallSheetId;
                   return (
@@ -222,9 +446,9 @@ export default function ShootingDayDetails({
                       key={callSheet.id}
                       type="button"
                       onClick={() => setActiveCallSheetId(String(callSheet.id))}
-                      className={`rounded-[8px] px-3 py-2 text-[11px] font-extrabold uppercase transition ${active ? "bg-white text-[#101828] shadow-sm" : "text-[#98A2B3]"}`}
+                      className={`rounded-[8px] px-3 py-2 text-[12px] leading-[17px] tracking-[0.28px] font-extrabold uppercase transition ${active ? "bg-white text-[#101828] shadow-sm" : "text-[#98A2B3]"}`}
                     >
-                      {callSheet.name} <span className="font-medium">{fmtTime(callSheet.from_time)}–{fmtTime(callSheet.to_time)}</span>
+                      {callSheet.name} <span className="font-medium text-[10px] leading-[15px] ">{fmtTime(callSheet.from_time)}–{fmtTime(callSheet.to_time)}</span>
                     </button>
                   );
                 })}
@@ -237,11 +461,11 @@ export default function ShootingDayDetails({
           </div>
         </header>
 
-        <main id="track-status-printable" className="flex-1 overflow-y-auto bg-[#FCFCFD] px-6 py-5">
+        <main id="track-status-printable" className="flex-1 overflow-y-auto bg-[#F1F4F633] px-6 py-5">
           <div className="space-y-5">
             <section className="overflow-hidden rounded border border-[#E4E7EC] bg-white shadow-sm">
               {(locations.length ? locations : [{ name: location || "Location not set" }]).map((item: any, index: number) => (
-                <div key={item.id ?? index} className={`flex flex-wrap items-center justify-between gap-5 px-6 py-4 ${index ? "border-t border-[#EAECF0]" : ""}`}>
+                <div key={item.id ?? index} className={`flex flex-wrap items-center justify-between gap-5 px-5 py-3 ${index ? "border-t border-[#EAECF0]" : ""}`}>
                   <div className="flex min-w-0 flex-1 items-start gap-3">
                     <MapPin className="mt-1 h-5 w-5 shrink-0 text-[#48617E]" />
                     <div className="min-w-0">
@@ -266,20 +490,20 @@ export default function ShootingDayDetails({
               ))}
             </section>
 
-            <section className="rounded border border-[#E4E7EC] bg-white shadow-sm">
-              <div className="px-6 pt-5 text-[10px] font-bold uppercase tracking-[1.3px] text-[#667085]">Scene Breakdown</div>
-              <div className="mt-3 grid grid-cols-[104px_106px_122px_minmax(260px,1fr)_62px] border-b border-[#EAECF0] px-6 py-2 text-[9px] font-bold uppercase tracking-[1px] text-[#98A2B3]">
+            <section className="rounded border border-[#E4E7EC] bg-white shadow-sm pt-4 px-5 space-y-2">
+              <div className="text-[10px] font-bold uppercase tracking-[1.3px] text-[#667085]">Scene Breakdown</div>
+              <div className="pb-2 m-0 grid grid-cols-[104px_106px_122px_minmax(260px,1fr)_62px] border-b border-[#EAECF0]  text-[9px] font-bold uppercase tracking-[1px] text-[#98A2B3]">
                 <div>Scene</div><div>D/N</div><div>INT/EXT</div><div>Description</div><div className="text-right">Action</div>
               </div>
               {scenes.length === 0 ? (
-                <div className="px-6 py-8 text-center text-sm text-[#98A2B3]">No scenes scheduled</div>
+                <div className=" text-center text-sm text-[#98A2B3]">No scenes scheduled</div>
               ) : scenes.map((scene: any) => (
-                <div key={scene.id} className="grid grid-cols-[104px_106px_122px_minmax(260px,1fr)_62px] items-center border-b border-[#F2F4F7] px-6 py-4 last:border-b-0">
-                  <div className="font-bold text-[#48617E]">{scene.number.padStart(2, "0")}</div>
-                  <div className="text-sm text-[#667085]">{scene.dayNight}</div>
-                  <div className="text-sm text-[#667085]">{scene.intExt}</div>
-                  <div className="truncate text-sm font-medium text-[#2B3437]">{scene.description}</div>
-                  <div className="flex justify-end"><SceneMenu /></div>
+                <div key={scene.id} className="grid grid-cols-[104px_106px_122px_minmax(260px,1fr)_62px] items-center border-b border-[#F2F4F7] px-1 py-3 last:border-b-0">
+                  <div className="font-semibold text-[14px] text-[#48617E]">{scene.number.padStart(2, "0")}</div>
+                  <div className="text-[14px] text-[#667085]">{scene.dayNight}</div>
+                  <div className="text-[14px] text-[#667085]">{scene.intExt}</div>
+                  <div className="truncate text-[14px] font-medium text-[#2B3437]">{scene.description}</div>
+                  <div className="flex justify-end"><SceneMenu onMarkNotShot={() => setSceneToRemove({ id: scene.id, number: scene.number })} /></div>
                 </div>
               ))}
             </section>
@@ -327,7 +551,13 @@ export default function ShootingDayDetails({
                       <div>{member.via === "email" ? <Mail className="h-4 w-4 text-[#8AA0B8]" /> : member.via === "sms" ? <Smartphone className="h-4 w-4 text-[#8AA0B8]" /> : <Users className="h-4 w-4 text-[#8AA0B8]" />}</div>
                       <div><StatusPill label={label} /></div>
                       <div className="text-[10px] text-[#667085]">{member.activity}</div>
-                      <button type="button" className="text-right text-[9px] font-bold uppercase tracking-[1px] text-[#48617E]">Details</button>
+                      <button
+  type="button"
+  onClick={() => setSelectedAcknowledgement(member.source)}
+  className="text-sm font-semibold text-blue-600 transition hover:text-blue-700 hover:underline"
+>
+  Details
+</button>
                     </div>
                   );
                 })}
@@ -335,7 +565,7 @@ export default function ShootingDayDetails({
             </section>
 
             {(note || attachments.length > 0) && (
-              <section className="rounded-lg border border-[#E4E7EC] bg-white p-6 shadow-sm">
+              <section className="rounded-lg border border-[#E4E7EC] bg-white py-4 px-5 shadow-sm">
                 <h3 className="text-[17px] font-bold text-[#1D2939]">General Notes / Agenda</h3>
                 <div className="mt-3 rounded border border-[#EAECF0] bg-[#F9FAFB] p-4">
                   {note && <p className="text-[12px] leading-5 text-[#344054]">{note}</p>}
@@ -363,12 +593,100 @@ export default function ShootingDayDetails({
 
         <footer className="flex shrink-0 flex-wrap items-center justify-between gap-4 border-t border-[#E4E7EC] bg-white px-7 py-4">
           <button type="button" onClick={onClose} className="rounded border border-[#98A2B3] px-5 py-2 text-[13px] font-bold text-[#475467] hover:bg-[#F9FAFB]">Back</button>
-          <div className="flex items-center gap-4">
-            <button type="button" onClick={onCancelShootDay} className="flex items-center gap-2 rounded border border-[#FDA29B] px-5 py-2 text-[13px] font-bold text-[#F04438] hover:bg-[#FEF3F2]"><CircleX className="h-4 w-4" /> Cancel Shoot Day</button>
-            <button type="button" onClick={onEdit} className="flex items-center gap-2 rounded border border-[#B2DDFF] px-5 py-2 text-[13px] font-bold text-[#175CD3] shadow-sm hover:bg-[#EFF8FF]"><Pencil className="h-4 w-4" /> Update Call Sheet Details</button>
-          </div>
+          {(onCancelShootDay || onEdit) && (
+            <div className="flex items-center gap-4">
+              {onCancelShootDay && (
+                <button
+                  type="button"
+                  onClick={onCancelShootDay}
+                  className="flex items-center gap-2 rounded border border-[#FDA29B] px-5 py-2 text-[13px] font-bold text-[#F04438] hover:bg-[#FEF3F2]"
+                >
+                  <CircleX className="h-4 w-4" />
+                  Cancel Shoot Day
+                </button>
+              )}
+
+              {onEdit && (
+                <button
+                  type="button"
+                  onClick={onEdit}
+                  className="flex items-center gap-2 rounded border border-[#B2DDFF] px-5 py-2 text-[13px] font-bold text-[#175CD3] shadow-sm hover:bg-[#EFF8FF]"
+                >
+                  <Pencil className="h-4 w-4" />
+                  Update Call Sheet Details
+                </button>
+              )}
+            </div>
+          )}
         </footer>
       </div>
+
+      <ActivityLogDialog
+        open={Boolean(selectedAcknowledgement)}
+        member={selectedAcknowledgement}
+        onClose={() => setSelectedAcknowledgement(null)}
+      />
+
+      {sceneToRemove && (
+        <div className="fixed inset-0 z-[140] flex items-center justify-center bg-black/30 p-4">
+          <div className="w-full max-w-[382px] rounded-xl border border-[#E4E7EC] bg-white px-6 py-5 shadow-[0_14px_36px_rgba(16,24,40,0.22)]">
+            <div className="flex items-start justify-between gap-4">
+              <div className="flex min-w-0 items-start gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#FECDCA] bg-[#FEF3F2]">
+                  <CircleX className="h-5 w-5 text-[#F04438]" />
+                </div>
+                <div>
+                  <h3 className="text-[20px] font-bold text-[#101828]">Mark Scene not Shoot</h3>
+                  <p className="mt-2 text-[12px] leading-5 text-[#667085]">
+                    Are you sure you want to Mark this <span className="font-bold text-[#101828]">Scene Not Shot</span>?
+                    <br />
+                    All associated data will be permanently removed.
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => !removingScene && setSceneToRemove(null)}
+                disabled={removingScene}
+                className="rounded p-1 text-[#667085] hover:bg-[#F2F4F7] disabled:cursor-not-allowed disabled:opacity-50"
+                aria-label="Close confirmation"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="mt-5 flex justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setSceneToRemove(null)}
+                disabled={removingScene}
+                className="rounded-lg border border-[#D0D5DD] bg-white px-4 py-2 text-[12px] font-semibold text-[#344054] shadow-sm hover:bg-[#F9FAFB] disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Back
+              </button>
+              <button
+                type="button"
+                onClick={handleMarkSceneNotShot}
+                disabled={removingScene}
+                className="inline-flex min-w-[132px] items-center justify-center gap-2 rounded-lg bg-[#FB7185] px-4 py-2 text-[12px] font-semibold text-white shadow-sm hover:bg-[#F43F5E] disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {removingScene ? (
+                  <>
+                    <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+                    Removing...
+                  </>
+                ) : (
+                  <>
+                    <CircleX className="h-4 w-4" />
+                    Mark not Shoot
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -382,7 +700,7 @@ function StatusPill({ label }: { label: "CONFIRMED" | "DELIVERED" | "PENDING" })
   return <span className={`inline-flex rounded-full border px-2 py-1 text-[9px] font-extrabold ${styles}`}>{label}</span>;
 }
 
-function SceneMenu() {
+function SceneMenu({ onMarkNotShot }: { onMarkNotShot: () => void }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -394,7 +712,7 @@ function SceneMenu() {
     return () => document.removeEventListener("mousedown", close);
   }, []);
 
-  return <div ref={ref} className="relative"><button type="button" onClick={() => setOpen((value) => !value)} className="rounded p-1 text-[#101828] hover:bg-[#F2F4F7]"><MoreVertical className="h-5 w-5" /></button>{open && <div className="absolute right-0 top-8 z-20 w-[160px] rounded-lg border border-[#E4E7EC] bg-white p-1.5 shadow-lg"><button type="button" onClick={() => setOpen(false)} className="flex w-full items-center gap-2 rounded px-3 py-2 text-left text-[12px] font-medium text-[#D92D20] hover:bg-[#FEF3F2]"><CircleX className="h-4 w-4" /> Mark Not Shot</button></div>}</div>;
+  return <div ref={ref} className="relative"><button type="button" onClick={() => setOpen((value) => !value)} className="rounded p-1 text-[#101828] hover:bg-[#F2F4F7]"><MoreVertical className="h-5 w-5" /></button>{open && <div className="absolute right-0 top-8 z-20 w-[160px] rounded-lg border border-[#E4E7EC] bg-white p-1.5 shadow-lg"><button type="button" onClick={() => { setOpen(false); onMarkNotShot(); }} className="flex w-full items-center gap-2 rounded px-3 py-2 text-left text-[12px] font-medium text-[#D92D20] hover:bg-[#FEF3F2]"><CircleX className="h-4 w-4" /> Mark Not Shot</button></div>}</div>;
 }
 
 function Attachment({ file, index }: { file: any; index: number }) {

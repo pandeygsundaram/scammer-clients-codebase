@@ -156,7 +156,7 @@ export default function CallSheetOverlay({
     <div className="fixed inset-0 z-50 flex h-screen">
       <div className="flex-1 bg-black/40 h-full" onClick={onClose} />
 
-      <div className="w-full sm:max-w-[1000px] h-full bg-[#F9FAFB] flex flex-col text-gray-900 border-l border-gray-200 shadow-2xl overflow-hidden relative">
+      <div className="w-full sm:max-w-[1050px] h-full bg-[#F9FAFB] flex flex-col text-gray-900 border-l border-gray-200 shadow-2xl overflow-hidden relative">
         {actions.published ? (
           <CallSheetSuccessView
             day={currentDay}

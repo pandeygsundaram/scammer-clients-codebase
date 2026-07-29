@@ -127,6 +127,7 @@ export default function CallSheetDocument({
           onRemoveRow={cast.removeRow}
           onUpdateRow={cast.updateRow}
           onOpenNote={cast.setNoteRowId}
+          onOpenArtistPicker={cast.openArtistPicker}
         />
       </div>
 
