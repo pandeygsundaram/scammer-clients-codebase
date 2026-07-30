@@ -35,7 +35,7 @@ export default function CallSheetLocationSection({
             <button
               type="button"
               onClick={onAddAddress}
-              className="flex items-center gap-1 text-[9px] font-bold text-blue-600 hover:text-blue-800 border border-blue-300 hover:border-blue-500 rounded px-1.5 py-0.5 transition-colors"
+              className="flex items-center gap-1 leading-[13.5px] tracking-[1px] text-[9px] font-bold text-[#155DFC] hover:text-blue-800 border border-[#8EC5FF] hover:border-blue-500 rounded px-1.5 py-0.5 transition-colors"
             >
               <Plus className="w-[9px] h-[9px]" /> Add Address
             </button>
@@ -44,17 +44,17 @@ export default function CallSheetLocationSection({
           <div className="border-t border-gray-200 mb-3" />
         )}
         <div className="flex items-start gap-3">
-          <MapPin className="w-4 h-4 text-gray-400 flex-shrink-0 mt-0.5" />
+          <MapPin className="w-4 h-4 text-gray-400 flex-shrink-0 mt" />
           <div className="flex-1 min-w-0">
             <p
-              className="text-base font-bold leading-[1.25rem] text-[#101828]"
+              className="text-[16px] font-bold leading-[20px] text-[#101828]"
               style={{ fontFamily: "Inter, sans-serif" }}
             >
               {location}
             </p>
             {areaLine ? (
               <p
-                className="mt-0.5 text-[0.875rem] font-bold leading-[1.25rem] text-[#364153]"
+                className="mt-0.5 text-[14px] font-semibold leading-[20px] text-[#364153]"
                 style={{ fontFamily: "Inter, sans-serif" }}
               >
                 {areaLine}
@@ -87,7 +87,7 @@ export default function CallSheetLocationSection({
               onClick={() => {
                 const [area = "", cityState = ""] = locationDetail.split("\n");
                 const [city = "", state = ""] = cityState.split(",").map((part) => part.trim());
-                onEditAddress({ name: location, area, city, state, pincode: "", link: "" });
+                onEditAddress({ name: location, area, city, state, pincode: "", link: "",set_name: "" });
               }}
               className="p-1 rounded hover:bg-gray-100 text-gray-400 hover:text-blue-600 transition-colors"
               title="Edit address"

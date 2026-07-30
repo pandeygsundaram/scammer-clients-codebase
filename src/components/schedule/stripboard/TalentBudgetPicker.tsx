@@ -17,19 +17,31 @@ interface TalentBudgetPickerProps {
   open: boolean;
   /** "talent" = user-list API, "budget" = budget-listing API */
   mode?: "talent" | "budget";
+  selectionMode?: "multiple" | "single";
+  confirmLabel?: string;
   movieId?: string;
   onClose: () => void;
-  onConfirm: (selectedTalents: any[]) => void;
+  onConfirm: (selectedTalents: any[]) => void | Promise<void>;
   onOpenChat?: (talent: any) => void;
 }
 
-export default function TalentBudgetPicker({ open, mode = "talent", movieId, onClose, onConfirm, onOpenChat }: TalentBudgetPickerProps) {
+export default function TalentBudgetPicker({
+  open,
+  mode = "talent",
+  selectionMode = "multiple",
+  confirmLabel,
+  movieId,
+  onClose,
+  onConfirm,
+  onOpenChat,
+}: TalentBudgetPickerProps) {
   const [search, setSearch] = useState("");
   const [departmentFilter, setDepartmentFilter] = useState<string>("All");
   const [departments, setDepartments] = useState<{ id: string; name: string }[]>([]);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [talents, setTalents] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   const [monthOffsetByTalent, setMonthOffsetByTalent] = useState<Record<string, number>>({});
   const [activeCalendarTalentId, setActiveCalendarTalentId] = useState<string | null>(null);
   const [calendarAnchor, setCalendarAnchor] = useState<{ left: number; top: number } | null>(null);
@@ -116,15 +128,59 @@ export default function TalentBudgetPicker({ open, mode = "talent", movieId, onC
 
   function toggleSelect(talent: any) {
     const id = String(talent.id);
-    const wasSelected = selected.has(id);
+
+    if (selectionMode === "single") {
+      setSelected((current) =>
+        current.has(id) ? new Set() : new Set([id]),
+      );
+      return;
+    }
+
     const next = new Set(selected);
-    if (wasSelected) {
+
+    if (next.has(id)) {
       next.delete(id);
     } else {
       next.add(id);
     }
+
     setSelected(next);
-    if (!wasSelected) onConfirm([talent]);
+  }
+
+  function toggleSelectAll() {
+    const filteredIds = filtered.map((talent) => String(talent.id));
+    const allFilteredSelected =
+      filteredIds.length > 0 &&
+      filteredIds.every((id) => selected.has(id));
+
+    const next = new Set(selected);
+
+    if (allFilteredSelected) {
+      filteredIds.forEach((id) => next.delete(id));
+    } else {
+      filteredIds.forEach((id) => next.add(id));
+    }
+
+    setSelected(next);
+  }
+
+  async function handleAddSelectedCast() {
+    const selectedTalents = talents.filter((talent) =>
+      selected.has(String(talent.id)),
+    );
+
+    if (selectedTalents.length === 0 || confirming) return;
+
+    setConfirming(true);
+    try {
+      await onConfirm(
+        selectionMode === "single"
+          ? selectedTalents.slice(0, 1)
+          : selectedTalents,
+      );
+    } finally {
+      setConfirming(false);
+    }
   }
 
   if (!open) return null;
@@ -133,10 +189,19 @@ export default function TalentBudgetPicker({ open, mode = "talent", movieId, onC
     ? filtered.find((t: any) => String(t.id) === activeCalendarTalentId) ?? null
     : null;
 
+  const allFilteredSelected =
+    filtered.length > 0 &&
+    filtered.every((talent) => selected.has(String(talent.id)));
+
+  const selectedCount = selected.size;
+
   const title = mode === "budget" ? "Approved Budget List" : "Talent Database";
-  const subtitle = mode === "budget"
-    ? "Select cast from your approved budget"
-    : "Select and manage cast allocation for this schedule";
+  const subtitle =
+    selectionMode === "single"
+      ? "Select one artist for the selected character"
+      : mode === "budget"
+        ? "Select cast from your approved budget"
+        : "Select and manage cast allocation for this schedule";
 
   return (
     <div className="fixed inset-0 z-[60] bg-black/10 backdrop-blur-[1px] p-6 flex items-start justify-center">
@@ -197,20 +262,31 @@ export default function TalentBudgetPicker({ open, mode = "talent", movieId, onC
           <span className="text-[11px] font-bold text-zinc-500 uppercase tracking-wider">
             {loading ? "Loading…" : `${filtered.length} Results`}
           </span>
-          <button
-            onClick={() => {
-              filtered.forEach((t) => {
-                const id = String(t.id);
-                if (!selected.has(id)) {
-                  setSelected((prev) => new Set([...prev, id]));
-                  onConfirm([t]);
-                }
-              });
-            }}
-            className="text-[11px] font-bold text-blue-600 hover:text-blue-700 uppercase tracking-wider cursor-pointer"
-          >
-            Select All
-          </button>
+          <div className="flex items-center gap-2">
+            {/* <button
+              type="button"
+              onClick={toggleSelectAll}
+              disabled={loading || filtered.length === 0}
+              className="text-[11px] font-bold text-blue-600 hover:text-blue-700 uppercase tracking-wider cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {allFilteredSelected ? "Deselect All" : "Select All"}
+            </button> */}
+
+            {selectedCount > 0 && (
+              <button
+                type="button"
+                onClick={handleAddSelectedCast}
+                disabled={confirming}
+                className="rounded-lg bg-blue-600 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {confirming
+                  ? "Saving..."
+                  : selectionMode === "single"
+                    ? confirmLabel ?? "Select Artist"
+                    : `Add ${selectedCount} Cast`}
+              </button>
+            )}
+          </div>
         </div>
 
         <div className="flex-1 overflow-y-auto px-5 py-3 space-y-2">
@@ -249,7 +325,7 @@ export default function TalentBudgetPicker({ open, mode = "talent", movieId, onC
                     </div>
                     <div className="w-px h-6 bg-zinc-200 mx-1" />
                     <div className="flex items-center gap-2 text-zinc-400 ml-1">
-                      <button
+                      {/* <button
                         onClick={(e) => {
                           e.stopPropagation();
                           const rect = (e.currentTarget as HTMLButtonElement).getBoundingClientRect();
@@ -262,7 +338,7 @@ export default function TalentBudgetPicker({ open, mode = "talent", movieId, onC
                         title="View calendar"
                       >
                         <Calendar className="h-3.5 w-3.5" />
-                      </button>
+                      </button> */}
                       <button
                         onClick={(e) => {
                           e.stopPropagation();

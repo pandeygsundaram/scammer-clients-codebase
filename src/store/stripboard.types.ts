@@ -1,5 +1,3 @@
-// ── API types ──────────────────────────────────────────────────────────────────
-
 export interface ApiCallSheet {
   id: string;
   name: string;
@@ -14,7 +12,18 @@ export interface BreakdownScene {
   scene_label: string;
   description: string;
   pages: string;
-  shoot_location: string | null;
+  shoot_locations: any[];
+  shoot_location?: {
+    id?: string;
+    name?: string | null;
+    set_name?: string | null;
+    address?: string | null;
+    city?: string | null;
+    state?: string | null;
+    pincode?: string | null;
+    google_map_url?: string | null;
+    icon?: string | null;
+  } | null;
   setting: string;
   location: string;
   elements_count?: number;
@@ -26,6 +35,16 @@ export interface BreakdownScene {
     nodes?: any[];
   };
   is_present?: boolean;
+  status: string;
+  scene_heading?: string;
+  time_of_day?: string;
+  scene_description?: string;
+  is_completed?: boolean;
+  is_cancelled?: boolean;
+  cancellation_type?: "scene" | "day" | string | null;
+  shooting_day?: number | null;
+  total_shooting_days?: number | null;
+  shooting_days?: string | null;
 }
 
 export interface StripboardScenePlacement {
@@ -39,7 +58,7 @@ export interface StripboardDay {
   day: number;
   day_progress: string;
   date: string;
-  status?: string;
+  status: string;
   call_sheets: ApiCallSheet[];
   scenes: StripboardScenePlacement[];
   /** Total shoot days for the movie as of this day, per the backend — not this board's own day count. */
@@ -72,7 +91,7 @@ export interface ShootingDayPageData {
   castCount: number;
   extras?: number;
   locations: string[];
-  status: "Completed" | "In Progress" | "Planned";
+  status: "Completed" | "In Progress" | "Planned" | "Cancelled";
   callSheet: { type: string; start: string; end: string };
   casts: { name: string; character: string; pickupTime?: string; onsetTime?: string }[];
   crews: { name: string; role: string; dept: string; pickupTime?: string; onsetTime?: string }[];
@@ -86,10 +105,11 @@ export function stripboardDayToPageData(d: StripboardDay): ShootingDayPageData {
   const status: ShootingDayPageData["status"] =
     rawStatus === "completed" ? "Completed"
     : rawStatus.includes("progress") ? "In Progress"
+    : rawStatus === "cancelled" ? "Cancelled"
     : "Planned";
   const cs = d.call_sheets[0];
   const locations = Array.from(
-    new Set(d.scenes.map((s) => s.breakdown?.shoot_location).filter(Boolean) as string[])
+    new Set(d.scenes.map((s) => s.breakdown?.shoot_locations).flat().filter(Boolean) as string[])
   );
   return {
     id: d.id,
@@ -142,6 +162,7 @@ export interface CallSheetCastRow {
   pickup: string;
   onSet: string;
   source?: string;
+  image:string
 }
 
 export interface CallSheetCrewRow {
@@ -205,14 +226,23 @@ export interface StripBoardStore {
   toggleCallSheetOnDay: (dayId: string, sheet: ApiCallSheet) => Promise<boolean>;
   fetchScheduledDays: (movieId: string, timelineId?: string) => Promise<void>;
   fetchShootingDaysByTimeline: (timelineId: string) => Promise<void>;
-  fetchCallSheets: () => Promise<void>;
+  fetchCallSheets: (force?: boolean) => Promise<void>;
+  resetMasterBreakdowns: (
+  stripboardMasterId: string,
+  screenplayId: string
+  ) => Promise<boolean>;
   fetchStripboards: (movieId: string) => Promise<void>;
   fetchStripboardDetail: (id: string) => Promise<void>;
   fetchScreenplays: (movieId: string) => Promise<void>;
   fetchBreakdownScenes: (screenplayId: string, stripboardMasterId?: string) => Promise<void>;
   createStripboard: (eventId: string, boards: BoardInput[], name?: string) => Promise<string | null>;
   addDay: (stripboardMasterId: string, boards: BoardInput[]) => Promise<void>;
-  dragScene: (breakdownId: string, stripBoardDayId: string, order: number, sceneData?: BreakdownScene) => Promise<void>;
+  dragScene: (
+    breakdownId: string,
+    stripBoardDayId: string,
+    order: number,
+    sceneData?: BreakdownScene,
+  ) => Promise<boolean>;
   removeScene: (placementId: string, sceneId: string, dayId: string) => Promise<void>;
   switchSceneCallSheet: (placementId: string, dayId: string, callSheetId: string) => Promise<boolean>;
   updateShootingDay: (dayId: string, payload: {

@@ -7,6 +7,7 @@ import apiClient from "@/lib/api-client";
 import { DJANGO_STRIPBOARD } from "@/lib/apiRoutes";
 import { useSelectedMovieId } from "@/hooks/useSelectedMovieId";
 import { callSheetActionButtonClass, interFontStyle } from "@/components/schedule/stripboard/callSheetUtils";
+import DeleteConfirmationDialog from "@/components/schedule/stripboard/call-sheet-overlay/components/DeleteConfirmationDialog";
 
 type ApiAgency = {
   agencyId: string;
@@ -17,15 +18,23 @@ type ApiAgency = {
   state?: string;
 };
 
+type ManualRentalItem = {
+  id: string;
+  name: string;
+  qty: string;
+  source?: string;
+};
+
 type ManualRentalAgency = {
   id: string;
   agencyId?: string; // set when added from element picker
+  source?: string;
   initials?: string;
   name: string;
   ownerName?: string;
   city?: string;
   state?: string;
-  items: { id: string; name: string; qty: string }[];
+  items: ManualRentalItem[];
 };
 
 function formatOwnerLocation(ownerName?: string, city?: string, state?: string): string {
@@ -215,9 +224,13 @@ export default function CallSheetRentalEquipment({
   const [rentalElementSearch, setRentalElementSearch] = useState("");
   const [apiAgencies, setApiAgencies] = useState<ApiAgency[]>([]);
   const [agenciesLoading, setAgenciesLoading] = useState(false);
+  const [agenciesLoaded, setAgenciesLoaded] = useState(false);
 
   const [addedAgencyIds, setAddedAgencyIds] = useState<Set<string>>(new Set());
   const [manualRentalAgencies, setManualRentalAgencies] = useState<ManualRentalAgency[]>([]);
+  const [pendingDeleteAgency, setPendingDeleteAgency] =
+    useState<ManualRentalAgency | null>(null);
+  const [deletingAgency, setDeletingAgency] = useState(false);
   const [storageMounted, setStorageMounted] = useState(false);
   const [seededFromServer, setSeededFromServer] = useState(false);
   const rentalPatchDebounceMap = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
@@ -225,28 +238,6 @@ export default function CallSheetRentalEquipment({
 
   const keyId = callSheetId || dayId;
   const storageKey = movieId && keyId ? `rental-equipment-${movieId}-${keyId}` : null;
-
-  // Fetch agency list from API
-  useEffect(() => {
-    setAgenciesLoading(true);
-    apiClient.get(DJANGO_STRIPBOARD.agencyListing())
-      .then((res: any) => {
-        const list: any[] = res?.data?.data ?? res?.data ?? [];
-        setApiAgencies(list.map((a: any) => {
-          const name = a.brand_name ?? a.registered_name ?? a.screen_name ?? `Agency ${String(a.id).slice(0, 6)}`;
-          return {
-            agencyId: String(a.id),
-            name,
-            initials: agencyInitials(name),
-            ownerName: a.owner_name ?? a.contact_person_name ?? undefined,
-            city: a.city ?? undefined,
-            state: a.state ?? undefined,
-          };
-        }));
-      })
-      .catch(() => {})
-      .finally(() => setAgenciesLoading(false));
-  }, []);
 
   // Seed from server data whenever the call sheet changes (serverRentals comes from previewDay)
   useEffect(() => {
@@ -261,25 +252,29 @@ export default function CallSheetRentalEquipment({
     const seeded: ManualRentalAgency[] = serverRentals.map((r: any) => {
       const agId = String(r.agency ?? "");
       if (agId) seededIds.add(agId);
-      const matchedAgency = apiAgencies.find((a) => a.agencyId === agId);
-      // Resolve display name: agency_name from API → lookup in apiAgencies → fallback
-      const resolvedName = r.agency_name
-        ?? matchedAgency?.name
-        ?? (agId ? `Agency ${agId.slice(0, 6)}` : "Agency");
+
+      // Existing rental cards come directly from schedule-preview.
+      // The agency listing endpoint remains only for picker options.
+      const resolvedName =
+        r.agency_name ??
+        (agId ? `Agency ${agId.slice(0, 6)}` : "Agency");
+
       return {
         id: String(r.id),
         agencyId: agId || undefined,
+        source: r.source ?? undefined,
         initials: agencyInitials(resolvedName),
         name: resolvedName,
-        ownerName: r.owner_name ?? r.contact_person_name ?? matchedAgency?.ownerName,
-        city: r.city ?? matchedAgency?.city,
-        state: r.state ?? matchedAgency?.state,
+        ownerName: r.owner_name ?? r.contact_person_name ?? undefined,
+        city: r.city ?? undefined,
+        state: r.state ?? undefined,
         items: (r.items ?? [])
           .filter((item: any) => item.id)
           .map((item: any) => ({
             id: String(item.id),
             name: item.name ?? "",
             qty: String(item.quantity ?? "1"),
+            source: item.source ?? undefined,
           })),
       };
     });
@@ -287,7 +282,7 @@ export default function CallSheetRentalEquipment({
     setManualRentalAgencies(seeded);
     pendingRentalItemIds.current.clear();
     setSeededFromServer(true);
-  }, [callSheetId, serverRentals, apiAgencies]);
+  }, [callSheetId, serverRentals]);
 
   // Hydrate from localStorage only if server gave us nothing
   useEffect(() => {
@@ -321,6 +316,61 @@ export default function CallSheetRentalEquipment({
 
   const rentalItemCount = manualRentalAgencies.reduce((total, a) => total + a.items.length, 0);
 
+  async function fetchRentalAgencies() {
+    if (agenciesLoaded || agenciesLoading) return;
+
+    setAgenciesLoading(true);
+
+    try {
+      const res: any = await apiClient.get(
+        DJANGO_STRIPBOARD.agencyListing()
+      );
+
+      const list: any[] = res?.data?.data ?? res?.data ?? [];
+
+      setApiAgencies(
+        list.map((agency: any) => {
+          const name =
+            agency.brand_name ??
+            agency.registered_name ??
+            agency.screen_name ??
+            `Agency ${String(agency.id).slice(0, 6)}`;
+
+          return {
+            agencyId: String(agency.id),
+            name,
+            initials: agencyInitials(name),
+            ownerName:
+              agency.owner_name ??
+              agency.contact_person_name ??
+              undefined,
+            city: agency.city ?? undefined,
+            state: agency.state ?? undefined,
+          };
+        })
+      );
+
+      setAgenciesLoaded(true);
+    } catch (error: any) {
+      console.error(
+        "Failed to fetch rental agencies:",
+        error?.response?.data ?? error?.message
+      );
+      toast.error("Failed to load rental agencies");
+    } finally {
+      setAgenciesLoading(false);
+    }
+  }
+
+  async function handleToggleRentalPicker() {
+    const nextOpen = !rentalElementOpen;
+    setRentalElementOpen(nextOpen);
+
+    if (nextOpen) {
+      await fetchRentalAgencies();
+    }
+  }
+
   function saveRentalItem(agencyId: string, itemId: string, agencies: ManualRentalAgency[]) {
     if (!callSheetId) return;
     const agency = agencies.find((a) => a.id === agencyId);
@@ -332,11 +382,19 @@ export default function CallSheetRentalEquipment({
       const isSavedItem = isUuid(item.id);
       if (!isSavedItem && pendingRentalItemIds.current.has(item.id)) return;
       if (!isSavedItem) pendingRentalItemIds.current.add(item.id);
+      if (!agency.agencyId) {
+        pendingRentalItemIds.current.delete(item.id);
+        toast.error("Rental agency is missing");
+        return;
+      }
+
       apiClient.patch(DJANGO_STRIPBOARD.stripboardRental(), {
-        id: agencyId,
+        id: agency.id,
+        call_sheet: callSheetId,
+        agency: agency.agencyId,
         items: [{
           ...(isSavedItem ? { id: item.id } : {}),
-          name: item.name,
+          name: item.name.trim(),
           quantity: item.qty || "1",
         }],
       }).then(() => {
@@ -357,6 +415,7 @@ export default function CallSheetRentalEquipment({
       setManualRentalAgencies((prev) => [...prev, {
         id: newId,
         agencyId: agency.agencyId,
+        source: "manual",
         initials: agency.initials,
         name: agency.name,
         ownerName: agency.ownerName,
@@ -377,6 +436,10 @@ export default function CallSheetRentalEquipment({
       setManualRentalAgencies((prev) => [...prev, {
         id: serverId,
         agencyId: agency.agencyId,
+        source:
+          res?.data?.data?.source ??
+          res?.data?.source ??
+          "manual",
         initials: agency.initials,
         name: agency.name,
         ownerName: agency.ownerName,
@@ -392,37 +455,73 @@ export default function CallSheetRentalEquipment({
     }).catch(() => toast.error("Failed to add agency"));
   }
 
-  function removeAgencyFromPicker(agency: ApiAgency) {
-    const existing = manualRentalAgencies.find((a) => a.agencyId === agency.agencyId);
-    if (!existing) return;
-    if (callSheetId) {
-      apiClient.delete(DJANGO_STRIPBOARD.stripboardRentalDelete(existing.id))
-        .then(() => {
-          setAddedAgencyIds((prev) => { const next = new Set(prev); next.delete(agency.agencyId); return next; });
-          setManualRentalAgencies((prev) => prev.filter((a) => a.agencyId !== agency.agencyId));
-          toast.success(`${agency.name} removed`);
-        })
-        .catch(() => toast.error("Failed to remove agency"));
-    } else {
-      setAddedAgencyIds((prev) => { const next = new Set(prev); next.delete(agency.agencyId); return next; });
-      setManualRentalAgencies((prev) => prev.filter((a) => a.agencyId !== agency.agencyId));
+  function requestRemoveRentalAgency(id: string) {
+    const agency = manualRentalAgencies.find(
+      (candidate) => candidate.id === id,
+    );
+    if (agency) setPendingDeleteAgency(agency);
+  }
+
+  function cancelRemoveRentalAgency() {
+    if (!deletingAgency) setPendingDeleteAgency(null);
+  }
+
+  async function confirmRemoveRentalAgency() {
+    const agency = pendingDeleteAgency;
+    if (!agency || deletingAgency) return;
+
+    setDeletingAgency(true);
+
+    try {
+      if (callSheetId) {
+        await apiClient.delete(
+          DJANGO_STRIPBOARD.stripboardRentalDelete(agency.id),
+          {
+            params: {
+              source: agency.source,
+              callsheet_id: callSheetId,
+            },
+          },
+        );
+      }
+
+      if (agency.agencyId) {
+        setAddedAgencyIds((current) => {
+          const next = new Set(current);
+          next.delete(agency.agencyId!);
+          return next;
+        });
+      }
+
+      setManualRentalAgencies((current) =>
+        current.filter((item) => item.id !== agency.id),
+      );
+      setPendingDeleteAgency(null);
+      toast.success(`${agency.name || "Rental vendor"} removed`);
+
+      if (callSheetId) {
+        await onRentalsChanged?.();
+      }
+    } catch (error: any) {
+      console.error(
+        "Failed to remove rental vendor:",
+        error?.response?.data ?? error?.message ?? error,
+      );
+      toast.error("Failed to remove rental vendor");
+    } finally {
+      setDeletingAgency(false);
     }
   }
 
+  function removeAgencyFromPicker(agency: ApiAgency) {
+    const existing = manualRentalAgencies.find(
+      (item) => item.agencyId === agency.agencyId,
+    );
+    if (existing) requestRemoveRentalAgency(existing.id);
+  }
+
   function removeManualRentalAgency(id: string) {
-    const agency = manualRentalAgencies.find((a) => a.id === id);
-    if (callSheetId) {
-      apiClient.delete(DJANGO_STRIPBOARD.stripboardRentalDelete(id))
-        .then(() => {
-          if (agency?.agencyId) setAddedAgencyIds((prev) => { const next = new Set(prev); next.delete(agency.agencyId!); return next; });
-          setManualRentalAgencies((prev) => prev.filter((a) => a.id !== id));
-          toast.success("Agency removed");
-        })
-        .catch(() => toast.error("Failed to remove agency"));
-    } else {
-      if (agency?.agencyId) setAddedAgencyIds((prev) => { const next = new Set(prev); next.delete(agency.agencyId!); return next; });
-      setManualRentalAgencies((prev) => prev.filter((a) => a.id !== id));
-    }
+    requestRemoveRentalAgency(id);
   }
 
   function addManualRentalItem(agencyId: string) {
@@ -455,7 +554,19 @@ export default function CallSheetRentalEquipment({
     );
     setManualRentalAgencies(updated);
     if (callSheetId && item && isUuid(item.id)) {
-      apiClient.delete(DJANGO_STRIPBOARD.stripboardRentalItemDelete(item.id))
+      const agency = manualRentalAgencies.find(
+        (candidate) => candidate.id === agencyId
+      );
+
+      apiClient.delete(
+        DJANGO_STRIPBOARD.stripboardRentalItemDelete(item.id),
+        {
+          params: {
+            source: item.source ?? agency?.source,
+            callsheet_id: callSheetId,
+          },
+        }
+      )
         .then(() => onRentalsChanged?.())
         .catch(() => toast.error("Failed to delete rental item"));
       return;
@@ -476,7 +587,7 @@ export default function CallSheetRentalEquipment({
         <div className="relative flex items-center gap-3">
           <button
             type="button"
-            onClick={() => setRentalElementOpen((open) => !open)}
+            onClick={handleToggleRentalPicker}
             className={callSheetActionButtonClass}
             style={interFontStyle}
           >
@@ -527,6 +638,16 @@ export default function CallSheetRentalEquipment({
           </div>
         </div>
       )}
+
+      <DeleteConfirmationDialog
+        open={Boolean(pendingDeleteAgency)}
+        title="Delete Rental Vendor"
+        itemLabel={pendingDeleteAgency?.name || "Rental Vendor"}
+        confirmLabel="Delete Vendor"
+        deleting={deletingAgency}
+        onCancel={cancelRemoveRentalAgency}
+        onConfirm={confirmRemoveRentalAgency}
+      />
     </div>
   );
 }
