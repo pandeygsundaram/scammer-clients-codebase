@@ -88,6 +88,7 @@ export function createServicePricingEntry(
     perReelRate: "",
     volumeDiscountTiers: [],
     fullPackageMaxDuration: "",
+    fullPackageMaxDays: "",
     fullPackagePrice: "",
     fullPackageDiscount: "",
     deliverables: [],
@@ -248,6 +249,7 @@ export function mergeServicesFromFields(
       perReelRateId: existing.perReelRateId,
       volumeDiscountTiers: existing.volumeDiscountTiers,
       fullPackageMaxDuration: existing.fullPackageMaxDuration,
+      fullPackageMaxDays: existing.fullPackageMaxDays,
       fullPackagePrice: existing.fullPackagePrice,
       fullPackageDiscount: existing.fullPackageDiscount,
       deliverables: existing.deliverables,
@@ -533,9 +535,13 @@ function hydrateMixFormatFromVariantEntry(
     fullMoviePricingId: moviePackage.fullMoviePricingId,
     hourlyRate: hourlyRateObj ? resolveRateEntryPrice(hourlyRateObj) : "",
     dayShiftRate: dayShiftRateObj ? resolveRateEntryPrice(dayShiftRateObj) : "",
+    dayShiftDuration: dayShiftRateObj?.duration
+      ? String(dayShiftRateObj.duration)
+      : format.dayShiftDuration || "",
     perMinuteRate: perMinuteRateObj ? resolveRateEntryPrice(perMinuteRateObj) : "",
     perReelRate: perReelRateObj ? resolveRateEntryPrice(perReelRateObj) : "",
     fullPackageMaxDuration: moviePackage.fullPackageMaxDuration,
+    fullPackageMaxDays: moviePackage.fullPackageMaxDays,
     fullPackagePrice: moviePackage.fullPackagePrice,
     fullPackageDiscount: String(
       variantEntry.bundle_discount ?? format.fullPackageDiscount ?? "",
@@ -675,6 +681,9 @@ function hydratePlainServiceFromRate(
     perReelRateId: perReelRateObj?.id,
     hourlyRate: hourlyRateObj ? resolveRateEntryPrice(hourlyRateObj) : "",
     dayShiftRate: dayShiftRateObj ? resolveRateEntryPrice(dayShiftRateObj) : "",
+    dayShiftDuration: dayShiftRateObj?.duration
+      ? String(dayShiftRateObj.duration)
+      : service.dayShiftDuration || "8",
     perMinuteRate: perMinuteRateObj ? resolveRateEntryPrice(perMinuteRateObj) : "",
     perReelRate: perReelRateObj ? resolveRateEntryPrice(perReelRateObj) : "",
     volumeDiscountTiers,
@@ -699,6 +708,7 @@ export function hydrateServiceRateFromApi(
       serviceRate.service_deliverable || serviceRate.deliverables,
     ),
     fullPackageMaxDuration: String(serviceRate.full_movie_hour || ""),
+    fullPackageMaxDays: String(serviceRate.full_movie_days || ""),
     fullPackagePrice: String(serviceRate.full_movie_price || ""),
     fullPackageDiscount: String(
       serviceRate.bundle_discount ?? service.fullPackageDiscount ?? "",
@@ -800,6 +810,7 @@ export function assignOrphanServiceRates(
       enabled: true,
       serviceRateId: sr.id,
       fullPackageMaxDuration: String(sr.full_movie_hour || ""),
+      fullPackageMaxDays: String(sr.full_movie_days || ""),
       fullPackagePrice: String(sr.full_movie_price || ""),
       deliverables,
     };
@@ -1063,6 +1074,7 @@ export const buildFormData = (data: any, serviceFields: any, isEdit = false): Fo
           findServiceFieldRateTypeId(requiredService, unit);
 
         const rateTypes: Array<{
+          duration?: any;
           rate_type?: string;
           price: string;
           unit: string;
@@ -1084,6 +1096,7 @@ export const buildFormData = (data: any, serviceFields: any, isEdit = false): Fo
             price: format.dayShiftRate,
             unit: "day",
             id: format.dayShiftRateId,
+            duration: format.dayShiftDuration,
           });
         }
 
@@ -1115,6 +1128,9 @@ export const buildFormData = (data: any, serviceFields: any, isEdit = false): Fo
           // StudioServiceVariant, not StudioServiceRate (see Postman POST shape).
           formData.append(`${pricingPath}[rate_type]`, rate.rate_type);
           appendMixPricingAmount(formData, pricingPath, rate.price);
+          if (rate.duration) {
+            formData.append(`${pricingPath}[duration]`, rate.duration);
+          }
 
           if (rate.unit === "reel") {
             format.volumeDiscountTiers?.forEach((discount: any, j: number) => {
@@ -1138,6 +1154,13 @@ export const buildFormData = (data: any, serviceFields: any, isEdit = false): Fo
           formData.append(
             `${variantPath}[full_movie_hour]`,
             format.fullPackageMaxDuration,
+          );
+        }
+
+        if (format.fullPackageMaxDays) {
+          formData.append(
+            `${variantPath}[full_movie_days]`,
+            format.fullPackageMaxDays,
           );
         }
 
@@ -1203,6 +1226,13 @@ export const buildFormData = (data: any, serviceFields: any, isEdit = false): Fo
           fullMovieDuration,
         );
       }
+      const fullMovieDays = String(service.fullPackageMaxDays ?? "").trim();
+      if (fullMovieDays) {
+        formData.append(
+          `pricing[${pricingIndex}][full_movie_days]`,
+          fullMovieDays,
+        );
+      }
       formData.append(
         `pricing[${pricingIndex}][full_movie_price]`,
         service.fullPackagePrice,
@@ -1229,6 +1259,7 @@ export const buildFormData = (data: any, serviceFields: any, isEdit = false): Fo
         price: service.dayShiftRate,
         unit: "day",
         id: service.dayShiftRateId,
+        duration: service.dayShiftDuration,
       });
     }
 
@@ -1259,6 +1290,9 @@ export const buildFormData = (data: any, serviceFields: any, isEdit = false): Fo
         }
         formData.append(`${basePath}[rate_type]`, rate.rate_type);
         formData.append(`${basePath}[price]`, rate.price);
+        if (rate.duration) {
+          formData.append(`${basePath}[duration]`, rate.duration);
+        }
         rateTypeIndex++;
       }
     });

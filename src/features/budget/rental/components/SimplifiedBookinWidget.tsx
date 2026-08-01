@@ -246,6 +246,8 @@ export const SimplifiedBookingBudget = ({
         financials={financials}
         addOnlineConform={addOnlineConform}
         setAddOnlineConform={setAddOnlineConform}
+        operatorShift={operatorShift}
+        setOperatorShift={setOperatorShift}
       />
     );
   }
@@ -737,7 +739,7 @@ export const SimplifiedBookingBudget = ({
                 <PopoverTrigger asChild>
                   <Button
                     variant="outline"
-                    className="h-12 border-zinc-200 text-zinc-700 uppercase tracking-wide hover:bg-zinc-50 transition-all shadow-sm rounded-lg text-[14px] font-bold font-[Inter]"
+                    className="h-12 border-zinc-200 text-zinc-700 uppercase tracking-wide hover:bg-zinc-50 transition-all shadow-sm rounded-lg text-[14px] font-semibold! font-[Inter]"
                   >
                     <Calculator className="h-4 w-4" /> Add to Budget
                   </Button>

@@ -19,11 +19,16 @@ import {
 } from "@/features/rental/studio/utils/deliverablePricing";
 import {
   getDubbingSuitePrice,
+  getDubbingSuiteSubtext,
   getDiColourSuitePrice,
+  getDiColourSuiteSubtext,
   getFullSuiteMixPrice,
   getOfflineEditingSuitePrice,
+  getOfflineEditingSuiteSubtext,
   getSongRecordingPrice,
+  getSongRecordingSubtext,
   getSoundDesignSuitePrice,
+  getSoundDesignSuiteSubtext,
   type FullSuiteMixType,
 } from "@/lib/rental/fullSuiteBundle";
 

@@ -26,7 +26,7 @@ export const PerReelRateCard = ({
         </div>
         <div>
           <p className="text-[14px] font-semibold text-zinc-900">Per Reel</p>
-          <p className="text-[13px] text-zinc-500">Rate per reel (~20 min)</p>
+          <p className="text-[13px] text-zinc-500">Rate per reel (MAX. 20 MIN)</p>
         </div>
       </div>
       <div className="relative">

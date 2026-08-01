@@ -1,5 +1,5 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createEquipment, getEquipmentList, parseEquipmentListPage, deleteEquipment, updateEquipment, getEquipmentDetails, deleteIncludedItem, deleteKitItem, deleteKitGroup, saveCategoryConfig, SaveCategoryConfigPayload, getCategoryConfigs, deleteCategoryAddon, deleteCategoryPolicy } from "./index";
+import { createEquipment, getEquipmentList, parseEquipmentListPage, deleteEquipment, updateEquipment, getEquipmentDetails, deleteIncludedItem, deleteKitItem, deleteKitGroup, saveCategoryConfig, SaveCategoryConfigPayload, getCategoryConfigs, deleteCategoryAddon, deleteCategoryPolicy, getEquipmentBundles, createEquipmentBundle } from "./index";
 
 export const EQUIPMENT_LIST_KEY = ["equipment-list"];
 
@@ -138,5 +138,33 @@ export const useDeleteCategoryPolicy = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["category-configs"] });
     },
+  });
+};
+
+export const useEquipmentBundles = (category?: string, enabled = true) => {
+  return useQuery({
+    queryKey: ["equipment-bundles", category],
+    queryFn: () => getEquipmentBundles({ category }),
+    enabled,
+  });
+};
+
+export const useCreateEquipmentBundle = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (body: FormData | Record<string, unknown>) => createEquipmentBundle(body),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["equipment-bundles"] });
+      queryClient.invalidateQueries({ queryKey: EQUIPMENT_LIST_KEY });
+    },
+  });
+};
+
+export const useCategoryEquipmentInventory = (categoryCode: string, enabled = true) => {
+  return useQuery({
+    queryKey: ["category-equipment-inventory", categoryCode],
+    queryFn: () => getEquipmentList({ category: categoryCode }),
+    enabled: enabled && !!categoryCode,
   });
 };

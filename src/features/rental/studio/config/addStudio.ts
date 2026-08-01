@@ -202,6 +202,7 @@ export const baseService = {
   perReelRate: "",
   volumeDiscountTiers: [],
   fullPackageMaxDuration: "",
+  fullPackageMaxDays: "",
   fullPackagePrice: "",
   fullPackageDiscount: "",
   deliverables: [],

@@ -324,15 +324,15 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
 
   // Full Suite State
   const [bundleItems, setBundleItems] = useState({
-    dubbing: true,
-    sfx: true,
-    mixing: true,
-    songs: true,
-    editing: true,
-    di: true,
-    cgi: true,
-    comp: true,
-    advanced: true,
+    dubbing: false,
+    sfx: false,
+    mixing: false,
+    songs: false,
+    editing: false,
+    di: false,
+    cgi: false,
+    comp: false,
+    advanced: false,
   });
 
   const [fullSuiteMixType, setFullSuiteMixType] = useState<string>("atmos");

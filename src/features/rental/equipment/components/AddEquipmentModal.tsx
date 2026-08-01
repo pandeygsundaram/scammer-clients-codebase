@@ -5,7 +5,8 @@ import {
   X, Check, Camera, Disc, Sun, Send, Zap, Mic, Move, Pencil,
   Layers, CheckSquare, Plus, Trash, Info, FileText, Cpu, Package, Star, Wrench, IndianRupee,
   Upload, Percent, Trash2, HelpCircle, AlertCircle, Image as ImageIcon, Users,
-  Wind, Gauge, Shield, ChevronRight, Headphones, Volume2, Clock, Fuel, Truck, Droplets
+  Wind, Gauge, Shield, ChevronRight, Headphones, Volume2, Clock, Fuel, Truck, Droplets,
+  Search, TrendingUp, Video
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,7 +24,7 @@ import {
 } from "../types";
 import { cn } from "@/lib/utils";
 import { toast } from "react-hot-toast";
-import { useEquipmentDetails, useDeleteIncludedItem, useDeleteKitItem, useDeleteKitGroup } from "../api/queries";
+import { useEquipmentDetails, useDeleteIncludedItem, useDeleteKitItem, useDeleteKitGroup, useEquipmentBundles, useCategoryEquipmentInventory } from "../api/queries";
 import {
   Select,
   SelectContent,
@@ -409,13 +410,26 @@ export const AddEquipmentModal = ({
   const [form, setForm] = useState<EquipmentForm>(initialFormState);
   const [activeGeneratorService, setActiveGeneratorService] = useState<"with_diesel" | "with_out_diesel">("with_diesel");
 
-  const { data: fieldsData, isLoading: isFieldsLoading } = useEquipmentFields(form.subcategoryId);
+  // Lens add option ("individual" vs "premade_kit")
+  const [lensAddOption, setLensAddOption] = useState<"individual" | "premade_kit">("individual");
+  const [kitDescription, setKitDescription] = useState("");
+  const [selectedLensIds, setSelectedLensIds] = useState<string[]>([]);
+  const [lensSearchQuery, setLensSearchQuery] = useState("");
+  const [lensSubcategoryFilter, setLensSubcategoryFilter] = useState("all");
+  const [lensBrandFilter, setLensBrandFilter] = useState("all");
+
+  const { data: fieldsData, isLoading: isFieldsLoading } = useEquipmentFields(form.subSubcategoryId || form.subcategoryId);
   const { data: detailsResponse, isLoading: isDetailsLoading, isFetching: isDetailsFetching } = useEquipmentDetails(open && editingEquipment ? editingEquipment.id : null);
   const detailsData = detailsResponse?.data;
   const showLoader = open && editingEquipment && (isDetailsLoading || isDetailsFetching);
   const deleteInclusionMutation = useDeleteIncludedItem();
   const deleteKitItemMutation = useDeleteKitItem();
   const deleteKitGroupMutation = useDeleteKitGroup();
+
+  const { data: bundlesData, isLoading: isBundlesLoading } = useEquipmentBundles(
+    "lens",
+    open && lensAddOption === "premade_kit"
+  );
 
   const [deletedPredefinedKitGroupIds, setDeletedPredefinedKitGroupIds] = useState<string[]>([]);
 
@@ -996,6 +1010,7 @@ export const AddEquipmentModal = ({
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const selectedCategory = categories.find((c) => c.id === form.categoryId);
   const selectedSubcategory = selectedCategory?.children?.find((sc) => sc.id === form.subcategoryId);
+  const selectedSubSubcategory = selectedSubcategory?.children?.find((ssc: any) => ssc.id === form.subSubcategoryId);
   const subcategoryCode = selectedSubcategory?.code || "";
 
   // Fetch dynamic pricing service fields
@@ -1033,6 +1048,94 @@ export const AddEquipmentModal = ({
   }, [form.ratePerDay]);
 
   const categoryCode = selectedCategory?.code || "";
+  const isLens = categoryCode === "lens" || categoryCode === "lenses" || categoryCode === "cinema_lens" || categoryCode === "lens_equipment";
+
+  // Fetch category equipment inventory for Kit Builder (e.g. /api/rental/equipment-details/?category=lens)
+  const { data: inventoryData, isLoading: isInventoryLoading } = useCategoryEquipmentInventory(
+    categoryCode || "lens",
+    open && isLens && lensAddOption === "premade_kit"
+  );
+
+  const inventoryResults = (inventoryData as any)?.data?.results || (inventoryData as any)?.results || (Array.isArray(inventoryData) ? inventoryData : []);
+
+  const getItemDailyRate = (item: any): number => {
+    if (!item) return 0;
+    if (item.ratePerDay && !isNaN(Number(item.ratePerDay))) return Number(item.ratePerDay);
+    if (item.rate_per_day && !isNaN(Number(item.rate_per_day))) return Number(item.rate_per_day);
+    const pricingList = item.equipment_pricing || item.pricing || [];
+    if (Array.isArray(pricingList)) {
+      const dailyObj = pricingList.find(
+        (p: any) =>
+          p.rate_type?.code === "daily_rental" ||
+          p.rate_type?.code === "daily_rate" ||
+          p.rate_type?.name === "Daily Rental"
+      );
+      if (dailyObj && dailyObj.price && !isNaN(Number(dailyObj.price))) {
+        return Number(dailyObj.price);
+      }
+    }
+    return 0;
+  };
+
+  const individualTotal = selectedLensIds.reduce((sum, id) => {
+    const item = inventoryResults.find((i: any) => i.id === id);
+    return sum + getItemDailyRate(item);
+  }, 0);
+
+  const kitRate = parseFloat(form.ratePerDay || "") || 0;
+  const savings = individualTotal > kitRate ? individualTotal - kitRate : 0;
+  const savingsPercent = individualTotal > 0 && savings > 0 ? Math.round((savings / individualTotal) * 100) : 0;
+
+  const moviePkgRate = parseFloat(form.moviePackageRate || "") || 0;
+  const moviePkgDays = parseFloat(form.moviePackageDays || "25") || 25;
+  const moviePackageEffectivePerDay = moviePkgDays > 0 ? Math.round(moviePkgRate / moviePkgDays) : 0;
+
+  const availableBrands = Array.from(
+    new Set(
+      inventoryResults
+        .map((item: any) => {
+          const brandName = typeof item.brand === "object" ? item.brand?.name : item.brand;
+          return brandName || "";
+        })
+        .filter(Boolean)
+    )
+  ) as string[];
+
+  const filteredInventory = inventoryResults.filter((item: any) => {
+    if (lensSearchQuery.trim()) {
+      const q = lensSearchQuery.toLowerCase();
+      const itemName = (item.name || item.rental_item?.name || "").toLowerCase();
+      const brandName = (typeof item.brand === "object" ? item.brand?.name : item.brand || "").toLowerCase();
+      const modelName = (typeof item.model === "object" ? item.model?.name : item.model || "").toLowerCase();
+      const serialNo = (item.serial_number || item.chassis_number || "").toLowerCase();
+      const focalLength = (item.focal_length || "").toLowerCase();
+      const matchesSearch =
+        itemName.includes(q) ||
+        brandName.includes(q) ||
+        modelName.includes(q) ||
+        serialNo.includes(q) ||
+        focalLength.includes(q);
+      if (!matchesSearch) return false;
+    }
+
+    if (lensSubcategoryFilter !== "all") {
+      const itemSubcatCode = (item.rental_item?.category?.code || item.category?.code || item.category || "").toLowerCase();
+      const itemSubcatName = (item.rental_item?.category?.name || item.category?.name || "").toLowerCase();
+      const filterCode = lensSubcategoryFilter.toLowerCase();
+      if (itemSubcatCode !== filterCode && !itemSubcatName.includes(filterCode)) {
+        return false;
+      }
+    }
+
+    if (lensBrandFilter !== "all") {
+      const brandName = (typeof item.brand === "object" ? item.brand?.name : item.brand || "").toLowerCase();
+      if (brandName.toLowerCase() !== lensBrandFilter.toLowerCase()) {
+        return false;
+      }
+    }
+
+    return true;
+  });
 
   // Calculate Section Completion Checklist
   const isGenerator = categoryCode === "generator";
@@ -1419,6 +1522,7 @@ export const AddEquipmentModal = ({
                               subSubcategoryId: "",
                               ...defaultData,
                             }));
+                            setLensAddOption("individual");
                           }}
                           className={cn(
                             "relative px-3 py-3 rounded-xl border flex items-center gap-2.5 cursor-pointer transition-all duration-200 select-none min-h-[46px]",
@@ -1447,8 +1551,90 @@ export const AddEquipmentModal = ({
                 )}
               </div>
 
+              {/* WHAT WOULD YOU LIKE TO ADD? (For Lens Category) */}
+              {isLens && (
+                <div className="space-y-2 mt-4">
+                  <span className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider block">
+                    WHAT WOULD YOU LIKE TO ADD?
+                  </span>
+                  <div className="grid grid-cols-2 gap-3">
+                    {/* Option 1: Individual Lens (Pre-selected) */}
+                    <div
+                      onClick={() => setLensAddOption("individual")}
+                      className={cn(
+                        "relative px-3.5 py-3 rounded-xl border flex items-center gap-3 cursor-pointer transition-all duration-200 select-none min-h-[56px]",
+                        lensAddOption === "individual"
+                          ? "bg-sky-50/50 border-[#007FFF]"
+                          : "bg-white border-zinc-200/80 hover:border-zinc-300"
+                      )}
+                    >
+                      <div className={cn(
+                        "h-9 w-9 rounded-xl flex items-center justify-center shrink-0 transition-colors",
+                        lensAddOption === "individual" ? "bg-sky-100 text-[#007FFF]" : "bg-zinc-100 text-zinc-500"
+                      )}>
+                        <Disc className="h-5 w-5" />
+                      </div>
+                      <div>
+                        <h5 className={cn(
+                          "text-[13.5px] font-bold leading-tight transition-colors",
+                          lensAddOption === "individual" ? "text-[#007FFF]" : "text-zinc-800"
+                        )}>
+                          Individual Lens
+                        </h5>
+                        <p className="text-[11.5px] text-zinc-400 mt-0.5 font-normal">Single lens to inventory</p>
+                      </div>
+                      {lensAddOption === "individual" && (
+                        <div className="absolute -top-1.5 -right-1.5 h-[18px] w-[18px] rounded-full bg-[#007FFF] border-2 border-white flex items-center justify-center text-white shadow-sm">
+                          <Check className="h-2.5 w-2.5 stroke-[3]" />
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Option 2: Pre-Made Kits */}
+                    <div
+                      onClick={() => setLensAddOption("premade_kit")}
+                      className={cn(
+                        "relative px-3.5 py-3 rounded-xl border flex items-center gap-3 cursor-pointer transition-all duration-200 select-none min-h-[56px]",
+                        lensAddOption === "premade_kit"
+                          ? "bg-purple-50/40 border-[#7C3AED] ring-1 ring-[#7C3AED]/20"
+                          : "bg-white border-zinc-200/80 hover:border-zinc-300"
+                      )}
+                    >
+                      <div className={cn(
+                        "h-9 w-9 rounded-xl flex items-center justify-center shrink-0 transition-colors",
+                        lensAddOption === "premade_kit" ? "bg-purple-100 text-[#7C3AED]" : "bg-zinc-100 text-zinc-500"
+                      )}>
+                        <Package className="h-5 w-5" />
+                      </div>
+                      <div>
+                        <h5 className={cn(
+                          "text-[13.5px] font-bold leading-tight transition-colors",
+                          lensAddOption === "premade_kit" ? "text-[#7C3AED]" : "text-zinc-800"
+                        )}>
+                          Pre-Made Kits
+                        </h5>
+                        <p className="text-[11.5px] text-zinc-400 mt-0.5 font-normal">Bundle into a rentable kit</p>
+                      </div>
+                      {lensAddOption === "premade_kit" && (
+                        <div className="absolute -top-1.5 -right-1.5 h-[18px] w-[18px] rounded-full bg-[#7C3AED] border-2 border-white flex items-center justify-center text-white shadow-sm">
+                          <Check className="h-2.5 w-2.5 stroke-[3]" />
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Purple Alert Notice Bar */}
+                  {lensAddOption === "premade_kit" && (
+                    <div className="mt-3 p-3 rounded-xl bg-[#F5F0FF] border border-purple-200/60 flex items-center gap-2.5 text-[12.5px] font-medium text-[#7C3AED] animate-in fade-in duration-200">
+                      <Package className="h-4 w-4 text-[#7C3AED] shrink-0" />
+                      <span>Kit Builder sections are loaded below — name your kit and pick lenses</span>
+                    </div>
+                  )}
+                </div>
+              )}
+
               {/* SUBCATEGORY label + pills/radio-cards */}
-              {selectedCategory && selectedCategory.children && selectedCategory.children.length > 0 && categoryCode !== "audio" && (
+              {selectedCategory && selectedCategory.children && selectedCategory.children.length > 0 && categoryCode !== "audio" && (!isLens || lensAddOption === "individual") && (
                 <div className="space-y-3">
                   {categoryUIConfig.subcategoryLayout === "radio-cards" ? (
                     <>
@@ -1458,7 +1644,7 @@ export const AddEquipmentModal = ({
                           <>
                             <div className="flex items-center gap-2.5">
                               {isStabilizer && (
-                                <div className="h-8 w-8 rounded-lg bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600 shrink-0">
+                                <div className="h-8 w-8 rounded-lg bg-sky-50 border border-sky-100 flex items-center justify-center text-[#007FFF] shrink-0">
                                   <Move className="h-4 w-4" />
                                 </div>
                               )}
@@ -1600,12 +1786,453 @@ export const AddEquipmentModal = ({
                   )}
                 </div>
               )}
+
+              {/* SUB-TYPE pills section for non-audio categories when subcategory has children */}
+              {selectedSubcategory && selectedSubcategory.children && selectedSubcategory.children.length > 0 && categoryCode !== "audio" && (
+                <div className="pt-4 border-t border-zinc-200/80 space-y-3 mt-4">
+                  <span className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider block">
+                    SUB-TYPE <span className="text-red-500">*</span>
+                  </span>
+                  <div className="flex flex-wrap gap-2.5">
+                    {selectedSubcategory.children.map((child: any) => {
+                      const isSelected = form.subSubcategoryId === child.id;
+                      return (
+                        <button
+                          key={child.id}
+                          type="button"
+                          onClick={() => {
+                            setForm((prev) => ({
+                              ...prev,
+                              subSubcategoryId: child.id,
+                            }));
+                          }}
+                          className={cn(
+                            "px-5 py-2 text-[13px] font-semibold rounded-xl border transition-all duration-200 select-none",
+                            isSelected
+                              ? "bg-sky-50 border-[#007FFF] text-[#007FFF] ring-1 ring-[#007FFF]/20 shadow-sm font-bold"
+                              : "bg-white text-zinc-600 border-zinc-200 hover:bg-zinc-50 hover:text-zinc-800"
+                          )}
+                        >
+                          {child.name}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {selectedSubSubcategory && (
+                    <div className="mt-3 p-3 rounded-xl bg-sky-50/80 border border-[#007FFF]/25 flex items-center gap-2 text-[12.5px] text-[#007FFF] font-medium animate-in fade-in duration-150">
+                      <Check className="h-4 w-4 stroke-[2.5] text-[#007FFF] shrink-0" />
+                      <span>
+                        <strong className="font-semibold">{selectedSubcategory.name}</strong>
+                        <span className="mx-1.5 opacity-60">→</span>
+                        <strong className="font-normal">{selectedSubSubcategory.name}</strong>
+                      </span>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
 
             <Separator className="my-4 bg-zinc-200" />
 
-            {/* ── Waiting Placeholder or Form Cards ── */}
-            {!form.subcategoryId && categoryCode !== "audio" ? (
+            {/* ── Waiting Placeholder or Pre-Made Kit Builder Form Cards ── */}
+            {isLens && lensAddOption === "premade_kit" ? (
+              <div className="space-y-8 animate-in fade-in duration-200">
+                {/* ── SECTION 1: Kit Identity ── */}
+                <div id="section-details" className="space-y-5">
+                  <div className="flex items-start gap-3">
+                    <div className="h-8 w-8 rounded-lg bg-sky-50 flex items-center justify-center shrink-0">
+                      <Package className="h-4 w-4 text-[#007FFF]" />
+                    </div>
+                    <div>
+                      <h3 className="text-[15px] font-bold text-zinc-800">Kit Identity</h3>
+                      <p className="text-[12px] text-zinc-400 mt-0.5">Name your lens kit and add an optional description</p>
+                    </div>
+                  </div>
+
+                  {/* Info Callout Box */}
+                  <div className="p-4 rounded-xl bg-sky-50/70 border border-sky-200/80 flex items-start gap-3 text-sky-900">
+                    <div className="h-5 w-5 rounded-full bg-sky-100 flex items-center justify-center text-[#007FFF] shrink-0 mt-0.5">
+                      <Info className="h-3.5 w-3.5 stroke-[2.5]" />
+                    </div>
+                    <div className="space-y-0.5">
+                      <h5 className="text-[13px] font-bold text-sky-900">Lens Kit Builder</h5>
+                      <p className="text-[12px] text-sky-700/90 leading-relaxed">
+                        Create a bundled set of individual lenses from your inventory. Combine Cinema and Mirrorless lenses into a single rentable kit with custom pricing.
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* KIT NAME Input */}
+                  <div className="space-y-1.5">
+                    <label className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider block">
+                      KIT NAME <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="e.g. Cooke S4/i Standard 6-Lens Set"
+                      value={form.name}
+                      onChange={(e) => handleInputChange("name", e.target.value)}
+                      className="w-full h-11 px-3.5 text-[13px] border border-zinc-200 rounded-xl bg-white placeholder-zinc-400 focus:border-[#007FFF] outline-none transition-all"
+                    />
+                  </div>
+
+                  {/* DESCRIPTION Input */}
+                  <div className="space-y-1.5">
+                    <label className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider block">
+                      DESCRIPTION
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="e.g. 18mm, 25mm, 35mm, 50mm, 75mm, 100mm"
+                      value={kitDescription}
+                      onChange={(e) => setKitDescription(e.target.value)}
+                      className="w-full h-11 px-3.5 text-[13px] border border-zinc-200 rounded-xl bg-white placeholder-zinc-400 focus:border-[#007FFF] outline-none transition-all"
+                    />
+                  </div>
+                </div>
+
+                <Separator className="bg-zinc-200" />
+
+                {/* ── SECTION 2: Lens Selection ── */}
+                <div id="section-tabs" className="space-y-4">
+                  <div className="flex items-start gap-3">
+                    <div className="h-8 w-8 rounded-lg bg-purple-50 flex items-center justify-center shrink-0">
+                      <Disc className="h-4 w-4 text-[#7C3AED]" />
+                    </div>
+                    <div>
+                      <h3 className="text-[15px] font-bold text-zinc-800">Lens Selection</h3>
+                      <p className="text-[12px] text-zinc-400 mt-0.5">Filter by brand & model, then pick lenses for the kit</p>
+                    </div>
+                  </div>
+
+                  {/* Sub-header Bar: SELECT LENSES FOR KIT & Clear all */}
+                  <div className="flex items-center justify-between pt-1">
+                    <span className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider">
+                      SELECT LENSES FOR KIT
+                    </span>
+                    {selectedLensIds.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setSelectedLensIds([])}
+                        className="text-[12px] font-medium text-zinc-400 hover:text-zinc-600 transition-colors"
+                      >
+                        Clear all ({selectedLensIds.length})
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Search bar & Subcategory filter pills */}
+                  <div className="flex items-center gap-3">
+                    {/* Search Input */}
+                    <div className="relative flex-1">
+                      <Search className="absolute left-3.5 top-3.5 h-4 w-4 text-zinc-400 pointer-events-none" />
+                      <input
+                        type="text"
+                        placeholder="Search lenses by name, brand..."
+                        value={lensSearchQuery}
+                        onChange={(e) => setLensSearchQuery(e.target.value)}
+                        className="w-full h-11 pl-10 pr-4 text-[13px] border border-zinc-200 rounded-xl bg-white placeholder-zinc-400 focus:border-[#007FFF] outline-none transition-all"
+                      />
+                    </div>
+
+                    {/* Subcategory Filter Pills */}
+                    <div className="flex items-center gap-1 bg-zinc-100/80 p-1 rounded-xl shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => setLensSubcategoryFilter("all")}
+                        className={cn(
+                          "px-4 py-1.5 text-[12px] font-semibold rounded-lg transition-all select-none",
+                          lensSubcategoryFilter === "all"
+                            ? "bg-[#007FFF] text-white shadow-xs"
+                            : "text-zinc-500 hover:text-zinc-800"
+                        )}
+                      >
+                        All
+                      </button>
+                      {(selectedCategory?.children || []).map((subcat) => {
+                        const isSelected = lensSubcategoryFilter.toLowerCase() === subcat.code.toLowerCase() || lensSubcategoryFilter.toLowerCase() === subcat.name.toLowerCase();
+                        return (
+                          <button
+                            key={subcat.id}
+                            type="button"
+                            onClick={() => setLensSubcategoryFilter(isSelected ? "all" : subcat.code)}
+                            className={cn(
+                              "px-4 py-1.5 text-[12px] font-semibold rounded-lg transition-all select-none",
+                              isSelected
+                                ? "bg-[#007FFF] text-white shadow-xs"
+                                : "text-zinc-500 hover:text-zinc-800"
+                            )}
+                          >
+                            {subcat.name}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Brand Filter Pills */}
+                  {availableBrands.length > 0 && (
+                    <div className="flex flex-wrap gap-2 pt-0.5">
+                      {availableBrands.map((brandName) => {
+                        const isSelected = lensBrandFilter.toLowerCase() === brandName.toLowerCase();
+                        return (
+                          <button
+                            key={brandName}
+                            type="button"
+                            onClick={() => setLensBrandFilter(isSelected ? "all" : brandName)}
+                            className={cn(
+                              "px-3.5 py-1 text-[12px] font-medium rounded-lg border transition-all duration-150 select-none",
+                              isSelected
+                                ? "bg-sky-50 border-[#007FFF] text-[#007FFF] font-semibold shadow-xs"
+                                : "bg-white text-zinc-600 border-zinc-200/80 hover:bg-zinc-50 hover:border-zinc-300"
+                            )}
+                          >
+                            {brandName}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {/* Lens Inventory Item List */}
+                  <div className="space-y-2 pt-2">
+                    {isInventoryLoading ? (
+                      <div className="py-12 flex flex-col items-center justify-center gap-2">
+                        <div className="h-5 w-5 border-2 border-[#007FFF] border-t-transparent animate-spin rounded-full" />
+                        <span className="text-[12px] text-zinc-400">Loading inventory lenses...</span>
+                      </div>
+                    ) : filteredInventory.length === 0 ? (
+                      <div className="py-12 border border-dashed border-zinc-200 rounded-xl text-center space-y-1.5 bg-zinc-50/50">
+                        <Disc className="h-7 w-7 text-zinc-300 mx-auto" />
+                        <h5 className="text-[13.5px] font-bold text-zinc-700">No lenses found</h5>
+                        <p className="text-[12px] text-zinc-400">No inventory lenses matched your search or filters.</p>
+                      </div>
+                    ) : (
+                      filteredInventory.map((item: any) => {
+                        const isSelected = selectedLensIds.includes(item.id);
+                        const dailyRate = getItemDailyRate(item);
+                        const subcatName = item.rental_item?.category?.name || item.category?.name || item.category || "Lens";
+                        const serialNo = item.serial_number || item.chassis_number || "N/A";
+                        const itemName = item.name || `${typeof item.brand === "object" ? item.brand?.name : item.brand || ""} ${typeof item.model === "object" ? item.model?.name : item.model || ""}`.trim() || "Lens Equipment";
+
+                        return (
+                          <div
+                            key={item.id}
+                            onClick={() => {
+                              setSelectedLensIds((prev) =>
+                                isSelected ? prev.filter((id) => id !== item.id) : [...prev, item.id]
+                              );
+                            }}
+                            className={cn(
+                              "p-3.5 rounded-xl border flex items-center justify-between cursor-pointer transition-all duration-200 select-none",
+                              isSelected
+                                ? "bg-[#F4F9FF] border-[#007FFF] shadow-xs"
+                                : "bg-white border-zinc-200 hover:border-zinc-300"
+                            )}
+                          >
+                            <div className="flex items-center gap-3.5">
+                              {/* Selection Check Circle */}
+                              <div className={cn(
+                                "h-5 w-5 rounded-full border flex items-center justify-center shrink-0 transition-all duration-200",
+                                isSelected
+                                  ? "bg-[#007FFF] border-[#007FFF] text-white"
+                                  : "border-zinc-300 bg-white"
+                              )}>
+                                {isSelected && <Check className="h-3 w-3 stroke-[3]" />}
+                              </div>
+
+                              <div className="space-y-1">
+                                <div className="flex items-center gap-2 flex-wrap">
+                                  <span className={cn(
+                                    "text-[13.5px] font-bold transition-colors",
+                                    isSelected ? "text-[#007FFF]" : "text-zinc-800"
+                                  )}>
+                                    {itemName}
+                                  </span>
+                                  {/* Status Badge */}
+                                  <span className="px-2 py-0.5 text-[10px] font-semibold rounded-md bg-emerald-50 text-emerald-600 border border-emerald-200/60">
+                                    Available
+                                  </span>
+                                  {/* Added Badge if selected */}
+                                  {isSelected && (
+                                    <span className="px-2 py-0.5 text-[10px] font-semibold rounded-md bg-sky-50 text-[#007FFF] border border-sky-200">
+                                      Added
+                                    </span>
+                                  )}
+                                </div>
+
+                                <div className="flex items-center gap-2 text-[11.5px] text-zinc-400">
+                                  <span>SN: {serialNo}</span>
+                                  <span>•</span>
+                                  <span className="px-1.5 py-0.5 text-[10px] font-medium bg-zinc-100 text-zinc-500 rounded">
+                                    {subcatName}
+                                  </span>
+                                  {isSelected && (
+                                    <>
+                                      <span>•</span>
+                                      <span className="text-[#007FFF] font-medium">tap to remove</span>
+                                    </>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+
+                            {/* Price on right */}
+                            <div className="text-right shrink-0">
+                              <span className="text-[14px] font-bold text-zinc-800 block">
+                                ₹{dailyRate.toLocaleString("en-IN")}
+                              </span>
+                              <span className="text-[11px] text-zinc-400">/day</span>
+                            </div>
+                          </div>
+                        );
+                      })
+                    )}
+                  </div>
+                </div>
+
+                <Separator className="bg-zinc-200" />
+
+                {/* ── SECTION 3: Kit Pricing & KIT SAVINGS INSIGHT ── */}
+                <div id="section-pricing" className="space-y-4">
+                  <div className="flex items-start gap-3">
+                    <div className="h-8 w-8 rounded-lg bg-sky-50 flex items-center justify-center shrink-0">
+                      <IndianRupee className="h-4 w-4 text-[#007FFF]" />
+                    </div>
+                    <div>
+                      <h3 className="text-[15px] font-bold text-zinc-800">Kit Pricing</h3>
+                      <p className="text-[12px] text-zinc-400 mt-0.5">Set bundled rates for the entire lens kit</p>
+                    </div>
+                  </div>
+
+                  {/* KIT SAVINGS INSIGHT Box */}
+                  <div className="p-4 rounded-2xl border border-emerald-300 bg-[#F2FBF6] border-l-4 border-l-emerald-500 space-y-3">
+                    <div className="flex items-center gap-2">
+                      <TrendingUp className="h-4 w-4 text-emerald-600" />
+                      <span className="text-[11px] font-bold text-emerald-700 tracking-wider uppercase">
+                        KIT SAVINGS INSIGHT
+                      </span>
+                    </div>
+                    <p className="text-[11.5px] text-emerald-800/80 leading-relaxed">
+                      Shows how much your client saves when renting the full kit together vs. booking each lens separately at its individual rate.
+                    </p>
+
+                    {/* 3 Insight Cards */}
+                    <div className="grid grid-cols-3 gap-3 pt-1">
+                      {/* Individual Total */}
+                      <div className="p-3 rounded-xl bg-white border border-emerald-100 space-y-1">
+                        <span className="text-[11px] font-medium text-zinc-500 block">Individual Total</span>
+                        <div className="flex items-baseline gap-1">
+                          <span className="text-[15px] font-bold text-zinc-800">
+                            ₹{individualTotal.toLocaleString("en-IN")}
+                          </span>
+                          <span className="text-[11px] text-zinc-400 font-normal">/ day</span>
+                        </div>
+                      </div>
+
+                      {/* Kit Rate */}
+                      <div className="p-3 rounded-xl bg-sky-50/70 border border-sky-200/80 space-y-1">
+                        <span className="text-[11px] font-medium text-[#007FFF] block">Kit Rate</span>
+                        <div className="flex items-baseline gap-1">
+                          <span className="text-[15px] font-bold text-[#007FFF]">
+                            ₹{kitRate.toLocaleString("en-IN")}
+                          </span>
+                          <span className="text-[11px] text-sky-400 font-normal">/ day</span>
+                        </div>
+                      </div>
+
+                      {/* You Save */}
+                      <div className="p-3 rounded-xl bg-emerald-100/50 border border-emerald-200 space-y-1">
+                        <span className="text-[11px] font-medium text-emerald-700 block">You Save</span>
+                        <div className="flex items-baseline gap-1.5 flex-wrap">
+                          <span className="text-[15px] font-bold text-emerald-700">
+                            ₹{savings.toLocaleString("en-IN")}
+                          </span>
+                          {savingsPercent > 0 && (
+                            <span className="px-1.5 py-0.5 text-[10px] font-bold rounded bg-emerald-600 text-white">
+                              {savingsPercent}% off
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Pricing Input Fields Grid */}
+                  <div className="grid grid-cols-2 gap-4 pt-1">
+                    {/* Daily Rate Input */}
+                    <div className="p-4 border border-zinc-200 bg-white rounded-xl space-y-3 shadow-xs">
+                      <div className="flex flex-col gap-0.5">
+                        <div className="flex items-center gap-1.5">
+                          <Clock className="h-4 w-4 text-[#007FFF]" />
+                          <span className="text-[13px] font-bold text-zinc-800">Daily Rate <span className="text-red-500">*</span></span>
+                        </div>
+                        <span className="text-[11px] text-zinc-400">Charged per day</span>
+                      </div>
+
+                      <div className="relative">
+                        <span className="absolute left-3.5 top-2.5 text-[13px] font-bold text-zinc-400">₹</span>
+                        <input
+                          type="number"
+                          placeholder="0"
+                          value={form.ratePerDay}
+                          onChange={(e) => handleInputChange("ratePerDay", e.target.value)}
+                          className="pl-7 pr-14 w-full h-10 text-[13.5px] font-medium border border-zinc-200 rounded-lg bg-white placeholder-zinc-300 focus:border-[#007FFF] outline-none"
+                        />
+                        <span className="absolute right-3.5 top-3 text-[11px] font-semibold text-zinc-400">/ day</span>
+                      </div>
+
+                      <div className="text-[11.5px] text-zinc-500 font-medium pt-1">
+                        • Client pays <strong className="text-zinc-800 font-bold">₹{kitRate.toLocaleString("en-IN")}</strong> per day
+                      </div>
+                    </div>
+
+                    {/* Movie Package Input */}
+                    <div className="p-4 border border-zinc-200 bg-white rounded-xl space-y-3 shadow-xs">
+                      <div className="flex flex-col gap-0.5">
+                        <div className="flex items-center gap-1.5">
+                          <Video className="h-4 w-4 text-purple-600" />
+                          <span className="text-[13px] font-bold text-zinc-800">Movie Package</span>
+                        </div>
+                        <span className="text-[11px] text-zinc-400">Fixed price for full shoot</span>
+                      </div>
+
+                      <div className="relative">
+                        <span className="absolute left-3.5 top-2.5 text-[13px] font-bold text-zinc-400">₹</span>
+                        <input
+                          type="number"
+                          placeholder="0"
+                          value={form.moviePackageRate || ""}
+                          onChange={(e) => handleInputChange("moviePackageRate", e.target.value)}
+                          className="pl-7 pr-4 w-full h-10 text-[13.5px] font-medium border border-zinc-200 rounded-lg bg-white placeholder-zinc-300 focus:border-[#007FFF] outline-none"
+                        />
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <span className="text-[12px] text-zinc-500 font-medium">for</span>
+                        <input
+                          type="number"
+                          placeholder="25"
+                          value={form.moviePackageDays || ""}
+                          onChange={(e) => handleInputChange("moviePackageDays", e.target.value)}
+                          className="w-20 h-8 px-2.5 text-[12.5px] border border-zinc-200 rounded-md bg-white text-center outline-none focus:border-[#007FFF]"
+                        />
+                        <span className="text-[12px] text-zinc-500 font-medium">days</span>
+                      </div>
+
+                      {/* Effective / day Summary Box */}
+                      <div className="p-2.5 rounded-lg bg-purple-50 border border-purple-200/60 flex items-center justify-between text-[12px]">
+                        <span className="text-purple-700 font-medium">Effective / day</span>
+                        <span className="text-[#7C3AED] font-bold text-[13px]">
+                          ₹{moviePackageEffectivePerDay.toLocaleString("en-IN")}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ) : !form.subcategoryId && categoryCode !== "audio" ? (
               <div className="py-20 flex flex-col items-center justify-center text-center space-y-4">
                 <div className="h-16 w-16 rounded-2xl bg-sky-50 flex items-center justify-center">
                   <Camera className="h-7 w-7 text-[#007FFF]" />
@@ -2200,8 +2827,8 @@ const hasCategories = !!(firstSpec && Array.isArray(firstSpec.categories) && fir
                              if (!spec.options || spec.options.length === 0) {
                                const subtext = spec.code === "fuel_consumption" ? "Litres consumed per hour at full load" : "";
                                return (
-                                 <div key={spec.id} className="space-y-1.5 col-span-2">
-                                   <label className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider block">{spec.name}</label>
+                                 <div key={spec.id} className="space-y-1.5 col-span-1">
+                                   <label className="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider">{spec.name}</label>
                                    <input
                                      type="text"
                                      placeholder={`e.g. ${spec.name.toLowerCase() === "noise level (db)" || spec.code === "noise_level" ? "50 (dB)" : spec.name.toLowerCase() === "fuel consumption" || spec.code === "fuel_consumption" ? "12 L/hr" : spec.name.toLowerCase() === "weight (kg)" || spec.code === "weight" ? "1700" : spec.name.toLowerCase() === "running hours" || spec.code === "running_hours" ? "10 hr" : "value"}`}
@@ -2317,7 +2944,7 @@ const hasCategories = !!(firstSpec && Array.isArray(firstSpec.categories) && fir
 
                             return (
                               <div key={spec.id} className="space-y-1.5">
-                                <label className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider">{spec.name}</label>
+                                <label className="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider">{spec.name}</label>
                                 <Select
                                   value={isCustomActive ? "Custom" : val}
                                   onValueChange={(value) => {
@@ -2445,11 +3072,7 @@ const hasCategories = !!(firstSpec && Array.isArray(firstSpec.categories) && fir
                                           <GroupIcon className="h-3.5 w-3.5 text-[#007FFF]" />
                                           {groupName}
                                         </div>
-                                        <div className={cn(
-                                          categoryUIConfig.specsLayout === "pills" && !groupItems.every((item: any) => !(item.spec_type?.options?.length || item.options?.length))
-                                            ? "flex flex-col gap-4"
-                                            : "grid grid-cols-2 gap-x-5 gap-y-4"
-                                        )}>
+                                        <div className="grid grid-cols-2 gap-x-5 gap-y-4">
                                           {groupItems.map((item: any) => {
                                             const spec = item.spec_type ? {
                                               ...item.spec_type,
@@ -2502,11 +3125,7 @@ const hasCategories = !!(firstSpec && Array.isArray(firstSpec.categories) && fir
 
                                       <Separator className="my-3 bg-zinc-200" />
 
-                                      <div className={cn(
-                                        categoryUIConfig.specsLayout === "pills" && !isAllOptionless
-                                          ? "flex flex-col gap-6"
-                                          : "grid grid-cols-2 gap-x-5 gap-y-4"
-                                      )}>
+                                      <div className="grid grid-cols-2 gap-x-5 gap-y-4">
                                         {groupItems.map((item: any) => {
                                           const spec = item.spec_type ? {
                                             ...item.spec_type,
@@ -2546,11 +3165,7 @@ const hasCategories = !!(firstSpec && Array.isArray(firstSpec.categories) && fir
 
                                 <Separator className="my-3 bg-zinc-200" />
 
-                                <div className={cn(
-                                  categoryUIConfig.specsLayout === "pills" && !isAllOptionless
-                                    ? "flex flex-col gap-6"
-                                    : "grid grid-cols-2 gap-x-5 gap-y-4"
-                                )}>
+                                <div className="grid grid-cols-2 gap-x-5 gap-y-4">
                                   {specGroups.map((spec: any) => {
                                     const val = form.specifications?.[spec.code] || "";
                                     const isPredefined = spec.options?.some((opt: any) => opt.value === val && opt.value !== "Custom" && opt.value !== "custom");

@@ -124,3 +124,11 @@ export const deleteCategoryPolicy = async (configId: string, policyId: string) =
     data: { id: policyId },
   });
 };
+
+export const getEquipmentBundles = async (params: { category?: string } = {}) => {
+  return apiClient.get("/rental/equipment-bundles/", { params });
+};
+
+export const createEquipmentBundle = async (body: FormData | Record<string, unknown>) => {
+  return apiClient.post("/rental/equipment-bundles/", body);
+};

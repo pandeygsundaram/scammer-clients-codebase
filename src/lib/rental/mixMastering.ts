@@ -33,7 +33,7 @@ const DEFAULT_MIX_RATE_TYPES: Record<string, RateTypeMeta> = {
   hour: { code: "hourly_rate", name: "Hourly Rate", unit: "hour" },
   day: { code: "day_shift", name: "Day Shift", unit: "day" },
   minute: { code: "per_minute", name: "Per Minute", unit: "minute" },
-  reel: { code: "per_reel", name: "Per Reel", unit: "reel" },
+  reel: { code: "per_reel", name: "Per Reel (MAX. 20 MIN)", unit: "reel" },
 };
 
 export function resolveVariantCode(variantEntry: any): string | undefined {
@@ -301,12 +301,14 @@ export function isMoviePackagePricingEntry(entry: any): boolean {
 /** Full movie package on a mix variant — variant-level fields or legacy nested rows. */
 export function resolveVariantFullMoviePackage(variantEntry: any): {
   fullPackageMaxDuration: string;
+  fullPackageMaxDays: string;
   fullPackagePrice: string;
   fullMoviePricingId?: string;
 } {
-  if (variantEntry?.full_movie_price || variantEntry?.full_movie_hour) {
+  if (variantEntry?.full_movie_price || variantEntry?.full_movie_hour || variantEntry?.full_movie_days) {
     return {
       fullPackageMaxDuration: String(variantEntry.full_movie_hour || ""),
+      fullPackageMaxDays: String(variantEntry.full_movie_days || ""),
       fullPackagePrice: String(variantEntry.full_movie_price || ""),
     };
   }
@@ -320,6 +322,7 @@ export function resolveVariantFullMoviePackage(variantEntry: any): {
         fullPackageMaxDuration: String(
           entry.full_movie_hour || entry.duration || "",
         ),
+        fullPackageMaxDays: String(entry.full_movie_days || ""),
         fullPackagePrice: String(entry.full_movie_price),
         fullMoviePricingId: entry.id,
       };
@@ -334,6 +337,7 @@ export function resolveVariantFullMoviePackage(variantEntry: any): {
       fullPackageMaxDuration: String(
         entry.duration || entry.full_movie_hour || "",
       ),
+      fullPackageMaxDays: String(entry.full_movie_days || ""),
       fullPackagePrice: String(
         resolveRateEntryPrice(entry) || entry.full_movie_price || "",
       ),
@@ -350,12 +354,13 @@ export function resolveVariantFullMoviePackage(variantEntry: any): {
       fullPackageMaxDuration: String(
         durationRow?.duration || priceRow?.duration || "",
       ),
+      fullPackageMaxDays: String(priceRow?.full_movie_days || durationRow?.full_movie_days || ""),
       fullPackagePrice: String(resolveRateEntryPrice(priceRow) || ""),
       fullMoviePricingId: priceRow?.id,
     };
   }
 
-  return { fullPackageMaxDuration: "", fullPackagePrice: "" };
+  return { fullPackageMaxDuration: "", fullPackageMaxDays: "", fullPackagePrice: "" };
 }
 
 /** Rate rows under a mix variant — API may return `pricing` or legacy `rates`. */

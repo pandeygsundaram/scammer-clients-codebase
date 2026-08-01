@@ -1,4 +1,5 @@
 import { Label } from "@/components/ui/label";
+import { OperatorCallsheetSection } from "./OperatorCallsheetSection";
 import { BundleOption } from "./BundleOption";
 import { RateOption } from "./RateOptions";
 import { CalendarDays, Clock } from "lucide-react";
@@ -16,7 +17,7 @@ import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import { DateRange } from "react-day-picker";
-import { SetStateAction, useMemo } from "react";
+import { SetStateAction, useMemo, useState } from "react";
 import { countBookingDays, DEFAULT_REEL_DISCOUNT_TIERS, normalizeRateDiscounts } from "../utils";
 import { useBudgetStore } from "@/store/useBudgetStore";
 import {
@@ -37,16 +38,20 @@ import {
 } from "@/lib/rental/mixMastering";
 import {
   getAvailableFullSuiteMixOptions,
-  getDubbingSuiteHours,
   getDubbingSuitePrice,
+  getDubbingSuiteSubtext,
   getDiColourSuitePrice,
+  getDiColourSuiteSubtext,
   getFullSuiteMixLabel,
   getFullSuiteMixMaxMinutes,
   getFullSuiteMixPrice,
   getOfflineEditingSuitePrice,
+  getOfflineEditingSuiteSubtext,
   getSongRecordingCount,
   getSongRecordingPrice,
+  getSongRecordingSubtext,
   getSoundDesignSuitePrice,
+  getSoundDesignSuiteSubtext,
   isFullSuiteComponentActive,
 } from "@/lib/rental/fullSuiteBundle";
 
@@ -123,7 +128,8 @@ export const RateOptionsTiles = ({
   operatorShift = ["regular"],
   setOperatorShift,
 }: RateOptionsTilesProps) => {
-  const { lists, activeListId, shootingDays } = useBudgetStore();
+  const { lists, activeListId, shootingDays, callSheets } = useBudgetStore();
+  const [openMixVariant, setOpenMixVariant] = useState<string>("");
   const selectedBudgetCallsheetIds = useMemo(() => {
     const selectedBudgetList = lists.find((l) => l.id === activeListId) || null;
     if (!selectedBudgetList?.id) return [];
@@ -243,11 +249,7 @@ export const RateOptionsTiles = ({
                 {isFullSuiteComponentActive(serviceRates, "dubbing") && (
                   <BundleOption
                     label="Dubbing Suite"
-                    sub={
-                      getDubbingSuiteHours(serviceRates)
-                        ? `Complete Package (${getDubbingSuiteHours(serviceRates)} Hrs)`
-                        : "Complete Package"
-                    }
+                    sub={getDubbingSuiteSubtext(serviceRates)}
                     price={getDubbingSuitePrice(serviceRates)}
                     checked={bundleItems.dubbing}
                     onCheckedChange={(c: boolean) =>
@@ -258,11 +260,7 @@ export const RateOptionsTiles = ({
                 {isFullSuiteComponentActive(serviceRates, "songs") && (
                   <BundleOption
                     label="Song Recording"
-                    sub={
-                      getSongRecordingCount(serviceRates)
-                        ? `Album Package (${getSongRecordingCount(serviceRates)} Songs)`
-                        : "Album Package"
-                    }
+                    sub={getSongRecordingSubtext(serviceRates)}
                     price={getSongRecordingPrice(serviceRates)}
                     checked={bundleItems.songs}
                     onCheckedChange={(c: boolean) =>
@@ -273,7 +271,7 @@ export const RateOptionsTiles = ({
                 {isFullSuiteComponentActive(serviceRates, "sfx") && (
                   <BundleOption
                     label="Sound Design (SFX)"
-                    sub="Feature Length Package"
+                    sub={getSoundDesignSuiteSubtext(serviceRates)}
                     price={getSoundDesignSuitePrice(serviceRates)}
                     checked={bundleItems.sfx}
                     onCheckedChange={(c: boolean) =>
@@ -322,7 +320,7 @@ export const RateOptionsTiles = ({
                 {isFullSuiteComponentActive(serviceRates, "editing") && (
                   <BundleOption
                     label="Offline Editing"
-                    sub="Complete Feature Package"
+                    sub={getOfflineEditingSuiteSubtext(serviceRates)}
                     price={getOfflineEditingSuitePrice(serviceRates)}
                     checked={bundleItems.editing}
                     onCheckedChange={(c: boolean) =>
@@ -333,7 +331,7 @@ export const RateOptionsTiles = ({
                 {isFullSuiteComponentActive(serviceRates, "di") && (
                   <BundleOption
                     label="DI & Colour Grading"
-                    sub="Complete Feature Package"
+                    sub={getDiColourSuiteSubtext(serviceRates)}
                     price={getDiColourSuitePrice(serviceRates)}
                     checked={bundleItems.di}
                     onCheckedChange={(c: boolean) =>
@@ -356,11 +354,33 @@ export const RateOptionsTiles = ({
             <Accordion
               type="single"
               collapsible
-              defaultValue={
-                parsedMixBilling?.variantCode ||
-                resolveVariantCode(mixVariantEntries[0]) ||
-                undefined
-              }
+              value={openMixVariant}
+              onValueChange={(val: string) => {
+                setOpenMixVariant(val);
+                if (!val) return;
+
+                const targetVariant = mixVariantEntries.find(
+                  (v: any) => resolveVariantCode(v) === val,
+                );
+                if (targetVariant) {
+                  const vRates = filterMixVariantDisplayRates(
+                    getVariantRateEntries(targetVariant, selectedServiceRate),
+                  );
+                  const firstRate = vRates[0]?.rate_type?.code;
+                  const moviePkg =
+                    resolveVariantFullMoviePackage(targetVariant);
+                  const fullPrice = parseFloat(
+                    moviePkg.fullPackagePrice ||
+                      targetVariant.full_movie_price ||
+                      "0",
+                  );
+                  const defaultRateCode =
+                    firstRate || (fullPrice > 0 ? "movie_pkg" : undefined);
+                  if (defaultRateCode) {
+                    setBillingMode(buildMixBillingMode(val, defaultRateCode));
+                  }
+                }
+              }}
               className="space-y-3"
             >
               {mixVariantEntries.map((variantEntry: any) => {
@@ -449,36 +469,45 @@ export const RateOptionsTiles = ({
                                     Duration Discounts
                                   </span>
                                   <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
-                                    {[...discountsForRate]
-                                      .sort((a, b) => a.value - b.value)
-                                      .map((tier: any) => {
-                                        const isApplied = quantity >= tier.value;
-                                        return (
-                                          <div
-                                            key={
-                                              tier.id ??
-                                              `${tier.value}-${tier.discount_percent}`
-                                            }
-                                            onClick={(e) => {
-                                              e.stopPropagation();
-                                              setQuantity(tier.value);
-                                            }}
-                                            className={cn(
-                                              "flex-shrink-0 border rounded-lg p-2 min-w-[70px] flex flex-col items-center justify-center text-center cursor-pointer transition-all hover:shadow-sm",
-                                              isApplied
-                                                ? "bg-[#4880FF]/5 border-[#4880FF] text-[#4880FF]"
-                                                : "bg-white border-zinc-200 text-black hover:border-zinc-300"
-                                            )}
-                                          >
-                                            <span className="text-sm font-bold">
-                                              {tier.discount_percent}% Off
-                                            </span>
-                                            <span className="font-medium uppercase text-[10px] opacity-80">
-                                              {tier.value}+ Reels
-                                            </span>
-                                          </div>
-                                        );
-                                      })}
+                                    {(() => {
+                                      const activeTier = [...discountsForRate]
+                                        .filter((t: any) => quantity >= t.value)
+                                        .sort((a: any, b: any) => b.value - a.value)[0];
+                                      return [...discountsForRate]
+                                        .sort((a, b) => a.value - b.value)
+                                        .map((tier: any) => {
+                                          const isApplied =
+                                            activeTier &&
+                                            (tier.id
+                                              ? tier.id === activeTier.id
+                                              : tier.value === activeTier.value);
+                                          return (
+                                            <div
+                                              key={
+                                                tier.id ??
+                                                `${tier.value}-${tier.discount_percent}`
+                                              }
+                                              onClick={(e) => {
+                                                e.stopPropagation();
+                                                setQuantity(tier.value);
+                                              }}
+                                              className={cn(
+                                                "flex-shrink-0 border rounded-lg p-2 min-w-[70px] flex flex-col items-center justify-center text-center cursor-pointer transition-all hover:shadow-sm",
+                                                isApplied
+                                                  ? "bg-[#4880FF]/5 border-[#4880FF] text-[#4880FF]"
+                                                  : "bg-white border-zinc-200 text-black hover:border-zinc-300"
+                                              )}
+                                            >
+                                              <span className="text-sm font-bold">
+                                                {tier.discount_percent}% Off
+                                              </span>
+                                              <span className="font-medium uppercase text-[10px] opacity-80">
+                                                {tier.value}+ Reels
+                                              </span>
+                                            </div>
+                                          );
+                                        });
+                                    })()}
                                   </div>
                                 </div>
                               )}
@@ -494,6 +523,15 @@ export const RateOptionsTiles = ({
                           selected={billingMode}
                           onSelect={setBillingMode}
                           showInput={false}
+                          maxDuration={
+                            moviePackage.fullPackageMaxDuration ||
+                            variantEntry.full_movie_hour
+                          }
+                          maxDays={
+                            moviePackage.fullPackageMaxDays ||
+                            variantEntry.full_movie_days
+                          }
+                          inputLabel="Minutes"
                         />
                       )}
                     </div>
@@ -539,114 +577,22 @@ export const RateOptionsTiles = ({
             const selectedCallsheetsCount = selectedBudgetCallsheetIds.length > 0
               ? selectedBudgetCallsheetIds.length
               : 1;
-            const callSheets = billingMode === "movie_pkg" ? selectedCallsheetsCount : quantity;
-            const operatorCost = callSheets * numOperators * operatorRate * shiftsCount;
+            const callSheetsQty = billingMode === "movie_pkg" ? selectedCallsheetsCount : quantity;
+            const operatorCost = callSheetsQty * numOperators * operatorRate * shiftsCount;
 
             const renderOperatorSection = (currentBillingMode: string) => {
               if (serviceType !== "equipment_rental") return null;
-
-              if (isOperatorIncluded) {
-                return (
-                  <div className="bg-[#e8f8f0] text-[#0f8a5f] text-[10px] font-bold px-3 py-1.5 rounded-lg border border-[#d2eedf] flex items-center gap-2 mt-2 w-full">
-                    <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
-                    <span>
-                      Includes {numOperators} Operators ({currentBillingMode === "movie_pkg" ? "Movie Package" : "Day Rental 24hrs"}) as per Equipment
-                    </span>
-                  </div>
-                );
-              }
-
               return (
-                <div className="pt-4 pb-2 border border-[#d0e0fc] rounded-2xl bg-white mt-4 space-y-4 shadow-sm">
-                  <div className="flex items-start justify-between gap-3 px-4">
-                    <div className="flex items-center gap-2 flex-wrap min-w-0">
-                      <span className="text-xs font-bold text-[#0B3D91]">
-                        Operator Charges ({numOperators} persons)
-                      </span>
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full border bg-orange-50 text-orange-700 border-orange-200">
-                        Excluded
-                      </span>
-                    </div>
-
-                    <div className="text-right shrink-0">
-                      <span className="text-sm font-black text-zinc-900 leading-none">
-                        ₹{operatorRate.toLocaleString()}
-                      </span>
-                      <span className="text-[10px] text-zinc-400 font-medium block mt-0.5">
-                        per person /Call sheet
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Shift Selector Buttons */}
-                  <div className="grid grid-cols-4 gap-2 px-4">
-                    {[
-                      { id: "regular", label: "Regular", time: "07AM - 06PM" },
-                      { id: "afternoon", label: "Afternoon", time: "02PM - 10PM" },
-                      { id: "night", label: "Night", time: "07PM - 02AM" },
-                      { id: "early_morning", label: "Early Morning", time: "04AM - 10AM" }
-                    ].map((shift) => {
-                      const isSelected = Array.isArray(operatorShift)
-                        ? operatorShift.includes(shift.id)
-                        : operatorShift === shift.id;
-                      return (
-                        <button
-                          key={shift.id}
-                          type="button"
-                          onClick={() => {
-                            if (!setOperatorShift) return;
-                            const current = Array.isArray(operatorShift)
-                              ? operatorShift
-                              : (operatorShift ? [operatorShift] : []);
-                            if (current.includes(shift.id)) {
-                              if (current.length > 1) {
-                                setOperatorShift(current.filter((s) => s !== shift.id));
-                              }
-                            } else {
-                              setOperatorShift([...current, shift.id]);
-                            }
-                          }}
-                          className={cn(
-                            "min-h-[52px] rounded-xl border flex flex-col items-center justify-center px-1.5 py-2 transition-all duration-200 cursor-pointer text-center",
-                            isSelected
-                              ? "border-[#007FFF] bg-[#007FFF]/10 text-[#007FFF] shadow-sm"
-                              : "border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50 hover:border-zinc-300",
-                          )}
-                        >
-                          <span
-                            className={cn(
-                              "text-[11px] font-bold block leading-tight",
-                              isSelected ? "text-[#007FFF]" : "text-zinc-800",
-                            )}
-                          >
-                            {shift.label}
-                          </span>
-                          <span
-                            className={cn(
-                              "text-[9px] font-medium block mt-0.5 whitespace-nowrap",
-                              isSelected ? "text-[#007FFF]/70" : "text-zinc-400",
-                            )}
-                          >
-                            {shift.time}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  <div className="h-px bg-[#d0e0fc] mb-1.5" />
-
-                  {/* Footer Summary of Card */}
-                  <div className="flex items-center justify-between gap-3 pt-0.5 px-4">
-                    <span className="text-[10px] font-bold text-orange-700 bg-orange-50 border border-orange-200 px-3 py-1 rounded-full">
-                      {callSheets} Call Sheet{callSheets !== 1 ? "s" : ""} ×{" "}
-                      {numOperators} persons
-                    </span>
-                    <span className="text-lg font-black text-zinc-900 tracking-tight leading-none shrink-0">
-                      ₹{operatorCost.toLocaleString()}
-                    </span>
-                  </div>
-                </div>
+                <OperatorCallsheetSection
+                  callSheets={callSheets}
+                  operatorShift={Array.isArray(operatorShift) ? operatorShift : (operatorShift ? [operatorShift] : [])}
+                  setOperatorShift={setOperatorShift ?? (() => {})}
+                  numOperators={numOperators}
+                  operatorRate={operatorRate}
+                  callSheetsCount={currentBillingMode === "movie_pkg" ? selectedCallsheetsCount : quantity}
+                  billingMode={currentBillingMode}
+                  isOperatorIncluded={isOperatorIncluded}
+                />
               );
             };
 
@@ -884,33 +830,46 @@ export const RateOptionsTiles = ({
                       Duration Discounts
                     </span>
                     <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
-                      {[...discountsForRate]
-                        .sort((a, b) => a.value - b.value)
-                        .map((tier: any) => {
-                          const isApplied = quantity >= tier.value;
-                          return (
-                            <div
-                              key={tier.id ?? `${tier.value}-${tier.discount_percent}`}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setQuantity(tier.value);
-                              }}
-                              className={cn(
-                                "flex-shrink-0 border rounded-lg p-2 min-w-[70px] flex flex-col items-center justify-center text-center cursor-pointer transition-all hover:shadow-sm",
-                                isApplied
-                                  ? "bg-[#4880FF]/5 border-[#4880FF] text-[#4880FF]"
-                                  : "bg-white border-zinc-200 text-black hover:border-zinc-300"
-                              )}
-                            >
-                              <span className="text-sm font-bold">
-                                {tier.discount_percent}% Off
-                              </span>
-                              <span className="font-medium uppercase text-[10px] opacity-80">
-                                {tier.value}+ {unit === "reel" ? "Reels" : "Days"}
-                              </span>
-                            </div>
-                          );
-                        })}
+                      {(() => {
+                        const activeTier = [...discountsForRate]
+                          .filter((t: any) => quantity >= t.value)
+                          .sort((a: any, b: any) => b.value - a.value)[0];
+                        return [...discountsForRate]
+                          .sort((a, b) => a.value - b.value)
+                          .map((tier: any) => {
+                            const isApplied =
+                              activeTier &&
+                              (tier.id
+                                ? tier.id === activeTier.id
+                                : tier.value === activeTier.value);
+                            return (
+                              <div
+                                key={
+                                  tier.id ??
+                                  `${tier.value}-${tier.discount_percent}`
+                                }
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setQuantity(tier.value);
+                                }}
+                                className={cn(
+                                  "flex-shrink-0 border rounded-lg p-2 min-w-[70px] flex flex-col items-center justify-center text-center cursor-pointer transition-all hover:shadow-sm",
+                                  isApplied
+                                    ? "bg-[#4880FF]/5 border-[#4880FF] text-[#4880FF]"
+                                    : "bg-white border-zinc-200 text-black hover:border-zinc-300"
+                                )}
+                              >
+                                <span className="text-sm font-bold">
+                                  {tier.discount_percent}% Off
+                                </span>
+                                <span className="font-medium uppercase text-[10px] opacity-80">
+                                  {tier.value}+{" "}
+                                  {unit === "reel" ? "Reels" : "Days"}
+                                </span>
+                              </div>
+                            );
+                          });
+                      })()}
                     </div>
                   </div>
                 )}
@@ -932,6 +891,7 @@ export const RateOptionsTiles = ({
                     setQuantity={setQuantity}
                     inputLabel="Bulk Hours"
                     maxDuration={selectedServiceRate?.full_movie_hour}
+                    maxDays={selectedServiceRate?.full_movie_days}
                   />
                   {billingMode === "movie_pkg" && renderOperatorSection("movie_pkg")}
                 </div>
@@ -1280,6 +1240,7 @@ export const RateOptionsTiles = ({
               setQuantity={setQuantity}
               inputLabel="Bulk Hours"
               maxDuration={staticPricing?.full_movie_hour}
+              maxDays={staticPricing?.full_movie_days}
             />
             {billingMode === "daily" && (
               <div className="space-y-3">
@@ -1289,37 +1250,44 @@ export const RateOptionsTiles = ({
                     Duration Discounts
                   </span>
                   <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
-                    {[
-                      { label: "3+ Days", value: "5%", threshold: 3 },
-                      { label: "5+ Days", value: "10%", threshold: 5 },
-                      { label: "10+ Days", value: "15%", threshold: 10 },
-                      { label: "15+ Days", value: "20%", threshold: 15 },
-                      { label: "30+ Days", value: "25%", threshold: 30 },
-                    ].map((tier) => {
-                      const isApplied = quantity >= tier.threshold;
-                      return (
-                        <div
-                          key={tier.label}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setQuantity(tier.threshold);
-                          }}
-                          className={cn(
-                            "flex-shrink-0 border rounded-lg p-2 min-w-[70px] flex flex-col items-center justify-center text-center cursor-pointer transition-all hover:shadow-sm",
-                            isApplied
-                              ? "bg-[#4880FF]/5 border-[#4880FF] text-[#4880FF]"
-                              : "bg-white border-zinc-200 text-black hover:border-zinc-300"
-                          )}
-                        >
-                          <span className="text-sm font-bold">
-                            {tier.value} Off
-                          </span>
-                          <span className="font-medium uppercase text-[10px] opacity-80">
-                            {tier.label}
-                          </span>
-                        </div>
-                      );
-                    })}
+                    {(() => {
+                      const tiers = [
+                        { label: "3+ Days", value: "5%", threshold: 3 },
+                        { label: "5+ Days", value: "10%", threshold: 5 },
+                        { label: "10+ Days", value: "15%", threshold: 10 },
+                        { label: "15+ Days", value: "20%", threshold: 15 },
+                        { label: "30+ Days", value: "25%", threshold: 30 },
+                      ];
+                      const activeTier = [...tiers]
+                        .filter((t) => quantity >= t.threshold)
+                        .sort((a, b) => b.threshold - a.threshold)[0];
+                      return tiers.map((tier) => {
+                        const isApplied =
+                          activeTier && tier.threshold === activeTier.threshold;
+                        return (
+                          <div
+                            key={tier.label}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setQuantity(tier.threshold);
+                            }}
+                            className={cn(
+                              "flex-shrink-0 border rounded-lg p-2 min-w-[70px] flex flex-col items-center justify-center text-center cursor-pointer transition-all hover:shadow-sm",
+                              isApplied
+                                ? "bg-[#4880FF]/5 border-[#4880FF] text-[#4880FF]"
+                                : "bg-white border-zinc-200 text-black hover:border-zinc-300"
+                            )}
+                          >
+                            <span className="text-sm font-bold">
+                              {tier.value} Off
+                            </span>
+                            <span className="font-medium uppercase text-[10px] opacity-80">
+                              {tier.label}
+                            </span>
+                          </div>
+                        );
+                      });
+                    })()}
                   </div>
                 </div>
               </div>
@@ -1343,7 +1311,7 @@ export const RateOptionsTiles = ({
             />
             <RateOption
               id="per_reel"
-              label="Per Reel (~20 min)"
+              label="Per Reel (MAX. 20 MIN)"
               price={staticPricing.sfx_reel}
               unit="/ reel"
               selected={billingMode}
@@ -1359,36 +1327,43 @@ export const RateOptionsTiles = ({
                   Duration Discounts
                 </span>
                 <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
-                  {[
-                    { label: "3+ Reels", value: "5%", threshold: 3 },
-                    { label: "5+ Reels", value: "10%", threshold: 5 },
-                    { label: "7+ Reels", value: "15%", threshold: 7 },
-                    { label: "10+ Reels", value: "20%", threshold: 10 },
-                  ].map((tier) => {
-                    const isApplied = quantity >= tier.threshold;
-                    return (
-                      <div
-                        key={tier.label}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setQuantity(tier.threshold);
-                        }}
-                        className={cn(
-                          "flex-shrink-0 border rounded-lg p-2 min-w-[70px] flex flex-col items-center justify-center text-center cursor-pointer transition-all hover:shadow-sm",
-                          isApplied
-                            ? "bg-[#4880FF]/5 border-[#4880FF] text-[#4880FF]"
-                            : "bg-white border-zinc-200 text-black hover:border-zinc-300"
-                        )}
-                      >
-                        <span className="text-sm font-bold">
-                          {tier.value} Off
-                        </span>
-                        <span className="font-medium uppercase text-[10px] opacity-80">
-                          {tier.label}
-                        </span>
-                      </div>
-                    );
-                  })}
+                  {(() => {
+                    const tiers = [
+                      { label: "3+ Reels", value: "5%", threshold: 3 },
+                      { label: "5+ Reels", value: "10%", threshold: 5 },
+                      { label: "7+ Reels", value: "15%", threshold: 7 },
+                      { label: "10+ Reels", value: "20%", threshold: 10 },
+                    ];
+                    const activeTier = [...tiers]
+                      .filter((t) => quantity >= t.threshold)
+                      .sort((a, b) => b.threshold - a.threshold)[0];
+                    return tiers.map((tier) => {
+                      const isApplied =
+                        activeTier && tier.threshold === activeTier.threshold;
+                      return (
+                        <div
+                          key={tier.label}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setQuantity(tier.threshold);
+                          }}
+                          className={cn(
+                            "flex-shrink-0 border rounded-lg p-2 min-w-[70px] flex flex-col items-center justify-center text-center cursor-pointer transition-all hover:shadow-sm",
+                            isApplied
+                              ? "bg-[#4880FF]/5 border-[#4880FF] text-[#4880FF]"
+                              : "bg-white border-zinc-200 text-black hover:border-zinc-300"
+                          )}
+                        >
+                          <span className="text-sm font-bold">
+                            {tier.value} Off
+                          </span>
+                          <span className="font-medium uppercase text-[10px] opacity-80">
+                            {tier.label}
+                          </span>
+                        </div>
+                      );
+                    });
+                  })()}
                 </div>
               </div>
             )}
@@ -1401,6 +1376,7 @@ export const RateOptionsTiles = ({
               onSelect={setBillingMode}
               showInput={false}
               maxDuration={staticPricing?.full_movie_hour}
+              maxDays={staticPricing?.full_movie_days}
             />
           </>
         )}
@@ -1409,13 +1385,24 @@ export const RateOptionsTiles = ({
           <Accordion
             type="single"
             collapsible
-            defaultValue={
-              !billingMode || billingMode.includes("mix_51")
-                ? "mix_51"
-                : billingMode.includes("mix_71")
-                  ? "mix_71"
-                  : "mix_atmos"
-            }
+            value={openMixVariant}
+            onValueChange={(val: string) => {
+              setOpenMixVariant(val);
+              if (!val) return;
+              if (val === "mix_51") {
+                if (staticPricing?.mix_51_min) setBillingMode("mix_51_min");
+                else if (staticPricing?.mix_51_reel) setBillingMode("mix_51_reel");
+                else if (staticPricing?.mix_51_movie) setBillingMode("mix_51_movie");
+              } else if (val === "mix_71") {
+                if (staticPricing?.mix_71_min) setBillingMode("mix_71_min");
+                else if (staticPricing?.mix_71_reel) setBillingMode("mix_71_reel");
+                else if (staticPricing?.mix_71_movie) setBillingMode("mix_71_movie");
+              } else if (val === "mix_atmos") {
+                if (staticPricing?.mix_atmos_min) setBillingMode("mix_atmos_min");
+                else if (staticPricing?.mix_atmos_reel) setBillingMode("mix_atmos_reel");
+                else if (staticPricing?.mix_atmos_movie) setBillingMode("mix_atmos_movie");
+              }
+            }}
             className="space-y-3"
           >
             {/* 5.1 Surround Section */}
@@ -1454,7 +1441,7 @@ export const RateOptionsTiles = ({
                   />
                   <RateOption
                     id="mix_51_reel"
-                    label="Per Reel (<20min)"
+                    label="Per Reel (MAX. 20 MIN)"
                     price={staticPricing.mix_51_reel}
                     unit="/ reel"
                     selected={billingMode}
@@ -1513,7 +1500,7 @@ export const RateOptionsTiles = ({
                   />
                   <RateOption
                     id="mix_71_reel"
-                    label="Per Reel (<20min)"
+                    label="Per Reel (MAX. 20 MIN)"
                     price={staticPricing.mix_71_reel}
                     unit="/ reel"
                     selected={billingMode}
@@ -1572,7 +1559,7 @@ export const RateOptionsTiles = ({
                   />
                   <RateOption
                     id="mix_atmos_reel"
-                    label="Per Reel (<20min)"
+                    label="Per Reel (MAX. 20 MIN)"
                     price={staticPricing.mix_atmos_reel}
                     unit="/ reel"
                     selected={billingMode}
@@ -1849,7 +1836,7 @@ export const RateOptionsTiles = ({
             )}
             <RateOption
               id="daily"
-              label="Day Shift"
+              label="Day Shift (8HRS)"
               price={staticPricing.edit_day}
               unit="/ day"
               selected={billingMode}
@@ -1972,6 +1959,7 @@ export const RateOptionsTiles = ({
               onSelect={setBillingMode}
               showInput={false}
               maxDuration={staticPricing?.full_movie_hour}
+              maxDays={staticPricing?.full_movie_days}
             />
           </>
         )}
@@ -1992,7 +1980,7 @@ export const RateOptionsTiles = ({
             />
             <RateOption
               id="di_reel"
-              label="Per Reel (<20min)"
+              label="Per Reel (MAX. 20 MIN)"
               price={staticPricing.di_reel}
               unit="/ reel"
               selected={billingMode}

@@ -179,6 +179,12 @@ export function resolveSuiteSectionFieldConfigs(
         unit: "hrs",
         label: "Total Hours",
       },
+      {
+        name: "max_days",
+        type: "number",
+        unit: "days",
+        label: "Max Day",
+      },
     ];
   }
   if (/di|color|grad/.test(code)) {
@@ -390,6 +396,7 @@ export function buildMixFormatsFromVariants(
     perReelRate: "",
     fullPackagePrice: "",
     fullPackageMaxDuration: "",
+    fullPackageMaxDays: "",
     fullPackageDiscount: "",
     volumeDiscountTiers: [],
     deliverables: [],

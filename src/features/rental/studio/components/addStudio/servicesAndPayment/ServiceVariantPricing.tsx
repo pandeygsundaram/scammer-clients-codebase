@@ -30,12 +30,13 @@ type ServiceVariantPricingProps = {
     field: keyof MixFormatPricing,
     value: unknown,
   ) => void;
+  studioType?: string;
 };
 
 function createCustomMixFormat(): MixFormatPricing {
   return {
     id: genId(),
-    label: "New Format",
+    label: "",
     isCustom: true,
     enabled: true,
     hourlyRate: "",
@@ -45,6 +46,7 @@ function createCustomMixFormat(): MixFormatPricing {
     perReelRate: "",
     fullPackagePrice: "",
     fullPackageMaxDuration: "",
+    fullPackageMaxDays: "",
     fullPackageDiscount: "",
     volumeDiscountTiers: [],
     deliverables: [],
@@ -58,27 +60,38 @@ export const ServiceVariantPricing = ({
   rateTypes,
   setServices,
   updateMixFormat,
+  studioType,
 }: ServiceVariantPricingProps) => {
   const formats = pricing.mixFormats ?? [];
 
   const addMixFormat = () => {
-    setServices((prev) => ({
-      ...prev,
-      [serviceKey]: {
-        ...prev[serviceKey],
-        mixFormats: [...(prev[serviceKey].mixFormats ?? []), createCustomMixFormat()],
-      },
-    }));
+    setServices((prev) => {
+      const currentSvc = prev[serviceKey] ?? { ...pricing };
+      const currentFormats = currentSvc.mixFormats ?? [];
+      return {
+        ...prev,
+        [serviceKey]: {
+          ...currentSvc,
+          mixFormats: [...currentFormats, createCustomMixFormat()],
+        },
+      };
+    });
   };
 
   const deleteMixFormat = (formatId: string) => {
-    setServices((prev) => ({
-      ...prev,
-      [serviceKey]: {
-        ...prev[serviceKey],
-        mixFormats: prev[serviceKey].mixFormats?.filter((f) => f.id !== formatId),
-      },
-    }));
+    setServices((prev) => {
+      const currentSvc = prev[serviceKey];
+      if (!currentSvc) return prev;
+      return {
+        ...prev,
+        [serviceKey]: {
+          ...currentSvc,
+          mixFormats: (currentSvc.mixFormats ?? []).filter(
+            (f) => f.id !== formatId,
+          ),
+        },
+      };
+    });
   };
 
   return (
@@ -160,6 +173,7 @@ export const ServiceVariantPricing = ({
                 format={format}
                 updateMixFormat={updateMixFormat}
                 svc={{ key: serviceKey, label, description: "" }}
+                studioType={studioType}
               />
 
               <DeliverablesAndAddOnsMix
