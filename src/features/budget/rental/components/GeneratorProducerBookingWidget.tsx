@@ -274,7 +274,7 @@ export const GeneratorProducerBookingWidget: React.FC<GeneratorProducerBookingWi
         </div>
 
         {/* ── GENERATOR CONFIGURATION SECTION WRAPPER ── */}
-        <div className="rounded-3xl border border-zinc-200 p-5 bg-[#fcfcfd]/60 space-y-4 shadow-2xs">
+        <div className="rounded-2xl border border-zinc-200 p-4 bg-[#fcfcfd]/60 space-y-4 shadow-2xs">
           {/* Section Header */}
           <div className="flex items-center gap-2 pb-3 border-b border-zinc-200/80">
             <Zap className="h-4 w-4 text-emerald-500 stroke-[2.5]" />

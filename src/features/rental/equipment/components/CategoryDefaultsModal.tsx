@@ -363,19 +363,21 @@ export const CategoryDefaultsModal = ({ open, onClose }: CategoryDefaultsModalPr
 
     const defaults = defaultsMap[activeCategory] || { roles: [], gstSlab: null, policies: [] };
 
-    const addons = defaults.roles.map((r) => ({
+    // Send ONLY new data (items added in frontend session whose id is not a 36-char backend UUID)
+    const newRoles = defaults.roles.filter((r) => !r.id || r.id.length !== 36);
+    const newPolicies = defaults.policies.filter((p) => (!p.id || p.id.length !== 36) && p.heading.trim());
+
+    const addons = newRoles.map((r) => ({
       name: r.roleName,
       description: r.notes || "",
       price: r.rate || "0",
       per_day: r.rateType.toLowerCase().includes("day"),
     }));
 
-    const policies = defaults.policies
-      .filter((p) => p.heading.trim())
-      .map((p) => ({
-        title: p.heading,
-        description: p.details || "",
-      }));
+    const policies = newPolicies.map((p) => ({
+      title: p.heading,
+      description: p.details || "",
+    }));
 
     try {
       await toast.promise(

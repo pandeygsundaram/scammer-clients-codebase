@@ -3,6 +3,7 @@ import apiClient from "@/lib/api-client";
 import type { EquipmentListResponse, EquipmentDetail } from "../types";
 
 export interface CategoryConfigAddon {
+  id?: string;
   name: string;
   description: string;
   price: string;
@@ -10,6 +11,7 @@ export interface CategoryConfigAddon {
 }
 
 export interface CategoryConfigPolicy {
+  id?: string;
   title: string;
   description: string;
 }
@@ -28,12 +30,18 @@ export const saveCategoryConfig = async (payload: SaveCategoryConfigPayload) => 
     formData.append("campaign_tax", payload.campaign_tax);
   }
   payload.addons.forEach((addon, i) => {
+    if (addon.id) {
+      formData.append(`addon[${i}][id]`, addon.id);
+    }
     formData.append(`addon[${i}][name]`, addon.name);
     formData.append(`addon[${i}][description]`, addon.description);
     formData.append(`addon[${i}][price]`, addon.price);
     formData.append(`addon[${i}][per_day]`, String(addon.per_day));
   });
   payload.policies.forEach((policy, i) => {
+    if (policy.id) {
+      formData.append(`policy[${i}][id]`, policy.id);
+    }
     formData.append(`policy[${i}][title]`, policy.title);
     formData.append(`policy[${i}][description]`, policy.description);
   });

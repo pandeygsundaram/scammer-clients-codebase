@@ -1,13 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { Plus, Settings, TrendingUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { InventoryHeaderCard } from "@/features/rental/studio/components/InventoryHeaderCard";
 import { AddEquipmentModal } from "./AddEquipmentModal";
 import { EquipmentGuideModal } from "./EquipmentGuideModal";
 import { EquipmentListingSection } from "./EquipmentListingSection";
-import { CategoryDefaultsModal } from "./CategoryDefaultsModal";
 import { EquipmentSavePayload, EquipmentDetail } from "../types";
 import { buildEquipmentFormData } from "../utils/buildEquipmentFormData";
 import { useCreateEquipment, useUpdateEquipment } from "../api/queries";
@@ -30,9 +30,9 @@ function getErrorMessage(error: unknown): string {
 }
 
 export const EquipmentsView = () => {
+  const router = useRouter();
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [guideModalOpen, setGuideModalOpen] = useState(false);
-  const [defaultsModalOpen, setDefaultsModalOpen] = useState(false);
   const [editingEquipment, setEditingEquipment] = useState<EquipmentDetail | null>(null);
 
   const createEquipment = useCreateEquipment();
@@ -91,7 +91,7 @@ export const EquipmentsView = () => {
             variant="outline"
             size="sm"
             className="gap-1.5 h-8 text-[12px] border border-zinc-200/80 text-zinc-600 hover:bg-zinc-50 rounded-lg px-4"
-            onClick={() => setDefaultsModalOpen(true)}
+            onClick={() => router.push("/rental/inventory-equipment/category-defaults")}
           >
             <Settings className="h-3.5 w-3.5 text-[#007FFF]" />
             Category Defaults
@@ -127,11 +127,6 @@ export const EquipmentsView = () => {
       <EquipmentGuideModal
         open={guideModalOpen}
         onClose={() => setGuideModalOpen(false)}
-      />
-
-      <CategoryDefaultsModal
-        open={defaultsModalOpen}
-        onClose={() => setDefaultsModalOpen(false)}
       />
     </div>
   );
