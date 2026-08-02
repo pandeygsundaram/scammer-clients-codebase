@@ -582,115 +582,173 @@ export default function CompensationDetails({ formData, updateField, toggleArray
                   </div>
                 </div>
 
-                <div className="p-4 bg-slate-50 border border-slate-200 rounded-lg mb-5">
-                  <Label className="font-semibold text-sm mb-3 block">Additional Compensation</Label>
-                  <div className="space-y-3">
-                    {/* Saved custom benefits as tags - shown above checkboxes */}
-                    {(formData.customBenefits || []).length > 0 && (
-                      <div className="flex flex-wrap gap-2">
-                        {(formData.customBenefits || []).map((benefit: any) => (
-                          <span
-                            key={benefit.id}
-                            className="inline-flex items-center gap-1.5 pl-3 pr-1.5 py-1.5 text-sm bg-blue-50 text-blue-700 border border-blue-200 rounded-full"
-                          >
-                            <span>{benefit.name}{benefit.details ? ` - ${benefit.details}` : ""}</span>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                const updated = (formData.customBenefits || []).filter((b: any) => b.id !== benefit.id);
-                                updateField('customBenefits', updated);
-                              }}
-                              className="p-0.5 rounded-full hover:bg-blue-200/60 text-blue-400 hover:text-red-500 transition-colors"
-                              title="Remove"
-                              aria-label="Remove custom benefit"
-                            >
-                              <X size={14} />
-                            </button>
-                          </span>
-                        ))}
-                      </div>
-                    )}
+               <div className="p-4 bg-slate-50 border border-slate-200 rounded-lg mb-5">
+  <Label className="font-semibold text-sm mb-3 block">
+    Additional Compensation
+  </Label>
 
-                    {roleFor === "Cast" && (
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div className="flex items-center space-x-2 p-2 bg-white rounded border border-slate-200">
-                          <Checkbox
-                            id="fittingFee"
-                            checked={!!formData.fittingFee}
-                            onCheckedChange={(checked) => updateField('fittingFee', checked)}
-                          />
-                          <label htmlFor="fittingFee" className="cursor-pointer">
-                            <span className="text-sm font-medium text-slate-700">Fitting Fee</span>
-                            <span className="block text-slate-400" style={{ fontSize: '12px' }}>For Costume Fittings</span>
-                          </label>
-                        </div>
+  <div className="space-y-3">
+    {/* Default + custom benefits in same grid */}
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      {roleFor === "Cast" && (
+        <>
+          {/* Default 1 */}
+          <div
+            className={`flex items-center space-x-2 p-2 rounded border transition-colors ${
+              formData.fittingFee
+                ? "bg-blue-50 border-blue-400"
+                : "bg-white border-slate-200"
+            }`}
+          >
+            <Checkbox
+              id="fittingFee"
+              checked={!!formData.fittingFee}
+              onCheckedChange={(checked) =>
+                updateField("fittingFee", !!checked)
+              }
+            />
 
-                        <div className="flex items-center space-x-2 p-2 bg-white rounded border border-slate-200">
-                          <Checkbox
-                            id="rehearsalPay"
-                            checked={!!formData.rehearsalPay}
-                            onCheckedChange={(checked) => updateField('rehearsalPay', checked)}
-                          />
-                          <label htmlFor="rehearsalPay" className="cursor-pointer">
-                            <span className="text-sm font-medium text-slate-700">Rehearsal/Workshop Pay</span>
-                            <span className="block text-slate-400" style={{ fontSize: '12px' }}>Separate from shoot days</span>
-                          </label>
-                        </div>
-                      </div>
-                    )}
+            <label htmlFor="fittingFee" className="cursor-pointer">
+              <span className="text-sm font-medium text-slate-700">
+                Fitting Fee
+              </span>
 
-                    {/* "Others" - controlled inputs + Enter shortcut. */}
-                    <div className="pt-1">
-                      {roleFor === "Cast" && (
-                        <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2 block">
-                          Others
-                        </label>
-                      )}
-                      <div className="flex items-end gap-2">
-                        <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-2">
-                          <input
-                            type="text"
-                            placeholder="Other benefit name (e.g., Night Shoot Premium)"
-                            value={customBenefitName}
-                            onChange={(e) => setCustomBenefitName(e.target.value)}
-                            maxLength={100}
-                            className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 transition-all placeholder:text-slate-400"
-                            onKeyDown={(e) => {
-                              if (e.key === "Enter") {
-                                e.preventDefault();
-                                handleAddCustomBenefit();
-                              }
-                            }}
-                          />
-                          <input
-                            type="text"
-                            placeholder="Details (optional)"
-                            value={customBenefitDetails}
-                            onChange={(e) => setCustomBenefitDetails(e.target.value)}
-                            maxLength={200}
-                            className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 transition-all placeholder:text-slate-400"
-                            onKeyDown={(e) => {
-                              if (e.key === "Enter") {
-                                e.preventDefault();
-                                handleAddCustomBenefit();
-                              }
-                            }}
-                          />
-                        </div>
-                        <button
-                          type="button"
-                          onClick={handleAddCustomBenefit}
-                          disabled={!customBenefitName.trim()}
-                          className="flex-shrink-0 flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-[#4880FF] hover:bg-[#3a6ce8] rounded-lg transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
-                          aria-label="Add custom benefit"
-                        >
-                          <Plus size={14} />
-                          Add
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                </div>
+              <span className="block text-[12px] text-slate-400">
+                For Costume Fittings
+              </span>
+            </label>
+          </div>
+
+          {/* Default 2 */}
+          <div
+            className={`flex items-center space-x-2 p-2 rounded border transition-colors ${
+              formData.rehearsalPay
+                ? "bg-blue-50 border-blue-400"
+                : "bg-white border-slate-200"
+            }`}
+          >
+            <Checkbox
+              id="rehearsalPay"
+              checked={!!formData.rehearsalPay}
+              onCheckedChange={(checked) =>
+                updateField("rehearsalPay", !!checked)
+              }
+            />
+
+            <label htmlFor="rehearsalPay" className="cursor-pointer">
+              <span className="text-sm font-medium text-slate-700">
+                Rehearsal/Workshop Pay
+              </span>
+
+              <span className="block text-[12px] text-slate-400">
+                Separate from shoot days
+              </span>
+            </label>
+          </div>
+        </>
+      )}
+
+      {/* Custom benefits become 3rd, 4th, etc. */}
+      {(formData.customBenefits || []).map(
+        (benefit: any, index: number) => (
+          <div
+            key={benefit.id || `${benefit.name}-${index}`}
+            className="flex items-center space-x-2 p-2 bg-blue-50 rounded border border-blue-400"
+          >
+            <Checkbox
+              id={`custom-benefit-${benefit.id || index}`}
+              checked={true}
+              onCheckedChange={(checked) => {
+                if (!checked) {
+                  const updated = (
+                    formData.customBenefits || []
+                  ).filter(
+                    (_: any, itemIndex: number) =>
+                      itemIndex !== index,
+                  );
+
+                  updateField("customBenefits", updated);
+                }
+              }}
+            />
+
+            <label
+              htmlFor={`custom-benefit-${benefit.id || index}`}
+              className="flex-1 cursor-pointer"
+            >
+              <span className="text-sm font-medium text-slate-700">
+                {benefit.name}
+              </span>
+
+              {benefit.details && (
+                <span className="block text-[12px] text-slate-400">
+                  {benefit.details}
+                </span>
+              )}
+            </label>
+          </div>
+        ),
+      )}
+    </div>
+
+    {/* Others */}
+    <div className="pt-1">
+      {roleFor === "Cast" && (
+        <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2 block">
+          Others
+        </label>
+      )}
+
+      <div className="flex items-end gap-2">
+        <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-2">
+          <input
+            type="text"
+            placeholder="Other benefit name (e.g., Night Shoot Premium)"
+            value={customBenefitName}
+            onChange={(e) =>
+              setCustomBenefitName(e.target.value)
+            }
+            maxLength={100}
+            className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 transition-all placeholder:text-slate-400"
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                handleAddCustomBenefit();
+              }
+            }}
+          />
+
+          <input
+            type="text"
+            placeholder="Details (optional)"
+            value={customBenefitDetails}
+            onChange={(e) =>
+              setCustomBenefitDetails(e.target.value)
+            }
+            maxLength={200}
+            className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 transition-all placeholder:text-slate-400"
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                handleAddCustomBenefit();
+              }
+            }}
+          />
+        </div>
+
+        <button
+          type="button"
+          onClick={handleAddCustomBenefit}
+          disabled={!customBenefitName.trim()}
+          className="flex-shrink-0 flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-[#4880FF] hover:bg-[#3a6ce8] rounded-lg transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          <Plus size={14} />
+          Add
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
 
                 <div className="rounded-xl border border-slate-200 overflow-hidden mb-5">
                   <div className="px-4 py-3 bg-gradient-to-r from-slate-100 to-slate-50 border-b border-slate-200">

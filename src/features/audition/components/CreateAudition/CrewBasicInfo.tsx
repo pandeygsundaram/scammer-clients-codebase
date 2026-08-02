@@ -130,19 +130,6 @@ export default function CrewBasicInfo({
             </Select>
           </div>
         </div>
-        <div className="mt-4">
-          <Label htmlFor="jobTitle" className="font-semibold">
-            Role Name <span className="text-red-500">*</span>
-          </Label>
-          <Input
-            id="jobTitle"
-            className="mt-2"
-            placeholder="e.g., Lead Cinematographer, Sound Designer"
-            value={formData.jobTitle || ""}
-            onChange={(e) => updateField("jobTitle", e.target.value)}
-          />
-        </div>
-
         {(isOtherDepartment || isOtherSubDepartment) && (
           <div className="grid grid-cols-2 gap-4">
             {isOtherDepartment && (
@@ -172,6 +159,20 @@ export default function CrewBasicInfo({
             )}
           </div>
         )}
+        <div className="mt-4">
+          <Label htmlFor="jobTitle" className="font-semibold">
+            Role Name <span className="text-red-500">*</span>
+          </Label>
+          <Input
+            id="jobTitle"
+            className="mt-2"
+            placeholder="e.g., Lead Cinematographer, Sound Designer"
+            value={formData.jobTitle || ""}
+            onChange={(e) => updateField("jobTitle", e.target.value)}
+          />
+        </div>
+
+        
       </div>
 
       <div className="grid grid-cols-2 gap-4">

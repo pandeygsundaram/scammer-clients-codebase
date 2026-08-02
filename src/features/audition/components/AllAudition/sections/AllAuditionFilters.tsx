@@ -96,34 +96,34 @@ export function AllAuditionFilters({
 }: AllAuditionFiltersProps) {
   return (
     <Card className="border shadow-none rounded-2xl overflow-hidden">
-      <CardContent className="p-6 space-y-6">
+      <CardContent className="px-4 py-2.5 space-y-[6px]">
         <div className="flex flex-col xl:flex-row items-center gap-4">
           {/* Audition Count Label */}
-          <div className="items-center gap-3 shrink-0 pr-4 border-r border-slate-100 hidden xl:flex">
+          <div className="items-center gap-1.5 shrink-0 pr-4 border-r border-slate-100 hidden xl:flex">
             {isFetching ? (
               <Skeleton className="h-6 w-10 rounded-md" />
             ) : (
-              <span className="text-[17px] font-semibold text-slate-900">
+              <span className="text-[14px] leading-[21px] font-semibold text-[#314158]">
                 {auditionsAllCount}
               </span>
             )}
             {/* Finding #63: text-slate-400 on white failed WCAG AA
                 (contrast well below 4.5:1). Bumped to slate-600 for
                 the secondary label and slate-500 elsewhere. */}
-            <span className="text-[15px] font-medium text-slate-600">
+            <span className="text-[14px] font-bold text-[#90A1B9] leading-[21px]">
               Auditions
             </span>
           </div>
 
           {/* Search bar and selects row */}
           <div className="flex flex-1 flex-col md:flex-row items-center gap-3 w-full">
-            <div className="relative flex-1 w-full">
-              <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 w-4.5 h-4.5 text-slate-500" aria-hidden />
+            <div className="relative flex-1 w-full bg-[#F8FAFC99]">
+              <Search className="absolute left-[10px] top-1/2 transform -translate-y-1/2 w-3.5 h-3.5 text-slate-500" aria-hidden />
               <Input
                 placeholder="Search by Role / Character Name / Job Title"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-11 pr-10 h-12 bg-slate-50/50 border-slate-200 rounded-xl text-[15px] focus:ring-blue-500 focus:border-blue-500 transition-all font-normal"
+                className="pl-[30px] pr-[28px] h-[28px] bg-[#F8FAFC99] border-slate-200 rounded-[8px] text-[14px] focus:ring-blue-500 focus:border-blue-500 transition-all font-normal"
                 aria-label="Search auditions"
               />
               {/* Finding #133: standard affordance - clear button when
@@ -142,8 +142,8 @@ export function AllAuditionFilters({
             </div>
 
             <Select value={selectedType} onValueChange={setSelectedType}>
-              <SelectTrigger className="w-full md:w-[160px] h-12 rounded-xl bg-white border-slate-200 font-medium text-slate-700">
-                <div className="flex items-center gap-2">
+              <SelectTrigger className="w-full md:w-[120px] h-[30px] rounded-[8px] bg-white border-slate-200 font-medium text-slate-700">
+                <div className="flex items-center gap-2 text-[12px] font-[500]">
                   <LayoutGrid className="w-4 h-4 text-slate-500" aria-hidden />
                   <SelectValue placeholder="Role Type" />
                 </div>
@@ -157,9 +157,9 @@ export function AllAuditionFilters({
           </div>
         </div>
 
-        <div className="flex flex-col lg:flex-row items-center justify-between gap-6 pt-2">
+        <div className="flex flex-col lg:flex-row items-center justify-between gap-4 p-[2px]">
           {/* Status Pills */}
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
             {STATUS_PILLS.map((status) => {
               const style = PILL_STYLES[status.color] || PILL_STYLES.slate;
               const count = auditionCounts?.[STATUS_COUNT_KEY[status.id]] || 0;
@@ -171,7 +171,7 @@ export function AllAuditionFilters({
                   type="button"
                   onClick={() => setStatusFilter(status.id)}
                   aria-pressed={isActive}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-xl border text-[14px] font-semibold transition-all shadow-sm ${
+                  className={`flex items-center gap-2 px-[10px] py-[2px] rounded-[8px] border text-[12px] font-[500] transition-all shadow-sm ${
                     isActive
                       ? style.active
                       : "bg-white border-slate-100 text-slate-600 hover:border-slate-300"
@@ -191,11 +191,11 @@ export function AllAuditionFilters({
             })}
           </div>
 
-          <div className="flex items-center gap-3 shrink-0">
-            <div className="flex items-center gap-2 pr-4 border-r border-slate-100">
-              <span className="text-[14px] font-semibold text-slate-600">Sort:</span>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <div className="flex items-center h-[30px] gap-[2px] px-1.5 rounded-[8px] border border-slate-100">
+              <span className="text-[12px] font-[500] text-slate-600">Sort:</span>
               <Select value={sortBy} onValueChange={setSortBy}>
-                <SelectTrigger className="w-[160px] h-11 border-none bg-transparent hover:bg-slate-50 rounded-lg font-semibold text-slate-900 shadow-none focus:ring-0">
+                <SelectTrigger className="  border-none bg-transparent mr-[2px] p-0 hover:bg-slate-50 rounded-[8px] font-semibold text-slate-900 shadow-none focus:ring-0">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent className="rounded-xl">
@@ -207,34 +207,34 @@ export function AllAuditionFilters({
               </Select>
             </div>
 
-            <div className="flex bg-slate-50 p-1 rounded-xl">
+            <div className="flex bg-slate-50 p-[2px] h-[30px] rounded-[8px] border border-slate-100 gap-[2px[">
               <button
                 type="button"
                 onClick={() => setViewMode("grid")}
                 aria-pressed={viewMode === "grid"}
                 aria-label="Grid view"
-                className={`flex items-center gap-2 px-3.5 py-2 rounded-lg transition-all ${
+                className={`flex items-center gap-[2px] px-2 py-1.5 rounded-lg transition-all ${
                   viewMode === "grid"
                     ? "bg-white text-slate-900 shadow-sm font-semibold"
                     : "text-slate-600 hover:bg-white/50 font-medium"
                 }`}
               >
-                <LayoutGrid className="w-4.5 h-4.5" aria-hidden />
-                <span className="text-[13px]">Grid</span>
+                <LayoutGrid className="w-3 h-3" aria-hidden />
+                <span className="text-[12px]">Grid</span>
               </button>
               <button
                 type="button"
                 onClick={() => setViewMode("detailed")}
                 aria-pressed={viewMode === "detailed"}
                 aria-label="List view"
-                className={`flex items-center gap-2 px-3.5 py-2 rounded-lg transition-all ${
+                className={`flex items-center gap-[2px] px-2 py-1.5 rounded-lg transition-all ${
                   viewMode === "detailed"
                     ? "bg-white text-slate-900 shadow-sm font-semibold"
                     : "text-slate-600 hover:bg-white/50 font-medium"
                 }`}
               >
-                <LayoutList className="w-4.5 h-4.5" aria-hidden />
-                <span className="text-[13px]">List</span>
+                <LayoutList className="w-3 h-3" aria-hidden />
+                <span className="text-[12px]">List</span>
               </button>
             </div>
           </div>
