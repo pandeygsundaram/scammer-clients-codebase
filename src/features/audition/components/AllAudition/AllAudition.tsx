@@ -18,6 +18,7 @@ import {
   FileText,
   Pause,
   Loader2,
+  Send,
 } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api/client";
@@ -113,6 +114,7 @@ export default function AllAuditionsExpert({
   const [featuredAuditions, setFeaturedAuditions] = useState<string[]>([]);
   const [showBulkDeleteConfirm, setShowBulkDeleteConfirm] = useState(false);
   const [isBulkDeleting, setIsBulkDeleting] = useState(false);
+  const [isBulkArchiving, setIsBulkArchiving] = useState(false);
 
   const { setAuditionTab } = useAuditionTab();
   const queryClient = useQueryClient();
@@ -387,6 +389,36 @@ export default function AllAuditionsExpert({
     }
   };
 
+  const handleBulkArchive = async () => {
+    if (selectedAuditions.length === 0) return;
+
+    setIsBulkArchiving(true);
+    try {
+      await api.post("/audition-projects/audition/bulk-update-status/", {
+        roles: selectedAuditions,
+        status: "archived",
+      });
+
+      toast.success(
+        `${selectedAuditions.length} audition${
+          selectedAuditions.length > 1 ? "s" : ""
+        } archived successfully.`,
+      );
+
+      setSelectedAuditions([]);
+
+      await queryClient.invalidateQueries({
+        queryKey: ["all-auditions"],
+      });
+      await refetchAuditions();
+    } catch (error) {
+      console.error("Failed to archive selected auditions", error);
+      toast.error("Failed to archive selected auditions. Please try again.");
+    } finally {
+      setIsBulkArchiving(false);
+    }
+  };
+
   const clearAllFilters = () => {
     setSearchQuery("");
     // router.push resets all URL params at once so the UI does not lag
@@ -469,18 +501,18 @@ export default function AllAuditionsExpert({
     <div className="space-y-6">
       {/* Premium Header Card */}
       <Card className="border-none shadow-sm overflow-hidden">
-        <CardContent className="p-8 flex flex-col md:flex-row md:items-center md:justify-between gap-6 bg-white">
-          <div className="space-y-1.5">
-            <h1 className="text-[34px] font-semibold text-slate-900 tracking-tight leading-tight">
+        <CardContent className="py-4 px-6 flex flex-col md:flex-row md:items-center md:justify-between gap-3 bg-white">
+          <div className="space-y-[2px]">
+            <h1 className="text-[24px] font-bold text-[#18181B] tracking-[-0.5px] leading-[30px]">
               All Auditions
             </h1>
-            <p className="text-slate-500 text-[17px] font-normal max-w-2xl leading-relaxed">
+            <p className="text-[#71717B] text-[14px] font-normal max-w-2xl leading-[19.5px]">
               Manage and track all your casting calls and crew postings
             </p>
           </div>
           <Button
             onClick={() => setAuditionTab("create")}
-            className="bg-[#3B82F6] hover:bg-blue-600 text-white font-semibold px-6 py-5 rounded-md text-[15px] shadow-sm transition-all active:scale-[0.98]"
+            className="bg-[#3F82F0] hover:bg-blue-600 text-white font-[500] px-3 py-5 rounded-md text-[14px] shadow-sm transition-all active:scale-[0.98]"
           >
             Create New Audition
           </Button>
@@ -514,28 +546,80 @@ export default function AllAuditionsExpert({
       />
 
       {/* Results Count with Quick Actions */}
-      <div className="flex items-center justify-between">
-        {isFetching ? (
-          <Skeleton className="h-5 w-48 rounded-md" />
+    {/* Results Count / Selected Actions */}
+{selectedAuditions.length > 0 ? (
+  <div className="w-full flex items-center justify-between rounded-[10px] border border-[#3F82F01A] bg-[#3F82F00D] px-2.5 py-1.5">
+    {/* Selected count */}
+    <div className="flex items-center gap-2">
+      <div className="h-4 w-4 rounded-[4px] border border-[#D8E1EC] bg-white" />
+
+      <span className="text-[12px] font-semibold leading-[18px] text-[#1266D4]">
+        {selectedAuditions.length} selected
+      </span>
+    </div>
+
+    {/* Bulk actions */}
+    <div className="flex items-center gap-1.5">
+      <Button
+        type="button"
+        variant="outline"
+        disabled={true}
+        size="sm"
+        className="h-6 rounded-[8px] border-[#DCE3EC] bg-white px-2.5 text-[12px] font-medium text-[#111827] shadow-none hover:bg-slate-50"
+      >
+        <Send className="mr-1.5 h-4 w-4" />
+        Message
+      </Button>
+
+      {/* <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        className="h-8 rounded-lg border-[#DCE3EC] bg-white px-3 text-[12px] font-medium text-[#111827] shadow-none hover:bg-slate-50"
+      >
+        <Download className="mr-1.5 h-3.5 w-3.5" />
+        Export
+      </Button> */}
+
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        onClick={handleBulkArchive}
+        disabled={isBulkArchiving}
+        className="h-6 rounded-[8px] border-[#DCE3EC] bg-white px-2.5 text-[12px] font-medium text-[#111827] shadow-none hover:bg-slate-50 disabled:opacity-60 disabled:cursor-not-allowed"
+      >
+        {isBulkArchiving ? (
+          <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
         ) : (
-          <p className="text-sm text-muted-foreground">
-            Showing {audits.length} of {totalCount} auditions
-          </p>
+          <Archive className="mr-1.5 h-4 w-4" />
         )}
-        <div className="flex gap-2">
-          {selectedAuditions.length > 0 && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setShowBulkDeleteConfirm(true)}
-              className="border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700 flex items-center gap-1.5 font-semibold transition-colors"
-            >
-              <Trash2 className="w-4 h-4" />
-              Delete Selected ({selectedAuditions.length})
-            </Button>
-          )}
-        </div>
-      </div>
+        {isBulkArchiving ? "Archiving..." : "Archive"}
+      </Button>
+
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        onClick={() => setShowBulkDeleteConfirm(true)}
+        className="h-6 rounded-[8px] border-[#FFE2E2] bg-white px-2.5 text-[12px] font-medium text-red-500 shadow-none hover:border-red-300 hover:bg-red-50 hover:text-red-600"
+      >
+        <Trash2 className="mr-1.5 h-4 w-4" />
+        Delete
+      </Button>
+    </div>
+  </div>
+) : (
+  <div className="flex items-center justify-between">
+    {isFetching ? (
+      <Skeleton className="h-5 w-48 rounded-md" />
+    ) : (
+      <p className="text-sm text-muted-foreground">
+        Showing {audits.length} of {totalCount} auditions
+      </p>
+    )}
+  </div>
+)}
 
       {/* Error banner + retry, shown alongside whatever we last had cached */}
       {auditionsError && !isFetching && (
@@ -560,7 +644,7 @@ export default function AllAuditionsExpert({
       ) : audits.length > 0 ? (
         <>
           {viewMode === "grid" && (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="flex flex-wrap gap-4">
               {audits.map((audition: any) => (
                 <AuditionCardGrid
                   key={audition.id}

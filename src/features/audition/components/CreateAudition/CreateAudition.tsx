@@ -42,6 +42,7 @@ import {
   CheckCircle2,
   Clapperboard,
   Drama,
+  SaveIcon,
 } from "lucide-react";
 import { useAuditionStore } from "@/store/useAuditionStore";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -478,6 +479,8 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
   const searchParams = useSearchParams();
   const { setRoleTab } = useRoleTab();
   const activeTab = searchParams.get("details") || "basic";
+  const roleIdFromUrl = searchParams.get("role_id");
+  const isEditMode = isPersistedId(roleIdFromUrl);
   const setActiveTab = setRoleTab;
   const router = useRouter();
   const store = useAuditionStore();
@@ -486,6 +489,7 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
   const [selectedParentId, setSelectedParentId] = useState<string>("");
   const queryClient = useQueryClient();
   const [isChecking, setIsChecking] = useState(true);
+  const skipRoleHydrationRef = useRef(false);
 
   const setRoleEditParam = (roleId: string | null) => {
     const params = new URLSearchParams(searchParams.toString());
@@ -508,7 +512,16 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
   }, [selectedMovie]);
 
   useEffect(() => {
-    const roleIdFromUrl = searchParams.get("role_id");
+    // When switching from edit mode to a fresh role, Next.js may keep the old
+    // role_id in searchParams for one render. Skip hydration until the URL is
+    // actually cleared so the role we just reset does not get loaded again.
+    if (skipRoleHydrationRef.current) {
+      if (!roleIdFromUrl) {
+        skipRoleHydrationRef.current = false;
+      }
+      return;
+    }
+
     if (
       roleIdFromUrl &&
       isPersistedId(roleIdFromUrl) &&
@@ -521,7 +534,7 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
     // every setFormData inside handleEditRole. currentRole IS listed
     // now so the id compare is fresh.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchParams, currentRole]);
+  }, [roleIdFromUrl, currentRole]);
 
 
 
@@ -826,23 +839,64 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
     // formData was missing from deps previously, so the tab-redirect could
     // stay wrong until the next tab change even after the required fields
     // became valid / invalid. isBasicValid tracks formData for us.
-    if (!isChecking && !isDetailLoading && activeTab !== "basic" && !isBasicValid) {
+    if (
+      !isChecking &&
+      !isDetailLoading &&
+      activeTab !== "basic" &&
+      (!isEditMode || !isBasicValid)
+    ) {
       setActiveTab("basic");
     }
     // setActiveTab is stable (setRoleTab from the URL hook).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeTab, isChecking, isDetailLoading, isBasicValid]);
+  }, [activeTab, isChecking, isDetailLoading, isBasicValid, isEditMode]);
 
   const resetFormAndUrl = () => {
+    // Prevent the old role_id from re-hydrating the role while Next.js is
+    // updating the URL.
+    skipRoleHydrationRef.current = true;
+
     setCurrentRole(null);
-    setFormData(emptyRole);
+    setFormData({
+      ...emptyRole,
+      pickUp: { ...emptyRole.pickUp },
+      selfTapeSpecs: { ...emptyRole.selfTapeSpecs },
+      languageFluency: [],
+      customLanguages: [],
+      dialectAccent: [],
+      actingSkills: [],
+      customActingSkills: [],
+      physicalSkills: [],
+      customPhysicalSkills: [],
+      musicalSkills: [],
+      customMusicalSkills: [],
+      juniorArtistGroups: [],
+      previousWorkType: [],
+      softwareTools: [],
+      otherSoftwares: [],
+      equipmentTools: [],
+      otherEquipments: [],
+      keySkills: [],
+      certifications: [],
+      travelRequired: [],
+      usageRights: [],
+      territory: [],
+      covidCompliance: [],
+      creditType: [],
+      applicationQuestions: [],
+      customBenefits: [],
+      custom_additional_compensations: [],
+    });
+    setSelectedParentId("");
     setSaveError(null);
     setOpenSections(["audition-section"]);
+
     const params = new URLSearchParams(searchParams.toString());
     params.delete("role_id");
     params.delete("details");
     const query = params.toString();
-    router.push(query ? `?${query}` : window.location.pathname);
+
+    router.replace(query ? `?${query}` : window.location.pathname);
   };
   const [rolesPage, setRolesPage] = useState(1);
 
@@ -934,9 +988,10 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
 
   useEffect(() => {
     if (
+      roleIdFromUrl &&
       auditionData &&
-      auditionMode.id &&
-      lastPrefilledAuditionId.current !== auditionMode.id
+      auditionData.id === roleIdFromUrl &&
+      lastPrefilledAuditionId.current !== roleIdFromUrl
     ) {
       setFormData((prev) => ({
         ...prev,
@@ -944,9 +999,9 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
         compensationType: auditionData.compensationType || "Paid",
       }));
       setCurrentRole(auditionData);
-      lastPrefilledAuditionId.current = auditionMode.id;
+      lastPrefilledAuditionId.current = roleIdFromUrl;
     }
-  }, [auditionData, auditionMode.id]);
+  }, [auditionData, roleIdFromUrl]);
 
   // The former "Junior Artist" special flow (dedicated tabs + a field-reset
   // effect keyed on a hardcoded role_category UUID) is disabled - cast roles
@@ -1052,34 +1107,35 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
   };
 
   const handleSaveAndContinue = async () => {
+    // CREATE MODE:
+    // Basic Info is the only accessible tab. Saving creates the draft,
+    // refreshes the Roles Queue, clears the form, and stays on Basic Info.
+    if (!isEditMode) {
+      await handleAddRole(true);
+      return;
+    }
+
+    // EDIT MODE:
+    // Keep the existing Save & Continue flow across the remaining tabs.
     const nextTab = getNextTab(activeTab);
-    const isEditing = !!currentRole || isPersistedId(formData.id);
+    const result = await handleUpdateRole(false);
+
+    if (!result || typeof result !== "object") return;
 
     if (nextTab) {
-      const result = isEditing
-        ? await handleUpdateRole(false)
-        : await handleAddRole(false);
+      const params = new URLSearchParams(searchParams.toString());
+      const roleId = result.id || currentRole?.id || formData.id;
 
-      if (result && typeof result === "object") {
-        // Combined URL push: set both role_id and details tab in one go so
-        // the searchParams read on the next render sees both at once.
-        const params = new URLSearchParams(searchParams.toString());
-        const roleId = result.id || currentRole?.id || formData.id;
-        if (roleId) params.set("role_id", roleId);
-        if (nextTab === "basic") {
-          params.delete("details");
-        } else {
-          params.set("details", nextTab);
-        }
-        const query = params.toString();
-        router.push(query ? `?${query}` : window.location.pathname);
-      }
-    } else {
-      if (isEditing) {
-        await handleUpdateRole(false);
+      if (roleId) params.set("role_id", roleId);
+
+      if (nextTab === "basic") {
+        params.delete("details");
       } else {
-        await handleAddRole(false);
+        params.set("details", nextTab);
       }
+
+      const query = params.toString();
+      router.push(query ? `?${query}` : window.location.pathname);
     }
   };
 
@@ -1537,7 +1593,7 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
             {/* Main Form */}
             <div className="lg:col-span-2 border">
               <Card className="shadow-sm">
-                <CardHeader className="border-b bg-slate-50">
+                <CardHeader className="border-b bg-[#FFFFFF]">
                   <div className="flex items-center w-full justify-between">
                     <div>
                       <CardTitle className="text-xl">
@@ -1555,11 +1611,25 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
                           resetFormAndUrl();
                           toast.success("Start adding a new role.");
                         }}
-                        className="h-9 text-xs bg-blue-600  font-semibold border-slate-300 text-white hover:border-emerald-600  transition-all duration-200 flex items-center gap-1.5"
+                        className="h-9 text-xs bg-[#FFFFFF]  font-[500] border-[#E2E8F0] text-[#45556C] hover:border-emerald-600  transition-all duration-200 flex items-center gap-1.5"
                       >
-                        <Plus className="w-4 h-4" />
-                        Add New Role
+                        <SaveIcon className="w-4 h-4" />
+                          Save Draft
                       </Button>
+                      {isEditMode && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            resetFormAndUrl();
+                            toast.success("Ready to add a new role.");
+                          }}
+                          className="h-9 text-xs bg-white font-[500] border-[#E2E8F0] text-[#45556C] hover:border-[#4880FF] transition-all duration-200 flex items-center gap-1.5"
+                        >
+                          <Plus className="w-4 h-4" />
+                          Add New Role
+                        </Button>
+                      )}
                     </div>
                   </div>
                 </CardHeader>
@@ -1652,7 +1722,11 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
                   <Tabs
                     value={activeTab}
                     onValueChange={(val) => {
-                      if (val !== 'basic' && !isBasicValid) {
+                      if (val !== "basic" && !isEditMode) {
+                        toast.error("Use Edit from the Roles Queue to access this section");
+                        return;
+                      }
+                      if (val !== "basic" && !isBasicValid) {
                         toast.error("Please fill up the basic details first");
                         return;
                       }
@@ -1674,17 +1748,21 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
                             <div className="flex-1 flex h-full min-w-fit">
                               <TabsTrigger
                                 value="details"
-                                className={`w-full min-w-fit whitespace-nowrap inline-flex items-center justify-center border-b-2 border-transparent bg-transparent px-2.5 lg:px-4 py-0 h-full text-sm font-semibold text-slate-600 transition-all hover:text-slate-900 data-[state=active]:border-[#4880FF] data-[state=active]:text-[#4880FF] data-[state=active]:bg-transparent data-[state=active]:shadow-none rounded-none focus-visible:ring-0 focus-visible:ring-offset-0 focus:outline-none ring-0 border-t-0 border-x-0 ${!isBasicValid ? 'opacity-50 cursor-not-allowed' : ''}`}
-                                disabled={!isBasicValid}
+                                className={`w-full min-w-fit whitespace-nowrap inline-flex items-center justify-center border-b-2 border-transparent bg-transparent px-2.5 lg:px-4 py-0 h-full text-sm font-semibold text-slate-600 transition-all hover:text-slate-900 data-[state=active]:border-[#4880FF] data-[state=active]:text-[#4880FF] data-[state=active]:bg-transparent data-[state=active]:shadow-none rounded-none focus-visible:ring-0 focus-visible:ring-offset-0 focus:outline-none ring-0 border-t-0 border-x-0 ${!isEditMode || !isBasicValid ? 'opacity-50 cursor-not-allowed' : ''}`}
+                                disabled={!isEditMode || !isBasicValid}
                               >
                                 <FileText className="w-4 h-4 mr-2 hidden lg:inline-block" />
                                 {formData.roleFor === "Cast" ? "Character Details" : "Crew Details"}
                               </TabsTrigger>
                             </div>
                           </TooltipTrigger>
-                          {!isBasicValid && (
+                          {(!isEditMode || !isBasicValid) && (
                             <TooltipContent>
-                              <p>Please fill up the basic details first.</p>
+                              <p>
+                                {!isEditMode
+                                  ? "Use Edit from the Roles Queue to access this section."
+                                  : "Please fill up the basic details first."}
+                              </p>
                             </TooltipContent>
                           )}
                         </Tooltip>
@@ -1695,17 +1773,21 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
                           <div className="flex-1 flex h-full min-w-fit">
                             <TabsTrigger
                               value="audition"
-                              className={`w-full min-w-fit whitespace-nowrap inline-flex items-center justify-center border-b-2 border-transparent bg-transparent px-2.5 lg:px-4 py-0 h-full text-sm font-semibold text-slate-600 transition-all hover:text-slate-900 data-[state=active]:border-[#4880FF] data-[state=active]:text-[#4880FF] data-[state=active]:bg-transparent data-[state=active]:shadow-none rounded-none focus-visible:ring-0 focus-visible:ring-offset-0 focus:outline-none ring-0 border-t-0 border-x-0 ${!isBasicValid ? 'opacity-50 cursor-not-allowed' : ''}`}
-                              disabled={!isBasicValid}
+                              className={`w-full min-w-fit whitespace-nowrap inline-flex items-center justify-center border-b-2 border-transparent bg-transparent px-2.5 lg:px-4 py-0 h-full text-sm font-semibold text-slate-600 transition-all hover:text-slate-900 data-[state=active]:border-[#4880FF] data-[state=active]:text-[#4880FF] data-[state=active]:bg-transparent data-[state=active]:shadow-none rounded-none focus-visible:ring-0 focus-visible:ring-offset-0 focus:outline-none ring-0 border-t-0 border-x-0 ${!isEditMode || !isBasicValid ? 'opacity-50 cursor-not-allowed' : ''}`}
+                              disabled={!isEditMode || !isBasicValid}
                             >
                               <Video className="w-4 h-4 mr-2 hidden lg:inline-block" />
                               Audition & Production
                             </TabsTrigger>
                           </div>
                         </TooltipTrigger>
-                        {!isBasicValid && (
+                        {(!isEditMode || !isBasicValid) && (
                           <TooltipContent>
-                            <p>Please fill up the basic details first.</p>
+                            <p>
+                              {!isEditMode
+                                ? "Use Edit from the Roles Queue to access this section."
+                                : "Please fill up the basic details first."}
+                            </p>
                           </TooltipContent>
                         )}
                       </Tooltip>
@@ -1715,17 +1797,21 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
                           <div className="flex-1 flex h-full min-w-fit">
                             <TabsTrigger
                               value="compensation"
-                              className={`w-full min-w-fit whitespace-nowrap inline-flex items-center justify-center border-b-2 border-transparent bg-transparent px-2.5 lg:px-4 py-0 h-full text-sm font-semibold text-slate-600 transition-all hover:text-slate-900 data-[state=active]:border-[#4880FF] data-[state=active]:text-[#4880FF] data-[state=active]:bg-transparent data-[state=active]:shadow-none rounded-none focus-visible:ring-0 focus-visible:ring-offset-0 focus:outline-none ring-0 border-t-0 border-x-0 ${!isBasicValid ? 'opacity-50 cursor-not-allowed' : ''}`}
-                              disabled={!isBasicValid}
+                              className={`w-full min-w-fit whitespace-nowrap inline-flex items-center justify-center border-b-2 border-transparent bg-transparent px-2.5 lg:px-4 py-0 h-full text-sm font-semibold text-slate-600 transition-all hover:text-slate-900 data-[state=active]:border-[#4880FF] data-[state=active]:text-[#4880FF] data-[state=active]:bg-transparent data-[state=active]:shadow-none rounded-none focus-visible:ring-0 focus-visible:ring-offset-0 focus:outline-none ring-0 border-t-0 border-x-0 ${!isEditMode || !isBasicValid ? 'opacity-50 cursor-not-allowed' : ''}`}
+                              disabled={!isEditMode || !isBasicValid}
                             >
                               <DollarSign className="w-4 h-4 mr-2 hidden lg:inline-block" />
                               Compensation & Benefits
                             </TabsTrigger>
                           </div>
                         </TooltipTrigger>
-                        {!isBasicValid && (
+                        {(!isEditMode || !isBasicValid) && (
                           <TooltipContent>
-                            <p>Please fill up the basic details first.</p>
+                            <p>
+                              {!isEditMode
+                                ? "Use Edit from the Roles Queue to access this section."
+                                : "Please fill up the basic details first."}
+                            </p>
                           </TooltipContent>
                         )}
                       </Tooltip>
@@ -1845,33 +1931,50 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
                     </ScrollArea>
                   </Tabs>
                   {/* Action Buttons */}
-                  <div className="flex gap-3 mt-6 pt-6 border-t">
-                    {currentRole ? (
-                      <Button
-                        onClick={handleSaveAndContinue}
-                        disabled={isDetailLoading}
-                        className="w-full bg-[#4880FF] hover:bg-[#3a66cc] disabled:opacity-60"
-                      >
-                        {getNextTab(activeTab) ? (
-                          <><Plus className="w-4 h-4 mr-2" /> Save & Continue</>
-                        ) : (
-                          <><CheckCircle2 className="w-4 h-4 mr-2" /> Update Role</>
-                        )}
-                      </Button>
-                    ) : (
-                      <Button
-                        onClick={handleSaveAndContinue}
-                        disabled={isDetailLoading}
-                        className="w-full bg-[#4880FF] hover:bg-[#3a66cc] disabled:opacity-60"
-                      >
-                        {getNextTab(activeTab) ? (
-                          <><Plus className="w-4 h-4 mr-2" /> Save & Continue</>
-                        ) : (
-                          <><Plus className="w-4 h-4 mr-2" /> Add Role to List</>
-                        )}
-                      </Button>
-                    )}
-                  </div>
+<div className="flex gap-3 mt-6 pt-6 border-t">
+  {currentRole ? (
+    <Button
+      onClick={handleSaveAndContinue}
+      disabled={isDetailLoading}
+      className="w-full bg-[#4880FF] hover:bg-[#3a66cc] disabled:opacity-60"
+    >
+      {getNextTab(activeTab) ? (
+        <>
+          <Plus className="w-4 h-4 mr-2" />
+          Save & Continue
+        </>
+      ) : (
+        <>
+          <CheckCircle2 className="w-4 h-4 mr-2" />
+          Update Role
+        </>
+      )}
+    </Button>
+  ) : (
+    <Button
+      onClick={handleSaveAndContinue}
+      disabled={isDetailLoading}
+      className="w-full bg-[#4880FF] hover:bg-[#3a66cc] disabled:opacity-60"
+    >
+      {activeTab === "basic" ? (
+        <>
+          <Plus className="w-4 h-4 mr-2" />
+          Add Role to List
+        </>
+      ) : getNextTab(activeTab) ? (
+        <>
+          <Plus className="w-4 h-4 mr-2" />
+          Save & Continue
+        </>
+      ) : (
+        <>
+          <Plus className="w-4 h-4 mr-2" />
+          Add Role to List
+        </>
+      )}
+    </Button>
+  )}
+</div>
                 </CardContent>
               </Card>
             </div>
@@ -1898,4 +2001,3 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
     </TooltipProvider>
   );
 }
-

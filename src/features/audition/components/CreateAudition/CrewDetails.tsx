@@ -13,8 +13,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { DebouncedTextarea } from "@/components/ui/DebouncedForm";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Accordion,
@@ -37,7 +36,7 @@ import { useQuery } from "@tanstack/react-query";
 import apiClient from "@/lib/api-client";
 import CrewSoftwareSection from "./CrewSoftwareSection";
 import CrewEquipmentSection from "./CrewEquipmentSection";
-import SkillPickerSection from "./SkillPickerSection";
+
 
 // Component: Crew Details
 export default function CrewDetails({
@@ -45,25 +44,7 @@ export default function CrewDetails({
   updateField,
   toggleArrayField,
 }: any) {
-  const [skillInput, setSkillInput] = useState("");
-
-  const SUGGESTED_SKILLS = [
-    "Steadicam",
-    "Underwater Filming",
-    "High Speed",
-    "360 Video",
-    "Virtual Production",
-    "Color Grading",
-  ];
-
-  const handleAddSkill = (skill: string) => {
-    const trimmedSkill = skill.trim();
-    if (!trimmedSkill) return;
-    if (!formData.keySkills?.includes(trimmedSkill)) {
-      toggleArrayField("keySkills", trimmedSkill);
-    }
-    setSkillInput("");
-  };
+ 
   // Queries
   const { data: skills = {} } = useQuery({
     queryKey: ["audition-skills"],
@@ -91,15 +72,7 @@ export default function CrewDetails({
     staleTime: 15 * 60 * 1000,
   });
 
-  // Helper functions
-  const areAllSelected = (fieldName: string, items: any[]): boolean => {
-    const fieldValue = (formData[fieldName] as string[]) || [];
-    return items.length > 0 && items.every((item) => fieldValue.includes(item.id));
-  };
 
-  const handleSelectAll = (fieldName: string, items: any[], selectAll: boolean) => {
-    updateField(fieldName, selectAll ? items.map((item) => item.id) : []);
-  };
 
   return (
     <div className="space-y-4">
@@ -118,9 +91,19 @@ export default function CrewDetails({
 
       <Accordion
         type="multiple"
-        defaultValue={["skills", "experience", "union", "software", "equipment"]}
+        //defaultValue={["skills", "experience", "union", "software", "equipment"]}
         className="space-y-6 mb-6"
       >
+          <CrewSoftwareSection
+  formData={formData}
+  updateField={updateField}
+  toggleArrayField={toggleArrayField}
+/>
+
+        <CrewEquipmentSection
+          formData={formData}
+          toggleArrayField={toggleArrayField}
+        />
         {/* SKILLS & ABILITIES */}
         <AccordionItem
           value="skills"
@@ -254,17 +237,129 @@ export default function CrewDetails({
 
             {/* Key Skills & Competencies - mirrors the Crew settings profile
                 design: chips -> input + `+` -> suggested skills. */}
-            <SkillPickerSection
-              title="Key Skills & Competencies"
-              placeholder="e.g., Steadicam, Underwater, High Speed, Virtual Production..."
-              masterSkills={(skills["Key Skills"] || []).filter(
-                (s: any) => !s.is_custom,
-              )}
-              selectedIds={formData.keySkills ?? []}
-              customValues={formData.customKeySkills ?? []}
-              onToggleId={(id) => toggleArrayField("keySkills", id)}
-              onChangeCustom={(vals) => updateField("customKeySkills", vals)}
+            {/* Key Skills & Competencies */}
+<div className="space-y-3">
+  <div className="flex items-center justify-between">
+    <Label className="text-sm font-bold text-zinc-700 uppercase tracking-tight">
+      Key Skills & Competencies
+    </Label>
+  </div>
+
+  {/* Selected key skills: standard and custom */}
+  {((formData.keySkills || []).length > 0 ||
+    (formData.customKeySkills || []).length > 0) && (
+    <div className="flex flex-wrap gap-2 mb-3">
+      {/* Standard selected skills */}
+      {(formData.keySkills || []).map((skillId: string) => {
+        const skillObj = (skills["Key Skills"] || []).find(
+          (skill: any) => skill.id === skillId,
+        );
+
+        if (!skillObj) return null;
+
+        return (
+          <div
+            key={`standard-key-skill-${skillId}`}
+            className="inline-flex items-center pl-3 pr-2 py-1.5 bg-white border border-zinc-200 rounded-lg text-sm shadow-sm hover:border-zinc-300 transition-colors"
+          >
+            <span className="font-medium text-zinc-900">
+              {skillObj.name}
+            </span>
+
+            <span className="mx-2 w-px h-3.5 bg-zinc-200" />
+
+            <button
+              type="button"
+              onClick={() => toggleArrayField("keySkills", skillId)}
+              className="p-0.5 text-zinc-400 hover:text-red-600 hover:bg-red-50 rounded-full transition-colors"
+              aria-label={`Remove ${skillObj.name}`}
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        );
+      })}
+
+      {/* Custom selected skills */}
+      {(formData.customKeySkills || []).map(
+        (customSkill: string, index: number) => (
+          <div
+            key={`custom-key-skill-${customSkill}-${index}`}
+            className="inline-flex items-center pl-3 pr-2 py-1.5 bg-white border border-zinc-200 rounded-lg text-sm shadow-sm hover:border-zinc-300 transition-colors"
+          >
+            <span className="font-medium text-zinc-900">
+              {customSkill}
+            </span>
+
+            <span className="mx-2 w-px h-3.5 bg-zinc-200" />
+
+            <button
+              type="button"
+              onClick={() => {
+                const updatedSkills = (
+                  formData.customKeySkills || []
+                ).filter((skill: string) => skill !== customSkill);
+
+                updateField("customKeySkills", updatedSkills);
+              }}
+              className="p-0.5 text-zinc-400 hover:text-red-600 hover:bg-red-50 rounded-full transition-colors"
+              aria-label={`Remove ${customSkill}`}
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        ),
+      )}
+    </div>
+  )}
+
+  {/* Key skills checkbox grid */}
+  <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+    {(skills["Key Skills"] || [])
+      .filter((skill: any) => !skill.is_custom)
+      .map((skill: any) => {
+        const isChecked = formData.keySkills?.includes(skill.id);
+
+        return (
+          <label
+            key={skill.id}
+            htmlFor={`key-skill-${skill.id}`}
+            className={`flex items-center text-xs space-x-2 p-2 border rounded-xl cursor-pointer transition-colors ${
+              isChecked
+                ? "bg-purple-50 border-[#9333EA]/30"
+                : "hover:bg-slate-50 border-zinc-100"
+            }`}
+          >
+            <Checkbox
+              id={`key-skill-${skill.id}`}
+              checked={isChecked}
+              onCheckedChange={() =>
+                toggleArrayField("keySkills", skill.id)
+              }
+              className="data-[state=checked]:bg-[#9333EA]"
             />
+
+            <span className="font-medium text-zinc-700">
+              {skill.name}
+            </span>
+          </label>
+        );
+      })}
+  </div>
+
+  {/* Add custom key skill */}
+  {(skills["Key Skills"] || []).some(
+    (skill: any) => skill.is_custom,
+  ) && (
+    <CustomTagInput
+      values={formData.customKeySkills ?? []}
+      onChange={(values) =>
+        updateField("customKeySkills", values)
+      }
+      placeholder="Add other..."
+    />
+  )}
+</div>
 
             {/* Other Talents */}
             <div className="space-y-2 pt-2">
@@ -419,15 +514,7 @@ export default function CrewDetails({
         </AccordionItem>
         {/* Moved here from the Basic Info tab - rendered inside the same
             Accordion so they share the other cards' chrome and behaviour. */}
-        <CrewSoftwareSection
-          formData={formData}
-          toggleArrayField={toggleArrayField}
-        />
 
-        <CrewEquipmentSection
-          formData={formData}
-          toggleArrayField={toggleArrayField}
-        />
       </Accordion>
     </div>
   );

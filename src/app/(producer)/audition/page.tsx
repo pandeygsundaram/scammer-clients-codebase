@@ -15,7 +15,7 @@ export default async function ScriptPage() {
   return (
     <>
       <AuditionTopbarSlot />
-      <main className="flex-1 ">
+      <main className="flex-1  z-10 overflow-y-auto ">
         <AuditionsPage user={user} />
       </main>
     </>

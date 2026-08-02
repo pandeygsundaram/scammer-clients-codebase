@@ -2,11 +2,18 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Briefcase, Loader2 } from "lucide-react";
+import { Briefcase, Loader2, UsersRound, ListFilter, ArrowDownWideNarrow } from "lucide-react";
 import { api } from "@/lib/api/client";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { ApplicationCard } from "./ApplicationCard";
 import { ApplicationDetailsDialogEnhanced } from "./ApplicationDetailsDialogEnhanced";
 import ContractSigningDialog from "./ContractSigningDialog";
@@ -128,6 +135,8 @@ export default function MyApplications() {
   const [selectedApplication, setSelectedApplication] = useState<any>(null);
   const [signingApplication, setSigningApplication] = useState<any>(null);
   const [chatApplication, setChatApplication] = useState<any>(null);
+  const [roleTypeFilter, setRoleTypeFilter] = useState("all");
+  const [createdAtSort, setCreatedAtSort] = useState("desc");
 
   const fetchTab = useCallback(async (tabId: TabId, loadMore = false) => {
     const config = TAB_CONFIG.find((tab) => tab.id === tabId)!;
@@ -146,6 +155,12 @@ export default function MyApplications() {
           const page = loadMore ? (currentPagination[status]?.page || 1) + 1 : 1;
           const query = new URLSearchParams({ page: String(page) });
           if (status) query.set("status", status);
+          if (roleTypeFilter !== "all") {
+            query.set("role_type", roleTypeFilter);
+          }
+          if (createdAtSort) {
+            query.set("created_at", createdAtSort);
+          }
           const response = await api.get(`/audition-projects/submit-application/?${query}`);
           return { status, page, ...responsePage(response) };
         }),
@@ -172,11 +187,32 @@ export default function MyApplications() {
       setLoadingTab(null);
       setLoadingMore(false);
     }
-  }, [paginationByTab]);
+  }, [paginationByTab, roleTypeFilter, createdAtSort]);
 
   useEffect(() => {
-    if (applicationsByTab[activeTab] === undefined) fetchTab(activeTab);
+    if (applicationsByTab[activeTab] === undefined) {
+      fetchTab(activeTab);
+    }
   }, [activeTab, applicationsByTab, fetchTab]);
+
+  const resetApplicationCache = useCallback(() => {
+    setApplicationsByTab({});
+    setPaginationByTab({});
+  }, []);
+
+  const handleRoleTypeFilterChange = (value: string) => {
+    setRoleTypeFilter(value);
+    resetApplicationCache();
+  };
+
+  const handleCreatedAtSortChange = (value: string) => {
+    setCreatedAtSort(value);
+    resetApplicationCache();
+  };
+
+  const handleStatusFilterChange = (value: string) => {
+    setActiveTab(value as TabId);
+  };
 
   const applications = useMemo(
     () => [...(applicationsByTab[activeTab] || [])].sort(
@@ -221,9 +257,140 @@ export default function MyApplications() {
 
   return (
     <div className="w-full space-y-5">
-      <Card className="rounded-3xl border border-zinc-200 bg-white p-6 shadow-sm">
-        <h1 className="text-3xl font-bold tracking-tight text-zinc-900">My Applications</h1>
-        <p className="mt-1 text-sm text-zinc-500">Track every casting application and its current progress.</p>
+      <Card className="rounded-[14px] border border-[#E2E8F0] bg-white px-5 py-4 shadow-sm">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+          <div className="min-w-0">
+            <h1 className="text-[18px] font-bold leading-[24px] text-[#18181B]">
+              Applications Status
+            </h1>
+            <p className="mt-1 text-[12px] leading-[17px] text-[#71717A]">
+              {applications.length} application{applications.length === 1 ? "" : "s"} • Track your progress and manage your casting journey
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-end justify-end gap-3">
+            <div className="w-[150px] shrink-0">
+              <div className="mb-1.5 flex items-center gap-1.5 text-[9px] font-medium uppercase tracking-[0.55px] text-[#A1A1AA]">
+                <ListFilter className="h-3 w-3" />
+                Status
+              </div>
+              <Select value={activeTab} onValueChange={handleStatusFilterChange}>
+                <SelectTrigger className="h-[36px] w-[150px] rounded-[12px] border-[#E2E8F0] bg-white px-4 text-[12px] font-medium text-[#27272A] shadow-sm focus:ring-0">
+                  <SelectValue placeholder="All Status" />
+                </SelectTrigger>
+                <SelectContent position="popper" align="start" className="w-[180px]">
+                  {TAB_CONFIG.map((tab) => (
+                    <SelectItem key={tab.id} value={tab.id} className="text-xs">
+                      {tab.id === "all" ? "All Status" : tab.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="w-[170px] shrink-0">
+              <div className="mb-1.5 flex items-center gap-1.5 text-[9px] font-medium uppercase tracking-[0.55px] text-[#A1A1AA]">
+                <UsersRound className="h-3 w-3" />
+                Role Type
+              </div>
+              <Select
+                value={roleTypeFilter}
+                onValueChange={handleRoleTypeFilterChange}
+              >
+                <SelectTrigger className="h-[36px] w-[170px] rounded-[12px] border-[#E2E8F0] bg-white px-4 text-[12px] font-medium text-[#27272A] shadow-sm focus:ring-0">
+                  <SelectValue placeholder="All Role Types" />
+                </SelectTrigger>
+                <SelectContent position="popper" align="start" className="w-[180px]">
+                  <SelectItem value="all" className="text-xs">
+                    All Role Types
+                  </SelectItem>
+                  <SelectItem value="cast_actor" className="text-xs">
+                    Cast / Actor
+                  </SelectItem>
+                  <SelectItem value="crew_technician" className="text-xs">
+                    Crew / Technician
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="w-[150px] shrink-0">
+              <div className="mb-1.5 flex items-center gap-1.5 text-[9px] font-medium uppercase tracking-[0.55px] text-[#A1A1AA]">
+                <ArrowDownWideNarrow className="h-3 w-3" />
+                Sort By
+              </div>
+              <Select
+                value={createdAtSort}
+                onValueChange={handleCreatedAtSortChange}
+              >
+                <SelectTrigger className="h-[36px] w-[150px] rounded-[12px] border-[#E2E8F0] bg-white px-4 text-[12px] font-medium text-[#27272A] shadow-sm focus:ring-0">
+                  <SelectValue placeholder="Most Recent" />
+                </SelectTrigger>
+                <SelectContent position="popper" align="start" className="w-[150px]">
+                  <SelectItem value="desc" className="text-xs">
+                    Most Recent
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+        </div>
+      </Card>
+
+      {/* Application journey */}
+      <Card className="rounded-[12px] border border-[#E2E8F0] bg-white px-4 py-3 shadow-sm">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[9px] font-semibold uppercase tracking-[0.45px] text-[#64748B]">
+          <span className="text-[#94A3B8]">Journey</span>
+
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
+            Under Review
+          </span>
+          <span className="text-[#CBD5E1]">→</span>
+
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+            Shortlisted
+          </span>
+          <span className="text-[#CBD5E1]">→</span>
+
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-1.5 w-1.5 rounded-full bg-sky-500" />
+            Callback
+          </span>
+          <span className="text-[#CBD5E1]">→</span>
+
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-1.5 w-1.5 rounded-full bg-violet-500" />
+            Offer
+          </span>
+          <span className="text-[#CBD5E1]">→</span>
+
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-1.5 w-1.5 rounded-full bg-blue-600" />
+            Booked
+          </span>
+        </div>
+
+        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-[#F1F5F9] pt-2 text-[8px] font-medium uppercase tracking-[0.4px] text-[#94A3B8]">
+          <span>Can exit at any stage</span>
+          <span className="text-[#CBD5E1]">→</span>
+
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
+            Rejected
+          </span>
+
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-1.5 w-1.5 rounded-full bg-slate-400" />
+            Withdrawn
+          </span>
+
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-1.5 w-1.5 rounded-full bg-orange-400" />
+            Expired
+          </span>
+        </div>
       </Card>
 
       <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as TabId)}>
