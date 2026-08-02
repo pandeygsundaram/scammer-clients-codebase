@@ -20,6 +20,7 @@ export function RateOption({
   rateUnit,
   maxDuration,
   maxDays,
+  duration,
 }: any) {
   const numericPrice =
     typeof price === "number" ? price : parseFloat(String(price ?? "0"));
@@ -135,8 +136,25 @@ export function RateOption({
     ) {
       return "Per Reel (MAX. 20 MIN)";
     }
+    if (
+      rateUnit === "day" ||
+      id === "day_shift" ||
+      id === "daily" ||
+      /day shift|daily/i.test(label || "")
+    ) {
+      const existingMatch = label?.match(/\(\s*(\d+)\s*(?:hrs?|hours?)\s*\)/i);
+      if (existingMatch) {
+        const hrs = existingMatch[1];
+        return `DAY SHIFT (${hrs}HRS)`;
+      }
+      const shiftHrs =
+        duration !== undefined && duration !== null && String(duration).trim() !== ""
+          ? duration
+          : 8;
+      return `DAY SHIFT (${shiftHrs}HRS)`;
+    }
     return label;
-  }, [id, label, rateUnit]);
+  }, [id, label, rateUnit, duration]);
 
   return (
     <div

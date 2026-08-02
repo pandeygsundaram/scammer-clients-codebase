@@ -133,6 +133,64 @@ export function resolveListingCategory(item: {
   };
 }
 
+export type CameraTypeBadge = {
+  label: "CINEMA" | "MIRRORLESS";
+  kind: "cinema" | "mirrorless";
+};
+
+/**
+ * Resolve Cinema / Mirrorless badge for camera equipment on the producer
+ * Commercial Quote header. Uses the leaf subcategory on the rental item
+ * (preferred) with product listing fields as fallback.
+ */
+export function resolveCameraTypeBadge(params: {
+  rentalItem?: {
+    main_category?: { code?: string; name?: string } | null;
+    category?: { code?: string; name?: string } | null;
+  } | null;
+  product?: {
+    type?: string;
+    subType?: string;
+    category?: string;
+    categoryCode?: string;
+  } | null;
+}): CameraTypeBadge | null {
+  const mainCode = (
+    params.rentalItem?.main_category?.code ||
+    params.product?.categoryCode ||
+    ""
+  ).toLowerCase();
+  const mainName = (params.rentalItem?.main_category?.name || "").toLowerCase();
+  const subCode = (params.rentalItem?.category?.code || "").toLowerCase();
+  const subName = (
+    params.rentalItem?.category?.name ||
+    params.product?.category ||
+    ""
+  ).toLowerCase();
+  const productSubType = (params.product?.subType || "").toLowerCase();
+
+  const isCamera =
+    mainCode === "camera" ||
+    mainName === "camera" ||
+    productSubType === "camera" ||
+    mainCode.includes("cinema") ||
+    mainCode.includes("mirrorless") ||
+    subName.includes("cinema camera") ||
+    /(^|\s)mirrorless(\s|$)/.test(subName) ||
+    subName.includes("mirrorless camera");
+
+  if (!isCamera) return null;
+
+  const blob = `${mainCode} ${mainName} ${subCode} ${subName}`;
+  if (blob.includes("mirrorless")) {
+    return { label: "MIRRORLESS", kind: "mirrorless" };
+  }
+  if (blob.includes("cinema")) {
+    return { label: "CINEMA", kind: "cinema" };
+  }
+  return null;
+}
+
 /** Whether a listing belongs to a category sub-tab (Audio/Video, Camera, etc.). */
 export function matchesListingSubCategory(
   listing: { type: string; subType: string; category?: string },
@@ -523,15 +581,9 @@ export const calculateCommercials = (
         const selectedShifts = Array.isArray(operatorShift)
           ? operatorShift
           : (operatorShift ? [operatorShift] : []);
-        const shiftsCount = selectedShifts.length;
-        const movieRate = assetsDetails?.equipment_pricing?.find((p: any) => {
-          const name = typeof p.rate_type === "object" ? p.rate_type?.name : p.rate_type;
-          const code = typeof p.rate_type === "object" ? p.rate_type?.code : undefined;
-          return code === "movie_package" || code === "movie_pkg" || name === "Movie Package" || name === "Complete Movie Package";
-        });
-        const movieDays = movieRate ? Number(movieRate.duration) : 30;
-        const callSheets = billingMode === "movie_pkg" ? movieDays : quantity;
-        operatorCost = callSheets * numOperators * operatorRate * shiftsCount;
+        const selectedCallSheetsCount = selectedShifts.length || 1;
+        // Operator cost follows selected call-sheet shifts only — not rental day quantity.
+        operatorCost = selectedCallSheetsCount * numOperators * operatorRate;
       }
     }
 

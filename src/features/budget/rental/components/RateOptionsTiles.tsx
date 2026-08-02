@@ -128,18 +128,8 @@ export const RateOptionsTiles = ({
   operatorShift = ["regular"],
   setOperatorShift,
 }: RateOptionsTilesProps) => {
-  const { lists, activeListId, shootingDays, callSheets } = useBudgetStore();
+  const { callSheets } = useBudgetStore();
   const [openMixVariant, setOpenMixVariant] = useState<string>("");
-  const selectedBudgetCallsheetIds = useMemo(() => {
-    const selectedBudgetList = lists.find((l) => l.id === activeListId) || null;
-    if (!selectedBudgetList?.id) return [];
-    const days = shootingDays.filter((d) => d.listId === selectedBudgetList.id);
-    const ids = new Set<string>();
-    days.forEach((d) => {
-      d.callSheetIds.forEach((id) => ids.add(id));
-    });
-    return Array.from(ids);
-  }, [lists, activeListId, shootingDays]);
 
   const details = useMemo(
     () => ({
@@ -408,7 +398,9 @@ export const RateOptionsTiles = ({
                   <AccordionTrigger className="px-4 py-3 hover:bg-zinc-50 hover:no-underline">
                     <div className="flex items-center gap-2">
                       <Label className="text-sm font-black text-zinc-800 uppercase tracking-wide cursor-pointer pointer-events-none">
-                        {variantName.replace(" Mix", "")}
+                        {variantEntry?.variant?.id
+                          ? variantName.replace(" Mix", "")
+                          : variantName}
                       </Label>
                       {isVariantActive && (
                         <Badge
@@ -460,6 +452,7 @@ export const RateOptionsTiles = ({
                               rateUnit={unit}
                               isMultiDay={isMultiDay}
                               bookingDayCount={bookingDayCount}
+                              duration={rate.duration}
                             />
                             {billingMode === billingId &&
                               unit === "reel" &&
@@ -564,21 +557,12 @@ export const RateOptionsTiles = ({
               pricingOperatorRate ||
               "0"
             );
-            const selectedShifts = Array.isArray(operatorShift)
-              ? operatorShift
-              : (operatorShift ? [operatorShift] : []);
-            const shiftsCount = selectedShifts.length;
             const movieRate = assetsDetails?.equipment_pricing?.find((p: any) => {
               const name = typeof p.rate_type === "object" ? p.rate_type?.name : p.rate_type;
               const code = typeof p.rate_type === "object" ? p.rate_type?.code : undefined;
               return code === "movie_package" || code === "movie_pkg" || name === "Movie Package" || name === "Complete Movie Package";
             });
             const movieDays = movieRate ? Number(movieRate.duration) : 30;
-            const selectedCallsheetsCount = selectedBudgetCallsheetIds.length > 0
-              ? selectedBudgetCallsheetIds.length
-              : 1;
-            const callSheetsQty = billingMode === "movie_pkg" ? selectedCallsheetsCount : quantity;
-            const operatorCost = callSheetsQty * numOperators * operatorRate * shiftsCount;
 
             const renderOperatorSection = (currentBillingMode: string) => {
               if (serviceType !== "equipment_rental") return null;
@@ -589,7 +573,6 @@ export const RateOptionsTiles = ({
                   setOperatorShift={setOperatorShift ?? (() => {})}
                   numOperators={numOperators}
                   operatorRate={operatorRate}
-                  callSheetsCount={currentBillingMode === "movie_pkg" ? selectedCallsheetsCount : quantity}
                   billingMode={currentBillingMode}
                   isOperatorIncluded={isOperatorIncluded}
                 />
@@ -652,6 +635,7 @@ export const RateOptionsTiles = ({
                   rateUnit={unit}
                   isMultiDay={isMultiDay}
                   bookingDayCount={bookingDayCount}
+                  duration={rate.duration}
                 />
                 
                 {/* If hourly is selected, show Requested Slot */}

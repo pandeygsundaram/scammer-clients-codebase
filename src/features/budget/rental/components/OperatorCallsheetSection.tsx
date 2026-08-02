@@ -21,8 +21,6 @@ type OperatorCallsheetSectionProps = {
   setOperatorShift: React.Dispatch<React.SetStateAction<string[]>>;
   numOperators: number;
   operatorRate: number;
-  /** Number of call sheets / billing quantity used for cost calculation */
-  callSheetsCount: number;
   billingMode: string;
   isOperatorIncluded: boolean;
 };
@@ -33,12 +31,12 @@ export const OperatorCallsheetSection: React.FC<OperatorCallsheetSectionProps> =
   setOperatorShift,
   numOperators,
   operatorRate,
-  callSheetsCount,
   billingMode,
   isOperatorIncluded,
 }) => {
-  const shiftsCount = operatorShift.length || 1;
-  const operatorCost = callSheetsCount * numOperators * operatorRate * shiftsCount;
+  // Call sheet count = number of selected shift chips (Regular, Afternoon, etc.)
+  const selectedCallSheetsCount = operatorShift.length || 1;
+  const operatorCost = selectedCallSheetsCount * numOperators * operatorRate;
 
   // — Included banner —
   if (isOperatorIncluded) {
@@ -138,7 +136,7 @@ export const OperatorCallsheetSection: React.FC<OperatorCallsheetSectionProps> =
       {/* Footer summary */}
       <div className="flex items-center justify-between gap-3 px-4 pb-0.5">
         <span className="text-[10px] font-bold text-orange-700 bg-orange-50 border border-orange-200 px-3 py-1 rounded-full">
-          {callSheetsCount} Call Sheet{callSheetsCount !== 1 ? "s" : ""} × {numOperators}{" "}
+          {selectedCallSheetsCount} Call Sheet{selectedCallSheetsCount !== 1 ? "s" : ""} × {numOperators}{" "}
           {numOperators === 1 ? "person" : "persons"}
         </span>
         <span className="text-lg font-black text-zinc-900 tracking-tight leading-none shrink-0">

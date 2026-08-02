@@ -118,6 +118,7 @@ export interface UserAccountData {
   address?: string | null;
   pincode?: string | null;
   state?: string | null;
+  response_time?: string | null;
   whatsapp_number?: string | null;
   willing_relocate?: string | null;
   willing_travel?: string | null;

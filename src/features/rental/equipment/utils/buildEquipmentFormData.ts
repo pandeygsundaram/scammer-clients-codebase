@@ -221,16 +221,20 @@ export function buildEquipmentFormData({
     );
 
     if (isCustomSpec) {
+      const isInputType = !spec.options || spec.options.length === 0;
       const customOption = (spec.options || []).find(
         (opt: any) => opt.value === "Custom" || opt.value === "custom"
       );
-      if (!customOption?.id) continue;
+
+      if (!isInputType && !customOption?.id) continue;
 
       if (existingSpec?.id) {
         formData.append(`equipment_specification[${specIndex}][id]`, existingSpec.id);
       }
       formData.append(`equipment_specification[${specIndex}][spec_type]`, spec.id);
-      formData.append(`equipment_specification[${specIndex}][option]`, customOption.id);
+      if (customOption?.id) {
+        formData.append(`equipment_specification[${specIndex}][option]`, customOption.id);
+      }
       formData.append(`equipment_specification[${specIndex}][custom_value]`, selectedValue);
       formData.append(`equipment_specification[${specIndex}][is_custom]`, "True");
       specIndex += 1;
@@ -331,7 +335,7 @@ export function buildEquipmentFormData({
 
   form.freeInclusions.forEach((inc, index) => {
     const name = typeof inc === "string" ? (inc as string) : inc.name;
-    if (!name.trim()) return;
+    if (!name?.trim()) return;
 
     if (typeof inc !== "string" && inc.id) {
       formData.append(`included_item[${index}][id]`, inc.id);
@@ -340,7 +344,7 @@ export function buildEquipmentFormData({
     formData.append(`included_item[${index}][name]`, name.trim());
     
     // If it's a FreeInclusion object and contains a custom description, append it
-    if (typeof inc !== "string" && inc.description) {
+    if (typeof inc !== "string" && inc.description?.trim()) {
       formData.append(`included_item[${index}][description]`, inc.description.trim());
     }
     

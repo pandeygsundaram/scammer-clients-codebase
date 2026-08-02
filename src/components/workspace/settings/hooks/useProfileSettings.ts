@@ -76,6 +76,7 @@ function emptyForm(): ProfileFormState {
     contact_person_designation: "",
     contact_person_email: "",
     contact_person_phone: "",
+    response_time: "",
     // Social
     website: "",
     linkedin_page: "",
@@ -124,6 +125,7 @@ function dataToForm(data: UserAccountData): ProfileFormState {
     contact_person_designation: str(data.contact_person_designation),
     contact_person_email: str(data.contact_person_email),
     contact_person_phone: str(data.contact_person_phone),
+    response_time: str(data.response_time),
     // Social
     website: str(data.website),
     linkedin_page: str(data.linkedin_page),
@@ -167,6 +169,7 @@ function formToPayload(form: ProfileFormState): UserAccountUpdatePayload {
     contact_person_designation: nullableStr(form.contact_person_designation),
     contact_person_email: nullableStr(form.contact_person_email),
     contact_person_phone: nullableStr(form.contact_person_phone),
+    response_time: nullableStr(form.response_time),
     website: nullableStr(form.website),
     linkedin_page: nullableStr(form.linkedin_page),
     instagram: nullableStr(form.instagram),

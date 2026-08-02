@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import {
-  X, Check, Camera, Disc, Sun, Send, Zap, Mic, Move, Pencil,
+  X, Check, Camera, Aperture, Sun, Send, Zap, Mic, Move, Pencil,
   Layers, CheckSquare, Plus, Trash, Info, FileText, Cpu, Package, Star, Wrench, IndianRupee,
   Upload, Percent, Trash2, HelpCircle, AlertCircle, Image as ImageIcon, Users,
   Wind, Gauge, Shield, ChevronRight, Headphones, Volume2, Clock, Fuel, Truck, Droplets,
@@ -109,7 +109,7 @@ const initialFormState: EquipmentForm = {
 // Map codes to icons for categories
 const categoryIcons: Record<string, any> = {
   camera: Camera,
-  lens: Disc,
+  lens: Aperture,
   light: Sun,
   drone: Send,
   generator: Zap,
@@ -658,7 +658,7 @@ export const AddEquipmentModal = ({
     flatApiSpecs.forEach((spec: any) => {
       const code = spec.spec_type?.code;
       if (code) {
-        if (spec.is_custom) {
+        if (spec.is_custom || spec.custom_value) {
           specificationsMap[code] = spec.custom_value || "";
           customSpecsFlags[code] = true;
         } else {
@@ -1219,6 +1219,18 @@ export const AddEquipmentModal = ({
     });
   };
 
+  const handleNonNegativeInputChange = (field: keyof EquipmentForm, value: string) => {
+    if (value === "") {
+      handleInputChange(field, "");
+      return;
+    }
+    const valWithoutMinus = value.replace(/-/g, "");
+    const num = parseFloat(valWithoutMinus);
+    if (!isNaN(num) && num >= 0) {
+      handleInputChange(field, valWithoutMinus);
+    }
+  };
+
   const handleInclusionImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
@@ -1488,7 +1500,7 @@ export const AddEquipmentModal = ({
                     {categories.map((cat) => {
                       const Icon = categoryIcons[cat.code] || Layers;
                       const isSelected = form.categoryId === cat.id;
-                      const displayLabel = categoryDisplayLabels[cat.code] || cat.name;
+                      const displayLabel = cat.name;
 
                       return (
                         <div
@@ -1572,7 +1584,7 @@ export const AddEquipmentModal = ({
                         "h-9 w-9 rounded-xl flex items-center justify-center shrink-0 transition-colors",
                         lensAddOption === "individual" ? "bg-sky-100 text-[#007FFF]" : "bg-zinc-100 text-zinc-500"
                       )}>
-                        <Disc className="h-5 w-5" />
+                        <Aperture className="h-5 w-5" />
                       </div>
                       <div>
                         <h5 className={cn(
@@ -1773,7 +1785,7 @@ export const AddEquipmentModal = ({
                               className={cn(
                                 "px-6 py-2 text-[13px] font-semibold rounded-lg border transition-all duration-150",
                                 isSelected
-                                  ? "bg-sky-50 border-[#007FFF]"
+                                  ? "bg-sky-50 border-[#007FFF] text-[#007FFF]"
                                   : "bg-white text-zinc-500 border-zinc-200 hover:bg-zinc-50 hover:text-zinc-600"
                               )}
                             >
@@ -1898,7 +1910,7 @@ export const AddEquipmentModal = ({
                 <div id="section-tabs" className="space-y-4">
                   <div className="flex items-start gap-3">
                     <div className="h-8 w-8 rounded-lg bg-purple-50 flex items-center justify-center shrink-0">
-                      <Disc className="h-4 w-4 text-[#7C3AED]" />
+                      <Aperture className="h-4 w-4 text-[#7C3AED]" />
                     </div>
                     <div>
                       <h3 className="text-[15px] font-bold text-zinc-800">Lens Selection</h3>
@@ -2004,7 +2016,7 @@ export const AddEquipmentModal = ({
                       </div>
                     ) : filteredInventory.length === 0 ? (
                       <div className="py-12 border border-dashed border-zinc-200 rounded-xl text-center space-y-1.5 bg-zinc-50/50">
-                        <Disc className="h-7 w-7 text-zinc-300 mx-auto" />
+                        <Aperture className="h-7 w-7 text-zinc-300 mx-auto" />
                         <h5 className="text-[13.5px] font-bold text-zinc-700">No lenses found</h5>
                         <p className="text-[12px] text-zinc-400">No inventory lenses matched your search or filters.</p>
                       </div>
@@ -3801,18 +3813,8 @@ const hasCategories = !!(firstSpec && Array.isArray(firstSpec.categories) && fir
 
                               return (
                                 <div key={index} className="relative group/inc border border-[#E4E4E7] rounded-xl overflow-hidden bg-white hover:shadow-sm transition-all duration-200 flex flex-col w-full h-[180px]">
-                                  {/* Delete/Trash overlay button */}
-                                  <button
-                                    type="button"
-                                    onClick={() => handleRemoveInclusion(index)}
-                                    className="absolute top-2 right-2 h-7 w-7 rounded-full bg-white/95 shadow border border-zinc-200/50 flex items-center justify-center text-zinc-500 hover:text-red-500 hover:bg-red-50 transition-all opacity-100 sm:opacity-0 sm:group-hover/inc:opacity-100 z-10"
-                                    title="Remove inclusion"
-                                  >
-                                    <Trash2 className="h-3.5 w-3.5" />
-                                  </button>
-
-                                  {/* Image container */}
-                                  <div className="w-full h-[110px] bg-zinc-50 border-b border-zinc-100 shrink-0 flex items-center justify-center overflow-hidden">
+                                  {/* Image container with hover delete overlay */}
+                                  <div className="relative w-full h-[110px] bg-zinc-50 border-b border-zinc-100 shrink-0 flex items-center justify-center overflow-hidden">
                                     {imageUrl ? (
                                       <img
                                         src={imageUrl}
@@ -3822,6 +3824,18 @@ const hasCategories = !!(firstSpec && Array.isArray(firstSpec.categories) && fir
                                     ) : (
                                       <ImageIcon className="h-6 w-6 text-zinc-300" />
                                     )}
+
+                                    {/* Dark overlay + centered trash button on hover */}
+                                    <div className="absolute inset-0 bg-black/0 group-hover/inc:bg-black/30 transition-all flex items-center justify-center">
+                                      <button
+                                        type="button"
+                                        onClick={() => handleRemoveInclusion(index)}
+                                        className="opacity-0 group-hover/inc:opacity-100 h-7 w-7 rounded-full bg-white/90 flex items-center justify-center transition-opacity hover:bg-red-50"
+                                        title="Remove inclusion"
+                                      >
+                                        <Trash2 className="h-3.5 w-3.5 text-red-500" />
+                                      </button>
+                                    </div>
                                   </div>
 
                                   {/* Info Content */}
@@ -4059,13 +4073,13 @@ const hasCategories = !!(firstSpec && Array.isArray(firstSpec.categories) && fir
                         <>
                           {/* Generator Pricing Section */}
                           <div className="p-5 border border-zinc-100 rounded-2xl bg-white space-y-5">
-                            <div className="flex items-start gap-3">
-                              <div className="h-8 w-8 rounded-full bg-orange-50 flex items-center justify-center shrink-0">
-                                <IndianRupee className="h-4 w-4 text-[#FF6600]" />
+                            <div className="flex items-center gap-3 border-b border-zinc-100 pb-4">
+                              <div className="h-9 w-9 rounded-full bg-amber-50 flex items-center justify-center shrink-0">
+                                <IndianRupee className="h-4.5 w-4.5 text-amber-600" />
                               </div>
                               <div>
-                                <h3 className="text-[15px] font-bold text-zinc-800">Pricing & Charges</h3>
-                                <p className="text-[12px] text-zinc-400 mt-0.5">Vehicle-attached generator rental rates</p>
+                                <h3 className="text-[16px] font-bold text-zinc-900">Pricing & Charges</h3>
+                                <p className="text-[12px] text-zinc-400">Vehicle-attached generator rental rates</p>
                               </div>
                             </div>
 
@@ -4138,91 +4152,102 @@ const hasCategories = !!(firstSpec && Array.isArray(firstSpec.categories) && fir
                                     shiftVal !== undefined);
 
                                 return (
-                                  <div className="p-4 border border-zinc-100 bg-white rounded-xl space-y-3 shadow-sm">
-                                    <div className="flex items-start gap-2.5">
-                                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-orange-50">
-                                        <Clock className="h-4 w-4 text-[#FF6600]" />
+                                  <div className="p-5 border border-zinc-200/80 bg-white rounded-2xl space-y-4 shadow-sm flex flex-col justify-between">
+                                    <div className="space-y-4">
+                                      <div className="flex items-start gap-2.5">
+                                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-amber-50">
+                                          <Clock className="h-4 w-4 text-amber-600" />
+                                        </div>
+                                        <div className="flex flex-col gap-0.5 min-w-0">
+                                          <span className="text-[13px] font-bold text-zinc-800">
+                                            Daily Rate <span className="text-zinc-400 font-normal">({shiftTitle})</span> <span className="text-red-500">*</span>
+                                          </span>
+                                          <span className="text-[11px] text-zinc-400">Per day charge</span>
+                                        </div>
                                       </div>
-                                      <div className="flex flex-col gap-0.5 min-w-0">
-                                        <span className="text-[12.5px] font-bold text-zinc-700">
-                                          Daily Rate ({shiftTitle}) <span className="text-red-500">*</span>
-                                        </span>
-                                        <span className="text-[11px] text-zinc-400">Per day charge</span>
+                                      <div className="relative flex items-center border border-zinc-200 rounded-xl h-11 bg-white px-3 focus-within:border-blue-500 focus-within:ring-1 focus-within:ring-blue-500">
+                                        <span className="text-[13px] font-bold text-zinc-400 mr-2">₹</span>
+                                        <input
+                                          type="number"
+                                          min="0"
+                                          placeholder="0"
+                                          value={dailyVal || ""}
+                                          onChange={(e) => {
+                                            const key = activeGeneratorService === "with_diesel" ? "ratePerDay_with_diesel" : "ratePerDay_with_out_diesel";
+                                            handleNonNegativeInputChange(key, e.target.value);
+                                            if (activeGeneratorService === "with_diesel") {
+                                              handleNonNegativeInputChange("ratePerDay", e.target.value);
+                                            }
+                                          }}
+                                          className="w-full h-full text-[13px] font-bold text-zinc-800 bg-transparent placeholder-zinc-300 outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                                        />
+                                        <span className="text-[11.5px] font-medium text-zinc-400 shrink-0 ml-2">/ day</span>
                                       </div>
-                                    </div>
-                                    <div className="relative">
-                                      <span className="absolute left-3 top-3 text-[13px] font-bold text-zinc-400">₹</span>
-                                      <input
-                                        type="number"
-                                        placeholder="0"
-                                        value={dailyVal || ""}
-                                        onChange={(e) => {
-                                          const key = activeGeneratorService === "with_diesel" ? "ratePerDay_with_diesel" : "ratePerDay_with_out_diesel";
-                                          handleInputChange(key, e.target.value);
-                                          if (activeGeneratorService === "with_diesel") {
-                                            handleInputChange("ratePerDay", e.target.value);
-                                          }
-                                        }}
-                                        className="pl-6 pr-12 w-full h-10 text-[13px] border border-zinc-200 rounded-lg bg-white placeholder-zinc-300 focus:border-[#007FFF] outline-none"
-                                      />
-                                      <span className="absolute right-3 top-3 text-[11px] font-semibold text-zinc-400">/ day</span>
-                                    </div>
-                                    <div className="space-y-1.5 pt-1">
-                                      <span className="text-[10px] font-bold text-zinc-400 tracking-wider">Shift Duration (Hours)</span>
-                                      <div className="flex flex-wrap items-center gap-1.5">
-                                        {GENERATOR_SHIFT_PRESETS.map((shift) => {
-                                          const isSelected = shiftVal === shift;
-                                          return (
+                                      <div className="space-y-1.5 pt-1">
+                                        <span className="text-[11px] font-medium text-zinc-500">Shift Duration (Hours)</span>
+                                        <div className="flex flex-wrap items-center gap-1.5">
+                                          {GENERATOR_SHIFT_PRESETS.map((shift) => {
+                                            const isSelected = shiftVal === shift;
+                                            return (
+                                              <button
+                                                key={shift}
+                                                type="button"
+                                                onClick={() => setShift(shift)}
+                                                className={cn(
+                                                  "h-8 rounded-xl px-3 text-[12px] font-semibold transition-all",
+                                                  isSelected
+                                                    ? "border-2 border-blue-500 bg-blue-50/80 text-blue-600 shadow-sm"
+                                                    : "border border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300 hover:bg-zinc-50"
+                                                )}
+                                              >
+                                                {shift}
+                                              </button>
+                                            );
+                                          })}
+                                          {isCustomShift ? (
+                                            <div className="h-8 rounded-xl border-2 border-blue-500 bg-blue-50/80 text-blue-600 px-3 text-[12px] font-semibold transition-all flex items-center gap-1.5 shadow-sm">
+                                              <Plus className="h-3 w-3 shrink-0" />
+                                              <input
+                                                autoFocus
+                                                type="number"
+                                                min={1}
+                                                max={48}
+                                                placeholder="e.g. 16"
+                                                value={(shiftVal || "").replace("hrs", "")}
+                                                onChange={(e) => setShift(e.target.value ? `${e.target.value}hrs` : "")}
+                                                className="h-6 w-[52px] border-none bg-transparent p-0 text-[12px] font-bold text-blue-700 placeholder:text-blue-400 focus:outline-none focus:ring-0 shadow-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                                              />
+                                              <span className="text-[11px] text-blue-500">hrs</span>
+                                              <button
+                                                type="button"
+                                                onClick={() => setShift("24hrs")}
+                                                className="h-5 w-5 p-0 flex items-center justify-center text-blue-400 hover:text-blue-600 hover:bg-transparent"
+                                              >
+                                                <X className="h-3 w-3" />
+                                              </button>
+                                            </div>
+                                          ) : (
                                             <button
-                                              key={shift}
                                               type="button"
-                                              onClick={() => setShift(shift)}
-                                              className={cn(
-                                                "h-8 rounded-lg border px-2.5 text-[12px] font-medium transition-all",
-                                                isSelected
-                                                  ? "border-blue-400 bg-blue-50 text-blue-700 shadow-sm ring-1 ring-blue-200/60"
-                                                  : "border-zinc-200 text-zinc-500 hover:border-zinc-300 hover:bg-zinc-50"
-                                              )}
+                                              onClick={() => setShift("")}
+                                              className="h-8 rounded-xl border border-dashed border-zinc-300 px-3 text-[12px] font-medium transition-all flex items-center gap-1 text-zinc-400 hover:border-blue-300 hover:text-blue-600 hover:bg-blue-50/30"
                                             >
-                                              {shift}
+                                              <Plus className="h-3 w-3" />
+                                              Custom
                                             </button>
-                                          );
-                                        })}
-                                        {isCustomShift ? (
-                                          <div className="h-8 rounded-lg border px-2.5 text-[12px] font-medium transition-all flex items-center gap-1.5 border-blue-400 bg-blue-50 text-blue-700 shadow-sm ring-1 ring-blue-200/60">
-                                            <Plus className="h-3 w-3 shrink-0" />
-                                            <input
-                                              autoFocus
-                                              type="number"
-                                              min={1}
-                                              max={48}
-                                              placeholder="e.g. 16"
-                                              value={(shiftVal || "").replace("hrs", "")}
-                                              onChange={(e) => setShift(e.target.value ? `${e.target.value}hrs` : "")}
-                                              className="h-6 w-[52px] border-none bg-transparent p-0 text-[12px] font-medium text-blue-700 placeholder:text-blue-400 focus:outline-none focus:ring-0 shadow-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                                            />
-                                            <span className="text-[11px] text-blue-400">hrs</span>
-                                            <button
-                                              type="button"
-                                              onClick={() => setShift("24hrs")}
-                                              className="h-5 w-5 p-0 flex items-center justify-center text-blue-400 hover:text-blue-600 hover:bg-transparent"
-                                            >
-                                              <X className="h-3 w-3" />
-                                            </button>
-                                          </div>
-                                        ) : (
-                                          <button
-                                            type="button"
-                                            onClick={() => setShift("")}
-                                            className="h-8 rounded-lg border border-dashed border-zinc-300 px-2.5 text-[12px] font-medium transition-all flex items-center gap-1 text-zinc-400 hover:border-blue-300 hover:text-blue-500 hover:bg-blue-50/30"
-                                          >
-                                            <Plus className="h-3 w-3" />
-                                            Custom
-                                          </button>
-                                        )}
+                                          )}
+                                        </div>
+                                        <p className="text-[11px] text-zinc-400 mt-1">Standard working hours per shooting day</p>
                                       </div>
-                                      <p className="text-[10px] text-zinc-400 mt-1">Standard working hours per shooting day</p>
                                     </div>
+
+                                    {/* Operator Charges Badge */}
+                                    {form.operatorChargesIncluded && (
+                                      <div className="mt-3 p-2.5 rounded-xl border border-emerald-200/80 bg-[#E6F8F0] text-emerald-700 flex items-center gap-2 text-[12px] font-semibold transition-all">
+                                        <Users className="h-4 w-4 shrink-0" />
+                                        <span>Operator Charges Included</span>
+                                      </div>
+                                    )}
                                   </div>
                                 );
                               })()}
@@ -4232,9 +4257,6 @@ const hasCategories = !!(firstSpec && Array.isArray(firstSpec.categories) && fir
                                 const movieVal = activeGeneratorService === "with_diesel" ? form.moviePackageRate_with_diesel : form.moviePackageRate_with_out_diesel;
                                 const daysVal = activeGeneratorService === "with_diesel" ? form.moviePackageDays_with_diesel : form.moviePackageDays_with_out_diesel;
                                 const packageTitle = formatGeneratorPackageTitleLabel(daysVal);
-                                const daysNum = parseFloat((daysVal || "0").replace(/[^\d.]/g, "") || "0");
-                                const rateNum = parseFloat(movieVal || "0");
-                                const effectiveDaily = rateNum > 0 && daysNum > 0 ? Math.round(rateNum / daysNum) : 0;
                                 const setPackageDays = (value: string) => {
                                   const key = activeGeneratorService === "with_diesel" ? "moviePackageDays_with_diesel" : "moviePackageDays_with_out_diesel";
                                   handleInputChange(key, value);
@@ -4248,94 +4270,98 @@ const hasCategories = !!(firstSpec && Array.isArray(firstSpec.categories) && fir
                                     daysVal !== undefined);
 
                                 return (
-                                  <div className="p-4 border border-zinc-100 bg-white rounded-xl space-y-3 shadow-sm">
-                                    <div className="flex items-start gap-2.5">
-                                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-50">
-                                        <Layers className="h-4 w-4 text-[#007FFF]" />
+                                  <div className="p-5 border border-zinc-200/80 bg-white rounded-2xl space-y-4 shadow-sm flex flex-col justify-between">
+                                    <div className="space-y-4">
+                                      <div className="flex items-start gap-2.5">
+                                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blue-50">
+                                          <Layers className="h-4 w-4 text-[#007FFF]" />
+                                        </div>
+                                        <div className="flex flex-col gap-0.5 min-w-0">
+                                          <span className="text-[13px] font-bold text-zinc-800">Movie Package <span className="text-zinc-400 font-normal">({packageTitle})</span></span>
+                                          <span className="text-[11px] text-zinc-400">Full shoot flat rate</span>
+                                        </div>
                                       </div>
-                                      <div className="flex flex-col gap-0.5 min-w-0">
-                                        <span className="text-[12.5px] font-bold text-zinc-700">Movie Package ({packageTitle})</span>
-                                        <span className="text-[11px] text-zinc-400">Full shoot flat rate</span>
+                                      <div className="relative flex items-center border border-zinc-200 rounded-xl h-11 bg-white px-3 focus-within:border-blue-500 focus-within:ring-1 focus-within:ring-blue-500">
+                                        <span className="text-[13px] font-bold text-zinc-400 mr-2">₹</span>
+                                        <input
+                                          type="number"
+                                          min="0"
+                                          placeholder="0"
+                                          value={movieVal || ""}
+                                          onChange={(e) => {
+                                            const key = activeGeneratorService === "with_diesel" ? "moviePackageRate_with_diesel" : "moviePackageRate_with_out_diesel";
+                                            handleNonNegativeInputChange(key, e.target.value);
+                                            if (activeGeneratorService === "with_diesel") {
+                                              handleNonNegativeInputChange("moviePackageRate", e.target.value);
+                                            }
+                                          }}
+                                          className="w-full h-full text-[13px] font-bold text-zinc-800 bg-transparent placeholder-zinc-300 outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                                        />
+                                        <span className="text-[11.5px] font-semibold text-zinc-400 shrink-0 ml-2">/ pkg</span>
                                       </div>
-                                    </div>
-                                    <div className="relative">
-                                      <span className="absolute left-3 top-3 text-[13px] font-bold text-zinc-400">₹</span>
-                                      <input
-                                        type="number"
-                                        placeholder="0"
-                                        value={movieVal || ""}
-                                        onChange={(e) => {
-                                          const key = activeGeneratorService === "with_diesel" ? "moviePackageRate_with_diesel" : "moviePackageRate_with_out_diesel";
-                                          handleInputChange(key, e.target.value);
-                                          if (activeGeneratorService === "with_diesel") {
-                                            handleInputChange("moviePackageRate", e.target.value);
-                                          }
-                                        }}
-                                        className="pl-6 pr-12 w-full h-10 text-[13px] border border-zinc-200 rounded-lg bg-white placeholder-zinc-300 focus:border-[#007FFF] outline-none"
-                                      />
-                                      <span className="absolute right-3 top-3 text-[11px] font-semibold text-zinc-400">/ pkg</span>
-                                    </div>
-                                    <div className="space-y-1.5 pt-1">
-                                      <span className="text-[10px] font-bold text-zinc-400 tracking-wider">Package Duration (Days)</span>
-                                      <div className="flex flex-wrap items-center gap-1.5">
-                                        {GENERATOR_PACKAGE_DAY_PRESETS.map((days) => {
-                                          const isSelected = daysVal === days;
-                                          return (
+                                      <div className="space-y-1.5 pt-1">
+                                        <span className="text-[11px] font-medium text-zinc-500">Package Duration (Days)</span>
+                                        <div className="flex flex-wrap items-center gap-1.5">
+                                          {GENERATOR_PACKAGE_DAY_PRESETS.map((days) => {
+                                            const isSelected = daysVal === days;
+                                            return (
+                                              <button
+                                                key={days}
+                                                type="button"
+                                                onClick={() => setPackageDays(days)}
+                                                className={cn(
+                                                  "h-8 rounded-xl px-3 text-[12px] font-semibold transition-all",
+                                                  isSelected
+                                                    ? "border-2 border-blue-500 bg-blue-50/80 text-blue-600 shadow-sm"
+                                                    : "border border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300 hover:bg-zinc-50"
+                                                )}
+                                              >
+                                                {days}
+                                              </button>
+                                            );
+                                          })}
+                                          {isCustomDays ? (
+                                            <div className="h-8 rounded-xl border-2 border-blue-500 bg-blue-50/80 text-blue-600 px-3 text-[12px] font-semibold transition-all flex items-center gap-1.5 shadow-sm">
+                                              <Plus className="h-3 w-3 shrink-0" />
+                                              <input
+                                                autoFocus
+                                                type="number"
+                                                min={1}
+                                                max={365}
+                                                placeholder="e.g. 60"
+                                                value={(daysVal || "").replace(" days", "")}
+                                                onChange={(e) => setPackageDays(e.target.value ? `${e.target.value} days` : "")}
+                                                className="h-6 w-[52px] border-none bg-transparent p-0 text-[12px] font-bold text-blue-700 placeholder:text-blue-400 focus:outline-none focus:ring-0 shadow-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                                              />
+                                              <span className="text-[11px] text-blue-500">days</span>
+                                              <button
+                                                type="button"
+                                                onClick={() => setPackageDays("45 days")}
+                                                className="h-5 w-5 p-0 flex items-center justify-center text-blue-400 hover:text-blue-600 hover:bg-transparent"
+                                              >
+                                                <X className="h-3 w-3" />
+                                              </button>
+                                            </div>
+                                          ) : (
                                             <button
-                                              key={days}
                                               type="button"
-                                              onClick={() => setPackageDays(days)}
-                                              className={cn(
-                                                "h-8 rounded-lg border px-2.5 text-[12px] font-medium transition-all",
-                                                isSelected
-                                                  ? "border-blue-400 bg-blue-50 text-blue-700 shadow-sm ring-1 ring-blue-200/60"
-                                                  : "border-zinc-200 text-zinc-500 hover:border-zinc-300 hover:bg-zinc-50"
-                                              )}
+                                              onClick={() => setPackageDays("")}
+                                              className="h-8 rounded-xl border border-dashed border-zinc-300 px-3 text-[12px] font-medium transition-all flex items-center gap-1 text-zinc-400 hover:border-blue-300 hover:text-blue-600 hover:bg-blue-50/30"
                                             >
-                                              {days}
+                                              <Plus className="h-3 w-3" />
+                                              Custom
                                             </button>
-                                          );
-                                        })}
-                                        {isCustomDays ? (
-                                          <div className="h-8 rounded-lg border px-2.5 text-[12px] font-medium transition-all flex items-center gap-1.5 border-blue-400 bg-blue-50 text-blue-700 shadow-sm ring-1 ring-blue-200/60">
-                                            <Plus className="h-3 w-3 shrink-0" />
-                                            <input
-                                              autoFocus
-                                              type="number"
-                                              min={1}
-                                              max={365}
-                                              placeholder="e.g. 60"
-                                              value={(daysVal || "").replace(" days", "")}
-                                              onChange={(e) => setPackageDays(e.target.value ? `${e.target.value} days` : "")}
-                                              className="h-6 w-[52px] border-none bg-transparent p-0 text-[12px] font-medium text-blue-700 placeholder:text-blue-400 focus:outline-none focus:ring-0 shadow-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                                            />
-                                            <span className="text-[11px] text-blue-400">days</span>
-                                            <button
-                                              type="button"
-                                              onClick={() => setPackageDays("45 days")}
-                                              className="h-5 w-5 p-0 flex items-center justify-center text-blue-400 hover:text-blue-600 hover:bg-transparent"
-                                            >
-                                              <X className="h-3 w-3" />
-                                            </button>
-                                          </div>
-                                        ) : (
-                                          <button
-                                            type="button"
-                                            onClick={() => setPackageDays("")}
-                                            className="h-8 rounded-lg border border-dashed border-zinc-300 px-2.5 text-[12px] font-medium transition-all flex items-center gap-1 text-zinc-400 hover:border-blue-300 hover:text-blue-500 hover:bg-blue-50/30"
-                                          >
-                                            <Plus className="h-3 w-3" />
-                                            Custom
-                                          </button>
-                                        )}
+                                          )}
+                                        </div>
+                                        <p className="text-[11px] text-zinc-400 mt-1">Total shooting days included in package</p>
                                       </div>
-                                      <p className="text-[10px] text-zinc-400 mt-1">Total shooting days included in package</p>
                                     </div>
 
-                                    {effectiveDaily > 0 && (
-                                      <div className="flex items-center justify-between border-t border-zinc-100 pt-3">
-                                        <span className="text-[11.5px] text-zinc-400">Effective daily</span>
-                                        <span className="text-[12.5px] font-bold text-[#007FFF]">₹{effectiveDaily.toLocaleString()} / day</span>
+                                    {/* Operator Charges Badge */}
+                                    {form.operatorChargesIncluded && (
+                                      <div className="mt-3 p-2.5 rounded-xl border border-emerald-200/80 bg-[#E6F8F0] text-emerald-700 flex items-center gap-2 text-[12px] font-semibold transition-all">
+                                        <Users className="h-4 w-4 shrink-0" />
+                                        <span>Operator Charges Included</span>
                                       </div>
                                     )}
                                   </div>
@@ -4346,32 +4372,34 @@ const hasCategories = !!(firstSpec && Array.isArray(firstSpec.categories) && fir
 
                           {/* Operator Charges Container */}
                           <div className={cn(
-                            "p-5 border rounded-2xl space-y-5 bg-white transition-all duration-200",
-                            form.operatorChargesIncluded ? "border-emerald-150" : "border-orange-200"
+                            "p-5 border rounded-2xl space-y-4 transition-all duration-200",
+                            form.operatorChargesIncluded
+                              ? "border-emerald-300 bg-[#F4FCF8]"
+                              : "border-orange-200 bg-orange-50/20"
                           )}>
                             <div className="flex items-center justify-between">
-                              <div className="flex items-start gap-3">
+                              <div className="flex items-center gap-3">
                                 <div className={cn(
-                                  "h-8 w-8 rounded-lg flex items-center justify-center shrink-0",
-                                  form.operatorChargesIncluded ? "bg-emerald-50" : "bg-orange-50"
+                                  "h-9 w-9 rounded-xl flex items-center justify-center shrink-0",
+                                  form.operatorChargesIncluded ? "bg-emerald-100 text-emerald-600" : "bg-orange-100 text-orange-600"
                                 )}>
-                                  <Users className={cn("h-4 w-4", form.operatorChargesIncluded ? "text-emerald-500" : "text-[#FF6600]")} />
+                                  <Users className="h-4.5 w-4.5" />
                                 </div>
-                                <div className="space-y-0.5 mt-0.5">
-                                  <h4 className="text-[13px] font-bold text-zinc-800">Operator charges included in Daily Rate & Movie Package?</h4>
+                                <div className="space-y-0.5">
+                                  <h4 className="text-[13.5px] font-bold text-zinc-900">Operator charges included in Daily Rate & Movie Package?</h4>
                                   <p className="text-[11.5px] text-zinc-400">Select whether operator costs are bundled into your pricing</p>
                                 </div>
                               </div>
 
-                              <div className="flex bg-zinc-100 p-0.5 rounded-lg border border-zinc-200 w-24 shrink-0">
+                              <div className="flex bg-white p-1 rounded-xl border border-zinc-200/80 w-28 shrink-0 shadow-sm">
                                 <button
                                   type="button"
                                   onClick={() => handleInputChange("operatorChargesIncluded", true)}
                                   className={cn(
-                                    "flex-1 py-1 text-[11px] font-bold rounded-md transition-all",
+                                    "flex-1 py-1.5 text-[12px] font-bold rounded-lg transition-all",
                                     form.operatorChargesIncluded
-                                      ? "bg-emerald-500 text-white shadow"
-                                      : "text-zinc-400 hover:text-zinc-650"
+                                      ? "bg-[#00B87C] text-white shadow-sm"
+                                      : "text-zinc-600 hover:text-zinc-800"
                                   )}
                                 >
                                   Yes
@@ -4380,10 +4408,10 @@ const hasCategories = !!(firstSpec && Array.isArray(firstSpec.categories) && fir
                                   type="button"
                                   onClick={() => handleInputChange("operatorChargesIncluded", false)}
                                   className={cn(
-                                    "flex-1 py-1 text-[11px] font-bold rounded-md transition-all",
+                                    "flex-1 py-1.5 text-[12px] font-bold rounded-lg transition-all",
                                     !form.operatorChargesIncluded
-                                      ? "bg-[#FF6600] text-white shadow"
-                                      : "text-zinc-400 hover:text-[#FF6600]"
+                                      ? "bg-[#FF6600] text-white shadow-sm"
+                                      : "text-zinc-600 hover:text-zinc-800"
                                   )}
                                 >
                                   No
@@ -4392,37 +4420,42 @@ const hasCategories = !!(firstSpec && Array.isArray(firstSpec.categories) && fir
                             </div>
 
                             {form.operatorChargesIncluded ? (
-                              <div className="space-y-4 animate-in fade-in duration-200">
-                                <div className="p-3 bg-emerald-50 text-emerald-800 border border-emerald-100 rounded-xl flex items-center gap-2 text-[12px] font-semibold">
+                              <div className="space-y-3 animate-in fade-in duration-200">
+                                <div className="p-3 bg-[#E6F8F0] text-emerald-800 border border-emerald-200/60 rounded-xl flex items-center gap-2.5 text-[12px] font-semibold">
                                   <Check className="h-4 w-4 shrink-0 text-emerald-600" />
                                   <span>Operator charges per call sheet are included in the Daily Rate & Movie Package</span>
                                 </div>
 
-                                <div className="flex items-center justify-between p-3.5 bg-zinc-50 border border-zinc-150/60 rounded-xl">
-                                  <span className="text-[12px] font-medium text-zinc-700">How many operators will handle this equipment?</span>
+                                <div className="flex items-center justify-between p-3.5 bg-white border border-emerald-200/80 rounded-xl shadow-sm">
+                                  <div className="flex items-center gap-2">
+                                    <Users className="h-4 w-4 text-emerald-600" />
+                                    <span className="text-[12.5px] font-semibold text-zinc-800">How many operators will handle this equipment?</span>
+                                  </div>
                                   <div className="flex items-center gap-2 shrink-0">
                                     <input
                                       type="number"
+                                      min="0"
                                       placeholder="2"
                                       value={form.operatorCount || ""}
-                                      onChange={(e) => handleInputChange("operatorCount", e.target.value)}
-                                      className="w-16 h-8 text-[12.5px] border border-zinc-200 text-center rounded-lg bg-white focus:border-[#007FFF] outline-none"
+                                      onChange={(e) => handleNonNegativeInputChange("operatorCount", e.target.value)}
+                                      className="w-16 h-8 text-[12.5px] font-bold text-center border border-zinc-200 rounded-lg bg-white focus:border-emerald-500 outline-none"
                                     />
-                                    <span className="text-[12px] text-zinc-400 font-semibold">operators</span>
+                                    <span className="text-[12px] text-zinc-400 font-medium">operators</span>
                                   </div>
                                 </div>
                               </div>
                             ) : (
                               <div className="space-y-4 animate-in fade-in duration-200">
-                                <div className="grid grid-cols-3 gap-4 p-3.5 bg-zinc-50 border border-zinc-150/60 rounded-xl">
+                                <div className="grid grid-cols-3 gap-4 p-3.5 bg-white border border-zinc-200/80 rounded-xl shadow-sm">
                                   <div className="space-y-1.5">
                                     <label className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider">No. of Operators</label>
                                     <input
                                       type="number"
+                                      min="0"
                                       placeholder="2"
                                       value={form.operatorCount || ""}
-                                      onChange={(e) => handleInputChange("operatorCount", e.target.value)}
-                                      className="w-full h-8 px-2.5 text-[12.5px] border border-zinc-200 rounded-lg bg-white placeholder-zinc-300 focus:border-[#007FFF] outline-none"
+                                      onChange={(e) => handleNonNegativeInputChange("operatorCount", e.target.value)}
+                                      className="w-full h-8 px-2.5 text-[12.5px] font-semibold border border-zinc-200 rounded-lg bg-white placeholder-zinc-300 focus:border-[#007FFF] outline-none"
                                     />
                                   </div>
 
@@ -4432,10 +4465,11 @@ const hasCategories = !!(firstSpec && Array.isArray(firstSpec.categories) && fir
                                       <span className="absolute left-2.5 top-2 text-[11px] font-bold text-zinc-400">₹</span>
                                       <input
                                         type="number"
+                                        min="0"
                                         placeholder="1000"
                                         value={form.ratePerOperator || ""}
-                                        onChange={(e) => handleInputChange("ratePerOperator", e.target.value)}
-                                        className="pl-5 pr-14 w-full h-8 text-[12.5px] border border-zinc-200 rounded-lg bg-white placeholder-zinc-300 focus:border-[#007FFF] outline-none"
+                                        onChange={(e) => handleNonNegativeInputChange("ratePerOperator", e.target.value)}
+                                        className="pl-5 pr-14 w-full h-8 text-[12.5px] font-semibold border border-zinc-200 rounded-lg bg-white placeholder-zinc-300 focus:border-[#007FFF] outline-none"
                                       />
                                       <span className="absolute right-2.5 top-2 text-[9.5px] font-semibold text-zinc-400">/ call sheet</span>
                                     </div>
@@ -4444,7 +4478,7 @@ const hasCategories = !!(firstSpec && Array.isArray(firstSpec.categories) && fir
                                   <div className="space-y-1.5">
                                     <label className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider">Total Amount</label>
                                     <div className="relative">
-                                      <div className="w-full h-8 px-2.5 flex items-center bg-zinc-100 border border-zinc-200 rounded-lg text-[12.5px] font-semibold text-zinc-600">
+                                      <div className="w-full h-8 px-2.5 flex items-center bg-zinc-100 border border-zinc-200 rounded-lg text-[12.5px] font-bold text-zinc-700">
                                         {(() => {
                                           const ops = parseFloat(form.operatorCount || "0");
                                           const rate = parseFloat(form.ratePerOperator || "0");
@@ -4567,13 +4601,13 @@ const hasCategories = !!(firstSpec && Array.isArray(firstSpec.categories) && fir
                         <>
                           {/* Standard Pricing Section */}
                           <div className="p-5 border border-zinc-100 rounded-2xl bg-white space-y-5">
-                            <div className="flex items-start gap-3">
-                              <div className="h-8 w-8 rounded-lg bg-sky-50 flex items-center justify-center">
-                                <IndianRupee className="h-4 w-4 text-[#007FFF]" />
+                            <div className="flex items-center gap-3 border-b border-zinc-100 pb-4">
+                              <div className="h-9 w-9 rounded-full bg-amber-50 flex items-center justify-center shrink-0">
+                                <IndianRupee className="h-4.5 w-4.5 text-amber-600" />
                               </div>
                               <div>
-                                <h3 className="text-[15px] font-bold text-zinc-800">Pricing & Charges</h3>
-                                <p className="text-[12px] text-zinc-400 mt-0.5">Configure default rates and charges</p>
+                                <h3 className="text-[16px] font-bold text-zinc-900">Pricing & Charges</h3>
+                                <p className="text-[12px] text-zinc-400">Configure default rates and charges</p>
                               </div>
                             </div>
                             <div className="grid grid-cols-2 gap-5">
@@ -4605,186 +4639,218 @@ const hasCategories = !!(firstSpec && Array.isArray(firstSpec.categories) && fir
                                     (typeof rateType.code === "string" && rateType.code.startsWith("movie_package")) ||
                                     rateType.code === "full-schedule";
 
-                                  const shiftLabel = form.dailyRateShift ? `${form.dailyRateShift.replace("hrs", "")} Hrs Call sheet` : "Call sheet";
+                                  const shiftLabel = form.dailyRateShift ? `${form.dailyRateShift.replace("hrs", "")} Hrs Shift` : "12 Hrs Shift";
 
                                   if (isDaily) {
                                     return (
-                                      <div key={rateType.id} className="p-4 border border-zinc-100 bg-white rounded-xl space-y-3 shadow-sm">
-                                        <div className="flex flex-col gap-0.5">
-                                          <div className="flex items-center gap-1">
-                                            <span className="text-[12.5px] font-bold text-zinc-700">{rateType.name} <span className="text-[#FF6600] font-semibold">({shiftLabel})</span> <span className="text-red-500">*</span></span>
+                                      <div key={rateType.id} className="p-5 border border-zinc-200/80 bg-white rounded-2xl space-y-4 shadow-sm flex flex-col justify-between">
+                                        <div className="space-y-4">
+                                          <div className="flex items-start gap-2.5">
+                                            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-amber-50">
+                                              <Clock className="h-4 w-4 text-amber-600" />
+                                            </div>
+                                            <div className="flex flex-col gap-0.5 min-w-0">
+                                              <span className="text-[13px] font-bold text-zinc-800">
+                                                {rateType.name} <span className="text-zinc-400 font-normal">({shiftLabel})</span> <span className="text-red-500">*</span>
+                                              </span>
+                                              <span className="text-[11px] text-zinc-400">Per day charge</span>
+                                            </div>
                                           </div>
-                                          <span className="text-[11px] text-zinc-400">Per day charge</span>
-                                        </div>
-                                        <div className="relative">
-                                          <span className="absolute left-3 top-3 text-[13px] font-bold text-zinc-400">₹</span>
-                                          <input
-                                            type="number"
-                                            placeholder="0"
-                                            value={form.ratePerDay}
-                                            onChange={(e) => handleInputChange("ratePerDay", e.target.value)}
-                                            className="pl-6 pr-12 w-full h-10 text-[13px] border border-zinc-200 rounded-lg bg-white placeholder-zinc-300 focus:border-[#007FFF] outline-none"
-                                          />
-                                          <span className="absolute right-3 top-3 text-[11px] font-semibold text-zinc-400">/ day</span>
-                                        </div>
-                                        <div className="space-y-1.5 pt-1">
-                                          <span className="text-[10px] font-bold text-zinc-400 tracking-wider">Shift Duration (Hours)</span>
-                                          <div className="flex flex-wrap items-center gap-1.5">
-                                            {["8hrs", "12hrs", "24hrs"].map((shift) => {
-                                              const isSelected = form.dailyRateShift === shift;
-                                              return (
-                                                <button
-                                                  key={shift}
-                                                  type="button"
-                                                  onClick={() => handleInputChange("dailyRateShift", shift)}
-                                                  className={cn(
-                                                    "h-8 rounded-lg border px-2.5 text-[12px] font-medium transition-all",
-                                                    isSelected
-                                                      ? "border-blue-400 bg-blue-50 text-blue-700 shadow-sm ring-1 ring-blue-200/60"
-                                                      : "border-zinc-200 text-zinc-500 hover:border-zinc-300 hover:bg-zinc-50"
-                                                  )}
-                                                >
-                                                  {shift}
-                                                </button>
-                                              );
-                                            })}
+                                          <div className="relative flex items-center border border-zinc-200 rounded-xl h-11 bg-white px-3 focus-within:border-blue-500 focus-within:ring-1 focus-within:ring-blue-500">
+                                            <span className="text-[13px] font-bold text-zinc-400 mr-2">₹</span>
+                                            <input
+                                              type="number"
+                                              min="0"
+                                              placeholder="0"
+                                              value={form.ratePerDay}
+                                              onChange={(e) => handleNonNegativeInputChange("ratePerDay", e.target.value)}
+                                              className="w-full h-full text-[13px] font-bold text-zinc-800 bg-transparent placeholder-zinc-300 outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                                            />
+                                            <span className="text-[11.5px] font-medium text-zinc-400 shrink-0 ml-2">/ day</span>
+                                          </div>
+                                          <div className="space-y-1.5 pt-1">
+                                            <span className="text-[11px] font-medium text-zinc-500">Shift Duration (Hours)</span>
+                                            <div className="flex flex-wrap items-center gap-1.5">
+                                              {["8hrs", "12hrs", "24hrs"].map((shift) => {
+                                                const isSelected = form.dailyRateShift === shift;
+                                                return (
+                                                  <button
+                                                    key={shift}
+                                                    type="button"
+                                                    onClick={() => handleInputChange("dailyRateShift", shift)}
+                                                    className={cn(
+                                                      "h-8 rounded-xl px-3 text-[12px] font-semibold transition-all",
+                                                      isSelected
+                                                        ? "border-2 border-blue-500 bg-blue-50/80 text-blue-600 shadow-sm"
+                                                        : "border border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300 hover:bg-zinc-50"
+                                                    )}
+                                                  >
+                                                    {shift}
+                                                  </button>
+                                                );
+                                              })}
 
-                                            {form.dailyRateShift === "" || (!["8hrs", "12hrs", "24hrs"].includes(form.dailyRateShift || "") && form.dailyRateShift !== undefined) ? (
-                                              <div className="h-8 rounded-lg border px-2.5 text-[12px] font-medium transition-all flex items-center gap-1.5 border-blue-400 bg-blue-50 text-blue-700 shadow-sm ring-1 ring-blue-200/60">
-                                                <Plus className="h-3 w-3 shrink-0" />
-                                                <input
-                                                  autoFocus
-                                                  type="number"
-                                                  min={1}
-                                                  max={48}
-                                                  placeholder="e.g. 16"
-                                                  value={(form.dailyRateShift || "").replace("hrs", "")}
-                                                  onChange={(e) => handleInputChange("dailyRateShift", e.target.value ? `${e.target.value}hrs` : "")}
-                                                  className="h-6 w-[52px] border-none bg-transparent p-0 text-[12px] font-medium text-blue-700 placeholder:text-blue-400 focus:outline-none focus:ring-0 shadow-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                                                />
-                                                <span className="text-[11px] text-blue-400">hrs</span>
+                                              {form.dailyRateShift === "" || (!["8hrs", "12hrs", "24hrs"].includes(form.dailyRateShift || "") && form.dailyRateShift !== undefined) ? (
+                                                <div className="h-8 rounded-xl border-2 border-blue-500 bg-blue-50/80 text-blue-600 px-3 text-[12px] font-semibold transition-all flex items-center gap-1.5 shadow-sm">
+                                                  <Plus className="h-3 w-3 shrink-0" />
+                                                  <input
+                                                    autoFocus
+                                                    type="number"
+                                                    min={1}
+                                                    max={48}
+                                                    placeholder="e.g. 16"
+                                                    value={(form.dailyRateShift || "").replace("hrs", "")}
+                                                    onChange={(e) => handleInputChange("dailyRateShift", e.target.value ? `${e.target.value}hrs` : "")}
+                                                    className="h-6 w-[52px] border-none bg-transparent p-0 text-[12px] font-bold text-blue-700 placeholder:text-blue-400 focus:outline-none focus:ring-0 shadow-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                                                  />
+                                                  <span className="text-[11px] text-blue-500">hrs</span>
+                                                  <button
+                                                    type="button"
+                                                    onClick={() => handleInputChange("dailyRateShift", "12hrs")}
+                                                    className="h-5 w-5 p-0 flex items-center justify-center text-blue-400 hover:text-blue-600 hover:bg-transparent"
+                                                  >
+                                                    <X className="h-3 w-3" />
+                                                  </button>
+                                                </div>
+                                              ) : (
                                                 <button
                                                   type="button"
-                                                  onClick={() => handleInputChange("dailyRateShift", "12hrs")}
-                                                  className="h-5 w-5 p-0 flex items-center justify-center text-blue-400 hover:text-blue-600 hover:bg-transparent"
+                                                  onClick={() => handleInputChange("dailyRateShift", "")}
+                                                  className="h-8 rounded-xl border border-dashed border-zinc-300 px-3 text-[12px] font-medium transition-all flex items-center gap-1 text-zinc-400 hover:border-blue-300 hover:text-blue-600 hover:bg-blue-50/30"
                                                 >
-                                                  <X className="h-3 w-3" />
+                                                  <Plus className="h-3 w-3" />
+                                                  Custom
                                                 </button>
-                                              </div>
-                                            ) : (
-                                              <button
-                                                type="button"
-                                                onClick={() => handleInputChange("dailyRateShift", "")}
-                                                className="h-8 rounded-lg border border-dashed border-zinc-300 px-2.5 text-[12px] font-medium transition-all flex items-center gap-1 text-zinc-400 hover:border-blue-300 hover:text-blue-500 hover:bg-blue-50/30"
-                                              >
-                                                <Plus className="h-3 w-3" />
-                                                Custom
-                                              </button>
-                                            )}
+                                              )}
+                                            </div>
+                                            <p className="text-[11px] text-zinc-400 mt-1">Standard working hours per shooting day</p>
                                           </div>
-                                          <p className="text-[10px] text-zinc-400 mt-1">Standard working hours per shooting day</p>
                                         </div>
+
+                                        {/* Operator Charges Badge */}
+                                        {form.operatorChargesIncluded && (
+                                          <div className="mt-3 p-2.5 rounded-xl border border-emerald-200/80 bg-[#E6F8F0] text-emerald-700 flex items-center gap-2 text-[12px] font-semibold transition-all">
+                                            <Users className="h-4 w-4 shrink-0" />
+                                            <span>Operator Charges Included</span>
+                                          </div>
+                                        )}
                                       </div>
                                     );
                                   }
 
                                   if (isMovie) {
+                                    const daysVal = form.moviePackageDays || "30 days";
                                     return (
-                                      <div key={rateType.id} className="p-4 border border-zinc-100 bg-white rounded-xl space-y-3 shadow-sm">
-                                        <div className="flex flex-col gap-0.5">
-                                          <div className="flex items-center gap-1">
-                                            <span className="text-[12.5px] font-bold text-zinc-700">{rateType.name}</span>
+                                      <div key={rateType.id} className="p-5 border border-zinc-200/80 bg-white rounded-2xl space-y-4 shadow-sm flex flex-col justify-between">
+                                        <div className="space-y-4">
+                                          <div className="flex items-start gap-2.5">
+                                            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blue-50">
+                                              <Layers className="h-4 w-4 text-[#007FFF]" />
+                                            </div>
+                                            <div className="flex flex-col gap-0.5 min-w-0">
+                                              <span className="text-[13px] font-bold text-zinc-800">{rateType.name} <span className="text-zinc-400 font-normal">(Total {daysVal})</span></span>
+                                              <span className="text-[11px] text-zinc-400">Full shoot flat rate</span>
+                                            </div>
                                           </div>
-                                          <span className="text-[11px] text-zinc-400">Full shoot flat rate</span>
-                                        </div>
-                                        <div className="relative">
-                                          <span className="absolute left-3 top-3 text-[13px] font-bold text-zinc-400">₹</span>
-                                          <input
-                                            type="number"
-                                            placeholder="0"
-                                            value={form.moviePackageRate || ""}
-                                            onChange={(e) => handleInputChange("moviePackageRate", e.target.value)}
-                                            className="pl-6 pr-12 w-full h-10 text-[13px] border border-zinc-200 rounded-lg bg-white placeholder-zinc-300 focus:border-[#007FFF] outline-none"
-                                          />
-                                          <span className="absolute right-3 top-3 text-[11px] font-semibold text-zinc-400">/ pkg</span>
-                                        </div>
-                                        <div className="space-y-1.5 pt-1">
-                                          <span className="text-[10px] font-bold text-zinc-400 tracking-wider">Package Duration (Days)</span>
-                                          <div className="flex flex-wrap items-center gap-1.5">
-                                            {["30 days", "45 days"].map((days) => {
-                                              const isSelected = form.moviePackageDays === days;
-                                              return (
-                                                <button
-                                                  key={days}
-                                                  type="button"
-                                                  onClick={() => handleInputChange("moviePackageDays", days)}
-                                                  className={cn(
-                                                    "h-8 rounded-lg border px-2.5 text-[12px] font-medium transition-all",
-                                                    isSelected
-                                                      ? "border-blue-400 bg-blue-50 text-blue-700 shadow-sm ring-1 ring-blue-200/60"
-                                                      : "border-zinc-200 text-zinc-500 hover:border-zinc-300 hover:bg-zinc-50"
-                                                  )}
-                                                >
-                                                  {days}
-                                                </button>
-                                              );
-                                            })}
+                                          <div className="relative flex items-center border border-zinc-200 rounded-xl h-11 bg-white px-3 focus-within:border-blue-500 focus-within:ring-1 focus-within:ring-blue-500">
+                                            <span className="text-[13px] font-bold text-zinc-400 mr-2">₹</span>
+                                            <input
+                                              type="number"
+                                              min="0"
+                                              placeholder="0"
+                                              value={form.moviePackageRate || ""}
+                                              onChange={(e) => handleNonNegativeInputChange("moviePackageRate", e.target.value)}
+                                              className="w-full h-full text-[13px] font-bold text-zinc-800 bg-transparent placeholder-zinc-300 outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                                            />
+                                            <span className="text-[11.5px] font-semibold text-zinc-400 shrink-0 ml-2">/ pkg</span>
+                                          </div>
+                                          <div className="space-y-1.5 pt-1">
+                                            <span className="text-[11px] font-medium text-zinc-500">Package Duration (Days)</span>
+                                            <div className="flex flex-wrap items-center gap-1.5">
+                                              {["30 days", "45 days"].map((days) => {
+                                                const isSelected = form.moviePackageDays === days;
+                                                return (
+                                                  <button
+                                                    key={days}
+                                                    type="button"
+                                                    onClick={() => handleInputChange("moviePackageDays", days)}
+                                                    className={cn(
+                                                      "h-8 rounded-xl px-3 text-[12px] font-semibold transition-all",
+                                                      isSelected
+                                                        ? "border-2 border-blue-500 bg-blue-50/80 text-blue-600 shadow-sm"
+                                                        : "border border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300 hover:bg-zinc-50"
+                                                    )}
+                                                  >
+                                                    {days}
+                                                  </button>
+                                                );
+                                              })}
 
-                                            {form.moviePackageDays === "" || (!["30 days", "45 days"].includes(form.moviePackageDays || "") && form.moviePackageDays !== undefined) ? (
-                                              <div className="h-8 rounded-lg border px-2.5 text-[12px] font-medium transition-all flex items-center gap-1.5 border-blue-400 bg-blue-50 text-blue-700 shadow-sm ring-1 ring-blue-200/60">
-                                                <Plus className="h-3 w-3 shrink-0" />
-                                                <input
-                                                  autoFocus
-                                                  type="number"
-                                                  min={1}
-                                                  max={365}
-                                                  placeholder="e.g. 60"
-                                                  value={(form.moviePackageDays || "").replace(" days", "")}
-                                                  onChange={(e) => handleInputChange("moviePackageDays", e.target.value ? `${e.target.value} days` : "")}
-                                                  className="h-6 w-[52px] border-none bg-transparent p-0 text-[12px] font-medium text-blue-700 placeholder:text-blue-400 focus:outline-none focus:ring-0 shadow-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                                                />
-                                                <span className="text-[11px] text-blue-400">days</span>
+                                              {form.moviePackageDays === "" || (!["30 days", "45 days"].includes(form.moviePackageDays || "") && form.moviePackageDays !== undefined) ? (
+                                                <div className="h-8 rounded-xl border-2 border-blue-500 bg-blue-50/80 text-blue-600 px-3 text-[12px] font-semibold transition-all flex items-center gap-1.5 shadow-sm">
+                                                  <Plus className="h-3 w-3 shrink-0" />
+                                                  <input
+                                                    autoFocus
+                                                    type="number"
+                                                    min={1}
+                                                    max={365}
+                                                    placeholder="e.g. 60"
+                                                    value={(form.moviePackageDays || "").replace(" days", "")}
+                                                    onChange={(e) => handleInputChange("moviePackageDays", e.target.value ? `${e.target.value} days` : "")}
+                                                    className="h-6 w-[52px] border-none bg-transparent p-0 text-[12px] font-bold text-blue-700 placeholder:text-blue-400 focus:outline-none focus:ring-0 shadow-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                                                  />
+                                                  <span className="text-[11px] text-blue-500">days</span>
+                                                  <button
+                                                    type="button"
+                                                    onClick={() => handleInputChange("moviePackageDays", "30 days")}
+                                                    className="h-5 w-5 p-0 flex items-center justify-center text-blue-400 hover:text-blue-600 hover:bg-transparent"
+                                                  >
+                                                    <X className="h-3 w-3" />
+                                                  </button>
+                                                </div>
+                                              ) : (
                                                 <button
                                                   type="button"
-                                                  onClick={() => handleInputChange("moviePackageDays", "30 days")}
-                                                  className="h-5 w-5 p-0 flex items-center justify-center text-blue-400 hover:text-blue-600 hover:bg-transparent"
+                                                  onClick={() => handleInputChange("moviePackageDays", "")}
+                                                  className="h-8 rounded-xl border border-dashed border-zinc-300 px-3 text-[12px] font-medium transition-all flex items-center gap-1 text-zinc-400 hover:border-blue-300 hover:text-blue-600 hover:bg-blue-50/30"
                                                 >
-                                                  <X className="h-3 w-3" />
+                                                  <Plus className="h-3 w-3" />
+                                                  Custom
                                                 </button>
-                                              </div>
-                                            ) : (
-                                              <button
-                                                type="button"
-                                                onClick={() => handleInputChange("moviePackageDays", "")}
-                                                className="h-8 rounded-lg border border-dashed border-zinc-300 px-2.5 text-[12px] font-medium transition-all flex items-center gap-1 text-zinc-400 hover:border-blue-300 hover:text-blue-500 hover:bg-blue-50/30"
-                                              >
-                                                <Plus className="h-3 w-3" />
-                                                Custom
-                                              </button>
-                                            )}
+                                              )}
+                                            </div>
+                                            <p className="text-[11px] text-zinc-400 mt-1">Total shooting days included in package</p>
                                           </div>
-                                          <p className="text-[10px] text-zinc-400 mt-1">Total shooting days included in package</p>
                                         </div>
+
+                                        {/* Operator Charges Badge */}
+                                        {form.operatorChargesIncluded && (
+                                          <div className="mt-3 p-2.5 rounded-xl border border-emerald-200/80 bg-[#E6F8F0] text-emerald-700 flex items-center gap-2 text-[12px] font-semibold transition-all">
+                                            <Users className="h-4 w-4 shrink-0" />
+                                            <span>Operator Charges Included</span>
+                                          </div>
+                                        )}
                                       </div>
                                     );
                                   }
 
                                   return (
-                                    <div key={rateType.id} className="p-4 border border-zinc-100 bg-white rounded-xl space-y-3 shadow-sm">
+                                    <div key={rateType.id} className="p-5 border border-zinc-200/80 bg-white rounded-2xl space-y-4 shadow-sm flex flex-col justify-between">
                                       <div className="flex flex-col gap-0.5">
-                                        <span className="text-[12.5px] font-bold text-zinc-700">{rateType.name}</span>
+                                        <span className="text-[13px] font-bold text-zinc-800">{rateType.name}</span>
                                         <span className="text-[11px] text-zinc-400">Fixed rate configuration</span>
                                       </div>
-                                      <div className="relative">
-                                        <span className="absolute left-3 top-3 text-[13px] font-bold text-zinc-400">₹</span>
+                                      <div className="relative flex items-center border border-zinc-200 rounded-xl h-11 bg-white px-3 focus-within:border-blue-500 focus-within:ring-1 focus-within:ring-blue-500">
+                                        <span className="text-[13px] font-bold text-zinc-400 mr-2">₹</span>
                                         <input
                                           type="number"
+                                          min="0"
                                           placeholder="0"
                                           value={form.purchasePrice || ""}
-                                          onChange={(e) => handleInputChange("purchasePrice", e.target.value)}
-                                          className="pl-6 pr-12 w-full h-10 text-[13px] border border-zinc-200 rounded-lg bg-white placeholder-zinc-300 focus:border-[#007FFF] outline-none"
+                                          onChange={(e) => handleNonNegativeInputChange("purchasePrice", e.target.value)}
+                                          className="w-full h-full text-[13px] font-bold text-zinc-800 bg-transparent placeholder-zinc-300 outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                                         />
-                                        <span className="absolute right-3 top-3 text-[11px] font-semibold text-zinc-400">/ {rateType.unit || "day"}</span>
+                                        <span className="text-[11.5px] font-semibold text-zinc-400 shrink-0 ml-2">/ {rateType.unit || "day"}</span>
                                       </div>
                                     </div>
                                   );
@@ -4794,34 +4860,34 @@ const hasCategories = !!(firstSpec && Array.isArray(firstSpec.categories) && fir
 
                             {/* Operator charges container card */}
                             <div className={cn(
-                              "p-4 border rounded-2xl space-y-4 transition-all duration-200",
+                              "p-5 border rounded-2xl space-y-4 transition-all duration-200",
                               form.operatorChargesIncluded
-                                ? "border-emerald-150 bg-white"
-                                : "border-orange-200 bg-white"
+                                ? "border-emerald-300 bg-[#F4FCF8]"
+                                : "border-orange-200 bg-orange-50/20"
                             )}>
                               <div className="flex items-center justify-between">
                                 <div className="flex items-center gap-3">
                                   <div className={cn(
-                                    "h-8 w-8 rounded-lg flex items-center justify-center shrink-0",
-                                    form.operatorChargesIncluded ? "bg-emerald-50" : "bg-orange-50"
+                                    "h-9 w-9 rounded-xl flex items-center justify-center shrink-0",
+                                    form.operatorChargesIncluded ? "bg-emerald-100 text-emerald-600" : "bg-orange-100 text-orange-600"
                                   )}>
-                                    <Users className={cn("h-4 w-4", form.operatorChargesIncluded ? "text-emerald-500" : "text-[#FF6600]")} />
+                                    <Users className="h-4.5 w-4.5" />
                                   </div>
-                                  <div>
-                                    <h4 className="text-[13px] font-bold text-zinc-800">Operator charges included in Daily Rate & Movie Package?</h4>
+                                  <div className="space-y-0.5">
+                                    <h4 className="text-[13.5px] font-bold text-zinc-900">Operator charges included in Daily Rate & Movie Package?</h4>
                                     <p className="text-[11.5px] text-zinc-400">Select whether operator costs are bundled into your pricing</p>
                                   </div>
                                 </div>
 
-                                <div className="flex bg-zinc-100 p-0.5 rounded-lg border border-zinc-200 w-24 shrink-0">
+                                <div className="flex bg-white p-1 rounded-xl border border-zinc-200/80 w-28 shrink-0 shadow-sm">
                                   <button
                                     type="button"
                                     onClick={() => handleInputChange("operatorChargesIncluded", true)}
                                     className={cn(
-                                      "flex-1 py-1 text-[11px] font-bold rounded-md transition-all",
+                                      "flex-1 py-1.5 text-[12px] font-bold rounded-lg transition-all",
                                       form.operatorChargesIncluded
-                                        ? "bg-emerald-500 text-white shadow"
-                                        : "text-zinc-400 hover:text-zinc-650"
+                                        ? "bg-[#00B87C] text-white shadow-sm"
+                                        : "text-zinc-600 hover:text-zinc-800"
                                     )}
                                   >
                                     Yes
@@ -4830,10 +4896,10 @@ const hasCategories = !!(firstSpec && Array.isArray(firstSpec.categories) && fir
                                     type="button"
                                     onClick={() => handleInputChange("operatorChargesIncluded", false)}
                                     className={cn(
-                                      "flex-1 py-1 text-[11px] font-bold rounded-md transition-all",
+                                      "flex-1 py-1.5 text-[12px] font-bold rounded-lg transition-all",
                                       !form.operatorChargesIncluded
-                                        ? "bg-[#FF6600] text-white shadow"
-                                        : "text-zinc-400 hover:text-zinc-650"
+                                        ? "bg-[#FF6600] text-white shadow-sm"
+                                        : "text-zinc-600 hover:text-zinc-800"
                                     )}
                                   >
                                     No
@@ -4843,43 +4909,41 @@ const hasCategories = !!(firstSpec && Array.isArray(firstSpec.categories) && fir
 
                               {form.operatorChargesIncluded ? (
                                 <div className="space-y-3 animate-in fade-in duration-200">
-                                  <div className="p-3 bg-emerald-50 text-emerald-800 border border-emerald-100 rounded-xl flex items-center gap-2 text-[12px] font-semibold">
-                                    <Check className="h-4 w-4 shrink-0 text-emerald-600 animate-pulse" />
-                                    <span>Operator charges are included in the Daily Rate & Movie Package for 24Hrs</span>
+                                  <div className="p-3 bg-[#E6F8F0] text-emerald-800 border border-emerald-200/60 rounded-xl flex items-center gap-2.5 text-[12px] font-semibold">
+                                    <Check className="h-4 w-4 shrink-0 text-emerald-600" />
+                                    <span>Operator charges per call sheet are included in the Daily Rate & Movie Package</span>
                                   </div>
 
-                                  <div className="flex items-center justify-between p-3.5 bg-zinc-50 border border-zinc-150/60 rounded-xl">
-                                    <span className="text-[12px] font-medium text-zinc-750">How many operators will handle this equipment? (for 24Hrs)</span>
+                                  <div className="flex items-center justify-between p-3.5 bg-white border border-emerald-200/80 rounded-xl shadow-sm">
+                                    <div className="flex items-center gap-2">
+                                      <Users className="h-4 w-4 text-emerald-600" />
+                                      <span className="text-[12.5px] font-semibold text-zinc-800">How many operators will handle this equipment?</span>
+                                    </div>
                                     <div className="flex items-center gap-2 shrink-0">
                                       <input
                                         type="number"
-                                        placeholder="0"
+                                        min="0"
+                                        placeholder="2"
                                         value={form.operatorCount || ""}
-                                        onChange={(e) => handleInputChange("operatorCount", e.target.value)}
-                                        className="w-16 h-8 text-[12.5px] border border-zinc-200 text-center rounded-lg bg-white focus:border-[#007FFF] outline-none"
+                                        onChange={(e) => handleNonNegativeInputChange("operatorCount", e.target.value)}
+                                        className="w-16 h-8 text-[12.5px] font-bold text-center border border-zinc-200 rounded-lg bg-white focus:border-emerald-500 outline-none"
                                       />
-                                      <span className="text-[12px] text-zinc-400 font-semibold">operators</span>
+                                      <span className="text-[12px] text-zinc-400 font-medium">operators</span>
                                     </div>
                                   </div>
                                 </div>
                               ) : (
-                                <div className="space-y-3 animate-in fade-in duration-200">
-                                  <div className="p-3 bg-orange-50 text-orange-850 border border-orange-100 rounded-xl flex items-start gap-2.5 text-[12px] font-semibold">
-                                    <Check className="h-4 w-4 shrink-0 text-[#FF6600] mt-0.5" />
-                                    <span>
-                                      Operator charges: Configure operator costs that are not included in the Daily Rate or Movie Package pricing. operator charges per call Sheet are billed separately from the equipment rental
-                                    </span>
-                                  </div>
-
-                                  <div className="grid grid-cols-3 gap-4 p-3.5 bg-zinc-50 border border-zinc-150/60 rounded-xl">
+                                <div className="space-y-4 animate-in fade-in duration-200">
+                                  <div className="grid grid-cols-3 gap-4 p-3.5 bg-white border border-zinc-200/80 rounded-xl shadow-sm">
                                     <div className="space-y-1.5">
                                       <label className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider">No. of Operators</label>
                                       <input
                                         type="number"
-                                        placeholder="0"
+                                        min="0"
+                                        placeholder="2"
                                         value={form.operatorCount || ""}
-                                        onChange={(e) => handleInputChange("operatorCount", e.target.value)}
-                                        className="w-full h-8 px-2 text-[12.5px] border border-zinc-200 rounded-lg bg-white placeholder-zinc-300 focus:border-[#007FFF] outline-none"
+                                        onChange={(e) => handleNonNegativeInputChange("operatorCount", e.target.value)}
+                                        className="w-full h-8 px-2.5 text-[12.5px] font-semibold border border-zinc-200 rounded-lg bg-white placeholder-zinc-300 focus:border-[#007FFF] outline-none"
                                       />
                                     </div>
 
@@ -4889,10 +4953,11 @@ const hasCategories = !!(firstSpec && Array.isArray(firstSpec.categories) && fir
                                         <span className="absolute left-2.5 top-2 text-[11px] font-bold text-zinc-400">₹</span>
                                         <input
                                           type="number"
-                                          placeholder="0"
+                                          min="0"
+                                          placeholder="1000"
                                           value={form.ratePerOperator || ""}
-                                          onChange={(e) => handleInputChange("ratePerOperator", e.target.value)}
-                                          className="pl-5 pr-14 w-full h-8 text-[12.5px] border border-zinc-200 rounded-lg bg-white placeholder-zinc-300 focus:border-[#007FFF] outline-none"
+                                          onChange={(e) => handleNonNegativeInputChange("ratePerOperator", e.target.value)}
+                                          className="pl-5 pr-14 w-full h-8 text-[12.5px] font-semibold border border-zinc-200 rounded-lg bg-white placeholder-zinc-300 focus:border-[#007FFF] outline-none"
                                         />
                                         <span className="absolute right-2.5 top-2 text-[9.5px] font-semibold text-zinc-400">/ call sheet</span>
                                       </div>
@@ -4901,17 +4966,31 @@ const hasCategories = !!(firstSpec && Array.isArray(firstSpec.categories) && fir
                                     <div className="space-y-1.5">
                                       <label className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider">Total Amount</label>
                                       <div className="relative">
-                                        <div className="w-full h-8 px-2 flex items-center bg-zinc-100 border border-zinc-200 rounded-lg text-[12.5px] font-semibold text-zinc-500">
+                                        <div className="w-full h-8 px-2.5 flex items-center bg-zinc-100 border border-zinc-200 rounded-lg text-[12.5px] font-bold text-zinc-700">
                                           {(() => {
                                             const ops = parseFloat(form.operatorCount || "0");
                                             const rate = parseFloat(form.ratePerOperator || "0");
-                                            return ops > 0 && rate > 0 ? `₹ ${ops * rate}` : "—";
+                                            return ops > 0 && rate > 0 ? `₹ ${(ops * rate).toLocaleString()}` : "—";
                                           })()}
                                         </div>
                                         <span className="absolute right-2.5 top-2 text-[9.5px] font-semibold text-zinc-400">/ call sheet</span>
                                       </div>
                                     </div>
                                   </div>
+
+                                  {(() => {
+                                    const ops = parseFloat(form.operatorCount || "0");
+                                    const rate = parseFloat(form.ratePerOperator || "0");
+                                    if (ops > 0 && rate > 0) {
+                                      return (
+                                        <div className="flex items-center gap-1.5 px-1.5 text-[11.5px] text-[#FF6600]">
+                                          <Info className="h-3.5 w-3.5 shrink-0" />
+                                          <span>{ops} operators × ₹{rate.toLocaleString()} = ₹{(ops * rate).toLocaleString()} per call sheet</span>
+                                        </div>
+                                      );
+                                    }
+                                    return null;
+                                  })()}
                                 </div>
                               )}
                             </div>
@@ -5153,7 +5232,6 @@ const hasCategories = !!(firstSpec && Array.isArray(firstSpec.categories) && fir
             form={form}
             photos={photos}
             categoryLabel={
-              categoryDisplayLabels[selectedCategory?.code || ""] ||
               selectedCategory?.name ||
               ""
             }

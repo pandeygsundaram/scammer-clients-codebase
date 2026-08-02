@@ -224,7 +224,7 @@ export const GeneratorProducerBookingWidget: React.FC<GeneratorProducerBookingWi
   const estBataCost = Math.round(estJourneyBataKm * journeyBataRate);
 
   const selectedShiftsCount = operatorShift.length || 1;
-  const operatorCost = ratePerHour * numOfOperator * selectedShiftsCount * shiftCount;
+  const operatorCost = ratePerHour * numOfOperator * selectedShiftsCount;
   const estOperatorCost = estOperatorEnabled ? ratePerHour * numOfOperator * estCallSheets : 0;
 
   // Total Reference Cost Breakdown Estimate
@@ -456,7 +456,6 @@ export const GeneratorProducerBookingWidget: React.FC<GeneratorProducerBookingWi
                   setOperatorShift={setOperatorShift}
                   numOperators={numOfOperator}
                   operatorRate={ratePerHour}
-                  callSheetsCount={shiftCount}
                   billingMode="daily"
                   isOperatorIncluded={hasOperatorIncluded}
                 />
@@ -484,7 +483,6 @@ export const GeneratorProducerBookingWidget: React.FC<GeneratorProducerBookingWi
                   setOperatorShift={setOperatorShift}
                   numOperators={numOfOperator}
                   operatorRate={ratePerHour}
-                  callSheetsCount={movieDays}
                   billingMode="movie_pkg"
                   isOperatorIncluded={hasOperatorIncluded}
                 />

@@ -111,7 +111,13 @@ export const EquipmentsView = () => {
       </InventoryHeaderCard>
 
       {/* Equipment Listing with Filters, Search, Sort, Grid/List Toggle */}
-      <EquipmentListingSection onEdit={handleEditEquipment} />
+      <EquipmentListingSection
+        onEdit={handleEditEquipment}
+        onAddEquipment={() => {
+          setEditingEquipment(null);
+          setAddModalOpen(true);
+        }}
+      />
 
       <AddEquipmentModal
         open={addModalOpen}

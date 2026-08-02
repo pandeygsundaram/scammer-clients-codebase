@@ -638,6 +638,37 @@ function hydrateSuiteSectionsFromServiceRate(
       };
     });
 
+    // Append custom variants from the API that aren't part of the default list
+    const customVariants: typeof nestedVariants = [];
+    for (const row of rateRow.variant || []) {
+      const isKnown = section.nestedVariants?.some(
+        (n) => row.variant?.id === n.id || row.variant?.code === n.code,
+      );
+      if (!isKnown) {
+        customVariants.push({
+          id: row.variant?.id || crypto.randomUUID(),
+          code: resolveVariantCode(row) || "",
+          name: resolveVariantName(row) || "Custom Section",
+          enabled: true,
+          isCustom: true,
+          variantRowId: row.id,
+          allocatedValue: resolveRateEntryPrice(row),
+          fields: hydrateFieldsFromMetaData(
+            section.fieldConfigs,
+            {},
+            row.meta_data,
+          ),
+          fieldConfigs: section.fieldConfigs,
+        });
+      }
+    }
+
+    const finalNestedVariants = nestedVariants
+      ? [...nestedVariants, ...customVariants]
+      : customVariants.length > 0
+        ? customVariants
+        : nestedVariants;
+
     return {
       ...section,
       enabled: true,
@@ -648,7 +679,7 @@ function hydrateSuiteSectionsFromServiceRate(
         section.fields,
         rateRow.meta_data,
       ),
-      nestedVariants,
+      nestedVariants: finalNestedVariants,
     };
   });
 }
@@ -900,6 +931,11 @@ function appendSuiteServicePricing(
       const variantUuid = variant.isCustom ? "" : variant.id || "";
       formData.append(`${variantPath}[variant]`, variantUuid);
 
+      // For custom variants, send the user-entered name in a separate [name] field
+      if (variant.isCustom && variant.name) {
+        formData.append(`${variantPath}[name]`, variant.name);
+      }
+
       const variantAllocated = String(variant.allocatedValue ?? "").trim();
       if (variantAllocated) {
         formData.append(`${variantPath}[allocated_value]`, variantAllocated);
@@ -1069,6 +1105,14 @@ export const buildFormData = (data: any, serviceFields: any, isEdit = false): Fo
           `pricing[${pricingIndex}][variant][${variantIndex}][variant]`,
           variantUuid,
         );
+
+        // For custom mix formats, send the user-entered label in a separate [name] field
+        if (format.isCustom && format.label) {
+          formData.append(
+            `pricing[${pricingIndex}][variant][${variantIndex}][name]`,
+            format.label,
+          );
+        }
 
         const rateTypeId = (unit: string) =>
           findServiceFieldRateTypeId(requiredService, unit);
