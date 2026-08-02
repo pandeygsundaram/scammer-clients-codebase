@@ -248,6 +248,11 @@ export default function CallTimePopup({ day, onSelectDate, onAddCustomCallSheet,
   );
 
   const handleOpenCustomForm = () => {
+    if (enabledCount >= 3) {
+      toast.error("You can select up to 3 call sheets per day.");
+      return;
+    }
+
     setEditingCustomSheet(null);
     setCustomName("");
     setCustomStart("");
@@ -279,6 +284,13 @@ export default function CallTimePopup({ day, onSelectDate, onAddCustomCallSheet,
   };
 
   const handleAddCustomCallSheet = async () => {
+    const isEditing = Boolean(editingCustomSheet);
+
+    if (!isEditing && enabledCount >= 3) {
+      toast.error("You can select up to 3 call sheets per day.");
+      return;
+    }
+
     const name = customName.trim() || "Custom Call Sheet";
     if (catalogNamesLower.has(name.toLowerCase())) {
       toast.error(`"${name}" is a reserved call sheet name — pick a different name.`);
@@ -431,7 +443,7 @@ export default function CallTimePopup({ day, onSelectDate, onAddCustomCallSheet,
           </p>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-2 pt-2 pb-2">
+        <div className="min-h-0 flex-1 overflow-y-auto px-2 pt-2 pb-2 overflow-x-hidden">
           <div className="flex flex-col gap-1">
             {displayOptions.length === 0 && customOptions.length === 0 ? (
               <p className="px-1 py-2 text-[10px] text-[#99A1AF]">Loading call sheets…</p>
@@ -467,42 +479,65 @@ export default function CallTimePopup({ day, onSelectDate, onAddCustomCallSheet,
             )}
 
             {showCustomForm ? (
-              <div className="mt-0.5 box-border flex w-[240px] flex-col items-start gap-1.5 rounded-md border border-indigo-200 bg-indigo-50/30 p-2">
+              <div className="mt-1 box-border flex w-full flex-col bg-white px-1 pb-1 pt-0.5">
+                <p className="mb-1 text-[9px] font-bold uppercase leading-[13.5px] tracking-[0.45px] text-[#90A1B9]">
+                  Custom Call Sheet
+                </p>
+
                 <input
                   placeholder="Name (e.g. Split Shift)"
                   value={customName}
                   onChange={(e) => setCustomName(e.target.value)}
-                  className="w-full rounded border border-gray-200 bg-white px-2 py-1.5 text-xs outline-none focus:border-indigo-400"
+                  className="h-[20px] w-full rounded-[4px] border border-[#D9E1EC] bg-white px-2 text-[10px] text-[#475569] outline-none placeholder:text-[#A9B5C6] focus:border-[#8FB0F6]"
                 />
-                <div className="flex w-full items-center gap-2">
-                  <input
-                    type="time"
-                    value={customStart}
-                    onChange={(e) => setCustomStart(e.target.value)}
-                    className="w-1/2 rounded border border-gray-200 bg-white px-2 py-1.5 text-xs outline-none focus:border-indigo-400"
-                  />
-                  <input
-                    type="time"
-                    value={customEnd}
-                    onChange={(e) => setCustomEnd(e.target.value)}
-                    className="w-1/2 rounded border border-gray-200 bg-white px-2 py-1.5 text-xs outline-none focus:border-indigo-400"
-                  />
+
+                <div className="mt-1.5 grid w-full grid-cols-2 gap-2">
+                  <label className="flex min-w-0 flex-col">
+                    <span className="mb-1 text-[9px] font-[500] uppercase leading-[13.5px] tracking-[0.45px] text-[#90A1B9]">
+                      Start
+                    </span>
+                    <input
+                      type="time"
+                      value={customStart}
+                      onChange={(e) => setCustomStart(e.target.value)}
+                      className="h-[20px] min-w-0 rounded-[4px] border border-[#D9E1EC] bg-white px-1.5 text-[10px] text-[#475569] outline-none focus:border-[#8FB0F6]"
+                    />
+                  </label>
+
+                  <label className="flex min-w-0 flex-col">
+                    <span className="mb-1 text-[9px] font-[500] uppercase leading-[13.5px] tracking-[0.45px] text-[#90A1B9]">
+                      End
+                    </span>
+                    <input
+                      type="time"
+                      value={customEnd}
+                      onChange={(e) => setCustomEnd(e.target.value)}
+                      className="h-[20px] min-w-0 rounded-[4px] border border-[#D9E1EC] bg-white px-1.5 text-[10px] text-[#475569] outline-none focus:border-[#8FB0F6]"
+                    />
+                  </label>
                 </div>
-                <div className="flex w-full gap-1">
+
+                <div className="mt-1.5 flex w-full items-center gap-2">
                   <button
                     type="button"
                     onClick={handleAddCustomCallSheet}
-                    disabled={!customName.trim() || !customStart || !customEnd}
-                    className="flex-1 rounded bg-indigo-600 py-1 text-[10px] font-semibold text-white transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-40"
+                    disabled={
+                      !customName.trim() ||
+                      !customStart ||
+                      !customEnd ||
+                      (!editingCustomSheet && enabledCount >= 3)
+                    }
+                    className="h-[21px] flex-1 rounded-[4px] bg-[#4880FF] text-[10px] font-semibold text-white transition-colors hover:bg-[#7399EE] disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {editingCustomSheet ? "Save" : "Add"}
                   </button>
+
                   <button
                     type="button"
                     onClick={handleCancelCustomForm}
-                    className="rounded border border-gray-200 px-2 py-1 text-[10px] text-gray-500 transition-colors hover:bg-gray-50"
+                    className="h-[21px] w-[50px] rounded-[4px] border border-[#D9E1EC] bg-white text-[10px] font-medium text-[#91A0B4] transition-colors hover:bg-[#F8FAFC]"
                   >
-                    Cancel
+                    Back
                   </button>
                 </div>
               </div>
@@ -510,10 +545,13 @@ export default function CallTimePopup({ day, onSelectDate, onAddCustomCallSheet,
               <button
                 type="button"
                 onClick={handleOpenCustomForm}
-                className="mt-0.5 flex w-full cursor-pointer items-center gap-2 rounded-md border border-dashed border-gray-300 px-2.5 py-2 text-left text-xs text-gray-400 transition-all hover:border-indigo-400 hover:bg-indigo-50/40 hover:text-indigo-600"
+                disabled={enabledCount >= 3}
+                className="mt-0.5 flex w-full cursor-pointer items-center gap-2 rounded-md border border-dashed border-gray-300 px-2.5 py-2 text-left text-xs text-gray-400 transition-all hover:border-indigo-400 hover:bg-indigo-50/40 hover:text-indigo-600 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-gray-300 disabled:hover:bg-transparent disabled:hover:text-gray-400"
               >
                 <Plus className="h-[11px] w-[11px]" strokeWidth={2} />
-                Add Custom Call Sheet
+                {enabledCount >= 3
+                  ? "Maximum 3 Call Sheets Selected"
+                  : "Add Custom Call Sheet"}
               </button>
             )}
           </div>

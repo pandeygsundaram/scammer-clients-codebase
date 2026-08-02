@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Map, MapPin } from "lucide-react";
+import { LoaderCircle, Map, MapPin, X } from "lucide-react";
 
 function ShapesIcon() {
   return (
@@ -13,6 +13,7 @@ function ShapesIcon() {
 
 export type LocationDraft = {
   name: string;
+  set_name: string;
   area: string;
   city: string;
   state: string;
@@ -24,72 +25,116 @@ interface AddLocationDialogProps {
   draft: LocationDraft;
   onDraftChange: (draft: LocationDraft) => void;
   onClose: () => void;
-  onSave: () => void;
+  onSave: () => void | Promise<void>;
+  saving: boolean;
+  isEdit?: boolean;
 }
 
-export default function AddLocationDialog({ draft, onDraftChange, onClose, onSave }: AddLocationDialogProps) {
+export default function AddLocationDialog({
+  draft,
+  onDraftChange,
+  onClose,
+  onSave,
+  saving,
+  isEdit = false,
+}: AddLocationDialogProps) {
   const [pincodeError, setPincodeError] = useState(false);
-  const pincodeInvalid = draft.pincode.trim() !== "" && !/^\d{6}$/.test(draft.pincode.trim());
+  const pincodeInvalid =
+    draft.pincode.trim() !== "" &&
+    !/^\d{6}$/.test(draft.pincode.trim());
 
-  function handleSave() {
-    if (pincodeInvalid) { setPincodeError(true); return; }
-    onSave();
+  async function handleSave() {
+    if (saving) return;
+    if (pincodeInvalid) {
+      setPincodeError(true);
+      return;
+    }
+    await onSave();
   }
 
   return (
     <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/35 px-4">
-      <div className="bg-white rounded-[12px] border border-[#E5E7EB] shadow-[0px_25px_50px_-12px_rgba(0,0,0,0.25)] w-[540px] animate-in zoom-in-95 duration-200">
-        <div className="flex flex-col gap-6 px-8 py-6">
+      <div className="relative bg-white rounded-[12px] border border-[#E5E7EB] shadow-[0px_25px_50px_-12px_rgba(0,0,0,0.25)] w-[540px] animate-in zoom-in-95 duration-200">
+        <button
+          type="button"
+          onClick={onClose}
+          disabled={saving}
+          className="absolute right-4 top-4 z-10 flex h-8 w-8 items-center justify-center rounded-full text-[#9CA3AF] transition-colors hover:bg-[#F3F4F6] hover:text-[#111827] disabled:cursor-not-allowed disabled:opacity-50"
+          aria-label="Close address dialog"
+          title="Close"
+        >
+          <X className="h-4 w-4" />
+        </button>
 
-          {/* Header */}
+        <div className="flex flex-col gap-6 px-8 py-6">
           <div className="flex flex-row items-center gap-[14px] h-8">
             <ShapesIcon />
             <h2
               className="text-2xl font-bold leading-8 text-[#111827]"
               style={{ letterSpacing: "-0.6px" }}
             >
-              Add Address
+              {isEdit ? "Edit Address" : "Add Address"}
             </h2>
           </div>
 
-          {/* Fields */}
           <div className="flex flex-col gap-6">
-
-            {/* Location Name */}
             <div className="flex flex-col">
               <div className="px-1 pb-2">
-                <span className="text-[12px] font-bold uppercase tracking-[1px] text-black">Location Name</span>
+                <span className="text-[12px] font-bold uppercase tracking-[1px] text-black">
+                  Location Name
+                </span>
               </div>
               <div className="flex flex-row items-center gap-2 pb-3 border-b-2 border-[#F3F4F6]">
                 <input
                   type="text"
                   placeholder="e.g., Studio B"
                   value={draft.name}
+                  disabled={saving}
                   onChange={(e) => onDraftChange({ ...draft, name: e.target.value })}
-                  className="flex-1 text-[14px] font-semibold text-gray-900 placeholder:text-[#D1D5DB] placeholder:font-semibold bg-transparent outline-none"
+                  className="flex-1 text-[14px] font-semibold text-gray-900 placeholder:text-[#D1D5DB] placeholder:font-semibold bg-transparent outline-none disabled:cursor-not-allowed disabled:opacity-60"
                 />
                 <MapPin className="w-[13px] shrink-0 text-[#D1D5DB]" style={{ height: "16.67px" }} />
               </div>
             </div>
 
-            {/* Address Line */}
             <div className="flex flex-col">
               <div className="px-1 pb-2">
-                <span className="text-[12px] font-bold uppercase tracking-[1px] text-black">Address Line</span>
+                <span className="text-[12px] font-bold uppercase tracking-[1px] text-black">
+                  Set Name (Optional)
+                </span>
+              </div>
+              <div className="flex flex-row items-center gap-2 pb-3 border-b-2 border-[#F3F4F6]">
+                <input
+                  type="text"
+                  placeholder="e.g., Studio B, Police Station Set"
+                  value={draft.set_name}
+                  disabled={saving}
+                  onChange={(e) => onDraftChange({ ...draft, set_name: e.target.value })}
+                  className="flex-1 text-[14px] font-semibold text-gray-900 placeholder:text-[#D1D5DB] placeholder:font-semibold bg-transparent outline-none disabled:cursor-not-allowed disabled:opacity-60"
+                />
+                <MapPin className="w-[13px] shrink-0 text-[#D1D5DB]" style={{ height: "16.67px" }} />
+              </div>
+            </div>
+
+            <div className="flex flex-col">
+              <div className="px-1 pb-2">
+                <span className="text-[12px] font-bold uppercase tracking-[1px] text-black">
+                  Address Line
+                </span>
               </div>
               <div className="flex flex-row items-center gap-2 pb-3 border-b-2 border-[#F3F4F6]">
                 <input
                   type="text"
                   placeholder="Building name, Street..."
                   value={draft.area}
+                  disabled={saving}
                   onChange={(e) => onDraftChange({ ...draft, area: e.target.value })}
-                  className="flex-1 text-[14px] font-semibold text-gray-900 placeholder:text-[#D1D5DB] placeholder:font-semibold bg-transparent outline-none"
+                  className="flex-1 text-[14px] font-semibold text-gray-900 placeholder:text-[#D1D5DB] placeholder:font-semibold bg-transparent outline-none disabled:cursor-not-allowed disabled:opacity-60"
                 />
                 <Map className="w-[15px] h-[15px] shrink-0 text-[#D1D5DB]" />
               </div>
             </div>
 
-            {/* City / State / Pincode */}
             <div className="grid grid-cols-3 gap-6">
               <div className="flex flex-col">
                 <div className="px-1 pb-2">
@@ -100,8 +145,9 @@ export default function AddLocationDialog({ draft, onDraftChange, onClose, onSav
                     type="text"
                     placeholder="City"
                     value={draft.city}
+                    disabled={saving}
                     onChange={(e) => onDraftChange({ ...draft, city: e.target.value })}
-                    className="w-full text-[14px] font-semibold text-gray-900 placeholder:text-[#D1D5DB] placeholder:font-semibold bg-transparent outline-none"
+                    className="w-full text-[14px] font-semibold text-gray-900 placeholder:text-[#D1D5DB] placeholder:font-semibold bg-transparent outline-none disabled:cursor-not-allowed disabled:opacity-60"
                   />
                 </div>
               </div>
@@ -115,8 +161,9 @@ export default function AddLocationDialog({ draft, onDraftChange, onClose, onSav
                     type="text"
                     placeholder="State"
                     value={draft.state}
+                    disabled={saving}
                     onChange={(e) => onDraftChange({ ...draft, state: e.target.value })}
-                    className="w-full text-[14px] font-semibold text-gray-900 placeholder:text-[#D1D5DB] placeholder:font-semibold bg-transparent outline-none"
+                    className="w-full text-[14px] font-semibold text-gray-900 placeholder:text-[#D1D5DB] placeholder:font-semibold bg-transparent outline-none disabled:cursor-not-allowed disabled:opacity-60"
                   />
                 </div>
               </div>
@@ -131,8 +178,12 @@ export default function AddLocationDialog({ draft, onDraftChange, onClose, onSav
                     placeholder="123456"
                     maxLength={6}
                     value={draft.pincode}
-                    onChange={(e) => { onDraftChange({ ...draft, pincode: e.target.value }); setPincodeError(false); }}
-                    className="w-full text-[14px] font-semibold text-gray-900 placeholder:text-[#D1D5DB] placeholder:font-semibold bg-transparent outline-none"
+                    disabled={saving}
+                    onChange={(e) => {
+                      onDraftChange({ ...draft, pincode: e.target.value });
+                      setPincodeError(false);
+                    }}
+                    className="w-full text-[14px] font-semibold text-gray-900 placeholder:text-[#D1D5DB] placeholder:font-semibold bg-transparent outline-none disabled:cursor-not-allowed disabled:opacity-60"
                   />
                 </div>
                 {pincodeError && pincodeInvalid && (
@@ -141,7 +192,6 @@ export default function AddLocationDialog({ draft, onDraftChange, onClose, onSav
               </div>
             </div>
 
-            {/* Map Link */}
             <div className="flex flex-col">
               <div className="px-1 pb-1">
                 <span className="text-[10px] font-bold uppercase tracking-[1px] text-black">Map Link</span>
@@ -151,33 +201,41 @@ export default function AddLocationDialog({ draft, onDraftChange, onClose, onSav
                   type="text"
                   placeholder="Paste Google Maps link here..."
                   value={draft.link}
+                  disabled={saving}
                   onChange={(e) => onDraftChange({ ...draft, link: e.target.value })}
-                  className="w-full text-[14px] font-semibold text-gray-900 placeholder:text-[#D1D5DB] placeholder:font-semibold bg-transparent outline-none"
+                  className="w-full text-[14px] font-semibold text-gray-900 placeholder:text-[#D1D5DB] placeholder:font-semibold bg-transparent outline-none disabled:cursor-not-allowed disabled:opacity-60"
                 />
               </div>
             </div>
-
           </div>
 
-          {/* Action Buttons */}
           <div className="flex flex-row items-center justify-center gap-4 pt-1">
             <button
               type="button"
               onClick={onClose}
-              className="w-[176px] h-10 flex items-center justify-center bg-white border border-[#E5E7EB] rounded-[12px] text-base font-semibold text-[#4B5563] transition-colors hover:bg-gray-50"
+              disabled={saving}
+              className="w-[176px] h-10 flex items-center justify-center bg-white border border-[#E5E7EB] rounded-[12px] text-base font-semibold text-[#4B5563] transition-colors hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
             >
               Cancel
             </button>
             <button
               type="button"
-              disabled={!draft.name.trim() || (draft.pincode.trim() !== "" && pincodeInvalid)}
+              disabled={
+                saving ||
+                !draft.name.trim() ||
+                (draft.pincode.trim() !== "" && pincodeInvalid)
+              }
               onClick={handleSave}
-              className="relative w-[284px] h-10 flex items-center justify-center bg-[#2563EB] rounded-[12px] text-base font-semibold text-white shadow-[0px_4px_6px_-1px_rgba(59,130,246,0.1),0px_2px_4px_-2px_rgba(59,130,246,0.1)] disabled:opacity-40 disabled:cursor-not-allowed hover:bg-blue-700 transition-colors"
+              className="relative w-[284px] h-10 flex items-center justify-center gap-2 bg-[#2563EB] rounded-[12px] text-base font-semibold text-white shadow-[0px_4px_6px_-1px_rgba(59,130,246,0.1),0px_2px_4px_-2px_rgba(59,130,246,0.1)] disabled:opacity-40 disabled:cursor-not-allowed hover:bg-blue-700 transition-colors"
             >
-              Save Address
+              {saving && <LoaderCircle className="h-4 w-4 animate-spin" />}
+              {saving
+                ? "Updating location..."
+                : isEdit
+                  ? "Update Address"
+                  : "Save Address"}
             </button>
           </div>
-
         </div>
       </div>
     </div>
