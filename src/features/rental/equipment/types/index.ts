@@ -138,6 +138,7 @@ export interface EquipmentSubCategory {
 
 export interface EquipmentRentalItem {
   id: string;
+  code?: string;
   name: string;
   main_category: EquipmentMainCategory;
   category: EquipmentSubCategory;

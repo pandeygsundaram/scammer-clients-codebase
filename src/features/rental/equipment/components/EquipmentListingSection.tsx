@@ -208,7 +208,7 @@ export const EquipmentListingSection = ({ onEdit, onAddEquipment }: EquipmentLis
               onValueChange={setActiveTab}
               className="w-full"
             >
-              <TabsList className="h-9 sm:h-10 bg-[#F4F4F6] p-1 gap-1 rounded-xl overflow-x-auto flex-nowrap justify-start max-w-full [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:[display:none] [&::-webkit-scrollbar]:w-0 [&::-webkit-scrollbar]:h-0">
+              <TabsList className="h-9 sm:h-10 bg-[#F4F4F6] p-1 gap-1 rounded-xl overflow-x-auto flex-nowrap justify-start max-w-full scrollbar-none [&::-webkit-scrollbar]:hidden">
                 <TabsTrigger
                   value="all"
                   className={cn(
@@ -385,15 +385,15 @@ export const EquipmentListingSection = ({ onEdit, onAddEquipment }: EquipmentLis
       ) : viewMode === "grid" ? (
         /* Grid View */
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6 justify-items-center [&>*]:w-full [&>*]:max-w-[300px]">
-          {filteredEquipment.map((eq, i) => (
-            <EquipmentGridCard key={eq.id} equipment={eq} index={i} onDelete={handleDelete} onEdit={onEdit} />
+          {filteredEquipment.map((eq) => (
+            <EquipmentGridCard key={eq.id} equipment={eq} onDelete={handleDelete} onEdit={onEdit} />
           ))}
         </div>
       ) : (
         /* List View */
         <div className="space-y-2">
-          {filteredEquipment.map((eq, i) => (
-            <EquipmentListRow key={eq.id} equipment={eq} index={i} onDelete={handleDelete} onEdit={onEdit} />
+          {filteredEquipment.map((eq) => (
+            <EquipmentListRow key={eq.id} equipment={eq} onDelete={handleDelete} onEdit={onEdit} />
           ))}
         </div>
       )}

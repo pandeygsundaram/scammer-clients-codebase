@@ -44,12 +44,11 @@ import { resolveMainCategoryDynamic } from "../utils/resolveCategory";
 
 interface EquipmentGridCardProps {
   equipment: EquipmentDetail;
-  index?: number;
   onDelete?: (id: string) => void;
   onEdit?: (equipment: EquipmentDetail) => void;
 }
 
-export function EquipmentGridCard({ equipment, index = 0, onDelete, onEdit }: EquipmentGridCardProps) {
+export function EquipmentGridCard({ equipment, onDelete, onEdit }: EquipmentGridCardProps) {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
 
   const { data: categoriesData } = useRentalCategories("equipment");
@@ -82,7 +81,7 @@ export function EquipmentGridCard({ equipment, index = 0, onDelete, onEdit }: Eq
   const brandName = equipment.brand ?? "";
   const modelName = equipment.model ?? "";
   const displayName = equipment.name || [brandName, modelName].filter(Boolean).join(" ") || "Unnamed Equipment";
-  const equipmentCode = `EQ-${String(index + 1).padStart(3, "0")}`;
+  const equipmentCode = equipment.rental_item?.code ?? "";
 
   // Status — derive from owner or randomize for demo
   const status: "Available" | "Rented Out" =
@@ -139,15 +138,18 @@ export function EquipmentGridCard({ equipment, index = 0, onDelete, onEdit }: Eq
           <h3 className="text-[14px] font-semibold text-zinc-800 truncate leading-tight">
             {displayName}
           </h3>
-          <p className="text-[11px] text-zinc-400 mt-0.5">
-            {equipmentCode}
-            {subCategoryName && (
-              <>
-                {" "}
-                <span className="text-zinc-300">|</span> {subCategoryName}
-              </>
-            )}
-          </p>
+          {(equipmentCode || subCategoryName) && (
+            <p className="text-[11px] text-zinc-400 mt-0.5">
+              {equipmentCode}
+              {equipmentCode && subCategoryName && (
+                <>
+                  {" "}
+                  <span className="text-zinc-300">|</span>{" "}
+                </>
+              )}
+              {subCategoryName}
+            </p>
+          )}
 
           {/* Category & Condition badges */}
           <div className="flex items-center gap-1.5 mt-2">

@@ -272,6 +272,11 @@ export const SimplifiedBookingBudget = ({
               Commercial Quote
             </h2>
             <div className="flex items-center gap-2 shrink-0">
+              {productDetails?.details?.code ? (
+                <span className="text-sm font-medium text-zinc-500 font-mono uppercase">
+                  {productDetails.details.code}
+                </span>
+              ) : null}
               {cameraTypeBadge ? (
                 <span className="inline-flex items-center justify-center gap-1.5 px-[10px] py-1 rounded-[8px] bg-[#4880FF] border border-[#4880FF] text-white text-[10px] font-bold uppercase tracking-wider">
                   {cameraTypeBadge.kind === "cinema" ? (
@@ -280,10 +285,6 @@ export const SimplifiedBookingBudget = ({
                     <Camera className="h-3.5 w-3.5" />
                   )}
                   {cameraTypeBadge.label}
-                </span>
-              ) : assetsDetails?.rental_item?.code ? (
-                <span className="text-sm font-medium text-zinc-500 font-mono uppercase">
-                  {assetsDetails.rental_item.code}
                 </span>
               ) : null}
             </div>
