@@ -43,9 +43,9 @@ export const RoleCard: React.FC<RoleCardProps> = ({ role }) => {
     role?.project_setup?.project_name ||
     "";
 
-  const roleDetailsHref = role?.project_setup?.id
-    ? `/cast-crew/audition-jobs/role/${role?.id}?job=${role.project_setup.id}`
-    : `/cast-crew/audition-jobs/role/${role?.id}`;
+ const roleDetailsHref = role?.project_setup?.id
+  ? `/cast-crew/audition-jobs/${role.project_setup.id}?role=${role.id}`
+  : `/cast-crew/audition-jobs`;
 
   const postedDate = role?.created_at || role?.audition_start_date || "";
   const postedRelative = formatPostedRelative(postedDate);
@@ -73,11 +73,13 @@ export const RoleCard: React.FC<RoleCardProps> = ({ role }) => {
   const roleType = role?.type || "";
 
   return (
-    <Link
-      href={roleDetailsHref}
-      className="block outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:rounded-[16px]"
-      aria-label={`Open role ${title}`}
-    >
+   <Link
+  href={roleDetailsHref}
+  target="_blank"
+  rel="noopener noreferrer"
+  className="block outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:rounded-[16px]"
+  aria-label={`Open role ${title}`}
+>
       <Card className="overflow-hidden rounded-[16px] border border-[#E5E7EB] bg-white shadow-none transition-all duration-200 hover:border-[#D1D5DB] hover:shadow-[0_3px_12px_rgba(15,23,42,0.05)]">
         <div className="flex min-h-[172px] items-stretch px-5 py-5">
           <div className="shrink-0">
