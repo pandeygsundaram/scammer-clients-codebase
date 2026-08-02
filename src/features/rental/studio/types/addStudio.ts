@@ -33,6 +33,7 @@ export interface ServicePricing {
   perReelRate?: string; // For Sound Design
   volumeDiscountTiers: { id: string; days: string; percentOff: string }[];
   fullPackageMaxDuration: string;
+  fullPackageMaxDays?: string;
   fullPackagePrice: string;
   fullPackageDiscount?: string;
   mixFormats?: MixFormatPricing[]; // For Mix & Mastering (5.1, 7.1, Atmos)
@@ -97,6 +98,7 @@ export interface MixFormatPricing {
   perReelRate: string;
   fullPackagePrice: string;
   fullPackageMaxDuration: string;
+  fullPackageMaxDays?: string;
   fullPackageDiscount?: string;
   volumeDiscountTiers: {
     id: string;

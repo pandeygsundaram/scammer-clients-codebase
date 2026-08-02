@@ -17,6 +17,7 @@ export default function RentalPage() {
     parseStudiosListPage(firstPage);
   const [activeTab, setActiveTab] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
+  const [sortBy, setSortBy] = useState("name");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [researchOpen, setResearchOpen] = useState(() => {
     try {
@@ -93,6 +94,8 @@ export default function RentalPage() {
             setViewMode={setViewMode}
             filterTabs={filterTabs}
             isLoading={isCategoriesLoading}
+            sortBy={sortBy}
+            setSortBy={setSortBy}
           />
           <StudiosView
             panelOpen={panelOpen}

@@ -9,7 +9,9 @@ import {
 import {
   Calculator,
   CalendarDays,
+  Camera,
   Check,
+  Film,
   Info,
   Layers,
   MapPin,
@@ -72,6 +74,7 @@ import {
   resolveServiceDeliverables,
 } from "@/lib/rental/mixMastering";
 import { resolveBundleDiscountPercent } from "@/features/rental/studio/utils/deliverablePricing";
+import { resolveCameraTypeBadge } from "../utils";
 
 interface SimplifiedBookingBudgetProps {
   serviceType: string;
@@ -150,6 +153,8 @@ interface SimplifiedBookingBudgetProps {
   setOperatorShift?: Dispatch<SetStateAction<string[]>>;
 }
 
+import { GeneratorProducerBookingWidget } from "./GeneratorProducerBookingWidget";
+
 export const SimplifiedBookingBudget = ({
   serviceType,
   isAudio,
@@ -194,6 +199,14 @@ export const SimplifiedBookingBudget = ({
     () => getStudioDisplayServiceRates(assetsDetails),
     [assetsDetails],
   );
+  const cameraTypeBadge = useMemo(
+    () =>
+      resolveCameraTypeBadge({
+        rentalItem: assetsDetails?.rental_item,
+        product,
+      }),
+    [assetsDetails?.rental_item, product],
+  );
   const addRentalToBudget = useBudgetStore((s) => s.addRentalToBudget);
   const [isBudgetPopoverOpen, setIsBudgetPopoverOpen] = useState(false);
   const [isBudgetSuccessOpen, setIsBudgetSuccessOpen] = useState(false);
@@ -225,19 +238,56 @@ export const SimplifiedBookingBudget = ({
     return Array.from(ids);
   }, [shootingDays, selectedBudgetList?.id]);
 
+  const isGenerator =
+    details?.category?.toLowerCase().includes("kva") ||
+    details?.category?.toLowerCase().includes("generator") ||
+    assetsDetails?.equipment_specification?.some(
+      (s: any) =>
+        s.code?.includes("generator") ||
+        s.name?.toLowerCase().includes("generator")
+    ) || false;
+
+  if (isGenerator) {
+    return (
+      <GeneratorProducerBookingWidget
+        details={details}
+        assetsDetails={assetsDetails}
+        product={product}
+        setIsBookingOpen={setIsBookingOpen}
+        financials={financials}
+        addOnlineConform={addOnlineConform}
+        setAddOnlineConform={setAddOnlineConform}
+        operatorShift={operatorShift}
+        setOperatorShift={setOperatorShift}
+      />
+    );
+  }
+
   return (
     <div className="w-full lg:row-span-3 lg:col-start-2 lg:row-start-1">
       <div className="bg-white rounded-3xl p-6 border border-zinc-100 shadow-sm sticky top-[81px]">
         <div className="mb-6 pb-4 border-b border-zinc-200">
-          <div className="flex justify-between items-center mb-2">
+          <div className="flex justify-between items-center mb-2 gap-3">
             <h2 className="text-xl font-bold text-zinc-900 tracking-tight text-[20px]">
               Commercial Quote
             </h2>
-            {assetsDetails?.rental_item?.code && (
-              <span className="text-sm font-medium text-zinc-500 font-mono uppercase">
-                {assetsDetails.rental_item.code}
-              </span>
-            )}
+            <div className="flex items-center gap-2 shrink-0">
+              {productDetails?.details?.code ? (
+                <span className="text-sm font-medium text-zinc-500 font-mono uppercase">
+                  {productDetails.details.code}
+                </span>
+              ) : null}
+              {cameraTypeBadge ? (
+                <span className="inline-flex items-center justify-center gap-1.5 px-[10px] py-1 rounded-[8px] bg-[#4880FF] border border-[#4880FF] text-white text-[10px] font-bold uppercase tracking-wider">
+                  {cameraTypeBadge.kind === "cinema" ? (
+                    <Film className="h-3.5 w-3.5" />
+                  ) : (
+                    <Camera className="h-3.5 w-3.5" />
+                  )}
+                  {cameraTypeBadge.label}
+                </span>
+              ) : null}
+            </div>
           </div>
           <div className="flex items-center gap-2 text-zinc-500">
             <Calculator className="h-4 w-4 text-zinc-400" />
@@ -712,7 +762,7 @@ export const SimplifiedBookingBudget = ({
                 <PopoverTrigger asChild>
                   <Button
                     variant="outline"
-                    className="h-12 border-zinc-200 text-zinc-700 uppercase tracking-wide hover:bg-zinc-50 transition-all shadow-sm rounded-lg text-[14px] font-bold font-[Inter]"
+                    className="h-12 border-zinc-200 text-zinc-700 uppercase tracking-wide hover:bg-zinc-50 transition-all shadow-sm rounded-lg text-[14px] font-semibold! font-[Inter]"
                   >
                     <Calculator className="h-4 w-4" /> Add to Budget
                   </Button>

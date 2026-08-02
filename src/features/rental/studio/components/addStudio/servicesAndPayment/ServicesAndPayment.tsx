@@ -284,6 +284,7 @@ export const ServicesAndPayment = ({
                               rateTypes={rateTypes}
                               setServices={setServices}
                               updateMixFormat={updateMixFormat}
+                              studioType={studioType}
                             />
                           )}
 
@@ -308,6 +309,7 @@ export const ServicesAndPayment = ({
                                 pricing={pricing}
                                 updateService={updateService}
                                 svc={svc}
+                                studioType={studioType}
                               />
 
                               <DeliverablesAndAddOnsTop

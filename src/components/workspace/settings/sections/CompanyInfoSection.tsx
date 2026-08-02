@@ -130,11 +130,11 @@ export function CompanyInfoSection({
           </FieldGrid>
 
           <div className="mt-4">
-            <Field label="Location" hint="Short descriptor e.g. 'South Mumbai'">
+            <Field label="Map Link" hint="Please enter a valid HTTP/HTTPS link to the studio's map location.">
               <TextInput
                 value={form.location}
                 onChange={(e) => onChange("location", e.target.value)}
-                placeholder="South Mumbai"
+                placeholder="e.g. https://..."
               />
             </Field>
           </div>

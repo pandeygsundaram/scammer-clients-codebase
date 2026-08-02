@@ -153,19 +153,36 @@ export function getDubbingSuitePrice(
   return getStandaloneMoviePrice(serviceRates, ["voice_dialogue"]);
 }
 
-export function getDubbingSuiteHours(
+export function getDubbingSuiteDetails(serviceRates: any[] | undefined): {
+  hours?: string;
+  days?: string;
+} {
+  const row = findFullSuiteComponentRate(serviceRates, "dubbing");
+  if (!row) return {};
+
+  const hours =
+    getMetaValue(row, "Included Hours", "included_hours", "Hours") ||
+    (row?.full_movie_hour ? String(row.full_movie_hour) : undefined);
+
+  const days = getMetaValue(row, "Included Days", "included_days", "Days");
+
+  return { hours, days };
+}
+
+export function getDubbingSuiteSubtext(
   serviceRates: any[] | undefined,
 ): string {
-  if (!isFullSuiteComponentActive(serviceRates, "dubbing")) {
-    return "";
+  const { hours, days } = getDubbingSuiteDetails(serviceRates);
+  if (hours && days) {
+    return `Complete Package (${hours} Hrs / ${days} Days)`;
   }
-
-  const row = findFullSuiteComponentRate(serviceRates, "dubbing");
-  const fromMeta = getMetaValue(row, "Included Hours");
-  if (fromMeta) return fromMeta;
-
-  const fromRow = row?.full_movie_hour;
-  return fromRow != null && String(fromRow).trim() ? String(fromRow) : "";
+  if (hours) {
+    return `Complete Package (${hours} Hrs)`;
+  }
+  if (days) {
+    return `Complete Package (${days} Days)`;
+  }
+  return "Complete Package";
 }
 
 export function getSongRecordingPrice(
@@ -185,16 +202,52 @@ export function getSongRecordingPrice(
 export function getSongRecordingCount(
   serviceRates: any[] | undefined,
 ): string {
-  if (!isFullSuiteComponentActive(serviceRates, "songs")) {
-    return "";
-  }
-
   const row = findFullSuiteComponentRate(serviceRates, "songs");
-  const fromMeta = getMetaValue(row, "Number of Songs");
+  const fromMeta = getMetaValue(
+    row,
+    "Number of Songs",
+    "Number Of Songs",
+    "number_of_songs",
+    "Songs",
+  );
   if (fromMeta) return fromMeta;
 
   const fromRow = row?.full_movie_hour;
   return fromRow != null && String(fromRow).trim() ? String(fromRow) : "";
+}
+
+export function getSongRecordingSubtext(
+  serviceRates: any[] | undefined,
+): string {
+  const count = getSongRecordingCount(serviceRates);
+  if (count) {
+    return `Album Package (Max. ${count} Songs)`;
+  }
+  return "Album Package";
+}
+
+export function getSoundDesignSuiteDuration(
+  serviceRates: any[] | undefined,
+): string | undefined {
+  const row = findFullSuiteComponentRate(serviceRates, "sfx");
+  if (!row) return undefined;
+  return getMetaValue(
+    row,
+    "Max Duration (Minutes)",
+    "Max Duration",
+    "max_duration",
+    "Duration",
+  );
+}
+
+export function getSoundDesignSuiteSubtext(
+  serviceRates: any[] | undefined,
+): string {
+  const duration = getSoundDesignSuiteDuration(serviceRates);
+  if (duration) {
+    return `Feature Length Package (Up to ${duration} Mins)`;
+  }
+  return "Feature Length Package";
 }
 
 export function getSoundDesignSuitePrice(
@@ -293,7 +346,13 @@ export function getFullSuiteMixMaxMinutes(
   const variantEntry = findFullSuiteMixVariantEntry(serviceRates, mixType);
   if (!variantEntry) return undefined;
 
-  const fromMeta = getMetaValue(variantEntry, "Max Duration");
+  const fromMeta = getMetaValue(
+    variantEntry,
+    "Max Duration (Minutes)",
+    "Max Duration",
+    "max_duration",
+    "Duration",
+  );
   if (fromMeta) return fromMeta;
 
   const moviePackage = resolveVariantFullMoviePackage(variantEntry);
@@ -311,6 +370,59 @@ export function getOfflineEditingSuitePrice(
   if (row) return resolveSuiteRowPrice(row);
   if (usesSuiteSectionPricing(serviceRates)) return 0;
   return getStandaloneMoviePrice(serviceRates, ["editing"]);
+}
+
+export function getOfflineEditingSuiteDetails(serviceRates: any[] | undefined): {
+  hours?: string;
+  maxDays?: string;
+} {
+  const row = findFullSuiteComponentRate(serviceRates, "editing");
+  if (!row) return {};
+
+  const hours = getMetaValue(row, "Total Hours", "total_hours", "Hours");
+  const maxDays = getMetaValue(row, "Max Day", "max_days", "Max Days", "Days");
+
+  return { hours, maxDays };
+}
+
+export function getOfflineEditingSuiteSubtext(
+  serviceRates: any[] | undefined,
+): string {
+  const { hours, maxDays } = getOfflineEditingSuiteDetails(serviceRates);
+  if (hours && maxDays) {
+    return `Full Feature Edit (Upto ${hours} Hrs or ${maxDays} Days)`;
+  }
+  if (hours) {
+    return `Full Feature Edit (Upto ${hours} Hrs)`;
+  }
+  if (maxDays) {
+    return `Full Feature Edit (Upto ${maxDays} Days)`;
+  }
+  return "Full Feature Edit";
+}
+
+export function getDiColourSuiteMinutes(
+  serviceRates: any[] | undefined,
+): string | undefined {
+  const row = findFullSuiteComponentRate(serviceRates, "di");
+  if (!row) return undefined;
+  return getMetaValue(
+    row,
+    "Total Minutes",
+    "total_minutes",
+    "Minutes",
+    "Max Duration",
+  );
+}
+
+export function getDiColourSuiteSubtext(
+  serviceRates: any[] | undefined,
+): string {
+  const minutes = getDiColourSuiteMinutes(serviceRates);
+  if (minutes) {
+    return `Theatrical Grade (Max. ${minutes} Min)`;
+  }
+  return "Theatrical Grade";
 }
 
 export function getDiColourSuitePrice(

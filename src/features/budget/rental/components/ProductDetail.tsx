@@ -143,25 +143,11 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
   // The rental detail endpoint exposes the owning auth User id as
   // `agency_details.user_id`; pass that directly and skip resolution.
   const studioChatUserId = String(
-    productDetails?.details?.agency_details?.user_id ||
+    productDetails?.details?.assets_details?.agency_details?.user_id ||
+      productDetails?.details?.agency_details?.user_id ||
       productDetails?.agency_details?.user_id ||
       "",
   );
-
-  const handleChatWithStudio = () => {
-    if (!studioChatUserId) {
-      toast.error("This studio isn't available for chat yet.");
-      return;
-    }
-    openChat({
-      userId: studioChatUserId,
-      name: product?.title || "Studio",
-      image: (product as any)?.image,
-      userType: "studio",
-      // Already the auth User id from the backend - skip the talent-DB lookup.
-      preResolved: true,
-    });
-  };
 
   // State
   const [isScrolled, setIsScrolled] = useState(false);
@@ -180,6 +166,45 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
   const [outputFormats, setOutputFormats] = useState<string[]>([]);
 
   const assetsDetails = productDetails?.details?.assets_details;
+  const agencyDetails =
+    assetsDetails?.agency_details ?? productDetails?.details?.agency_details;
+
+  const isEquipmentListing =
+    product.type?.toLowerCase() === "equipment" ||
+    product.type?.toLowerCase() === "production vehicle" ||
+    !!assetsDetails?.equipment_pricing?.length;
+
+  const agencyDisplayName = isEquipmentListing
+    ? (agencyDetails?.brand_name ?? "")
+    : product.title;
+
+  const agencyLogoSrc = isEquipmentListing
+    ? agencyDetails?.image || agencyDetails?.logo || ""
+    : (product as any).image ||
+      "https://images.unsplash.com/photo-1535016120720-40c6874c3b1c?auto=format&fit=crop&w=300&q=80";
+
+  const handleChatWithStudio = () => {
+    if (!studioChatUserId) {
+      toast.error(
+        isEquipmentListing
+          ? "This agency isn't available for chat yet."
+          : "This studio isn't available for chat yet.",
+      );
+      return;
+    }
+    openChat({
+      userId: studioChatUserId,
+      name: isEquipmentListing
+        ? agencyDisplayName || product?.title || "Agency"
+        : product?.title || "Studio",
+      image: isEquipmentListing
+        ? agencyLogoSrc || (product as any)?.image
+        : (product as any)?.image,
+      userType: "studio",
+      // Already the auth User id from the backend - skip the talent-DB lookup.
+      preResolved: true,
+    });
+  };
 
   const uniqueIncludedItems = useMemo(() => {
     const items = assetsDetails?.included_items;
@@ -198,8 +223,8 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
   }, [assetsDetails?.included_items]);
 
   const studioLocationLabel = useMemo(() => {
-    const agencyCity = productDetails?.details?.assets_details?.agency_details?.city;
-    const agencyState = productDetails?.details?.assets_details?.agency_details?.state;
+    const agencyCity = agencyDetails?.city;
+    const agencyState = agencyDetails?.state;
     if (agencyCity && agencyState) {
       return `${agencyCity}, ${agencyState}`;
     }
@@ -210,17 +235,30 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
     const state = productDetails?.details?.state?.name;
     const fromApi = [city, state].filter(Boolean).join(", ");
     return fromApi || product.location || "India";
-  }, [productDetails, product.location]);
+  }, [agencyDetails, productDetails, product.location]);
 
   const studioMapLink = useMemo(() => {
-    const link =
-      assetsDetails?.rental_item?.map_link ??
-      assetsDetails?.map_link ??
-      productDetails?.details?.map_link;
-    if (typeof link !== "string") return "";
-    const trimmed = link.trim();
-    return /^https?:\/\//i.test(trimmed) ? trimmed : "";
-  }, [assetsDetails, productDetails]);
+    const candidates = isEquipmentListing
+      ? [agencyDetails?.location, assetsDetails?.rental_item?.map_link, assetsDetails?.map_link, productDetails?.details?.map_link]
+      : [assetsDetails?.rental_item?.map_link, assetsDetails?.map_link, productDetails?.details?.map_link, agencyDetails?.location];
+
+    for (const link of candidates) {
+      if (typeof link !== "string") continue;
+      const trimmed = link.trim();
+      if (/^https?:\/\//i.test(trimmed)) return trimmed;
+    }
+    return "";
+  }, [isEquipmentListing, agencyDetails, assetsDetails, productDetails]);
+
+  const agencyEstablishedYear =
+    agencyDetails?.established_year ??
+    assetsDetails?.established_year ??
+    "--";
+
+  const agencyResponseTime =
+    agencyDetails?.response_time ??
+    assetsDetails?.response_time ??
+    "--";
 
   const serviceRates = useMemo(
     () => getStudioDisplayServiceRates(assetsDetails),
@@ -324,15 +362,15 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
 
   // Full Suite State
   const [bundleItems, setBundleItems] = useState({
-    dubbing: true,
-    sfx: true,
-    mixing: true,
-    songs: true,
-    editing: true,
-    di: true,
-    cgi: true,
-    comp: true,
-    advanced: true,
+    dubbing: false,
+    sfx: false,
+    mixing: false,
+    songs: false,
+    editing: false,
+    di: false,
+    cgi: false,
+    comp: false,
+    advanced: false,
   });
 
   const [fullSuiteMixType, setFullSuiteMixType] = useState<string>("atmos");
@@ -488,24 +526,28 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
 
   const selectedEquipmentPricingId = useMemo(() => {
     if (isAudio || isPost || isVFX) return undefined;
-    const serviceRates = getStudioDisplayServiceRates(productDetails?.details?.assets_details);
-    const equipmentService = serviceRates?.[0];
-    
-    let activeRate = equipmentService?.rates?.find(
-      (r: any) => r.rate_type?.code === billingMode
-    );
-    
-    if (!activeRate && billingMode === "movie_pkg") {
-      const rawPricing = productDetails?.details?.assets_details?.equipment_pricing;
-      const movieRate = rawPricing?.find((p: any) => {
-        const name = typeof p.rate_type === "object" ? p.rate_type?.name : p.rate_type;
-        const code = typeof p.rate_type === "object" ? p.rate_type?.code : undefined;
-        return code === "movie_package" || code === "movie_pkg" || name === "Movie Package" || name === "Complete Movie Package";
-      });
-      return movieRate?.id;
+    const rawPricing = productDetails?.details?.assets_details?.equipment_pricing;
+    if (!rawPricing) return undefined;
+
+    let foundRateId: string | undefined;
+
+    if (Array.isArray(rawPricing)) {
+      for (const item of rawPricing) {
+        if (item.id && (item.price || item.rate_type)) {
+          if (!foundRateId) foundRateId = item.id;
+          const code = typeof item.rate_type === "object" ? item.rate_type?.code : item.rate_type;
+          if (code === billingMode) return item.id;
+        }
+        if (Array.isArray(item.rates)) {
+          for (const r of item.rates) {
+            if (!foundRateId && r.id) foundRateId = r.id;
+            const code = typeof r.rate_type === "object" ? r.rate_type?.code : r.rate_type;
+            if (code === billingMode) return r.id;
+          }
+        }
+      }
     }
-    
-    return activeRate?.id;
+    return foundRateId;
   }, [productDetails, billingMode, isAudio, isPost, isVFX]);
 
   // BE-driven pricing. The rental payload already resolves every pricing PK, so
@@ -922,21 +964,26 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
                     <div className="flex gap-3 items-start">
                       {/* Image */}
                       <div className="w-20 h-20 flex-shrink-0 bg-zinc-100 rounded-2xl overflow-hidden border border-zinc-100 relative shadow-sm">
-                        <ImageWithFallback
-                          src={
-                            (product as any).image ||
-                            "https://images.unsplash.com/photo-1535016120720-40c6874c3b1c?auto=format&fit=crop&w=300&q=80"
-                          }
-                          alt={product.title}
-                          className="w-full h-full object-cover"
-                        />
+                        {agencyLogoSrc ? (
+                          <ImageWithFallback
+                            src={agencyLogoSrc}
+                            alt={agencyDisplayName || product.title}
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center text-zinc-300 text-xl font-bold">
+                            {(agencyDisplayName || product.title || "AG")
+                              .slice(0, 2)
+                              .toUpperCase()}
+                          </div>
+                        )}
                       </div>
 
                       <div className="flex-1 flex flex-col gap-1 min-w-0 py-0.5">
                         {/* Title Row */}
                         <div className="flex items-center gap-2 flex-wrap">
                           <h1 className="text-xl font-bold text-zinc-900 tracking-tight leading-tight truncate">
-                            {product.title}
+                            {agencyDisplayName || (isEquipmentListing ? "—" : product.title)}
                           </h1>
                           <Badge
                             variant="secondary"
@@ -1001,19 +1048,9 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
 
                         {/* Est Row */}
                         <div className="flex items-center gap-2 text-xs text-zinc-500 font-medium">
-                          <span>
-                            Est. {productDetails?.details?.assets_details?.agency_details?.established_year ??
-                              productDetails?.details?.agency_details?.established_year ??
-                              productDetails?.details?.assets_details?.established_year ??
-                              "--"}
-                          </span>
+                          <span>Est. {agencyEstablishedYear}</span>
                           <span className="text-zinc-400">•</span>
-                          <span>
-                            Response time: {productDetails?.details?.assets_details?.agency_details?.response_time ??
-                              productDetails?.details?.agency_details?.response_time ??
-                              productDetails?.details?.assets_details?.response_time ??
-                              "--"}
-                          </span>
+                          <span>Response time: {agencyResponseTime}</span>
                         </div>
                       </div>
                     </div>
@@ -1025,7 +1062,7 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
                         onClick={handleChatWithStudio}
                       >
                         <MessageCircle className="mr-2 h-4 w-4 text-zinc-500" />{" "}
-                        Chat with Studio
+                        {isEquipmentListing ? "Chat with Agency" : "Chat with Studio"}
                       </Button>
                       <Button
                         className="flex-1 h-9 bg-white hover:bg-zinc-50 text-zinc-900 border border-zinc-200 rounded-xl font-bold text-sm shadow-sm transition-all hover:border-zinc-300 hover:shadow-md"
@@ -1242,24 +1279,32 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
               const isEquipment = !!assetsDetails?.equipment_pricing?.length;
               const apiKitGroups = productDetails?.details?.assets_details?.kit_groups || [];
               const hasKitGroups = apiKitGroups.length > 0;
-              
+
               if (!isEquipment || !hasKitGroups) return null;
 
               return (
-                <div className="lg:col-span-2 bg-white rounded-[24px] p-6 border border-zinc-150/70 shadow-sm flex flex-col gap-4">
-                  <h3 className="text-[16px] font-bold text-zinc-900 leading-tight">
+                <div className="lg:col-span-2 bg-white rounded-[24px] p-6 md:p-8 border border-zinc-150/70 shadow-sm flex flex-col gap-5">
+                  <h3 className="text-[20px] font-semibold text-zinc-900 leading-tight">
                     Complete Kit List
                   </h3>
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-12 gap-y-6">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 md:gap-x-16 gap-y-8">
                     {apiKitGroups.map((group: any, gIdx: number) => (
-                      <div key={group.id || `${group.group_name || group.name}-${gIdx}`} className="space-y-2">
-                        <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block">
-                          {group.group_name || group.name}
-                        </span>
-                        <ul className="space-y-1.5">
+                      <div
+                        key={group.id || `${group.group_name || group.name}-${gIdx}`}
+                        className="space-y-3"
+                      >
+                        <div className="pb-2.5 border-b border-zinc-100">
+                          <span className="text-[12px] font-semibold text-[#71717B] uppercase tracking-wider block">
+                            {group.group_name || group.name}
+                          </span>
+                        </div>
+                        <ul className="space-y-2">
                           {(group.items || []).map((item: any, iIdx: number) => (
-                            <li key={item.id || `${item.item_name || item.name}-${iIdx}`} className="text-zinc-600 text-sm font-medium flex items-start gap-2">
-                              <span className="h-1.5 w-1.5 rounded-full bg-zinc-300 mt-2 shrink-0" />
+                            <li
+                              key={item.id || `${item.item_name || item.name}-${iIdx}`}
+                              className="text-[#3F3F47] text-sm font-medium flex items-start gap-2.5"
+                            >
+                              <span className="h-1.5 w-1.5 rounded-full bg-[#9F9FA9] mt-2 shrink-0" />
                               <span>{item.item_name || item.name}</span>
                             </li>
                           ))}
@@ -1290,7 +1335,7 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
                     let value = "-";
                     if (item.value !== undefined && item.value !== null) {
                       value = item.value;
-                    } else if (item.is_custom) {
+                    } else if (item.is_custom || item.custom_value) {
                       value = item.custom_value || "-";
                     } else if (item.option?.value) {
                       value = item.option.value;
@@ -1332,7 +1377,7 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
                           let value = "-";
                           if (item.value !== undefined && item.value !== null) {
                             value = item.value;
-                          } else if (item.is_custom) {
+                          } else if (item.is_custom || item.custom_value) {
                             value = item.custom_value || "-";
                           } else if (item.option?.value) {
                             value = item.option.value;
@@ -1343,10 +1388,10 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
                               key={item.id || `${label}-${iIdx}`}
                               className="flex justify-between items-center text-sm border-b border-zinc-100/50 pb-2 last:border-0 last:pb-0"
                             >
-                              <span className="text-zinc-500 font-medium font-sans capitalize">
+                              <span className="text-[#71717B] font-sans capitalize">
                                 {label}
                               </span>
-                              <span className="font-semibold text-zinc-900 text-right font-sans">
+                              <span className="font-medium text-[#18181B] text-right font-sans">
                                 {value}
                               </span>
                             </div>
