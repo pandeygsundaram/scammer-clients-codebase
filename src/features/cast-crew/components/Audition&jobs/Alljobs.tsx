@@ -129,7 +129,7 @@ export default function Alljobs({
     ageFilter,
     roleTypeFilter,
     locationFilter,
-    savedOnly,
+    
     ordering,
   ]);
 
