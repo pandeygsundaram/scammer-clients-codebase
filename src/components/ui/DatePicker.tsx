@@ -65,6 +65,7 @@ export default function DatePicker({
   const buttonRef = useRef<HTMLButtonElement>(null);
 
   const containerRef = useRef<HTMLDivElement>(null);
+  const calendarRef = useRef<HTMLDivElement>(null);
 
   const formatDate = (date: Date) => {
     const y = date.getFullYear();
@@ -106,6 +107,33 @@ export default function DatePicker({
     document.addEventListener("mousedown", handler);
     return () => document.removeEventListener("mousedown", handler);
   }, []);
+  useEffect(() => {
+  if (!isOpen) return;
+
+  const handleScroll = (event: Event) => {
+    const target = event.target as Node | null;
+
+    // Do not close when scrolling inside the calendar itself
+    // for example, while scrolling the year list.
+    if (
+      target &&
+      calendarRef.current &&
+      calendarRef.current.contains(target)
+    ) {
+      return;
+    }
+
+    setIsOpen(false);
+    setShowMonthPicker(false);
+    setShowYearPicker(false);
+  };
+
+  window.addEventListener("scroll", handleScroll, true);
+
+  return () => {
+    window.removeEventListener("scroll", handleScroll, true);
+  };
+}, [isOpen]);
 
   const getDays = (date: Date) => {
     const year = date.getFullYear();
@@ -146,6 +174,7 @@ export default function DatePicker({
       <AnimatePresence>
         {isOpen && (
           <motion.div
+          ref={calendarRef}
             initial={{ opacity: 0, y: -8, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -8, scale: 0.98 }}

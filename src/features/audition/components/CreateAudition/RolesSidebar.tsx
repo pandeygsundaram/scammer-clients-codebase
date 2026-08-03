@@ -14,6 +14,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Users, DollarSign, Trash2, Edit, Send, Zap } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 // Finding #87: hoisted from inside the .map to module scope so it is
 // allocated once, not once per role per render.
@@ -42,6 +43,7 @@ export default function RolesSidebar({
   onPageChange,
   characterTypes = [],
   isPublishing = false,
+  editingRoleId,
 }: any) {
   // Finding #86: previously walked the entire character-type tree per
   // role per render (O(roles x categories)). Now built once per
@@ -68,17 +70,22 @@ export default function RolesSidebar({
 
   return (
     <Card className="shadow-sm sticky top-6">
-      <CardHeader className="border-b bg-slate-50 text-center pb-4">
-        <CardTitle className="flex items-center justify-center gap-2 text-lg">
-          <Zap className="w-5 h-5 text-amber-500" />
-          Roles Queue
+      <CardHeader className="border-b bg-[#F8FAFC] flex flex-col border-[#E5E5E5] text-left p-[24px">
+        <CardTitle className="flex items-start justify-between w-full gap-2 ">
+          <div className="flex items-center gap-2 text-[18px] font-[500] leading-[28px] text-[#18181B]">
+            <Zap className="w-5 h-5 text-amber-500" />
+            Roles Queue
+          </div>
+
           {roles.length > 0 && (
-            <Badge className="bg-blue-600 text-white">
+            <Badge className="bg-blue-600 text-white text-[12px] font-[500] leading-[16px] px-2 py-1 rounded-[8px]">
               {roles.length}
             </Badge>
           )}
         </CardTitle>
-        <CardDescription className="text-center mt-1">Review before publishing</CardDescription>
+        <CardDescription className="text-left w-full text-[16px] leading-[24px] font-[400]">
+          Review before publishing
+        </CardDescription>
       </CardHeader>
 
       <CardContent className="p-4">
@@ -114,36 +121,56 @@ export default function RolesSidebar({
             <ScrollArea className={ROLES_SCROLL_HEIGHT}>
               <div className="space-y-3">
                 {roles.map((role: any, index: number) => {
-                  const isCast = role.roleFor === "Cast" || role.type === "Cast / Actor" || role.type === "cast_actor";
-                  const isCrew = role.roleFor === "Crew" || role.type === "Crew / Technician" || role.type === "crew_technician";
+                  const isCast =
+                    role.roleFor === "Cast" ||
+                    role.type === "Cast / Actor" ||
+                    role.type === "cast_actor";
+                  const isCrew =
+                    role.roleFor === "Crew" ||
+                    role.type === "Crew / Technician" ||
+                    role.type === "crew_technician";
                   const roleLabel = isCast ? "Cast" : "Crew";
                   const experienceLabel = role.yearsExperience
-                    ? EXPERIENCE_LEVEL[role.yearsExperience] || role.yearsExperience
+                    ? EXPERIENCE_LEVEL[role.yearsExperience] ||
+                      role.yearsExperience
                     : "";
+                    const isCurrentlyEditing = editingRoleId === role.id;
 
                   return (
-                    <Card key={role.id} className="border-2 hover:border-blue-400 transition-colors">
+                    <Card
+                      key={role.id}
+                      className="border-2 hover:border-blue-400 transition-colors"
+                    >
                       <div className="p-3">
                         <div className="flex items-start justify-between mb-2">
                           <div className="flex-1">
                             <div className="flex items-center gap-2 mb-1">
                               <Badge
                                 variant={isCast ? "default" : "secondary"}
-                                className={isCast ? "bg-blue-600 text-white" : "bg-slate-600 text-white"}
+                                className={
+                                  isCast
+                                    ? "bg-blue-600 text-white"
+                                    : "bg-slate-600 text-white"
+                                }
                               >
                                 {roleLabel}
                               </Badge>
-                              <span className="text-xs font-mono text-muted-foreground">#{index + 1}</span>
+                              <span className="text-xs font-mono text-muted-foreground">
+                                #{index + 1}
+                              </span>
                             </div>
                             <h4 className="font-bold">
-                              {role.title || (isCast ? role.characterName : (role.positionName || role.position))}
+                              {role.title ||
+                                (isCast
+                                  ? role.characterName
+                                  : role.positionName || role.position)}
                             </h4>
                             {isCast && (
                               <p className="text-xs text-muted-foreground mt-0.5">
                                 {[
                                   getCategoryName(role.role_category),
                                   role.gender_name,
-                                  (role.ageRangeMin || role.ageRangeMax)
+                                  role.ageRangeMin || role.ageRangeMax
                                     ? `${role.ageRangeMin || "?"} - ${role.ageRangeMax || "?"} yrs`
                                     : null,
                                 ]
@@ -153,15 +180,19 @@ export default function RolesSidebar({
                             )}
                             {isCrew && (
                               <p className="text-xs text-muted-foreground mt-0.5">
-                                {[role.departmentName || role.department, experienceLabel]
+                                {[
+                                  role.departmentName || role.department,
+                                  experienceLabel,
+                                ]
                                   .filter(Boolean)
                                   .join(" • ")}
-                                {role.numberOfOpenings && role.numberOfOpenings > 1 && (
-                                  <span className="ml-1 text-orange-600 font-semibold">
-                                    {" • "}
-                                    {role.numberOfOpenings} Openings
-                                  </span>
-                                )}
+                                {role.numberOfOpenings &&
+                                  role.numberOfOpenings > 1 && (
+                                    <span className="ml-1 text-orange-600 font-semibold">
+                                      {" • "}
+                                      {role.numberOfOpenings} Openings
+                                    </span>
+                                  )}
                               </p>
                             )}
                           </div>
@@ -170,21 +201,33 @@ export default function RolesSidebar({
                         {role.rateAmount && (
                           <div className="flex items-center gap-2 mb-2 p-2 bg-green-50 rounded text-xs">
                             <DollarSign className="w-3 h-3 text-green-600" />
-                            <span className="font-semibold text-green-700">{role.rateAmount}</span>
-                            {role.rateNegotiable && <Badge variant="outline" className="text-xs h-5">Negotiable</Badge>}
+                            <span className="font-semibold text-green-700">
+                              {role.rateAmount}
+                            </span>
+                            {role.rateNegotiable && (
+                              <Badge variant="outline" className="text-xs h-5">
+                                Negotiable
+                              </Badge>
+                            )}
                           </div>
                         )}
 
                         <div className="flex gap-2">
                           <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => onEdit(role)}
-                            className="flex-1 h-8 text-xs"
-                          >
-                            <Edit className="w-3 h-3 mr-1" />
-                            Edit
-                          </Button>
+  variant="outline"
+  size="sm"
+  onClick={() => onEdit(role)}
+  className={cn(
+    "flex-1 h-8 text-xs transition-colors",
+    isCurrentlyEditing
+      ? "border-[#4880FF] bg-[#155DFC] text-white hover:bg-blue-100 hover:text-[#2563EB]"
+      : "border-slate-200 bg-white text-slate-700 hover:border-blue-300 hover:bg-slate-50",
+  )}
+>
+  <Edit className="w-3 h-3 mr-1" />
+
+  {isCurrentlyEditing ? "Role Updating" : "Edit"}
+</Button>
                           <Button
                             variant="outline"
                             size="sm"

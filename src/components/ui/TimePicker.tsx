@@ -75,7 +75,7 @@ export function TimePicker({ value, onChange }: any) {
                   className={`w-full rounded-md px-2 py-1 text-sm transition
                     ${
                       h === hour
-                        ? "bg-primary text-primary-foreground"
+                        ? "border-[#4880FF] border  text-[#4880FF] "
                         : "hover:bg-muted"
                     }`}
                   onClick={() => updateTime(h, minute, period)}
@@ -100,7 +100,7 @@ export function TimePicker({ value, onChange }: any) {
                   className={`w-full rounded-md px-2 py-1 text-sm transition
                     ${
                       m === minute
-                        ? "bg-primary text-primary-foreground"
+                        ? "border-[#4880FF] border  text-[#4880FF] "
                         : "hover:bg-muted"
                     }`}
                   onClick={() => updateTime(hour, m, period)}
@@ -122,7 +122,7 @@ export function TimePicker({ value, onChange }: any) {
                   className={`w-full rounded-md px-3 py-1 text-sm transition
                     ${
                       p === period
-                        ? "bg-primary text-primary-foreground"
+                        ? "border-[#4880FF] border  text-[#4880FF] "
                         : "hover:bg-muted"
                     }`}
                   onClick={() => updateTime(hour, minute, p)}

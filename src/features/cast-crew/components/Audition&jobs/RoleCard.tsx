@@ -50,12 +50,8 @@ export const RoleCard: React.FC<RoleCardProps> = ({ role }) => {
   const postedDate = role?.created_at || role?.audition_start_date || "";
   const postedRelative = formatPostedRelative(postedDate);
 
-  const genderLabel = Array.isArray(role?.gender_role)
-    ? role.gender_role
-        .map((gender: any) => gender?.name || gender)
-        .filter(Boolean)
-        .join(", ")
-    : role?.gender || "";
+  const genderLabel = role.gender_role[0]
+       
 
   const ageLabel =
     role?.age_from && role?.age_to
@@ -64,7 +60,7 @@ export const RoleCard: React.FC<RoleCardProps> = ({ role }) => {
         ? `${role.age_from}+`
         : role?.age_to
           ? `Up to ${role.age_to}`
-          : "All ages";
+          : "-";
 
   const payAmount = formatRupeeAmount(role?.payment?.total_amount);
   const description = role?.description || "";
@@ -106,9 +102,9 @@ export const RoleCard: React.FC<RoleCardProps> = ({ role }) => {
                 {title}
               </h3>
 
-              {roleType && (
+              {role?.role_category && (
                 <span className="shrink-0 rounded-full border border-[#E5E7EB] bg-white px-2.5 py-[2px] text-[12px]  font-bold uppercase tracking-[0.6px] text-[#52525B]">
-                  {roleType}
+                  {role?.role_category}
                 </span>
               )}
             </div>
@@ -144,7 +140,7 @@ export const RoleCard: React.FC<RoleCardProps> = ({ role }) => {
             </div>
 
             {description && (
-              <p className="mt-2 line-clamp-2 max-w-[726px] text-[14px] leading-[22px] text-[#71717A]">
+              <p className="mt-2 line-clamp-2  text-[14px] leading-[22px] text-[#71717A]">
                 {description}
               </p>
             )}
@@ -153,7 +149,7 @@ export const RoleCard: React.FC<RoleCardProps> = ({ role }) => {
           <div className="ml-5 flex w-[180px] border-l border-[#E5E7EB] shrink-0 flex-col gap-[36px] items-end justify-center py-2 pr-4">
             <div className="text-right">
               <div className="text-[18px] font-bold leading-[22px] tracking-[-0.45px] text-[#18181B]">
-                {payAmount || "Negotiable"}
+                {payAmount || "-"}
               </div>
               <div className="mt-1.5 text-[10px] font-semibold leading-[15px] uppercase tracking-[0.25px] text-[#A1A1AA]">
                 Rate / Budget

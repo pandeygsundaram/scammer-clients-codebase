@@ -239,7 +239,7 @@ export default function Alljobs({
 <div className="flex min-w-0 flex-1 flex-wrap items-end justify-end gap-3 lg:flex-nowrap">
   {/* Age Range */}
   <div className="w-[145px] shrink-0">
-    <div className="mb-1.5 flex items-center gap-1.5 text-[9px] font-medium uppercase tracking-[0.55px] text-[#A1A1AA]">
+    <div className="mb-1.5 flex items-center gap-1.5 text-[10px] leading-[13px] font-semibold uppercase tracking-[0.55px] text-[#A1A1AA]">
       <Clock3 className="h-3 w-3" />
       Age Range
     </div>
@@ -275,7 +275,7 @@ export default function Alljobs({
 
   {/* Gender */}
   <div className="w-[145px] shrink-0">
-    <div className="mb-1.5 flex items-center gap-1.5 text-[9px] font-medium uppercase tracking-[0.55px] text-[#A1A1AA]">
+    <div className="mb-1.5 flex items-center gap-1.5 text-[10px] leading-[13px] font-medium uppercase tracking-[0.55px] text-[#A1A1AA]">
       <VenusAndMars className="h-3 w-3" />
       Gender
     </div>
@@ -305,7 +305,7 @@ export default function Alljobs({
 
   {/* Role Type */}
   <div className="w-[180px] shrink-0">
-    <div className="mb-1.5 flex items-center gap-1.5 text-[9px] font-medium uppercase tracking-[0.55px] text-[#A1A1AA]">
+    <div className="mb-1.5 flex items-center gap-1.5 text-[10px] leading-[13px] font-semibold uppercase tracking-[0.55px] text-[#A1A1AA]">
       <UsersRound className="h-3 w-3" />
       Role Type
     </div>
@@ -340,7 +340,7 @@ export default function Alljobs({
 
   {/* Location */}
   <div className="w-[180px] shrink-0">
-    <div className="mb-1.5 flex items-center gap-1.5 text-[9px] font-medium uppercase tracking-[0.55px] text-[#A1A1AA]">
+    <div className="mb-1.5 flex items-center gap-1.5 text-[10px] leading-[13px] font-semibold uppercase tracking-[0.55px] text-[#A1A1AA]">
       <MapPinned className="h-3 w-3" />
       Location
     </div>

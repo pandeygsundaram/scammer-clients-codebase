@@ -317,7 +317,7 @@ export function JobDetailsPage({
     <div className="fixed inset-0 bg-white z-50 overflow-y-auto text-zinc-900 selection:bg-emerald-100 selection:text-emerald-900">
 
       {/* Header */}
-      <div className="sticky top-0 bg-white/80 backdrop-blur-md border-b border-zinc-200 z-10 transition-all duration-200">
+      <div className="sticky top-0 z-80 bg-white/80 backdrop-blur-md border-b border-zinc-200 z-10 transition-all duration-200">
         <div className="max-w-5xl mx-auto px-6 py-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
@@ -438,7 +438,7 @@ export function JobDetailsPage({
                   <h4 className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider mb-1 flex items-center gap-1.5">
                     <Clapperboard className="w-3 h-3" /> Film Industry
                   </h4>
-                  <p className="text-sm font-bold text-zinc-900 truncate text-[14px]">
+                  <p className="text-sm font-bold text-zinc-900  text-[14px]">
                     {industry.length > 0 ? industry.join(", ") : "-"}
                   </p>
                 </div>
@@ -455,7 +455,7 @@ export function JobDetailsPage({
                     <Film className="w-3 h-3" /> Genre
                   </h4>
                   <p className="font-bold text-zinc-900 leading-tight text-[14px]">
-                    {projectType || "-"}
+                    {job?.category?.map((c: string) => c).join(", ") || "-"}
                   </p>
                 </div>
                 <div>
@@ -543,9 +543,9 @@ export function JobDetailsPage({
                       <div className="space-y-1.5">
                         <div className="flex items-center gap-3 flex-wrap">
                           <h4 className="text-xl font-bold text-zinc-800 tracking-tight">{roleTitle}</h4>
-                          {roleType && (
+                          {role?.role_category?.name && (
                             <Badge variant="secondary" className="bg-blue-50 text-blue-700 border-blue-200 font-medium px-2.5 rounded-md">
-                              {roleType}
+                              {role?.role_category?.name}
                             </Badge>
                           )}
                         </div>

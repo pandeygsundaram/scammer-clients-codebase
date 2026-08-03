@@ -96,7 +96,7 @@ export function AllAuditionFilters({
 }: AllAuditionFiltersProps) {
   return (
     <Card className="border shadow-none rounded-2xl overflow-hidden">
-      <CardContent className="px-4 py-2.5 space-y-[6px]">
+      <CardContent className="px-4 pt-3 pb-4 space-y-[6px]">
         <div className="flex flex-col xl:flex-row items-center gap-4">
           {/* Audition Count Label */}
           <div className="items-center gap-1.5 shrink-0 pr-4 border-r border-slate-100 hidden xl:flex">
