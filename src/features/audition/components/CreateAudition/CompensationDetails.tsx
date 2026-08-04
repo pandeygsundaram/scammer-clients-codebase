@@ -164,6 +164,18 @@ export default function CompensationDetails({ formData, updateField, toggleArray
     "travel_allowances",
   );
   const { data: paymentMadeInList = [] } = usePaymentMaster("payment_made_in");
+  const otherPaymentMadeInId = useMemo(
+  () =>
+    paymentMadeInList.find(
+      (item: any) => item.name?.trim().toLowerCase() === "other",
+    )?.id ?? "",
+  [paymentMadeInList],
+);
+
+const isOtherPaymentMadeIn =
+  !!otherPaymentMadeInId &&
+  getSelectedId(formData.payment_made_in, paymentMadeInList) ===
+    otherPaymentMadeInId;
 
   // Memoise the 'well-known' option lookups so they don't re-walk their
   // lists on every keystroke. Each depends only on the fetched list, so
@@ -475,39 +487,71 @@ export default function CompensationDetails({ formData, updateField, toggleArray
                   )}
                 </div>
 
-                <div className="mb-5">
-                  <Label htmlFor="payment_made_in" className="font-semibold text-sm mb-1.5 block">Final Payment Made In</Label>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <Select
-                      value={getSelectedId(formData.payment_made_in, paymentMadeInList)}
-                      onValueChange={(v) => {
-                        updateField('payment_made_in', v);
-                        if (v !== OTHER_OPTION) updateField('payment_made_in_custom', '');
-                      }}
-                    >
-                      <SelectTrigger id="payment_made_in" className="bg-slate-50">
-                        <SelectValue placeholder="Select payment method" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {paymentMadeInList.map((item: any) => (
-                          <SelectItem key={item.id} value={item.id}>
-                            {item.name}
-                          </SelectItem>
-                        ))}
-                        <SelectItem value="Other">Other</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    {formData.payment_made_in === OTHER_OPTION && (
-                      <Input
-                        id="payment_made_in_custom"
-                        placeholder="Specify payment method..."
-                        value={formData.payment_made_in_custom || ''}
-                        onChange={(e) => updateField('payment_made_in_custom', e.target.value)}
-                        className="bg-slate-50"
-                      />
-                    )}
-                  </div>
-                </div>
+               <div className="mb-5">
+  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+    <div>
+      <Label
+        htmlFor="payment_made_in"
+        className="font-semibold text-sm mb-1.5 block"
+      >
+        Final Payment Made In
+      </Label>
+
+      <Select
+        value={getSelectedId(
+          formData.payment_made_in,
+          paymentMadeInList,
+        )}
+        onValueChange={(v) => {
+          updateField("payment_made_in", v);
+
+          if (v !== otherPaymentMadeInId) {
+            updateField("payment_made_in_custom", "");
+          }
+        }}
+      >
+        <SelectTrigger
+          id="payment_made_in"
+          className="bg-slate-50"
+        >
+          <SelectValue placeholder="Select payment method" />
+        </SelectTrigger>
+
+        <SelectContent>
+          {paymentMadeInList.map((item: any) => (
+            <SelectItem key={item.id} value={item.id}>
+              {item.name}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
+
+    {isOtherPaymentMadeIn && (
+      <div>
+        <Label
+          htmlFor="payment_made_in_custom"
+          className="font-semibold text-sm mb-1.5 block"
+        >
+          Custom Payment Mode
+        </Label>
+
+        <Input
+          id="payment_made_in_custom"
+          placeholder="Enter custom payment mode"
+          value={formData.payment_made_in_custom || ""}
+          onChange={(e) =>
+            updateField(
+              "payment_made_in_custom",
+              e.target.value,
+            )
+          }
+          className="bg-slate-50"
+        />
+      </div>
+    )}
+  </div>
+</div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mb-5">
                   <div>

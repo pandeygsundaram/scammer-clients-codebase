@@ -140,7 +140,7 @@ export default function CastDetails({
 
       <Accordion
         type="multiple"
-        defaultValue={["physical", "skills", "experience"]}
+        
         className="space-y-4 mb-6"
       >
         <AccordionItem

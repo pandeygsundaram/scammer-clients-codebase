@@ -741,7 +741,7 @@ Congratulations! You have been selected. We will share the next steps shortly.`
   if (isCollapsed) {
     return (
       <div
-        className="shrink-0 w-12 cursor-pointer group transition-all duration-300 hover:w-14"
+        className="shrink-0 w-12 cursor-pointer group transition-all duration-300 hover:w-14 min-h-[calc(100vh-114px)]"
         onClick={onToggleCollapse}
         ref={dropRef}
       >
@@ -1741,12 +1741,14 @@ Congratulations! You have been selected. We will share the next steps shortly.`
       />
     </div>
 
-    <BufferTimeline
-      bufferDays={Number(listingPayload?.buffer_days ?? 0)}
-      expiryDate={listingPayload?.expiry_date}
-      bufferExtended={Boolean(listingPayload?.buffer_extended)}
-      onExtend={openExtendTimelineDialog}
-    />
+   {listingPayload?.show_buffer  && (
+      <BufferTimeline
+        bufferDays={Number(listingPayload?.buffer_days ?? 0)}
+        expiryDate={listingPayload?.expiry_date}
+        bufferExtended={Boolean(listingPayload?.buffer_extended)}
+        onExtend={openExtendTimelineDialog}
+      />
+    )}
 </div>
 
 
