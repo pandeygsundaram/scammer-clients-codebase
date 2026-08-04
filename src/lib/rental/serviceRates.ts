@@ -588,28 +588,21 @@ export function getStudioDisplayServiceRates(assetsDetails: any): any[] {
       const rateTypeCode = typeof p.rate_type === "object" ? p.rate_type?.code : undefined;
 
       const isMoviePkgCode =
-        rateTypeCode === "movie_package" ||
-        rateTypeCode === "movie_pkg" ||
-        rateTypeCode === "movie_package_lenss" ||
-        rateTypeCode === "full-schedule" ||
-        rateTypeCode === "full_schedule" ||
-        rateTypeCode === "complete_movie_package" ||
-        (typeof rateTypeCode === "string" &&
-          (rateTypeCode.startsWith("movie_package") ||
-            rateTypeCode.startsWith("full-schedule") ||
-            rateTypeCode.startsWith("full_schedule"))) ||
-        rateTypeName === "Movie Package" ||
-        rateTypeName === "Complete Movie Package" ||
-        rateTypeName === "Full Schedule";
+        p.rate_type?.is_fixed === true ||
+        /movie|schedule|pkg|package/i.test(rateTypeCode || "") ||
+        /movie|schedule|package/i.test(rateTypeName || "");
 
-      const code =
-        rateTypeCode === "daily_rental" || rateTypeCode === "daily_rate" || rateTypeName === "Daily Rental" || rateTypeName === "Daily Rate"
-          ? "daily_rental"
-          : isMoviePkgCode
-          ? "movie_pkg"
-          : rateTypeCode === "replacement_value" || rateTypeName === "Replacement Value"
-          ? "replacement_value"
-          : String(rateTypeCode || rateTypeName || "").toLowerCase().replace(/\s+/g, "_");
+      const isDailyCode =
+        /daily|day|shift|rental/i.test(rateTypeCode || "") ||
+        /daily|day|shift|rental/i.test(rateTypeName || "");
+
+      const code = isDailyCode
+        ? "daily_rental"
+        : isMoviePkgCode
+        ? "movie_pkg"
+        : rateTypeCode === "replacement_value" || rateTypeName === "Replacement Value"
+        ? "replacement_value"
+        : String(rateTypeCode || rateTypeName || "").toLowerCase().replace(/\s+/g, "_");
 
       const isFixed = code === "movie_pkg" || code === "replacement_value";
 
@@ -631,19 +624,9 @@ export function getStudioDisplayServiceRates(assetsDetails: any): any[] {
       const name = typeof p.rate_type === "object" ? p.rate_type?.name : p.rate_type;
       const code = typeof p.rate_type === "object" ? p.rate_type?.code : undefined;
       return (
-        code === "movie_package" ||
-        code === "movie_pkg" ||
-        code === "movie_package_lenss" ||
-        code === "full-schedule" ||
-        code === "full_schedule" ||
-        code === "complete_movie_package" ||
-        (typeof code === "string" &&
-          (code.startsWith("movie_package") ||
-            code.startsWith("full-schedule") ||
-            code.startsWith("full_schedule"))) ||
-        name === "Movie Package" ||
-        name === "Complete Movie Package" ||
-        name === "Full Schedule"
+        p.rate_type?.is_fixed === true ||
+        /movie|schedule|pkg|package/i.test(code || "") ||
+        /movie|schedule|package/i.test(name || "")
       );
     });
 

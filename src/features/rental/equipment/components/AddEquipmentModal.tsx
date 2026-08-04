@@ -1546,8 +1546,15 @@ export const AddEquipmentModal = ({
                               categoryId: cat.id,
                               subcategoryId: "",
                               subSubcategoryId: "",
+                              brand: "",
+                              model: "",
+                              name: "",
                               ...defaultData,
                             }));
+                            setCustomBrandMode(false);
+                            setCustomBrandInput("");
+                            setCustomModelMode(false);
+                            setCustomModelInput("");
                             setLensAddOption("individual");
                           }}
                           className={cn(
@@ -1724,7 +1731,14 @@ export const AddEquipmentModal = ({
                                         ...prev,
                                         subcategoryId: subcat.id,
                                         subSubcategoryId: "",
+                                        brand: "",
+                                        model: "",
+                                        name: "",
                                       }));
+                                      setCustomBrandMode(false);
+                                      setCustomBrandInput("");
+                                      setCustomModelMode(false);
+                                      setCustomModelInput("");
                                     }}
                                     className={cn(
                                       "flex items-start gap-4 p-4 rounded-xl border cursor-pointer transition-all duration-200 select-none",
@@ -1794,7 +1808,14 @@ export const AddEquipmentModal = ({
                                   ...prev,
                                   subcategoryId: subcat.id,
                                   subSubcategoryId: "",
+                                  brand: "",
+                                  model: "",
+                                  name: "",
                                 }));
+                                setCustomBrandMode(false);
+                                setCustomBrandInput("");
+                                setCustomModelMode(false);
+                                setCustomModelInput("");
                               }}
                               className={cn(
                                 "px-6 py-2 text-[13px] font-semibold rounded-lg border-2 transition-all duration-150",
@@ -1830,10 +1851,17 @@ export const AddEquipmentModal = ({
                             setForm((prev) => ({
                               ...prev,
                               subSubcategoryId: child.id,
+                              brand: "",
+                              model: "",
+                              name: "",
                             }));
+                            setCustomBrandMode(false);
+                            setCustomBrandInput("");
+                            setCustomModelMode(false);
+                            setCustomModelInput("");
                           }}
                           className={cn(
-                            "px-5 py-2 text-[13px] font-semibold rounded-xl border transition-all duration-200 select-none",
+                            "px-5 py-2 text-[13px] font-semibold rounded-lg border-2 transition-all duration-200 select-none",
                             isSelected
                               ? "bg-sky-50 border-[#007FFF] text-[#007FFF] ring-1 ring-[#007FFF]/20 shadow-sm font-bold"
                               : "bg-white text-zinc-600 border-zinc-200 hover:bg-zinc-50 hover:text-zinc-800"
@@ -2333,7 +2361,14 @@ export const AddEquipmentModal = ({
                                   ...prev,
                                   subcategoryId: subcat.id,
                                   subSubcategoryId: "",
+                                  brand: "",
+                                  model: "",
+                                  name: "",
                                 }));
+                                setCustomBrandMode(false);
+                                setCustomBrandInput("");
+                                setCustomModelMode(false);
+                                setCustomModelInput("");
                               }}
                               className={cn(
                                 "relative px-3 py-3 rounded-xl border flex items-center gap-3 cursor-pointer transition-all duration-200 select-none min-h-[56px]",
@@ -2389,7 +2424,14 @@ export const AddEquipmentModal = ({
                                   setForm((prev) => ({
                                     ...prev,
                                     subSubcategoryId: child.id,
+                                    brand: "",
+                                    model: "",
+                                    name: "",
                                   }));
+                                  setCustomBrandMode(false);
+                                  setCustomBrandInput("");
+                                  setCustomModelMode(false);
+                                  setCustomModelInput("");
                                 }}
                                 className={cn(
                                   "px-4 py-2 text-[12px] font-semibold rounded-lg border transition-all duration-150",
@@ -2421,12 +2463,7 @@ export const AddEquipmentModal = ({
                                     setCustomBrandMode(false);
                                     setCustomBrandInput("");
                                     handleInputChange("brand", b.name);
-                                    const models = b.models || [];
-                                    if (models.length > 0) {
-                                      handleInputChange("model", models[0].name);
-                                    } else {
-                                      handleInputChange("model", "");
-                                    }
+                                    handleInputChange("model", "");
                                     setCustomModelMode(false);
                                     setCustomModelInput("");
                                   }}
@@ -2442,7 +2479,7 @@ export const AddEquipmentModal = ({
                               );
                             })}
                             {customBrandMode ? (
-                              <div className="px-3 py-1 text-[13px] font-semibold rounded-lg border transition-all duration-150 flex items-center gap-1.5 border-[#007FFF] bg-sky-50 text-[#007FFF] shadow-sm ring-1 ring-sky-200/60">
+                              <div className="px-3 py-1 text-[13px] font-semibold rounded-lg border-2 transition-all duration-150 flex items-center gap-1.5 border-[#007FFF] bg-sky-50 text-[#007FFF] shadow-sm ring-1 ring-sky-200/60">
                                 <Plus className="h-3 w-3 shrink-0 text-[#007FFF]" />
                                 <input
                                   autoFocus
@@ -2452,6 +2489,9 @@ export const AddEquipmentModal = ({
                                   onChange={(e) => {
                                     setCustomBrandInput(e.target.value);
                                     handleInputChange("brand", e.target.value);
+                                    handleInputChange("model", "");
+                                    setCustomModelMode(false);
+                                    setCustomModelInput("");
                                   }}
                                   className="h-6 w-[80px] border-none bg-transparent p-0 text-[13px] font-semibold text-[#007FFF] placeholder:text-sky-350 focus:outline-none focus:ring-0 shadow-none"
                                 />
@@ -2480,7 +2520,7 @@ export const AddEquipmentModal = ({
                                   setCustomModelMode(false);
                                   setCustomModelInput("");
                                 }}
-                                className="px-4 py-1.5 text-[13px] font-semibold rounded-lg border border-dashed bg-white text-[#007FFF] border-[#007FFF]/40 hover:border-[#007FFF] transition-all duration-150"
+                                className="px-4 py-1.5 text-[13px] font-semibold rounded-lg border-2 border-dashed bg-white text-[#007FFF] border-[#007FFF]/40 hover:border-[#007FFF] transition-all duration-150"
                               >
                                 + Custom
                               </button>
@@ -2537,7 +2577,7 @@ export const AddEquipmentModal = ({
                                   })}
 
                                   {customModelMode ? (
-                                    <div className="px-3 py-1 text-[13px] font-semibold rounded-lg border transition-all duration-150 flex items-center gap-1.5 border-[#007FFF] bg-sky-50 text-[#007FFF] shadow-sm ring-1 ring-sky-200/60">
+                                    <div className="px-3 py-1 text-[13px] font-semibold rounded-lg border-2 transition-all duration-150 flex items-center gap-1.5 border-[#007FFF] bg-sky-50 text-[#007FFF] shadow-sm ring-1 ring-sky-200/60">
                                       <Plus className="h-3 w-3 shrink-0 text-[#007FFF]" />
                                       <input
                                         autoFocus
@@ -2569,7 +2609,7 @@ export const AddEquipmentModal = ({
                                         setCustomModelMode(true);
                                         handleInputChange("model", "");
                                       }}
-                                      className="px-4 py-1.5 text-[13px] font-semibold rounded-lg border border-dashed bg-white text-[#007FFF] border-[#007FFF]/40 hover:border-[#007FFF] transition-all duration-150"
+                                      className="px-4 py-1.5 text-[13px] font-semibold rounded-lg border-2 border-dashed bg-white text-[#007FFF] border-[#007FFF]/40 hover:border-[#007FFF] transition-all duration-150"
                                     >
                                       + Custom
                                     </button>
@@ -2624,12 +2664,7 @@ export const AddEquipmentModal = ({
                                 setCustomBrandMode(false);
                                 setCustomBrandInput("");
                                 handleInputChange("brand", b.name);
-                                const models = b.models || [];
-                                if (models.length > 0) {
-                                  handleInputChange("model", models[0].name);
-                                } else {
-                                  handleInputChange("model", "");
-                                }
+                                handleInputChange("model", "");
                                 setCustomModelMode(false);
                                 setCustomModelInput("");
                               }}
@@ -2645,7 +2680,7 @@ export const AddEquipmentModal = ({
                           );
                         })}
                         {customBrandMode ? (
-                          <div className="px-3 py-1 text-[13px] font-semibold rounded-lg border transition-all duration-150 flex items-center gap-1.5 border-[#007FFF] bg-sky-50 text-[#007FFF] shadow-sm ring-1 ring-sky-200/60">
+                          <div className="px-3 py-1 text-[13px] font-semibold rounded-lg border-2 transition-all duration-150 flex items-center gap-1.5 border-[#007FFF] bg-sky-50 text-[#007FFF] shadow-sm ring-1 ring-sky-200/60">
                             <Plus className="h-3 w-3 shrink-0 text-[#007FFF]" />
                             <input
                               autoFocus
@@ -2655,6 +2690,9 @@ export const AddEquipmentModal = ({
                               onChange={(e) => {
                                 setCustomBrandInput(e.target.value);
                                 handleInputChange("brand", e.target.value);
+                                handleInputChange("model", "");
+                                setCustomModelMode(false);
+                                setCustomModelInput("");
                               }}
                               className="h-6 w-[80px] border-none bg-transparent p-0 text-[13px] font-semibold text-[#007FFF] placeholder:text-sky-350 focus:outline-none focus:ring-0 shadow-none"
                             />
@@ -2683,7 +2721,7 @@ export const AddEquipmentModal = ({
                               setCustomModelMode(false);
                               setCustomModelInput("");
                             }}
-                            className="px-4 py-1.5 text-[13px] font-semibold rounded-lg border border-dashed bg-white text-[#007FFF] border-[#007FFF]/40 hover:border-[#007FFF] transition-all duration-150"
+                            className="px-4 py-1.5 text-[13px] font-semibold rounded-lg border-2 border-dashed bg-white text-[#007FFF] border-[#007FFF]/40 hover:border-[#007FFF] transition-all duration-150"
                           >
                             + Custom
                           </button>
@@ -2741,7 +2779,7 @@ export const AddEquipmentModal = ({
                                 })}
 
                                 {customModelMode ? (
-                                  <div className="px-3 py-1 text-[13px] font-semibold rounded-lg border transition-all duration-150 flex items-center gap-1.5 border-[#007FFF] bg-sky-50 text-[#007FFF] shadow-sm ring-1 ring-sky-200/60">
+                                  <div className="px-3 py-1 text-[13px] font-semibold rounded-lg border-2 transition-all duration-150 flex items-center gap-1.5 border-[#007FFF] bg-sky-50 text-[#007FFF] shadow-sm ring-1 ring-sky-200/60">
                                     <Plus className="h-3 w-3 shrink-0 text-[#007FFF]" />
                                     <input
                                       autoFocus
@@ -2752,7 +2790,7 @@ export const AddEquipmentModal = ({
                                         setCustomModelInput(e.target.value);
                                         handleInputChange("model", e.target.value);
                                       }}
-                                      className="h-6 w-[120px] border-none bg-transparent p-0 text-[13px] font-semibold text-[#007FFF] placeholder:text-sky-300 focus:outline-none focus:ring-0 shadow-none"
+                                      className="h-6 w-[120px] border-none bg-transparent p-0 text-[13px] font-semibold text-[#007FFF] placeholder:text-[#9F9FA9] focus:outline-none focus:ring-0 shadow-none"
                                     />
                                     <button
                                       type="button"
@@ -2773,7 +2811,7 @@ export const AddEquipmentModal = ({
                                       setCustomModelMode(true);
                                       handleInputChange("model", "");
                                     }}
-                                    className="px-4 py-1.5 text-[13px] font-semibold rounded-lg border border-dashed bg-white text-[#007FFF] border-[#007FFF]/40 hover:border-[#007FFF] transition-all duration-150"
+                                    className="px-4 py-1.5 text-[13px] font-semibold rounded-lg border-2 border-dashed bg-white text-[#007FFF] border-[#007FFF]/40 hover:border-[#007FFF] transition-all duration-150"
                                   >
                                     + Custom
                                   </button>
@@ -2840,7 +2878,7 @@ export const AddEquipmentModal = ({
                       {fieldsData?.specifications && fieldsData.specifications.length > 0 ? (
                         (() => {
                            const firstSpec = fieldsData.specifications[0];
-const hasCategories = !!(firstSpec && Array.isArray(firstSpec.categories) && firstSpec.categories.length > 0);
+                           const hasCategories = !!(firstSpec && Array.isArray(firstSpec.categories) && firstSpec.categories.length > 0);
                            const isGrouped = Array.isArray(fieldsData.specifications[0]?.items);
                            
                            const specGroups = (() => {
@@ -2942,7 +2980,7 @@ const hasCategories = !!(firstSpec && Array.isArray(firstSpec.categories) && fir
                                               },
                                             }));
                                           }}
-                                          className="h-9 pr-8 text-[13px] border-zinc-200 bg-white focus:ring-[#007FFF]"
+                                          className="h-9 pr-8 text-[13px] border-zinc-200 bg-white focus:ring-[#007FFF] !rounded-md"
                                         />
                                         {(val !== "" && val !== "Custom" && val !== "custom") && (
                                           <button
@@ -3033,7 +3071,7 @@ const hasCategories = !!(firstSpec && Array.isArray(firstSpec.categories) && fir
                                             },
                                           }));
                                         }}
-                                        className="h-9 pr-8 text-[13px] border-zinc-200 bg-white focus:ring-[#007FFF]"
+                                        className="h-9 pr-8 text-[13px] border-zinc-200 bg-white focus:ring-[#007FFF] !rounded-lg"
                                       />
                                       {(val !== "" && val !== "Custom" && val !== "custom") && (
                                         <button

@@ -537,29 +537,19 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
 
       if (billingMode === "movie_pkg") {
         return (
-          code === "movie_pkg" ||
-          code === "movie_package" ||
-          code === "movie_package_lenss" ||
-          code === "full-schedule" ||
-          code === "full_schedule" ||
-          code === "complete_movie_package" ||
-          (typeof code === "string" &&
-            (code.startsWith("movie_package") ||
-              code.startsWith("full-schedule") ||
-              code.startsWith("full_schedule"))) ||
-          name === "Movie Package" ||
-          name === "Complete Movie Package" ||
-          name === "Full Schedule"
+          item.rate_type?.is_fixed === true ||
+          /movie|schedule|pkg|package/i.test(code || "") ||
+          /movie|schedule|package/i.test(name || "")
         );
       }
 
       if (billingMode === "daily_rental" || billingMode === "daily" || billingMode === "daily_rate") {
         return (
-          code === "daily_rental" ||
-          code === "daily_rate" ||
-          code === "daily" ||
-          name === "Daily Rental" ||
-          name === "Daily Rate"
+          item.rate_type?.unit === "day" ||
+          item.rate_type?.unit === "hrs" ||
+          item.rate_type?.unit === "hour" ||
+          /daily|day|shift|rental/i.test(code || "") ||
+          /daily|day|shift|rental/i.test(name || "")
         );
       }
 
