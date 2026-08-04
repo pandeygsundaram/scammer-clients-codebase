@@ -15,7 +15,7 @@ import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Users, DollarSign, Trash2, Edit, Send, Zap } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { cn } from "@/lib/utils";
+
 
 // Finding #87: hoisted from inside the .map to module scope so it is
 // allocated once, not once per role per render.
@@ -45,7 +45,7 @@ export default function RolesSidebar({
   onPageChange,
   characterTypes = [],
   isPublishing = false,
-  editingRoleId,
+
 }: any) {
   // Finding #86: previously walked the entire character-type tree per
   // role per render (O(roles x categories)). Now built once per
