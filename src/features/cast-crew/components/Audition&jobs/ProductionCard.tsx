@@ -50,8 +50,15 @@ export const ProductionCard: React.FC<ProductionCardProps> = ({
     production?.production_details?.brand_name ||
     production?.producer_name ||
     "";
-  const location = getRoleLocationLabel(production, "No location details");
-  const tags = normalizeList(production?.category).slice(0, 4);
+  const location = [
+  production?.production_details?.location,
+  production?.production_details?.city,
+  production?.production_details?.state,
+]
+  .filter(Boolean)
+  .join(", ");
+
+  const tags = normalizeList(production?.category).slice(0, 2);
   const postedDate = production?.postedDate || production?.created_at || "";
   const postedRelative = formatPostedRelative(postedDate);
   // Drop the "Bollywood, Pan India" / "Hindi, Telugu, Kannada" /
@@ -61,10 +68,7 @@ export const ProductionCard: React.FC<ProductionCardProps> = ({
   // or a section-specific empty state.
   const industry = normalizeList(production?.film_industry).join(", ");
   const genre =
-    normalizeList(production?.genre).join(", ") ||
-    production?.project_type?.name ||
-    production?.project_type ||
-    "";
+    normalizeList(production?.category).join(", ");
   const language = normalizeList(production?.language).join(", ");
   const status = production?.status || "";
   const director = production?.director_name || production?.director || "";
@@ -77,7 +81,7 @@ export const ProductionCard: React.FC<ProductionCardProps> = ({
   const budgetAmount = formatRupeeAmount(
     production?.payment_details?.budget_amount,
   );
-  const budgetText = budgetAmount ? `up to ${budgetAmount}` : "Negotiable";
+  const budgetText = budgetAmount ? `up to ${budgetAmount}` : "-";
 
   const productionHref = `/cast-crew/audition-jobs/${production?.id ?? ""}`;
   const posterImage = production?.image;
@@ -95,7 +99,7 @@ export const ProductionCard: React.FC<ProductionCardProps> = ({
       />
 
       <Card className="overflow-hidden rounded-[24px] border border-[#D9DDE5] bg-white shadow-[0_1px_4px_rgba(15,23,42,0.08)] transition-all duration-200 hover:shadow-[0_4px_16px_rgba(15,23,42,0.10)]">
-        <div className="flex min-h-[311px]">
+        <div className="flex min-h-[280px]">
           <div className="flex min-w-0 flex-1 gap-5 px-5 py-5">
             <div className="shrink-0">
               <div className="group relative h-[210px] w-[140px] overflow-hidden rounded-[16px] border border-zinc-200 bg-zinc-50 p-[1px]">
@@ -146,9 +150,9 @@ export const ProductionCard: React.FC<ProductionCardProps> = ({
                 )}
 
                 <div className="mt-2 flex flex-wrap items-center gap-2">
-                  {tags[0] && (
+                  {production?.project_type && (
                     <span className="rounded-full border border-[#E4E4E7] bg-[#FAFAFA] px-2.5 py-1 text-[12px] font-bold uppercase tracking-[0.6px] text-[#3F3F46]">
-                      {tags[0]}
+                      {production.project_type}
                     </span>
                   )}
 
@@ -191,44 +195,71 @@ export const ProductionCard: React.FC<ProductionCardProps> = ({
                 )}
 
                 {description && (
-                  <p className="mt-1.5 max-w-[690px] line-clamp-2 text-[14px] leading-[19px] text-[#52525C]">
+                  <p className="mt-1.5  line-clamp-2 text-[14px] leading-[19px] text-[#52525C]">
                     {description}
                   </p>
                 )}
               </div>
 
-              <div className="mt-1.5 flex min-h-[38px] flex-wrap items-center border-y border-[#F0F1F4] py-2.5 text-[12px]">
-                {industry && (
-                  <div className="flex items-center gap-1.5 pr-5">
-                    <span className="font-bold text-[10px] leading-[15px] uppercase tracking-[0.5px] text-[#A1A1AA]">IND</span>
-                    <span className="font-bold leading-[15px] text-[#3F3F46]">{industry}</span>
-                  </div>
-                )}
+            <div className="mt-1.5 flex min-h-[38px] w-full flex-nowrap items-center overflow-hidden border-y border-[#F0F1F4] py-2.5 text-[12px]">
+  {industry && (
+    <div className="flex min-w-0 flex-1 items-center gap-1.5 pr-5">
+      <span className="shrink-0 font-bold text-[10px] leading-[15px] uppercase tracking-[0.5px] text-[#A1A1AA]">
+        IND
+      </span>
 
-                {genre && (
-                  <div className="flex items-center gap-1.5 border-l border-[#ECEEF2] px-5 first:border-l-0 first:pl-0">
-                    <span className="font-bold uppercase text-[10px] leading-[15px] tracking-[0.45px] text-[#A1A1AA]">GENRE</span>
-                    <span className="font-bold leading-[15px] text-[#3F3F46]">{genre}</span>
-                  </div>
-                )}
+      <span
+        className="min-w-0 truncate font-bold leading-[15px] text-[#3F3F46]"
+        title={industry}
+      >
+        {industry}
+      </span>
+    </div>
+  )}
 
-                {language && (
-                  <div className="flex items-center gap-1.5 border-l border-[#ECEEF2] px-5 first:border-l-0 first:pl-0">
-                    <span className="font-bold uppercase text-[10px] leading-[15px] tracking-[0.45px] text-[#A1A1AA]">LANG</span>
-                    <span className="font-bold leading-[15px] text-[#3F3F46]">{language}</span>
-                  </div>
-                )}
+  {genre && (
+    <div className="flex min-w-0 flex-1 items-center gap-1.5 border-l border-[#ECEEF2] px-5">
+      <span className="shrink-0 font-bold uppercase text-[10px] leading-[15px] tracking-[0.45px] text-[#A1A1AA]">
+        GENRE
+      </span>
 
-                {status && (
-                  <div className="flex items-center gap-1.5 border-l border-[#ECEEF2] pl-5 first:border-l-0 first:pl-0">
-                    <span className="font-bold uppercase text-[10px] leading-[15px] tracking-[0.45px] text-[#A1A1AA]">STATUS</span>
-                    <span className="inline-flex items-center gap-1.5 font-bold capitalize text-[#10B981]">
-                      <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
-                      {status}
-                    </span>
-                  </div>
-                )}
-              </div>
+      <span
+        className="min-w-0 truncate font-bold leading-[15px] text-[#3F3F46]"
+        title={genre}
+      >
+        {genre}
+      </span>
+    </div>
+  )}
+
+  {language && (
+    <div className="flex min-w-0 flex-1 items-center gap-1.5 border-l border-[#ECEEF2] px-5">
+      <span className="shrink-0 font-bold uppercase text-[10px] leading-[15px] tracking-[0.45px] text-[#A1A1AA]">
+        LANG
+      </span>
+
+      <span
+        className="min-w-0 truncate font-bold leading-[15px] text-[#3F3F46]"
+        title={language}
+      >
+        {language}
+      </span>
+    </div>
+  )}
+
+  {status && (
+    <div className="flex shrink-0 items-center gap-1.5 border-l border-[#ECEEF2] pl-5">
+      <span className="font-bold uppercase text-[10px] leading-[15px] tracking-[0.45px] text-[#A1A1AA]">
+        STATUS
+      </span>
+
+      <span className="inline-flex items-center gap-1.5 whitespace-nowrap font-bold capitalize text-[#10B981]">
+        <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#10B981]" />
+        {status}
+      </span>
+    </div>
+  )}
+</div>
 
               <div className="mt-1.5 flex items-center justify-between pt-2">
                 <div className="flex items-center gap-4">
@@ -241,6 +272,7 @@ export const ProductionCard: React.FC<ProductionCardProps> = ({
                       <div className="text-[12px] font-bold leading-[12px] text-[#18181B]">{budgetText}</div>
                     </div>
                   </div>
+                  <div className="h-5 w-px bg-[#E4E4E7]" />
 
                   <div className="flex items-center gap-2">
                     <div className="flex h-7 w-7 items-center justify-center rounded-full bg-[#EFF6FF] text-[#2563EB]">
@@ -283,12 +315,8 @@ export const ProductionCard: React.FC<ProductionCardProps> = ({
                 const rolePay = formatRupeeAmount(roleRaw);
 
                 const gender =
-                  role?.gender ||
-                  role?.gender_role
-                    ?.map((g: any) => g?.name || g)
-                    .filter(Boolean)
-                    .join(", ") ||
-                  "Any Gender";
+                  
+                  role?.gender_role[0]?.name || "-";
 
                 const ageRange =
                   role?.ageRange ||
@@ -296,7 +324,7 @@ export const ProductionCard: React.FC<ProductionCardProps> = ({
                     ? `${role.age_from}-${role.age_to}`
                     : "");
 
-                const metadataStr = [gender, ageRange, role?.type]
+                const metadataStr = [gender, ageRange, role?.role_category?.name]
                   .filter(Boolean)
                   .join(" • ");
 
@@ -308,7 +336,7 @@ export const ProductionCard: React.FC<ProductionCardProps> = ({
                     href={roleHref}
                     target={PRODUCTION_HREF_TARGET}
                     rel={PRODUCTION_HREF_REL}
-                    className="block rounded-[16px] border border-[#E4E4E7] bg-white px-3 py-3 transition-colors hover:border-[#BFDBFE] hover:bg-[#FAFCFF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                    className="block rounded-[8px] border border-[#E4E4E7] bg-white px-3 py-3 transition-colors hover:border-[#BFDBFE] hover:bg-[#FAFCFF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0 flex-1">

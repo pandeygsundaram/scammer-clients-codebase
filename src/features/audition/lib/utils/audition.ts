@@ -657,14 +657,18 @@ export function appendPaymentData(
   }
 
   // Final Payment Made In
-  if (role.payment_made_in !== undefined) {
-    appendResolvedUuid("payment[payment_made_in]", role.payment_made_in);
-    if (role.payment_made_in === "Other" && role.payment_made_in_custom) {
-      formData.append("payment[payment_made_in_custom]", role.payment_made_in_custom);
-    } else if (role.payment_made_in !== "Other") {
-      formData.append("payment[payment_made_in_custom]", "");
-    }
-  }
+// Final Payment Made In
+if (role.payment_made_in !== undefined) {
+  appendResolvedUuid(
+    "payment[payment_made_in]",
+    role.payment_made_in,
+  );
+
+  formData.append(
+    "payment[payment_made_in_custom]",
+    role.payment_made_in_custom?.trim() || "",
+  );
+}
 
   // Custom Benefits.
   // NOTE: both payment[custom_benefits] and payment[custom_additional_compensations]

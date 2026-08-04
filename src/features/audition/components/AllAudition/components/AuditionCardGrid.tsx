@@ -160,7 +160,9 @@ export default function AuditionCardGrid({
 
   const compensationText =
     audition.compensation || formatRupeeAmount(audition.payment?.total_amount) || "Negotiable";
-  const locationLabel = getRoleLocationLabel(audition, "TBD");
+  const locationLabel = audition?.city_audition?.name && audition?.state_audition?.name
+    ? `${audition.city_audition.name}, ${audition.state_audition.name}`
+    : "TBD";
   const shootingPeriodText =
     audition.shooting_start_date && audition.shooting_end_date
       ? `${formatDate(audition.shooting_start_date)} to ${formatDate(audition.shooting_end_date)}`
