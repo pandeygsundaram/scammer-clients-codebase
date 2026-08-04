@@ -574,6 +574,10 @@ export function resolveDisplayServiceRates(
   return enriched;
 }
 
+export function isDailyRateTypeToken(value?: string | null): boolean {
+  return /(?<![a-z])(?:daily|day|shift|rental)(?![a-z])/i.test(value || "");
+}
+
 /** Enrich orphans, dedupe, and return service_rates in studio tab order. */
 export function getStudioDisplayServiceRates(assetsDetails: any): any[] {
   if (assetsDetails?.equipment_pricing?.length) {
@@ -593,8 +597,7 @@ export function getStudioDisplayServiceRates(assetsDetails: any): any[] {
         /movie|schedule|package/i.test(rateTypeName || "");
 
       const isDailyCode =
-        /daily|day|shift|rental/i.test(rateTypeCode || "") ||
-        /daily|day|shift|rental/i.test(rateTypeName || "");
+        isDailyRateTypeToken(rateTypeCode) || isDailyRateTypeToken(rateTypeName);
 
       const code = isDailyCode
         ? "daily_rental"

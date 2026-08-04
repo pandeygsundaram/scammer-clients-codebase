@@ -73,7 +73,7 @@ import { BookingDialog } from "./BookingDialog";
 import { audioSpecsGrid, getDetails } from "../config";
 import { calculateCommercials } from "../utils";
 import { buildRentalItemPayload, buildRentalItems } from "../utils/rentalBookingPayload";
-import { findServiceRate, getStudioDisplayServiceRates, isVideoStudioAssets, resolveDefaultBillingMode, resolveServiceRateCode } from "@/lib/rental/serviceRates";
+import { findServiceRate, getStudioDisplayServiceRates, isDailyRateTypeToken, isVideoStudioAssets, resolveDefaultBillingMode, resolveServiceRateCode } from "@/lib/rental/serviceRates";
 import {
   buildMixBillingMode,
   filterMixVariantDisplayRates,
@@ -548,8 +548,8 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
           item.rate_type?.unit === "day" ||
           item.rate_type?.unit === "hrs" ||
           item.rate_type?.unit === "hour" ||
-          /daily|day|shift|rental/i.test(code || "") ||
-          /daily|day|shift|rental/i.test(name || "")
+          isDailyRateTypeToken(code) ||
+          isDailyRateTypeToken(name)
         );
       }
 
