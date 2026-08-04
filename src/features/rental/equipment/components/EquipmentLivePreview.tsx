@@ -9,6 +9,7 @@ import {
   CircleDot,
   Eye,
   Hash,
+  Image as ImageIcon,
   IndianRupee,
   Info,
   Layers,
@@ -32,19 +33,6 @@ type EquipmentLivePreviewProps = {
   subcategoryLabel: string;
   previewMode: PreviewMode;
   setPreviewMode: (mode: PreviewMode) => void;
-};
-
-const DEFAULT_PREVIEW_IMAGES: Record<string, string> = {
-  camera:
-    "https://images.unsplash.com/photo-1606900591389-838aa070d88d?q=80&w=800&auto=format&fit=crop",
-  lens: "https://images.unsplash.com/photo-1617005082133-548c4dd27f35?q=80&w=800&auto=format&fit=crop",
-  light: "https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?q=80&w=800&auto=format&fit=crop",
-  drone: "https://images.unsplash.com/photo-1473968512647-3e447244af8f?q=80&w=800&auto=format&fit=crop",
-  generator:
-    "https://images.unsplash.com/photo-1621905252507-b35492cc74b4?q=80&w=800&auto=format&fit=crop",
-  audio: "https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?q=80&w=800&auto=format&fit=crop",
-  stabilizer_movement:
-    "https://images.unsplash.com/photo-1485846234645-a62644f84728?q=80&w=800&auto=format&fit=crop",
 };
 
 const categoryIcons: Record<string, typeof Camera> = {
@@ -170,7 +158,7 @@ function CardPreview({
   subcategoryLabel,
 }: {
   form: EquipmentForm;
-  imageUrl: string;
+  imageUrl?: string;
   categoryLabel: string;
   categoryCode: string;
   subcategoryLabel: string;
@@ -199,12 +187,16 @@ function CardPreview({
 
   return (
     <div className="rounded-xl border border-zinc-200 bg-white overflow-hidden shadow-[0_1px_3px_rgba(0,0,0,0.06)]">
-      <div className="relative aspect-[16/10] bg-zinc-100">
-        <img src={imageUrl} alt="Equipment preview" className="h-full w-full object-cover" />
+      <div className="relative aspect-[16/10] bg-[#F4F4F6] flex items-center justify-center">
+        {imageUrl ? (
+          <img src={imageUrl} alt="Equipment preview" className="h-full w-full object-cover" />
+        ) : (
+          <ImageIcon className="h-12 w-12 text-zinc-300 stroke-[1.25]" />
+        )}
         <div className="absolute top-2 right-2">
           <AvailableBadge />
         </div>
-        <div className="absolute bottom-2 left-2 rounded bg-black/55 px-1.5 py-0.5">
+        <div className="absolute bottom-2 left-2 rounded flex items-center bg-black/55 px-1.5 py-0.5">
           <span className="text-[10px] font-semibold text-white">{form.brand || "Brand"}</span>
         </div>
       </div>
@@ -285,7 +277,7 @@ function ListPreview({
   subcategoryLabel,
 }: {
   form: EquipmentForm;
-  imageUrl: string;
+  imageUrl?: string;
   categoryLabel: string;
   categoryCode: string;
   subcategoryLabel: string;
@@ -300,9 +292,13 @@ function ListPreview({
   return (
     <div className="rounded-xl border border-zinc-200 bg-white p-2.5 shadow-[0_1px_3px_rgba(0,0,0,0.06)]">
       <div className="flex gap-2.5">
-        <div className="relative w-[72px] h-[54px] shrink-0 rounded-lg overflow-hidden bg-zinc-100">
-          <img src={imageUrl} alt="Equipment preview" className="h-full w-full object-cover" />
-          <div className="absolute bottom-0 left-0 right-0 bg-black/60 px-1 py-0.5">
+        <div className="relative w-[72px] h-[54px] shrink-0 rounded-lg overflow-hidden bg-[#F4F4F6] flex items-center justify-center">
+          {imageUrl ? (
+            <img src={imageUrl} alt="Equipment preview" className="h-full w-full object-cover" />
+          ) : (
+            <ImageIcon className="h-5 w-5 text-zinc-300 stroke-[1.25]" />
+          )}
+          <div className="absolute bottom-0 left-0 right-0 flex items-center bg-black/60 px-1 py-0.5">
             <span className="text-[8px] font-bold text-white tracking-wide">{serialLabel}</span>
           </div>
         </div>
@@ -341,10 +337,7 @@ export function EquipmentLivePreview({
   previewMode,
   setPreviewMode,
 }: EquipmentLivePreviewProps) {
-  const imageUrl =
-    photos[0]?.url ||
-    DEFAULT_PREVIEW_IMAGES[categoryCode] ||
-    DEFAULT_PREVIEW_IMAGES.camera;
+  const imageUrl = photos[0]?.url || undefined;
 
   return (
     <div className="w-[340px] shrink-0 border-l border-zinc-100 bg-white flex flex-col overflow-hidden">

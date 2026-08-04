@@ -591,12 +591,19 @@ export function getStudioDisplayServiceRates(assetsDetails: any): any[] {
         rateTypeCode === "movie_package" ||
         rateTypeCode === "movie_pkg" ||
         rateTypeCode === "movie_package_lenss" ||
-        (typeof rateTypeCode === "string" && rateTypeCode.startsWith("movie_package")) ||
+        rateTypeCode === "full-schedule" ||
+        rateTypeCode === "full_schedule" ||
+        rateTypeCode === "complete_movie_package" ||
+        (typeof rateTypeCode === "string" &&
+          (rateTypeCode.startsWith("movie_package") ||
+            rateTypeCode.startsWith("full-schedule") ||
+            rateTypeCode.startsWith("full_schedule"))) ||
         rateTypeName === "Movie Package" ||
-        rateTypeName === "Complete Movie Package";
+        rateTypeName === "Complete Movie Package" ||
+        rateTypeName === "Full Schedule";
 
       const code =
-        rateTypeCode === "daily_rental" || rateTypeCode === "daily_rate" || rateTypeName === "Daily Rental"
+        rateTypeCode === "daily_rental" || rateTypeCode === "daily_rate" || rateTypeName === "Daily Rental" || rateTypeName === "Daily Rate"
           ? "daily_rental"
           : isMoviePkgCode
           ? "movie_pkg"
@@ -627,9 +634,16 @@ export function getStudioDisplayServiceRates(assetsDetails: any): any[] {
         code === "movie_package" ||
         code === "movie_pkg" ||
         code === "movie_package_lenss" ||
-        (typeof code === "string" && code.startsWith("movie_package")) ||
+        code === "full-schedule" ||
+        code === "full_schedule" ||
+        code === "complete_movie_package" ||
+        (typeof code === "string" &&
+          (code.startsWith("movie_package") ||
+            code.startsWith("full-schedule") ||
+            code.startsWith("full_schedule"))) ||
         name === "Movie Package" ||
-        name === "Complete Movie Package"
+        name === "Complete Movie Package" ||
+        name === "Full Schedule"
       );
     });
 

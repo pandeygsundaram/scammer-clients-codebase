@@ -599,14 +599,21 @@ export const AddEquipmentModal = ({
         p.rate_type?.code === "daily_rate"
     ) || dailyRateWithDiesel || dailyRateWithoutDiesel;
 
-    const movieRate = detailsData.equipment_pricing?.find(
-      (p: any) =>
-        p.rate_type?.code === "movie_package" ||
-        p.rate_type?.code === "complete_movie_package" ||
-        p.rate_type?.code === "movie_package_lenss" ||
-        (typeof p.rate_type?.code === "string" && p.rate_type.code.startsWith("movie_package")) ||
-        p.rate_type?.code === "full-schedule"
-    ) || movieRateWithDiesel || movieRateWithoutDiesel;
+    const movieRate = detailsData.equipment_pricing?.find((p: any) => {
+      const code = p.rate_type?.code;
+      const name = p.rate_type?.name;
+      return (
+        code === "movie_pkg" ||
+        code === "movie_package" ||
+        code === "complete_movie_package" ||
+        code === "movie_package_lenss" ||
+        code === "full-schedule" ||
+        code === "full_schedule" ||
+        (typeof code === "string" && (code.startsWith("movie_") || code.startsWith("full-"))) ||
+        /movie|schedule|pkg|package/i.test(code || "") ||
+        /movie|schedule|package/i.test(name || "")
+      );
+    }) || movieRateWithDiesel || movieRateWithoutDiesel;
 
     const parseAPIDateToMonthYear = (dateStr?: string | null): string => {
       if (!dateStr) return "";
@@ -732,18 +739,25 @@ export const AddEquipmentModal = ({
 
     const otherRate = detailsData.equipment_pricing?.find((p: any) => {
       const c = p.rate_type?.code;
+      const name = p.rate_type?.name;
+      const isMovie =
+        c === "movie_pkg" ||
+        c === "movie_package" ||
+        c === "complete_movie_package" ||
+        c === "movie_package_with_diesel" ||
+        c === "movie_package_without_diesel" ||
+        c === "movie_package_lenss" ||
+        c === "full-schedule" ||
+        c === "full_schedule" ||
+        (typeof c === "string" && (c.startsWith("movie_") || c.startsWith("full-"))) ||
+        /movie|schedule|pkg|package/i.test(c || "") ||
+        /movie|schedule|package/i.test(name || "");
       return (
         c !== "daily_rental" &&
         c !== "daily_rate" &&
         c !== "daily_rental_with_diesel" &&
         c !== "daily_rental_without_diesel" &&
-        c !== "movie_package" &&
-        c !== "complete_movie_package" &&
-        c !== "movie_package_with_diesel" &&
-        c !== "movie_package_without_diesel" &&
-        c !== "movie_package_lenss" &&
-        !c?.startsWith("movie_package") &&
-        c !== "full-schedule"
+        !isMovie
       );
     });
 
@@ -1481,14 +1495,14 @@ export const AddEquipmentModal = ({
                   <Layers className="h-4 w-4 text-[#007FFF]" />
                 </div>
                 <div>
-                  <h3 className="text-[15px] font-bold text-zinc-800">Equipment Category</h3>
-                  <p className="text-[12px] text-zinc-400 mt-0.5">Select the type — preview image changes with it</p>
+                  <h3 className="text-[16px] font-bold text-[#18181B]">Equipment Category</h3>
+                  <p className="text-[12px] text-[#9F9FA9] mt-0.5">Select the type — preview image changes with it</p>
                 </div>
               </div>
 
               {/* CATEGORY label + grid */}
               <div className="space-y-2">
-                <span className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider">Category</span>
+                <span className="text-[12px] font-semibold text-[#71717B] uppercase tracking-wider block mb-2">Category</span>
                 {isCategoriesLoading ? (
                   <div className="grid grid-cols-4 gap-3 animate-pulse">
                     {[1, 2, 3, 4, 5, 6, 7].map((i) => (
@@ -1539,8 +1553,8 @@ export const AddEquipmentModal = ({
                           className={cn(
                             "relative px-3 py-3 rounded-xl border flex items-center gap-2.5 cursor-pointer transition-all duration-200 select-none min-h-[46px]",
                             isSelected
-                              ? "bg-sky-50 border-[#007FFF]"
-                              : "bg-white border-zinc-200/80 hover:border-zinc-300"
+                              ? "bg-sky-50 border-[#007FFF] border-2"
+                              : "bg-white border-zinc-200/80 hover:border-zinc-300 border-2"
                           )}
                         >
                           <Icon className={cn("h-4 w-4 shrink-0", isSelected ? "text-[#007FFF]" : "text-zinc-400")} />
@@ -1767,7 +1781,7 @@ export const AddEquipmentModal = ({
                     </>
                   ) : (
                     <>
-                      <span className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider">Subcategory</span>
+                      <span className="text-[12px] font-semibold text-[#71717B] uppercase tracking-wider block mb-2">Subcategory</span>
                       <div className="flex flex-wrap gap-2">
                         {selectedCategory.children.map((subcat) => {
                           const isSelected = form.subcategoryId === subcat.id;
@@ -1783,7 +1797,7 @@ export const AddEquipmentModal = ({
                                 }));
                               }}
                               className={cn(
-                                "px-6 py-2 text-[13px] font-semibold rounded-lg border transition-all duration-150",
+                                "px-6 py-2 text-[13px] font-semibold rounded-lg border-2 transition-all duration-150",
                                 isSelected
                                   ? "bg-sky-50 border-[#007FFF] text-[#007FFF]"
                                   : "bg-white text-zinc-500 border-zinc-200 hover:bg-zinc-50 hover:text-zinc-600"
@@ -2322,28 +2336,28 @@ export const AddEquipmentModal = ({
                                 }));
                               }}
                               className={cn(
-                                "relative px-4 py-4 rounded-xl border flex items-center gap-3 cursor-pointer transition-all duration-200 select-none min-h-[56px]",
+                                "relative px-3 py-3 rounded-xl border flex items-center gap-3 cursor-pointer transition-all duration-200 select-none min-h-[56px]",
                                 isSelected
-                                  ? "bg-violet-50/50 border-[#4F46E5] ring-1 ring-[#4F46E5]/10"
-                                  : "bg-white border-zinc-200 hover:border-zinc-300"
+                                  ? "bg-violet-50/50 border-[#4F46E5] border-2 ring-1 ring-[#4F46E5]/10"
+                                  : "bg-white border-zinc-200 border-2 hover:border-zinc-300"
                               )}
                             >
                               <div className={cn(
-                                "h-8 w-8 rounded-full flex items-center justify-center shrink-0",
+                                "h-7 w-7 rounded-lg flex items-center justify-center shrink-0",
                                 isSelected ? "bg-violet-100/50" : "bg-zinc-100"
                               )}>
                                 <SubcatIcon className={cn("h-4 w-4", isSelected ? "text-violet-600" : "text-zinc-500")} />
                               </div>
                               <span className={cn(
                                 "text-[13px] font-semibold",
-                                isSelected ? "text-violet-700 font-bold" : "text-zinc-700"
+                                isSelected ? "text-violet-700 font-semibold" : "text-[#27272A]"
                               )}>
                                 {subcat.name}
                               </span>
 
                               {isSelected && (
-                                <div className="absolute -top-1.5 -right-1.5 h-[18px] w-[18px] rounded-full bg-[#4F46E5] border-2 border-white flex items-center justify-center text-white shadow-sm">
-                                  <Check className="h-2.5 w-2.5 stroke-[3]" />
+                                <div className="absolute -top-1.5 -right-1.5 h-4 w-4 rounded-full bg-[#4F46E5] flex items-center justify-center text-white shadow-sm">
+                                  <Check className="h-2.5 w-2.5 stroke-3" />
                                 </div>
                               )}
                             </div>
@@ -2417,7 +2431,7 @@ export const AddEquipmentModal = ({
                                     setCustomModelInput("");
                                   }}
                                   className={cn(
-                                    "px-4 py-1.5 text-[13px] font-semibold rounded-lg border transition-all duration-150",
+                                    "px-4 py-1.5 text-[13px] font-semibold rounded-lg border-2 transition-all duration-150",
                                     isSelected
                                       ? "bg-sky-50 border-[#007FFF] text-[#007FFF]"
                                       : "bg-white text-zinc-500 border-zinc-200 hover:bg-zinc-50 hover:text-zinc-650"
@@ -2511,7 +2525,7 @@ export const AddEquipmentModal = ({
                                           handleInputChange("model", m.name);
                                         }}
                                         className={cn(
-                                          "px-4 py-1.5 text-[13px] font-semibold rounded-lg border transition-all duration-150",
+                                          "px-4 py-1.5 text-[13px] font-semibold rounded-lg border-2 transition-all duration-150",
                                           isSelected
                                             ? "bg-sky-50 border-[#007FFF] text-[#007FFF]"
                                             : "bg-white text-zinc-500 border-zinc-200 hover:bg-zinc-50 hover:text-zinc-650"
@@ -2620,7 +2634,7 @@ export const AddEquipmentModal = ({
                                 setCustomModelInput("");
                               }}
                               className={cn(
-                                "px-4 py-1.5 text-[13px] font-semibold rounded-lg border transition-all duration-150",
+                                "px-4 py-1.5 text-[13px] font-semibold rounded-lg border-2 transition-all duration-150",
                                 isSelected
                                   ? "bg-sky-50 border-[#007FFF] text-[#007FFF]"
                                   : "bg-white text-zinc-500 border-zinc-200 hover:bg-zinc-50 hover:text-zinc-650"
@@ -2715,7 +2729,7 @@ export const AddEquipmentModal = ({
                                         handleInputChange("model", m.name);
                                       }}
                                       className={cn(
-                                        "px-4 py-1.5 text-[13px] font-semibold rounded-lg border transition-all duration-150",
+                                        "px-4 py-1.5 text-[13px] font-semibold rounded-lg border-2 transition-all duration-150",
                                         isSelected
                                           ? "bg-sky-50 border-[#007FFF] text-[#007FFF]"
                                           : "bg-white text-zinc-500 border-zinc-200 hover:bg-zinc-50 hover:text-zinc-650"
@@ -2772,10 +2786,10 @@ export const AddEquipmentModal = ({
 
                       {/* Camera Name check summary */}
                       {form.brand && form.model && (
-                        <div className="p-3.5 bg-sky-50/20 rounded-xl border border-sky-100 flex items-center gap-2.5 animate-in fade-in duration-150 w-full">
+                        <div className="py-2 px-3 bg-[#F0F9FFCC] rounded-[10px] border border-sky-200 flex items-center gap-2.5 animate-in fade-in duration-150 w-full">
                           <Check className="h-4 w-4 text-[#007FFF]" />
-                          <span className="text-[13px] text-zinc-650">
-                            {categoryCode === "drone" ? "Drone:" : "Camera:"} <strong className="text-zinc-800 font-semibold">{form.brand.toUpperCase()} {form.model.toUpperCase()}</strong>
+                          <span className="text-[12px] text-zinc-650">
+                            {categoryCode === "drone" ? "Drone:" : "Camera:"} <strong className="text-[#0069A8] font-semibold">{form.brand.toUpperCase()} {form.model.toUpperCase()}</strong>
                           </span>
                         </div>
                       )}
@@ -4633,11 +4647,15 @@ const hasCategories = !!(firstSpec && Array.isArray(firstSpec.categories) && fir
                                     rateType.code === "daily_rental" ||
                                     rateType.code === "daily_rate";
                                   const isMovie =
+                                    rateType.code === "movie_pkg" ||
                                     rateType.code === "movie_package" ||
                                     rateType.code === "complete_movie_package" ||
                                     rateType.code === "movie_package_lenss" ||
-                                    (typeof rateType.code === "string" && rateType.code.startsWith("movie_package")) ||
-                                    rateType.code === "full-schedule";
+                                    rateType.code === "full-schedule" ||
+                                    rateType.code === "full_schedule" ||
+                                    (typeof rateType.code === "string" && (rateType.code.startsWith("movie_") || rateType.code.startsWith("full-"))) ||
+                                    /movie|schedule|pkg|package/i.test(rateType.code || "") ||
+                                    /movie|schedule|package/i.test(rateType.name || "");
 
                                   const shiftLabel = form.dailyRateShift ? `${form.dailyRateShift.replace("hrs", "")} Hrs Shift` : "12 Hrs Shift";
 

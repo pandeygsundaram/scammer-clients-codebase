@@ -531,18 +531,51 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
 
     let foundRateId: string | undefined;
 
+    const matchesBillingMode = (item: any) => {
+      const name = typeof item.rate_type === "object" ? item.rate_type?.name : item.rate_type;
+      const code = typeof item.rate_type === "object" ? item.rate_type?.code : item.rate_type;
+
+      if (billingMode === "movie_pkg") {
+        return (
+          code === "movie_pkg" ||
+          code === "movie_package" ||
+          code === "movie_package_lenss" ||
+          code === "full-schedule" ||
+          code === "full_schedule" ||
+          code === "complete_movie_package" ||
+          (typeof code === "string" &&
+            (code.startsWith("movie_package") ||
+              code.startsWith("full-schedule") ||
+              code.startsWith("full_schedule"))) ||
+          name === "Movie Package" ||
+          name === "Complete Movie Package" ||
+          name === "Full Schedule"
+        );
+      }
+
+      if (billingMode === "daily_rental" || billingMode === "daily" || billingMode === "daily_rate") {
+        return (
+          code === "daily_rental" ||
+          code === "daily_rate" ||
+          code === "daily" ||
+          name === "Daily Rental" ||
+          name === "Daily Rate"
+        );
+      }
+
+      return code === billingMode;
+    };
+
     if (Array.isArray(rawPricing)) {
       for (const item of rawPricing) {
         if (item.id && (item.price || item.rate_type)) {
           if (!foundRateId) foundRateId = item.id;
-          const code = typeof item.rate_type === "object" ? item.rate_type?.code : item.rate_type;
-          if (code === billingMode) return item.id;
+          if (matchesBillingMode(item)) return item.id;
         }
         if (Array.isArray(item.rates)) {
           for (const r of item.rates) {
             if (!foundRateId && r.id) foundRateId = r.id;
-            const code = typeof r.rate_type === "object" ? r.rate_type?.code : r.rate_type;
-            if (code === billingMode) return r.id;
+            if (matchesBillingMode(r)) return r.id;
           }
         }
       }
