@@ -14,6 +14,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Users, DollarSign, Trash2, Edit, Send, Zap } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 // Finding #87: hoisted from inside the .map to module scope so it is
 // allocated once, not once per role per render.
@@ -33,6 +34,7 @@ const ROLES_SCROLL_HEIGHT = "h-[500px]";
 
 export default function RolesSidebar({
   roles,
+  editingRoleId,
   isLoading,
   onEdit,
   onDelete,
@@ -120,13 +122,24 @@ export default function RolesSidebar({
                   const experienceLabel = role.yearsExperience
                     ? EXPERIENCE_LEVEL[role.yearsExperience] || role.yearsExperience
                     : "";
+                  // The role currently loaded in the form - highlight it so the
+                  // producer can see which queued role their edits belong to.
+                  const isEditing = !!editingRoleId && role.id === editingRoleId;
 
                   return (
-                    <Card key={role.id} className="border-2 hover:border-blue-400 transition-colors">
+                    <Card
+                      key={role.id}
+                      className={cn(
+                        "border-2 transition-colors",
+                        isEditing
+                          ? "border-blue-500 bg-blue-50/40 ring-1 ring-blue-200"
+                          : "hover:border-blue-400",
+                      )}
+                    >
                       <div className="p-3">
                         <div className="flex items-start justify-between mb-2">
                           <div className="flex-1">
-                            <div className="flex items-center gap-2 mb-1">
+                            <div className="flex items-center gap-2 mb-1 flex-wrap">
                               <Badge
                                 variant={isCast ? "default" : "secondary"}
                                 className={isCast ? "bg-blue-600 text-white" : "bg-slate-600 text-white"}
@@ -134,6 +147,12 @@ export default function RolesSidebar({
                                 {roleLabel}
                               </Badge>
                               <span className="text-xs font-mono text-muted-foreground">#{index + 1}</span>
+                              {isEditing && (
+                                <Badge className="bg-blue-600 text-white text-[10px] h-5 gap-1 animate-pulse">
+                                  <Edit className="w-2.5 h-2.5" />
+                                  Role Updating
+                                </Badge>
+                              )}
                             </div>
                             <h4 className="font-bold">
                               {role.title || (isCast ? role.characterName : (role.positionName || role.position))}
@@ -180,10 +199,14 @@ export default function RolesSidebar({
                             variant="outline"
                             size="sm"
                             onClick={() => onEdit(role)}
-                            className="flex-1 h-8 text-xs"
+                            className={cn(
+                              "flex-1 h-8 text-xs",
+                              isEditing &&
+                                "border-blue-500 text-blue-600 bg-blue-50 hover:bg-blue-100 hover:text-blue-700",
+                            )}
                           >
                             <Edit className="w-3 h-3 mr-1" />
-                            Edit
+                            {isEditing ? "Editing" : "Edit"}
                           </Button>
                           <Button
                             variant="outline"

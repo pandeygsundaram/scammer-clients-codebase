@@ -35,19 +35,32 @@ export function getCityName(val: unknown): string {
  * when the two are actually different. Deduplicates case-insensitively so
  * "Mumbai" + "mumbai" don't render twice.
  */
+// Join a city and state into "City, State" (either part may be missing).
+// getCityName is a generic name-extractor, so it works for state objects too.
+function cityStateLabel(city: string, state: string): string {
+  const c = String(city || "").trim();
+  const s = String(state || "").trim();
+  if (c && s) return `${c}, ${s}`;
+  return c || s;
+}
+
 export function getRoleLocationLabel(
   role: any,
   fallback: string = "",
 ): string {
   const shootCity =
     getCityName(role?.city_shooting) || getCityName(role?.shooting_city);
+  const shootState =
+    getCityName(role?.state_shooting) || getCityName(role?.shooting_state);
   const shootAddr = typeof role?.shooting_address === "string" ? role.shooting_address : "";
-  const cleanShoot = String(shootCity || shootAddr).trim();
+  const cleanShoot = cityStateLabel(shootCity, shootState) || String(shootAddr).trim();
 
   const auditCity =
     getCityName(role?.city_audition) || getCityName(role?.audition_city);
+  const auditState =
+    getCityName(role?.state_audition) || getCityName(role?.audition_state);
   const auditAddr = typeof role?.audition_address === "string" ? role.audition_address : "";
-  const cleanAudit = String(auditCity || auditAddr).trim();
+  const cleanAudit = cityStateLabel(auditCity, auditState) || String(auditAddr).trim();
 
   if (cleanShoot && cleanAudit) {
     if (cleanShoot.toLowerCase() === cleanAudit.toLowerCase()) {

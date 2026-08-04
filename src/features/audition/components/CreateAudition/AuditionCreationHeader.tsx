@@ -151,19 +151,19 @@ function AuditionCreationHeader({ projectData, roles }: any) {
                       </h1>
                       <div className="flex flex-wrap gap-1.5">
                          {industry?.map((item: string, idx: number) => (
-                            <span key={idx} className="inline-flex items-center px-2.5 py-[2px] rounded-md bg-slate-100 text-slate-600 font-semibold border border-slate-200/60 text-[12px]">
+                            <span key={idx} className="inline-flex items-center px-2.5 py-1 rounded-md bg-slate-100 text-slate-600 font-semibold border border-slate-200/60 text-[10px]">
                               {item}
                             </span>
                          ))}
                          {language?.map((item: string, idx: number) => (
-                            <span key={idx} className="inline-flex items-center px-2.5 py-[2px] rounded-md bg-slate-100 text-slate-600 text-[12px] font-semibold border border-slate-200/60">
+                            <span key={idx} className="inline-flex items-center px-2.5 py-1 rounded-md bg-slate-100 text-slate-600 text-[12px] font-semibold border border-slate-200/60">
                               {item}
                             </span>
                          ))}
                       </div>
                    </div>
 
-                   <p className="text-[14px] font-[500] leading-relaxed mb-3 max-w-2xl line-clamp-2 text-[#0f172b]">
+                   <p className="text-sm leading-relaxed mb-3 max-w-2xl line-clamp-2 text-[#0f172b]">
                       {projectDescription || "No description provided."}
                    </p>
 

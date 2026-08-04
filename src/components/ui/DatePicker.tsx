@@ -91,6 +91,7 @@ export default function DatePicker({
   };
 
   const isSelected = (date: Date) => value === formatDate(date);
+  const isToday = (date: Date) => formatDate(date) === formatDate(new Date());
 
   useEffect(() => {
     const handler = (e: MouseEvent) => {
@@ -134,8 +135,8 @@ export default function DatePicker({
         type="button"
         ref={buttonRef}
         onClick={() => setIsOpen(!isOpen)}
-        className="w-full h-9 rounded-md bg-gray-100 px-3 mt-2
-        flex items-center justify-between text-left hover:border-zinc-300"
+        className="w-full h-11 rounded-xl border border-zinc-200 bg-white px-3 mt-2
+        flex items-center justify-between text-left transition-colors hover:border-zinc-300 focus:outline-none focus:border-[#007FFF] focus:ring-2 focus:ring-[#007FFF]/10"
       >
         <span className={value ? "text-zinc-900" : "text-zinc-400"}>
           {value ? formatDisplay(value) : placeholder}
@@ -267,6 +268,10 @@ export default function DatePicker({
                           className={cn(
                             "h-9 text-sm rounded-md",
                             disabled ? "text-zinc-300" : "hover:bg-zinc-100",
+                            !selected &&
+                              !disabled &&
+                              isToday(date) &&
+                              "border border-[#007FFF] text-[#007FFF] font-semibold",
                             selected && "bg-[#007FFF] text-white",
                           )}
                         >

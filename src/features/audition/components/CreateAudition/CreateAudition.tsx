@@ -1983,6 +1983,7 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
             <div className="lg:col-span-1">
               <RolesSidebar
                 roles={roles}
+                editingRoleId={currentRole?.id}
                 isLoading={isLoadingDrafts}
                 onEdit={handleEditRole}
                 onDelete={handleDeleteRole}
