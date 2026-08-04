@@ -15,6 +15,7 @@ import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Users, DollarSign, Trash2, Edit, Send, Zap } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 
 // Finding #87: hoisted from inside the .map to module scope so it is
 // allocated once, not once per role per render.
@@ -34,6 +35,7 @@ const ROLES_SCROLL_HEIGHT = "h-[500px]";
 
 export default function RolesSidebar({
   roles,
+  editingRoleId,
   isLoading,
   onEdit,
   onDelete,
@@ -134,17 +136,24 @@ export default function RolesSidebar({
                     ? EXPERIENCE_LEVEL[role.yearsExperience] ||
                       role.yearsExperience
                     : "";
-                    const isCurrentlyEditing = editingRoleId === role.id;
+                  // The role currently loaded in the form - highlight it so the
+                  // producer can see which queued role their edits belong to.
+                  const isEditing = !!editingRoleId && role.id === editingRoleId;
 
                   return (
                     <Card
                       key={role.id}
-                      className="border-2 hover:border-blue-400 transition-colors"
+                      className={cn(
+                        "border-2 transition-colors",
+                        isEditing
+                          ? "border-blue-500 bg-blue-50/40 ring-1 ring-blue-200"
+                          : "hover:border-blue-400",
+                      )}
                     >
                       <div className="p-3">
                         <div className="flex items-start justify-between mb-2">
                           <div className="flex-1">
-                            <div className="flex items-center gap-2 mb-1">
+                            <div className="flex items-center gap-2 mb-1 flex-wrap">
                               <Badge
                                 variant={isCast ? "default" : "secondary"}
                                 className={
@@ -155,9 +164,13 @@ export default function RolesSidebar({
                               >
                                 {roleLabel}
                               </Badge>
-                              <span className="text-xs font-mono text-muted-foreground">
-                                #{index + 1}
-                              </span>
+                              <span className="text-xs font-mono text-muted-foreground">#{index + 1}</span>
+                              {isEditing && (
+                                <Badge className="bg-blue-600 text-white text-[10px] h-5 gap-1 animate-pulse">
+                                  <Edit className="w-2.5 h-2.5" />
+                                  Role Updating
+                                </Badge>
+                              )}
                             </div>
                             <h4 className="font-bold">
                               {role.title ||
@@ -214,20 +227,18 @@ export default function RolesSidebar({
 
                         <div className="flex gap-2">
                           <Button
-  variant="outline"
-  size="sm"
-  onClick={() => onEdit(role)}
-  className={cn(
-    "flex-1 h-8 text-xs transition-colors",
-    isCurrentlyEditing
-      ? "border-[#4880FF] bg-[#155DFC] text-white hover:bg-blue-100 hover:text-[#2563EB]"
-      : "border-slate-200 bg-white text-slate-700 hover:border-blue-300 hover:bg-slate-50",
-  )}
->
-  <Edit className="w-3 h-3 mr-1" />
-
-  {isCurrentlyEditing ? "Role Updating" : "Edit"}
-</Button>
+                            variant="outline"
+                            size="sm"
+                            onClick={() => onEdit(role)}
+                            className={cn(
+                              "flex-1 h-8 text-xs",
+                              isEditing &&
+                                "border-blue-500 text-blue-600 bg-blue-50 hover:bg-blue-100 hover:text-blue-700",
+                            )}
+                          >
+                            <Edit className="w-3 h-3 mr-1" />
+                            {isEditing ? "Editing" : "Edit"}
+                          </Button>
                           <Button
                             variant="outline"
                             size="sm"

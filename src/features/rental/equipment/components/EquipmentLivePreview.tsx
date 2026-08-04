@@ -17,6 +17,7 @@ import {
   Shield,
   Star,
   Tag,
+  Zap,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { EquipmentForm } from "../types";
@@ -76,10 +77,12 @@ function DetailsDivider() {
 function AllFieldsSection({
   form,
   categoryLabel,
+  categoryCode,
   subcategoryLabel,
 }: {
   form: EquipmentForm;
   categoryLabel: string;
+  categoryCode: string;
   subcategoryLabel: string;
 }) {
   const fields: {
@@ -87,7 +90,23 @@ function AllFieldsSection({
     label: string;
     value: string;
     accent?: boolean;
-  }[] = [
+  }[] = categoryCode === "generator" ? [
+    { icon: Layers, label: "Category", value: categoryLabel || "Generator", accent: !!categoryLabel },
+    { icon: CircleDot, label: "kVA Range", value: subcategoryLabel, accent: !!subcategoryLabel },
+    { icon: Shield, label: "Brand", value: form.brand, accent: !!form.brand },
+    { icon: Box, label: "Model", value: form.model, accent: !!form.model },
+    { icon: Hash, label: "Serial No.", value: form.serialNo, accent: !!form.serialNo },
+    { icon: Layers, label: "Enclosure", value: form.specifications?.enclosure_type || "", accent: !!form.specifications?.enclosure_type },
+    { icon: Zap, label: "Phase", value: form.specifications?.phase || "", accent: !!form.specifications?.phase },
+    { icon: IndianRupee, label: "Daily (With Diesel)", value: form.ratePerDay_with_diesel ? `₹${form.ratePerDay_with_diesel} / day` : "", accent: !!form.ratePerDay_with_diesel },
+    { icon: IndianRupee, label: "Daily (Without Diesel)", value: form.ratePerDay_with_out_diesel ? `₹${form.ratePerDay_with_out_diesel} / day` : "", accent: !!form.ratePerDay_with_out_diesel },
+    { icon: Calendar, label: "Movie Pkg (With Diesel)", value: form.moviePackageRate_with_diesel ? `₹${form.moviePackageRate_with_diesel} (${form.moviePackageDays_with_diesel})` : "", accent: !!form.moviePackageRate_with_diesel },
+    { icon: Calendar, label: "Movie Pkg (Without Diesel)", value: form.moviePackageRate_with_out_diesel ? `₹${form.moviePackageRate_with_out_diesel} (${form.moviePackageDays_with_out_diesel})` : "", accent: !!form.moviePackageRate_with_out_diesel },
+    { icon: Zap, label: "Running Charges", value: form.runningChargesLitres ? `1 hr = ${form.runningChargesLitres} litres` : "", accent: !!form.runningChargesLitres },
+    { icon: Tag, label: "Extra Oil", value: form.extraOilCharges ? `₹${form.extraOilCharges} / day` : "", accent: !!form.extraOilCharges },
+    { icon: Tag, label: "Travel Charges", value: form.travelCharges ? `₹${form.travelCharges} / km` : "", accent: !!form.travelCharges },
+    { icon: Tag, label: "Journey Bata", value: form.journeyBata ? `${form.journeyBata} km limit` : "", accent: !!form.journeyBata },
+  ] : [
     { icon: Tag, label: "Name", value: form.name, accent: !!form.name },
     { icon: Shield, label: "Brand", value: form.brand, accent: !!form.brand },
     { icon: Box, label: "Model", value: form.model, accent: !!form.model },
@@ -160,15 +179,23 @@ function CardPreview({
   const displayName =
     form.name.trim() || (form.brand && form.model ? `${form.brand} ${form.model}` : "");
   const serialLabel = form.serialNo.trim() || "EQ-NEW";
-  const subtitle = [serialLabel, subcategoryLabel].filter(Boolean).join(" | ");
+  const subtitle = categoryCode === "generator"
+    ? [form.specifications?.kva_rating ? `${form.specifications.kva_rating} kVA` : "", subcategoryLabel].filter(Boolean).join(" | ")
+    : [serialLabel, subcategoryLabel].filter(Boolean).join(" | ");
   const dailyRate = form.ratePerDay ? parseFloat(form.ratePerDay) : 0;
 
-  const specEntries = [
-    form.sensorSize,
-    form.maxResolution,
-    form.maxFrameRate,
-    ...(Object.values(form.specifications || {}) as string[]),
-  ].filter((v) => v?.trim());
+  const specEntries = categoryCode === "generator"
+    ? [
+        form.specifications?.enclosure_type,
+        form.specifications?.phase,
+        form.specifications?.engine_type,
+      ].filter(Boolean)
+    : [
+        form.sensorSize,
+        form.maxResolution,
+        form.maxFrameRate,
+        ...(Object.values(form.specifications || {}) as string[]),
+      ].filter((v) => v?.trim());
 
   return (
     <div className="rounded-xl border border-zinc-200 bg-white overflow-hidden shadow-[0_1px_3px_rgba(0,0,0,0.06)]">
@@ -202,6 +229,11 @@ function CardPreview({
             <span className="inline-flex items-center gap-1 rounded-md bg-sky-50 border border-sky-100 px-2 py-0.5 text-[10px] font-semibold text-[#007FFF]">
               <CategoryIcon className="h-3 w-3" />
               {categoryLabel}
+            </span>
+          )}
+          {categoryCode === "generator" && form.specifications?.enclosure_type && (
+            <span className="inline-flex items-center rounded-md bg-orange-50 border border-orange-100 px-2 py-0.5 text-[10px] font-semibold text-orange-600">
+              {form.specifications.enclosure_type}
             </span>
           )}
           {form.condition && (
@@ -381,6 +413,7 @@ export function EquipmentLivePreview({
         <AllFieldsSection
           form={form}
           categoryLabel={categoryLabel}
+          categoryCode={categoryCode}
           subcategoryLabel={subcategoryLabel}
         />
       </div>

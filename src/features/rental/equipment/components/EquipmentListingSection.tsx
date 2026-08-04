@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -15,6 +15,7 @@ import {
   Camera,
   Check,
   ArrowUpDown,
+  ChevronDown,
   Aperture,
   Sun,
   Plane,
@@ -29,12 +30,14 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
+import { parseEquipmentListPage } from "../api";
 import { useEquipmentList, useDeleteEquipment } from "../api/queries";
 import { useRentalCategories } from "@/features/rental/studio/api/queries";
 import { toast } from "react-hot-toast";
 import type { EquipmentDetail } from "../types";
 import { EquipmentGridCard } from "./EquipmentGridCard";
 import { EquipmentListRow } from "./EquipmentListRow";
+import { EquipmentEmptyState } from "./EquipmentEmptyState";
 import {
   equipmentFilterTabs,
   equipmentSortOptions,
@@ -45,18 +48,44 @@ import { resolveMainCategoryDynamic } from "../utils/resolveCategory";
 
 interface EquipmentListingSectionProps {
   onEdit?: (equipment: EquipmentDetail) => void;
+  onAddEquipment?: () => void;
 }
 
-export const EquipmentListingSection = ({ onEdit }: EquipmentListingSectionProps) => {
+export const EquipmentListingSection = ({ onEdit, onAddEquipment }: EquipmentListingSectionProps) => {
   const [activeTab, setActiveTab] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [sortBy, setSortBy] = useState<EquipmentSortKey>("name");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
 
+  const sentinelRef = useRef<HTMLDivElement | null>(null);
+
   const { data: allData } = useEquipmentList();
-  const { data: filteredData, isLoading } = useEquipmentList(activeTab === "all" ? undefined : activeTab);
+  const {
+    data: filteredData,
+    isLoading,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = useEquipmentList(activeTab === "all" ? undefined : activeTab);
   const { data: categoriesData, isLoading: isCategoriesLoading } = useRentalCategories("equipment");
   const categories = categoriesData?.data?.results || [];
+
+  useEffect(() => {
+    const el = sentinelRef.current;
+    if (!el || !hasNextPage) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting && !isFetchingNextPage) {
+          fetchNextPage();
+        }
+      },
+      { rootMargin: "200px" },
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [fetchNextPage, hasNextPage, isFetchingNextPage]);
   
   const deleteMutation = useDeleteEquipment();
   
@@ -70,36 +99,58 @@ export const EquipmentListingSection = ({ onEdit }: EquipmentListingSectionProps
   };
  
   const allEquipment: EquipmentDetail[] = useMemo(
-    () => allData?.data?.results ?? [],
-    [allData],
+    () => allData?.pages.flatMap((page) => parseEquipmentListPage(page).results) ?? [],
+    [allData?.pages],
   );
 
   const filteredEquipmentList: EquipmentDetail[] = useMemo(
-    () => filteredData?.data?.results ?? [],
-    [filteredData],
+    () => filteredData?.pages.flatMap((page) => parseEquipmentListPage(page).results) ?? [],
+    [filteredData?.pages],
   );
  
-  const totalCount = allData?.data?.total_count ?? allEquipment.length;
+  const totalCount = useMemo(() => {
+    const firstPage = (activeTab === "all" ? allData : filteredData)?.pages?.[0];
+    if (!firstPage) return filteredEquipmentList.length;
+    return parseEquipmentListPage(firstPage).count ?? filteredEquipmentList.length;
+  }, [activeTab, allData, filteredData, filteredEquipmentList.length]);
  
   // Compute counts per category from the unfiltered data
   const counts = useMemo(() => {
     const map: Record<string, number> = { all: allEquipment.length };
     for (const item of allEquipment) {
       const rawMainCategoryCode = item.rental_item?.main_category?.code;
+      const rawMainCategoryName = item.rental_item?.main_category?.name;
+      const rawMainCategoryId = item.rental_item?.main_category?.id;
+
       const leafCategoryId = item.rental_item?.category?.id;
+      const leafCategoryCode = item.rental_item?.category?.code;
+      const leafCategoryName = item.rental_item?.category?.name;
 
       // Prioritize resolving root main category from the loaded categories tree
       const resolvedTree = leafCategoryId && categories.length
         ? resolveMainCategoryDynamic(categories, leafCategoryId)
         : null;
 
-      const resolvedMain = resolvedTree || (rawMainCategoryCode
-        ? { code: rawMainCategoryCode.toLowerCase() }
-        : null);
+      // Find matching category in categories array
+      const matchedCategory = categories.find((c: any) => {
+        if (resolvedTree && c.code.toLowerCase() === resolvedTree.code.toLowerCase()) return true;
+        if (rawMainCategoryId && c.id === rawMainCategoryId) return true;
+        if (rawMainCategoryCode && c.code.toLowerCase() === rawMainCategoryCode.toLowerCase()) return true;
+        if (rawMainCategoryName && c.name.toLowerCase() === rawMainCategoryName.toLowerCase()) return true;
+        if (leafCategoryId && c.id === leafCategoryId) return true;
+        if (leafCategoryCode && c.code.toLowerCase() === leafCategoryCode.toLowerCase()) return true;
+        if (leafCategoryName && c.name.toLowerCase() === leafCategoryName.toLowerCase()) return true;
+        return false;
+      });
 
-      const code = resolvedMain?.code ?? "";
-      if (code) {
-        map[code] = (map[code] ?? 0) + 1;
+      const matchedCode = matchedCategory?.code || resolvedTree?.code || rawMainCategoryCode || leafCategoryCode;
+      if (matchedCode) {
+        const codeKey = matchedCode;
+        const lowerKey = matchedCode.toLowerCase();
+        map[codeKey] = (map[codeKey] ?? 0) + 1;
+        if (codeKey !== lowerKey) {
+          map[lowerKey] = (map[lowerKey] ?? 0) + 1;
+        }
       }
     }
     return map;
@@ -148,31 +199,31 @@ export const EquipmentListingSection = ({ onEdit }: EquipmentListingSectionProps
   return (
     <div className="space-y-4">
       {/* Filter & Controls Bar */}
-      <Card className="rounded-xl border border-zinc-200/80">
-        <CardContent className="p-0">
-          {/* Row 1: Category tabs */}
-          <div className="flex flex-col gap-3 px-4 py-3">
+      <Card className="rounded-[16px] border border-zinc-200/80 bg-white shadow-2xs">
+        <CardContent className="p-3 sm:p-4">
+          <div className="flex flex-col gap-3">
+            {/* Row 1: Category tabs */}
             <Tabs
               value={activeTab}
               onValueChange={setActiveTab}
               className="w-full"
             >
-              <TabsList className="h-9 bg-zinc-100/60 p-0.5 gap-0.5 rounded-lg overflow-x-auto flex-nowrap justify-start max-w-full scrollbar-none [&::-webkit-scrollbar]:hidden">
+              <TabsList className="h-9 sm:h-10 bg-[#F4F4F6] p-1 gap-1 rounded-xl overflow-x-auto flex-nowrap justify-start max-w-full scrollbar-none [&::-webkit-scrollbar]:hidden">
                 <TabsTrigger
                   value="all"
                   className={cn(
-                    "text-[12px] px-3 rounded-md transition-all duration-200 shrink-0",
-                    "data-[state=active]:bg-[#007FFF] data-[state=active]:text-white data-[state=active]:shadow-sm",
+                    "text-[12px] font-semibold px-3 py-1.5 rounded-lg transition-all duration-200 shrink-0 text-zinc-600 hover:text-zinc-900",
+                    "data-[state=active]:bg-[#007FFF] data-[state=active]:text-white data-[state=active]:shadow-2xs",
                   )}
                 >
                   All
                   <Badge
                     variant="secondary"
                     className={cn(
-                      "ml-1.5 text-[10px] px-1.5 py-0 h-4 rounded-full transition-colors",
+                      "ml-1.5 text-[10px] font-bold px-1.5 py-0 h-4 rounded-full transition-colors",
                       activeTab === "all"
-                        ? "bg-white/20 text-white border border-transparent"
-                        : "bg-zinc-200/60 text-zinc-500",
+                        ? "bg-[#3399FF] text-white border border-transparent"
+                        : "bg-[#E4E4E7] text-zinc-600",
                     )}
                   >
                     {counts.all ?? 0}
@@ -180,9 +231,9 @@ export const EquipmentListingSection = ({ onEdit }: EquipmentListingSectionProps
                 </TabsTrigger>
                 {isCategoriesLoading ? (
                   <>
-                    <div className="h-8 w-20 bg-zinc-200/80 rounded-md animate-pulse shrink-0 ml-1" />
-                    <div className="h-8 w-24 bg-zinc-200/80 rounded-md animate-pulse shrink-0 ml-1" />
-                    <div className="h-8 w-16 bg-zinc-200/80 rounded-md animate-pulse shrink-0 ml-1" />
+                    <div className="h-7 w-20 bg-zinc-200/80 rounded-lg animate-pulse shrink-0 ml-1" />
+                    <div className="h-7 w-24 bg-zinc-200/80 rounded-lg animate-pulse shrink-0 ml-1" />
+                    <div className="h-7 w-16 bg-zinc-200/80 rounded-lg animate-pulse shrink-0 ml-1" />
                   </>
                 ) : (
                   categories.map((cat: any) => {
@@ -202,18 +253,18 @@ export const EquipmentListingSection = ({ onEdit }: EquipmentListingSectionProps
                         value={cat.code}
                         key={cat.code}
                         className={cn(
-                          "text-[12px] px-3 rounded-md transition-all duration-200 shrink-0",
-                          "data-[state=active]:bg-[#007FFF] data-[state=active]:text-white data-[state=active]:shadow-sm",
+                          "text-[12px] font-semibold px-3 py-1.5 rounded-lg transition-all duration-200 shrink-0 text-[#0A0A0A] hover:text-zinc-900",
+                          "data-[state=active]:bg-[#007FFF] data-[state=active]:text-white data-[state=active]:shadow-2xs",
                         )}
                       >
-                        <Icon className="h-3 w-3 mr-1" /> {cat.name}
+                        <Icon className="h-3.5 w-3.5 mr-1.5" /> {cat.name}
                         <Badge
                           variant="secondary"
                           className={cn(
-                            "ml-1.5 text-[10px] px-1.5 py-0 h-4 rounded-full transition-colors",
+                            "ml-1.5 text-[10px] font-bold px-1.5 py-0 h-4 rounded-full transition-colors",
                             activeTab === cat.code
-                              ? "bg-white/20 text-white border border-transparent"
-                              : "bg-zinc-200/60 text-zinc-500",
+                              ? "bg-[#3399FF] text-white border border-transparent"
+                              : "bg-[#E4E4E7] text-zinc-600",
                           )}
                         >
                           {counts[cat.code] ?? 0}
@@ -226,13 +277,13 @@ export const EquipmentListingSection = ({ onEdit }: EquipmentListingSectionProps
             </Tabs>
 
             {/* Row 2: Search + Sort + View Toggle */}
-            <div className="flex items-center gap-2.5">
-              {/* Search */}
-              <div className="relative flex-1">
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 w-full">
+              {/* Search Input */}
+              <div className="relative flex-1 w-full sm:max-w-xl">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-zinc-400" />
                 <Input
                   placeholder="Search equipment by name, brand, model..."
-                  className="pl-9 h-8 w-full text-[12px] bg-zinc-50/60 border border-zinc-200/80 focus-visible:ring-[#007FFF] focus-visible:bg-white transition-colors"
+                  className="pl-9 h-9 w-full text-[12px] font-medium bg-white border border-zinc-200/80 rounded-xl focus-visible:ring-[#007FFF] focus-visible:border-[#007FFF] transition-colors placeholder:text-zinc-400 text-zinc-800"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                 />
@@ -246,61 +297,66 @@ export const EquipmentListingSection = ({ onEdit }: EquipmentListingSectionProps
                 )}
               </div>
 
-              {/* Sort Dropdown */}
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="h-8 gap-1.5 text-[12px] border-zinc-200/80 text-zinc-600 hover:bg-zinc-50 rounded-lg px-3"
-                  >
-                    <ArrowUpDown className="h-3 w-3" />
-                    {activeSort?.label ?? "Name"}
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-40">
-                  {equipmentSortOptions.map((option) => (
-                    <DropdownMenuItem
-                      key={option.value}
-                      onClick={() => setSortBy(option.value)}
-                      className="text-[12px] flex items-center justify-between"
+              <div className="flex items-center gap-2.5 shrink-0 self-end sm:self-auto">
+                {/* Sort Dropdown */}
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="h-9 gap-1.5 text-[12px] font-semibold border-zinc-200/80 bg-white text-zinc-700 hover:bg-zinc-50 rounded-xl px-3.5 cursor-pointer flex items-center justify-between"
                     >
-                      {option.label}
-                      {sortBy === option.value && (
-                        <Check className="h-3.5 w-3.5 text-zinc-600" />
-                      )}
-                    </DropdownMenuItem>
-                  ))}
-                </DropdownMenuContent>
-              </DropdownMenu>
+                      <ArrowUpDown className="h-3.5 w-3.5 text-zinc-500 mr-0.5" />
+                      <span>{activeSort?.label ?? "Name"}</span>
+                      <ChevronDown className="h-3.5 w-3.5 text-zinc-400 ml-0.5" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-40">
+                    {equipmentSortOptions.map((option) => (
+                      <DropdownMenuItem
+                        key={option.value}
+                        onClick={() => setSortBy(option.value)}
+                        className="text-[12px] flex items-center justify-between cursor-pointer font-medium"
+                      >
+                        {option.label}
+                        {sortBy === option.value && (
+                          <Check className="h-3.5 w-3.5 text-[#007FFF]" />
+                        )}
+                      </DropdownMenuItem>
+                    ))}
+                  </DropdownMenuContent>
+                </DropdownMenu>
 
-              {/* View Toggle */}
-              <div className="flex items-center rounded-lg border border-zinc-200/80 bg-zinc-50/60 p-0.5 gap-0.5">
-                <button
-                  onClick={() => setViewMode("grid")}
-                  className={cn(
-                    "h-7 px-2.5 rounded-md flex items-center gap-1.5 transition-all duration-200 text-[12px]",
-                    viewMode === "grid"
-                      ? "bg-[#007FFF] text-white shadow-sm"
-                      : "text-zinc-400 hover:text-zinc-600 hover:bg-white",
-                  )}
-                >
-                  <LayoutGrid className="h-3.5 w-3.5" />
-                  Grid
-                </button>
-                <div className="w-px h-4 bg-zinc-200/80" />
-                <button
-                  onClick={() => setViewMode("list")}
-                  className={cn(
-                    "h-7 px-2.5 rounded-md flex items-center gap-1.5 transition-all duration-200 text-[12px]",
-                    viewMode === "list"
-                      ? "bg-[#007FFF] text-white shadow-sm"
-                      : "text-zinc-400 hover:text-zinc-600 hover:bg-white",
-                  )}
-                >
-                  <List className="h-3.5 w-3.5" />
-                  List
-                </button>
+                {/* View Toggle */}
+                <div className="flex items-center rounded-xl border border-zinc-200/70 bg-[#F4F4F6] p-1 gap-1 h-9 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setViewMode("grid")}
+                    className={cn(
+                      "h-7 px-3.5 rounded-lg flex items-center gap-1.5 transition-all duration-200 text-[12px] cursor-pointer border-0 outline-none",
+                      viewMode === "grid"
+                        ? "bg-white text-zinc-900 font-bold shadow-xs"
+                        : "bg-transparent text-zinc-500 hover:text-zinc-800 font-medium",
+                    )}
+                  >
+                    <LayoutGrid className="h-3.5 w-3.5 text-zinc-700" />
+                    Grid
+                  </button>
+                  <div className="w-px h-4 bg-zinc-200/80 shrink-0" />
+                  <button
+                    type="button"
+                    onClick={() => setViewMode("list")}
+                    className={cn(
+                      "h-7 px-3.5 rounded-lg flex items-center gap-1.5 transition-all duration-200 text-[12px] cursor-pointer border-0 outline-none",
+                      viewMode === "list"
+                        ? "bg-white text-zinc-900 font-bold shadow-xs"
+                        : "bg-transparent text-zinc-500 hover:text-zinc-800 font-medium",
+                    )}
+                  >
+                    <List className="h-3.5 w-3.5 text-zinc-700" />
+                    List
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -325,32 +381,34 @@ export const EquipmentListingSection = ({ onEdit }: EquipmentListingSectionProps
         </div>
       ) : filteredEquipment.length === 0 ? (
         /* Empty State */
-        <Card className="rounded-xl border-zinc-200/80">
-          <CardContent className="py-16 flex flex-col items-center justify-center text-center">
-            <div className="h-12 w-12 rounded-full bg-zinc-100 flex items-center justify-center mb-3">
-              <Camera className="h-5 w-5 text-zinc-400" />
-            </div>
-            <h3 className="text-[15px] font-semibold text-zinc-700">
-              No equipment found
-            </h3>
-            <p className="text-[13px] text-zinc-400 mt-1">
-              Try adjusting your search or filters
-            </p>
-          </CardContent>
-        </Card>
+        <EquipmentEmptyState onAddEquipment={onAddEquipment} />
       ) : viewMode === "grid" ? (
         /* Grid View */
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6 justify-items-center [&>*]:w-full [&>*]:max-w-[300px]">
-          {filteredEquipment.map((eq, i) => (
-            <EquipmentGridCard key={eq.id} equipment={eq} index={i} onDelete={handleDelete} onEdit={onEdit} />
+          {filteredEquipment.map((eq) => (
+            <EquipmentGridCard key={eq.id} equipment={eq} onDelete={handleDelete} onEdit={onEdit} />
           ))}
         </div>
       ) : (
         /* List View */
         <div className="space-y-2">
-          {filteredEquipment.map((eq, i) => (
-            <EquipmentListRow key={eq.id} equipment={eq} index={i} onDelete={handleDelete} onEdit={onEdit} />
+          {filteredEquipment.map((eq) => (
+            <EquipmentListRow key={eq.id} equipment={eq} onDelete={handleDelete} onEdit={onEdit} />
           ))}
+        </div>
+      )}
+
+      {hasNextPage && (
+        <div
+          ref={sentinelRef}
+          className="flex items-center justify-center py-10"
+        >
+          {isFetchingNextPage && (
+            <div className="flex items-center gap-3 text-sm text-zinc-500">
+              <div className="w-5 h-5 rounded-full border-2 border-zinc-200 border-t-zinc-500 animate-spin" />
+              Loading more equipment...
+            </div>
+          )}
         </div>
       )}
     </div>

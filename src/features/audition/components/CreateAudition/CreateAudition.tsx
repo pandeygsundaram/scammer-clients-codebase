@@ -1872,19 +1872,19 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
 
             {/* Roles Sidebar */}
             <div className="lg:col-span-1">
-             <RolesSidebar
-  roles={roles}
-  isLoading={isLoadingDrafts}
-  onEdit={handleEditRole}
-  onDelete={handleDeleteRole}
-  onDuplicate={handleDuplicateRole}
-  onPublish={handlePublishAll}
-  isPublishing={isPublishing}
-  pagination={draftsPagination}
-  onPageChange={setRolesPage}
-  characterTypes={characterTypes}
-  editingRoleId={currentRole?.id}
-/>
+              <RolesSidebar
+                roles={roles}
+                editingRoleId={currentRole?.id}
+                isLoading={isLoadingDrafts}
+                onEdit={handleEditRole}
+                onDelete={handleDeleteRole}
+                onDuplicate={handleDuplicateRole}
+                onPublish={handlePublishAll}
+                isPublishing={isPublishing}
+                pagination={draftsPagination}
+                onPageChange={setRolesPage}
+                characterTypes={characterTypes}
+              />
             </div>
           </div>
         </div>

@@ -8,6 +8,7 @@ import {
   getRateSuffix,
   getRateTypeIdField,
   resolveRateTypeSubtitle,
+  resolveRateTypeTitle,
   ServiceRateTypeRow,
 } from "../../../utils/serviceFields";
 import { MixFormatPricing } from "../../../types/addStudio";
@@ -49,6 +50,19 @@ function RateTypeIcon({ unit }: { unit: string }) {
       )}
     </div>
   );
+}
+
+function RateTypeTitleDisplay({ title }: { title: string }) {
+  const match = title.match(/^(.*?)\s*(\(.*?\))$/);
+  if (match) {
+    return (
+      <p className="text-[14px] font-semibold text-zinc-900">
+        {match[1]}{" "}
+        <span className="text-zinc-400 font-normal">{match[2]}</span>
+      </p>
+    );
+  }
+  return <p className="text-[14px] font-semibold text-zinc-900">{title}</p>;
 }
 
 export const VariantRateInputs = ({
@@ -101,9 +115,7 @@ export const VariantRateInputs = ({
             <div className="flex items-start gap-3">
               <RateTypeIcon unit={rateType.unit} />
               <div>
-                <p className="text-[14px] font-semibold text-zinc-900">
-                  {rateType.name}
-                </p>
+                <RateTypeTitleDisplay title={resolveRateTypeTitle(rateType)} />
                 {subtitle ? (
                   <p className="text-[13px] text-zinc-500">{subtitle}</p>
                 ) : null}

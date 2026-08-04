@@ -18,12 +18,13 @@ import {
   FileText,
   Pause,
   Loader2,
+  UserSearch,
+  Plus,
   Send,
 } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api/client";
 import { AllAuditionFilters } from "./sections/AllAuditionFilters";
-import AuditionWelcomeScreen from "../Dashboard/AuditionWelcomeScreen";
 import AuditionCardGrid from "./components/AuditionCardGrid";
 import AuditionCardDetailed from "./components/AuditionCardDetailed";
 import { ConfirmModal } from "@/components/docs/ConfirmModal";
@@ -485,22 +486,41 @@ export default function AllAuditionsExpert({
     );
   }
 
-  // First-run entry point: the producer has no auditions at all (and hasn't
-  // filtered the list down to empty). Show the welcome/onboarding screen
-  // instead of the bare "no auditions" card. The filtered-empty case keeps the
-  // header + filters below so the user can adjust or clear their filters.
+  // Project setup is done but no auditions exist yet: show the "No Audition
+  // found" call-to-action (the Discover & Build Team welcome is the separate
+  // setup-incomplete gate). The filtered-empty case falls through to the list
+  // chrome below so the user can adjust or clear their filters.
   if (!isFetching && !auditionsError && audits.length === 0 && !filtersApplied) {
     return (
-      <AuditionWelcomeScreen
-        onPostJob={() => setAuditionTab("projectsetup")}
-      />
+      <Card className="border border-slate-100 shadow-sm">
+        <div className="flex flex-col items-center text-center px-6 py-20">
+          <div className="w-24 h-24 rounded-full bg-indigo-50 flex items-center justify-center mb-8">
+            <UserSearch className="w-11 h-11 text-blue-500" />
+          </div>
+          <h2 className="text-3xl font-bold text-slate-900 mb-4">
+            No Audition found
+          </h2>
+          <p className="text-slate-500 max-w-xl leading-relaxed text-[15px]">
+            Initiate your casting workflow by creating your first audition or
+            crew Job posting. Centralize your entire production pipeline in a
+            single professional hub.
+          </p>
+          <Button
+            onClick={() => setAuditionTab("create")}
+            className="mt-10 bg-[#3B82F6] hover:bg-blue-600 text-white font-semibold px-7 py-6 rounded-xl text-[16px] shadow-lg shadow-blue-500/30 transition-all active:scale-[0.98] gap-2"
+          >
+            Create New Audition
+            <Plus className="w-5 h-5" />
+          </Button>
+        </div>
+      </Card>
     );
   }
 
   return (
-    <div className="space-y-6">
-      {/* Premium Header Card */}
-      <Card className="border-none shadow-sm overflow-hidden">
+    <div>
+      {/* Premium Header Card - 12px gap to the filters bar below */}
+      <Card className="border-none shadow-sm overflow-hidden mb-3">
         <CardContent className="py-4 px-6 flex flex-col md:flex-row md:items-center md:justify-between gap-3 bg-white">
           <div className="space-y-[2px]">
             <h1 className="text-[24px] font-bold text-[#18181B] tracking-[-0.5px] leading-[30px]">
@@ -519,7 +539,8 @@ export default function AllAuditionsExpert({
         </CardContent>
       </Card>
 
-      {/* Filters and Actions Bar */}
+      {/* Filters and Actions Bar - 16px gap to the results below */}
+      <div className="mb-4">
       <AllAuditionFilters
         searchQuery={searchQuery}
         setSearchQuery={setSearchQuery}
@@ -544,7 +565,10 @@ export default function AllAuditionsExpert({
         auditionsAllCount={totalCount}
         isFetching={isFetching}
       />
+      </div>
 
+      {/* The rest of the list keeps the standard 24px vertical rhythm. */}
+      <div className="space-y-6">
       {/* Results Count with Quick Actions */}
     {/* Results Count / Selected Actions */}
 {selectedAuditions.length > 0 ? (
@@ -753,6 +777,7 @@ export default function AllAuditionsExpert({
           </div>
         </div>
       )}
+      </div>
       <ConfirmModal
         open={showBulkDeleteConfirm}
         title="Delete Selected Auditions?"

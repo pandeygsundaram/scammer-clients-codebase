@@ -19,6 +19,8 @@ export function RateOption({
   bookingDayCount = 0,
   rateUnit,
   maxDuration,
+  maxDays,
+  duration,
 }: any) {
   const numericPrice =
     typeof price === "number" ? price : parseFloat(String(price ?? "0"));
@@ -85,7 +87,8 @@ export function RateOption({
       id === "complete_movie_package" ||
       id === "movie_package_with_diesel" ||
       id === "movie_package_without_diesel" ||
-      id === "full-schedule";
+      id === "full-schedule" ||
+      String(id || "").includes("movie");
 
     const isEquipmentMoviePackage =
       isMoviePackage &&
@@ -93,7 +96,25 @@ export function RateOption({
       String(unit || "").includes("days");
 
     if (isMoviePackage && !isEquipmentMoviePackage) {
-      return `Upto ${maxDuration || ""} (Max)`;
+      const parts: string[] = [];
+      if (maxDays && String(maxDays).trim() !== "") {
+        const daysStr = /day/i.test(String(maxDays))
+          ? maxDays
+          : `${maxDays} Days`;
+        parts.push(`Upto ${daysStr}`);
+      }
+      if (maxDuration && String(maxDuration).trim() !== "") {
+        let durationStr = String(maxDuration);
+        if (!/hr|hour|min/i.test(durationStr)) {
+          durationStr =
+            inputLabel === "Minutes" || inputLabel === "Mins" || rateUnit === "minute" || rateUnit === "min"
+              ? `${maxDuration} Mins`
+              : `${maxDuration} Hrs`;
+        }
+        parts.push(`${maxDays ? "" : "Upto "}${durationStr}`);
+      }
+      if (parts.length > 0) return `${parts.join(" or ")} (Max)`;
+      return unit || "fixed";
     }
 
     if (isSelected && showInput && quantity) {
@@ -104,7 +125,36 @@ export function RateOption({
     }
 
     return unit;
-  }, [id, unit, maxDuration, isSelected, showInput, quantity, inputLabel]);
+  }, [id, unit, maxDuration, maxDays, rateUnit, isSelected, showInput, quantity, inputLabel]);
+
+  const displayLabel = useMemo(() => {
+    if (id === "movie_pkg") return "Full Movie Package";
+    if (
+      rateUnit === "reel" ||
+      id?.includes("reel") ||
+      /per reel/i.test(label || "")
+    ) {
+      return "Per Reel (MAX. 20 MIN)";
+    }
+    if (
+      rateUnit === "day" ||
+      id === "day_shift" ||
+      id === "daily" ||
+      /day shift|daily/i.test(label || "")
+    ) {
+      const existingMatch = label?.match(/\(\s*(\d+)\s*(?:hrs?|hours?)\s*\)/i);
+      if (existingMatch) {
+        const hrs = existingMatch[1];
+        return `DAY SHIFT (${hrs}HRS)`;
+      }
+      const shiftHrs =
+        duration !== undefined && duration !== null && String(duration).trim() !== ""
+          ? duration
+          : 8;
+      return `DAY SHIFT (${shiftHrs}HRS)`;
+    }
+    return label;
+  }, [id, label, rateUnit, duration]);
 
   return (
     <div
@@ -143,7 +193,7 @@ export function RateOption({
                 : "text-zinc-400 group-hover:text-zinc-500",
             )}
           >
-            {id === "movie_pkg" ? "Full Movie Package" : label}
+            {displayLabel}
           </span>
           {isSelected && (
             <Badge
@@ -173,7 +223,7 @@ export function RateOption({
               `₹${displayPrice}`
             )}
           </span>
-          <span className="text-[12px] text-zinc-500 font-bold">
+          <span className="text-[12px] text-zinc-500 font-semibold">
             {packageLabel}
           </span>
         </div>

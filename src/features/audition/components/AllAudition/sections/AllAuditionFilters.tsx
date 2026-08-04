@@ -207,7 +207,7 @@ export function AllAuditionFilters({
               </Select>
             </div>
 
-            <div className="flex bg-slate-50 p-[2px] h-[30px] rounded-[8px] border border-slate-100 gap-[2px[">
+            <div className="flex bg-slate-50 p-[2px] h-[30px] rounded-[8px] border border-slate-100 gap-[2px]">
               <button
                 type="button"
                 onClick={() => setViewMode("grid")}

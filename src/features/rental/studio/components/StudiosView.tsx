@@ -22,6 +22,7 @@ import { buildFormData } from "../utils/addStudio";
 import { useQueryClient } from "@tanstack/react-query";
 import { StudioListRow } from "./StudioListCard";
 import { StudioBookingsPanel } from "./StudioBookingsPanel";
+import { StudioEmptyState } from "./StudioEmptyState";
 import { toast } from "react-hot-toast";
 import { mapToStudioType, resolveCategoryCode } from "../config/addStudio";
 
@@ -211,27 +212,7 @@ export const StudiosView = ({
           </div>
         </div>
       ) : filteredStudios?.length === 0 ? (
-        <Card className="rounded-xl border-zinc-200/80">
-          <CardContent className="py-16 flex flex-col items-center justify-center text-center">
-            <div className="h-12 w-12 rounded-full bg-zinc-100 flex items-center justify-center mb-3">
-              <Search className="h-5 w-5 text-zinc-400" />
-            </div>
-            <h3 className="text-[15px] font-semibold text-zinc-700">
-              No studios found
-            </h3>
-            <p className="text-[13px] text-zinc-400 mt-1">
-              Try adjusting your search or filter, or add a new studio.
-            </p>
-            <Button
-              size="sm"
-              className="mt-4 gap-1.5 text-[12px] bg-[#007FFF] hover:bg-[#0066CC]"
-              onClick={() => setPanelOpen(true)}
-            >
-              <Plus className="h-3.5 w-3.5" />
-              Add Studio
-            </Button>
-          </CardContent>
-        </Card>
+        <StudioEmptyState onAddStudio={() => setPanelOpen(true)} />
       ) : viewMode === "grid" ? (
         <div className="grid grid-cols-[repeat(auto-fill,minmax(233px,300px))] gap-6 justify-items-stretch">
           {filteredStudios?.map((studio: any) => (

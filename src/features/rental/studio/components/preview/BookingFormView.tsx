@@ -122,15 +122,15 @@ export const BookingFormView = ({
   });
   const [outputFormats, setOutputFormats] = useState<string[]>([]);
   const [bundleItems, setBundleItems] = useState({
-    dubbing: true,
-    sfx: true,
-    mixing: true,
-    songs: true,
-    editing: true,
-    di: true,
-    cgi: true,
-    comp: true,
-    advanced: true,
+    dubbing: false,
+    sfx: false,
+    mixing: false,
+    songs: false,
+    editing: false,
+    di: false,
+    cgi: false,
+    comp: false,
+    advanced: false,
   });
   const [fullSuiteMixType, setFullSuiteMixType] = useState<string>("5.1");
   const [applyTDS, setApplyTDS] = useState(false);

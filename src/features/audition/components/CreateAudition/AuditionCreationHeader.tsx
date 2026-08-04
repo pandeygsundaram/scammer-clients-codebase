@@ -151,12 +151,12 @@ function AuditionCreationHeader({ projectData, roles }: any) {
                       </h1>
                       <div className="flex flex-wrap gap-1.5">
                          {industry?.map((item: string, idx: number) => (
-                            <span key={idx} className="inline-flex items-center px-2.5 py-[2px] rounded-md bg-slate-100 text-slate-600 font-semibold border border-slate-200/60 text-[12px]">
+                            <span key={idx} className="inline-flex items-center px-2.5 py-1 rounded-md bg-slate-100 text-slate-600 font-semibold border border-slate-200/60 text-[10px]">
                               {item}
                             </span>
                          ))}
                          {language?.map((item: string, idx: number) => (
-                            <span key={idx} className="inline-flex items-center px-2.5 py-[2px] rounded-md bg-slate-100 text-slate-600 text-[12px] font-semibold border border-slate-200/60">
+                            <span key={idx} className="inline-flex items-center px-2.5 py-1 rounded-md bg-slate-100 text-slate-600 text-[12px] font-semibold border border-slate-200/60">
                               {item}
                             </span>
                          ))}

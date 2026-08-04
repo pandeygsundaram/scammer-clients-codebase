@@ -46,8 +46,10 @@ export function TimePicker({ value, onChange }: any) {
 
     const formatted = `${hour24.toString().padStart(2, "0")}:${m}:00`;
 
+    // Keep the popover open so hour / minute / period can each be adjusted in
+    // one go; the user commits by clicking Done or clicking outside. Closing
+    // on every pick (the old behaviour) made it impossible to set all three.
     onChange(formatted);
-    setOpen(false);
   }
 
   return (
@@ -75,8 +77,8 @@ export function TimePicker({ value, onChange }: any) {
                   className={`w-full rounded-md px-2 py-1 text-sm transition
                     ${
                       h === hour
-                        ? "border-[#4880FF] border  text-[#4880FF] "
-                        : "hover:bg-muted"
+                        ? "bg-[#007FFF] text-white font-semibold"
+                        : "hover:bg-blue-50 text-zinc-700"
                     }`}
                   onClick={() => updateTime(h, minute, period)}
                 >
@@ -100,8 +102,8 @@ export function TimePicker({ value, onChange }: any) {
                   className={`w-full rounded-md px-2 py-1 text-sm transition
                     ${
                       m === minute
-                        ? "border-[#4880FF] border  text-[#4880FF] "
-                        : "hover:bg-muted"
+                        ? "bg-[#007FFF] text-white font-semibold"
+                        : "hover:bg-blue-50 text-zinc-700"
                     }`}
                   onClick={() => updateTime(hour, m, period)}
                 >
@@ -122,8 +124,8 @@ export function TimePicker({ value, onChange }: any) {
                   className={`w-full rounded-md px-3 py-1 text-sm transition
                     ${
                       p === period
-                        ? "border-[#4880FF] border  text-[#4880FF] "
-                        : "hover:bg-muted"
+                        ? "bg-[#007FFF] text-white font-semibold"
+                        : "hover:bg-blue-50 text-zinc-700"
                     }`}
                   onClick={() => updateTime(hour, minute, p)}
                 >
@@ -132,6 +134,21 @@ export function TimePicker({ value, onChange }: any) {
               ))}
             </div>
           </div>
+        </div>
+
+        <div className="mt-3 flex justify-end border-t pt-3">
+          <Button
+            size="sm"
+            className="bg-[#007FFF] hover:bg-[#0066CC] text-white"
+            onClick={() => {
+              // Commit the currently-shown time even if the user only opened
+              // the picker without tapping a value, then close.
+              updateTime(hour, minute, period);
+              setOpen(false);
+            }}
+          >
+            Done
+          </Button>
         </div>
       </PopoverContent>
     </Popover>
