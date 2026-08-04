@@ -76,6 +76,23 @@ export interface EquipmentForm {
   totalOperatorAmount?: string;
   volumeDiscounts?: { id: string; days: string; discount: string }[];
   images?: { id: string; name: string; url: string; file?: File }[];
+
+  // Generator pricing rates
+  ratePerDay_with_diesel?: string;
+  dailyRateShift_with_diesel?: string;
+  moviePackageRate_with_diesel?: string;
+  moviePackageDays_with_diesel?: string;
+
+  ratePerDay_with_out_diesel?: string;
+  dailyRateShift_with_out_diesel?: string;
+  moviePackageRate_with_out_diesel?: string;
+  moviePackageDays_with_out_diesel?: string;
+
+  runningChargesHr?: string;
+  runningChargesLitres?: string;
+  extraOilCharges?: string;
+  travelCharges?: string;
+  journeyBata?: string;
 }
 
 export type EquipmentPhoto = {
@@ -95,6 +112,7 @@ export type EquipmentSavePayload = {
   customModelMode?: boolean;
   customSpecs?: Record<string, boolean>;
   editingEquipment?: any;
+  categories?: any[];
 };
 
 /* ── Equipment Listing API Types ────────────────────────────── */
@@ -120,6 +138,7 @@ export interface EquipmentSubCategory {
 
 export interface EquipmentRentalItem {
   id: string;
+  code?: string;
   name: string;
   main_category: EquipmentMainCategory;
   category: EquipmentSubCategory;

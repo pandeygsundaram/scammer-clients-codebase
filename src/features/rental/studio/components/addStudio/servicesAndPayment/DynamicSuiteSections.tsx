@@ -118,7 +118,7 @@ function createCustomNestedVariant(
   return {
     id: genId(),
     code: `custom_${genId()}`,
-    name: "New Format",
+    name: "",
     enabled: true,
     isCustom: true,
     fieldConfigs,

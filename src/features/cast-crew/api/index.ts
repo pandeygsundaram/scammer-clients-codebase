@@ -7,6 +7,8 @@ type AuditionParams = {
   search?: string;
   gender?: string;
   age?: string;
+  job_type?: string;
+  locations?: string;
   ordering?: string;
 };
 
@@ -20,7 +22,6 @@ type UpdateOfferStatusPayload = {
   formData: FormData;
 };
 
-// Replace useGetAuditionsQuery
 export const useGetAuditionsQuery = (params: AuditionParams) => {
   return useQuery({
     queryKey: ["auditions", params],
@@ -29,13 +30,23 @@ export const useGetAuditionsQuery = (params: AuditionParams) => {
         params.viewMode === "roles"
           ? "/audition-projects/audition-role-listing/"
           : "/audition-projects/audition-listing/";
-      const isUuid = (val: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val);
+
+      const isUuid = (val: string) =>
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val);
 
       const queryParams: any = { page: params.page || 1 };
+
       if (params.search) queryParams.search = params.search;
-      // Only send gender if it's a valid UUID (not a plain string like "male"/"female")
-      if (params.gender && params.gender !== "any" && isUuid(params.gender)) queryParams.gender = params.gender;
+      if (params.gender && params.gender !== "any" && isUuid(params.gender)) {
+        queryParams.gender = params.gender;
+      }
       if (params.age && params.age !== "any") queryParams.age = params.age;
+      if (params.job_type && params.job_type !== "all") {
+        queryParams.job_type = params.job_type;
+      }
+      if (params.locations && params.locations !== "all") {
+        queryParams.locations = params.locations;
+      }
       if (params.ordering) queryParams.ordering = params.ordering;
 
       const res = await api.getWithParams(url, queryParams);
@@ -46,12 +57,6 @@ export const useGetAuditionsQuery = (params: AuditionParams) => {
 
 export const OFFER_LISTINGS_KEY = "offerListings";
 
-/**
- * Offers the signed-in talent has received - the "Interested in you" tab.
- *
- * Scope comes from the token (`Offer.receiver = request.user`), so there is no
- * user param.
- */
 export const useGetOfferListingsQuery = (params: OfferListingParams) => {
   return useQuery({
     queryKey: [OFFER_LISTINGS_KEY, params],
@@ -68,16 +73,6 @@ export const useGetOfferListingsQuery = (params: OfferListingParams) => {
   });
 };
 
-/**
- * Accept / counter / reject an offer.
- *
- * `PATCH /api/audition-projects/offer-listing/<id>/status/`, multipart because
- * the serializer takes an optional file and nested `counter_offer[...]` keys.
- *
- * Returns the RTK Query tuple shape - `[trigger, { isLoading }]`, with
- * `trigger(...).unwrap()` - because that is what the call sites were written
- * against before this app moved to react-query.
- */
 export const useUpdateOfferStatusMutation = (): [
   (payload: UpdateOfferStatusPayload) => { unwrap: () => Promise<any> },
   { isLoading: boolean },
@@ -103,4 +98,3 @@ export const useUpdateOfferStatusMutation = (): [
 
   return [trigger, { isLoading: mutation.isPending }];
 };
-

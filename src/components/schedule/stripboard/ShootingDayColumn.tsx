@@ -6,9 +6,36 @@ import type { BreakdownScene, StripboardDay } from "@/store/useStripBoardStore";
 import {
   COMBO_ACCENT_COLORS,
   getComboTag,
-  parseSceneLabel,
 } from "./stripboard.utils";
 import { formatCompactCallTimeRange } from "./callSheetUtils";
+
+const CALL_SHEET_CLOCK_COLORS = {
+  regular: "#4880FF",
+  afternoon: "#F59E0B",
+  night: "#0F172A",
+  custom: "#22C55E",
+} as const;
+
+function getCallSheetClockColor(name: string): string {
+  const normalizedName = name.trim().toLowerCase();
+
+  if (
+    normalizedName.includes("regular") ||
+    normalizedName.includes("morning")
+  ) {
+    return CALL_SHEET_CLOCK_COLORS.regular;
+  }
+
+  if (normalizedName.includes("afternoon")) {
+    return CALL_SHEET_CLOCK_COLORS.afternoon;
+  }
+
+  if (normalizedName.includes("night")) {
+    return CALL_SHEET_CLOCK_COLORS.night;
+  }
+
+  return CALL_SHEET_CLOCK_COLORS.custom;
+}
 
 export interface ColProps {
   day: StripboardDay;
@@ -49,8 +76,8 @@ export function ShootingDayColumn({
 
   return (
     <div
-      className={`group/col w-[300px] flex-shrink-0 flex flex-col h-full rounded-lg backdrop-blur-sm border shadow-sm transition ${
-        isDraggingOver ? "bg-blue-50/80 border-blue-200" : "bg-gray-100/50 border-gray-300/50"
+      className={`group/col w-[320px] flex-shrink-0 flex flex-col h-full rounded-[10px] backdrop-blur-sm border shadow-sm transition ${
+        isDraggingOver ? "bg-blue-50/80 border-blue-200" : "bg-[#F3F4F680] border-[#D1D5DC80]"
       }`}
       onDragOver={onDragOver}
       onDragLeave={onDragLeave}
@@ -70,17 +97,17 @@ export function ShootingDayColumn({
       </button>
 
       <div
-        className={`mb-8 border rounded-xl overflow-hidden transition-all flex flex-col h-full bg-white shadow-sm ${
+        className={`mb-8 border rounded-[10px] overflow-hidden transition-all flex flex-col h-full bg-white shadow-sm ${
           isPreviewSelected
             ? "ring-2 ring-indigo-500 border-gray-200"
             : "border-gray-200 hover:border-gray-300"
         }`}
       >
         {/* Day header */}
-        <div className="bg-white p-3 border-b border-gray-100 shrink-0">
+        <div className="bg-white p-3 border-b border-[#F3F4F6] shrink-0">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="relative bg-gray-900 text-white w-10 h-10 rounded-lg flex flex-col items-center justify-center font-bold shadow-sm flex-shrink-0">
+              <div className="relative bg-[#101828] text-white w-10 h-10 rounded-[10px] flex flex-col items-center justify-center font-bold shadow-sm flex-shrink-0">
                 <span className="text-[8px] uppercase font-medium text-gray-400 leading-none mb-0.5">
                   Day
                 </span>
@@ -91,7 +118,7 @@ export function ShootingDayColumn({
                 onClick={onCallTime}
               >
                 <div className="flex items-center gap-1.5">
-                  <span className="font-bold text-gray-900 text-base leading-tight">
+                  <span className="font-bold text-[#101828] text-[16px] leading-[20px]">
                     {dateLabel}
                   </span>
                   <Calendar className="w-[13px] h-[13px] text-gray-300 group-hover/date:text-indigo-500 transition-colors" />
@@ -99,13 +126,18 @@ export function ShootingDayColumn({
                 {day.call_sheets.length > 0 ? (
                   <div className="flex min-w-0 flex-col gap-0.5">
                     {day.call_sheets.slice(0, 3).map((cs) => (
-                      <div key={cs.id} className="flex min-w-0 items-center gap-1">
-                        <Clock className="w-[9px] h-[9px] shrink-0 text-[#4880FF]" />
-                        <span className="min-w-0 truncate text-[10px] font-semibold uppercase tracking-wide leading-none text-[#4880FF]">
+                      <div key={cs.id} className="flex min-w-0 items-center gap-1.5">
+                        <Clock
+                          className="w-[9px] h-[9px] shrink-0"
+                          style={{
+                            color: getCallSheetClockColor(cs.name),
+                          }}
+                        />
+                        <span className="min-w-0 truncate text-[10px] font-semibold uppercase tracking-[0.25px] leading-none text-[#4880FF]">
                           {cs.name}
                         </span>
                         {cs.from_time && cs.to_time && (
-                          <span className="shrink-0 text-[9px] font-medium leading-none bg-gray-100 text-gray-500 px-1.5 py-0.5 rounded">
+                          <span className="shrink-0 text-[9px] font-medium tracking-[0px] leading-none bg-[#F3F4F6] text-gray-500 px-1.5 py-0.5 rounded">
                             {formatCompactCallTimeRange(cs.from_time, cs.to_time)}
                           </span>
                         )}
@@ -124,27 +156,27 @@ export function ShootingDayColumn({
             </div>
 
             <div className="flex flex-col items-end gap-1.5 shrink-0">
-              <div className="flex shrink-0 flex-col items-end gap-0.5 whitespace-nowrap bg-gray-50 border border-gray-200 rounded-md px-2 py-1">
-                <span className="whitespace-nowrap text-[8px] uppercase tracking-wider text-gray-400 font-medium leading-none">
+              <div className="flex shrink-0 flex-col items-end gap-0.5 whitespace-nowrap bg-[#F9FAFB] border border-[#E5E7EB] rounded-[8px] px-2 py-1">
+                <span className="whitespace-nowrap text-[8px] uppercase tracking-[0.4px] text-gray-400 font-medium leading-none">
                   Tot. Shoot
                 </span>
                 <div className="flex items-center gap-1.5">
                   <span className="whitespace-nowrap text-[9px] uppercase tracking-wider text-gray-600 font-semibold leading-none">
                     Days
                   </span>
-                  <span className="text-[13px] font-bold text-gray-900 leading-none">
+                  <span className="text-[13px] font-bold text-[#101828] leading-none">
                     {totalDays}
                   </span>
                 </div>
               </div>
               <button
                 onClick={onViewCallSheet}
-                className="text-[11px] font-black uppercase tracking-widest transition-all flex items-center justify-center gap-1 group/btn cursor-pointer text-[#4880FF] hover:text-[#2f66e8]"
+                className="text-[10px] py-1 px-2 font-black uppercase tracking-widest transition-all flex items-center justify-center gap-1 group/btn cursor-pointer text-[#4880FF] hover:text-[#2f66e8]"
                 title="View Call Sheet Details"
                 type="button"
               >
                 <span>VIEW</span>
-                <FileText className="w-3.5 h-3.5 text-[#4880FF] group-hover/btn:text-[#2f66e8]" />
+                <FileText className="w-2.5 h-2.5 text-[#4880FF] group-hover/btn:text-[#2f66e8]" />
               </button>
             </div>
           </div>
@@ -152,7 +184,7 @@ export function ShootingDayColumn({
 
         {/* Body */}
         <div
-          className="flex-1 overflow-y-auto p-3 flex flex-col bg-gray-50/40"
+          className="flex-1 overflow-y-auto p-2 flex flex-col bg-[#F9FAFB80]"
           style={{ scrollbarWidth: "thin" }}
         >
           {day.scenes.length > 0 && (
@@ -164,10 +196,30 @@ export function ShootingDayColumn({
                 const accentColor = tags
                   ? (COMBO_ACCENT_COLORS[tags] ?? "#9CA3AF")
                   : "#9CA3AF";
-                const { locationLine, setting } = parseSceneLabel(sc.scene_label);
                 const fullScene = breakdownScenes.find((b) => b.id === sc.id);
-                const castIds = fullScene?.characters ?? sc.characters ?? [];
-                const description = fullScene?.description || sc.description;
+                const sceneData = fullScene ?? sc;
+                const shootLocation =
+                  sceneData.shoot_location ?? sc.shoot_location;
+
+                const locationLine = [
+                  shootLocation?.name?.trim(),
+                  shootLocation?.set_name?.trim(),
+                ]
+                  .filter(Boolean)
+                  .join(" - ");
+
+                const setting =
+                  sceneData.scene_label
+                    ?.split(/\s*-\s*/, 1)[0]
+                    ?.trim() ?? "";
+
+                const castIds =
+                  fullScene?.characters ?? sc.characters ?? [];
+
+                const description =
+                  sceneData.scene_description ||
+                  sceneData.description ||
+                  "";
                 return (
                   <div
                     key={placement.id}
@@ -183,15 +235,15 @@ export function ShootingDayColumn({
                     <div className="flex items-start justify-between mb-2">
                       <div className="flex items-center gap-2 min-w-0">
                         <GripVertical className="w-3.5 h-3.5 text-gray-400 -ml-1 flex-shrink-0" />
-                        <span className="font-bold text-lg leading-none font-mono">
+                        <span className="font-bold text-[18px] leading-none font-mono">
                           {sc.scene_number}
                         </span>
-                        <div className="flex flex-col min-w-0 ml-1">
-                          <div className="font-bold text-xs uppercase tracking-tight truncate leading-tight">
-                            {locationLine}
+                        <div className="flex gap-1 flex-col min-w-0 ml-1">
+                          <div className="font-bold text-[12px] uppercase tracking-[-0.3px] truncate leading-[15px] text-[#101828]">
+                            {locationLine || "No location"}
                           </div>
                           {setting && (
-                            <div className="text-[10px] opacity-80 font-medium leading-none mt-0.5">
+                            <div className="text-[10px] text-[#101828] opacity-80 font-medium leading-none mt-0.5">
                               {setting}
                             </div>
                           )}
@@ -213,22 +265,37 @@ export function ShootingDayColumn({
                     </div>
                     <div className="flex items-center justify-between border-t border-black/10 pt-1.5 mt-auto">
                       <div className="flex items-center" style={{ gap: 4 }}>
-                        {castIds.slice(0, 4).map((char, i) => (
-                          <div
-                            key={i}
-                            className="box-border flex items-center justify-center shrink-0 rounded-md border border-[#E5E7EB] bg-[#F3F4F6]"
-                            style={{ height: 16, padding: "3px 6px 4px" }}
-                            title={String(char)}
-                          >
-                            <span
-                              className="font-bold text-[10px] leading-[15px] text-black"
-                              style={{ fontFamily: "Inter, sans-serif" }}
-                            >
-                              {String(char)}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
+  {castIds.slice(0, 6).map((char, i) => (
+    <div
+      key={i}
+      className="box-border flex items-center justify-center shrink-0 rounded-md border border-[#E5E7EB] bg-[#F3F4F6]"
+      style={{ height: 16, padding: "3px 6px 4px" }}
+      title={String(char)}
+    >
+      <span
+        className="font-bold text-[10px] leading-[15px] text-black"
+        style={{ fontFamily: "Inter, sans-serif" }}
+      >
+        {String(char)}
+      </span>
+    </div>
+  ))}
+
+  {castIds.length > 6 && (
+    <div
+      className="box-border flex items-center justify-center shrink-0 rounded-md border border-[#E5E7EB] bg-[#F3F4F6]"
+      style={{ height: 16, padding: "3px 6px 4px" }}
+      title={`${castIds.length - 6} more`}
+    >
+      <span
+        className="font-bold text-[10px] leading-[15px] text-black"
+        style={{ fontFamily: "Inter, sans-serif" }}
+      >
+        ...
+      </span>
+    </div>
+  )}
+</div>
                     </div>
                   </div>
                 );

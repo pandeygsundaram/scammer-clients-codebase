@@ -163,7 +163,7 @@ function AuditionCreationHeader({ projectData, roles }: any) {
                       </div>
                    </div>
 
-                   <p className="text-sm leading-relaxed mb-3 line-clamp-2 text-[#0f172b]">
+                   <p className="text-sm leading-relaxed mb-3 max-w-2xl line-clamp-2 text-[#0f172b]">
                       {projectDescription || "No description provided."}
                    </p>
 

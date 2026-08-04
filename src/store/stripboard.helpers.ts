@@ -144,6 +144,23 @@ export function mergeBreakdownScenes(scenes: BreakdownScene[]): BreakdownScene[]
       characters: scene.characters?.length ? scene.characters : existing.characters,
       preview: scene.preview ?? existing.preview,
       is_present: existing.is_present === true || scene.is_present === true,
+      status: scene.status || existing.status,
+      scene_heading: scene.scene_heading ?? existing.scene_heading,
+      time_of_day: scene.time_of_day ?? existing.time_of_day,
+      scene_description:
+        scene.scene_description ?? existing.scene_description,
+      is_completed:
+        scene.is_completed ?? existing.is_completed,
+      is_cancelled:
+        scene.is_cancelled ?? existing.is_cancelled,
+      cancellation_type:
+        scene.cancellation_type ?? existing.cancellation_type,
+      shooting_day:
+        scene.shooting_day ?? existing.shooting_day,
+      total_shooting_days:
+        scene.total_shooting_days ?? existing.total_shooting_days,
+      shooting_days:
+        scene.shooting_days ?? existing.shooting_days,
     });
   });
 

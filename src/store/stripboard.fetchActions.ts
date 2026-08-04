@@ -126,29 +126,68 @@ export function createFetchActions(set: SetFn, get: GetFn) {
       }
     },
 
-    async fetchCallSheets() {
-      if (get().callSheets.length > 0) return;
-      try {
-        const res: any = await apiClient.get(DJANGO_STRIPBOARD.callSheets());
-        const data: any[] = Array.isArray(res?.data)
-          ? res.data
-          : Array.isArray(res?.data?.results)
-            ? res.data.results
-            : Array.isArray(res)
-              ? res
-              : [];
-        const callSheets = data.map((cs: any) => ({
-          id: String(cs.id),
-          name: cs.name ?? "",
-          code: cs.code,
-          from_time: cs.from_time ?? "",
-          to_time: cs.to_time ?? "",
-        }));
-        set({ callSheets });
-      } catch (e: any) {
-        console.error("fetchCallSheets error:", e?.message);
+   async fetchCallSheets(force = false) {
+  if (!force && get().callSheets.length > 0) return;
+
+  try {
+    const res: any = await apiClient.get(
+      DJANGO_STRIPBOARD.callSheets()
+    );
+
+    const data: any[] = Array.isArray(res?.data)
+      ? res.data
+      : Array.isArray(res?.data?.results)
+        ? res.data.results
+        : Array.isArray(res)
+          ? res
+          : [];
+
+    const callSheets = data.map((cs: any) => ({
+      id: String(cs.id),
+      name: cs.name ?? "",
+      code: cs.code,
+      from_time: cs.from_time ?? "",
+      to_time: cs.to_time ?? "",
+    }));
+
+    set({ callSheets });
+  } catch (e: any) {
+    console.error("fetchCallSheets error:", e?.message);
+  }
+},
+async resetMasterBreakdowns(
+  stripboardMasterId: string,
+  screenplayId: string
+) {
+  try {
+    await apiClient.post(
+      DJANGO_STRIPBOARD.resetMasterBreakdowns(),
+      {
+        stripboard_master: stripboardMasterId,
       }
-    },
+    );
+
+    await get().fetchStripboardDetail(stripboardMasterId);
+
+    await Promise.all([
+      get().fetchBreakdownScenes(
+        screenplayId,
+        stripboardMasterId
+      ),
+      get().fetchCallSheets(true),
+    ]);
+
+    return true;
+  } catch (e: any) {
+    console.error(
+      "resetMasterBreakdowns error:",
+      e?.message,
+      e?.response?.data
+    );
+
+    return false;
+  }
+},
 
     async fetchStripboards(movieId: string) {
       if (get().currentMovieId === movieId && get().stripboardMasters.length > 0) return;
@@ -329,11 +368,13 @@ export function createFetchActions(set: SetFn, get: GetFn) {
       set({ scenesLoading: true });
       try {
         const listing = await fetchBreakdownListingRaw(screenplayId);
+       
         const remoteScenes = listing.map(parseBreakdownScene);
 
         set((s) => {
           // A scene is placed if the API says is_completed OR it exists in any day column
           const placedIds = placedBreakdownIdsFromMasters(s.stripboardMasters);
+          
           return {
             breakdownScenes: remoteScenes.map((sc) => ({
               ...sc,

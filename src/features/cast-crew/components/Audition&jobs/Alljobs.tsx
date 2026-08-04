@@ -7,7 +7,7 @@ import { useGetAuditionsQuery } from "@/features/cast-crew/api";
 import { useIntersection } from "@/hooks/cast-crew/hooks";
 import Listing from "./Listing";
 import { ProductionCardSkeleton, RoleCardSkeleton } from "./Skeletons";
-import { List, LayoutGrid, RefreshCcw, SearchX } from "lucide-react";
+import { List, LayoutGrid, RefreshCcw, SearchX, Clock3, VenusAndMars, UsersRound, MapPinned } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   Select,
@@ -56,6 +56,8 @@ export default function Alljobs({
 
   const [genderFilter, setGenderFilter] = useState("any");
   const [ageFilter, setAgeFilter] = useState("any");
+  const [roleTypeFilter, setRoleTypeFilter] = useState("all");
+  const [locationFilter, setLocationFilter] = useState("all");
   const [ordering, setOrdering] = useState("");
 
   const [page, setPage] = useState(1);
@@ -70,12 +72,23 @@ export default function Alljobs({
     staleTime: 15 * 60 * 1000,
   });
 
+  const { data: cityList = [] } = useQuery({
+    queryKey: ["city-list", "job-filters"],
+    queryFn: async () => {
+      const res: any = await api.get("/hoarding/city-list/?paginate=false");
+      return res?.data?.results || res?.data || [];
+    },
+    staleTime: 15 * 60 * 1000,
+  });
+
   const { data, isFetching, isLoading, isError, refetch } = useGetAuditionsQuery({
     viewMode,
     page,
     search: debouncedSearchQuery,
     gender: genderFilter,
     age: ageFilter,
+    job_type: roleTypeFilter,
+    locations: locationFilter,
     ordering,
   });
 
@@ -109,7 +122,16 @@ export default function Alljobs({
   useEffect(() => {
     setItems([]);
     setPage(1);
-  }, [viewMode, debouncedSearchQuery, genderFilter, ageFilter, savedOnly, ordering]);
+  }, [
+    viewMode,
+    debouncedSearchQuery,
+    genderFilter,
+    ageFilter,
+    roleTypeFilter,
+    locationFilter,
+    
+    ordering,
+  ]);
 
   // Finding #12: was depending on `data` (a fresh object per fetch),
   // so identical responses still re-ran the setItems merge. Depending
@@ -146,6 +168,8 @@ export default function Alljobs({
     debouncedSearchQuery.trim() !== "" ||
     genderFilter !== "any" ||
     ageFilter !== "any" ||
+    roleTypeFilter !== "all" ||
+    locationFilter !== "all" ||
     savedOnly;
 
   const visibleItems = useMemo(() => {
@@ -187,6 +211,8 @@ export default function Alljobs({
     setSavedOnly(false);
     setGenderFilter("any");
     setAgeFilter("any");
+    setRoleTypeFilter("all");
+    setLocationFilter("all");
     setOrdering("");
   };
 
@@ -196,127 +222,285 @@ export default function Alljobs({
   const showErrorState = isError && items.length === 0;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Info & Filters Bar */}
-      <div className="bg-white border border-zinc-200 rounded-[24px] px-6 py-4 shadow-sm">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="flex items-center gap-4 shrink-0 md:border-r md:border-zinc-200 md:pr-6">
-            <h3 className="font-bold text-zinc-800 text-sm">
-              {displayProjectCount} Project{displayProjectCount === 1 ? "" : "s"} • {displayRoleCount} Role{displayRoleCount === 1 ? "" : "s"} Available
+      <div className="rounded-[12px] border border-[#E2E8F0] bg-white px-4 py-3 shadow-sm">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="min-w-0 shrink-0">
+            <h3 className="text-[20px] font-bold leading-[28px] text-[#18181B]">
+              {displayProjectCount} Project{displayProjectCount === 1 ? "" : "s"} •{" "}
+              {displayRoleCount} Role{displayRoleCount === 1 ? "" : "s"} Available
             </h3>
+            <p className="mt-1 text-[14px] leading-[20px] text-[#71717A]">
+              Auditions & Jobs call form across the India
+            </p>
           </div>
+{/* Filters */}
+<div className="flex min-w-0 flex-1 flex-wrap items-end justify-end gap-3 lg:flex-nowrap">
+  {/* Age Range */}
+  <div className="w-[145px] shrink-0">
+    <div className="mb-1.5 flex items-center gap-1.5 text-[9px] font-medium uppercase tracking-[0.55px] text-[#A1A1AA]">
+      <Clock3 className="h-3 w-3" />
+      Age Range
+    </div>
 
-          <div className="flex flex-wrap items-center gap-3 w-full md:w-auto justify-end">
-            <Select value={genderFilter} onValueChange={setGenderFilter}>
-              <SelectTrigger className="w-full sm:w-[130px] rounded-full border-zinc-200 bg-white h-10 text-xs font-semibold text-zinc-700 shadow-sm focus:ring-0">
-                <SelectValue placeholder="Any Gender" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="any" className="text-xs">Any Gender</SelectItem>
-                {genderCategories.map((g: any) => (
-                  <SelectItem key={g.id} value={g.id} className="text-xs">
-                    {g.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+    <Select value={ageFilter} onValueChange={setAgeFilter}>
+      <SelectTrigger className="h-[36px] w-[145px] rounded-[12px] border-[#E2E8F0] bg-white px-4 text-[12px] font-medium text-[#27272A] shadow-sm focus:ring-0">
+        <SelectValue placeholder="Any Age" />
+      </SelectTrigger>
 
-            <Select value={ageFilter} onValueChange={setAgeFilter}>
-              <SelectTrigger className="w-full sm:w-[120px] rounded-full border-zinc-200 bg-white h-10 text-xs font-semibold text-zinc-700 shadow-sm focus:ring-0">
-                <SelectValue placeholder="Any Age" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="any" className="text-xs">Any Age</SelectItem>
-                <SelectItem value="18-25" className="text-xs">18-25</SelectItem>
-                <SelectItem value="25-35" className="text-xs">25-35</SelectItem>
-                <SelectItem value="35-50" className="text-xs">35-50</SelectItem>
-                <SelectItem value="50+" className="text-xs">50+</SelectItem>
-              </SelectContent>
-            </Select>
+      <SelectContent
+        position="popper"
+        align="start"
+        className="w-[145px]"
+      >
+        <SelectItem value="any" className="text-xs">
+          Any Age
+        </SelectItem>
+        <SelectItem value="18-25" className="text-xs">
+          18-25
+        </SelectItem>
+        <SelectItem value="25-35" className="text-xs">
+          25-35
+        </SelectItem>
+        <SelectItem value="35-50" className="text-xs">
+          35-50
+        </SelectItem>
+        <SelectItem value="50+" className="text-xs">
+          50+
+        </SelectItem>
+      </SelectContent>
+    </Select>
+  </div>
 
-            {isFiltered && (
+  {/* Gender */}
+  <div className="w-[145px] shrink-0">
+    <div className="mb-1.5 flex items-center gap-1.5 text-[9px] font-medium uppercase tracking-[0.55px] text-[#A1A1AA]">
+      <VenusAndMars className="h-3 w-3" />
+      Gender
+    </div>
+
+    <Select value={genderFilter} onValueChange={setGenderFilter}>
+      <SelectTrigger className="h-[36px] w-[145px] rounded-[12px] border-[#E2E8F0] bg-white px-4 text-[12px] font-medium text-[#27272A] shadow-sm focus:ring-0">
+        <SelectValue placeholder="All Gender" />
+      </SelectTrigger>
+
+      <SelectContent
+        position="popper"
+        align="start"
+        className="w-[145px]"
+      >
+        <SelectItem value="any" className="text-xs">
+          All Gender
+        </SelectItem>
+
+        {genderCategories.map((g: any) => (
+          <SelectItem key={g.id} value={g.id} className="text-xs">
+            {g.name}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  </div>
+
+  {/* Role Type */}
+  <div className="w-[180px] shrink-0">
+    <div className="mb-1.5 flex items-center gap-1.5 text-[9px] font-medium uppercase tracking-[0.55px] text-[#A1A1AA]">
+      <UsersRound className="h-3 w-3" />
+      Role Type
+    </div>
+
+    <Select
+      value={roleTypeFilter}
+      onValueChange={setRoleTypeFilter}
+    >
+      <SelectTrigger className="h-[36px] w-[180px] rounded-[12px] border-[#E2E8F0] bg-white px-4 text-[12px] font-medium text-[#27272A] shadow-sm focus:ring-0 [&>span]:truncate">
+        <SelectValue placeholder="All Role Types" />
+      </SelectTrigger>
+
+      <SelectContent
+        position="popper"
+        align="start"
+        className="w-[180px]"
+      >
+        <SelectItem value="all" className="text-xs">
+          All Role Types
+        </SelectItem>
+
+        <SelectItem value="cast_actor" className="text-xs">
+          Cast / Actor
+        </SelectItem>
+
+        <SelectItem value="crew_technician" className="text-xs">
+          Crew / Technician
+        </SelectItem>
+      </SelectContent>
+    </Select>
+  </div>
+
+  {/* Location */}
+  <div className="w-[180px] shrink-0">
+    <div className="mb-1.5 flex items-center gap-1.5 text-[9px] font-medium uppercase tracking-[0.55px] text-[#A1A1AA]">
+      <MapPinned className="h-3 w-3" />
+      Location
+    </div>
+
+    <Select
+      value={locationFilter}
+      onValueChange={setLocationFilter}
+    >
+      <SelectTrigger className="h-[36px] w-[180px] rounded-[12px] border-[#E2E8F0] bg-white px-4 text-[12px] font-medium text-[#27272A] shadow-sm focus:ring-0 [&>span]:truncate">
+        <SelectValue placeholder="All Location" />
+      </SelectTrigger>
+
+      <SelectContent
+        position="popper"
+        align="start"
+        sideOffset={6}
+        className="w-[180px] max-h-[260px]"
+      >
+        <SelectItem value="all" className="text-xs">
+          All Location
+        </SelectItem>
+
+        {cityList.map((city: any) => (
+          <SelectItem
+            key={city.id}
+            value={String(city.id)}
+            className="text-xs"
+          >
+            {city.name}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  </div>
+
+</div>
+
+          {isFiltered && (
+            <div className="flex h-[36px] shrink-0 items-center justify-end self-end">
               <button
                 type="button"
                 onClick={handleClearAll}
-                className="text-xs font-semibold text-zinc-500 hover:text-zinc-900 transition-colors whitespace-nowrap"
+                className="whitespace-nowrap text-[11px] font-medium text-[#64748B] transition-colors hover:text-[#111827]"
               >
                 Clear All
               </button>
-            )}
-          </div>
+            </div>
+          )}
         </div>
       </div>
 
       {/* List / Tabs Sorting Bar */}
-      <div className="bg-white border border-zinc-200 rounded-[20px] px-6 py-3 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-6">
-          <button
-            type="button"
-            onClick={() => setSavedOnly(false)}
-            className={cn(
-              "text-xs transition-all py-2 border-b-2 whitespace-nowrap",
-              !savedOnly ? "font-bold text-zinc-900 border-zinc-950" : "font-medium text-zinc-500 border-transparent hover:text-zinc-900",
-            )}
-          >
-            Recommended Jobs
-          </button>
-          <button
-            type="button"
-            onClick={() => setSavedOnly(true)}
-            className={cn(
-              "text-xs transition-all py-2 border-b-2 whitespace-nowrap",
-              savedOnly ? "font-bold text-zinc-900 border-zinc-950" : "font-medium text-zinc-500 border-transparent hover:text-zinc-900",
-            )}
-          >
-            Saved Jobs
-          </button>
-        </div>
+<div className="bg-white border border-[#E2E8F0] rounded-[10px] px-5  shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+  {/* Recommended / Saved tabs */}
+  <div className="flex items-center gap-5 h-[54px]">
+    <button
+      type="button"
+      onClick={() => setSavedOnly(false)}
+      className={cn(
+        "relative h-full flex items-center text-[14px] font-bold transition-colors whitespace-nowrap",
+        !savedOnly
+          ? "text-[#2563EB]"
+          : "text-[#737373] hover:text-zinc-900",
+      )}
+    >
+      Recommended Jobs
 
-        <div className="flex items-center justify-between sm:justify-end gap-6">
-          <div className="flex items-center gap-1 bg-zinc-100 p-1 rounded-xl border border-zinc-200">
-            <button
-              type="button"
-              onClick={() => setViewMode("productions")}
-              className={cn(
-                "px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5",
-                viewMode === "productions" ? "bg-white text-zinc-900 shadow-sm" : "text-zinc-500 hover:text-zinc-900",
-              )}
-            >
-              <List className="w-3.5 h-3.5" aria-hidden />
-              Productions
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode("roles")}
-              className={cn(
-                "px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5",
-                viewMode === "roles" ? "bg-white text-zinc-900 shadow-sm" : "text-zinc-500 hover:text-zinc-900",
-              )}
-            >
-              <LayoutGrid className="w-3.5 h-3.5" aria-hidden />
-              Roles
-            </button>
-          </div>
+      {!savedOnly && (
+        <span className="absolute bottom-[-1px] left-0 right-0 h-[2px] rounded-full bg-[#2563EB]" />
+      )}
+    </button>
 
-          <div className="flex items-center gap-1.5 text-xs text-zinc-500 shrink-0">
-            <span className="w-20">Sort by</span>
-            <Select
-              value={ordering || "relevant"}
-              onValueChange={(val) => setOrdering(val === "relevant" ? "" : val)}
-            >
-              <SelectTrigger className="border-0 bg-transparent h-auto p-0 text-xs font-bold text-zinc-900 focus:ring-0 shadow-none gap-1">
-                <SelectValue placeholder="Most Relevant" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="relevant" className="text-xs">Most Relevant</SelectItem>
-                <SelectItem value="-created_at" className="text-xs">Newest First</SelectItem>
-                <SelectItem value="created_at" className="text-xs">Oldest First</SelectItem>
-                <SelectItem value="audition_start_date" className="text-xs">Audition Date</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
-      </div>
+    <button
+      type="button"
+      onClick={() => setSavedOnly(true)}
+      className={cn(
+        "relative h-full flex items-center text-[14px] font-bold transition-colors whitespace-nowrap",
+        savedOnly
+          ? "text-[#2563EB]"
+          : "text-[#737373] hover:text-zinc-900",
+      )}
+    >
+      Saved Jobs
+
+      {savedOnly && (
+        <span className="absolute bottom-[-1px] left-0 right-0 h-[2px] rounded-full bg-[#2563EB]" />
+      )}
+    </button>
+  </div>
+
+  {/* Right controls */}
+  <div className="flex items-center gap-6">
+    {/* Productions / Roles toggle */}
+    <div className="flex items-center rounded-[12px] bg-[#F3F4F6] p-[4px]">
+      <button
+        type="button"
+        onClick={() => setViewMode("productions")}
+        className={cn(
+          "h-[32px] px-3 rounded-[6px] text-[14px] font-medium transition-all flex items-center gap-1.5",
+          viewMode === "productions"
+            ? "bg-white text-[#18181B] shadow-sm"
+            : "text-[#71717A] hover:text-[#18181B]",
+        )}
+      >
+        <List className="w-4 h-4" aria-hidden />
+        Productions
+      </button>
+
+      <button
+        type="button"
+        onClick={() => setViewMode("roles")}
+        className={cn(
+          "h-[32px] px-3 rounded-[6px] text-[14px] font-medium transition-all flex items-center gap-1.5",
+          viewMode === "roles"
+            ? "bg-white text-[#18181B] shadow-sm"
+            : "text-[#71717A] hover:text-[#18181B]",
+        )}
+      >
+        <LayoutGrid className="w-4 h-4" aria-hidden />
+        Roles
+      </button>
+    </div>
+
+    {/* Sort */}
+    <div className="flex items-center gap-2 whitespace-nowrap">
+      <span className="text-[12px] leading-[16px] text-[#A1A1AA]">
+        Sort by
+      </span>
+
+      <Select
+        value={ordering || "relevant"}
+        onValueChange={(val) =>
+          setOrdering(val === "relevant" ? "" : val)
+        }
+      >
+        <SelectTrigger className="h-auto min-h-0 w-auto border-0 bg-transparent p-0 text-[14px] font-semibold text-[#27272A] shadow-none focus:ring-0 gap-1 [&>svg]:w-3 [&>svg]:h-3">
+          <SelectValue placeholder="Most Relevant" />
+        </SelectTrigger>
+
+        <SelectContent>
+          <SelectItem value="relevant" className="text-xs">
+            Most Relevant
+          </SelectItem>
+
+          <SelectItem value="-created_at" className="text-xs">
+            Newest First
+          </SelectItem>
+
+          <SelectItem value="created_at" className="text-xs">
+            Oldest First
+          </SelectItem>
+
+          <SelectItem value="audition_start_date" className="text-xs">
+            Audition Date
+          </SelectItem>
+        </SelectContent>
+      </Select>
+    </div>
+  </div>
+</div>
 
       {/* Main Listings */}
       {showErrorState ? (
@@ -345,15 +529,17 @@ export default function Alljobs({
           <p className="text-xs text-zinc-500 mt-1">
             {isFiltered ? "Try clearing filters to see more results." : "Check back soon."}
           </p>
-          {isFiltered && (
-            <button
-              type="button"
-              onClick={handleClearAll}
-              className="mt-4 inline-flex items-center px-4 py-2 rounded-full border border-zinc-200 text-zinc-800 text-xs font-semibold hover:bg-zinc-50"
-            >
-              Clear filters
-            </button>
-          )}
+        {isFiltered && (
+  <div className="flex h-[36px] shrink-0 items-center justify-end">
+    <button
+      type="button"
+      onClick={handleClearAll}
+      className="whitespace-nowrap text-[11px] font-medium text-[#64748B] hover:text-[#111827] transition-colors"
+    >
+      Clear All
+    </button>
+  </div>
+)}
         </div>
       ) : viewMode === "roles" ? (
         <Listing filteredProductions={visibleItems} viewMode={viewMode} />

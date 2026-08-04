@@ -114,7 +114,7 @@ function buildProfileFormData(
     'screen_name', 'whatsapp_number', 'about_user',
     'availability', 'willing_relocate', 'willing_travel',
     'contact_person', 'contact_person_designation',
-    'contact_person_email', 'contact_person_phone',
+    'contact_person_email', 'contact_person_phone', 'response_time',
     'website', 'linkedin_page', 'instagram', 'facebook_page',
     'twitter', 'youtube_channel', 'behance_dribbble',
     'agency_showreel', 'other_link',

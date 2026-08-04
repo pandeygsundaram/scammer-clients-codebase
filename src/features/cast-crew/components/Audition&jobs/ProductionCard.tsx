@@ -85,290 +85,270 @@ export const ProductionCard: React.FC<ProductionCardProps> = ({
   const hasCompanyOrLocation = !!(company || location);
 
   return (
-    // Stretched-link pattern: the production link is an absolute overlay, so the
-    // inner role links are siblings rather than nested anchors (nested <a> is
-    // invalid HTML and throws a hydration error). Both still open in a new tab -
-    // role links sit above the overlay via z-10.
     <div className="relative">
       <Link
         href={productionHref}
         target={PRODUCTION_HREF_TARGET}
         rel={PRODUCTION_HREF_REL}
         aria-label={`Open production ${title}`}
-        className="absolute inset-0 z-1 rounded-[24px] outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+        className="absolute inset-0 z-[1] rounded-[24px] outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
       />
-      <Card className="overflow-hidden rounded-[24px] border border-zinc-200 bg-white shadow-sm transition-all duration-300 hover:shadow-[0_10px_32px_rgba(0,0,0,0.06)] hover:border-zinc-300">
-        <div className="p-5 sm:p-6">
-          <div className="flex flex-col items-stretch gap-6 xl:flex-row">
-            {/* Left: Poster */}
-            <div className="flex min-w-0 flex-1 gap-5">
-              <div className="shrink-0 w-[120px] sm:w-[150px]">
-                <div className="group relative aspect-[2/3] w-full overflow-hidden rounded-[20px] border border-zinc-100 shadow-sm bg-zinc-50">
+
+      <Card className="overflow-hidden rounded-[24px] border border-[#D9DDE5] bg-white shadow-[0_1px_4px_rgba(15,23,42,0.08)] transition-all duration-200 hover:shadow-[0_4px_16px_rgba(15,23,42,0.10)]">
+        <div className="flex min-h-[311px]">
+          <div className="flex min-w-0 flex-1 gap-5 px-5 py-5">
+            <div className="shrink-0">
+              <div className="group relative h-[210px] w-[140px] overflow-hidden rounded-[16px] border border-zinc-200 bg-zinc-50 p-[1px]">
+                <div className="relative h-full w-full overflow-hidden rounded-[15px]">
                   {posterImage ? (
                     <Image
                       src={posterImage}
                       alt={posterAlt}
                       fill
-                      sizes="(max-width: 640px) 120px, 150px"
-                      className="object-cover transition-transform duration-500 group-hover:scale-105"
+                      sizes="140px"
+                      className="object-cover transition-transform duration-300 group-hover:scale-[1.02]"
                     />
                   ) : (
-                    // Local placeholder. Removes the Unsplash CDN fallback
-                    // that would otherwise show a stock image and require
-                    // whitelisting images.unsplash.com in next.config.
                     <div className="flex h-full w-full items-center justify-center text-zinc-300">
                       <Eye className="h-6 w-6" />
                     </div>
                   )}
-                  <div className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 transition-opacity group-hover:opacity-100">
-                    <Eye className="h-6 w-6 text-white" />
-                  </div>
-                </div>
-              </div>
-
-              {/* Middle: Content */}
-              <div className="flex min-w-0 flex-1 flex-col">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="w-full space-y-2">
-                    <h3 className="truncate pr-2 text-xl font-bold leading-tight text-zinc-900 transition-colors hover:text-blue-600 sm:text-2xl">
-                      {title}
-                    </h3>
-
-                    {hasCompanyOrLocation && (
-                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-zinc-500">
-                        {company && (
-                          <span className="flex items-center gap-1.5 text-[13px] font-semibold text-zinc-700">
-                            <Building2 className="h-4 w-4 text-zinc-400" />
-                            {company}
-                          </span>
-                        )}
-                        {company && location && <span className="text-zinc-300">•</span>}
-                        {location && (
-                          <span className="flex items-center gap-1.5 text-zinc-500">
-                            <MapPin className="h-4 w-4 text-zinc-400" />
-                            {location}
-                          </span>
-                        )}
-                      </div>
-                    )}
-
-                    {/* Tags */}
-                    <div className="flex flex-wrap items-center gap-2 pt-1">
-                      {tags[0] && (
-                        <span className="rounded-full bg-zinc-100 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-zinc-700">
-                          {tags[0]}
-                        </span>
-                      )}
-                      {postedRelative && (
-                        <span className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-zinc-50 px-3 py-1 text-[11px] font-medium text-zinc-500">
-                          <Clock className="h-3 w-3 text-zinc-400" />
-                          {postedRelative}
-                        </span>
-                      )}
-                    </div>
-
-                    {/* Dir / Prod - each half only renders when present */}
-                    {(director || producer) && (
-                      <div className="text-[12px] pt-1 text-zinc-500">
-                        {director && (
-                          <>
-                            <span className="font-bold text-zinc-500 uppercase tracking-wider">
-                              Director:
-                            </span>{" "}
-                            <span className="font-semibold text-zinc-800">
-                              {director}
-                            </span>
-                          </>
-                        )}
-                        {director && producer && (
-                          <span className="text-zinc-300 mx-1">/</span>
-                        )}
-                        {producer && (
-                          <>
-                            <span className="font-bold text-zinc-500 uppercase tracking-wider">
-                              Producer:
-                            </span>{" "}
-                            <span className="font-semibold text-zinc-800">
-                              {producer}
-                            </span>
-                          </>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                {description && (
-                  <p className="mt-3 mb-4 line-clamp-2 text-sm leading-relaxed text-zinc-600">
-                    {description}
-                  </p>
-                )}
-
-                {/* Stats Grid - each column hidden when its value is empty */}
-                <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs border-t border-b border-zinc-100 py-3">
-                  {industry && (
-                    <div className="flex items-center gap-1">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">
-                        IND
-                      </span>
-                      <span className="font-semibold text-zinc-800">{industry}</span>
-                    </div>
-                  )}
-                  {industry && genre && (
-                    <div className="h-3 w-px bg-zinc-200 hidden sm:block" />
-                  )}
-                  {genre && (
-                    <div className="flex items-center gap-1">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">
-                        GENRE
-                      </span>
-                      <span className="font-semibold text-zinc-800">{genre}</span>
-                    </div>
-                  )}
-                  {(industry || genre) && language && (
-                    <div className="h-3 w-px bg-zinc-200 hidden sm:block" />
-                  )}
-                  {language && (
-                    <div className="flex items-center gap-1">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">
-                        LANG
-                      </span>
-                      <span className="font-semibold text-zinc-800">{language}</span>
-                    </div>
-                  )}
-                  {(industry || genre || language) && status && (
-                    <div className="h-3 w-px bg-zinc-200 hidden sm:block" />
-                  )}
-                  {status && (
-                    <div className="flex items-center gap-1">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">
-                        STATUS
-                      </span>
-                      <div className="flex items-center gap-1.5">
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                        <span className="font-bold text-emerald-600 capitalize">
-                          {status}
-                        </span>
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                {/* Footer Row */}
-                <div className="mt-auto flex items-center justify-between border-t border-zinc-100 pt-3">
-                  <div className="flex items-center gap-4">
-                    {/* Budget */}
-                    <div className="flex items-center gap-2">
-                      <div className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-50 text-emerald-600 border border-emerald-100">
-                        <span className="text-sm font-extrabold">₹</span>
-                      </div>
-                      <div>
-                        <div className="text-[9px] font-bold uppercase tracking-wider text-zinc-500 leading-none">
-                          Budget
-                        </div>
-                        <div className="text-[11px] font-bold text-zinc-900 mt-0.5">
-                          {budgetText}
-                        </div>
-                      </div>
-                    </div>
-                    {/* Roles */}
-                    <div className="flex items-center gap-2">
-                      <div className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-50 text-blue-600 border border-blue-100">
-                        <Users className="h-3.5 w-3.5" />
-                      </div>
-                      <div>
-                        <div className="text-[9px] font-bold uppercase tracking-wider text-zinc-500 leading-none">
-                          Roles
-                        </div>
-                        <div className="text-[11px] font-bold text-zinc-900 mt-0.5">
-                          {roles.length} Open
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <span className="group inline-flex items-center gap-1 text-sm font-semibold text-zinc-700 transition-colors hover:text-blue-600">
-                    View Details
-                    <ChevronRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-                  </span>
                 </div>
               </div>
             </div>
 
-            {/* Right: Roles List */}
-            <div className="w-full shrink-0 border-t border-zinc-100 pt-4 xl:w-[260px] xl:border-l xl:border-t-0 xl:pl-5">
-              <div className="mb-3">
-                <h4 className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">
-                  Roles ({roles.length})
-                </h4>
-              </div>
+            <div className="flex min-w-0 flex-1 flex-col">
+              <div className="min-w-0">
+                <h3 className="truncate text-[24px] font-bold leading-[24px] tracking-[-0.6px] text-[#18181B]">
+                  {title}
+                </h3>
 
-              <div className="max-h-[220px] space-y-2 overflow-y-auto pr-1 custom-scrollbar">
-                {roles.slice(0, 3).map((role: any) => {
-                  const roleTitle =
-                    role?.title ||
-                    role?.role_category?.name ||
-                    role?.subdepartment?.name ||
-                    role?.type ||
-                    "Untitled Role";
-                  // NaN-safe rupee formatting; strips currency symbols from
-                  // strings like "5,000/day" before parsing.
-                  const roleRaw =
-                    typeof role?.payment?.total_amount === "string"
-                      ? role.payment.total_amount.split("/")[0].replace(/[^\d.]/g, "")
-                      : role?.payment?.total_amount;
-                  const rolePay = formatRupeeAmount(roleRaw);
+                {(company || location) && (
+                  <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] leading-[16px] text-[#71717A]">
+                    {company && (
+                      <span className="inline-flex bg-[#FAFAFA] rounded-full border border-[#F4F4F5] text-[14px] leading-[18px] py-[2px] px-2 items-center gap-1.5 font-bold text-[#3F3F46]">
+                        <Building2 className="h-3 w-3 text-[#A1A1AA]" />
+                        {company}
+                      </span>
+                    )}
 
-                  const gender =
-                    role?.gender ||
-                    role?.gender_role?.map((g: any) => g?.name || g).join(", ") ||
-                    "Any Gender";
-                  const ageRange =
-                    role?.ageRange ||
-                    (role?.age_from && role?.age_to
-                      ? `${role.age_from}-${role.age_to} yrs`
-                      : "");
-                  const metadataStr = [gender, ageRange, role?.type]
-                    .filter(Boolean)
-                    .join(" - ");
-                  const roleHref = `/cast-crew/audition-jobs/${production?.id ?? ""}?role=${role.id}`;
+                    {company && location && (
+                      <span className="text-[#D4D4D8]">•</span>
+                    )}
 
-                  return (
-                    <Link
-                      key={role.id}
-                      href={roleHref}
-                      target={PRODUCTION_HREF_TARGET}
-                      rel={PRODUCTION_HREF_REL}
-                      className="relative z-10 block cursor-pointer rounded-xl border border-zinc-200 bg-white p-3 transition-all hover:border-blue-500 hover:shadow-sm group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-                    >
-                      <div className="mb-1 flex items-start justify-between">
-                        <div className="line-clamp-1 text-sm font-bold text-zinc-800 transition-colors group-hover:text-blue-600">
-                          {roleTitle}
-                        </div>
-                        {rolePay && (
-                          <span className="ml-1.5 shrink-0 rounded bg-emerald-50 border border-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-600">
-                            {rolePay}
-                          </span>
-                        )}
-                      </div>
-                      <div className="text-[11px] font-medium text-zinc-500">
-                        {metadataStr}
-                      </div>
-                    </Link>
-                  );
-                })}
+                    {location && (
+                      <span className="inline-flex font-[500] text-[14px] leading-[18px] items-center gap-1.5">
+                        <MapPin className="h-3 w-3 text-[#A1A1AA]" />
+                        {location}
+                      </span>
+                    )}
+                  </div>
+                )}
 
-                {roles.length > 3 && (
-                  <Link
-                    href={productionHref}
-                    target={PRODUCTION_HREF_TARGET}
-                    rel={PRODUCTION_HREF_REL}
-                    className="relative z-10 block w-full rounded-xl border border-dashed border-zinc-200 py-2 text-center text-xs font-semibold text-zinc-500 transition-colors hover:border-blue-500 hover:text-blue-600 hover:bg-zinc-50"
-                  >
-                    + {roles.length - 3} more roles
-                  </Link>
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  {tags[0] && (
+                    <span className="rounded-full border border-[#E4E4E7] bg-[#FAFAFA] px-2.5 py-1 text-[12px] font-bold uppercase tracking-[0.6px] text-[#3F3F46]">
+                      {tags[0]}
+                    </span>
+                  )}
+
+                  {postedRelative && (
+                    <span className="inline-flex items-center border-l border-[#71717B] pl-2 gap-1.5 text-[12px] leading-[18px] font-medium text-[#71717B]">
+                      <Clock className="h-3 w-3 text-[#71717B]" />
+                      {postedRelative}
+                    </span>
+                  )}
+                </div>
+
+                {(director || producer) && (
+                  <div className="mt-[6px] text-[9px] leading-[13.5px] text-[#9F9FA9]">
+                    {director && (
+                      <>
+                        <span className="font-bold uppercase tracking-[0.45px] text-[#9F9FA9]">
+                          Dir:
+                        </span>{" "}
+                        <span className="font-medium text-[12px] text-[#0E0E0E]">
+                          {director}
+                        </span>
+                      </>
+                    )}
+
+                    {director && producer && (
+                      <span className="mx-2 text-[#9F9FA9]">/</span>
+                    )}
+
+                    {producer && (
+                      <>
+                        <span className="font-bold uppercase tracking-[0.45px] text-[#9F9FA9]">
+                          Prod:
+                        </span>{" "}
+                        <span className="font-medium text-[#18181B] text-[12px]">
+                          {producer}
+                        </span>
+                      </>
+                    )}
+                  </div>
+                )}
+
+                {description && (
+                  <p className="mt-1.5 max-w-[690px] line-clamp-2 text-[14px] leading-[19px] text-[#52525C]">
+                    {description}
+                  </p>
                 )}
               </div>
+
+              <div className="mt-1.5 flex min-h-[38px] flex-wrap items-center border-y border-[#F0F1F4] py-2.5 text-[12px]">
+                {industry && (
+                  <div className="flex items-center gap-1.5 pr-5">
+                    <span className="font-bold text-[10px] leading-[15px] uppercase tracking-[0.5px] text-[#A1A1AA]">IND</span>
+                    <span className="font-bold leading-[15px] text-[#3F3F46]">{industry}</span>
+                  </div>
+                )}
+
+                {genre && (
+                  <div className="flex items-center gap-1.5 border-l border-[#ECEEF2] px-5 first:border-l-0 first:pl-0">
+                    <span className="font-bold uppercase text-[10px] leading-[15px] tracking-[0.45px] text-[#A1A1AA]">GENRE</span>
+                    <span className="font-bold leading-[15px] text-[#3F3F46]">{genre}</span>
+                  </div>
+                )}
+
+                {language && (
+                  <div className="flex items-center gap-1.5 border-l border-[#ECEEF2] px-5 first:border-l-0 first:pl-0">
+                    <span className="font-bold uppercase text-[10px] leading-[15px] tracking-[0.45px] text-[#A1A1AA]">LANG</span>
+                    <span className="font-bold leading-[15px] text-[#3F3F46]">{language}</span>
+                  </div>
+                )}
+
+                {status && (
+                  <div className="flex items-center gap-1.5 border-l border-[#ECEEF2] pl-5 first:border-l-0 first:pl-0">
+                    <span className="font-bold uppercase text-[10px] leading-[15px] tracking-[0.45px] text-[#A1A1AA]">STATUS</span>
+                    <span className="inline-flex items-center gap-1.5 font-bold capitalize text-[#10B981]">
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
+                      {status}
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              <div className="mt-1.5 flex items-center justify-between pt-2">
+                <div className="flex items-center gap-4">
+                  <div className="flex items-center gap-2">
+                    <div className="flex h-7 w-7 items-center justify-center rounded-full bg-[#ECFDF5] border border-[#D0FAE580] text-[#10B981]">
+                      <span className="text-[14px] font-bold text-[#009966]">₹</span>
+                    </div>
+                    <div >
+                      <div className="text-[10px] font-bold uppercase tracking-[0.55px] text-[#9F9FA9]">Budget</div>
+                      <div className="text-[12px] font-bold leading-[12px] text-[#18181B]">{budgetText}</div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <div className="flex h-7 w-7 items-center justify-center rounded-full bg-[#EFF6FF] text-[#2563EB]">
+                      <Users className="h-3.5 w-3.5" />
+                    </div>
+                    <div>
+                      <div className="text-[10px] font-bold uppercase tracking-[0.55px] text-[#9F9FA9]">Roles</div>
+                      <div className="text-[12px] font-bold leading-[12px] text-[#18181B]">{roles.length} Open</div>
+                    </div>
+                  </div>
+                </div>
+
+                <span className="inline-flex items-center gap-1 text-[14px] leading-[14px] font-bold text-[#3F3F46]">
+                  View Details
+                  <ChevronRight className="h-4 w-4" />
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div className="relative z-10 w-[255px] shrink-0 border-l border-[#ECEEF2] bg-white px-4 py-4">
+            <div className="mb-3 text-[11px] font-bold uppercase tracking-[0.7px] leading-[16px] text-[#A1A1AA]">
+              Roles ({roles.length})
+            </div>
+
+            <div className="space-y-2.5">
+              {roles.slice(0, 3).map((role: any) => {
+                const roleTitle =
+                  role?.title ||
+                  role?.role_category?.name ||
+                  role?.subdepartment?.name ||
+                  role?.type ||
+                  "Untitled Role";
+
+                const roleRaw =
+                  typeof role?.payment?.total_amount === "string"
+                    ? role.payment.total_amount.split("/")[0].replace(/[^\d.]/g, "")
+                    : role?.payment?.total_amount;
+
+                const rolePay = formatRupeeAmount(roleRaw);
+
+                const gender =
+                  role?.gender ||
+                  role?.gender_role
+                    ?.map((g: any) => g?.name || g)
+                    .filter(Boolean)
+                    .join(", ") ||
+                  "Any Gender";
+
+                const ageRange =
+                  role?.ageRange ||
+                  (role?.age_from && role?.age_to
+                    ? `${role.age_from}-${role.age_to}`
+                    : "");
+
+                const metadataStr = [gender, ageRange, role?.type]
+                  .filter(Boolean)
+                  .join(" • ");
+
+                const roleHref = `/cast-crew/audition-jobs/${production?.id ?? ""}?role=${role.id}`;
+
+                return (
+                  <Link
+                    key={role.id}
+                    href={roleHref}
+                    target={PRODUCTION_HREF_TARGET}
+                    rel={PRODUCTION_HREF_REL}
+                    className="block rounded-[16px] border border-[#E4E4E7] bg-white px-3 py-3 transition-colors hover:border-[#BFDBFE] hover:bg-[#FAFCFF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate text-[14px] font-bold leading-[17px] text-[#27272A]">
+                          {roleTitle}
+                        </div>
+                      </div>
+
+                      {rolePay && (
+                        <span className="shrink-0 rounded-[10px] bg-[#ECFDF5] leading-[15px] px-1.5 py-0.5 text-[10px] font-bold text-[#059669]">
+                          {rolePay}
+                        </span>
+                      )}
+                    </div>
+
+                    {metadataStr && (
+                      <div className="mt-1 truncate text-[12px] font-[500] leading-[18px] text-[#71717A]">
+                        {metadataStr}
+                      </div>
+                    )}
+                  </Link>
+                );
+              })}
+
+              {roles.length === 0 && (
+                <div className="rounded-[16px] border border-dashed border-[#E4E4E7] px-3 py-4 text-center text-[12px] font-medium text-[#A1A1AA]">
+                  No open roles
+                </div>
+              )}
+
+              {roles.length > 3 && (
+                <Link
+                  href={productionHref}
+                  target={PRODUCTION_HREF_TARGET}
+                  rel={PRODUCTION_HREF_REL}
+                  className="block rounded-[12px] border border-dashed border-[#E4E4E7] py-2 text-center text-[10px] font-semibold text-[#71717A] transition-colors hover:border-blue-300 hover:text-blue-600"
+                >
+                  + {roles.length - 3} more roles
+                </Link>
+              )}
             </div>
           </div>
         </div>

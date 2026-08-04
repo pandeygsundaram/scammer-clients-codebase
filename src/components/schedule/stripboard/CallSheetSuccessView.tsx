@@ -13,6 +13,46 @@ interface CallSheet {
   to_time?: string;
 }
 
+function formatShootLocation(value: unknown): string {
+  if (!value) return "";
+
+  if (typeof value === "string") {
+    return value.trim();
+  }
+
+  if (typeof value !== "object") {
+    return String(value);
+  }
+
+  const location = value as Record<string, unknown>;
+
+  const name =
+    typeof location.name === "string"
+      ? location.name.trim()
+      : "";
+
+  const setName =
+    typeof location.set_name === "string"
+      ? location.set_name.trim()
+      : "";
+
+  const nameLine = [name, setName].filter(Boolean).join(" - ");
+  if (nameLine) return nameLine;
+
+  return [
+    location.address,
+    location.city,
+    location.state,
+    location.pincode,
+  ]
+    .filter(
+      (part): part is string =>
+        typeof part === "string" && part.trim().length > 0,
+    )
+    .map((part) => part.trim())
+    .join(", ");
+}
+
 interface CallSheetSuccessViewProps {
   day: StripboardDay;
   dayIndex: number;
@@ -76,7 +116,15 @@ interface DaySummaryCardProps {
 
 function DaySummaryCard({ day, dayIndex, callSheets, sceneCSMap, location, castCount }: DaySummaryCardProps) {
   const dateLabel = day.date ? format(parseISO(day.date), "MMM d, yyyy") : `Day ${dayIndex}`;
-  const locationCount = new Set(day.scenes.map((s) => s.breakdown?.shoot_location).filter(Boolean)).size || 1;
+  const displayLocation = formatShootLocation(location);
+  const locationCount =
+    new Set(
+      day.scenes
+        .map((scene) =>
+          formatShootLocation(scene.breakdown?.shoot_location),
+        )
+        .filter(Boolean),
+    ).size || (displayLocation ? 1 : 0);
   const isCompleted = day.status?.toLowerCase() === "completed";
 
   return (
@@ -148,7 +196,9 @@ function DaySummaryCard({ day, dayIndex, callSheets, sceneCSMap, location, castC
                 </div>
                 <div className="flex items-center gap-1.5">
                   <MapPin style={{ width: 13, height: 13, color: "#99A1AF", flexShrink: 0 }} />
-                  <span className="text-[13px] font-medium text-[#6A7282] leading-[20px]">{location}</span>
+                  <span className="text-[13px] font-medium text-[#6A7282] leading-[20px]">
+                    {displayLocation || "No location"}
+                  </span>
                 </div>
               </div>
 
@@ -259,8 +309,13 @@ export default function CallSheetSuccessView({
   const sortedOtherDays = [...otherDays].sort((a, b) => a.day - b.day);
 
   function otherDayLocation(otherDay: StripboardDay): string {
-    const names = otherDay.scenes.map((s) => s.breakdown?.shoot_location).filter(Boolean) as string[];
-    return names[0] ?? location;
+    const names = otherDay.scenes
+      .map((scene) =>
+        formatShootLocation(scene.breakdown?.shoot_location),
+      )
+      .filter(Boolean);
+
+    return names[0] ?? formatShootLocation(location);
   }
 
   function handleShareLink() {

@@ -59,7 +59,7 @@ export default function Auditionjobs() {
   );
 
   return (
-    <div className="w-full space-y-6 font-sans text-zinc-900">
+    <div className="w-full space-y-4 font-sans text-zinc-900">
       <AuditionHeader
         title="Auditions & Jobs"
         roleCount={roleCount}

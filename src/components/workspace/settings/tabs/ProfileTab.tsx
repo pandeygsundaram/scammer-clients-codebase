@@ -30,6 +30,13 @@ import {
 } from '@/lib/api/hooks';
 
 import ConfirmationModal from '@/components/ui/ConfirmationModal';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 function cn(...c: (string | boolean | undefined | null)[]) { return c.filter(Boolean).join(' '); }
@@ -46,6 +53,13 @@ function parseOutlineField(field: unknown): unknown[] {
   }
   return [];
 }
+
+const RESPONSE_TIME_OPTIONS = [
+  'Within 30min',
+  '1-2 Hrs',
+  'Within 24Hrs',
+  'After 1 Day',
+] as const;
 
 const inputCls = 'w-full h-9 px-3 text-sm rounded-lg border border-zinc-200 bg-zinc-50/50 shadow-sm transition-colors placeholder:text-zinc-400 focus:outline-none focus:ring-1 focus:ring-[#007FFF] focus:ring-offset-0 focus:border-[#007FFF] focus:bg-white';
 const selectCls = 'w-full h-9 px-3 text-sm rounded-lg border border-zinc-200 bg-zinc-50/50 shadow-sm transition-colors focus:outline-none focus:ring-1 focus:ring-[#007FFF] focus:ring-offset-0 focus:border-[#007FFF]';
@@ -212,7 +226,7 @@ export default function ProfileTab({ onSaved, registerSave }: {
     screen_name: '', whatsapp_number: '', about_user: '',
     availability: '', willing_relocate: '', willing_travel: '',
     contact_person: '', contact_person_designation: '',
-    contact_person_email: '', contact_person_phone: '',
+    contact_person_email: '', contact_person_phone: '', response_time: '',
     website: '', linkedin_page: '', instagram: '', facebook_page: '',
     twitter: '', youtube_channel: '', behance_dribbble: '',
     agency_showreel: '', other_link: '',
@@ -261,6 +275,7 @@ export default function ProfileTab({ onSaved, registerSave }: {
       contact_person_designation: n(userData.contact_person_designation),
       contact_person_email: n(userData.contact_person_email),
       contact_person_phone: n(userData.contact_person_phone),
+      response_time: n(userData.response_time),
       website: n(userData.website), linkedin_page: n(userData.linkedin_page),
       instagram: n(userData.instagram), facebook_page: n(userData.facebook_page),
       twitter: n(userData.twitter), youtube_channel: n(userData.youtube_channel),
@@ -398,6 +413,7 @@ export default function ProfileTab({ onSaved, registerSave }: {
       contact_person_designation: s(formData.contact_person_designation),
       contact_person_email: s(formData.contact_person_email),
       contact_person_phone: s(formData.contact_person_phone),
+      response_time: s(formData.response_time),
       website: s(formData.website), linkedin_page: s(formData.linkedin_page),
       instagram: s(formData.instagram), facebook_page: s(formData.facebook_page),
       twitter: s(formData.twitter), youtube_channel: s(formData.youtube_channel),
@@ -587,9 +603,19 @@ export default function ProfileTab({ onSaved, registerSave }: {
                   <textarea value={formData.about_company} onChange={e => set('about_company', e.target.value)} placeholder="Describe your agency…" rows={3} className={textareaCls} />
                   <p className="text-xs text-zinc-400 mt-1">Brief description of your agency</p>
                 </div>
-                <Field label="Location / Branch Name" required>
-                  <input value={formData.location} onChange={e => set('location', e.target.value)} placeholder="e.g. Head Office" className={inputCls} />
-                </Field>
+                <div>
+                  <Field label="Map Link" required>
+                    <input
+                      value={formData.location}
+                      onChange={e => set('location', e.target.value)}
+                      placeholder="e.g. https://..."
+                      className={inputCls}
+                    />
+                  </Field>
+                  <p className="text-xs text-zinc-400 mt-1">
+                    Please enter a valid HTTP/HTTPS link to the studio&apos;s map location.
+                  </p>
+                </div>
                 <Field label="Complete Address" required>
                   <textarea value={formData.address} onChange={e => set('address', e.target.value)} rows={2} className={textareaCls} />
                 </Field>
@@ -667,6 +693,25 @@ export default function ProfileTab({ onSaved, registerSave }: {
                     )}
                     {!formData.contact_person_phone && <p className="text-xs text-zinc-400 mt-1">Enter 10-digit Indian mobile number</p>}
                   </div>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <Field label="Response Time">
+                    <Select
+                      value={formData.response_time || undefined}
+                      onValueChange={(value) => set('response_time', value)}
+                    >
+                      <SelectTrigger className={cn(selectCls, 'h-9')}>
+                        <SelectValue placeholder="Select response time" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {RESPONSE_TIME_OPTIONS.map((option) => (
+                          <SelectItem key={option} value={option}>
+                            {option}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </Field>
                 </div>
                 {(userInfo.email || userInfo.mobile) && (
                   <div className="pt-4 border-t border-zinc-100">

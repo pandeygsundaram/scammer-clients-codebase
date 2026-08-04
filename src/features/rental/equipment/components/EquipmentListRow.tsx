@@ -40,12 +40,11 @@ import { resolveMainCategoryDynamic } from "../utils/resolveCategory";
 
 interface EquipmentListRowProps {
   equipment: EquipmentDetail;
-  index?: number;
   onDelete?: (id: string) => void;
   onEdit?: (equipment: EquipmentDetail) => void;
 }
 
-export function EquipmentListRow({ equipment, index = 0, onDelete, onEdit }: EquipmentListRowProps) {
+export function EquipmentListRow({ equipment, onDelete, onEdit }: EquipmentListRowProps) {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
 
   const { data: categoriesData } = useRentalCategories("equipment");
@@ -77,7 +76,7 @@ export function EquipmentListRow({ equipment, index = 0, onDelete, onEdit }: Equ
   const brandName = equipment.brand ?? "";
   const modelName = equipment.model ?? "";
   const displayName = equipment.name || [brandName, modelName].filter(Boolean).join(" ") || "Unnamed Equipment";
-  const equipmentCode = `EQ-${String(index + 1).padStart(3, "0")}`;
+  const equipmentCode = equipment.rental_item?.code ?? "";
 
   const status: "Available" | "Rented Out" =
     equipment.owner === "Rental House" ? "Rented Out" : "Available";
@@ -106,9 +105,11 @@ export function EquipmentListRow({ equipment, index = 0, onDelete, onEdit }: Equ
               </div>
             )}
             {/* EQ Code overlay */}
-            <div className="absolute bottom-1 left-1 bg-black/60 backdrop-blur-sm text-white text-[8px] font-medium px-1.5 py-0.5 rounded">
-              {equipmentCode}
-            </div>
+            {equipmentCode ? (
+              <div className="absolute bottom-1 left-1 bg-black/60 backdrop-blur-sm text-white text-[8px] font-medium px-1.5 py-0.5 rounded">
+                {equipmentCode}
+              </div>
+            ) : null}
           </div>
 
           {/* Info */}

@@ -85,7 +85,7 @@ export interface UserAccountData {
   // Profile image
   image: string | null;
 
-  // Location
+  // Location (location stores the Map Link URL)
   location: string | null;
   city: string | null;
   address: string | null;
@@ -97,6 +97,7 @@ export interface UserAccountData {
   contact_person_designation: string | null;
   contact_person_email: string | null;
   contact_person_phone: string | null;
+  response_time: string | null;
 
   // Online presence
   website: string | null;
@@ -156,6 +157,7 @@ export interface UserAccountUpdatePayload {
   address?: string | null;
   pincode?: string | null;
   state?: string | null;
+  response_time?: string | null;
   screen_name?: string | null;
   whatsapp_number?: string | null;
   about_user?: string | null;
@@ -222,6 +224,7 @@ export interface ContactFields {
   contact_person_designation: string;
   contact_person_email: string;
   contact_person_phone: string;
+  response_time: string;
 }
 
 export interface SocialLinksFields {

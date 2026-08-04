@@ -132,7 +132,7 @@ export const MixingAndMastering = ({
                 ...(config.mixMaster!.formats ?? []),
                 {
                   id: genId(),
-                  label: "New Format",
+                  label: "",
                   enabled: true,
                   isCustom: true,
                   maxMinutes: "",

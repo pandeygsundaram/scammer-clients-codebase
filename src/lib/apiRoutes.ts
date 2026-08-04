@@ -295,10 +295,15 @@ export const DJANGO_STRIPBOARD = {
   // Stripboard master CRUD
   boards: () => `${DJANGO_BASE}/api/stripboard/stripboard/`,
   board: (id: string) => `${DJANGO_BASE}/api/stripboard/stripboard/${id}/`,
-
+  resetMasterBreakdowns: () =>
+    `${DJANGO_BASE}/api/stripboard/reset-master-breakdowns/`,
   // Scene drag-drop
   dragScene: () => `${DJANGO_BASE}/api/stripboard/drag-scene/`,
-  dragSceneDelete: (id: string) => `${DJANGO_BASE}/api/stripboard/drag-scene/${id}/`,
+  dragSceneDelete: (id: string, fromPlanned = false) => {
+  const query = fromPlanned ? "?from_planned=true" : "";
+
+  return `${DJANGO_BASE}/api/stripboard/drag-scene/${id}/${query}`;
+},
   switchScene: () => `${DJANGO_BASE}/api/stripboard/switch-scene/`,
 
   // Preview / publish
@@ -311,6 +316,7 @@ export const DJANGO_STRIPBOARD = {
   // Shooting days
   shootingDays: () => `${DJANGO_BASE}/api/stripboard/shooting-days/`,
   shootingDaysV2: (movieId: string) => `${DJANGO_BASE}/api/stripboard/shooting-days/v2/?movie=${movieId}`,
+  cancelSchedule: () => `${DJANGO_BASE}/api/stripboard/cancel-schedule/`,
   shootingDay: (id: string) => `${DJANGO_BASE}/api/stripboard/shooting-day/${id}/`,
   shootingDayRemoveRelated: (id: string) => `${DJANGO_BASE}/api/stripboard/shooting-day/${id}/remove-related/`,
 
@@ -320,7 +326,7 @@ export const DJANGO_STRIPBOARD = {
 
   // Cast, crew, and talent
   userList: (userType: string, departmentId?: string) =>
-    `${DJANGO_BASE}/api/stripboard/user-list/?user_type=${userType}${departmentId ? `&department=${departmentId}` : ""}`,
+    `${DJANGO_BASE}/api/stripboard/user-list/?${departmentId ? `&department=${departmentId}` : ""}`,
   departmentList: () => `${DJANGO_BASE}/api/department-list/?paginate=false`,
   stripboardCast: () => `${DJANGO_BASE}/api/stripboard/striboard-cast/`,
   crewElements: (callSheetId: string) => `${DJANGO_BASE}/api/stripboard/crew-elements/?callsheet=${callSheetId}`,

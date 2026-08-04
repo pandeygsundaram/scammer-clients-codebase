@@ -410,16 +410,20 @@ export function prepareAuditionFormData(
       });
     }
 
-    if (role.callSheetStartTime) formData.append("callsheet_start_time", role.callSheetStartTime);
-    if (role.callSheetEndTime) formData.append("callsheet_end_time", role.callSheetEndTime);
-    if (role.auditionSlides && role.auditionSlides instanceof File) {
-      formData.append("script", role.auditionSlides);
-    }
+if (role.callSheetStartTime)
+  formData.append("callsheet_start_time", role.callSheetStartTime);
 
-    // Payment Details
-    appendPaymentData(formData, role, "cast_actor");
+if (role.callSheetEndTime)
+  formData.append("callsheet_end_time", role.callSheetEndTime);
+
+// Payment Details
+appendPaymentData(formData, role, "cast_actor");
   }
 
+  if (role.auditionSlides && role.auditionSlides instanceof File) {
+    formData.append("script", role.auditionSlides);
+  }
+  
   // Union & Legal (Common to both Cast and Crew)
   if (role.unionAffiliation !== undefined) formData.append("union_affiliation", role.unionAffiliation || "");
   if (role.unionJurisdiction !== undefined) formData.append("union_jurisdiction", role.unionJurisdiction || "");
