@@ -72,7 +72,7 @@ export default function RolesSidebar({
 
   return (
     <Card className="shadow-sm sticky top-6">
-      <CardHeader className="border-b bg-[#F8FAFC] flex flex-col border-[#E5E5E5] text-left p-[24px">
+      <CardHeader className="border-b bg-[#F8FAFC] flex flex-col border-[#E5E5E5] text-left p-[24px]">
         <CardTitle className="flex items-start justify-between w-full gap-2 ">
           <div className="flex items-center gap-2 text-[18px] font-[500] leading-[28px] text-[#18181B]">
             <Zap className="w-5 h-5 text-amber-500" />
