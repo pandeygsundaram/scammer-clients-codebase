@@ -34,6 +34,23 @@ import { useEffect, useMemo, useState } from "react";
 
 type SetViewMode = React.Dispatch<React.SetStateAction<boolean>>;
 
+function getDisplayName(value: unknown): string {
+  if (typeof value === "string") return value.trim();
+  if (!value || typeof value !== "object") return "";
+
+  const name = (value as { name?: unknown }).name;
+  return typeof name === "string" ? name.trim() : "";
+}
+
+function formatNameList(values: unknown): string {
+  if (!Array.isArray(values)) return "";
+
+  return values
+    .map(getDisplayName)
+    .filter(Boolean)
+    .join(", ");
+}
+
 type RoleDetailsDrawerProps = {
   setSelectedRole?: any;
   onClose?: () => void;
@@ -619,11 +636,8 @@ function RoleDetailsDrawer({
                               Languages
                             </span>
                             <p className="text-sm font-medium text-zinc-900 leading-relaxed">
-                              {skills.language_skills?.length
-                                ? skills.language_skills
-                                  .map((l: any) => l?.name || l)
-                                  .join(", ")
-                                : "No specific language requirement"}
+                              {formatNameList(skills.language_skills) ||
+                                "No specific language requirement"}
                             </p>
                           </div>
                           <div>
@@ -631,15 +645,13 @@ function RoleDetailsDrawer({
                               Performance Skills
                             </span>
                             <p className="text-sm font-medium text-zinc-900 leading-relaxed">
-                              {[
+                              {formatNameList([
                                 ...(skills.acting_skills || []),
                                 ...(skills.physical_skills || []),
                                 ...(skills.musical_skills || []),
-                              ]
-                                .map((s: any) => s?.name || s)
-                                .join(", ") ||
-                                skills.other_talents ||
-                                "Not specified"}
+                                ...(skills.key_skills || []),
+                                ...(skills.other_talents || []),
+                              ]) || "Not specified"}
                             </p>
                           </div>
                         </div>
@@ -678,11 +690,8 @@ function RoleDetailsDrawer({
                               Previous Work
                             </span>
                             <span className="text-sm font-medium text-zinc-900">
-                              {experienceReq.work_type?.length
-                                ? experienceReq.work_type
-                                  .map((w: any) => w?.name || w)
-                                  .join(", ")
-                                : "Not specified"}
+                              {formatNameList(experienceReq.work_type) ||
+                                "Not specified"}
                             </span>
                           </div>
                         </div>

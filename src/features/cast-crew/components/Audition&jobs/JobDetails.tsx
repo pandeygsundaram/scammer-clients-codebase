@@ -517,9 +517,9 @@ export function JobDetailsPage({
           {auditions.map((role: any) => {
             const roleTitle = role.title || role.role_category?.name || role.subdepartment?.name || role.type || "Untitled Role";
             const roleType = role.type || role.subdepartment?.name || "";
-            const genderLabel = Array.isArray(role.gender_role)
-              ? role.gender_role.map((g: any) => g?.name || g).filter(Boolean).join(", ")
-              : role.gender || "";
+            const genderLabel = Array.isArray(role?.gender_role)
+              ? role?.gender_role.map((g: any) => g?.name || g).filter(Boolean).join(", ")
+              : role?.gender || "";
             const ageLabel = role.age_from && role.age_to ? `${role.age_from}-${role.age_to} yrs` : "";
             const payAmount = formatRupeeAmount(role.payment?.total_amount);
             // Only show a per-unit label when the API actually provides one.
