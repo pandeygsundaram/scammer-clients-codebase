@@ -18,10 +18,10 @@ import apiClient from "@/lib/api-client";
  * the wrong project's auditions.
  *
  * Passing the current route's movie id here keeps them in sync: when it differs
- * from the stored selection we pull the project-setup details and select it,
- * mirroring `ViewMovies.enterProject` (completed setups keep the nested
- * project-setup shape; incomplete ones keep a flat movie shape so
- * `selectedMovie.id` stays the MOVIE id).
+ * from the stored selection we pull the full project-setup-details payload and
+ * store it. The audition surface reads its unlock state and movie scope off
+ * that payload, so it is stored whole (never trimmed) regardless of setup
+ * progress.
  */
 export function useSyncSelectedProject(movieId?: string) {
   const { selectedMovie, selectMovie } = useAuditionStore();
@@ -43,15 +43,12 @@ export function useSyncSelectedProject(movieId?: string) {
           `/audition-projects/project-setup-details/${movieId}/`,
         );
         if (cancelled || !data) return;
-        if (data.is_completed === false) {
-          selectMovie({
-            id: movieId,
-            title: data?.movie?.title,
-            is_completed: false,
-          } as any);
-        } else {
-          selectMovie(data);
-        }
+        // Always store the full project-setup payload. Setup-completeness is
+        // derived from its fields (see isProjectSetupComplete), NOT from the
+        // hardcoded `is_completed` flag, so a partial payload must never be
+        // trimmed to a minimal shape here - that would drop the setup fields
+        // and wrongly re-lock the audition surface.
+        selectMovie(data);
       } catch (err) {
         console.error("Failed to sync selected project from route", err);
       } finally {

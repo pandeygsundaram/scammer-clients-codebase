@@ -17,6 +17,7 @@ import { resolveMovieId } from "@/hooks/useSelectedMovieId";
 import ContactDetails from "./sections/ContactDetails";
 import toast from "react-hot-toast";
 import { formatApiErrors } from "@/features/audition/lib/utils/audition";
+import { normalizeProjectSetup } from "@/features/audition/lib/utils/projectSetup";
 
 // Payload-side length caps for buildProjectSetupForm. Mirror the
 // input maxLength values (FilmTitleSection, ContactDetails,
@@ -29,30 +30,12 @@ const PROJECT_DESCRIPTION_MAX = 2000;
 function getPrefillDataFromMovie(data: any): Partial<ProjectData> {
   if (!data) return {};
 
+  // The ten completion fields come from the shared normalizer so this screen's
+  // "N / 10 completed" header and the audition unlock gate stay in lockstep.
+  const normalized = normalizeProjectSetup(data);
+
   return {
-    filmTitle:
-      data?.projectName ??
-      data?.project_name ?? // backend response
-      data?.title ??
-      "", // redux prefill
-    projectType: data?.project_type || null,
-    genre: data?.category || [],
-    projectDescription: data?.description || "",
-    industry: data?.film_industry || [],
-    directorName: data.director_name || "",
-    producerName: data.producer_name || "",
-    language: data?.language || [],
-    filmStatus: typeof data?.status === "string" ? data?.status : "",
-    posterImage:
-      data?.image ||
-      data?.display_picture ||
-      data?.posterUrl ||
-      data?.display_image ||
-      data?.movie?.image ||
-      data?.movie?.display_picture ||
-      data?.movie?.posterUrl ||
-      data?.movie?.display_image ||
-      null,
+    ...(normalized as Partial<ProjectData>),
     customFilmIndustry: data?.custom_film_industry ? data.custom_film_industry.split(",").map((s: string) => s.trim()).filter(Boolean) : [],
     customLanguage: data?.custom_language ? data.custom_language.split(",").map((s: string) => s.trim()).filter(Boolean) : [],
   };
