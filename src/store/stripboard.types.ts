@@ -65,10 +65,16 @@ export interface StripboardDay {
   total_days?: number;
 }
 
+export interface StripboardEventDetails {
+  id: string;
+  name: string;
+}
+
 export interface StripboardMaster {
   id: string;
   name?: string;
   event: string;
+  event_details?: StripboardEventDetails | null;
   timelineId?: string;
   movie: string | null;
   stripboard: StripboardDay[];
@@ -174,6 +180,7 @@ export interface CallSheetCrewRow {
   name: string;
   pickup: string;
   onSet: string;
+  source?: string;
 }
 
 export interface CallSheetFormData {
@@ -231,7 +238,7 @@ export interface StripBoardStore {
   stripboardMasterId: string,
   screenplayId: string
   ) => Promise<boolean>;
-  fetchStripboards: (movieId: string) => Promise<void>;
+  fetchStripboards: (movieId: string, force?: boolean) => Promise<void>;
   fetchStripboardDetail: (id: string) => Promise<void>;
   fetchScreenplays: (movieId: string) => Promise<void>;
   fetchBreakdownScenes: (screenplayId: string, stripboardMasterId?: string) => Promise<void>;

@@ -266,10 +266,18 @@ export function parseStripboardMaster(m: any): StripboardMaster {
     [];
   const stripboardDays = Array.isArray(stripboard) ? stripboard : [];
 
+  const rawEventDetails = m.event_details ?? m.eventDetails ?? null;
+
   return {
     id: String(m.id),
     name: m.name ?? undefined,
-    event: String(m.event),
+    event: m.event ? String(m.event) : "",
+    event_details: rawEventDetails
+      ? {
+          id: String(rawEventDetails.id ?? m.event ?? ""),
+          name: String(rawEventDetails.name ?? ""),
+        }
+      : null,
     movie: m.movie ?? null,
     stripboard: stripboardDays.map(parseStripboardDay),
     is_published: Boolean(m.is_published),

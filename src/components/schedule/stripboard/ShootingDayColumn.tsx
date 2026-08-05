@@ -198,15 +198,6 @@ export function ShootingDayColumn({
                   : "#9CA3AF";
                 const fullScene = breakdownScenes.find((b) => b.id === sc.id);
                 const sceneData = fullScene ?? sc;
-                const shootLocation =
-                  sceneData.shoot_location ?? sc.shoot_location;
-
-                const locationLine = [
-                  shootLocation?.name?.trim(),
-                  shootLocation?.set_name?.trim(),
-                ]
-                  .filter(Boolean)
-                  .join(" - ");
 
                 const setting =
                   sceneData.scene_label
@@ -239,8 +230,11 @@ export function ShootingDayColumn({
                           {sc.scene_number}
                         </span>
                         <div className="flex gap-1 flex-col min-w-0 ml-1">
-                          <div className="font-bold text-[12px] uppercase tracking-[-0.3px] truncate leading-[15px] text-[#101828]">
-                            {locationLine || "No location"}
+                          <div
+                            className="font-bold text-[12px] tracking-[-0.3px] truncate leading-[15px] text-[#101828]"
+                            title={description || sceneData.scene_label || "No description"}
+                          >
+                            {description || sceneData.scene_label || "No description"}
                           </div>
                           {setting && (
                             <div className="text-[10px] text-[#101828] opacity-80 font-medium leading-none mt-0.5">
@@ -258,10 +252,6 @@ export function ShootingDayColumn({
                           <X className="w-3 h-3" />
                         </button>
                       </div>
-                    </div>
-                    <div className="text-[10px] leading-tight opacity-90 line-clamp-2 mb-2 font-medium">
-                      {description ||
-                        `Action sequence awaiting schedule #${sc.scene_number}`}
                     </div>
                     <div className="flex items-center justify-between border-t border-black/10 pt-1.5 mt-auto">
                       <div className="flex items-center" style={{ gap: 4 }}>

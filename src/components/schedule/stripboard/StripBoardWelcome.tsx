@@ -6,7 +6,7 @@ import { LayoutGrid, CalendarDays, BarChart2, PlayCircle, Send } from "lucide-re
 import WelcomeScreen from "@/components/shared/WelcomeScreen";
 import { useStripBoardStore } from "@/store/useStripBoardStore";
 import { useSelectedMovieId } from "@/hooks/useSelectedMovieId";
-import ImportBreakdownDialog, { getOrCreateEventId } from "./ImportBreakdownDialog";
+import ImportBreakdownDialog from "./ImportBreakdownDialog";
 import StripboardCreatingAnimation from "./StripboardCreatingAnimation";
 import toast from "react-hot-toast";
 
@@ -18,10 +18,7 @@ export default function StripBoardWelcome() {
   const [showCreate, setShowCreate] = useState(false);
   const [createMode, setCreateMode] = useState<"breakdown" | "blank">("blank");
   const [checked, setChecked] = useState(false);
-  const [autoCreating, setAutoCreating] = useState(false);
-  // Tracks which movie the auto-create attempt was for, so switching movies
-  // (without unmounting) doesn't leave the guard permanently tripped.
-  const autoCreateStartedForMovie = useRef<string | null>(null);
+
 
   useEffect(() => {
     if (!movieId) { setChecked(true); return; }
@@ -29,27 +26,21 @@ export default function StripBoardWelcome() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [movieId]);
 
-  // No unpublished board to resume for this movie — `activeStripboardId` is only ever set
-  // (by fetchStripboards) to a board that both exists and isn't published yet.
-  // If the movie has published before, skip onboarding and create one silently instead.
   useEffect(() => {
-    if (!checked || !movieId || !alreadyPublished) return;
-    if (activeStripboardId || showCreate || autoCreateStartedForMovie.current === movieId) return;
-    autoCreateStartedForMovie.current = movieId;
-    setAutoCreating(true);
-    (async () => {
-      try {
-        const eventId = await getOrCreateEventId(movieId);
-        if (!eventId) throw new Error("Could not resolve an event for this movie");
-        await createStripboard(eventId, []);
-        router.replace("/schedule/strip-board/dashboard");
-      } catch {
-        toast.error("Couldn't create stripboard. Please try again.");
-        setAutoCreating(false);
-        autoCreateStartedForMovie.current = null;
-      }
-    })();
-  }, [checked, alreadyPublished, activeStripboardId, showCreate, movieId, router, createStripboard]);
+  if (!checked || showCreate) return;
+
+  if (activeStripboardId || alreadyPublished) {
+    router.replace(
+      "/schedule/strip-board/dashboard"
+    );
+  }
+}, [
+  checked,
+  activeStripboardId,
+  alreadyPublished,
+  showCreate,
+  router,
+]);
 
   // Redirect to dashboard once there's an active (unpublished) board to resume —
   // but not while the create dialog is open.
@@ -75,13 +66,7 @@ export default function StripBoardWelcome() {
 
   return (
     <>
-      {autoCreating ? (
-        <div className="flex flex-1 items-center justify-center h-full">
-          <div className="w-[512px] max-w-full h-[420px] rounded-3xl bg-white shadow-[0px_20px_50px_rgba(0,0,0,0.1)] overflow-hidden">
-            <StripboardCreatingAnimation />
-          </div>
-        </div>
-      ) : isLoading ? (
+      { isLoading ? (
         <div className="flex flex-1 items-center justify-center h-full">
           <div className="flex flex-col items-center gap-4">
             <div className="w-12 h-12 rounded-full border-4 border-blue-200 border-t-blue-600 animate-spin" />

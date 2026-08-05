@@ -69,7 +69,7 @@ export function useCallSheetCrewController({
         name: crew.name?.trim() ?? "",
         pickup: crew.pickup_time?.slice(0, 5) ?? "",
         onSet: crew.onset_time?.slice(0, 5) ?? "",
-        source: crew.source ?? "scene",
+        source: typeof crew.source === "string" ? crew.source : undefined,
       };
     });
 
@@ -130,7 +130,7 @@ export function useCallSheetCrewController({
         name: "",
         pickup: "",
         onSet: "",
-        source: "manual",
+      
       },
     ]);
     toast.success("Crew row added");
@@ -159,6 +159,7 @@ export function useCallSheetCrewController({
         {
           element: member.id,
           call_sheet: activeCallSheetId,
+         
         },
       );
 
@@ -200,7 +201,7 @@ export function useCallSheetCrewController({
           typeof createdCrew.onset_time === "string"
             ? createdCrew.onset_time.slice(0, 5)
             : "",
-        source: createdCrew.source ?? "scene",
+        source: typeof createdCrew.source === "string" ? createdCrew.source : undefined,
       };
 
       savedIds.current.add(savedRow.id);
@@ -256,7 +257,7 @@ export function useCallSheetCrewController({
         await apiClient.delete(DJANGO_STRIPBOARD.stripboardCrew(), {
           params: {
             id: row.id,
-            source: row.source ?? "scene",
+            ...(row.source ? { source: row.source } : {}),
             callsheet_id: activeCallSheetId,
           },
         });
@@ -326,6 +327,8 @@ export function useCallSheetCrewController({
             ...(toApiTime(row.onSet)
               ? { onset_time: toApiTime(row.onSet) }
               : {}),
+                ...(row.source ? { source: row.source } : {}),
+       
           })
           .catch(() => toast.error("Failed to update crew"));
         return;
@@ -348,6 +351,7 @@ export function useCallSheetCrewController({
           ...(toApiTime(row.onSet)
             ? { onset_time: toApiTime(row.onSet) }
             : {}),
+        
         })
         .then((response: any) => {
           manualPostInFlight.current.delete(id);
@@ -380,6 +384,7 @@ export function useCallSheetCrewController({
       await apiClient.patch(DJANGO_STRIPBOARD.stripboardCrew(), {
         id: row.id,
         note,
+        ...(row.source ? { source: row.source } : {}),
       });
     }
 

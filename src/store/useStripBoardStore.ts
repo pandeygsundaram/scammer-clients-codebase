@@ -530,39 +530,18 @@ export const useStripBoardStore = create<StripBoardStore>()(
         }
       },
 
-      async publishStripboard(stripboardMasterId, payload?) {
+      async publishStripboard(stripboardMasterId) {
         try {
-          const days = payload ?? [];
-          const body = {
-            stripboards: days.map((day: any) => ({
-              id: day.id,
-              note: day.note ?? "",
-              ...(day.interval ? { interval: day.interval } : {}),
-              casts: (day.casts ?? []).map((c: any) => ({
-                character: c.character ?? "",
-                artist: c.artist ?? "",
-                ...(c.pickup_time ? { pickup_time: c.pickup_time } : {}),
-                ...(c.onset_time ? { onset_time: c.onset_time } : {}),
-                ...(c.user ? { user: c.user } : {}),
-              })),
-              crews: (day.crews ?? []).map((c: any) => ({
-                department: c.department ?? "",
-                role: c.role ?? "",
-                name: c.name ?? "",
-                ...(c.pickup_time ? { pickup_time: c.pickup_time } : {}),
-                ...(c.onset_time ? { onset_time: c.onset_time } : {}),
-              })),
-              department_requirements: (day.department_requirements ?? []).map((d: any) => ({
-                name: d.name ?? "",
-                description: d.description ?? "",
-              })),
-            })),
-          };
-          await apiClient.post(DJANGO_STRIPBOARD.preview(), body);
+          await apiClient.post(DJANGO_STRIPBOARD.publish(), {
+            id: stripboardMasterId,
+          });
           return true;
         } catch (e: any) {
           console.error("publishStripboard error:", e?.message);
-          console.error("publishStripboard 400 detail:", JSON.stringify(e?.response?.data, null, 2));
+          console.error(
+            "publishStripboard detail:",
+            JSON.stringify(e?.response?.data, null, 2),
+          );
           return false;
         }
       },
@@ -666,7 +645,7 @@ export const useStripBoardStore = create<StripBoardStore>()(
         activeStripboardId: state.activeStripboardId,
         currentMovieId: state.currentMovieId,
         callSheets: state.callSheets,
-        screenplays: state.screenplays,
+      
         callSheetForms: state.callSheetForms,
         sceneCallSheetMap: state.sceneCallSheetMap,
         dayDateMap: state.dayDateMap,

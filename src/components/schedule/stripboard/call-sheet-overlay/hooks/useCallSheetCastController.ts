@@ -73,7 +73,7 @@ export function useCallSheetCastController({
         ) || undefined,
         pickup: cast.pickup_time?.slice(0, 5) ?? "",
         onSet: cast.onset_time?.slice(0, 5) ?? "",
-        source: cast.source ?? "scene",
+        source: typeof cast.source === "string" ? cast.source : undefined,
         image: cast.image ?? "",
       })),
     );
@@ -141,7 +141,7 @@ export function useCallSheetCastController({
         artist: "",
         pickup: "",
         onSet: activeGeneralCall,
-        source: "manual",
+      
         image: "",
       },
     ]);
@@ -167,7 +167,7 @@ export function useCallSheetCastController({
         artist: "",
         pickup: "",
         onSet: activeGeneralCall,
-        source: "scene",
+       
         image: element.image ?? "",
       },
     ]);
@@ -183,6 +183,7 @@ export function useCallSheetCastController({
         call_sheet: activeCallSheetId,
         character: element.character,
         onset_time: toApiTime(activeGeneralCall),
+       
       })
       .then((response: any) => {
         const newId = response?.data?.id
@@ -227,7 +228,7 @@ export function useCallSheetCastController({
           params: {
             cast_id: row.id,
             callsheet_id: activeCallSheetId,
-            source: row.source ?? "scene",
+            ...(row.source ? { source: row.source } : {}),
           },
         });
       }
@@ -321,7 +322,7 @@ export function useCallSheetCastController({
               call_sheet: activeCallSheetId,
               user: talentId,
               artist: artistName,
-              source: row.source ?? "scene",
+              ...(row.source ? { source: row.source } : {}),
             },
           );
         } else {
@@ -333,7 +334,7 @@ export function useCallSheetCastController({
               user: talentId,
               ...(row.castId ? { cast_id: row.castId } : {}),
               call_sheet: activeCallSheetId,
-              character: row.character.trim() || "ROLE",
+              
               artist: artistName,
               ...(toApiTime(row.pickup)
                 ? { pickup_time: toApiTime(row.pickup) }
@@ -341,6 +342,7 @@ export function useCallSheetCastController({
               ...(toApiTime(row.onSet)
                 ? { onset_time: toApiTime(row.onSet) }
                 : {}),
+              
             },
           );
 
@@ -395,7 +397,7 @@ export function useCallSheetCastController({
       const row = rowsRef.current.find((item) => item.id === id);
       if (!row) return;
 
-      if (savedIds.current.has(id) && isRealCallSheet(id)) {
+      if (savedIds.current.has(id)) {
         apiClient
           .patch(DJANGO_STRIPBOARD.stripboardCast(), {
             id,
@@ -406,7 +408,7 @@ export function useCallSheetCastController({
             ...(toApiTime(row.onSet)
               ? { onset_time: toApiTime(row.onSet) }
               : {}),
-            source: row.source ?? "scene",
+            ...(row.source ? { source: row.source } : {}),
           })
           .then(() => toast.success("Cast updated"))
           .catch(() => toast.error("Failed to update cast"));
@@ -429,7 +431,7 @@ export function useCallSheetCastController({
         .post(DJANGO_STRIPBOARD.stripboardCast(), {
           ...(row.castId ? { cast_id: row.castId } : {}),
           call_sheet: activeCallSheetId,
-          character: row.character.trim() || "ROLE",
+         
           artist: row.artist,
           ...(toApiTime(row.pickup)
             ? { pickup_time: toApiTime(row.pickup) }
@@ -437,6 +439,7 @@ export function useCallSheetCastController({
           ...(toApiTime(row.onSet)
             ? { onset_time: toApiTime(row.onSet) }
             : {}),
+        
         })
         .then((response: any) => {
           postInFlight.current.delete(id);
@@ -467,7 +470,7 @@ export function useCallSheetCastController({
         id: row.id,
         call_sheet: activeCallSheetId,
         note,
-        source: latestRow?.source ?? "scene",
+        ...(latestRow?.source ? { source: latestRow.source } : {}),
       });
     }
 
@@ -488,6 +491,7 @@ export function useCallSheetCastController({
           artist: name,
           pickup: "",
           onSet: "",
+         
           image: talent.image ?? "",
         },
       ]);
@@ -501,8 +505,12 @@ export function useCallSheetCastController({
         .post(DJANGO_STRIPBOARD.stripboardCast(), {
           user: talent.id,
           call_sheet: activeCallSheetId,
+        
         })
-        .then(() => toast.success(`${name} added to cast`))
+       .then(async () => {
+  await refreshPreviewDay();
+  toast.success(`${name} added to cast`);
+})
         .catch(() => toast.error(`Failed to add ${name}`));
     });
   }
