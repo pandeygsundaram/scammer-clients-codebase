@@ -486,36 +486,7 @@ export default function AllAuditionsExpert({
     );
   }
 
-  // Project setup is done but no auditions exist yet: show the "No Audition
-  // found" call-to-action (the Discover & Build Team welcome is the separate
-  // setup-incomplete gate). The filtered-empty case falls through to the list
-  // chrome below so the user can adjust or clear their filters.
-  if (!isFetching && !auditionsError && audits.length === 0 && !filtersApplied) {
-    return (
-      <Card className="border border-slate-100 shadow-sm">
-        <div className="flex flex-col items-center text-center px-6 py-20">
-          <div className="w-24 h-24 rounded-full bg-indigo-50 flex items-center justify-center mb-8">
-            <UserSearch className="w-11 h-11 text-blue-500" />
-          </div>
-          <h2 className="text-3xl font-bold text-slate-900 mb-4">
-            No Audition found
-          </h2>
-          <p className="text-slate-500 max-w-xl leading-relaxed text-[15px]">
-            Initiate your casting workflow by creating your first audition or
-            crew Job posting. Centralize your entire production pipeline in a
-            single professional hub.
-          </p>
-          <Button
-            onClick={() => setAuditionTab("create")}
-            className="mt-10 bg-[#3B82F6] hover:bg-blue-600 text-white font-semibold px-7 py-6 rounded-xl text-[16px] shadow-lg shadow-blue-500/30 transition-all active:scale-[0.98] gap-2"
-          >
-            Create New Audition
-            <Plus className="w-5 h-5" />
-          </Button>
-        </div>
-      </Card>
-    );
-  }
+
 
   return (
     <div>
@@ -633,7 +604,7 @@ export default function AllAuditionsExpert({
       </Button>
     </div>
   </div>
-) : (
+) : audits.length > 0 || filtersApplied ? (
   <div className="flex items-center justify-between">
     {isFetching ? (
       <Skeleton className="h-5 w-48 rounded-md" />
@@ -643,8 +614,7 @@ export default function AllAuditionsExpert({
       </p>
     )}
   </div>
-)}
-
+) : null}
       {/* Error banner + retry, shown alongside whatever we last had cached */}
       {auditionsError && !isFetching && (
         <div className="flex items-center justify-between gap-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3">
@@ -662,7 +632,7 @@ export default function AllAuditionsExpert({
         </div>
       )}
 
-      {/* Auditions Display */}
+      {/* Auditions Display */} 
       {isFetching && audits.length === 0 ? (
         renderCardSkeletons()
       ) : audits.length > 0 ? (
@@ -703,41 +673,66 @@ export default function AllAuditionsExpert({
             </div>
           )}
         </>
-      ) : (
-        // Differentiate "no data yet" vs "no results for these filters".
-        // The old empty state always said "try adjusting your filters",
-        // which is wrong when the user has never created an audition.
-        <Card className="p-12">
-          <div className="text-center">
-            <div className="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4">
-              <Search className="w-8 h-8 text-slate-400" />
-            </div>
-            {filtersApplied ? (
-              <>
-                <h3 className="font-semibold text-lg mb-2">No auditions match</h3>
-                <p className="text-muted-foreground mb-6">
-                  Try adjusting your search or filter criteria.
-                </p>
-                <Button variant="outline" onClick={clearAllFilters}>
-                  Clear All Filters
-                </Button>
-              </>
-            ) : (
-              <>
-                <h3 className="font-semibold text-lg mb-2">
-                  No auditions yet
-                </h3>
-                <p className="text-muted-foreground mb-6">
-                  Create your first audition to start collecting applications.
-                </p>
-                <Button onClick={() => setAuditionTab("create")}>
-                  Create New Audition
-                </Button>
-              </>
-            )}
+) : (
+  <>
+    {filtersApplied ? (
+      <Card className="p-12 rounded-[16px] border border-slate-200 bg-white shadow-sm">
+        <div className="text-center">
+          <div className="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4">
+            <Search className="w-8 h-8 text-slate-400" />
           </div>
-        </Card>
-      )}
+
+          <h3 className="font-semibold text-lg mb-2">
+            No auditions match
+          </h3>
+
+          <p className="text-muted-foreground mb-6">
+            Try adjusting your search or filter criteria.
+          </p>
+
+          <Button
+            variant="outline"
+            onClick={clearAllFilters}
+          >
+            Clear All Filters
+          </Button>
+        </div>
+      </Card>
+    ) : (
+      <Card className="min-h-[470px] rounded-[16px] border border-[#E5E7EB] bg-white shadow-sm">
+        <div className="flex min-h-[470px] flex-col items-center justify-center px-6 text-center">
+          <div className="mb-7 flex h-[100px] w-[100px] items-center justify-center rounded-full bg-[#EEF4FF]">
+            <UserSearch className="h-11 w-11 text-[#2F6EDB]" />
+          </div>
+
+          <h2 className="mb-4 text-[26px] font-bold leading-[32px] text-[#111827]">
+            No Audition found
+          </h2>
+
+          <div className="max-w-[660px] text-[14px] leading-[24px] text-[#718096]">
+            <p>
+              Initiate your casting workflow by creating your first audition or
+              crew Job posting.
+            </p>
+
+            <p>
+              Centralize your entire production pipeline in a single professional hub.
+            </p>
+          </div>
+
+          <Button
+            type="button"
+            onClick={() => setAuditionTab("create")}
+            className="mt-12 h-[48px] rounded-[12px] bg-[#2F6FED] px-7 text-[16px] font-semibold text-white shadow-[0_10px_22px_rgba(47,111,237,0.28)] hover:bg-[#255FD0]"
+          >
+            Create New Audition
+            <Plus className="ml-2 h-5 w-5" />
+          </Button>
+        </div>
+      </Card>
+    )}
+  </>
+)}
 
       {/* Pagination Footer */}
       {!isFetching && pagination.totalPages > 1 && (

@@ -741,7 +741,7 @@ Congratulations! You have been selected. We will share the next steps shortly.`
   if (isCollapsed) {
     return (
       <div
-        className="shrink-0 w-12 cursor-pointer group transition-all duration-300 hover:w-14"
+        className="shrink-0 w-12 cursor-pointer group transition-all duration-300 hover:w-14 min-h-[calc(100vh-114px)]"
         onClick={onToggleCollapse}
         ref={dropRef}
       >
@@ -1667,7 +1667,7 @@ Congratulations! You have been selected. We will share the next steps shortly.`
                         </SelectContent>
                       </Select>
                     </div>
-                    <div className="space-y-1.5">
+                    {/* <div className="space-y-1.5">
                       <Label className="text-[10px] uppercase tracking-wider font-bold text-slate-600">
                         View Mode
                       </Label>
@@ -1699,7 +1699,7 @@ Congratulations! You have been selected. We will share the next steps shortly.`
                           Detailed
                         </Button>
                       </div>
-                    </div>
+                    </div> */}
                     <div className="space-y-1.5">
                       <Label className="text-[10px] uppercase tracking-wider font-bold text-slate-600">
                         Quick Filter
@@ -1728,33 +1728,30 @@ Congratulations! You have been selected. We will share the next steps shortly.`
             </div>
           </div>
 
-          <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
-            <Input
-              placeholder="Search in this stage..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              disabled={!selectedRole || selectedRole === "all"}
-              className="h-10 rounded-xl border-0 bg-slate-100 pl-10 pr-9 text-sm text-slate-700 shadow-none placeholder:text-slate-500 focus-visible:ring-1 focus-visible:ring-slate-300"
-            />
-            {/* {searchTerm && (
-              <button
-                type="button"
-                aria-label="Clear search"
-                onClick={() => setSearchTerm("")}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-800"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            )} */}
-          </div>
+<div className={`flex flex-col ${isMaximized ? 'w-full items-start' : 'w-auto items-center'}  gap-2 px-3`}>
+    <div className="relative">
+      <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
 
-          <BufferTimeline
-            bufferDays={Number(listingPayload?.buffer_days ?? 0)}
-            expiryDate={listingPayload?.expiry_date}
-            bufferExtended={Boolean(listingPayload?.buffer_extended)}
-            onExtend={openExtendTimelineDialog}
-          />
+      <Input
+        placeholder="Search in this stage..."
+        value={searchTerm}
+        onChange={(e) => setSearchTerm(e.target.value)}
+        disabled={!selectedRole || selectedRole === "all"}
+        className="h-10 rounded-xl border-0 bg-slate-100 pl-10 pr-9 text-sm text-slate-700 shadow-none placeholder:text-slate-500 focus-visible:ring-1 focus-visible:ring-slate-300"
+      />
+    </div>
+
+   {listingPayload?.show_buffer  && (
+      <BufferTimeline
+        bufferDays={Number(listingPayload?.buffer_days ?? 0)}
+        expiryDate={listingPayload?.expiry_date}
+        bufferExtended={Boolean(listingPayload?.buffer_extended)}
+        onExtend={openExtendTimelineDialog}
+      />
+    )}
+</div>
+
+
 
           {selectedCards.length > 0 && (
             <div className="absolute left-4 top-full z-30 mt-2 flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-lg animate-in fade-in zoom-in-95 duration-200">

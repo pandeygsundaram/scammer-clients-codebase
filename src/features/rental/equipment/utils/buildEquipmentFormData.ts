@@ -406,13 +406,17 @@ export function buildEquipmentFormData({
         code === "daily_rental_with_diesel" ||
         code === "daily_rental_without_diesel";
       const isMovie =
+        code === "movie_pkg" ||
         code === "movie_package" ||
         code === "complete_movie_package" ||
         code === "movie_package_with_diesel" ||
         code === "movie_package_without_diesel" ||
         code === "movie_package_lenss" ||
-        (typeof code === "string" && code.startsWith("movie_package")) ||
-        code === "full-schedule";
+        code === "full-schedule" ||
+        code === "full_schedule" ||
+        (typeof code === "string" && (code.startsWith("movie_") || code.startsWith("full-"))) ||
+        /movie|schedule|pkg|package/i.test(code || "") ||
+        /movie|schedule|package/i.test((rateType as any).name || "");
       const isOther = !isDaily && !isMovie;
 
       let price = "";

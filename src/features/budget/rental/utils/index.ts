@@ -540,7 +540,11 @@ export const calculateCommercials = (
       const movieRate = assetsDetails?.equipment_pricing?.find((p: any) => {
         const name = typeof p.rate_type === "object" ? p.rate_type?.name : p.rate_type;
         const code = typeof p.rate_type === "object" ? p.rate_type?.code : undefined;
-        return code === "movie_package" || code === "movie_pkg" || name === "Movie Package" || name === "Complete Movie Package";
+        return (
+          p.rate_type?.is_fixed === true ||
+          /movie|schedule|pkg|package/i.test(code || "") ||
+          /movie|schedule|package/i.test(name || "")
+        );
       });
       const movieDays = movieRate ? Number(movieRate.duration) : 30;
       const daysCount = billingMode === "movie_pkg" ? movieDays : quantity;

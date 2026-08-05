@@ -73,7 +73,7 @@ import { BookingDialog } from "./BookingDialog";
 import { audioSpecsGrid, getDetails } from "../config";
 import { calculateCommercials } from "../utils";
 import { buildRentalItemPayload, buildRentalItems } from "../utils/rentalBookingPayload";
-import { findServiceRate, getStudioDisplayServiceRates, isVideoStudioAssets, resolveDefaultBillingMode, resolveServiceRateCode } from "@/lib/rental/serviceRates";
+import { findServiceRate, getStudioDisplayServiceRates, isDailyRateTypeToken, isVideoStudioAssets, resolveDefaultBillingMode, resolveServiceRateCode } from "@/lib/rental/serviceRates";
 import {
   buildMixBillingMode,
   filterMixVariantDisplayRates,
@@ -531,18 +531,41 @@ export function ProductDetail({ product, onBack, onViewPortfolio }: ProductDetai
 
     let foundRateId: string | undefined;
 
+    const matchesBillingMode = (item: any) => {
+      const name = typeof item.rate_type === "object" ? item.rate_type?.name : item.rate_type;
+      const code = typeof item.rate_type === "object" ? item.rate_type?.code : item.rate_type;
+
+      if (billingMode === "movie_pkg") {
+        return (
+          item.rate_type?.is_fixed === true ||
+          /movie|schedule|pkg|package/i.test(code || "") ||
+          /movie|schedule|package/i.test(name || "")
+        );
+      }
+
+      if (billingMode === "daily_rental" || billingMode === "daily" || billingMode === "daily_rate") {
+        return (
+          item.rate_type?.unit === "day" ||
+          item.rate_type?.unit === "hrs" ||
+          item.rate_type?.unit === "hour" ||
+          isDailyRateTypeToken(code) ||
+          isDailyRateTypeToken(name)
+        );
+      }
+
+      return code === billingMode;
+    };
+
     if (Array.isArray(rawPricing)) {
       for (const item of rawPricing) {
         if (item.id && (item.price || item.rate_type)) {
           if (!foundRateId) foundRateId = item.id;
-          const code = typeof item.rate_type === "object" ? item.rate_type?.code : item.rate_type;
-          if (code === billingMode) return item.id;
+          if (matchesBillingMode(item)) return item.id;
         }
         if (Array.isArray(item.rates)) {
           for (const r of item.rates) {
             if (!foundRateId && r.id) foundRateId = r.id;
-            const code = typeof r.rate_type === "object" ? r.rate_type?.code : r.rate_type;
-            if (code === billingMode) return r.id;
+            if (matchesBillingMode(r)) return r.id;
           }
         }
       }
