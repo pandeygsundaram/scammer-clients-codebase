@@ -128,32 +128,50 @@ export function RateOption({
   }, [id, unit, maxDuration, maxDays, rateUnit, isSelected, showInput, quantity, inputLabel]);
 
   const displayLabel = useMemo(() => {
-    if (id === "movie_pkg") return "Full Movie Package";
+    const rawLabel = label || (id === "movie_pkg" ? "Full Movie Package" : "Daily Rate");
+
+    if (
+      id === "movie_pkg" ||
+      id === "movie_package" ||
+      id === "full-schedule" ||
+      id === "full_schedule" ||
+      id === "complete_movie_package" ||
+      /movie|schedule|package/i.test(id || "")
+    ) {
+      return rawLabel.toUpperCase();
+    }
+
     if (
       rateUnit === "reel" ||
       id?.includes("reel") ||
-      /per reel/i.test(label || "")
+      /per reel/i.test(rawLabel)
     ) {
       return "Per Reel (MAX. 20 MIN)";
     }
+
     if (
       rateUnit === "day" ||
       id === "day_shift" ||
       id === "daily" ||
-      /day shift|daily/i.test(label || "")
+      id === "daily_rental" ||
+      id === "daily_rate" ||
+      /day shift|daily/i.test(rawLabel)
     ) {
-      const existingMatch = label?.match(/\(\s*(\d+)\s*(?:hrs?|hours?)\s*\)/i);
+      const existingMatch = rawLabel.match(/\(\s*(\d+)\s*(?:hrs?|hours?)\s*\)/i);
       if (existingMatch) {
         const hrs = existingMatch[1];
-        return `DAY SHIFT (${hrs}HRS)`;
+        const baseName = rawLabel.replace(/\(\s*\d+\s*(?:hrs?|hours?)\s*\)/i, "").trim();
+        return `${baseName.toUpperCase()} (${hrs}HRS)`;
       }
       const shiftHrs =
         duration !== undefined && duration !== null && String(duration).trim() !== ""
           ? duration
-          : 8;
-      return `DAY SHIFT (${shiftHrs}HRS)`;
+          : 12;
+      const baseName = rawLabel.toUpperCase();
+      return baseName.includes("HRS") ? baseName : `${baseName} (${shiftHrs}HRS)`;
     }
-    return label;
+
+    return rawLabel;
   }, [id, label, rateUnit, duration]);
 
   return (
