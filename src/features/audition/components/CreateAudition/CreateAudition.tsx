@@ -666,7 +666,7 @@ export default function CreateAuditionExpert({ initialMovie, initialAuditionMode
     has_audition_timing: false,
 
     auditionState: "",
-    auditionPincode: "",
+    auditionPinCode: "",
     auditionCity: "",
 
     // 'split' matches the UI compare (formData.paymentStructure === 'split').

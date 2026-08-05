@@ -363,6 +363,7 @@ interface ScheduleStore {
   // Event API
   fetchEventDetail: (eventId: string) => Promise<ScheduleEvent | null>;
   saveEvent: (event: Omit<ScheduleEvent, "id">, timelineId: string, files?: File[]) => Promise<string>;
+  createStripboardEvent: (event: Omit<ScheduleEvent, "id">) => Promise<string>;
   updateEventApi: (id: string, event: Omit<ScheduleEvent, "id">, options?: EventWriteOptions) => Promise<void>;
   deleteEventApi: (id: string) => Promise<void>;
 
@@ -895,6 +896,45 @@ export const useScheduleStore = create<ScheduleStore>()(
           console.error("saveEvent API error:", e?.message, JSON.stringify(apiErrorDetail(e)));
           set((s) => ({ events: s.events.filter((event) => event.id !== tempId) }));
           return tempId;
+        }
+      },
+
+      async createStripboardEvent(event) {
+        const phaseId = event.phaseId?.trim() ?? "";
+        const categoryId = event.categoryId?.trim() ?? "";
+
+        if (!phaseId) {
+          throw new Error(`Missing phase id for "${event.phase}"`);
+        }
+        if (!categoryId) {
+          throw new Error(`Missing category id for "${event.category}"`);
+        }
+
+        try {
+          const res: any = await apiClient.post(
+            DJANGO_SCHEDULE.stripBoardEvents(),
+            {
+              name: event.name.trim(),
+              phase: phaseId,
+              category: categoryId,
+            },
+          );
+
+          const created = res?.data?.data ?? res?.data ?? res;
+          const eventId = String(created?.id ?? "");
+
+          if (!eventId) {
+            throw new Error("Stripboard event API did not return an event id.");
+          }
+
+          return eventId;
+        } catch (e: any) {
+          console.error(
+            "createStripboardEvent API error:",
+            e?.message,
+            JSON.stringify(apiErrorDetail(e)),
+          );
+          throw e;
         }
       },
 

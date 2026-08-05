@@ -41,51 +41,66 @@ function unwrapApiObject(v: any): any {
   return v?.data?.data ?? v?.data ?? v;
 }
 
-export async function getOrCreateEventId(_movieId: string): Promise<string | null> {
-  // The schedule section always has a timeline created and persisted
-  // (activeTimelineId) by the time a user reaches stripboard creation —
-  // stick to that exact timeline instead of listing/creating another one.
+
+export async function getExistingStripboardEventId(): Promise<string | null> {
   const timelineId = useScheduleStore.getState().activeTimelineId;
+
   if (!timelineId) return null;
 
   try {
-    const detail: any = await apiClient.get(DJANGO_SCHEDULE.timeline(timelineId));
-    const d = detail?.data?.data ?? detail?.data ?? detail;
+    // FIRST SOURCE OF TRUTH:
+    // Check whether this timeline already has an unpublished event.
+    const unpublishedRes: any = await apiClient.get(
+      DJANGO_SCHEDULE.unpublishedEvents(timelineId)
+    );
 
-    const phases: any[] = d?.phases ?? [];
-    const targetPhase = phases.find((p: any) => p.has_stripboard) ?? null;
-    if (!targetPhase) return null;
+    const unpublishedData =
+      unpublishedRes?.data?.data ??
+      unpublishedRes?.data ??
+      unpublishedRes;
 
-    // Reuse an existing event already sitting under this phase if there is one.
-    for (const cat of targetPhase.categories ?? [])
-      for (const event of cat.events ?? [])
-        if (event?.id) return String(event.id);
-
-    const phaseId = String(targetPhase.id);
-    let categoryId = targetPhase.categories?.[0]?.id ? String(targetPhase.categories[0].id) : "";
-    if (!categoryId) {
-      const catRes: any = await apiClient.post(DJANGO_SCHEDULE.categories(), { phase: phaseId, name: "Principal Photography" });
-      categoryId = unwrapApiObject(catRes)?.id ? String(unwrapApiObject(catRes).id) : "";
+    if (unpublishedData?.id) {
+      return String(unpublishedData.id);
     }
-    if (!categoryId) return null;
 
-    const today = format(new Date(), "yyyy-MM-dd");
-    const fd = new FormData();
-    fd.append("name", "Principal Photography");
-    fd.append("phase", phaseId);
-    fd.append("category", categoryId);
-    fd.append("start_date", today);
-    fd.append("end_date", today);
-    fd.append("status", "in_progress");
-    fd.append("note", "Created from stripboard breakdown sync.");
-    const eventRes: any = await apiClient.post(DJANGO_SCHEDULE.events(), fd, { headers: { "Content-Type": "multipart/form-data" } });
-    const ev = unwrapApiObject(eventRes);
-    return ev?.id ? String(ev.id) : null;
-  } catch {
+    // Defensive fallback:
+    // If unpublished API returns empty, check timeline detail too.
+    const detail: any = await apiClient.get(
+      DJANGO_SCHEDULE.timeline(timelineId)
+    );
+
+    const timeline =
+      detail?.data?.data ??
+      detail?.data ??
+      detail;
+
+    const phases: any[] = timeline?.phases ?? [];
+
+    const stripboardPhase =
+      phases.find(
+        (phase: any) => phase.has_stripboard === true
+      ) ?? null;
+
+    if (!stripboardPhase) return null;
+
+    for (const category of stripboardPhase.categories ?? []) {
+      for (const event of category.events ?? []) {
+        if (event?.id) {
+          return String(event.id);
+        }
+      }
+    }
+
+    return null;
+  } catch (error) {
+    console.error(
+      "Failed to resolve existing stripboard event:",
+      error
+    );
+
     return null;
   }
 }
-
 export default function ImportBreakdownDialog({ open, movieId, onClose, onCreated }: Props) {
   const { createStripboard, fetchScreenplays, fetchBreakdownScenes, breakdownScenes, deleteStripboard } = useStripBoardStore();
 
@@ -152,26 +167,52 @@ export default function ImportBreakdownDialog({ open, movieId, onClose, onCreate
     }
   }, [open]);
 
-  async function handleConfirm() {
-    if (!selected || didCreate.current) return;
-    didCreate.current = true;
-    setPhase("creating");
+async function handleConfirm() {
+  if (!selected || didCreate.current) return;
 
-    // Run API calls — always move to scenes phase regardless of success/failure
-    try {
-      const eventId = await getOrCreateEventId(movieId);
-      if (eventId) {
-        const id = await createStripboard(eventId, []);
-        if (id) {
-          createdStripboardId.current = id;
-          try { await fetchBreakdownScenes(selected.screenplayId, id); } catch {}
-        }
+  didCreate.current = true;
+  setPhase("creating");
+
+  try {
+    const eventId =
+      await getExistingStripboardEventId();
+
+    let stripboardId: string | null = null;
+
+    // Existing unpublished event found.
+    // Link the synced breakdown Stripboard to that SAME event.
+    if (eventId) {
+      stripboardId = await createStripboard(
+        eventId,
+        []
+      );
+
+      if (stripboardId) {
+        createdStripboardId.current =
+          stripboardId;
       }
-    } catch {}
+    }
 
-    setPhase("scenes");
+    // Scenes must load in BOTH cases:
+    //
+    // 1. Event existed -> linked Stripboard exists.
+    // 2. No event -> scenes still open, event will be
+    //    requested only when user first drags a scene.
+    try {
+      await fetchBreakdownScenes(
+        selected.screenplayId,
+        stripboardId ?? undefined
+      );
+    } catch {}
+  } catch (error) {
+    console.error(
+      "Breakdown sync failed:",
+      error
+    );
   }
 
+  setPhase("scenes");
+}
   const hasMultiple = options.length > 1;
 
   // ── Scenes overlay (phase === "scenes") ─────────────────────────────────

@@ -9,6 +9,8 @@ import type { ScheduleEvent, EventStatus, PhaseKey, ScheduleTask, ApiPhase } fro
 import { v4 as uuid } from "uuid";
 import { format } from "date-fns";
 import { useGetUserListQuery, useGetDepartmentListQuery } from "@/features/audition/lib/api/queries";
+import apiClient from "@/lib/api-client";
+import { DJANGO_SCHEDULE } from "@/lib/apiRoutes";
 
 interface Props {
   open: boolean;
@@ -17,6 +19,7 @@ interface Props {
   onDelete?: () => void;
   initial?: ScheduleEvent | null;
   timelineName?: string;
+  timelineId?: string | null;
   phases?: ApiPhase[];
   onOpenStripboard?: () => void;
   onSaveAndOpenStripboard?: (event: Omit<ScheduleEvent, "id">, files?: File[]) => Promise<void>;
@@ -196,6 +199,7 @@ function resolveStripboardProductionPhase(
   }
 
   return (
+    phases.find((phase) => phase.has_stripboard === true) ??
     phases.find((phase) => {
       const normalizedName = normalizePhaseName(phase.name);
       return (
@@ -205,7 +209,6 @@ function resolveStripboardProductionPhase(
           normalizedName.includes("shooting"))
       );
     }) ??
-    phases.find((phase) => phase.has_stripboard === true) ??
     phases.find((phase) =>
       normalizePhaseName(phase.name).includes("production"),
     )
@@ -217,6 +220,7 @@ export default function CreateEventDialog({
   onClose,
   onSave,
   initial,
+  timelineId,
   phases = [],
   onOpenStripboard,
   onSaveAndOpenStripboard,
@@ -266,6 +270,9 @@ export default function CreateEventDialog({
   const [existingAttachments, setExistingAttachments] = useState<Array<{ name: string; fileType: string }>>(initial?.attachments ?? []);
   const [saving, setSaving] = useState(false);
   const [savingToStripboard, setSavingToStripboard] = useState(false);
+  const [checkingUnpublishedEvent, setCheckingUnpublishedEvent] = useState(false);
+  const [unpublishedEvent, setUnpublishedEvent] = useState<{ id: string; name: string } | null>(null);
+  const [unpublishedEventError, setUnpublishedEventError] = useState<string | null>(null);
   const memberRef = useRef<HTMLDivElement | null>(null);
 
   // Department filter list: GET /api/department-list?paginate=false
@@ -317,7 +324,7 @@ export default function CreateEventDialog({
     return label && !isApiId(label) ? label : undefined;
   }
 
-  const isEdit = !!initial && !stripboardDropMode;
+  const isEdit = Boolean(initial?.id) && !stripboardDropMode;
 
   useEffect(() => {
     if (!initial && !stripboardDropMode) return;
@@ -439,6 +446,79 @@ export default function CreateEventDialog({
     [phases, phase]
   );
   const hasStripboard = activeApiPhase?.has_stripboard ?? false;
+
+  useEffect(() => {
+    let cancelled = false;
+
+    if (stripboardDropMode || isEdit || !hasStripboard) {
+      setCheckingUnpublishedEvent(false);
+      setUnpublishedEvent(null);
+      setUnpublishedEventError(null);
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    if (!timelineId) {
+      setCheckingUnpublishedEvent(false);
+      setUnpublishedEvent(null);
+      setUnpublishedEventError(
+        "Could not verify existing event. Please try again.",
+      );
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    setCheckingUnpublishedEvent(true);
+    setUnpublishedEvent(null);
+    setUnpublishedEventError(null);
+
+    apiClient
+      .get(DJANGO_SCHEDULE.unpublishedEvents(timelineId))
+      .then((response: any) => {
+        if (cancelled) return;
+
+        const data = response?.data?.data ?? response?.data ?? response;
+        if (data?.id) {
+          setUnpublishedEvent({
+            id: String(data.id),
+            name: String(data.name ?? "").trim(),
+          });
+        } else {
+          setUnpublishedEvent(null);
+        }
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setUnpublishedEvent(null);
+        setUnpublishedEventError(
+          "Could not verify existing event. Please try again.",
+        );
+      })
+      .finally(() => {
+        if (!cancelled) setCheckingUnpublishedEvent(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    hasStripboard,
+    activeApiPhase?.id,
+    isEdit,
+    stripboardDropMode,
+    timelineId,
+    open,
+  ]);
+
+  const stripboardEventCreationBlocked =
+    !stripboardDropMode &&
+    !isEdit &&
+    hasStripboard &&
+    (checkingUnpublishedEvent ||
+      Boolean(unpublishedEvent) ||
+      Boolean(unpublishedEventError));
 
   function categoriesForPhase(p: PhaseKey): string[] {
     if (hasApiPhases) {
@@ -639,6 +719,26 @@ export default function CreateEventDialog({
             />
           </div>
 
+          {!stripboardDropMode && !isEdit && hasStripboard && checkingUnpublishedEvent && (
+            <div className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2.5 text-xs font-medium text-blue-700">
+              Checking for an existing unpublished event...
+            </div>
+          )}
+
+          {!stripboardDropMode && !isEdit && hasStripboard && unpublishedEvent && (
+            <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs font-medium leading-relaxed text-amber-800">
+              Event
+              {unpublishedEvent.name ? ` “${unpublishedEvent.name}”` : ""} is already created.
+              Publish it before creating a new event.
+            </div>
+          )}
+
+          {!stripboardDropMode && !isEdit && hasStripboard && unpublishedEventError && (
+            <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-xs font-medium text-red-700">
+              {unpublishedEventError}
+            </div>
+          )}
+
           {hasStripboard && !stripboardDropMode && (
             <div className="bg-green-50 border border-green-200 rounded-xl p-4 flex gap-3">
               <div className="flex-shrink-0 bg-green-100 rounded-lg p-2 h-fit">
@@ -664,7 +764,7 @@ export default function CreateEventDialog({
                             onOpenStripboard?.();
                           }
                     }
-                    disabled={savingToStripboard || !name.trim()}
+                    disabled={savingToStripboard || !name.trim() || stripboardEventCreationBlocked}
                     className="mt-2 flex items-center gap-1.5 text-xs font-semibold text-green-800 bg-green-200 hover:bg-green-300 disabled:opacity-50 px-3 py-1.5 rounded-lg transition cursor-pointer"
                   >
                     <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1078,7 +1178,7 @@ export default function CreateEventDialog({
           <button
             type="button"
             onClick={handleSave}
-            disabled={!name.trim() || saving || (hasStripboard && !stripboardDropMode)}
+            disabled={!name.trim() || saving || stripboardEventCreationBlocked}
             className="flex items-center justify-center h-[46px] px-10 bg-[#005BC4] shadow-[0px_8px_16px_rgba(0,91,196,0.3)] rounded-xl text-white text-[14px] font-extrabold leading-[18px] tracking-[1.8px] uppercase disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer transition hover:bg-[#004FA8]"
             style={{ fontFamily: "Manrope, sans-serif" }}
           >

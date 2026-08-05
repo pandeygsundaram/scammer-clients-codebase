@@ -189,9 +189,38 @@ async resetMasterBreakdowns(
   }
 },
 
-    async fetchStripboards(movieId: string) {
-      if (get().currentMovieId === movieId && get().stripboardMasters.length > 0) return;
-      set({ loading: true, error: null, currentMovieId: movieId });
+async fetchStripboards(movieId: string, force = false) {
+  const previousMovieId = get().currentMovieId;
+
+  // User switched project — clear data belonging to previous project
+  if (previousMovieId && previousMovieId !== movieId) {
+    set({
+      stripboardMasters: [],
+      activeStripboardId: null,
+      breakdownScenes: [],
+      screenplays: [],
+      timelineShootingDays: [],
+      scheduledDays: [],
+      placedSceneMap: {},
+      sceneCallSheetMap: {},
+      hasBoard: false,
+      alreadyPublished: false,
+    });
+  }
+
+  if (
+    !force &&
+    get().currentMovieId === movieId &&
+    get().stripboardMasters.length > 0
+  ) {
+    return;
+  }
+
+  set({
+    loading: true,
+    error: null,
+    currentMovieId: movieId,
+  });
       try {
         const res: any = await apiClient.get(DJANGO_STRIPBOARD.boards(), {
           params: { movie: movieId },
@@ -276,7 +305,14 @@ async resetMasterBreakdowns(
         try {
           const res: any = await apiClient.get(DJANGO_STRIPBOARD.board(id));
           const raw = res?.data ?? res;
-          const master = parseStripboardMaster(raw);
+          const parsedMaster = parseStripboardMaster(raw);
+          const existingMaster = get().stripboardMasters.find((master) => master.id === id);
+          const master = {
+            ...parsedMaster,
+            event_details:
+              parsedMaster.event_details ?? existingMaster?.event_details ?? null,
+            timelineId: parsedMaster.timelineId ?? existingMaster?.timelineId,
+          };
           const sceneCallSheetMap = get().sceneCallSheetMap;
           const masterWithStoredSceneSheets = {
             ...master,
@@ -364,8 +400,14 @@ async resetMasterBreakdowns(
       }
     },
 
-    async fetchBreakdownScenes(screenplayId: string, stripboardMasterId?: string) {
-      set({ scenesLoading: true });
+async fetchBreakdownScenes(
+  screenplayId: string,
+  stripboardMasterId?: string
+) {
+  set({
+    scenesLoading: true,
+    breakdownScenes: [],
+  });
       try {
         const listing = await fetchBreakdownListingRaw(screenplayId);
        

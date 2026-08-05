@@ -1427,6 +1427,7 @@ export default function ScheduleDashboard() {
           onClose={() => { setShowCreateEvent(false); setCreateEventPreset(null); }}
           onSave={handleSaveNewEvent}
           timelineName={activeTimeline?.name}
+          timelineId={activeTimelineId}
           phases={activeTimeline?.phases ?? []}
           initial={createEventPreset ? {
             id: "", name: "", status: "In Progress", tasks: [], assignedMembers: [], notes: "",
@@ -1448,6 +1449,7 @@ export default function ScheduleDashboard() {
           onDelete={handleDeleteEvent}
           initial={editingEvent}
           timelineName={activeTimeline?.name}
+          timelineId={activeTimelineId}
           phases={activeTimeline?.phases ?? []}
         />
       )}

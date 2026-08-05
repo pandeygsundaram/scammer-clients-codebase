@@ -468,7 +468,7 @@ const isOtherPaymentMadeIn =
                                 {item.name}
                               </SelectItem>
                             ))}
-                            <SelectItem value={OTHER_OPTION}>Other</SelectItem>
+                           
                           </SelectContent>
                         </Select>
                         {formData.paymentSchedule === OTHER_OPTION && (
@@ -566,7 +566,7 @@ const isOtherPaymentMadeIn =
                             {item.name}
                           </SelectItem>
                         ))}
-                        <SelectItem value="Other">Other</SelectItem>
+                        
                       </SelectContent>
                     </Select>
                     {formData.overtimeRate === OTHER_OPTION && (

@@ -289,6 +289,8 @@ export const DJANGO_SCHEDULE = {
 
   // Stripboard event creation (from schedule)
   stripBoardEvents: () => `${DJANGO_BASE}/api/movie-schedule/strip-board-events/`,
+  unpublishedEvents: (timelineId: string) =>
+    `${DJANGO_BASE}/api/movie-schedule/unpublished-events/?timeline=${encodeURIComponent(timelineId)}`,
 };
 
 export const DJANGO_STRIPBOARD = {

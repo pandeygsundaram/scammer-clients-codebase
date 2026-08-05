@@ -8,11 +8,12 @@ import {
   Calendar,
   FileText,
   PanelLeftOpen,
+  Pencil,
   Trash2,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import apiClient from "@/lib/api-client";
-import { DJANGO_STRIPBOARD } from "@/lib/apiRoutes";
+import { DJANGO_SCHEDULE, DJANGO_STRIPBOARD } from "@/lib/apiRoutes";
 import { useStripBoardStore } from "@/store/useStripBoardStore";
 import { useScheduleStore } from "@/store/useScheduleStore";
 import type { BreakdownScene, StripboardDay } from "@/store/useStripBoardStore";
@@ -48,8 +49,12 @@ export default function StripBoardDashboard() {
     (selectedMovie as any)?.title ||
     "Untitled Project";
 
-  const { timelines, activeTimelineId, fetchTimelines, saveEvent } =
-    useScheduleStore();
+  const {
+    timelines,
+    activeTimelineId,
+    fetchTimelines,
+    createStripboardEvent,
+  } = useScheduleStore();
 
   const activeTimeline = timelines.find(
     (timeline) => timeline.id === activeTimelineId,
@@ -72,7 +77,7 @@ export default function StripBoardDashboard() {
     updateShootingDay,
     addDay,
     createStripboard,
-    publishDay,
+    publishStripboard,
     fetchStripboardDetail,
     deleteStripboard,
     deleteDay,
@@ -82,6 +87,9 @@ export default function StripBoardDashboard() {
   const activeBoard = stripboardMasters.find(
     (m) => m.id === activeStripboardId,
   );
+  const activeEventDetails = activeBoard?.event_details ?? null;
+  const activeEventId = activeEventDetails?.id ?? activeBoard?.event ?? "";
+
   const shootingDays: StripboardDay[] = [
     ...(activeBoard?.stripboard ?? []),
   ].sort((a, b) => a.day - b.day);
@@ -129,6 +137,9 @@ export default function StripBoardDashboard() {
   const [pendingSceneDrop, setPendingSceneDrop] =
     useState<PendingSceneDrop | null>(null);
   const [showDropEventDialog, setShowDropEventDialog] = useState(false);
+  const [editingEventName, setEditingEventName] = useState(false);
+  const [eventNameDraft, setEventNameDraft] = useState("");
+  const [savingEventName, setSavingEventName] = useState(false);
 
   const draggingScene = useRef<{
     scene: BreakdownScene;
@@ -146,6 +157,12 @@ export default function StripBoardDashboard() {
     fetchTimelines(movieId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [movieId]);
+
+  useEffect(() => {
+    if (!editingEventName) {
+      setEventNameDraft(activeEventDetails?.name ?? "");
+    }
+  }, [activeEventDetails?.id, activeEventDetails?.name, editingEventName]);
 
   const activeScreenplayId = screenplays[0]?.id;
 
@@ -188,40 +205,195 @@ export default function StripBoardDashboard() {
     draggingScene.current = { scene, sourceDayId, sourcePlacementId };
   }
 
-  function handleDrop(dayId: string) {
-    if (!draggingScene.current) return;
+async function handleDrop(dayId: string) {
+  if (!draggingScene.current) return;
 
-    const { scene, sourceDayId, sourcePlacementId } = draggingScene.current;
-    draggingScene.current = null;
-    setDraggingOverDay(null);
+  const {
+    scene,
+    sourceDayId,
+    sourcePlacementId,
+  } = draggingScene.current;
 
-    const targetDay =
-      dayId === "placeholder-day-1"
-        ? null
-        : shootingDays.find((day) => day.id === dayId);
+  draggingScene.current = null;
+  setDraggingOverDay(null);
 
-    if (
-      targetDay?.scenes.some(
-        (placement) => placement.breakdown?.id === scene.id,
-      )
-    ) {
-      toast.error("Scene already scheduled in this day.");
-      return;
-    }
+  const targetDay =
+    dayId === "placeholder-day-1"
+      ? null
+      : shootingDays.find(
+          (day) => day.id === dayId
+        );
 
-    if (!activeTimelineId) {
-      toast.error("No active timeline found.");
-      return;
-    }
-
-    setPendingSceneDrop({
-      scene,
-      targetDayId: dayId,
-      sourceDayId,
-      sourcePlacementId,
-    });
-    setShowDropEventDialog(true);
+  if (
+    targetDay?.scenes.some(
+      (placement) =>
+        placement.breakdown?.id === scene.id
+    )
+  ) {
+    toast.error(
+      "Scene already scheduled in this day."
+    );
+    return;
   }
+
+  const pendingDrop: PendingSceneDrop = {
+    scene,
+    targetDayId: dayId,
+    sourceDayId,
+    sourcePlacementId,
+  };
+
+  const eventDate =
+    targetDay?.date ||
+    format(new Date(), "yyyy-MM-dd");
+
+  // --------------------------------------------------
+  // CASE 1:
+  // Current Stripboard already tells us its event.
+  // --------------------------------------------------
+
+  if (activeEventId) {
+    try {
+      await completePendingSceneDrop(
+        pendingDrop,
+        activeEventId,
+        eventDate
+      );
+
+      toast.success("Scene scheduled");
+    } catch (error: any) {
+      console.error(
+        "Failed to schedule scene:",
+        error?.response?.data ??
+          error?.message ??
+          error
+      );
+
+      toast.error(
+        error?.message ??
+          "Scene could not be scheduled."
+      );
+    }
+
+    return;
+  }
+
+  if (!activeTimelineId) {
+    toast.error("No active timeline found.");
+    return;
+  }
+
+  // --------------------------------------------------
+  // CASE 2:
+  // No event came from Stripboard list.
+  //
+  // BEFORE asking user to create another event,
+  // check whether Schedule already has an unpublished
+  // event for this timeline.
+  // --------------------------------------------------
+
+  let existingUnpublishedEventId = "";
+
+  try {
+    const response: any =
+      await apiClient.get(
+        DJANGO_SCHEDULE.unpublishedEvents(
+          activeTimelineId
+        )
+      );
+
+    const data =
+      response?.data?.data ??
+      response?.data ??
+      response;
+
+    if (data?.id) {
+      existingUnpublishedEventId =
+        String(data.id);
+    }
+  } catch (error) {
+    console.error(
+      "Failed to verify unpublished event:",
+      error
+    );
+
+    // IMPORTANT:
+    // Do not open Create Event when verification fails.
+    // Otherwise we could accidentally create a duplicate.
+    toast.error(
+      "Could not verify existing event. Please try again."
+    );
+
+    return;
+  }
+
+  // --------------------------------------------------
+  // Existing Schedule event found.
+  //
+  // Reuse it.
+  // If no Stripboard exists yet,
+  // completePendingSceneDrop() will create it.
+  // --------------------------------------------------
+
+  if (existingUnpublishedEventId) {
+    try {
+      await completePendingSceneDrop(
+        pendingDrop,
+        existingUnpublishedEventId,
+        eventDate
+      );
+
+      // Now refetch so event_details/name from
+      // Stripboard API becomes the dashboard truth.
+      if (movieId) {
+        await fetchStripboards(
+          movieId,
+          true
+        );
+      }
+
+      toast.success("Scene scheduled");
+    } catch (error: any) {
+      console.error(
+        "Failed to schedule scene:",
+        error?.response?.data ??
+          error?.message ??
+          error
+      );
+
+      toast.error(
+        error?.message ??
+          "Scene could not be scheduled."
+      );
+    }
+
+    return;
+  }
+
+  // --------------------------------------------------
+  // CASE 3:
+  // No Stripboard event AND unpublished API returned
+  // empty.
+  //
+  // Only NOW should we ask the user to create one.
+  // --------------------------------------------------
+
+  const stripboardPhase =
+    activeTimeline?.phases?.find(
+      (phase) =>
+        phase.has_stripboard === true
+    );
+
+  if (!stripboardPhase) {
+    toast.error(
+      "No stripboard-enabled production phase found."
+    );
+    return;
+  }
+
+  setPendingSceneDrop(pendingDrop);
+  setShowDropEventDialog(true);
+}
 
   async function completePendingSceneDrop(
     pendingDrop: PendingSceneDrop,
@@ -405,22 +577,16 @@ export default function StripBoardDashboard() {
 
   async function handleCreateDropEvent(
     event: Omit<ScheduleEvent, "id">,
-    files?: File[],
+    _files?: File[],
   ) {
-    if (!activeTimelineId || !pendingSceneDrop) {
-      return;
+    if (!pendingSceneDrop) {
+      throw new Error("Pending scene drop is missing.");
     }
 
     try {
-      const createdEventId = await saveEvent(
-        event,
-        activeTimelineId,
-        files,
-      );
-
-      if (!createdEventId) {
-        throw new Error("Event could not be created.");
-      }
+      // Stripboard uses the dedicated event endpoint. It must succeed before
+      // we create the stripboard/day or call the scene drag API.
+      const createdEventId = await createStripboardEvent(event);
 
       await completePendingSceneDrop(
         pendingSceneDrop,
@@ -428,22 +594,27 @@ export default function StripBoardDashboard() {
         event.startDate,
       );
 
-      toast.success("Event created and scene scheduled");
+      if (movieId) {
+        await fetchStripboards(movieId, true);
+      }
 
+      toast.success("Event created and scene scheduled");
       setShowDropEventDialog(false);
       setPendingSceneDrop(null);
     } catch (error: any) {
       console.error(
         "Failed to complete scene drop:",
-        error?.response?.data ??
-          error?.message ??
-          error,
+        error?.response?.data ?? error?.message ?? error,
       );
 
       toast.error(
         error?.message ??
-          "Event was created, but the scene could not be scheduled.",
+          "Event creation failed. The scene was not scheduled.",
       );
+
+      // Keep CreateEventDialog open. Its handleSave only closes after onSave
+      // resolves successfully.
+      throw error;
     }
   }
 
@@ -522,6 +693,43 @@ export default function StripBoardDashboard() {
     if (!ok) toast.error("Failed to update shooting day date.");
   }
 
+  async function handleEventNameSave() {
+    const currentEvent = activeEventDetails;
+    const nextName = eventNameDraft.trim();
+
+    setEditingEventName(false);
+
+    if (!currentEvent?.id) return;
+
+    if (!nextName) {
+      setEventNameDraft(currentEvent.name);
+      return;
+    }
+
+    if (nextName === currentEvent.name) return;
+
+    setSavingEventName(true);
+    try {
+      await apiClient.patch(DJANGO_SCHEDULE.event(currentEvent.id), {
+        name: nextName,
+      });
+      toast.success("Event name updated");
+
+      if (movieId) {
+        await fetchStripboards(movieId, true);
+      }
+    } catch (error: any) {
+      console.error(
+        "Failed to update event name:",
+        error?.response?.data ?? error?.message ?? error,
+      );
+      setEventNameDraft(currentEvent.name);
+      toast.error("Failed to update event name");
+    } finally {
+      setSavingEventName(false);
+    }
+  }
+
   async function handleRefreshBoard() {
     if (refreshingBoard) return;
 
@@ -559,6 +767,7 @@ export default function StripBoardDashboard() {
   }
 
   const shootingPhase =
+    activeTimeline?.phases?.find((phase) => phase.has_stripboard === true) ??
     activeTimeline?.phases?.find((phase) => {
       const normalizedName = phase.name
         .trim()
@@ -572,9 +781,6 @@ export default function StripBoardDashboard() {
           normalizedName.includes("shooting"))
       );
     }) ??
-    activeTimeline?.phases?.find(
-      (phase) => phase.has_stripboard === true,
-    ) ??
     activeTimeline?.phases?.find((phase) =>
       phase.name.toLowerCase().includes("production"),
     );
@@ -713,12 +919,52 @@ export default function StripBoardDashboard() {
         {/* Right: Shooting Schedule */}
         <div className="flex-1 min-w-0 flex flex-col bg-[#d1d5db] overflow-hidden relative transition-all duration-300 rounded-r-2xl">
           <div className="h-10 bg-[#F3F4F6] border-b border-gray-300 bg-gray-100 flex items-center justify-between px-4 shrink-0 shadow-sm z-10">
-            <div className="flex items-center gap-2">
-              <Calendar className="w-4 h-4 text-gray-500" />
+            <div className="flex min-w-0 items-center gap-2">
+              <Calendar className="w-4 h-4 shrink-0 text-gray-500" />
 
-              <span className="text-[12px] font-bold text-gray-500 uppercase tracking-[0.6px]">
-                Shooting Schedule
-              </span>
+              {activeEventDetails?.id ? (
+                editingEventName ? (
+                  <input
+                    autoFocus
+                    value={eventNameDraft}
+                    disabled={savingEventName}
+                    onChange={(event) => setEventNameDraft(event.target.value)}
+                    onBlur={() => void handleEventNameSave()}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter") {
+                        event.preventDefault();
+                        event.currentTarget.blur();
+                      }
+                      if (event.key === "Escape") {
+                        event.preventDefault();
+                        setEventNameDraft(activeEventDetails.name);
+                        setEditingEventName(false);
+                        event.currentTarget.blur();
+                      }
+                    }}
+                    className="h-7 min-w-[160px] max-w-[280px] rounded-md border border-blue-300 bg-white px-2 text-[12px] font-bold text-gray-700 outline-none focus:ring-2 focus:ring-blue-100"
+                  />
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEventNameDraft(activeEventDetails.name);
+                      setEditingEventName(true);
+                    }}
+                    className="group/event-name flex min-w-0 items-center gap-1.5 rounded-md px-1.5 py-1 text-left transition hover:bg-white/70"
+                    title="Edit event name"
+                  >
+                    <span className="max-w-[260px] truncate text-[12px] font-bold tracking-[0.2px] text-gray-600">
+                      {activeEventDetails.name || "Untitled Event"}
+                    </span>
+                    <Pencil className="h-3 w-3 shrink-0 text-gray-400 transition group-hover/event-name:text-blue-500" />
+                  </button>
+                )
+              ) : (
+                <span className="text-[12px] font-bold text-gray-500 uppercase tracking-[0.6px]">
+                  Shooting Schedule
+                </span>
+              )}
             </div>
 
             <div className="flex items-center">
@@ -953,9 +1199,22 @@ export default function StripBoardDashboard() {
           totalDays={shootingDays.length}
           onClose={() => setCallSheetDayIdx(null)}
           onPublish={async () => {
-            if (callSheetDayObj) {
-              await publishDay(callSheetDayObj.id);
-              setCallSheetDayIdx(null);
+            if (!activeStripboardId) {
+              toast.error("No active stripboard found.");
+              return;
+            }
+
+            const ok = await publishStripboard(activeStripboardId);
+            if (!ok) {
+              toast.error("Failed to publish shooting call sheet.");
+              return;
+            }
+
+            toast.success("Shooting call sheet published");
+            setCallSheetDayIdx(null);
+
+            if (movieId) {
+              await fetchStripboards(movieId, true);
             }
           }}
           onPrev={() => setCallSheetDayIdx((i) => Math.max(0, (i ?? 0) - 1))}
@@ -989,6 +1248,7 @@ export default function StripBoardDashboard() {
           open
           stripboardDropMode
           timelineName={activeTimeline?.name}
+          timelineId={activeTimelineId}
           phases={activeTimeline?.phases ?? []}
           onClose={() => {
             setShowDropEventDialog(false);
