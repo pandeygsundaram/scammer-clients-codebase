@@ -4,7 +4,7 @@ import { useState } from "react";
 import Image from "next/image";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { cn } from "@/lib/utils";
+import { cn, formatCurrencyINR } from "@/lib/utils";
 import { Eye, Pencil, Camera, MoreHorizontal, Trash2 } from "lucide-react";
 import {
   Tooltip,
@@ -85,6 +85,11 @@ export function EquipmentListRow({ equipment, onDelete, onEdit }: EquipmentListR
   const condition = equipment.owner === "Rental House" ? "Excellent" : "Good";
   const condColor = conditionColors[condition] ?? "text-zinc-500";
 
+  // Per Day rate extraction
+  const rawPerDayRate = equipment.per_day_rate || "";
+  const perDayRateNum = rawPerDayRate ? Number(rawPerDayRate) : 0;
+  const formattedPerDayRate = perDayRateNum ? formatCurrencyINR(perDayRateNum) : null;
+
   return (
     <Card className="rounded-xl border-zinc-200/80 hover:shadow-sm transition-all duration-200 group">
       <CardContent className="p-0">
@@ -150,7 +155,9 @@ export function EquipmentListRow({ equipment, onDelete, onEdit }: EquipmentListR
             </div>
             <div>
               <p className="text-[10px] text-zinc-400 mb-0.5">Daily Rate</p>
-              <p className="text-[13px] font-bold text-zinc-700">—</p>
+              <p className="text-[13px] font-bold text-zinc-700">
+                {perDayRateNum ? `${formattedPerDayRate}` : "—"}
+              </p>
             </div>
             <div>
               <p className="text-[10px] text-zinc-400 mb-0.5">Rentals</p>

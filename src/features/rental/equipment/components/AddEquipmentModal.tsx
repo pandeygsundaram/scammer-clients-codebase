@@ -580,17 +580,71 @@ export const AddEquipmentModal = ({
     detailsLoadedRef.current = editingId;
 
     // Detailed data loaded from API! Map to form elements
+    const isGeneratorEquipment =
+      detailsData?.rental_item?.main_category?.code === "generator" ||
+      detailsData?.rental_item?.category?.code === "generator" ||
+      editingEquipment?.rental_item?.main_category?.code === "generator" ||
+      editingEquipment?.rental_item?.category?.code === "generator";
+
+    const getPricingSvcCode = (p: any) => {
+      if (typeof p.service === "object" && p.service?.code) return p.service.code;
+      if (p.service_code) return p.service_code;
+      if (isGeneratorEquipment && p.rate_type?.service_code) return p.rate_type.service_code;
+      return "";
+    };
+
+    const isDailyPricingType = (p: any) => {
+      const code = p.rate_type?.code || "";
+      const name = p.rate_type?.name || "";
+      return (
+        code === "daily_rental" ||
+        code === "daily_rate" ||
+        code === "daily_rental_with_diesel" ||
+        code === "daily_rental_without_diesel" ||
+        code === "daily_rental_with_out_diesel" ||
+        /daily|day|shift/i.test(code || name)
+      );
+    };
+
+    const isMoviePricingType = (p: any) => {
+      const code = p.rate_type?.code || "";
+      const name = p.rate_type?.name || "";
+      return (
+        code === "movie_pkg" ||
+        code === "movie_package" ||
+        code === "complete_movie_package" ||
+        code === "movie_package_with_diesel" ||
+        code === "movie_package_without_diesel" ||
+        code === "movie_package_with_out_diesel" ||
+        code === "movie_package_lenss" ||
+        code === "full-schedule" ||
+        code === "full_schedule" ||
+        (typeof code === "string" && (code.startsWith("movie_") || code.startsWith("full-"))) ||
+        /movie|schedule|pkg|package/i.test(code || name)
+      );
+    };
+
     const dailyRateWithDiesel = detailsData.equipment_pricing?.find(
-      (p: any) => p.rate_type?.code === "daily_rental_with_diesel"
+      (p: any) =>
+        p.rate_type?.code === "daily_rental_with_diesel" ||
+        (getPricingSvcCode(p) === "with_diesel" && isDailyPricingType(p))
     );
     const movieRateWithDiesel = detailsData.equipment_pricing?.find(
-      (p: any) => p.rate_type?.code === "movie_package_with_diesel"
+      (p: any) =>
+        p.rate_type?.code === "movie_package_with_diesel" ||
+        (getPricingSvcCode(p) === "with_diesel" && isMoviePricingType(p))
     );
     const dailyRateWithoutDiesel = detailsData.equipment_pricing?.find(
-      (p: any) => p.rate_type?.code === "daily_rental_without_diesel"
+      (p: any) =>
+        p.rate_type?.code === "daily_rental_without_diesel" ||
+        p.rate_type?.code === "daily_rental_with_out_diesel" ||
+        ((getPricingSvcCode(p) === "with_out_diesel" || getPricingSvcCode(p) === "without_diesel") && isDailyPricingType(p))
     );
     const movieRateWithoutDiesel = detailsData.equipment_pricing?.find(
-      (p: any) => p.rate_type?.code === "movie_package_without_diesel"
+      (p: any) =>
+        p.rate_type?.code === "movie_package_without_diesel" ||
+        p.rate_type?.code === "movie_package_with_out_diesel" ||
+        ((getPricingSvcCode(p) === "with_out_diesel" || getPricingSvcCode(p) === "without_diesel") && isMoviePricingType(p))
     );
 
     const dailyRate = detailsData.equipment_pricing?.find(

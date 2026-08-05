@@ -109,6 +109,10 @@ export function buildEquipmentFormData({
 
   appendIf(formData, "rental_item[category]", finalCategory);
   appendIf(formData, "rental_item[main_category]", finalMainCategory);
+
+  const mainCatObj = categories?.find((c: any) => c.id === finalMainCategory || c.id === form.categoryId);
+  const mainCatCode = mainCatObj?.code || editingEquipment?.rental_item?.main_category?.code || "";
+  const isGeneratorEquipment = mainCatCode === "generator";
   appendIf(formData, "rental_item[name]", form.name);
   appendIf(formData, "name", form.name);
 
@@ -398,19 +402,26 @@ export function buildEquipmentFormData({
 
   for (const service of services) {
     const rateTypes = service.rate_type || [];
+    const serviceCode = service.code as string;
+
+    const isWithDieselService = serviceCode === "with_diesel";
+    const isWithoutDieselService = serviceCode === "with_out_diesel" || serviceCode === "without_diesel";
+
     for (const rateType of rateTypes) {
       const code = rateType.code as string;
       const isDaily =
         code === "daily_rental" ||
         code === "daily_rate" ||
         code === "daily_rental_with_diesel" ||
-        code === "daily_rental_without_diesel";
+        code === "daily_rental_without_diesel" ||
+        code === "daily_rental_with_out_diesel";
       const isMovie =
         code === "movie_pkg" ||
         code === "movie_package" ||
         code === "complete_movie_package" ||
         code === "movie_package_with_diesel" ||
         code === "movie_package_without_diesel" ||
+        code === "movie_package_with_out_diesel" ||
         code === "movie_package_lenss" ||
         code === "full-schedule" ||
         code === "full_schedule" ||
@@ -423,17 +434,33 @@ export function buildEquipmentFormData({
       let duration = "12";
 
       if (code === "daily_rental_with_diesel") {
-        price = form.ratePerDay_with_diesel || "";
-        duration = parseShiftHours(form.dailyRateShift_with_diesel || "24hrs");
-      } else if (code === "daily_rental_without_diesel") {
+        price = form.ratePerDay_with_diesel || form.ratePerDay || "";
+        duration = parseShiftHours(form.dailyRateShift_with_diesel || form.dailyRateShift || "24hrs");
+      } else if (code === "daily_rental_without_diesel" || code === "daily_rental_with_out_diesel") {
         price = form.ratePerDay_with_out_diesel || "";
         duration = parseShiftHours(form.dailyRateShift_with_out_diesel || "24hrs");
       } else if (code === "movie_package_with_diesel") {
-        price = form.moviePackageRate_with_diesel || "";
-        duration = parsePackageDays(form.moviePackageDays_with_diesel || "45 days");
-      } else if (code === "movie_package_without_diesel") {
+        price = form.moviePackageRate_with_diesel || form.moviePackageRate || "";
+        duration = parsePackageDays(form.moviePackageDays_with_diesel || form.moviePackageDays || "45 days");
+      } else if (code === "movie_package_without_diesel" || code === "movie_package_with_out_diesel") {
         price = form.moviePackageRate_with_out_diesel || "";
         duration = parsePackageDays(form.moviePackageDays_with_out_diesel || "45 days");
+      } else if (isWithDieselService) {
+        if (isDaily) {
+          price = form.ratePerDay_with_diesel || form.ratePerDay || "";
+          duration = parseShiftHours(form.dailyRateShift_with_diesel || form.dailyRateShift || "24hrs");
+        } else if (isMovie) {
+          price = form.moviePackageRate_with_diesel || form.moviePackageRate || "";
+          duration = parsePackageDays(form.moviePackageDays_with_diesel || form.moviePackageDays || "45 days");
+        }
+      } else if (isWithoutDieselService) {
+        if (isDaily) {
+          price = form.ratePerDay_with_out_diesel || "";
+          duration = parseShiftHours(form.dailyRateShift_with_out_diesel || "24hrs");
+        } else if (isMovie) {
+          price = form.moviePackageRate_with_out_diesel || "";
+          duration = parsePackageDays(form.moviePackageDays_with_out_diesel || "45 days");
+        }
       } else if (isDaily && form.ratePerDay) {
         price = form.ratePerDay;
         duration = parseShiftHours(form.dailyRateShift);
@@ -446,12 +473,17 @@ export function buildEquipmentFormData({
       }
 
       if (price) {
-        const existing = originalPricing.find(
-          (p: any) =>
-            p.rate_type === rateType.id ||
-            p.rate_type?.id === rateType.id ||
-            p.rate_type?.code === code
-        );
+        const existing = originalPricing.find((p: any) => {
+          const pRateTypeId = typeof p.rate_type === "object" ? p.rate_type?.id : p.rate_type;
+          if (pRateTypeId && pRateTypeId === rateType.id) {
+            return true;
+          }
+          const pService = typeof p.service === "object" ? p.service?.id : p.service;
+          const pServiceCode = typeof p.service === "object" ? p.service?.code : (p.service_code || (isGeneratorEquipment ? p.rate_type?.service_code : undefined));
+          const serviceMatches = !pService || pService === service.id || (pServiceCode && pServiceCode === service.code);
+          const pCode = typeof p.rate_type === "object" ? p.rate_type?.code : undefined;
+          return serviceMatches && pCode && pCode === code;
+        });
         if (existing?.id) {
           formData.append(`pricing[${pricingIndex}][id]`, existing.id);
         }

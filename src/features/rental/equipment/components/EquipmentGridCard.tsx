@@ -5,7 +5,7 @@ import Image from "next/image";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { cn, formatCurrencyINR } from "@/lib/utils";
 import {
   Eye,
   Pencil,
@@ -90,6 +90,11 @@ export function EquipmentGridCard({ equipment, onDelete, onEdit }: EquipmentGrid
 
   // Condition placeholder (not in API yet)
   const condition = equipment.owner === "Rental House" ? "Excellent" : "Good";
+
+  // Per Day rate extraction
+  const rawPerDayRate = equipment.per_day_rate || "";
+  const perDayRateNum = rawPerDayRate ? Number(rawPerDayRate) : 0;
+  const formattedPerDayRate = perDayRateNum ? formatCurrencyINR(perDayRateNum) : null;
 
   return (
     <Card className="rounded-xl border-zinc-200/80 overflow-hidden hover:shadow-md transition-all duration-200 group">
@@ -213,8 +218,7 @@ export function EquipmentGridCard({ equipment, onDelete, onEdit }: EquipmentGrid
             </div>
             <div className="text-center">
               <div className="flex items-center justify-center gap-0.5">
-                <IndianRupee className="h-2.5 w-2.5 text-zinc-400" />
-                <span className="text-[13px] font-bold text-zinc-700">—</span>
+                <span className="text-[13px] font-bold text-zinc-700">{perDayRateNum ? `${formattedPerDayRate}` : "—"}</span>
               </div>
               <p className="text-[9px] text-zinc-400 mt-0.5">Per Day</p>
             </div>

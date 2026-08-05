@@ -159,6 +159,8 @@ export interface EquipmentDetail {
   images: EquipmentImage[];
   chassis_number: string | null;
   total_km_run: string | null;
+  per_day_rate?: number | string | null;
+  equipment_pricing?: any[];
   compliance?: {
     registration_number: string | null;
     uin: string | null;
