@@ -218,6 +218,7 @@ export function EquipmentGridCard({ equipment, onDelete, onEdit }: EquipmentGrid
             </div>
             <div className="text-center">
               <div className="flex items-center justify-center gap-0.5">
+                <IndianRupee className="h-2.5 w-2.5 text-zinc-400" />
                 <span className="text-[13px] font-bold text-zinc-700">{perDayRateNum ? `${formattedPerDayRate}` : "—"}</span>
               </div>
               <p className="text-[9px] text-zinc-400 mt-0.5">Per Day</p>

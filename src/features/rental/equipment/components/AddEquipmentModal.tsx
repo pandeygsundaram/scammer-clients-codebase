@@ -6,7 +6,7 @@ import {
   Layers, CheckSquare, Plus, Trash, Info, FileText, Cpu, Package, Star, Wrench, IndianRupee,
   Upload, Percent, Trash2, HelpCircle, AlertCircle, Image as ImageIcon, Users,
   Wind, Gauge, Shield, ChevronRight, Headphones, Volume2, Clock, Fuel, Truck, Droplets,
-  Search, TrendingUp, Video
+  Search, TrendingUp, Video, Wifi, WifiOff, Box, SlidersHorizontal
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -418,7 +418,7 @@ export const AddEquipmentModal = ({
   const [lensSubcategoryFilter, setLensSubcategoryFilter] = useState("all");
   const [lensBrandFilter, setLensBrandFilter] = useState("all");
 
-  const { data: fieldsData, isLoading: isFieldsLoading } = useEquipmentFields(form.subSubcategoryId || form.subcategoryId);
+  const { data: fieldsData, isLoading: isFieldsLoading } = useEquipmentFields(form.subcategoryId);
   const { data: detailsResponse, isLoading: isDetailsLoading, isFetching: isDetailsFetching } = useEquipmentDetails(open && editingEquipment ? editingEquipment.id : null);
   const detailsData = detailsResponse?.data;
   const showLoader = open && editingEquipment && (isDetailsLoading || isDetailsFetching);
@@ -1118,6 +1118,12 @@ export const AddEquipmentModal = ({
   const categoryCode = selectedCategory?.code || "";
   const isLens = categoryCode === "lens" || categoryCode === "lenses" || categoryCode === "cinema_lens" || categoryCode === "lens_equipment";
 
+  useEffect(() => {
+    if (categoryCode === "audio" && activeBottomTab === "specs") {
+      setActiveBottomTab("kit");
+    }
+  }, [categoryCode, activeBottomTab]);
+
   // Fetch category equipment inventory for Kit Builder (e.g. /api/rental/equipment-details/?category=lens)
   const { data: inventoryData, isLoading: isInventoryLoading } = useCategoryEquipmentInventory(
     categoryCode || "lens",
@@ -1641,7 +1647,7 @@ export const AddEquipmentModal = ({
               {/* WHAT WOULD YOU LIKE TO ADD? (For Lens Category) */}
               {isLens && (
                 <div className="space-y-2 mt-4">
-                  <span className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider block">
+                  <span className="text-[12px] font-medium text-[#71717B] uppercase tracking-wider block">
                     WHAT WOULD YOU LIKE TO ADD?
                   </span>
                   <div className="grid grid-cols-2 gap-3">
@@ -1752,7 +1758,7 @@ export const AddEquipmentModal = ({
                                 </p>
                               </div>
                             </div>
-                            <span className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider block mt-2">
+                            <span className="text-[12px] font-medium text-[#71717B] uppercase tracking-wider block mt-2">
                               {categoryCode === "generator"
                                 ? "Select kVA Range"
                                 : isStabilizer
@@ -1891,8 +1897,8 @@ export const AddEquipmentModal = ({
               {/* SUB-TYPE pills section for non-audio categories when subcategory has children */}
               {selectedSubcategory && selectedSubcategory.children && selectedSubcategory.children.length > 0 && categoryCode !== "audio" && (
                 <div className="pt-4 border-t border-zinc-200/80 space-y-3 mt-4">
-                  <span className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider block">
-                    SUB-TYPE <span className="text-red-500">*</span>
+                  <span className="text-[12px] font-medium text-[#71717B] uppercase tracking-wider block">
+                    SUB-TYPE<span className="pl-1 text-red-500">*</span>
                   </span>
                   <div className="flex flex-wrap gap-2.5">
                     {selectedSubcategory.children.map((child: any) => {
@@ -1973,8 +1979,8 @@ export const AddEquipmentModal = ({
 
                   {/* KIT NAME Input */}
                   <div className="space-y-1.5">
-                    <label className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider block">
-                      KIT NAME <span className="text-red-500">*</span>
+                    <label className="text-[12px] font-medium text-[#71717B] uppercase tracking-wider block">
+                      KIT NAME<span className="pl-1 text-red-500">*</span>
                     </label>
                     <input
                       type="text"
@@ -1987,7 +1993,7 @@ export const AddEquipmentModal = ({
 
                   {/* DESCRIPTION Input */}
                   <div className="space-y-1.5">
-                    <label className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider block">
+                    <label className="text-[12px] font-medium text-[#71717B] uppercase tracking-wider block">
                       DESCRIPTION
                     </label>
                     <input
@@ -2016,7 +2022,7 @@ export const AddEquipmentModal = ({
 
                   {/* Sub-header Bar: SELECT LENSES FOR KIT & Clear all */}
                   <div className="flex items-center justify-between pt-1">
-                    <span className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider">
+                    <span className="text-[12px] font-medium text-[#71717B] uppercase tracking-wider">
                       SELECT LENSES FOR KIT
                     </span>
                     {selectedLensIds.length > 0 && (
@@ -2381,103 +2387,42 @@ export const AddEquipmentModal = ({
                 {/* ── CARD 2: Camera Body Selection or Audio Type ── */}
                 {categoryCode === "audio" ? (
                   <div id="section-details" className="space-y-6">
-                    <div className="flex items-start gap-3">
-                      <div className="h-8 w-8 rounded-lg bg-violet-50 flex items-center justify-center shrink-0">
-                        <Mic className="h-4 w-4 text-violet-600" />
+                    {/* ── SECTION 1: Audio Type ── */}
+                    <div className="space-y-6">
+                      <div className="flex items-start gap-3">
+                        <div className="h-8 w-8 rounded-lg bg-violet-50 flex items-center justify-center shrink-0">
+                          <Mic className="h-4 w-4 text-violet-600" />
+                        </div>
+                        <div>
+                          <h3 className="text-[15px] font-bold text-zinc-800">Section 1 — Audio Type</h3>
+                          <p className="text-[12px] text-zinc-400 mt-0.5">Select the type of audio equipment</p>
+                        </div>
                       </div>
-                      <div>
-                        <h3 className="text-[15px] font-bold text-zinc-800">Section 1 — Audio Type</h3>
-                        <p className="text-[12px] text-zinc-400 mt-0.5">Select the type of audio equipment</p>
-                      </div>
-                    </div>
 
-                    <div className="space-y-3">
-                      <span className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider block">
-                        EQUIPMENT TYPE <span className="text-red-500">*</span>
-                      </span>
-                      <div className="grid grid-cols-2 gap-3">
-                        {selectedCategory?.children?.map((subcat: any) => {
-                          const isSelected = form.subcategoryId === subcat.id;
-                          const SubcatIcon = (() => {
-                            const code = subcat.code;
-                            if (code.includes("microphone")) return Mic;
-                            if (code.includes("wireless")) return Wind;
-                            if (code.includes("monitoring")) return Headphones;
-                            if (code.includes("boom") || code.includes("grip")) return Move;
-                            return Star;
-                          })();
-
-                          return (
-                            <div
-                              key={subcat.id}
-                              onClick={() => {
-                                setForm((prev) => ({
-                                  ...prev,
-                                  subcategoryId: subcat.id,
-                                  subSubcategoryId: "",
-                                  brand: "",
-                                  model: "",
-                                  name: "",
-                                }));
-                                setCustomBrandMode(false);
-                                setCustomBrandInput("");
-                                setCustomModelMode(false);
-                                setCustomModelInput("");
-                              }}
-                              className={cn(
-                                "relative px-3 py-3 rounded-xl border flex items-center gap-3 cursor-pointer transition-all duration-200 select-none min-h-[56px]",
-                                isSelected
-                                  ? "bg-violet-50/50 border-[#4F46E5] border-2 ring-1 ring-[#4F46E5]/10"
-                                  : "bg-white border-zinc-200 border-2 hover:border-zinc-300"
-                              )}
-                            >
-                              <div className={cn(
-                                "h-7 w-7 rounded-lg flex items-center justify-center shrink-0",
-                                isSelected ? "bg-violet-100/50" : "bg-zinc-100"
-                              )}>
-                                <SubcatIcon className={cn("h-4 w-4", isSelected ? "text-violet-600" : "text-zinc-500")} />
-                              </div>
-                              <span className={cn(
-                                "text-[13px] font-semibold",
-                                isSelected ? "text-violet-700 font-semibold" : "text-[#27272A]"
-                              )}>
-                                {subcat.name}
-                              </span>
-
-                              {isSelected && (
-                                <div className="absolute -top-1.5 -right-1.5 h-4 w-4 rounded-full bg-[#4F46E5] flex items-center justify-center text-white shadow-sm">
-                                  <Check className="h-2.5 w-2.5 stroke-3" />
-                                </div>
-                              )}
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    {selectedSubcategory && selectedSubcategory.children && selectedSubcategory.children.length > 0 && (
-                      <div className="space-y-3 pt-2">
-                        <span className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider block">
-                          {(() => {
-                            const upper = selectedSubcategory.name.toUpperCase();
-                            if (upper.includes("WIRELESS AUDIO SYSTEM")) return "SYSTEM TYPE *";
-                            if (upper.includes("MICROPHONE")) return "MICROPHONE TYPE *";
-                            if (upper.includes("MONITORING")) return "MONITORING TYPE *";
-                            if (upper.includes("SPECIALITY")) return "SPECIALITY TYPE *";
-                            return `${upper} TYPE *`;
-                          })()}
+                      <div className="space-y-3">
+                        <span className="text-[12px] font-medium text-[#71717B] uppercase tracking-wider block">
+                          EQUIPMENT TYPE<span className="pl-1 text-red-500">*</span>
                         </span>
-                        <div className="flex flex-wrap gap-2">
-                          {selectedSubcategory.children.map((child: any) => {
-                            const isSelected = form.subSubcategoryId === child.id;
+                        <div className="grid grid-cols-2 gap-3">
+                          {selectedCategory?.children?.map((subcat: any) => {
+                            const isSelected = form.subcategoryId === subcat.id;
+                            const SubcatIcon = (() => {
+                              const code = subcat.code;
+                              if (code.includes("microphone")) return Mic;
+                              if (code.includes("wireless")) return Wind;
+                              if (code.includes("monitoring")) return Headphones;
+                              if (code.includes("boom") || code.includes("grip")) return Move;
+                              return Star;
+                            })();
+
                             return (
-                              <button
-                                key={child.id}
-                                type="button"
+                              <div
+                                key={subcat.id}
                                 onClick={() => {
                                   setForm((prev) => ({
                                     ...prev,
-                                    subSubcategoryId: child.id,
+                                    subcategoryId: subcat.id,
+                                    subSubcategoryId: "",
                                     brand: "",
                                     model: "",
                                     name: "",
@@ -2488,24 +2433,158 @@ export const AddEquipmentModal = ({
                                   setCustomModelInput("");
                                 }}
                                 className={cn(
-                                  "px-4 py-2 text-[12px] font-semibold rounded-lg border transition-all duration-150",
+                                  "relative px-3 py-2.5 rounded-xl border-2 flex items-center gap-3 cursor-pointer transition-all duration-200 select-none min-h-[52px]",
                                   isSelected
-                                    ? "bg-violet-50 border-violet-600 text-violet-755 font-bold"
-                                    : "bg-white text-zinc-500 border-zinc-200 hover:bg-zinc-50 hover:text-zinc-650"
+                                    ? "bg-violet-50/50 border-[#4F46E5] border-2 ring-1 ring-[#4F46E5]/10"
+                                    : "bg-white border-zinc-200 border-2 hover:border-zinc-300"
                                 )}
                               >
-                                {child.name}
-                              </button>
+                                <div className={cn(
+                                  "h-7 w-7 rounded-lg flex items-center justify-center shrink-0",
+                                  isSelected ? "bg-violet-100/50" : "bg-zinc-100"
+                                )}>
+                                  <SubcatIcon className={cn("h-4 w-4", isSelected ? "text-violet-600" : "text-zinc-500")} />
+                                </div>
+                                <span className={cn(
+                                  "text-[13px] font-semibold",
+                                  isSelected ? "text-violet-700 font-semibold" : "text-[#27272A]"
+                                )}>
+                                  {subcat.name}
+                                </span>
+
+                                {isSelected && (
+                                  <div className="absolute -top-1.5 -right-1.5 h-4 w-4 rounded-full bg-[#4F46E5] flex items-center justify-center text-white shadow-sm">
+                                    <Check className="h-2.5 w-2.5 stroke-3" />
+                                  </div>
+                                )}
+                              </div>
                             );
                           })}
                         </div>
                       </div>
-                    )}
 
+                      {selectedSubcategory && selectedSubcategory.children && selectedSubcategory.children.length > 0 && (
+                        <div className="space-y-3 pt-2">
+                          <span className="text-[12px] font-medium text-[#71717B] uppercase tracking-wider block">
+                            {(() => {
+                              const upper = selectedSubcategory.name.toUpperCase();
+                              if (upper.includes("WIRELESS AUDIO SYSTEM")) return "SYSTEM TYPE";
+                              if (upper.includes("MICROPHONE")) return "MICROPHONE TYPE";
+                              if (upper.includes("MONITORING")) return "MONITORING TYPE";
+                              if (upper.includes("SPECIALITY")) return "SPECIALITY TYPE";
+                              return `${upper} TYPE`;
+                            })()}
+                            <span className="pl-1 text-red-500">*</span>
+                          </span>
+                          <div className="flex flex-wrap gap-2">
+                            {selectedSubcategory.children.map((child: any) => {
+                              const isSelected = form.subSubcategoryId === child.id;
+                              return (
+                                <button
+                                  key={child.id}
+                                  type="button"
+                                  onClick={() => {
+                                    setForm((prev) => ({
+                                      ...prev,
+                                      subSubcategoryId: child.id,
+                                    }));
+                                  }}
+                                  className={cn(
+                                    "px-4 py-1.5 text-[13px] font-medium rounded-lg border-2 transition-all duration-150",
+                                    isSelected
+                                      ? "bg-violet-50 border-violet-600 text-violet-700 border-2"
+                                      : "bg-white text-zinc-500 border-zinc-200 border-2 hover:bg-zinc-50 hover:text-zinc-650"
+                                  )}
+                                >
+                                  {child.name}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Section 1 Specs from connectivity-sync */}
+                      {selectedSubcategory && (() => {
+                        const connectivitySyncGroup = fieldsData?.specifications?.find((group: any) => group.code === "connectivity-sync");
+                        const items = connectivitySyncGroup?.items || [];
+                        if (items.length === 0) return null;
+
+                        return (
+                          <div className="space-y-4 pt-2">
+                            {items.map((item: any) => {
+                              const specCode = item.code;
+                              const label = item.name.toUpperCase();
+                              const options = item.options || [];
+                              const selectedVal = form.specifications?.[specCode] || "";
+
+                              return (
+                                <div key={item.id} className="space-y-3">
+                                  <span className="text-[12px] font-medium text-[#71717B] uppercase tracking-wider block">
+                                    {label}<span className="pl-1 text-red-500">*</span>
+                                  </span>
+                                  <div className="grid grid-cols-2 gap-3">
+                                    {options.map((opt: any) => {
+                                      const isSelected = selectedVal === opt.value || selectedVal === opt.id;
+                                      const SpecIcon = (() => {
+                                        const valUpper = (opt.value || "").toUpperCase();
+                                        if (valUpper.includes("WIRED")) return WifiOff;
+                                        if (valUpper.includes("WIRELESS")) return Wifi;
+                                        if (valUpper.includes("TIMECODE")) return Clock;
+                                        return Gauge;
+                                      })();
+
+                                      return (
+                                        <div
+                                          key={opt.id}
+                                          onClick={() => {
+                                            setForm((prev) => ({
+                                              ...prev,
+                                              specifications: {
+                                                ...prev.specifications,
+                                                [specCode]: opt.value,
+                                              },
+                                            }));
+                                          }}
+                                          className={cn(
+                                            "relative px-4 py-2 rounded-xl border-2 flex items-center gap-3 cursor-pointer transition-all duration-200 select-none min-h-[40px]",
+                                            isSelected
+                                              ? "bg-violet-50/50 border-[#4F46E5] border-2 ring-1 ring-[#4F46E5]/10 text-violet-700 font-semibold"
+                                              : "bg-white border-zinc-200 border-2 hover:border-zinc-300 text-zinc-700 font-medium"
+                                          )}
+                                        >
+                                          <SpecIcon className={cn("h-4 w-4", isSelected ? "text-violet-600" : "text-zinc-400")} />
+                                          <span className="text-[13px]">{opt.value}</span>
+                                        </div>
+                                      );
+                                    })}
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        );
+                      })()}
+                    </div>
+
+                    {/* ── SECTION 2: Brand & Model ── */}
                     {selectedSubcategory && (
-                      <div className="space-y-4 pt-4 border-t border-zinc-100">
+                      <div className="space-y-6 pt-6 border-t border-zinc-100">
+                        <div className="flex items-start gap-3">
+                          <div className="h-8 w-8 rounded-lg bg-violet-50 flex items-center justify-center shrink-0">
+                            <Box className="h-4 w-4 text-violet-600" />
+                          </div>
+                          <div>
+                            <h3 className="text-[15px] font-bold text-zinc-800">Section 2 — Brand & Model</h3>
+                            <p className="text-[12px] text-zinc-400 mt-0.5">Select the manufacturer and model</p>
+                          </div>
+                        </div>
+
+                        {/* BRAND * */}
                         <div className="space-y-2">
-                          <span className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider block">Brand <span className="text-red-500">*</span></span>
+                          <span className="text-[12px] font-medium text-[#71717B] uppercase tracking-wider block">
+                            BRAND<span className="pl-1 text-red-500">*</span>
+                          </span>
                           <div className="flex flex-wrap gap-2">
                             {visibleBrands.map((b: any) => {
                               const isSelected = form.brand === b.name || form.brand === b.id;
@@ -2522,10 +2601,10 @@ export const AddEquipmentModal = ({
                                     setCustomModelInput("");
                                   }}
                                   className={cn(
-                                    "px-4 py-1.5 text-[13px] font-semibold rounded-lg border-2 transition-all duration-150",
+                                    "px-4 py-1.5 text-[13px] font-medium rounded-lg border-2 transition-all duration-150",
                                     isSelected
-                                      ? "bg-sky-50 border-[#007FFF] text-[#007FFF]"
-                                      : "bg-white text-zinc-500 border-zinc-200 hover:bg-zinc-50 hover:text-zinc-650"
+                                      ? "bg-violet-50 border-violet-600 text-violet-700 border-2"
+                                      : "bg-white text-zinc-500 border-zinc-200 border-2 hover:bg-zinc-50 hover:text-zinc-650"
                                   )}
                                 >
                                   {b.name}
@@ -2533,8 +2612,8 @@ export const AddEquipmentModal = ({
                               );
                             })}
                             {customBrandMode ? (
-                              <div className="px-3 py-1 text-[13px] font-semibold rounded-lg border-2 transition-all duration-150 flex items-center gap-1.5 border-[#007FFF] bg-sky-50 text-[#007FFF] shadow-sm ring-1 ring-sky-200/60">
-                                <Plus className="h-3 w-3 shrink-0 text-[#007FFF]" />
+                              <div className="px-3 py-1 text-[13px] font-medium rounded-lg border-2 transition-all duration-150 flex items-center gap-1.5 border-violet-600 bg-violet-50 text-violet-700 shadow-xs">
+                                <Plus className="h-3 w-3 shrink-0 text-violet-600" />
                                 <input
                                   autoFocus
                                   type="text"
@@ -2547,7 +2626,7 @@ export const AddEquipmentModal = ({
                                     setCustomModelMode(false);
                                     setCustomModelInput("");
                                   }}
-                                  className="h-6 w-[80px] border-none bg-transparent p-0 text-[13px] font-semibold text-[#007FFF] placeholder:text-sky-350 focus:outline-none focus:ring-0 shadow-none"
+                                  className="h-6 w-[80px] border-none bg-transparent p-0 text-[13px] font-medium text-violet-700 placeholder:text-violet-300 focus:outline-none focus:ring-0 shadow-none"
                                 />
                                 <button
                                   type="button"
@@ -2559,7 +2638,7 @@ export const AddEquipmentModal = ({
                                     setCustomModelMode(false);
                                     setCustomModelInput("");
                                   }}
-                                  className="h-4 w-4 p-0 flex items-center justify-center text-[#007FFF]/60 hover:text-[#007FFF]"
+                                  className="h-4 w-4 p-0 flex items-center justify-center text-violet-600/60 hover:text-violet-600"
                                 >
                                   <X className="h-3 w-3" />
                                 </button>
@@ -2574,7 +2653,7 @@ export const AddEquipmentModal = ({
                                   setCustomModelMode(false);
                                   setCustomModelInput("");
                                 }}
-                                className="px-4 py-1.5 text-[13px] font-semibold rounded-lg border-2 border-dashed bg-white text-[#007FFF] border-[#007FFF]/40 hover:border-[#007FFF] transition-all duration-150"
+                                className="px-4 py-1.5 text-[13px] font-medium rounded-lg border-2 border-dashed bg-white text-violet-600 border-violet-300 hover:border-violet-600 transition-all duration-150"
                               >
                                 + Custom
                               </button>
@@ -2582,30 +2661,16 @@ export const AddEquipmentModal = ({
                           </div>
                         </div>
 
-                        {form.brand && (
-                          (() => {
-                            const brandObj = visibleBrands.find((b: any) => b.name === form.brand || b.id === form.brand);
-                            const desc = brandObj?.description;
-                            if (!desc) return null;
-                            return (
-                              <div className="p-3 bg-sky-50/60 rounded-xl border border-sky-100 flex items-start gap-2.5 animate-in fade-in duration-150">
-                                <Info className="h-4 w-4 text-[#007FFF] shrink-0 mt-0.5" />
-                                <div>
-                                  <p className="text-[12px] font-bold text-[#007FFF]">{brandObj?.name || form.brand}</p>
-                                  <p className="text-[11.5px] text-zinc-500 mt-0.5 leading-relaxed">{desc}</p>
-                                </div>
-                              </div>
-                            );
-                          })()
-                        )}
-
+                        {/* MODEL / SERIES * */}
                         {(form.brand || customBrandMode) && (
                           (() => {
                             const brandObj = visibleBrands.find((b: any) => b.name === form.brand || b.id === form.brand);
                             const modelsList = brandObj?.models || [];
                             return (
                               <div className="space-y-2">
-                                <span className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider block">Model / Series <span className="text-red-500">*</span></span>
+                                <span className="text-[12px] font-medium text-[#71717B] uppercase tracking-wider block">
+                                  MODEL / SERIES<span className="pl-1 text-red-500">*</span>
+                                </span>
                                 <div className="flex flex-wrap gap-2">
                                   {modelsList.map((m: any) => {
                                     const isSelected = form.model === m.name || form.model === m.id;
@@ -2619,10 +2684,10 @@ export const AddEquipmentModal = ({
                                           handleInputChange("model", m.name);
                                         }}
                                         className={cn(
-                                          "px-4 py-1.5 text-[13px] font-semibold rounded-lg border-2 transition-all duration-150",
+                                          "px-4 py-1.5 text-[13px] font-medium rounded-lg border-2 transition-all duration-150",
                                           isSelected
-                                            ? "bg-sky-50 border-[#007FFF] text-[#007FFF]"
-                                            : "bg-white text-zinc-500 border-zinc-200 hover:bg-zinc-50 hover:text-zinc-650"
+                                            ? "bg-violet-50 border-violet-600 text-violet-700 border-2"
+                                            : "bg-white text-zinc-500 border-zinc-200 border-2 hover:bg-zinc-50 hover:text-zinc-650"
                                         )}
                                       >
                                         {m.name}
@@ -2631,8 +2696,8 @@ export const AddEquipmentModal = ({
                                   })}
 
                                   {customModelMode ? (
-                                    <div className="px-3 py-1 text-[13px] font-semibold rounded-lg border-2 transition-all duration-150 flex items-center gap-1.5 border-[#007FFF] bg-sky-50 text-[#007FFF] shadow-sm ring-1 ring-sky-200/60">
-                                      <Plus className="h-3 w-3 shrink-0 text-[#007FFF]" />
+                                    <div className="px-3 py-1 text-[13px] font-medium rounded-lg border-2 transition-all duration-150 flex items-center gap-1.5 border-violet-600 bg-violet-50 text-violet-700 shadow-xs">
+                                      <Plus className="h-3 w-3 shrink-0 text-violet-600" />
                                       <input
                                         autoFocus
                                         type="text"
@@ -2642,7 +2707,7 @@ export const AddEquipmentModal = ({
                                           setCustomModelInput(e.target.value);
                                           handleInputChange("model", e.target.value);
                                         }}
-                                        className="h-6 w-[120px] border-none bg-transparent p-0 text-[13px] font-semibold text-[#007FFF] placeholder:text-sky-350 focus:outline-none focus:ring-0 shadow-none"
+                                        className="h-6 w-[120px] border-none bg-transparent p-0 text-[13px] font-medium text-violet-700 placeholder:text-violet-300 focus:outline-none focus:ring-0 shadow-none"
                                       />
                                       <button
                                         type="button"
@@ -2651,7 +2716,7 @@ export const AddEquipmentModal = ({
                                           setCustomModelInput("");
                                           handleInputChange("model", "");
                                         }}
-                                        className="h-4 w-4 p-0 flex items-center justify-center text-[#007FFF]/60 hover:text-[#007FFF]"
+                                        className="h-4 w-4 p-0 flex items-center justify-center text-violet-600/60 hover:text-violet-600"
                                       >
                                         <X className="h-3 w-3" />
                                       </button>
@@ -2663,7 +2728,7 @@ export const AddEquipmentModal = ({
                                         setCustomModelMode(true);
                                         handleInputChange("model", "");
                                       }}
-                                      className="px-4 py-1.5 text-[13px] font-semibold rounded-lg border-2 border-dashed bg-white text-[#007FFF] border-[#007FFF]/40 hover:border-[#007FFF] transition-all duration-150"
+                                      className="px-4 py-1.5 text-[13px] font-medium rounded-lg border-2 border-dashed bg-white text-violet-600 border-violet-300 hover:border-violet-600 transition-all duration-150"
                                     >
                                       + Custom
                                     </button>
@@ -2674,16 +2739,92 @@ export const AddEquipmentModal = ({
                           })()
                         )}
 
+                        {/* Summary Badge */}
                         {form.brand && form.model && (
-                          <div className="p-3.5 bg-sky-50/20 rounded-xl border border-sky-100 flex items-center gap-2.5 animate-in fade-in duration-150 w-full">
-                            <Check className="h-4 w-4 text-[#007FFF]" />
+                          <div className="p-3.5 bg-[#4F46E5]/5 rounded-xl border border-[#4F46E5]/20 flex items-center gap-2.5 animate-in fade-in duration-150 w-full">
+                            <Check className="h-4 w-4 text-[#4F46E5]" />
                             <span className="text-[13px] text-zinc-650">
-                              Equipment: <strong className="text-zinc-800 font-semibold">{form.brand.toUpperCase()} {form.model.toUpperCase()}</strong>
+                              Equipment: <strong className="text-zinc-800 font-bold">{form.brand.toUpperCase()} {form.model.toUpperCase()}</strong>
                             </span>
                           </div>
                         )}
                       </div>
                     )}
+
+                    {/* ── SECTION 3: Technical Specs ── */}
+                    {selectedSubcategory && (() => {
+                      const specGroups = fieldsData?.specifications?.filter((group: any) => group.code !== "connectivity-sync") || [];
+                      if (specGroups.length === 0) return null;
+
+                      return (
+                        <div className="space-y-6 pt-6 border-t border-zinc-100">
+                          <div className="flex items-start gap-3">
+                            <div className="h-8 w-8 rounded-lg bg-violet-50 flex items-center justify-center shrink-0">
+                              <SlidersHorizontal className="h-4 w-4 text-violet-600" />
+                            </div>
+                            <div>
+                              <h3 className="text-[15px] font-bold text-zinc-800">Section 3 — Technical Specs</h3>
+                              <p className="text-[12px] text-zinc-400 mt-0.5">Audio specifications and capabilities</p>
+                            </div>
+                          </div>
+
+                          {specGroups.map((group: any) => {
+                            const items = group.items || [];
+                            if (items.length === 0) return null;
+
+                            return (
+                              <div key={group.id || group.code} className="space-y-5">
+                                {items.map((item: any) => {
+                                  const spec = item.spec_type ? { ...item.spec_type, options: item.spec_type.options || item.options } : item;
+                                  const specCode = spec.code;
+                                  const label = (spec.name || "").toUpperCase();
+                                  const options = spec.options || [];
+                                  const selectedVal = form.specifications?.[specCode] || "";
+
+                                  if (options.length === 0) return null;
+
+                                  return (
+                                    <div key={spec.id || specCode} className="space-y-2">
+                                      <span className="text-[12px] font-medium text-[#71717B] uppercase tracking-wider block">
+                                        {label}
+                                      </span>
+                                      <div className="flex flex-wrap gap-2">
+                                        {options.map((opt: any) => {
+                                          const isSelected = selectedVal === opt.value || selectedVal === opt.id;
+                                          return (
+                                            <button
+                                              key={opt.id}
+                                              type="button"
+                                              onClick={() => {
+                                                setForm((prev) => ({
+                                                  ...prev,
+                                                  specifications: {
+                                                    ...prev.specifications,
+                                                    [specCode]: opt.value,
+                                                  },
+                                                }));
+                                              }}
+                                              className={cn(
+                                                "px-4 py-1.5 text-[13px] font-medium rounded-lg border-2 transition-all duration-150",
+                                                isSelected
+                                                  ? "bg-violet-50 border-violet-600 text-violet-700 border-2"
+                                                  : "bg-white text-zinc-500 border-zinc-200 border-2 hover:bg-zinc-50 hover:text-zinc-650"
+                                              )}
+                                            >
+                                              {opt.value}
+                                            </button>
+                                          );
+                                        })}
+                                      </div>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      );
+                    })()}
                   </div>
                 ) : (
                   <div id="section-details" className="space-y-3">
@@ -2807,7 +2948,9 @@ export const AddEquipmentModal = ({
                           const modelsList = brandObj?.models || [];
                           return (
                             <div className="space-y-2">
-                              <span className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider block">Model / Series <span className="text-red-500">*</span></span>
+                              <span className="text-[12px] font-medium text-[#71717B] uppercase tracking-wider block">
+                                MODEL / SERIES<span className="pl-1 text-red-500">*</span>
+                              </span>
                               <div className="flex flex-wrap gap-2">
                                 {modelsList.map((m: any) => {
                                   const isSelected = form.model === m.name || form.model === m.id;
@@ -2897,7 +3040,7 @@ export const AddEquipmentModal = ({
                     {(() => {
                       const baseTabs = [...equipmentTabs];
                       const filteredTabs = baseTabs.filter(
-                        (tab) => !(categoryUIConfig.hiddenTabs || []).includes(tab.id)
+                        (tab) => !(categoryUIConfig.hiddenTabs || []).includes(tab.id) && !(categoryCode === "audio" && tab.id === "specs")
                       );
                       return filteredTabs.map((tab, index) => {
                         const Icon = tab.icon;
@@ -2937,8 +3080,11 @@ export const AddEquipmentModal = ({
                            
                            const specGroups = (() => {
                              if (!fieldsData?.specifications) return [];
-                             if (hasCategories) return firstSpec.categories;
-                             return fieldsData.specifications;
+                             let groups = hasCategories ? firstSpec.categories : fieldsData.specifications;
+                             if (categoryCode === "audio") {
+                               groups = groups.filter((g: any) => g.code !== "connectivity-sync");
+                             }
+                             return groups;
                            })();
 
                            const renderSpecInput = (spec: any, val: string, isCustomActive: boolean) => {
